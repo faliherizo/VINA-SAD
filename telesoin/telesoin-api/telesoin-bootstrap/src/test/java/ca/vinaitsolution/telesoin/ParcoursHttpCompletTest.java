@@ -1593,4 +1593,101 @@ class ParcoursHttpCompletTest {
                     .isEqualTo(HttpStatus.FORBIDDEN);
         }
     }
+
+    @Nested
+    @DisplayName("Points d'entrée sans essai jusqu'ici")
+    class PointsDEntreeRestants {
+
+        private ResponseEntity<String> supprimerAvecCorps(String chemin, HttpHeaders entetes,
+                                                          String corps) {
+            return client.exchange(chemin, HttpMethod.DELETE, new HttpEntity<>(corps, entetes),
+                    String.class);
+        }
+
+        private ResponseEntity<String> televerser(String chemin, HttpHeaders entetes, byte[] octets) {
+            HttpHeaders multipart = new HttpHeaders();
+            multipart.putAll(entetes);
+            multipart.setContentType(MediaType.MULTIPART_FORM_DATA);
+            var corps = new org.springframework.util.LinkedMultiValueMap<String, Object>();
+            corps.add("fichier", new org.springframework.core.io.ByteArrayResource(octets) {
+                @Override
+                public String getFilename() {
+                    return "fichier.csv";
+                }
+            });
+            return client.exchange(chemin, HttpMethod.POST, new HttpEntity<>(corps, multipart),
+                    String.class);
+        }
+
+        @Test
+        @DisplayName("révoquer un consentement par DELETE retire l'accès du proche")
+        void revocationParDelete() {
+            String identifiant = valeur(post("/api/suivis/" + USAGER + "/consentements",
+                    intervenant(), """
+                    {"beneficiaire":"proche.revoque","typeBeneficiaire":"PROCHE_AIDANT",
+                     "consultationMesures":true,"saisieMesures":false,
+                     "receptionNotifications":false}
+                    """).getBody(), "identifiant");
+            HttpHeaders proche = entetes("proche.revoque", "ROLE_TS_PROCHE");
+            assertThat(get("/api/communication/usagers/" + USAGER + "/rappels", proche)
+                    .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+            assertThat(supprimerAvecCorps("/api/suivis/consentements/" + identifiant, intervenant(),
+                    "{\"motif\":\"Demande de l'usager\"}").getStatusCode().is2xxSuccessful())
+                    .isTrue();
+
+            assertThat(get("/api/communication/usagers/" + USAGER + "/rappels", proche)
+                    .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        }
+
+        @Test
+        @DisplayName("une équipe créée se désactive")
+        void desactiverUneEquipe() {
+            post("/api/organisation/territoires", pilote(),
+                    "{\"code\":\"T-DESACT\",\"libelle\":\"Territoire à désactiver\"}");
+            post("/api/organisation/points-de-service", pilote(),
+                    "{\"code\":\"PDS-DESACT\",\"codeTerritoire\":\"T-DESACT\","
+                            + "\"libelle\":\"Point de service\",\"adresse\":\"1 rue\"}");
+            String equipe = valeur(post("/api/organisation/equipes", pilote(),
+                    "{\"codePointDeService\":\"PDS-DESACT\",\"libelle\":\"Équipe temporaire\","
+                            + "\"membres\":[\"inf.tremblay\"]}").getBody(), "identifiant");
+
+            assertThat(post("/api/organisation/equipes/" + equipe + "/desactivation", pilote(), "")
+                    .getStatusCode().is2xxSuccessful()).isTrue();
+        }
+
+        @Test
+        @DisplayName("un participant quitte un appel en cours; les correspondants se consultent")
+        void sortieDUnAppelEnCours() {
+            String appel = valeur(post("/api/appels", intervenant(), """
+                    {"usager":"%s","nature":"SUIVI_PROGRAMME","avecVideo":false}
+                    """.formatted(USAGER)).getBody(), "identifiant");
+            post("/api/appels/" + appel + "/entree", entetes(USAGER, "ROLE_TS_USAGER"), "");
+
+            assertThat(post("/api/appels/" + appel + "/sortie", intervenant(), "")
+                    .getStatusCode().is2xxSuccessful()).isTrue();
+            assertThat(get("/api/appels/usagers/" + USAGER + "/correspondants", intervenant())
+                    .getStatusCode()).isEqualTo(HttpStatus.OK);
+        }
+
+        @Test
+        @DisplayName("un profil se consulte; un fichier vide est refusé au dépôt de photo et à l'import")
+        void profilEtFichiersVides() {
+            assertThat(get("/api/profils/inf.tremblay", intervenant()).getStatusCode())
+                    .isEqualTo(HttpStatus.OK);
+            assertThat(televerser("/api/profils/moi/photo", intervenant(), new byte[0])
+                    .getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(televerser("/api/registre-usagers/import",
+                    entetes("agent.inscription", "ROLE_TS_INSCRIPTION"), new byte[0])
+                    .getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+
+        @Test
+        @DisplayName("une personne retire ses questions de récupération")
+        void retirerSesQuestions() {
+            assertThat(client.exchange("/api/questions-de-recuperation", HttpMethod.DELETE,
+                    new HttpEntity<>(entetes("dr.gagnon", "ROLE_TS_PILOTAGE")), String.class)
+                    .getStatusCode().is2xxSuccessful()).isTrue();
+        }
+    }
 }
