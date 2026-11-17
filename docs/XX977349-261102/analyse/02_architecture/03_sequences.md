@@ -292,3 +292,50 @@ sequenceDiagram
   UC->>DB: signature (empreinte du contenu), verrouillage à signe_a + paramètre « note.delai-verrouillage »
   Note over UC,DB: Après verrouillage : correction = nouvelle version liée, motif obligatoire
 ```
+
+## S14 — Relève régionale (exploitation, RTO 2 h / RPO 15 min)
+
+```mermaid
+sequenceDiagram
+  participant SYN as Sondes synthétiques (2 régions)
+  actor AST as Astreinte exploitation
+  actor RES as Responsable d'exploitation
+  participant R2 as Région de relève
+  participant DNS as DNS / basculement
+  actor ORG as Organisme public
+  SYN->>AST: SLO-2 en échec 5 min (région principale)
+  AST->>AST: Déclarer un incident P1, horodater
+  AST->>ORG: Avis d'incident (canal convenu)
+  AST->>RES: Proposer la relève régionale
+  RES-->>AST: Décision (≤ 20 min)
+  AST->>R2: Promouvoir la réplique, démarrer les instances (procédure scriptée)
+  R2-->>AST: Base promue, perte mesurée ≤ 15 min de transactions
+  AST->>DNS: Basculer vers la relève
+  SYN->>R2: Sondes vertes
+  AST->>ORG: Service rétabli, perte de données et suites
+  Note over AST,ORG: Rapport post-incident; retour vers la région principale en fenêtre planifiée
+```
+
+## S15 — Mise en production progressive
+
+```mermaid
+sequenceDiagram
+  actor DEV as Équipe produit
+  participant CI as Chaîne d'intégration
+  participant PREP as Préproduction
+  participant PROD as Production
+  participant OBS as Observabilité (SLO)
+  DEV->>CI: Étiquette de version sur main
+  CI->>CI: Image signée + SBOM (construite une fois)
+  CI->>PREP: Déployer, migrations compatibles, essais de fumée
+  PREP-->>CI: Verts
+  CI->>PROD: Déployer sur 10 % des instances
+  PROD->>OBS: Erreurs et latences
+  alt SLO tenus pendant 30 min
+    CI->>PROD: Étendre à 100 %
+  else Budget d'erreur consommé
+    CI->>PROD: Retour à la version précédente (< 10 min)
+    CI->>DEV: Incident, analyse
+  end
+  DEV->>PROD: Notes de version publiées aux tenants (US-308)
+```

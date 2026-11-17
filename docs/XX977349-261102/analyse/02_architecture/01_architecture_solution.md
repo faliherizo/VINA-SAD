@@ -1,5 +1,9 @@
 # 1. Architecture de solution et logiciel
 
+> Point d'entrée de l'architecture : [00_document_architecture_solution.md](00_document_architecture_solution.md)
+> (RACI, principes directeurs, besoins, exigences non fonctionnelles). Vues C4 : [07](07_c4_modele.md);
+> niveaux de service : [08](08_disponibilite_continuite_slo.md); déploiement : [09](09_deploiement.md).
+
 > Révision 2026-11-16. Alignée sur la **pile réelle** de `telesoin` (l'analyse précédente proposait
 > React, voir errata E-01). Les modules SAD sont des PROPOSITIONS tant que le Devis n'est pas reçu;
 > le socle dynamique (tenants, modules, référentiels, rôles) est une exigence du MANDAT.

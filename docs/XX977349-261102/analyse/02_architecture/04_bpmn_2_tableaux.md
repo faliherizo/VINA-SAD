@@ -19,6 +19,126 @@
 | Événement minuterie | ◷ | Uniquement pour un délai contractuel ou un **paramètre** de tenant |
 | Événement intermédiaire d'erreur | ⚡ | Erreur typée (ex. `ModuleInactif`) |
 
+## 4.0b Diagrammes BPMN 2.0 (vue visuelle)
+
+> Notation : `((…))` événement de début · `(((…)))` événement de fin · rectangle arrondi = tâche
+> (👤 utilisateur, ⚙ service, ✉ envoi) · losange = passerelle exclusive · `{{…}}` minuterie.
+> Chaque couloir (`subgraph`) est un participant ou un rôle; les flux pointillés sont des flux de
+> message entre pools. Les tableaux qui suivent détaillent écrans, données et permissions.
+
+### P1 — Ouvrir un tenant
+
+```mermaid
+flowchart LR
+  subgraph SA[Couloir : Super-admin]
+    s0((Bon de commande reçu)) --> t1(👤 Inscrire le tenant<br/>code, région, contrat)
+    t3(👤 Choisir un modèle<br/>et simuler) --> g2{Confirmer?}
+    g2 -- non --> t3
+    t5(👤 Activer les modules) --> t6(👤 Inviter l'administrateur)
+    t8(👤 Passer « actif ») --> e0(((Tenant ouvert)))
+  end
+  subgraph SYS[Couloir : Système]
+    g1{Code unique,<br/>région active?} -- oui --> t2(⚙ Créer en « préparation »)
+    g1 -- non --> e1(((Refus motivé)))
+    t4(⚙ Appliquer le modèle<br/>idempotent)
+  end
+  subgraph TA[Couloir : Admin du tenant]
+    t7(👤 Accepter l'invitation<br/>mot de passe + TOTP)
+  end
+  t1 --> g1
+  t2 --> t3
+  g2 -- oui --> t4 --> t5
+  t6 -. invitation .-> t7
+  t7 --> t8
+```
+
+### P5 — Demande de services SAD (proposition)
+
+```mermaid
+flowchart LR
+  subgraph REF[Pool : Référent externe]
+    s0((Besoin de services))
+  end
+  subgraph AG[Couloir : Agent d'accueil]
+    t1(👤 Rechercher / créer l'usager) --> t2(👤 Saisir la demande<br/>source, programme, priorité)
+    t5(👤 Demander un complément)
+  end
+  subgraph SYS[Couloir : Système]
+    t3(⚙ Démarrer le cycle de vie<br/>échéance = délai cible)
+    tm{{Échéance dépassée}} --> t9(⚙ Alerter le gestionnaire)
+  end
+  subgraph TRI[Couloir : Professionnel au triage]
+    t4(👤 Vérifier complétude<br/>et admissibilité) --> g1{Complète?}
+    g1 -- oui --> g2{Admissible?}
+    g2 -- non --> t6(👤 Refuser avec motif) --> e1(((Demande refusée)))
+  end
+  subgraph CH[Couloir : Chef d'équipe]
+    t7(👤 Accepter, assigner équipe<br/>et intervenant pivot) --> g3{Place disponible?}
+    g3 -- oui --> e0(((Épisode ouvert → P6)))
+    g3 -- non --> t8(⚙ Liste d'attente)
+  end
+  s0 -. référence .-> t1
+  t2 --> t3 --> t4
+  g1 -- non --> t5 -. demande .-> s0
+  g2 -- oui --> t7
+  t8 --> tm
+  t9 --> t7
+```
+
+### P8 — Visite à domicile et documentation (proposition)
+
+```mermaid
+flowchart LR
+  subgraph INT[Couloir : Intervenant]
+    s0((Début de journée)) --> t1(👤 Télécharger la tournée) --> t2(👤 Marquer « commencée »)
+    t2 --> g1{Usager présent?}
+    g1 -- oui --> t3(👤 Documenter la visite) --> t4(👤 Saisir les statistiques)
+    g1 -- non --> t5(👤 Motif de visite non réalisée)
+    t8(👤 Résoudre le conflit) 
+    t9(👤 Signer la note)
+  end
+  subgraph MOB[Couloir : Application mobile]
+    t6(⚙ Synchroniser au retour du réseau)
+  end
+  subgraph SRV[Couloir : Serveur]
+    g2{Conflit de version?}
+    g3{Cosignature requise?<br/>attribut de profession}
+    tm{{Délai de verrouillage}} --> e0(((Note verrouillée)))
+  end
+  subgraph COS[Couloir : Cosignataire]
+    t10(👤 Cosigner)
+  end
+  t4 & t5 --> t6 --> g2
+  g2 -- oui --> t8 --> t6
+  g2 -- non --> t9 --> g3
+  g3 -- oui --> t10 --> tm
+  g3 -- non --> tm
+```
+
+### P11 — Sortie de contrat (source contractuelle)
+
+```mermaid
+flowchart LR
+  subgraph SA[Pool : Fournisseur — super-admin]
+    s0((Expiration du contrat)) --> t1(👤 Passer le tenant « en clôture »)
+    t2(⚙ Produire le paquet de réversibilité)
+    tm1{{Expiration + 30 j}}
+    t5(👤 Lancer la destruction<br/>double approbation) --> t6(⚙ Effacer partout<br/>détruire la clé du tenant)
+    t6 --> t7(⚙ Vérifier la non-récupérabilité) --> t8(✉ Transmettre l'attestation)
+    tm2{{Fin + 60 j}}
+    t8 --> e0(((Tenant clôturé<br/>journaux d'effacement 3 ans)))
+  end
+  subgraph ORG[Pool : Organisme public]
+    t3(👤 Télécharger et vérifier) --> g1{Complet?}
+  end
+  t1 --> t2 --> tm1
+  t2 -. paquet .-> t3
+  g1 -- non --> t2
+  g1 -- oui --> t5
+  t8 -. attestation .-> ORG
+  t8 --- tm2
+```
+
 ## P1 — Ouvrir un tenant (super-admin) · US-101, US-102, US-106
 
 | # | Couloir | Élément | Action | Écran | Données | Garde | Suite |

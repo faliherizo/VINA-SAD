@@ -232,3 +232,51 @@ erDiagram
 | `OPERATION_REVERSIBILITE` | id, tenant_id, type (`EXPORT`, `EXTRACTION_FIN`, `DESTRUCTION`), demandee_a, echeance_a, terminee_a, manifeste_ref, attestation_ref | 10.06, 10.23.06 |
 | `JOURNAL_EFFACEMENT` | operation_id, date_heure, methode, donnees, support, action, operateur | Annexe 10.23.06 A (3 ans) |
 | `LIEU_HEBERGEMENT` | id, tenant_id, sous_traitant_id, usage (`PRIMAIRE`, `RELEVE`, `SAUVEGARDE`, `BILLETTERIE`…), adresse, pays, approuve_le | 10.23.04 |
+
+## 2.5 Dictionnaire de données (entités principales)
+
+Classe : **S** renseignement de santé · **P** renseignement personnel · **C** paramétrage ·
+**T** technique. Cloisonnement : **T** par tenant (RLS) · **G** plateforme.
+
+| Entité | Clé | Unicité métier | Cloisonnement | Classe | Conservation | Suppression |
+|---|---|---|---|---|---|---|
+| `TENANT` | `id` uuid | `code` (immuable) | G | C | Contrat + 3 ans | Jamais; état « clôturé » |
+| `CONTRAT_TENANT` | `id` | (`tenant_id`, `numero_ao`, `lot`) | G | C | Idem | Jamais |
+| `MODULE_CATALOGUE` | `cle` | `cle` | G | C | Permanente | `retiree_a`, jamais supprimé |
+| `TENANT_MODULE` | (`tenant_id`, `module_cle`) | idem | G | C | Permanente + historique | Désactivation datée |
+| `TYPE_REFERENTIEL` | `cle` | `cle` | G | C | Permanente | `retiree_a` |
+| `VALEUR_REFERENTIEL` | `id` uuid | (`tenant_id`, `type_cle`, `code`) | T | C | Durée du contrat | Désactivation si référencée |
+| `ROLE` | `id` | (`tenant_id`, `code`) | T | C | Durée du contrat | Désactivation |
+| `ATTRIBUTION_ROLE` | `id` | — | T | P | ≥ 12 mois après fin | Fin de validité datée |
+| `COMPTE` | `identifiant` | `identifiant` | T | P | Contrat | Désactivation |
+| `UNITE_ORGANISATIONNELLE` | `id` | (`tenant_id`, `type_id`, `nom`, `valide_du`) | T | C | Contrat | Fermeture datée |
+| `FORMULAIRE_DEFINITION` | `id` | (`tenant_id`, `code`, `version`) | T | C | Contrat | Retrait; version publiée immuable |
+| `FORMULAIRE_INSTANCE` | `id` | — | T | S | Règles de conservation de l'établissement | Destruction de fin de contrat |
+| `WORKFLOW_DEFINITION` | `id` | (`tenant_id`, `code`, `version`) | T | C | Contrat | Idem formulaires |
+| `USAGER` | `id` | (`tenant_id`, NAM chiffré) | T | S | Règles de l'établissement | Fusion tracée, jamais supprimé en cours de contrat |
+| `DEMANDE_SERVICE` | `id` | — | T | S | Idem | Idem |
+| `EPISODE_SAD` | `id` | un épisode actif par (`usager`, `programme`) — à confirmer | T | S | Idem | Idem |
+| `VISITE` | `id` | — | T | S | Idem | Annulation motivée |
+| `NOTE_EVOLUTIVE` | `id` | — | T | S | Idem | Correction = nouvelle version |
+| `SIGNATURE` | `id` | (`instance_id`, `signataire_id`, `role_signature_id`) | T | S | Idem | Jamais |
+| `EVENEMENT_AUDIT` | `id` | chaîne (`empreinte_precedente`) | T | T/S (références) | ≥ 12 mois, paramétrable | Purge au-delà de la rétention seulement |
+| `EVENEMENT_SECURITE` | `id` | — | G (par tenant concerné) | T | Contrat + 3 ans | Jamais |
+| `OPERATION_REVERSIBILITE` | `id` | — | G | T | Contrat + 3 ans | Jamais |
+| `JOURNAL_EFFACEMENT` | (`operation_id`, horodatage) | — | G | T | **3 ans** (annexe 10.23.06 A) | Après 3 ans |
+
+## 2.6 Cardinalités
+
+| Relation | Cardinalité | Règle |
+|---|---|---|
+| Tenant — Contrat | 1 — 1..n | Un établissement membre ajouté peut ouvrir un second contrat (QM-30) |
+| Tenant — Module (activation) | 1 — 0..n | Les modules socle sont toujours actifs |
+| Type de référentiel — Valeur | 1 — 0..n par tenant | Une valeur référencée ne se supprime pas |
+| Valeur — Valeur (parent) | 0..1 — 0..n | Hiérarchie sans cycle |
+| Compte — Rôle (attribution) | 0..n — 0..n | Avec portée et dates |
+| Usager — Épisode SAD | 1 — 0..n | Épisodes concurrents par programme : à confirmer |
+| Demande — Épisode | 1 — 0..1 | Une demande acceptée ouvre au plus un épisode |
+| Épisode — Visite | 1 — 0..n | |
+| Visite — Note évolutive | 1 — 0..1 | Visite non réalisée : motif sans note |
+| Note — Signature | 1 — 1..n | Cosignature selon l'attribut de la profession |
+| Définition de formulaire — Instance | 1 — 0..n | L'instance garde la version utilisée |
+| Définition de workflow — Instance | 1 — 0..n | Idem |

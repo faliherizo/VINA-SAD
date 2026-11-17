@@ -1,0 +1,120 @@
+# 9. Déploiement, environnements et chaîne de livraison
+
+> Contraintes : tout l'hébergement au **Canada**, relève et sauvegardes comprises (Contrat 10.23.04),
+> lieux nommés à l'annexe 7.00 **au dépôt** (Régie 1.06.02); aucun déploiement avant la
+> certification **TGV** (Régie 1.06.21); préproduction incluse dans la destruction de fin de
+> contrat (annexe 10.23.06 A).
+
+## 9.1 Environnements
+
+| Environnement | Usage | Données | Accès | Hébergement |
+|---|---|---|---|---|
+| Développement local | Poste de l'équipe (Docker Compose existant) | Synthétiques (modèle `demonstration`) | Équipe | Poste |
+| Intégration | Chaque fusion sur `develop` : essais E2E, accessibilité, sécurité | Synthétiques | Équipe | Canada |
+| Acceptation | Validation par les établissements, essais de conformité de l'organisme | Synthétiques ou anonymisées | Équipe + établissements | Canada |
+| Formation | Formation des utilisateurs (US-309) | Synthétiques réalistes | Établissements | Canada |
+| Préproduction | Répétition de la mise en production, de la relève et de la destruction | Synthétiques | Exploitation | Canada, identique à la production |
+| Production | Service | Réelles | Utilisateurs autorisés | Canada, deux régions |
+
+Aucune donnée réelle hors de la production. Comptes, secrets, bases et clés distincts par
+environnement.
+
+## 9.2 Topologie de production
+
+```mermaid
+flowchart TB
+  U[Utilisateurs<br/>réseau santé et Internet] --> WAF[Pare-feu applicatif web<br/>+ protection DDoS]
+  WAF --> LB[Équilibreur TLS 1.2+]
+  subgraph RP[Région canadienne principale]
+    subgraph PUB[Zone exposée]
+      LB
+      WEB[Conteneurs web nginx ×2+]
+    end
+    subgraph APP[Zone applicative privée]
+      API[Conteneurs API ×3+]
+      ORD[Ordonnanceur ×1 actif]
+      RT[Temps réel ×2]
+    end
+    subgraph DATA[Zone données privée]
+      PG[(PostgreSQL primaire)]
+      PGR[(Réplique synchrone)]
+      OBJ[(Objets chiffrés)]
+      KMS[KMS — clé par tenant]
+    end
+    subgraph OPS[Zone exploitation]
+      BAS[Bastion à accès juste-à-temps<br/>MFA, session enregistrée]
+      OBS[Observabilité]
+    end
+  end
+  subgraph RR[Région canadienne de relève]
+    PGD[(Réplique asynchrone)]
+    BKP[(Sauvegardes immuables)]
+    OBJ2[(Objets répliqués)]
+  end
+  LB --> WEB --> API
+  API --> PG & OBJ & KMS
+  ORD --> PG
+  PG --> PGR
+  PG -.-> PGD & BKP
+  OBJ -.-> OBJ2
+  BAS -.administration.-> APP & DATA
+```
+
+| Zone | Entrées autorisées | Sorties autorisées |
+|---|---|---|
+| Exposée | 443 depuis Internet (via WAF) | Zone applicative |
+| Applicative | Depuis la zone exposée | Zone données; sorties nommées (relais de courriel, I-CLSC, IA autorisée) par liste blanche |
+| Données | Depuis la zone applicative et le bastion | Région de relève (réplication) |
+| Exploitation | VPN + MFA | Toutes les zones, journalisé |
+
+## 9.3 Chaîne d'intégration et de livraison
+
+```mermaid
+flowchart LR
+  DEV[Branche de story] --> PR[Demande de fusion vers develop]
+  PR --> Q1[Construction + essais unitaires]
+  Q1 --> Q2[Essais d'intégration<br/>PostgreSQL Testcontainers]
+  Q2 --> Q3[Porte qualité<br/>couverture 96 % globale et par classe, MSI]
+  Q3 --> Q4[Sécurité<br/>SAST, dépendances, secrets, SBOM, image]
+  Q4 --> Q5[ArchUnit, schéma, zéro statique]
+  Q5 --> Q6[E2E Playwright + axe-core, 4 largeurs]
+  Q6 --> REV[Revue + gitnexus detect-changes]
+  REV --> DEVELOP[(develop)]
+  DEVELOP --> INTG[Déploiement auto : intégration]
+  INTG --> ACC[Promotion : acceptation]
+  ACC --> MAIN[(main, version étiquetée)]
+  MAIN --> PREP[Préproduction : répétition]
+  PREP --> PROD[Production : déploiement progressif]
+```
+
+| Règle | Détail |
+|---|---|
+| Branches | `main` = version en production; `develop` = intégration; une branche par story (`story/US-xxx-…`) |
+| Fusion | Demande de fusion vers `develop`, toutes les portes vertes, revue d'un pair |
+| Version | Étiquette sémantique sur `main`; notes de version en français (US-308) |
+| Artefacts | Images de conteneurs signées, SBOM joint, construites une fois et promues sans reconstruction |
+| Durée | Chaîne de PR < 20 min (essais unitaires < 60 s) |
+| Retour arrière | Version précédente redéployable en < 10 min; migrations de schéma compatibles sur deux versions |
+
+## 9.4 Infrastructure en code et configuration
+
+| Élément | Outil (proposition) | Règle |
+|---|---|---|
+| Infrastructure | Terraform / OpenTofu | Régions canadiennes uniquement, vérifiées par politique (refus d'une autre région) |
+| Déploiement applicatif | Manifestes Kubernetes ou service de conteneurs géré | Conteneurs non privilégiés, système de fichiers en lecture seule (déjà le cas dans `docker-compose.yml`) |
+| Secrets | Coffre géré canadien | Jamais dans le dépôt (`.gitignore` racine), rotation |
+| Configuration applicative | Variables d'environnement par environnement | **Aucune configuration métier** : celle-ci est dans les données de chaque tenant (PD-1) |
+| Inventaire | Export automatique comparé au registre d'hébergement | Écart = alerte (US-311) |
+
+## 9.5 Mise en service d'un établissement
+
+| Étape | Acteur | Référence |
+|---|---|---|
+| 1. Inscrire le tenant, son contrat et sa région | Super-admin | P1, US-101 |
+| 2. Appliquer le modèle de paramétrage | Super-admin | US-106 |
+| 3. Activer les modules du bon de commande | Super-admin | P2, US-104 |
+| 4. Ouvrir le premier compte administrateur | Super-admin | US-102 |
+| 5. Ajuster listes, rôles, formulaires, organisation | Admin du tenant | P3, P4 |
+| 6. Créer les comptes, former | Admin du tenant, formateurs | US-309 |
+| 7. Pilote sur une équipe, puis vagues | Établissement, fournisseur | Roadmap R5-R6 |
+| 8. Passer le tenant « actif » | Super-admin | US-101 |
