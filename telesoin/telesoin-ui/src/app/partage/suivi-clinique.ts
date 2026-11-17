@@ -1,0 +1,406 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+
+import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
+import { ChargeurProgressif } from './chargeur-progressif';
+import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
+
+/**
+ * Interventions documentées et contenu éducatif d'un usager — section 8 de l'avis (lot G).
+ *
+ * <p>Le même composant sert le dossier professionnel et l'espace de l'usager, dans deux modes :
+ * l'intervenant consigne et remet, l'usager lit ce qu'on lui a remis.
+ *
+ * <p>Une note ne se modifie pas et ne s'efface pas. L'écran n'offre donc ni « Modifier » ni
+ * « Supprimer » — seulement « Rectifier », qui ajoute une note désignant la précédente. Offrir un
+ * bouton que le serveur refuserait apprend à ignorer les messages d'erreur.
+ */
+@Component({
+  selector: 'ts-suivi-clinique',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ServiceDossierClinique],
+  imports: [ChargeurProgressif, DatePipe],
+  template: `
+    @if (vueProfessionnelle()) {
+      <section class="ts-carte bloc" aria-label="Interventions réalisées">
+        <header class="bloc__entete">
+          <h2>Interventions</h2>
+          <span class="ts-etiquette">
+            {{ service.total() }} note(s) · {{ service.minutesCumulees() }} min consignées
+          </span>
+        </header>
+
+        <p class="precision">
+          Ce qui se passe entre les alertes — appels, enseignement, dépannage — est invisible s'il
+          n'est pas consigné, et un pilote qui ne mesure pas sa charge conclura qu'elle est nulle.
+        </p>
+
+        @if (!peutConsigner()) {
+          <!-- Consigner un acte clinique est le fait d'un intervenant : un pilote lit les notes
+               pour mesurer la charge de son service, il ne soigne pas. Lui offrir le formulaire le
+               faisait rédiger, puis lire « Accès refusé » à l'enregistrement. -->
+          <p class="precision" role="note">
+            Votre habilitation vous permet de lire ces interventions, non d'en consigner. La
+            documentation des actes cliniques revient à l'équipe intervenante.
+          </p>
+        } @else {
+        <div class="saisie">
+          <label class="ts-champ">
+            <span class="ts-champ__intitule">Nature</span>
+            <select #type class="ts-champ__controle">
+              @for (option of service.types(); track option.code) {
+                <option [value]="option.code">{{ option.libelle }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="ts-champ large">
+            <span class="ts-champ__intitule">Ce qui a été fait</span>
+            <input #resume type="text" class="ts-champ__controle" autocomplete="off" />
+          </label>
+
+          <label class="ts-champ court">
+            <span class="ts-champ__intitule">Durée (min)</span>
+            <input #duree type="number" min="1" max="480" value="10" class="ts-champ__controle" />
+          </label>
+
+          <button
+            type="button"
+            class="ts-bouton ts-bouton--principal"
+            (click)="consigner(type, resume, duree)"
+          >
+            Consigner
+          </button>
+        </div>
+        }
+
+        @if (service.enChargement() && service.notes().length === 0) {
+          <div class="ts-squelette squelette-fil"></div>
+        } @else if (service.notes().length === 0) {
+          <p class="vide">Aucune intervention consignée pour cet usager.</p>
+        } @else {
+          <ul class="notes">
+            @for (note of service.notes(); track note.identifiant) {
+              <li class="note" [class.note--rectification]="note.noteRectifiee">
+                <div class="note__entete">
+                  <strong>{{ note.libelleType }}</strong>
+                  <span class="note__meta">
+                    {{ note.realiseeA | date: 'medium' }} · {{ note.dureeMinutes }} min ·
+                    {{ note.auteur }}
+                  </span>
+                </div>
+                <p class="note__resume">{{ note.resume }}</p>
+                @if (note.noteRectifiee) {
+                  <p class="note__mention">Rectifie une note antérieure, qui demeure lisible.</p>
+                }
+                @if (peutConsigner()) {
+                  <!-- Rectifier ajoute une note qui désigne la précédente : c'est un acte
+                       clinique de plus, soumis à la même habilitation que la consignation. -->
+                  <button
+                    type="button"
+                    class="ts-bouton ts-bouton--compact"
+                    (click)="rectifier(note)"
+                  >
+                    Rectifier<span class="ts-lecteur-ecran"> cette note</span>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+
+          <ts-chargeur-progressif
+            [charges]="service.nombreCharges()"
+            [total]="service.total()"
+            libelle="notes"
+            [resteACharger]="service.resteACharger()"
+            [enChargement]="service.enChargement()"
+            (chargerLaSuite)="service.chargerLaSuite()"
+          />
+        }
+      </section>
+    }
+
+    <section class="ts-carte bloc" aria-label="Contenu éducatif">
+      <header class="bloc__entete">
+        <h2>{{ vueProfessionnelle() ? 'Contenu éducatif remis' : 'Vos fiches' }}</h2>
+        @if (service.fichesNonLues() > 0) {
+          <span class="ts-badge ts-badge--information">
+            {{ service.fichesNonLues() }} non lue(s)
+          </span>
+        }
+      </header>
+
+      @if (vueProfessionnelle() && service.bibliotheque().length > 0) {
+        <div class="saisie">
+          <label class="ts-champ large">
+            <span class="ts-champ__intitule">Fiche à remettre</span>
+            <select #fiche class="ts-champ__controle">
+              @for (option of service.bibliotheque(); track option.code) {
+                <option [value]="option.code">{{ option.titre }}</option>
+              }
+            </select>
+          </label>
+          <button type="button" class="ts-bouton" (click)="remettre(fiche)">Remettre</button>
+        </div>
+      }
+
+      @if (service.remises().length === 0) {
+        <p class="vide">
+          {{
+            vueProfessionnelle()
+              ? 'Aucune fiche remise à cet usager.'
+              : 'Aucune fiche ne vous a été remise pour l’instant.'
+          }}
+        </p>
+      } @else {
+        <ul class="fiches">
+          @for (remise of service.remises(); track remise.identifiant) {
+            <li class="fiche" [class.fiche--non-lue]="!remise.lueA">
+              <div>
+                <strong>{{ remise.titre }}</strong>
+                @if (remise.resume) {
+                  <span class="fiche__resume">{{ remise.resume }}</span>
+                }
+                <span class="fiche__meta">
+                  Version {{ remise.numeroVersion }} · remise le
+                  {{ remise.remiseA | date: 'mediumDate' }}
+                  @if (remise.lueA) {
+                    · lue le {{ remise.lueA | date: 'mediumDate' }}
+                  }
+                </span>
+                <!--
+                  Le texte est repliable, non masqué : la liste reste lisible quand un usager a
+                  reçu dix fiches, et il n'y a pas d'écran supplémentaire à atteindre pour lire
+                  celle qu'on vient de lui remettre.
+                -->
+                <button
+                  type="button"
+                  class="ts-bouton ts-bouton--efface fiche__bascule"
+                  [attr.aria-expanded]="ouverte() === remise.identifiant"
+                  (click)="basculer(remise.identifiant)"
+                >
+                  {{ ouverte() === remise.identifiant ? 'Replier' : 'Lire la fiche' }}
+                  <span class="ts-lecteur-ecran"> {{ remise.titre }}</span>
+                </button>
+                @if (ouverte() === remise.identifiant) {
+                  <p class="fiche__contenu">{{ remise.contenu }}</p>
+                }
+              </div>
+              @if (!remise.lueA && !vueProfessionnelle()) {
+                <button
+                  type="button"
+                  class="ts-bouton"
+                  (click)="service.marquerLue(remise.identifiant)"
+                >
+                  J'ai lu<span class="ts-lecteur-ecran"> la fiche {{ remise.titre }}</span>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  `,
+  styles: `
+    :host {
+      display: contents;
+    }
+
+    .bloc {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-3);
+      padding: var(--ts-espace-4) var(--ts-espace-5);
+    }
+
+    .bloc__entete {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--ts-espace-3);
+    }
+
+    .bloc__entete h2 {
+      margin: 0;
+      font-size: var(--ts-taille-m);
+    }
+
+    .precision,
+    .vide {
+      margin: 0;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+      max-width: 68ch;
+    }
+
+    .saisie {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+      align-items: end;
+      gap: var(--ts-espace-3);
+    }
+
+    .saisie .large {
+      grid-column: span 2;
+    }
+
+    .saisie .court {
+      max-width: 8rem;
+    }
+
+    .notes,
+    .fiches {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-3);
+    }
+
+    .note,
+    .fiche {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-2);
+      padding: var(--ts-espace-3);
+      border: 1px solid var(--ts-bordure);
+      border-radius: var(--ts-rayon-m);
+    }
+
+    .fiche {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--ts-espace-3);
+    }
+
+    .fiche--non-lue {
+      border-left: 3px solid var(--ts-information);
+    }
+
+    .note--rectification {
+      border-left: 3px solid var(--ts-vigilance);
+    }
+
+    .note__entete {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--ts-espace-2);
+    }
+
+    .note__resume {
+      margin: 0;
+    }
+
+    .note__meta,
+    .note__mention,
+    .fiche__meta,
+    .fiche__contenu {
+      margin: var(--ts-espace-2) 0 0;
+      white-space: pre-line;
+      max-width: 68ch;
+    }
+
+    .fiche__bascule {
+      align-self: flex-start;
+      margin-top: var(--ts-espace-2);
+    }
+
+    .fiche__resume {
+      display: block;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-xs);
+    }
+
+    .note button {
+      align-self: flex-start;
+    }
+
+    .squelette-fil {
+      height: 6rem;
+    }
+  `,
+})
+export class SuiviClinique {
+  /** Usager dont on documente le suivi. */
+  readonly identifiantUsager = input.required<string>();
+
+  /**
+   * Vrai côté intervenant : les notes d'intervention et la bibliothèque de fiches sont alors
+   * affichées, et la consignation offerte.
+   *
+   * <p>Ce drapeau gouverne aussi ce qui est <strong>demandé au serveur</strong>. Il ne le faisait
+   * pas : l'espace de l'usager réclamait les notes d'intervention et leurs types, que le serveur
+   * refuse — deux « Accès refusé » à chaque ouverture, pour des données que l'écran ne montrait
+   * même pas. Une requête qu'on sait refusée ne doit pas partir : elle apprend à l'usager que
+   * l'application se plaint sans raison, et le jour où le refus est réel il ne le lira pas.
+   */
+  readonly vueProfessionnelle = input(false);
+
+  protected readonly service = inject(ServiceDossierClinique);
+
+  private readonly contexte = inject(ContexteUtilisateur);
+
+  /**
+   * Cette personne peut-elle consigner une intervention ?
+   *
+   * <p>La liste reproduit celle qu'applique le cas d'utilisation, et c'est lui qui décide : ce
+   * calcul n'autorise rien, il évite d'offrir une action que l'enregistrement refuserait. Un pilote
+   * clinique lit les notes pour mesurer la charge de son service ; documenter un acte de soin est
+   * le fait de celui qui l'a posé.
+   */
+  protected readonly peutConsigner = computed(() =>
+    this.contexte.possedeUnDes('ROLE_TS_INTERVENANT'),
+  );
+
+  /** Fiche dont le texte est déplié ; une seule à la fois, pour que la liste reste parcourable. */
+  private readonly ficheOuverte = signal<string | null>(null);
+
+  protected readonly ouverte = this.ficheOuverte.asReadonly();
+
+  protected basculer(identifiant: string): void {
+    this.ficheOuverte.update((courante) => (courante === identifiant ? null : identifiant));
+  }
+
+  constructor() {
+    effect(() => {
+      const usager = this.identifiantUsager();
+      const professionnelle = this.vueProfessionnelle();
+      if (usager) {
+        void this.service.charger(usager, professionnelle);
+      }
+    });
+  }
+
+  protected async consigner(
+    type: HTMLSelectElement,
+    resume: HTMLInputElement,
+    duree: HTMLInputElement,
+  ): Promise<void> {
+    const minutes = Number.parseInt(duree.value, 10);
+    if (!resume.value.trim() || !Number.isFinite(minutes) || minutes < 1) {
+      return;
+    }
+    if (await this.service.consigner(type.value, resume.value.trim(), minutes)) {
+      resume.value = '';
+      duree.value = '10';
+    }
+  }
+
+  protected async rectifier(note: VueNote): Promise<void> {
+    const resume = window.prompt('Texte rectifié :', note.resume);
+    if (resume && resume.trim() && resume.trim() !== note.resume) {
+      await this.service.rectifier(note.identifiant, resume.trim());
+    }
+  }
+
+  protected async remettre(fiche: HTMLSelectElement): Promise<void> {
+    if (fiche.value) {
+      await this.service.remettreUneFiche(fiche.value);
+    }
+  }
+}

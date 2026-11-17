@@ -1,0 +1,90 @@
+package ca.vinaitsolution.telesoin.application.cohorte;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.Page;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.suivi.CritereCohorte;
+import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Cohorte des usagers suivis : recherche, filtrage et parcours paginé (section 10.1 de l'avis).
+ *
+ * <p>Écran manquant jusqu'ici : le tableau de bord ne montrait que les alertes, c'est-à-dire les
+ * usagers qui vont mal. Un intervenant a aussi besoin de voir <em>qui il suit</em> — dont les usagers
+ * silencieux, qui ne déclenchent rien précisément parce qu'ils ne transmettent plus.
+ *
+ * <p>La lecture est paginée en base. À quatre cents usagers, tout charger tiendrait encore en
+ * mémoire ; c'est justement pourquoi il faut le décider maintenant, tant que le volume pardonne.
+ */
+public class ConsulterCohorte {
+
+    private final DepotEpisodesSuivi depotEpisodes;
+    private final DepotUsagers depotUsagers;
+    private final Clock horloge;
+
+    public ConsulterCohorte(DepotEpisodesSuivi depotEpisodes, DepotUsagers depotUsagers,
+                            Clock horloge) {
+        this.depotEpisodes = depotEpisodes;
+        this.depotUsagers = depotUsagers;
+        this.horloge = horloge;
+    }
+
+    /**
+     * Ligne de cohorte : ce qu'il faut pour décider s'il faut ouvrir le dossier, et rien de plus.
+     *
+     * @param nomAffichage nom de la personne, ou {@code null} si aucune fiche ne la porte au
+     *                     registre. L'écran n'affichait que des identifiants techniques : une liste
+     *                     de quatre cents « 1111…1111 » ne se parcourt pas, et l'on ne reconnaît
+     *                     personne. Nul ne travaille sur un identifiant, sauf à l'avoir copié.
+     */
+    public record LigneCohorte(String identifiantEpisode, String usager, String nomAffichage,
+                               String codeProtocole, EtatSuivi etat, String libelleEtat,
+                               Instant activeA, long joursDeSuivi, boolean suiviInterrompu) {
+    }
+
+    @Journalise(ActeJournalise.CONSULTER_COHORTE)
+    public Page<LigneCohorte> executer(ContexteAutorisation contexte, CritereCohorte criteres,
+                                       Pagination pagination) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);
+        Instant maintenant = horloge.instant();
+
+        Page<EpisodeSuivi> page = depotEpisodes.cohorte(contexte, criteres, pagination);
+
+        // Les noms sont lus en une fois pour la page entière : une lecture par ligne produirait
+        // vingt-cinq allers-retours pour afficher un écran.
+        Map<String, String> nomsParUsager = depotUsagers.parIdentifiants(contexte,
+                        page.elements().stream().map(EpisodeSuivi::usager).distinct().toList())
+                .stream()
+                .collect(Collectors.toMap(usager -> usager.identifiant().toString(),
+                        Usager::nomAffichage));
+
+        return page.transformer(episode -> versLigne(episode, nomsParUsager, maintenant));
+    }
+
+    private LigneCohorte versLigne(EpisodeSuivi episode, Map<String, String> noms,
+                                   Instant maintenant) {
+        return new LigneCohorte(
+                episode.identifiant().toString(),
+                episode.usager().toString(),
+                // Absent plutôt qu'inventé : un épisode de suivi peut précéder le registre, et
+                // afficher « Inconnu » laisserait croire à une fiche vide plutôt qu'absente.
+                noms.get(episode.usager().toString()),
+                episode.codeProtocole(),
+                episode.etat(),
+                episode.etat().libelle(),
+                episode.activeA(),
+                episode.dureeEffective(maintenant).toDays(),
+                episode.estInterrompu());
+    }
+}

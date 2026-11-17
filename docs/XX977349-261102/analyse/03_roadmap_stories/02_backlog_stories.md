@@ -1,0 +1,122 @@
+# Backlog — épopées, stories et ADR
+
+> Révision 2026-11-16. Remplace les stories ST-01 à ST-16 (correspondance au §5).
+> Chaque story a sa fiche d'analyse dans [stories/](stories/) : besoin, règles, données, API, écrans,
+> BPMN, critères d'acceptation Gherkin, tests, impact gitnexus, ADR.
+> Priorité : **P0** bloquant AO ou mandat · **P1** nécessaire au premier déploiement · **P2** ultérieur.
+> Force : **SOURCE** (Contrat/Régie) · **MANDAT** (tout dynamique) · **PROPOSITION** (à confirmer par le Devis).
+
+## 1. EP-1 — Plateforme et espace super-administrateur
+
+| ID | Story | Force | Prio | Release | Dépend de | ADR | Maquette |
+|---|---|---|---|---|---|---|---|
+| US-101 | Gérer le registre et le cycle de vie des tenants (agrégat unifié, contrat, région d'hébergement) | MANDAT + SOURCE 16.00 | P0 | R1 | — | 0001, 0002, 0003 | SA-01, SA-02 |
+| US-102 | Ouvrir et déléguer le premier compte administrateur d'un tenant | MANDAT | P0 | R1 | US-101 | — | SA-02 |
+| US-103 | Publier le catalogue des modules déclaré par le code | MANDAT | P0 | R1 | — | 0005 | SA-03 |
+| US-104 | Activer / désactiver un module par tenant (dépendances, date d'effet, configuration) | MANDAT | P0 | R1 | US-101, US-103 | 0005 | SA-02 |
+| US-105 | Calculer la navigation et les gardes côté serveur selon modules et permissions | MANDAT | P0 | R1 | US-104, US-204 | 0008 | Toutes |
+| US-106 | Gérer les modèles de paramétrage et les appliquer à un tenant | MANDAT | P1 | R2 | US-201, US-204 | 0009 | SA-04 |
+| US-107 | Suivre licences, bons de commande et plafonds par tenant | SOURCE 9.04 | P1 | R2 | US-101 | — | SA-05 |
+
+## 2. EP-2 — Paramétrage dynamique du tenant
+
+| ID | Story | Force | Prio | Release | Dépend de | ADR | Maquette |
+|---|---|---|---|---|---|---|---|
+| US-201 | Déclarer les types de référentiels et le schéma de leurs attributs sémantiques | MANDAT | P0 | R1 | US-103 | 0004, 0006 | — |
+| US-202 | Administrer les valeurs de référentiels (CRUD, ordre, désactivation, fr/en, hiérarchie, import CSV) | MANDAT | P0 | R1 | US-201 | 0006, 0017 | TA-01, TA-02 |
+| US-203 | Consommer les référentiels partout (API, composant de sélection générique) et migrer les 35 énumérations métier | MANDAT | P0 | R1-R2 | US-202 | 0004, 0006 | — |
+| US-204 | Gérer des rôles dynamiques composés de permissions de modules, avec portée | MANDAT | P0 | R1 | US-103 | 0007 | TA-03 |
+| US-205 | Gérer les paramètres typés du tenant | MANDAT | P1 | R2 | US-103 | — | TA-04 |
+| US-206 | Gérer la structure organisationnelle hiérarchique et datée | MANDAT | P1 | R2 | US-202 | — | TA-05 |
+| US-207 | Concevoir et publier des formulaires dynamiques versionnés | MANDAT | P1 | R2 | US-202 | 0010 | TA-06 |
+| US-208 | Configurer des cycles de vie (workflows) versionnés | MANDAT | P1 | R2 | US-202 | 0011 | TA-07 |
+| US-209 | Configurer gabarits et règles de notification | MANDAT | P2 | R3 | US-208 | — | TA-08 |
+
+## 3. EP-3 — Conformité contractuelle
+
+| ID | Story | Force | Prio | Release | Dépend de | ADR | Maquette |
+|---|---|---|---|---|---|---|---|
+| US-301 | Journaliser opérations et accès (≥ 12 mois, inaltérable, consultable par l'organisme) | SOURCE 10.12 | P0 | R2 | US-101 | 0013 | CO-01 |
+| US-302 | Minimiser, masquer et pseudonymiser selon la finalité | SOURCE 10.23.03 a) | P1 | R3 | US-204 | — | — |
+| US-303 | Exporter librement les données du tenant (structuré, dictionnaire, manifeste) | SOURCE 10.09, 10.23.03 d vi | P0 | R2 | US-203 | 0014 | CO-02 |
+| US-304 | Produire le paquet de réversibilité de fin de contrat (≤ 30 j) | SOURCE 10.05, 10.06 | P0 | R3 | US-303 | 0014 | SA-06 |
+| US-305 | Détruire les données (NIST 800-88) et produire l'attestation (≤ 60 j) | SOURCE 10.23.06 | P0 | R3 | US-304 | 0015 | SA-06 |
+| US-306 | Tenir le registre des événements de sécurité et le signalement immédiat | SOURCE 10.23.05 | P0 | R2 | US-301 | — | CO-03 |
+| US-307 | Gérer les demandes de soutien P1-P4 et mesurer les délais | SOURCE 10.18-10.19 | P0 | R2 | US-101 | — | CO-04 |
+| US-308 | Gérer versions et mises à jour sans retrait de fonctionnalité | SOURCE 10.17, 13.03 d | P1 | R3 | US-103 | — | — |
+| US-309 | Intégrer documentation d'utilisateur et aide contextuelle en français | SOURCE 10.15, 10.20, 10.03 | P1 | R4 | — | — | — |
+| US-310 | Gouverner l'IA : module désactivé par défaut et registre d'autorisation | SOURCE 10.26 | P0 | R1 | US-104 | 0016 | SA-07 |
+| US-311 | Tenir le registre d'hébergement et de sous-traitance (Canada) | SOURCE 10.13, 10.23.04 | P0 | R2 | US-101 | — | SA-08 |
+| US-312 | Remonter la porte qualité à 96 % par classe et mesurer le MSI | Standard interne | P0 | R1 | — | — | — |
+
+## 4. EP-4 — Soins à domicile (PROPOSITION, à confirmer par le Devis)
+
+| ID | Story | Module | Prio | Release | Dépend de | ADR | Maquette |
+|---|---|---|---|---|---|---|---|
+| US-401 | Recevoir, trier et prioriser une demande de services | `sad-demande` | P1 | R3 | US-207, US-208 | — | SAD-01 |
+| US-402 | Identifier l'usager, rapprocher les doublons, gérer proches et milieu de vie | `usager` | P1 | R3 | US-203 | — | SAD-02 |
+| US-403 | Réaliser une évaluation standardisée signée | `sad-evaluation` | P1 | R3 | US-207 | 0010 | SAD-03 |
+| US-404 | Élaborer et réviser le PI / PII / PSI | `sad-plan` | P1 | R4 | US-403 | — | SAD-04 |
+| US-405 | Planifier et affecter les visites (agenda, récurrence, conflits) | `sad-planification` | P1 | R4 | US-206 | — | SAD-05 |
+| US-406 | Consulter sa tournée sur mobile, y compris hors ligne | `sad-terrain` | P1 | R4 | US-405 | 0012 | SAD-06 |
+| US-407 | Documenter une visite hors ligne et synchroniser sans perte | `sad-terrain` | P1 | R4 | US-406, US-207 | 0012 | SAD-06 |
+| US-408 | Signer, cosigner, corriger et verrouiller une note | `sad-notes` | P1 | R4 | US-207, US-205 | — | SAD-07 |
+| US-409 | Saisir les statistiques et alimenter I-CLSC | `sad-statistiques` | P2 | R5 | US-203 | — | — |
+| US-410 | Gérer services d'aide, équipements et fournitures | `sad-services` | P2 | R5 | US-404 | — | — |
+| US-411 | Clore un épisode, transférer un dossier | `sad-fin` | P1 | R4 | US-208 | — | — |
+| US-412 | Échanger des messages sécurisés entre intervenants | `communication` | P2 | R5 | US-209 | — | — |
+| US-413 | Suivre les indicateurs SAD (attente, délais, charge) | `tableaux-bord` | P1 | R5 | US-401, US-405 | — | SAD-08 |
+
+## 5. Correspondance avec les anciennes stories
+
+| Ancienne | Nouvelle | Note |
+|---|---|---|
+| ST-01 Authentification et autorisation | US-204, US-105 | Authentification déjà présente (session, MFA); l'écart est l'autorisation dynamique |
+| ST-02 Référentiel organisationnel | US-206, US-101 | |
+| ST-03 Formulaires dynamiques | US-207 | |
+| ST-04 Workflow configurable | US-208 | |
+| ST-05 Contexte de prise en charge | US-402, US-401 | |
+| ST-06 Planification | US-405 | |
+| ST-07 Documentation d'intervention | US-407, US-408 | |
+| ST-08 Audit | US-301 | Durée de 12 mois désormais sourcée |
+| ST-09 Incident de sécurité | US-306 | |
+| ST-10 Export / réversibilité | US-303, US-304 | |
+| ST-11 Destruction | US-305 | |
+| ST-12 Soutien et SLA | US-307 | |
+| ST-13 Formation et documentation | US-309 | |
+| ST-14 Interopérabilité | US-409 + à préciser après Devis | |
+| ST-15 Observabilité | US-307 (disponibilité), exploitation | Taux de disponibilité : Devis |
+| ST-16 Gouvernance IA | US-310 | Les fonctions IA existent déjà dans `telesoin` |
+
+## 6. Registre des ADR
+
+| ADR | Titre | Stories |
+|---|---|---|
+| [0001](../05_gouvernance/adr/ADR-0001-plateforme-multi-tenant-unique.md) | Une plateforme multi-tenant unique plutôt qu'une instance par lot | US-101 |
+| [0002](../05_gouvernance/adr/ADR-0002-unification-agregat-tenant.md) | Unifier `Etablissement` et `Locataire` en un seul agrégat `Tenant` | US-101 |
+| [0003](../05_gouvernance/adr/ADR-0003-cloisonnement-rls-postgresql.md) | Cloisonnement par colonne tenant + Row Level Security PostgreSQL | US-101 |
+| [0004](../05_gouvernance/adr/ADR-0004-attributs-semantiques-plutot-que-codes.md) | Le code dépend d'attributs sémantiques, jamais de valeurs de liste | US-201, US-203 |
+| [0005](../05_gouvernance/adr/ADR-0005-catalogue-modules-auto-declare.md) | Catalogue de modules auto-déclaré et activation par tenant | US-103, US-104 |
+| [0006](../05_gouvernance/adr/ADR-0006-modele-generique-referentiels.md) | Modèle générique de référentiels (type + valeur) | US-201-203 |
+| [0007](../05_gouvernance/adr/ADR-0007-roles-dynamiques-permissions.md) | Rôles dynamiques sur permissions déclarées par les modules | US-204 |
+| [0008](../05_gouvernance/adr/ADR-0008-navigation-calculee-serveur.md) | Navigation calculée par le serveur | US-105 |
+| [0009](../05_gouvernance/adr/ADR-0009-modeles-de-parametrage.md) | Modèles de paramétrage plutôt que données de référence en migration | US-106 |
+| [0010](../05_gouvernance/adr/ADR-0010-moteur-formulaires.md) | Moteur de formulaires versionnés | US-207, US-403 |
+| [0011](../05_gouvernance/adr/ADR-0011-moteur-workflow.md) | Machine à états déclarative interne plutôt qu'un moteur BPMN embarqué | US-208 |
+| [0012](../05_gouvernance/adr/ADR-0012-hors-ligne-intervenant.md) | Application intervenant hors ligne (Expo) | US-406, US-407 |
+| [0013](../05_gouvernance/adr/ADR-0013-journal-audit-inalterable.md) | Journal d'audit inaltérable par chaînage d'empreintes | US-301 |
+| [0014](../05_gouvernance/adr/ADR-0014-format-reversibilite.md) | Format du paquet de réversibilité | US-303, US-304 |
+| [0015](../05_gouvernance/adr/ADR-0015-destruction-crypto-effacement.md) | Destruction par effacement cryptographique + NIST 800-88 | US-305 |
+| [0016](../05_gouvernance/adr/ADR-0016-ia-desactivee-par-defaut.md) | IA en module désactivé par défaut avec registre d'autorisation | US-310 |
+| [0017](../05_gouvernance/adr/ADR-0017-libelles-multilingues-referentiels.md) | Libellés multilingues des référentiels en base | US-202 |
+
+## 7. Définition de « terminé » (toutes stories)
+
+- Critères d'acceptation automatisés (unitaires, intégration Testcontainers PostgreSQL, E2E Playwright).
+- Couverture ≥ 96 % globale **et par classe**, domaine 100 %; MSI maintenu ou amélioré.
+- Zéro valeur métier en dur : tests ArchUnit / schéma / UI de [08 §8.5](../01_analyse/08_exigences_plateforme_dynamique.md) verts.
+- Garde serveur : permission + tenant + **module actif**; refus par défaut; erreurs typées.
+- Écrans : axe-core sans violation dans chaque état, 4 largeurs, sans chevauchement, cibles ≥ 24 px (44 px côté usager), contraste calculé.
+- OpenAPI et documentation à jour; ADR rédigé si décision structurante.
+- `gitnexus impact` exécuté sur les symboles modifiés avant le changement, `gitnexus detect-changes` avant intégration, index réanalysé après changement structurel.
+- Aucune adresse d'API orpheline : chaque point d'entrée est appelé par une interface (vérifié par script).

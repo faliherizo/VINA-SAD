@@ -1,0 +1,28 @@
+# Registre des décisions d'architecture (ADR)
+
+Format MADR. Statut de toutes les décisions au 2026-11-16 : **Proposé** — à accepter en revue
+d'architecture avant le début de la release concernée.
+
+| ADR | Titre | Écarts | Stories | Release |
+|---|---|---|---|---|
+| [0001](ADR-0001-plateforme-multi-tenant-unique.md) | Une plateforme multi-tenant unique plutôt qu'une instance par lot | G-01 à G-06 | US-101 | R1 |
+| [0002](ADR-0002-unification-agregat-tenant.md) | Unifier `Etablissement` et `Locataire` en un seul agrégat `Tenant` | G-01, G-02, G-04 | US-101, US-102 | R1 |
+| [0003](ADR-0003-cloisonnement-rls-postgresql.md) | Cloisonnement par colonne tenant + RLS PostgreSQL | — (défense en profondeur) | US-101 | R1 |
+| [0004](ADR-0004-attributs-semantiques-plutot-que-codes.md) | Le code dépend d'attributs sémantiques, jamais de valeurs de liste | G-10 à G-15 | US-201, US-203 | R1 |
+| [0005](ADR-0005-catalogue-modules-auto-declare.md) | Catalogue de modules auto-déclaré et activation par tenant | G-05, G-06 | US-103, US-104 | R1 |
+| [0006](ADR-0006-modele-generique-referentiels.md) | Modèle générique de référentiels (type + valeur) | G-10 à G-15 | US-201 à US-203 | R1 |
+| [0007](ADR-0007-roles-dynamiques-permissions.md) | Rôles dynamiques sur permissions déclarées par les modules | G-12 | US-204 | R1 |
+| [0008](ADR-0008-navigation-calculee-serveur.md) | Navigation calculée par le serveur | G-07 | US-105 | R1 |
+| [0009](ADR-0009-modeles-de-parametrage.md) | Modèles de paramétrage plutôt que données en migration | G-08 | US-106 | R2 |
+| [0010](ADR-0010-moteur-formulaires.md) | Moteur de formulaires versionnés | G-21 | US-207, US-403 | R2 |
+| [0011](ADR-0011-moteur-workflow.md) | Machine à états déclarative interne plutôt qu'un moteur BPMN | G-22 | US-208 | R2 |
+| [0012](ADR-0012-hors-ligne-intervenant.md) | Application intervenant hors ligne (Expo) | G-34 | US-406, US-407 | R4 |
+| [0013](ADR-0013-journal-audit-inalterable.md) | Journal d'audit inaltérable par chaînage d'empreintes | G-40 | US-301 | R2 |
+| [0014](ADR-0014-format-reversibilite.md) | Format du paquet de réversibilité | G-41, G-42 | US-303, US-304 | R2 |
+| [0015](ADR-0015-destruction-crypto-effacement.md) | Destruction par effacement cryptographique + NIST 800-88 | G-43 | US-305 | R3 |
+| [0016](ADR-0016-ia-desactivee-par-defaut.md) | IA en module désactivé par défaut avec registre d'autorisation | G-46 | US-310 | R1 |
+| [0017](ADR-0017-libelles-multilingues-referentiels.md) | Libellés multilingues des référentiels en base | G-14 | US-202 | R1 |
+
+Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
+« React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,
+Expo) — voir errata E-01.

@@ -1,0 +1,120 @@
+package ca.vinaitsolution.telesoin.infrastructure.persistance;
+
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Page;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
+import ca.vinaitsolution.telesoin.domain.tache.EtatTache;
+import ca.vinaitsolution.telesoin.domain.tache.Tache;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Adaptateur des tâches.
+ *
+ * <p>Le filtrage et le tri sont exécutés en base. Trier une page déjà reçue donnerait une liste juste
+ * page par page et fausse dans l'ensemble : la tâche la plus urgente pourrait se trouver en page 3.
+ */
+@Repository
+public class DepotTachesJpa implements DepotTaches {
+
+    /** UUID neutre pour les filtres inactifs — PostgreSQL refuse de typer un paramètre nul. */
+    private static final UUID IDENTIFIANT_NEUTRE =
+            UUID.fromString("00000000-0000-0000-0000-000000000000");
+
+    private final Repositories.TacheRepository taches;
+    private final Clock horloge;
+
+    public DepotTachesJpa(Repositories.TacheRepository taches, Clock horloge) {
+        this.taches = taches;
+        this.horloge = horloge;
+    }
+
+    @Override
+    @Transactional
+    public void enregistrer(Tache tache) {
+        TacheJpa entite = taches.findById(tache.identifiant()).orElseGet(TacheJpa::new);
+        entite.setIdentifiant(tache.identifiant());
+        entite.setUsagerId(tache.usager().valeur());
+        entite.setEtablissement(tache.etablissement().code());
+        entite.setLibelle(tache.libelle());
+        entite.setEcheance(tache.echeance());
+        entite.setAssigneA(tache.assigneA().orElse(null));
+        entite.setEquipeAssignee(tache.equipeAssignee().map(IdentifiantEquipe::valeur).orElse(null));
+        entite.setEtat(tache.etat());
+        entite.setOrigine(tache.origine());
+        entite.setFaitDeclencheur(tache.faitDeclencheur().orElse(null));
+        entite.setMotifDeCloture(tache.motifDeCloture().orElse(null));
+        entite.setCloturePar(tache.cloturePar().orElse(null));
+        entite.setClotureeA(tache.clotureeA().orElse(null));
+        entite.setCreePar(tache.creePar());
+        entite.setCreeeA(tache.creeeA());
+        taches.save(entite);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Tache> tache(ContexteAutorisation contexte, UUID identifiant) {
+        return taches.findByIdentifiantAndEtablissement(identifiant, contexte.etablissement().code())
+                .map(DepotTachesJpa::versDomaine);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Tache> file(ContexteAutorisation contexte, CritereTaches critere,
+                            Pagination pagination) {
+        boolean sansEtat = critere.etat() == null;
+        boolean sansUsager = critere.usager() == null;
+        boolean sansAssigne = critere.assigneA() == null || critere.assigneA().isBlank();
+
+        var resultat = taches.file(contexte.etablissement().code(),
+                sansEtat, sansEtat ? EtatTache.A_FAIRE : critere.etat(),
+                sansUsager, sansUsager ? IDENTIFIANT_NEUTRE : critere.usager().valeur(),
+                sansAssigne, sansAssigne ? "" : critere.assigneA(),
+                critere.seulementEnRetard(), horloge.instant(),
+                PageRequest.of(pagination.numeroPage(), pagination.taillePage()));
+
+        return Page.de(resultat.getContent().stream().map(DepotTachesJpa::versDomaine).toList(),
+                pagination, resultat.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Tache> ouverteFor(ContexteAutorisation contexte, UUID faitDeclencheur) {
+        return taches.ouvertesPourLeFait(contexte.etablissement().code(), faitDeclencheur).stream()
+                .findFirst().map(DepotTachesJpa::versDomaine);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CompteursTaches compteurs(ContexteAutorisation contexte) {
+        String etablissement = contexte.etablissement().code();
+        Instant maintenant = horloge.instant();
+        return new CompteursTaches(
+                taches.countByEtablissementAndEtat(etablissement, EtatTache.A_FAIRE)
+                        + taches.countByEtablissementAndEtat(etablissement, EtatTache.EN_COURS),
+                taches.compterEnRetard(etablissement, maintenant),
+                taches.compterFaitesDepuis(etablissement, maintenant.minus(Duration.ofDays(30))));
+    }
+
+    private static Tache versDomaine(TacheJpa entite) {
+        return Tache.reconstituer(entite.getIdentifiant(),
+                new IdentifiantUsager(entite.getUsagerId()),
+                new IdentifiantEtablissement(entite.getEtablissement()), entite.getOrigine(),
+                entite.getFaitDeclencheur(), entite.getCreePar(), entite.getCreeeA(),
+                new Tache.EtatPersisteTache(entite.getEtat(), entite.getLibelle(),
+                        entite.getEcheance(), entite.getAssigneA(),
+                        entite.getEquipeAssignee() == null ? null
+                                : new IdentifiantEquipe(entite.getEquipeAssignee()),
+                        entite.getMotifDeCloture(), entite.getCloturePar(), entite.getClotureeA()));
+    }
+}

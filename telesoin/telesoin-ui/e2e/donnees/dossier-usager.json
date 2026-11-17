@@ -1,0 +1,71 @@
+{
+  "usager": "44444444-4444-4444-8444-444444444444",
+  "etablissement": "SQ-CN",
+  "codeProtocole": "INSUFFISANCE-CARDIAQUE",
+  "etatSuivi": "Suivi actif",
+  "activeA": "2026-07-19T12:00:00Z",
+  "joursDeSuivi": 30,
+  "versionSeuils": 2,
+  "adherence": {
+    "attendues": 18,
+    "satisfaites": 9,
+    "prisesNonTransmises": 4,
+    "nonPrises": 5,
+    "annulees": 0,
+    "tauxTransmissionPourcent": 72
+  },
+  "series": [
+    {
+      "parametre": "POIDS",
+      "libelle": "Poids",
+      "unite": "kg",
+      "seuilApplicable": "60 – 82",
+      "points": [
+        {
+          "priseA": "2026-08-13T08:00:00Z",
+          "recueA": "2026-08-13T08:05:00Z",
+          "valeur": 78.2,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        },
+        {
+          "priseA": "2026-08-14T08:00:00Z",
+          "recueA": "2026-08-14T08:05:00Z",
+          "valeur": 78.9,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        },
+        {
+          "priseA": "2026-08-15T08:00:00Z",
+          "recueA": "2026-08-15T08:05:00Z",
+          "valeur": 79.4,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": true
+        },
+        {
+          "priseA": "2026-08-16T08:00:00Z",
+          "recueA": "2026-08-16T08:05:00Z",
+          "valeur": 80.8,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        },
+        {
+          "priseA": "2026-08-17T08:00:00Z",
+          "recueA": "2026-08-17T08:05:00Z",
+          "valeur": 81.4,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        }
+      ]
+    }
+  ],
+  "alertes": [
+    {
+      "identifiant": "a1000000-0000-4000-8000-000000000002",
+      "niveau": "URGENTE",
+      "etat": "CONSULTEE",
+      "motif": "Variation de 2.1 kg en 3 jour(s) sur poids",
+      "genereeA": "2026-08-16T18:20:00Z"
+    }
+  ]
+}

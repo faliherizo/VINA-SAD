@@ -1,0 +1,76 @@
+{
+  "debut": "2026-08-11T14:40:17.360610895Z",
+  "fin": "2026-08-18T14:40:17.360610895Z",
+  "joursDeReference": 7,
+  "intervenantsActifs": 3,
+  "actesCliniques": 9,
+  "actesTotaux": 15,
+  "repartition": [
+    {
+      "acte": "APPAIRER_APPAREIL",
+      "libelle": "Appairage ou clôture d'un objet connecté",
+      "clinique": true,
+      "occurrences": 3
+    },
+    {
+      "acte": "CONSULTER_FILE_ALERTES",
+      "libelle": "Consultation de la file d'alertes",
+      "clinique": false,
+      "occurrences": 2
+    },
+    {
+      "acte": "CONSULTER_COHORTE",
+      "libelle": "Consultation de la cohorte",
+      "clinique": false,
+      "occurrences": 2
+    },
+    {
+      "acte": "CONSULTER_VOLUMETRIE",
+      "libelle": "Consultation de la volumétrie",
+      "clinique": false,
+      "occurrences": 2
+    },
+    {
+      "acte": "CONSULTER_DOSSIER",
+      "libelle": "Consultation d'un dossier d'usager",
+      "clinique": true,
+      "occurrences": 2
+    },
+    {
+      "acte": "OUVRIR_APPEL",
+      "libelle": "Ouverture d'un appel audio ou vidéo",
+      "clinique": true,
+      "occurrences": 2
+    },
+    {
+      "acte": "REJOINDRE_APPEL",
+      "libelle": "Entrée dans un appel",
+      "clinique": true,
+      "occurrences": 1
+    },
+    {
+      "acte": "TERMINER_APPEL",
+      "libelle": "Fin d'un appel",
+      "clinique": true,
+      "occurrences": 1
+    }
+  ],
+  "auteurs": [
+    {
+      "auteur": "inf.tremblay",
+      "actesCliniques": 4,
+      "actesTotaux": 10
+    },
+    {
+      "auteur": "magasin.capitale",
+      "actesCliniques": 3,
+      "actesTotaux": 3
+    },
+    {
+      "auteur": "11111111-1111-4111-8111-111111111111",
+      "actesCliniques": 1,
+      "actesTotaux": 2
+    }
+  ],
+  "definitionRetenue": "Un intervenant est actif s'il a réalisé au moins un acte clinique traçable au cours des 7 derniers jours."
+}

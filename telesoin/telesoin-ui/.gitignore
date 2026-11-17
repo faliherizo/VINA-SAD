@@ -1,0 +1,7 @@
+/node_modules
+/dist
+/out-tsc
+/.angular
+
+# Traces des essais de mise en page de l'application mobile.
+e2e/resultats-mobile/

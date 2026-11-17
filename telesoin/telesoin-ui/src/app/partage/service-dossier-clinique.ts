@@ -1,0 +1,268 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../noyau/configuration';
+import { Notifications } from '../noyau/notifications';
+import {
+  Page,
+  TAILLE_PAGE_PAR_DEFAUT,
+  accumuler,
+  aUnePageSuivante,
+  pageVide,
+} from './modeles-pagination';
+
+export interface VueTypeIntervention {
+  readonly code: string;
+  readonly libelle: string;
+}
+
+export interface VueNote {
+  readonly identifiant: string;
+  readonly type: string;
+  readonly libelleType: string;
+  readonly resume: string;
+  readonly dureeMinutes: number;
+  readonly alerteLiee: string | null;
+  readonly noteRectifiee: string | null;
+  readonly auteur: string;
+  readonly realiseeA: string;
+  readonly consigneeA: string;
+}
+
+export interface VueRemise {
+  readonly identifiant: string;
+  readonly codeFiche: string;
+  readonly numeroVersion: number;
+  readonly titre: string;
+  readonly resume: string | null;
+  /** Le texte de la fiche, dans la version remise — non dans la version courante. */
+  readonly contenu: string;
+  readonly remiseA: string;
+  readonly lueA: string | null;
+}
+
+export interface VueFiche {
+  readonly code: string;
+  readonly numeroVersion: number;
+  readonly titre: string;
+  readonly resume: string | null;
+  readonly contenu: string;
+  readonly langue: string;
+  readonly publieeA: string;
+  readonly publieePar: string;
+}
+
+/**
+ * Notes d'intervention et contenu éducatif d'un usager (lot G).
+ *
+ * <p>Aucune méthode de modification ni de suppression n'est offerte : une note se rectifie en
+ * ajoutant une note qui désigne la précédente. C'est la règle du domaine, et l'interface ne propose
+ * donc pas un geste que le serveur refuserait.
+ *
+ * <p>Fourni par composant plutôt qu'en racine : deux dossiers ouverts côte à côte ne doivent pas
+ * partager le même état.
+ */
+@Injectable()
+export class ServiceDossierClinique {
+  private readonly http = inject(HttpClient);
+  private readonly notifications = inject(Notifications);
+
+  private readonly usagerCourant = signal<string | null>(null);
+  private readonly lignes = signal<readonly VueNote[]>([]);
+  private readonly dernierePage = signal<Page<VueNote>>(pageVide<VueNote>());
+  private readonly chargementEnCours = signal(false);
+  private readonly typesDisponibles = signal<readonly VueTypeIntervention[]>([]);
+  private readonly remisesCourantes = signal<readonly VueRemise[]>([]);
+  private readonly bibliothequeCourante = signal<readonly VueFiche[]>([]);
+
+  readonly notes = this.lignes.asReadonly();
+  readonly enChargement = this.chargementEnCours.asReadonly();
+  readonly types = this.typesDisponibles.asReadonly();
+  readonly remises = this.remisesCourantes.asReadonly();
+  readonly bibliotheque = this.bibliothequeCourante.asReadonly();
+
+  readonly total = computed(() => this.dernierePage().total);
+  readonly nombreCharges = computed(() => this.lignes().length);
+  readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
+
+  /** Durée cumulée des interventions chargées — la charge réelle, souvent sous-estimée. */
+  readonly minutesCumulees = computed(() =>
+    this.lignes().reduce((total, note) => total + note.dureeMinutes, 0),
+  );
+
+  readonly fichesNonLues = computed(
+    () => this.remisesCourantes().filter((remise) => remise.lueA === null).length,
+  );
+
+  /**
+   * Charge ce que la vue montrera, et rien d'autre.
+   *
+   * <p>Les notes d'intervention et leurs types sont réservés au personnel clinique : les demander
+   * depuis l'espace de l'usager produisait deux refus à chaque ouverture. Les fiches remises, elles,
+   * sont les siennes et se chargent dans les deux vues.
+   */
+  async charger(usager: string, vueProfessionnelle: boolean): Promise<void> {
+    this.usagerCourant.set(usager);
+    this.lignes.set([]);
+    await Promise.all([
+      vueProfessionnelle ? this.chargerLesNotes(0) : Promise.resolve(),
+      vueProfessionnelle ? this.chargerLesTypes() : Promise.resolve(),
+      this.chargerLesRemises(),
+      vueProfessionnelle ? this.chargerLaBibliotheque() : Promise.resolve(),
+    ]);
+  }
+
+  async chargerLaSuite(): Promise<void> {
+    if (!this.resteACharger() || this.chargementEnCours()) {
+      return;
+    }
+    await this.chargerLesNotes(this.dernierePage().numeroPage + 1);
+  }
+
+  async consigner(type: string, resume: string, dureeMinutes: number): Promise<boolean> {
+    const usager = this.usagerCourant();
+    if (!usager) {
+      return false;
+    }
+    return this.agir(
+      () =>
+        firstValueFrom(
+          this.http.post(urlApi(`/api/interventions/usagers/${encodeURIComponent(usager)}`), {
+            type,
+            resume,
+            dureeMinutes,
+          }),
+        ) as Promise<unknown>,
+      'Intervention consignée.',
+    );
+  }
+
+  async rectifier(identifiant: string, resume: string): Promise<boolean> {
+    return this.agir(
+      () =>
+        firstValueFrom(
+          this.http.post(
+            urlApi(`/api/interventions/${encodeURIComponent(identifiant)}/rectification`),
+            { resume },
+          ),
+        ) as Promise<unknown>,
+      'Rectification consignée. La note d’origine demeure lisible.',
+    );
+  }
+
+  async remettreUneFiche(codeFiche: string): Promise<boolean> {
+    const usager = this.usagerCourant();
+    if (!usager) {
+      return false;
+    }
+    try {
+      await firstValueFrom(
+        this.http.post(urlApi(`/api/education/usagers/${encodeURIComponent(usager)}/remises`), {
+          codeFiche,
+        }),
+      );
+      this.notifications.succes('Fiche remise à l’usager.');
+      await this.chargerLesRemises();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async marquerLue(identifiantRemise: string): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.http.post(
+          urlApi(`/api/education/remises/${encodeURIComponent(identifiantRemise)}/lecture`),
+          {},
+        ),
+      );
+      await this.chargerLesRemises();
+    } catch {
+      // Déjà signalé par l'intercepteur.
+    }
+  }
+
+  private async agir(appel: () => Promise<unknown>, confirmation: string): Promise<boolean> {
+    try {
+      await appel();
+      this.notifications.succes(confirmation);
+      this.lignes.set([]);
+      await this.chargerLesNotes(0);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private async chargerLesNotes(numeroPage: number): Promise<void> {
+    const usager = this.usagerCourant();
+    if (!usager) {
+      return;
+    }
+    this.chargementEnCours.set(true);
+    try {
+      const parametres = new HttpParams()
+        .set('page', numeroPage)
+        .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+
+      const page = await firstValueFrom(
+        this.http.get<Page<VueNote>>(
+          urlApi(`/api/interventions/usagers/${encodeURIComponent(usager)}`),
+          { params: parametres },
+        ),
+      );
+
+      this.dernierePage.set(page);
+      this.lignes.update((dejaCharges) => accumuler(dejaCharges, page));
+    } catch {
+      // Déjà signalé.
+    } finally {
+      this.chargementEnCours.set(false);
+    }
+  }
+
+  private async chargerLesTypes(): Promise<void> {
+    try {
+      this.typesDisponibles.set(
+        await firstValueFrom(
+          this.http.get<VueTypeIntervention[]>(urlApi('/api/interventions/types')),
+        ),
+      );
+    } catch {
+      this.typesDisponibles.set([]);
+    }
+  }
+
+  private async chargerLesRemises(): Promise<void> {
+    const usager = this.usagerCourant();
+    if (!usager) {
+      return;
+    }
+    try {
+      this.remisesCourantes.set(
+        await firstValueFrom(
+          this.http.get<VueRemise[]>(
+            urlApi(`/api/education/usagers/${encodeURIComponent(usager)}/remises`),
+          ),
+        ),
+      );
+    } catch {
+      this.remisesCourantes.set([]);
+    }
+  }
+
+  private async chargerLaBibliotheque(): Promise<void> {
+    try {
+      const page = await firstValueFrom(
+        this.http.get<Page<VueFiche>>(urlApi('/api/education/fiches'), {
+          params: new HttpParams().set('page', 0).set('taille', 50),
+        }),
+      );
+      this.bibliothequeCourante.set(page.elements);
+    } catch {
+      this.bibliothequeCourante.set([]);
+    }
+  }
+}

@@ -1,0 +1,615 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+
+import { RouterLink } from '@angular/router';
+
+import { AUnRole } from '../../noyau/a-un-role';
+import { BadgeNiveau } from '../../partage/badge-niveau';
+import { AnciennetePipe } from '../../partage/formats';
+import {
+  Disposition,
+  LIBELLES_DISPOSITION,
+  LigneFile,
+  NiveauAlerte,
+  libelleEtat,
+  libelleParametre,
+  unite,
+} from '../../partage/modeles';
+import { ChargeurProgressif } from '../../partage/chargeur-progressif';
+import { Dialogue } from '../../partage/dialogue';
+import { TuileIndicateur } from '../../partage/tuile-indicateur';
+import { ServiceAlertes } from './service-alertes';
+
+/**
+ * Tableau de bord populationnel : la vue de travail principale de l'intervenant.
+ *
+ * <p>Choix de conception, en rupture avec la grille dense du socle existant :
+ *
+ * <ul>
+ *   <li>une <strong>liste de triage</strong> plutôt qu'un tableau. Chaque alerte est une ligne
+ *       cliquable dotée d'un lisere de priorité à gauche, lisible d'un coup d'œil à distance ;</li>
+ *   <li>la <strong>valeur déclenchante et le seuil appliqué</strong> côte à côte : c'est la
+ *       comparaison qui porte le sens clinique, pas la valeur seule ;</li>
+ *   <li>l'<strong>ancienneté</strong> exprimée en clair, et le dépassement du délai de prise en
+ *       charge signalé explicitement plutôt que laissé au calcul mental ;</li>
+ *   <li>les actions sont dans la ligne : prendre en charge ne demande pas d'ouvrir un écran.</li>
+ * </ul>
+ */
+@Component({
+  selector: 'ts-tableau-bord',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    AUnRole,
+    BadgeNiveau,
+    TuileIndicateur,
+    ChargeurProgressif,
+    AnciennetePipe,
+    Dialogue,
+  ],
+  template: `
+    <section class="entete">
+      <div class="titre">
+        <h1>Tableau de bord populationnel</h1>
+        <p class="sous-titre">
+          Alertes ouvertes de l'établissement, les plus prioritaires d'abord.
+        </p>
+      </div>
+
+      <div class="indicateurs">
+        <ts-tuile-indicateur intitule="Alertes ouvertes" [valeur]="service.nombreTotal()" />
+        <ts-tuile-indicateur
+          intitule="Urgentes ou critiques"
+          [valeur]="service.nombreCritiques()"
+          [saillante]="service.nombreCritiques() > 0"
+        />
+        <ts-tuile-indicateur
+          intitule="Délai dépassé"
+          [valeur]="service.nombreEscalades()"
+          precision="prise en charge attendue"
+          [saillante]="service.nombreEscalades() > 0"
+        />
+        <ts-tuile-indicateur
+          intitule="Alerte la plus ancienne"
+          [valeur]="service.anciennetePlusVieilleMinutes() | anciennete"
+          [numerique]="false"
+          precision="de la file"
+        />
+      </div>
+    </section>
+
+    <section class="barre-outils" aria-label="Filtres de la file">
+      <div class="filtres" role="group" aria-label="Filtrer par niveau">
+        @for (niveau of niveaux; track niveau.valeur) {
+          <button
+            type="button"
+            class="ts-bouton ts-bouton--compact filtre"
+            [class.filtre--actif]="service.niveauSelectionne() === niveau.valeur"
+            [attr.aria-pressed]="service.niveauSelectionne() === niveau.valeur"
+            (click)="service.filtrerParNiveau(niveau.valeur)"
+          >
+            {{ niveau.libelle }}
+          </button>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="ts-bouton ts-bouton--compact"
+        [disabled]="service.enChargement()"
+        (click)="service.rafraichir()"
+      >
+        {{ service.enChargement() ? 'Actualisation…' : 'Actualiser' }}
+      </button>
+    </section>
+
+    <section class="file" aria-label="File des alertes">
+      @if (service.enChargement() && service.elements().length === 0) {
+        @for (rang of squelettes; track rang) {
+          <div class="ts-squelette squelette-ligne"></div>
+        }
+      } @else if (service.elements().length === 0) {
+        <div class="ts-carte ts-etat-vide">
+          <strong>Aucune alerte à traiter</strong>
+          <span>
+            @if (service.nombreTotal() > 0) {
+              Aucune alerte ne correspond aux filtres appliqués.
+            } @else {
+              La file est vide pour votre établissement.
+            }
+          </span>
+        </div>
+      } @else {
+        <ul>
+          @for (alerte of service.elements(); track alerte.identifiant) {
+            <li class="ligne" [attr.data-niveau]="alerte.niveau">
+              <span class="lisere" aria-hidden="true"></span>
+
+              <div class="ligne__principal">
+                <div class="ligne__tete">
+                  <ts-badge-niveau [niveau]="alerte.niveau" />
+                  <span class="ts-badge ts-badge--neutre">{{ etat(alerte) }}</span>
+                  @if (alerte.escaladeRequise) {
+                    <span class="ts-badge ts-badge--critique">Délai dépassé</span>
+                  }
+                  <span class="anciennete">{{ alerte.minutesEcoulees | anciennete }}</span>
+                </div>
+
+                <!--
+                  Suivre le lien consigne que l'alerte a été lue : c'est ce qui distingue le délai
+                  avant consultation du délai avant prise en charge (section 17.3 de l'avis). Les
+                  confondre faisait disparaître le premier.
+                -->
+                <a
+                  class="motif"
+                  [routerLink]="['/usagers', alerte.usager]"
+                  (click)="service.marquerConsultee(alerte.identifiant)"
+                  >{{ alerte.motif }}</a
+                >
+
+                <div class="mesure">
+                  <span class="ts-etiquette">{{ parametre(alerte) }}</span>
+                  @if (alerte.valeurDeclenchante !== null) {
+                    <span class="valeur ts-chiffres">
+                      {{ alerte.valeurDeclenchante }} {{ uniteDe(alerte) }}
+                    </span>
+                  }
+                  @if (alerte.seuilApplique) {
+                    <span class="seuil">
+                      seuil appliqué
+                      <strong class="ts-chiffres">{{ alerte.seuilApplique }}</strong>
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <div class="ligne__actions">
+                <button
+                  type="button"
+                  class="ts-bouton ts-bouton--compact ts-bouton--principal"
+                  *tsAUnRole="rolesIntervenant"
+                  [disabled]="alerte.etat === 'PRISE_EN_CHARGE'"
+                  (click)="service.prendreEnCharge(alerte.identifiant)"
+                >
+                  Prendre en charge
+                </button>
+
+                <!--
+                  L'escalade manquait, et son absence changeait le sens de l'écran.
+
+                  Une intervenante devant une alerte qui dépasse son champ n'avait le choix
+                  qu'entre la garder ouverte — elle reste sur son tableau, sans que personne
+                  d'autre la voie — et la fermer, ce qui la déclare traitée. Ni l'un ni l'autre
+                  n'est vrai. Escalader dit ce qui s'est réellement passé : elle a été vue, et
+                  elle demande quelqu'un d'autre.
+                -->
+                <button
+                  type="button"
+                  class="ts-bouton ts-bouton--compact"
+                  *tsAUnRole="rolesIntervenant"
+                  (click)="basculerEscalade(alerte.identifiant)"
+                >
+                  Escalader…
+                </button>
+
+                <button
+                  type="button"
+                  class="ts-bouton ts-bouton--compact ts-bouton--discret"
+                  (click)="basculerFermeture(alerte.identifiant)"
+                >
+                  Fermer…
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+
+        <!--
+          Un dialogue par action, et non un par alerte.
+
+          Les formulaires étaient auparavant dépliés dans la ligne. Sur une liste de trente
+          alertes, cela poussait la suite vers le bas — l'intervenante perdait sa place — et le
+          formulaire pouvait s'ouvrir hors de l'écran. Les deux panneaux avaient même dû être
+          rendus mutuellement exclusifs à la main, faute de place ; le dialogue rend cette
+          exclusion structurelle, puisqu'un seul peut être ouvert.
+        -->
+        <ts-dialogue
+          titre="Escalader l'alerte"
+          [ouvert]="escaladeOuverte() !== null"
+          (ferme)="refermerLesFormulaires()"
+        >
+          @if (alerteEscaladee(); as alerte) {
+            <p class="dialogue__contexte">
+              {{ alerte.usager }} — {{ parametre(alerte) }} {{ alerte.valeurDeclenchante }}
+              {{ uniteDe(alerte) }}
+            </p>
+            <form class="escalade" (submit)="escalader($event, alerte.identifiant)">
+              <label class="ts-champ">
+                <span class="ts-champ__intitule" for="motif-escalade">
+                  Pourquoi cette alerte demande quelqu'un d'autre
+                </span>
+                <input
+                  id="motif-escalade"
+                  class="ts-champ__controle"
+                  name="justification"
+                  required
+                  minlength="5"
+                  placeholder="Ex. : désaturation persistante malgré l'oxygène"
+                  [value]="justification()"
+                  (input)="changerLaJustification($event)"
+                />
+              </label>
+              <!-- La justification est obligatoire : une escalade sans motif oblige la personne
+                   qui la reçoit à rappeler pour comprendre, et fait perdre le temps que
+                   l'escalade devait gagner. -->
+              <button
+                type="submit"
+                class="ts-bouton ts-bouton--principal"
+                [disabled]="justification().trim().length < 5"
+              >
+                Escalader l'alerte
+              </button>
+            </form>
+          }
+        </ts-dialogue>
+
+        <ts-dialogue
+          titre="Fermer l'alerte"
+          [ouvert]="fermetureOuverte() !== null"
+          (ferme)="refermerLesFormulaires()"
+        >
+          @if (alerteFermee(); as alerte) {
+            <p class="dialogue__contexte">
+              {{ alerte.usager }} — {{ parametre(alerte) }} {{ alerte.valeurDeclenchante }}
+              {{ uniteDe(alerte) }}
+            </p>
+            <span class="ts-etiquette">Disposition à documenter</span>
+            <div class="dispositions">
+              @for (choix of dispositions; track choix.valeur) {
+                <button
+                  type="button"
+                  class="ts-bouton"
+                  (click)="fermer(alerte.identifiant, choix.valeur)"
+                >
+                  {{ choix.libelle }}
+                </button>
+              }
+            </div>
+          }
+        </ts-dialogue>
+
+        <ts-chargeur-progressif
+          [charges]="service.nombreCharges()"
+          [total]="service.nombreTotal()"
+          libelle="alertes"
+          [resteACharger]="service.resteACharger()"
+          [enChargement]="service.enChargement()"
+          (chargerLaSuite)="service.chargerLaSuite()"
+        />
+      }
+    </section>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-5);
+    }
+
+    .entete {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--ts-espace-5);
+    }
+
+    .sous-titre {
+      margin: var(--ts-espace-1) 0 0;
+      color: var(--ts-texte-attenue);
+    }
+
+    .indicateurs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-3);
+    }
+
+    .barre-outils {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ts-espace-3);
+    }
+
+    /* Cinq filtres ne tiennent pas sur une ligne de téléphone : sans passage à la ligne,
+       la page défilait latéralement — défaut relevé par les contrôles de mise en page. */
+    .filtres {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-1);
+      padding: var(--ts-espace-1);
+      background: var(--ts-surface-attenuee);
+      border-radius: var(--ts-rayon-m);
+    }
+
+    .filtre {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .filtre--actif {
+      background: var(--ts-surface);
+      border-color: var(--ts-bordure-forte);
+      box-shadow: var(--ts-ombre-1);
+    }
+
+    .recherche {
+      flex: 1 1 16rem;
+      display: flex;
+    }
+
+    .recherche input {
+      width: 100%;
+    }
+
+    .file ul {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-2);
+    }
+
+    .squelette-ligne {
+      height: 6.5rem;
+      margin-bottom: var(--ts-espace-2);
+    }
+
+    /* Liseré de priorité : repère latéral constant, lisible en balayage vertical rapide. */
+    .ligne {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--ts-espace-4);
+      padding: var(--ts-espace-4) var(--ts-espace-5) var(--ts-espace-4) var(--ts-espace-6);
+      background: var(--ts-surface);
+      border: 1px solid var(--ts-bordure);
+      border-radius: var(--ts-rayon-l);
+      box-shadow: var(--ts-ombre-1);
+      transition:
+        box-shadow var(--ts-transition),
+        border-color var(--ts-transition);
+    }
+
+    .ligne:hover {
+      border-color: var(--ts-bordure-forte);
+      box-shadow: var(--ts-ombre-2);
+    }
+
+    .lisere {
+      position: absolute;
+      inset: var(--ts-espace-3) auto var(--ts-espace-3) var(--ts-espace-3);
+      width: 4px;
+      border-radius: var(--ts-rayon-rond);
+      background: var(--ts-information);
+    }
+
+    .ligne[data-niveau='VIGILANCE'] .lisere {
+      background: var(--ts-vigilance);
+    }
+    .ligne[data-niveau='URGENTE'] .lisere {
+      background: var(--ts-urgente);
+    }
+    .ligne[data-niveau='CRITIQUE'] .lisere {
+      background: var(--ts-critique);
+    }
+
+    .ligne__tete {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ts-espace-2);
+    }
+
+    .anciennete {
+      font-size: var(--ts-taille-xs);
+      color: var(--ts-texte-discret);
+    }
+
+    /* Le motif ouvre le dossier de l'usager : c'est le geste suivant le plus fréquent. */
+    .motif {
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.75rem;
+      margin: var(--ts-espace-2) 0;
+      font-size: var(--ts-taille-m);
+      color: var(--ts-texte);
+      text-decoration: none;
+    }
+
+    .motif:hover,
+    .motif:focus-visible {
+      color: var(--ts-accent);
+      text-decoration: underline;
+    }
+
+    .mesure {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--ts-espace-3);
+    }
+
+    .valeur {
+      font-size: var(--ts-taille-l);
+      font-weight: var(--ts-graisse-forte);
+    }
+
+    .seuil {
+      font-size: var(--ts-taille-s);
+      color: var(--ts-texte-attenue);
+    }
+
+    .ligne__actions {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-2);
+      align-items: stretch;
+    }
+
+    .dialogue__contexte {
+      margin: 0;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
+
+    .escalade {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--ts-espace-3);
+      margin-top: var(--ts-espace-3);
+      padding-top: var(--ts-espace-3);
+      border-top: 1px solid var(--ts-bordure);
+    }
+
+    .escalade .ts-champ {
+      flex: 1 1 20rem;
+      min-width: 0;
+    }
+
+    .fermeture {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-2);
+      padding-top: var(--ts-espace-3);
+      border-top: 1px solid var(--ts-bordure);
+    }
+
+    .dispositions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2);
+    }
+
+    @media (max-width: 48rem) {
+      .ligne {
+        grid-template-columns: 1fr;
+      }
+
+      .ligne__actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+    }
+  `,
+})
+export class TableauBord implements OnInit {
+  protected readonly service = inject(ServiceAlertes);
+
+  protected readonly rolesIntervenant = ['ROLE_TS_INTERVENANT'] as const;
+  protected readonly squelettes = [1, 2, 3, 4] as const;
+
+  protected readonly niveaux: readonly {
+    valeur: NiveauAlerte | 'TOUS';
+    libelle: string;
+  }[] = [
+    { valeur: 'TOUS', libelle: 'Toutes' },
+    { valeur: 'CRITIQUE', libelle: 'Critiques' },
+    { valeur: 'URGENTE', libelle: 'Urgentes' },
+    { valeur: 'VIGILANCE', libelle: 'Vigilance' },
+    { valeur: 'INFORMATION', libelle: 'Information' },
+  ];
+
+  protected readonly dispositions: readonly {
+    valeur: Disposition;
+    libelle: string;
+  }[] = (Object.keys(LIBELLES_DISPOSITION) as Disposition[]).map((valeur) => ({
+    valeur,
+    libelle: LIBELLES_DISPOSITION[valeur],
+  }));
+
+  private readonly fermetureEnCours = signal<string | null>(null);
+  protected readonly fermetureOuverte = this.fermetureEnCours.asReadonly();
+
+  private readonly escaladeEnCours = signal<string | null>(null);
+  protected readonly escaladeOuverte = this.escaladeEnCours.asReadonly();
+  private readonly justificationSaisie = signal('');
+  protected readonly justification = this.justificationSaisie.asReadonly();
+
+  ngOnInit(): void {
+    void this.service.rafraichir();
+  }
+
+  /**
+   * L'alerte visée par chaque dialogue.
+   *
+   * <p>Relue dans la liste plutôt que recopiée à l'ouverture : la file se rafraîchit toute seule,
+   * et un instantané pris à l'ouverture afficherait sous les yeux de l'intervenante une valeur qui
+   * n'est plus celle du dossier. Si l'alerte disparaît de la file — quelqu'un d'autre l'a traitée —
+   * le dialogue se vide plutôt que de proposer une action sans objet.
+   */
+  protected readonly alerteEscaladee = computed(
+    () =>
+      this.service.elements().find((ligne) => ligne.identifiant === this.escaladeEnCours()) ?? null,
+  );
+
+  protected readonly alerteFermee = computed(
+    () =>
+      this.service.elements().find((ligne) => ligne.identifiant === this.fermetureEnCours()) ??
+      null,
+  );
+
+  /** Une seule sortie pour les deux dialogues : Échap, la croix et le clic sur le fond y mènent. */
+  protected refermerLesFormulaires(): void {
+    this.escaladeEnCours.set(null);
+    this.fermetureEnCours.set(null);
+  }
+
+  protected basculerFermeture(identifiant: string): void {
+    this.escaladeEnCours.set(null);
+    this.fermetureEnCours.update((courant) => (courant === identifiant ? null : identifiant));
+  }
+
+  protected async fermer(identifiant: string, disposition: Disposition): Promise<void> {
+    await this.service.fermer(identifiant, disposition);
+    this.fermetureEnCours.set(null);
+  }
+
+  protected basculerEscalade(identifiant: string): void {
+    // Les deux panneaux s'excluent : ouvrir l'un ferme l'autre. Les laisser coexister
+    // superposerait deux formulaires sur la même alerte, dont un seul peut aboutir.
+    this.fermetureEnCours.set(null);
+    this.escaladeEnCours.update((courant) => (courant === identifiant ? null : identifiant));
+    this.justificationSaisie.set('');
+  }
+
+  protected changerLaJustification(evenement: Event): void {
+    this.justificationSaisie.set((evenement.target as HTMLInputElement).value);
+  }
+
+  protected async escalader(evenement: Event, identifiant: string): Promise<void> {
+    evenement.preventDefault();
+    await this.service.escalader(identifiant, this.justificationSaisie().trim());
+    this.escaladeEnCours.set(null);
+    this.justificationSaisie.set('');
+  }
+
+  protected etat(alerte: LigneFile): string {
+    return libelleEtat(alerte.etat);
+  }
+
+  protected parametre(alerte: LigneFile): string {
+    return libelleParametre(alerte.parametre);
+  }
+
+  protected uniteDe(alerte: LigneFile): string {
+    return unite(alerte.parametre);
+  }
+}

@@ -1,0 +1,31 @@
+package ca.vinaitsolution.telesoin.domain.partage;
+
+/**
+ * Établissement propriétaire d'une donnée. Objet valeur, jamais une simple chaîne : c'est le
+ * discriminant de cloisonnement (AD-05) et il doit être impossible de le confondre avec un autre
+ * identifiant en le passant en paramètre.
+ */
+public record IdentifiantEtablissement(String code) {
+
+    public IdentifiantEtablissement {
+        if (code == null || code.isBlank()) {
+            throw new RegleMetierViolee("L'identifiant d'établissement est obligatoire.");
+        }
+        code = code.trim().toUpperCase();
+    }
+
+    /** Santé Québec Abitibi-Témiscamingue. */
+    public static IdentifiantEtablissement abitibiTemiscamingue() {
+        return new IdentifiantEtablissement("SQ-AT");
+    }
+
+    /** Santé Québec Capitale-Nationale — Universitaire. */
+    public static IdentifiantEtablissement capitaleNationale() {
+        return new IdentifiantEtablissement("SQ-CN");
+    }
+
+    @Override
+    public String toString() {
+        return code;
+    }
+}

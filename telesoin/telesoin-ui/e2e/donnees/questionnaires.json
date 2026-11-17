@@ -1,0 +1,24 @@
+{
+  "elements": [
+    {
+      "code": "DYSPNEE",
+      "titre": "Essoufflement quotidien",
+      "modifiePar": "pilote.clinique",
+      "modifieA": "2026-08-18T09:00:00Z",
+      "questions": [
+        {
+          "code": "Q1",
+          "libelle": "Êtes-vous plus essoufflé qu’hier ?",
+          "aide": "Comparez à une journée habituelle pour vous.",
+          "type": "OUI_NON",
+          "choix": [],
+          "obligatoire": true,
+          "condition": null
+        }
+      ]
+    }
+  ],
+  "numeroPage": 0,
+  "taillePage": 25,
+  "total": 1
+}

@@ -1,0 +1,26 @@
+{
+  "identifiant": "inf.tremblay",
+  "etablissement": "SQ-CN",
+  "roles": [
+    {
+      "code": "ROLE_TS_INSCRIPTION",
+      "libelle": "Inscription au suivi",
+      "portee": "Vous inscrivez un usager, suspendez, réactivez ou clôturez son suivi, et recueillez les consentements de ses proches."
+    },
+    {
+      "code": "ROLE_TS_INTERVENANT",
+      "libelle": "Intervenant clinique",
+      "portee": "Vous consultez les dossiers de votre établissement, traitez les alertes, documentez vos interventions et échangez avec les usagers."
+    }
+  ],
+  "equipes": [
+    {
+      "identifiant": "eq000000-0000-4000-8000-000000000001",
+      "libelle": "Soutien à domicile — secteur Nord",
+      "pointDeService": "CLSC-NORD"
+    }
+  ],
+  "accesAccordes": [],
+  "estUnUsager": false,
+  "estUnProfessionnel": true
+}

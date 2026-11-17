@@ -1,0 +1,111 @@
+{
+  "debut": "2026-08-11T11:38:54.310245651Z",
+  "fin": "2026-08-18T11:38:54.310245651Z",
+  "joursDeReference": 7,
+  "intervenantsActifs": 3,
+  "actesCliniques": 14,
+  "actesTotaux": 47,
+  "repartition": [
+    {
+      "acte": "CONSULTER_COHORTE",
+      "libelle": "Consultation de la cohorte",
+      "clinique": false,
+      "occurrences": 10
+    },
+    {
+      "acte": "CONSULTER_FILE_ALERTES",
+      "libelle": "Consultation de la file d'alertes",
+      "clinique": false,
+      "occurrences": 9
+    },
+    {
+      "acte": "EXTRAIRE_DONNEES",
+      "libelle": "Extraction de données d'évaluation",
+      "clinique": false,
+      "occurrences": 5
+    },
+    {
+      "acte": "CONSULTER_DOSSIER",
+      "libelle": "Consultation d'un dossier d'usager",
+      "clinique": true,
+      "occurrences": 4
+    },
+    {
+      "acte": "CONFIGURER_PROTOCOLE",
+      "libelle": "Configuration d'un protocole ou d'un questionnaire",
+      "clinique": true,
+      "occurrences": 4
+    },
+    {
+      "acte": "CONSULTER_VOLUMETRIE",
+      "libelle": "Consultation de la volumétrie",
+      "clinique": false,
+      "occurrences": 3
+    },
+    {
+      "acte": "ADMINISTRER_ORGANISATION",
+      "libelle": "Administration des territoires, points de service et équipes",
+      "clinique": false,
+      "occurrences": 3
+    },
+    {
+      "acte": "CONFIGURER_QUESTIONNAIRE",
+      "libelle": "Création ou modification d'un questionnaire",
+      "clinique": true,
+      "occurrences": 3
+    },
+    {
+      "acte": "PRODUIRE_RAPPORT",
+      "libelle": "Production d'un rapport",
+      "clinique": false,
+      "occurrences": 2
+    },
+    {
+      "acte": "PUBLIER_FICHE_EDUCATIVE",
+      "libelle": "Publication d'une fiche de contenu éducatif",
+      "clinique": false,
+      "occurrences": 1
+    },
+    {
+      "acte": "REMETTRE_FICHE_EDUCATIVE",
+      "libelle": "Remise d'une fiche éducative à un usager",
+      "clinique": true,
+      "occurrences": 1
+    },
+    {
+      "acte": "CONSIGNER_INTERVENTION",
+      "libelle": "Consignation d'une note d'intervention",
+      "clinique": true,
+      "occurrences": 1
+    },
+    {
+      "acte": "OUVRIR_TACHE",
+      "libelle": "Ouverture d'une tâche de suivi",
+      "clinique": true,
+      "occurrences": 1
+    }
+  ],
+  "auteurs": [
+    {
+      "auteur": "inf.tremblay",
+      "actesCliniques": 6,
+      "actesTotaux": 26
+    },
+    {
+      "auteur": "dr.gagnon",
+      "actesCliniques": 6,
+      "actesTotaux": 13
+    },
+    {
+      "auteur": "inf",
+      "actesCliniques": 1,
+      "actesTotaux": 3
+    },
+    {
+      "auteur": "eval",
+      "actesCliniques": 0,
+      "actesTotaux": 5
+    }
+  ],
+  "definitionRetenue": "Un intervenant est actif s'il a réalisé au moins un acte clinique traçable au cours des 7 derniers jours."
+}

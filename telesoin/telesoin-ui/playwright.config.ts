@@ -1,0 +1,153 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Scénarios de bout en bout.
+ *
+ * <p>Deux partis pris :
+ *
+ * <ul>
+ *   <li>les réponses de l'API viennent de <strong>fixtures JSON</strong> (`e2e/donnees`) plutôt que
+ *       d'un serveur. Les scénarios sont ainsi hermétiques et reproductibles : ils échouent quand
+ *       l'interface régresse, jamais parce qu'une base a changé. La cohérence entre ces fixtures et
+ *       les vraies réponses est garantie ailleurs — par les tests d'intégration du serveur ;</li>
+ *   <li>le navigateur est le <strong>Chrome déjà installé</strong> (`channel: 'chrome'`) : aucun
+ *       téléchargement de navigateur, l'exécution reste possible sur un poste hors ligne.</li>
+ * </ul>
+ */
+export default defineConfig({
+  testDir: './e2e/scenarios',
+  outputDir: './e2e/resultats',
+  fullyParallel: true,
+  /* 60 s plutôt que les 30 s par défaut : l'analyse d'accessibilité parcourt tout l'arbre du
+     document, et sur une page riche exécutée en parallèle avec cinq autres, elle dépasse
+     régulièrement la demi-minute. Un test qui échoue une fois sur trois pour cause de délai
+     n'apprend rien et finit par être ignoré. */
+  timeout: 60_000,
+  /*
+   * Délai d'assertion porté à quinze secondes.
+   *
+   * Les cinq secondes par défaut suffisent une fois l'application chargée, mais pas au tout
+   * premier écran d'une exécution : le serveur de développement compile alors à la demande, et
+   * l'assertion tombe avant que la page ait rendu quoi que ce soit. Le symptôme est un échec
+   * intermittent, sur un scénario qui change d'une exécution à l'autre — c'est-à-dire une porte
+   * qui ne tient pas, ce qui vaut moins que pas de porte du tout.
+   */
+  expect: { timeout: 15_000 },
+  /*
+   * Parallélisme borné.
+   *
+   * Playwright emploie par défaut la moitié des cœurs — six ici — et chaque exécutant porte un
+   * navigateur complet. La suite a dépassé deux cent cinquante scénarios, dont plusieurs analysent
+   * tout l'arbre du document : à six navigateurs simultanés, une page finissait par être tuée par
+   * manque de mémoire (« Page crashed »), et un contrôle d'accessibilité dépassait son délai. Ces
+   * échecs ne disaient rien de l'application, et c'est le pire genre d'échec : on apprend à les
+   * ignorer, puis on ignore les vrais.
+   *
+   * Trois plutôt que six : la suite dure une minute de plus et ne tombe plus. L'écran de l'usager
+   * est le plus coûteux — il tient une voie temps réel ouverte pendant qu'axe parcourt tout l'arbre
+   * du document —, et c'est lui qui tombait le premier.
+   */
+  workers: process.env['CI'] ? 2 : 3,
+  forbidOnly: !!process.env['CI'],
+  retries: process.env['CI'] ? 1 : 0,
+  reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
+
+  use: {
+    baseURL: 'http://localhost:4310',
+    locale: 'fr-CA',
+    timezoneId: 'America/Toronto',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+
+  projects: [
+    {
+      /*
+       * Vérification du média sur la pile en conteneurs, hors de la suite ordinaire.
+       *
+       * Elle exige les quatre services en marche et n'utilise aucune fixture : c'est tout son
+       * intérêt. « Appel en cours » s'affiche dès que la signalisation aboutit, c'est-à-dire avant
+       * qu'un seul paquet ait circulé — un appel dont la négociation ICE échoue passe la suite
+       * simulée sans rien transmettre. Seuls deux navigateurs dans la même salle l'établissent.
+       *
+       * Lancement : npm run e2e:pile-reelle (après « docker compose up -d »).
+       */
+      name: 'pile-reelle',
+      testDir: './e2e/pile-reelle',
+      use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+      /*
+       * Un seul exécutant, contrairement au reste de la suite.
+       *
+       * Ces scénarios s'authentifient réellement, et partagent les mêmes comptes de démonstration.
+       * Le domaine verrouille un compte après cinq échecs consécutifs, pour quinze minutes : à
+       * trois exécutants, un seul échec transitoire suffit à faire tomber les tentatives des
+       * autres, et la cascade fait échouer des scénarios qui passent tous isolément. Une porte
+       * qui échoue par intermittence ne prouve rien et finit par être ignorée.
+       */
+      fullyParallel: false,
+      workers: 1,
+    },
+    {
+      /*
+       * Démonstration filmée, sur la pile en conteneurs.
+       *
+       * Hors de la suite ordinaire : elle enregistre une vidéo, ce qui coûte du temps et n'apporte
+       * rien à la vérification. Son intérêt est ailleurs — la démonstration montrée à l'évaluateur
+       * est un scénario *exécuté*, non une maquette, et il échoue si l'application régresse.
+       *
+       * Lancement : npm run demonstration (après « docker compose up -d »).
+       */
+      name: 'demonstration',
+      testDir: './e2e/demonstration',
+      // Un seul exécutant, dans l'ordre des fichiers : le film s'assemble segment par segment, et
+      // deux segments enregistrés en parallèle se disputeraient le jeu de démonstration.
+      fullyParallel: false,
+      workers: 1,
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        viewport: { width: 1280, height: 800 },
+        video: { mode: 'on', size: { width: 1280, height: 800 } },
+        // Caméra et micro simulés : sans eux, un navigateur sans périphérique ne publie aucune
+        // piste, et l'appel de la démonstration ne transmettrait rien.
+        permissions: ['camera', 'microphone'],
+        // Le scénario se déroule à vitesse humaine : une démonstration qui va trop vite pour être
+        // suivie ne démontre rien.
+        launchOptions: {
+          slowMo: 220,
+          args: [
+            '--use-fake-device-for-media-stream',
+            '--use-fake-ui-for-media-stream',
+            '--autoplay-policy=no-user-gesture-required',
+          ],
+        },
+      },
+    },
+    {
+      name: 'chrome',
+      use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+    },
+    {
+      // L'espace de l'usager se consulte surtout sur un téléphone : il est éprouvé à cette taille.
+      name: 'mobile',
+      use: { ...devices['Pixel 7'], channel: 'chrome' },
+      testMatch: /espace-usager\.spec\.ts/,
+    },
+  ],
+
+  /*
+   * Port dédié, et jamais de réutilisation d'un serveur déjà là.
+   *
+   * Le port 4200 est celui du conteneur de démonstration : en le réutilisant, la suite a validé à
+   * deux reprises une image compilée plusieurs jours plus tôt — verte sur du code qui n'était plus
+   * celui du dépôt. Un test qui passe sur le mauvais artefact est pire qu'un test absent, parce
+   * qu'on lui fait confiance. Le serveur est donc démarré ici, sur un port qui n'appartient qu'à
+   * la suite.
+   */
+  webServer: {
+    command: 'npm start -- --port 4310',
+    url: 'http://localhost:4310',
+    reuseExistingServer: false,
+    timeout: 180_000,
+  },
+});

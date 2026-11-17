@@ -1,0 +1,11 @@
+{
+  "source": "Import de fichier",
+  "lues": 4,
+  "creees": 2,
+  "deja": 1,
+  "refusees": 1,
+  "refus": [
+    { "numeroLigne": 4, "motif": "Numéro d'assurance maladie non conforme : PAS-UN-NAM." }
+  ],
+  "usagers": []
+}

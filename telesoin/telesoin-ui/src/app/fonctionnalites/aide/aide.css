@@ -1,0 +1,104 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-5);
+}
+
+.section__titre {
+  margin-bottom: var(--ts-espace-3);
+  font-size: var(--ts-taille-l);
+}
+
+.precision {
+  margin: 0 0 var(--ts-espace-4);
+  font-size: var(--ts-taille-s);
+  color: var(--ts-texte-attenue);
+  max-width: 70ch;
+}
+
+.guide {
+  padding: var(--ts-espace-4) 0;
+  border-top: 1px solid var(--ts-bordure);
+}
+
+.guide:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+/* Le guide de son propre métier se distingue sans crier : un liseré, pas une couleur d'alerte. */
+.guide--mien {
+  padding-left: var(--ts-espace-4);
+  border-top: none;
+  border-left: 3px solid var(--ts-accent);
+}
+
+.guide h3 {
+  font-size: var(--ts-taille-m);
+  color: var(--ts-accent);
+}
+
+.guide__pour-qui {
+  display: block;
+  font-size: var(--ts-taille-xs);
+  font-weight: var(--ts-graisse-normale);
+  color: var(--ts-texte-discret);
+}
+
+/*
+ * Les étapes d'un guide sont séparées par des retours à la ligne dans le corpus. Sans cette
+ * déclaration, elles se rabattent en un seul paragraphe compact où plus rien ne se distingue —
+ * un mode d'emploi qui se lit comme un bloc n'est pas consulté, il est parcouru puis abandonné.
+ */
+.guide__contenu {
+  margin: var(--ts-espace-2) 0 0;
+  white-space: pre-line;
+  color: var(--ts-texte-attenue);
+  max-width: 78ch;
+}
+
+.guide summary {
+  /* Cible confortable : c'est le seul moyen de déplier un guide. */
+  min-height: var(--ts-cible-min);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.etapes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-3);
+  margin: var(--ts-espace-3) 0 0;
+  padding-left: var(--ts-espace-5);
+  list-style: decimal;
+}
+
+.etapes li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 78ch;
+}
+
+.etapes li span {
+  color: var(--ts-texte-attenue);
+}
+
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-4);
+  margin: 0;
+}
+
+.questions dt {
+  font-weight: var(--ts-graisse-moyenne);
+}
+
+.questions dd {
+  margin: var(--ts-espace-1) 0 0;
+  max-width: 78ch;
+  color: var(--ts-texte-attenue);
+}

@@ -1,0 +1,44 @@
+import { registerLocaleData } from '@angular/common';
+import localeFrCa from '@angular/common/locales/fr-CA';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { ApplicationConfig, LOCALE_ID, provideZonelessChangeDetection } from '@angular/core';
+import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+
+import { intercepteurContexte, intercepteurErreurs } from './noyau/intercepteurs';
+import { routes } from './app.routes';
+
+// Dates, nombres et pluriels en français canadien. Le socle `angular-tra` procède de même
+// (`registerLocaleData(localeFr)` dans son module racine) ; sans cet enregistrement, toute
+// mise en forme de date échoue à l'exécution.
+registerLocaleData(localeFrCa);
+
+/**
+ * Assemblage de l'application.
+ *
+ * Détection de changements sans zone : l'état est porté par des signaux, la vue se met à jour
+ * lorsqu'un signal change plutôt qu'à chaque événement du navigateur. Le socle existant s'appuie
+ * encore sur Zone.js et une détection systématique.
+ */
+export const configurationApplication: ApplicationConfig = {
+  providers: [
+    { provide: LOCALE_ID, useValue: 'fr-CA' },
+    provideZonelessChangeDetection(),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      /*
+       * « anchorScrolling » manquait, et les ancres de la vitrine ne conduisaient nulle part.
+       *
+       * Ouvrir « /#demonstration » directement était le pire cas : le navigateur cherche la cible
+       * avant qu'Angular n'ait rendu la page, ne la trouve pas, puis « scrollPositionRestoration »
+       * remonte en haut. Le lien paraissait donc ne rien faire — ou pire, ramener au sommet.
+       * Activée, la navigation par fragment est rejouée après le rendu, quand la cible existe.
+       */
+      withInMemoryScrolling({
+        scrollPositionRestoration: 'top',
+        anchorScrolling: 'enabled',
+      }),
+    ),
+    provideHttpClient(withInterceptors([intercepteurContexte, intercepteurErreurs])),
+  ],
+};

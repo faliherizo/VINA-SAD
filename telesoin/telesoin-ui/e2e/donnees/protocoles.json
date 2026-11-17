@@ -1,0 +1,31 @@
+{
+  "elements": [
+    {
+      "code": "MPOC-LIVE",
+      "libelle": "MPOC — essai en direct",
+      "modifiePar": "dr.gagnon",
+      "modifieA": "2026-08-18T08:27:33.174335Z",
+      "parametres": [
+        {
+          "parametre": "SATURATION_OXYGENE",
+          "frequenceHeures": 24,
+          "toleranceHeures": 6,
+          "seuilInferieur": 90,
+          "seuilSuperieur": 100
+        }
+      ],
+      "regles": [
+        {
+          "code": "SPO2-BAS",
+          "type": "HORS_SEUIL",
+          "parametre": "SATURATION_OXYGENE",
+          "niveau": "URGENTE"
+        }
+      ],
+      "questionnaires": []
+    }
+  ],
+  "numeroPage": 0,
+  "taillePage": 25,
+  "total": 1
+}

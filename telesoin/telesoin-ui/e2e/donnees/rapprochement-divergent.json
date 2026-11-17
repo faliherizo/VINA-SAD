@@ -1,0 +1,11 @@
+{
+  "nam": "GAGR52110518",
+  "issue": "DIVERGENT",
+  "ecarts": [
+    { "champ": "nom", "libelle": "Nom de famille", "dossierClinique": "Gagnon", "local": "Gagnon", "differe": false },
+    { "champ": "prenom", "libelle": "Prénom", "dossierClinique": "Robert", "local": "Robert", "differe": false },
+    { "champ": "dateDeNaissance", "libelle": "Date de naissance", "dossierClinique": "1952-11-05", "local": "1952-11-05", "differe": false },
+    { "champ": "telephone", "libelle": "Téléphone", "dossierClinique": "418-555-0152", "local": "418-555-0000", "differe": true },
+    { "champ": "courriel", "libelle": "Courriel", "differe": false }
+  ]
+}

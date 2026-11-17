@@ -1,0 +1,357 @@
+import { StatusBar } from 'expo-status-bar';
+/*
+ * La zone sûre vient de « react-native-safe-area-context », non du cœur.
+ *
+ * « SafeAreaView » de React Native est déprécié et disparaîtra : il ne connaît que l'encoche
+ * d'iOS, ignore les découpes d'Android et ne sait rien de la barre de gestes. Sur un téléphone
+ * récent, cela met la barre d'onglets sous la barre système — c'est-à-dire hors d'atteinte du
+ * pouce, exactement là où l'application en a le plus besoin.
+ */
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+import { ChangerMotDePasse } from './ecrans/ChangerMotDePasse';
+import { Connexion } from './ecrans/Connexion';
+import { MesFiches } from './ecrans/MesFiches';
+import { MesQuestionnaires } from './ecrans/MesQuestionnaires';
+import { MaSanteEcran } from './ecrans/MaSante';
+import { MesTaches } from './ecrans/MesTaches';
+import { Messagerie } from './ecrans/Messagerie';
+import { MonCompte } from './ecrans/MonCompte';
+import { BarreDOnglets, Onglet } from './navigation';
+import {
+  appelAAnnoncer,
+  appelsOuverts,
+  chargerLesFiches,
+  chargerLesMessages,
+  viderLaFile,
+} from './services/api';
+import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
+import { fermerLaSessionServeur, sessionCourante } from './services/api';
+import { theme } from './theme';
+import { RACINE_PAR_DEFAUT } from './services/serveur';
+
+/**
+ * Point d'entrée de l'application de l'usager.
+ *
+ * <p>Cinq écrans, une barre d'onglets, aucune imbrication : c'est le maximum qu'une personne âgée
+ * retrouve sans apprendre. Chaque écran est atteignable en un geste depuis n'importe quel autre.
+ *
+ * <p>La session est restaurée au démarrage. Redemander qui l'on est à chaque ouverture ferait que
+ * la plupart des mesures ne seraient jamais transmises — l'application serait ouverte, refermée, et
+ * la prise du jour perdue.
+ */
+
+const PERIODE_VEILLE_MS = 30_000;
+
+/**
+ * Racine de l'application.
+ *
+ * <p>Le fournisseur de zone sûre enveloppe tout, et non chaque écran : il mesure les marges du
+ * système une fois et les distribue. Placé plus bas, il remesurerait à chaque changement d'écran —
+ * et la barre d'onglets sauterait au moment précis où l'on vient d'appuyer dessus.
+ */
+export function App() {
+  return (
+    <SafeAreaProvider>
+      <Application />
+    </SafeAreaProvider>
+  );
+}
+
+function Application() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [enRestauration, setEnRestauration] = useState(true);
+  const [ongletActif, setOngletActif] = useState('taches');
+  const [messagesNonLus, setMessagesNonLus] = useState(0);
+  const [fichesNonLues, setFichesNonLues] = useState(0);
+  const [appelEntrant, setAppelEntrant] = useState<string | null>(null);
+  /**
+   * Message arrivé depuis le relevé précédent, tant qu'on ne l'a pas ouvert.
+   *
+   * <p>Distinct du compte de non-lus : celui-ci pastille l'onglet en permanence, ce qui se regarde
+   * de moins en moins ; l'annonce, elle, ne paraît qu'à l'arrivée, et disparaît dès qu'on y va.
+   */
+  const [messageArrive, setMessageArrive] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      /*
+       * Deux vérifications, dans cet ordre, et la seconde est indispensable.
+       *
+       * L'appareil se souvient de l'adresse du serveur et du nom affiché ; il ne détient aucun
+       * secret. C'est le témoin de session, tenu par la pile réseau, qui décide si la session vit
+       * encore — et il expire. Rouvrir sur les seules données locales afficherait une application
+       * dont chaque écran répondrait « refusé », sans dire pourquoi.
+       */
+      const locale = await restaurerLaSession();
+      if (locale && (await sessionCourante()) === null) {
+        await fermerLaSession();
+        setSession(null);
+      } else {
+        setSession(locale);
+      }
+      setEnRestauration(false);
+    })();
+  }, []);
+
+  /**
+   * Veille périodique : appels entrants et comptes non lus.
+   *
+   * <p>Par sondage, non par flux temps réel : un canal WebSocket maintenu ouvert vide la batterie
+   * et se rompt à chaque passage d'un réseau à l'autre, ce qui est la situation ordinaire d'un
+   * téléphone au domicile. Trente secondes suffisent pour un appel qui sonne — et la notification
+   * poussée (lot 7.3) remplacera ce sondage quand elle sera en place.
+   */
+  useEffect(() => {
+    if (!session) {
+      return;
+    }
+    let vivant = true;
+    /*
+     * `null` au premier relevé, et c'est délibéré : annoncer « 4 nouveaux messages » à l'ouverture
+     * de l'application, pour des messages reçus la semaine dernière, ferait passer l'annonce pour
+     * du bruit dès le deuxième jour. On n'annonce que ce qui vient d'arriver.
+     */
+    let compteConnu: number | null = null;
+
+    const veiller = async () => {
+      try {
+        const aAnnoncer = appelAAnnoncer(await appelsOuverts());
+        if (vivant) {
+          setAppelEntrant(aAnnoncer ? aAnnoncer.libelleNature : null);
+        }
+      } catch {
+        // Sans réseau, on ne prétend pas qu'aucun appel n'arrive : on garde l'état précédent.
+      }
+      try {
+        const [messages, fiches] = await Promise.all([chargerLesMessages(), chargerLesFiches()]);
+        if (vivant) {
+          const nonLus = messages.filter((message) => !message.lu).length;
+          setMessagesNonLus(nonLus);
+          setFichesNonLues(fiches.filter((fiche) => !fiche.lueA).length);
+
+          if (compteConnu !== null && nonLus > compteConnu) {
+            const arrivees = nonLus - compteConnu;
+            setMessageArrive(
+              arrivees === 1
+                ? 'Votre équipe vous a écrit.'
+                : `Votre équipe vous a écrit ${arrivees} fois.`,
+            );
+          }
+          compteConnu = nonLus;
+        }
+      } catch {
+        // Idem : des compteurs inchangés valent mieux que des compteurs remis à zéro à tort.
+      }
+      // La file part au même rythme : le réseau qui revient est le plus souvent constaté ici.
+      void viderLaFile();
+    };
+
+    void veiller();
+    const minuterie = setInterval(() => void veiller(), PERIODE_VEILLE_MS);
+    return () => {
+      vivant = false;
+      clearInterval(minuterie);
+    };
+  }, [session]);
+
+  /*
+   * L'avis s'éteint dès qu'on arrive sur les messages, y compris par la barre d'onglets.
+   *
+   * Ne l'éteindre qu'au toucher de la bannière la ferait réapparaître en quittant l'onglet, pour
+   * un message déjà lu — et une annonce qui revient après coup cesse d'être crue.
+   */
+  useEffect(() => {
+    if (ongletActif === 'messages') {
+      setMessageArrive(null);
+    }
+  }, [ongletActif]);
+
+  const deconnecter = useCallback(async () => {
+    // Le serveur d'abord : fermer seulement côté appareil laisserait la session vivre jusqu'à son
+    // expiration, et un témoin encore valide sur un téléphone prêté ouvrirait le dossier.
+    await fermerLaSessionServeur();
+    await fermerLaSession();
+    setSession(null);
+    setOngletActif('taches');
+    setMessagesNonLus(0);
+    setFichesNonLues(0);
+    setMessageArrive(null);
+    setAppelEntrant(null);
+  }, []);
+
+  if (enRestauration) {
+    return (
+      <SafeAreaView style={styles.racine}>
+        <StatusBar style="auto" />
+        <View style={styles.attente}>
+          <ActivityIndicator size="large" color={theme.accent} />
+          <Text style={styles.attenteTexte}>Ouverture…</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!session) {
+    return (
+      <SafeAreaView style={styles.racine}>
+        <StatusBar style="auto" />
+        <Connexion
+          racineParDefaut={RACINE_PAR_DEFAUT}
+          onConnexion={(choisie) => {
+            void ouvrirLaSession(choisie).then(() => setSession(choisie));
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  /*
+   * Le changement du mot de passe provisoire barre l'application, sans onglets.
+   *
+   * Tant qu'il n'est pas fait, la personne qui a ouvert le compte connaît le mot de passe et peut
+   * agir au nom du titulaire — le journal l'imputerait à celui-ci. Laisser un onglet accessible
+   * ferait remettre le geste à plus tard, c'est-à-dire jamais.
+   */
+  if (session.motDePasseAChanger) {
+    return (
+      <SafeAreaView style={styles.racine}>
+        <StatusBar style="auto" />
+        <ChangerMotDePasse
+          nomAffichage={session.nomAffichage}
+          onChange={() => {
+            const ajour = { ...session, motDePasseAChanger: false };
+            void ouvrirLaSession(ajour).then(() => setSession(ajour));
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  // Type non vide : la barre garde toujours un onglet affichable, ce qui évite un écran blanc
+  // si `ongletActif` désignait une clé disparue.
+  const onglets: readonly [Onglet, ...Onglet[]] = [
+    { cle: 'taches', libelle: 'Mesures', libelleComplet: 'Mes mesures', icone: '📋', rendu: () => <MesTaches /> },
+    {
+      cle: 'questionnaires',
+      libelle: 'Questions',
+      icone: '📝',
+      rendu: () => <MesQuestionnaires />,
+    },
+    {
+      cle: 'messages',
+      libelle: 'Messages',
+      icone: '💬',
+      enAttente: messagesNonLus,
+      rendu: () => <Messagerie />,
+    },
+    {
+      cle: 'sante',
+      libelle: 'Santé',
+      libelleComplet: 'Ma santé',
+      icone: '🩺',
+      rendu: () => <MaSanteEcran />,
+    },
+    {
+      cle: 'fiches',
+      libelle: 'Fiches',
+      libelleComplet: 'Mes fiches',
+      icone: '📖',
+      enAttente: fichesNonLues,
+      rendu: () => <MesFiches />,
+    },
+    {
+      cle: 'compte',
+      libelle: 'Compte',
+      libelleComplet: 'Mon compte',
+      icone: '👤',
+      rendu: () => <MonCompte session={session} onDeconnexion={() => void deconnecter()} />,
+    },
+  ];
+
+  const courant = onglets.find((onglet) => onglet.cle === ongletActif) ?? onglets[0];
+
+  return (
+    <SafeAreaView style={styles.racine}>
+      <StatusBar style="auto" />
+
+      {appelEntrant ? (
+        // Annoncé, non décroché : la vidéo se prend sur le web, où la caméra et l'écran s'y
+        // prêtent. Faire sonner sans pouvoir répondre serait pire que se taire — la bannière dit
+        // donc où répondre.
+        <View
+          style={styles.appel}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="assertive"
+        >
+          <Text style={styles.appelTitre}>Votre équipe vous appelle</Text>
+          <Text style={styles.appelTexte}>
+            {appelEntrant} — répondez depuis votre tablette ou votre ordinateur.
+          </Text>
+        </View>
+      ) : null}
+
+      {messageArrive ? (
+        /*
+         * Annoncée, et surtout ouvrable d'un geste.
+         *
+         * Une pastille sur un onglet dit qu'il se passe quelque chose sans dire quoi, et laisse
+         * chercher. Toucher la bannière conduit au fil : c'est le geste qu'on ferait de toute
+         * façon, en une étape au lieu de deux.
+         */
+        <Pressable
+          style={styles.avis}
+          accessibilityRole="button"
+          accessibilityLabel={`${messageArrive} Toucher pour aller lire vos messages.`}
+          onPress={() => {
+            setMessageArrive(null);
+            setOngletActif('messages');
+          }}
+        >
+          <Text style={styles.avisTitre}>Nouveau message</Text>
+          <Text style={styles.avisTexte}>{messageArrive} Touchez ici pour le lire.</Text>
+        </Pressable>
+      ) : null}
+
+      <View style={styles.corps}>{courant.rendu()}</View>
+
+      <BarreDOnglets onglets={onglets} actif={courant.cle} onChanger={setOngletActif} />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  racine: { flex: 1, backgroundColor: theme.fond },
+  corps: { flex: 1 },
+  attente: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.espace4 },
+  attenteTexte: { fontSize: theme.tailleTexte, color: theme.texteAttenue },
+  appel: {
+    backgroundColor: theme.vigilanceFond,
+    borderBottomWidth: 3,
+    borderBottomColor: theme.vigilance,
+    padding: theme.espace4,
+    gap: theme.espace1,
+  },
+  appelTitre: { fontSize: theme.tailleTexte, fontWeight: '700', color: theme.texte },
+  appelTexte: { fontSize: theme.tailleTexte - 2, color: theme.texte },
+  /* Cible pleine largeur, hauteur minimale garantie : elle se touche sans viser. */
+  avis: {
+    minHeight: theme.cibleMinimale,
+    justifyContent: 'center',
+    backgroundColor: theme.succesFond,
+    borderBottomWidth: 3,
+    borderBottomColor: theme.accent,
+    padding: theme.espace4,
+    gap: theme.espace1,
+  },
+  avisTitre: { fontSize: theme.tailleTexte, fontWeight: '700', color: theme.texte },
+  avisTexte: { fontSize: theme.tailleTexte - 2, color: theme.texte },
+});

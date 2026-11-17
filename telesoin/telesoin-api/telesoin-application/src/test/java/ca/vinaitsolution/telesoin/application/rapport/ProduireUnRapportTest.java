@@ -1,0 +1,153 @@
+package ca.vinaitsolution.telesoin.application.rapport;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.rapport.DepotRapports;
+import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
+import ca.vinaitsolution.telesoin.domain.rapport.Rapport;
+import ca.vinaitsolution.telesoin.domain.rapport.TypeRapport;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+/**
+ * Catalogue et production des rapports.
+ *
+ * <p>Deux habilitations différentes pour deux gestes qui se ressemblent, et c'est le cœur de ce qui
+ * est vérifié ici : <strong>consulter le catalogue</strong> n'expose aucune donnée — seulement les
+ * titres et les colonnes des rapports possibles —, tandis que <strong>produire</strong> un rapport
+ * agrège les données de plusieurs usagers. L'intervenante peut donc voir ce qui existe sans pouvoir
+ * l'obtenir. Confondre les deux ouvrirait l'agrégat par la porte du catalogue.
+ */
+@DisplayName("Rapports")
+class ProduireUnRapportTest {
+
+    private static final IdentifiantEtablissement CIUSSS = new IdentifiantEtablissement("SQ-CN");
+    private static final Instant FIN = Instant.parse("2026-08-24T12:00:00Z");
+    private static final PortefeuilleRapport PORTEFEUILLE =
+            new PortefeuilleRapport(FIN.minus(Duration.ofDays(30)), FIN, null, null);
+
+    private static ContexteAutorisation contexte(Role... roles) {
+        return new ContexteAutorisation("qui", CIUSSS, Set.of(), Set.of(roles));
+    }
+
+    /** Retient ce qui lui a été demandé : c'est ce qui prouve que la garde n'a pas laissé passer. */
+    private static final class RapportsEnMemoire implements DepotRapports {
+
+        private final List<TypeRapport> demandes = new ArrayList<>();
+
+        @Override
+        public Rapport produire(ContexteAutorisation contexte, TypeRapport type,
+                                PortefeuilleRapport portefeuille) {
+            demandes.add(type);
+            // Une ligne aussi large que le type en déclare de colonnes : le domaine refuse le
+            // contraire, et il a raison — un rapport dont les lignes ne correspondent pas à ses
+            // en-têtes se lit de travers sans jamais se signaler.
+            return new Rapport(type, portefeuille,
+                    List.of(type.colonnes().stream().map(colonne -> "valeur").toList()), FIN);
+        }
+    }
+
+    @Test
+    @DisplayName("le catalogue décrit chaque type de rapport et ses colonnes")
+    void catalogueComplet() {
+        List<ProduireUnRapport.VueTypeRapport> catalogue =
+                new ProduireUnRapport(new RapportsEnMemoire()).catalogue(contexte(Role.ROLE_TS_PILOTAGE));
+
+        assertThat(catalogue).hasSize(TypeRapport.values().length);
+        assertThat(catalogue).allSatisfy(vue -> {
+            assertThat(vue.code()).isNotBlank();
+            assertThat(vue.titre()).isNotBlank();
+            assertThat(vue.description()).isNotBlank();
+            assertThat(vue.colonnes()).isNotEmpty();
+        });
+    }
+
+    @Test
+    @DisplayName("les colonnes annoncées sont exactement celles du type, dans le même ordre")
+    void colonnesAlignees() {
+        // Le catalogue est ce sur quoi l'écran construit ses en-têtes. Décalé, il fait lire une
+        // colonne sous le titre d'une autre.
+        List<ProduireUnRapport.VueTypeRapport> catalogue =
+                new ProduireUnRapport(new RapportsEnMemoire()).catalogue(contexte(Role.ROLE_TS_EXTRACTION));
+
+        for (TypeRapport type : TypeRapport.values()) {
+            ProduireUnRapport.VueTypeRapport vue = catalogue.stream()
+                    .filter(candidat -> candidat.code().equals(type.code()))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("Type non catalogué : " + type));
+
+            assertThat(vue.colonnes().stream().map(ProduireUnRapport.VueColonne::nom))
+                    .as("colonnes du rapport %s", type.code())
+                    .containsExactlyElementsOf(type.colonnes().stream()
+                            .map(colonne -> colonne.nom()).toList());
+        }
+    }
+
+    @Test
+    @DisplayName("produire un rapport transmet le type et le portefeuille demandés")
+    void productionTransmetLaDemande() {
+        RapportsEnMemoire depot = new RapportsEnMemoire();
+
+        Rapport rapport = new ProduireUnRapport(depot).executer(contexte(Role.ROLE_TS_PILOTAGE),
+                TypeRapport.ACTIVITE_CLINIQUE, PORTEFEUILLE);
+
+        assertThat(depot.demandes).containsExactly(TypeRapport.ACTIVITE_CLINIQUE);
+        assertThat(rapport.type()).isEqualTo(TypeRapport.ACTIVITE_CLINIQUE);
+        assertThat(rapport.portefeuille()).isEqualTo(PORTEFEUILLE);
+        assertThat(rapport.lignes()).singleElement()
+                .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST)
+                .hasSize(TypeRapport.ACTIVITE_CLINIQUE.colonnes().size());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION",
+            "ROLE_TS_INTERVENANT"})
+    @DisplayName("le catalogue est ouvert à l'intervenante : il ne montre aucune donnée")
+    void catalogueOuvertPlusLargement(Role role) {
+        assertThat(new ProduireUnRapport(new RapportsEnMemoire()).catalogue(contexte(role)))
+                .isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("mais produire lui est refusé : un rapport agrège plusieurs usagers")
+    void productionFermeeALIntervenante() {
+        /*
+         * C'est la distinction que ce test protège. Une seule habilitation pour les deux gestes
+         * aurait paru plus simple, et aurait donné à qui suit ses propres dossiers un agrégat
+         * portant sur tous les usagers de l'établissement.
+         */
+        RapportsEnMemoire depot = new RapportsEnMemoire();
+
+        assertThatThrownBy(() -> new ProduireUnRapport(depot).executer(
+                contexte(Role.ROLE_TS_INTERVENANT), TypeRapport.ACTIVITE_CLINIQUE, PORTEFEUILLE))
+                .isInstanceOf(AccesRefuse.class);
+
+        assertThat(depot.demandes).as("rien n'a été produit avant le refus").isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"ROLE_TS_USAGER", "ROLE_TS_PROCHE",
+            "ROLE_TS_MILIEU_VIE", "ROLE_TS_PARC", "ROLE_TS_ADMINISTRATION"})
+    @DisplayName("ni le catalogue ni la production ne sont ouverts au reste")
+    void toutRefuseAuReste(Role role) {
+        RapportsEnMemoire depot = new RapportsEnMemoire();
+
+        assertThatThrownBy(() -> new ProduireUnRapport(depot).catalogue(contexte(role)))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> new ProduireUnRapport(depot).executer(contexte(role),
+                TypeRapport.ACTIVITE_CLINIQUE, PORTEFEUILLE))
+                .isInstanceOf(AccesRefuse.class);
+    }
+}

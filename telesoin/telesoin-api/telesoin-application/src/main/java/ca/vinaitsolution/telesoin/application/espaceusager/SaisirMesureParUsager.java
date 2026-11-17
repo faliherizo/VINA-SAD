@@ -1,0 +1,82 @@
+package ca.vinaitsolution.telesoin.application.espaceusager;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
+import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
+import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
+import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+
+/**
+ * Saisie manuelle d'une mesure depuis l'espace de l'usager, d'un proche ou du personnel d'un milieu
+ * de vie.
+ *
+ * <p>C'est l'une des voies de rechange promises au document 2 de la réponse à l'avis : un usager
+ * sans appareil connecté, ou dont la passerelle est hors service, reste suivi. Le
+ * {@link ModeCollecte} déduit du rôle est <strong>déterminé côté serveur</strong> et jamais reçu du
+ * client : une saisie ne doit pas pouvoir se faire passer pour une mesure instrumentale, sans quoi
+ * l'analyse de l'évaluation confondrait valeur mesurée et valeur déclarée.
+ *
+ * <p>Le reste du traitement — rapprochement avec l'occurrence attendue, évaluation des seuils,
+ * génération d'alertes — est celui de toute mesure : il n'existe pas de chemin parallèle.
+ */
+public class SaisirMesureParUsager {
+
+    private final EnregistrerMesureRecue enregistrerMesureRecue;
+    private final DepotConsentements depotConsentements;
+    private final Clock horloge;
+
+    public SaisirMesureParUsager(EnregistrerMesureRecue enregistrerMesureRecue,
+                                 DepotConsentements depotConsentements, Clock horloge) {
+        this.enregistrerMesureRecue = enregistrerMesureRecue;
+        this.depotConsentements = depotConsentements;
+        this.horloge = horloge;
+    }
+
+    public record Commande(IdentifiantUsager usager, Parametre parametre, BigDecimal valeur,
+                           Instant priseA) {
+    }
+
+    @Journalise(ActeJournalise.SAISIR_MESURE)
+    public EnregistrerMesureRecue.Resultat executer(ContexteAutorisation contexte, Commande commande) {
+        Instant maintenant = horloge.instant();
+
+        AccesAuDossier.exiger(contexte, commande.usager(), AccesAuDossier.Action.SAISIR_UNE_MESURE,
+                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
+
+        Instant priseA = commande.priseA() != null ? commande.priseA() : maintenant;
+        // Même tolérance que pour un appareil : l'horloge d'un téléphone dérive elle aussi, et
+        // refuser une saisie parce qu'elle avance de deux secondes serait incompréhensible.
+        if (!Mesure.heureDePrisePlausible(priseA, maintenant)) {
+            throw new RegleMetierViolee(
+                    "L'heure de prise indiquée est dans le futur : vérifiez la date de l'appareil.");
+        }
+
+        return enregistrerMesureRecue.executer(new EnregistrerMesureRecue.Commande(
+                commande.usager(), commande.parametre(), commande.valeur(), priseA, null,
+                modeSelonLeRole(contexte)));
+    }
+
+    /** Le mode de collecte découle du rôle du saisisseur, jamais d'un paramètre de la requête. */
+    private ModeCollecte modeSelonLeRole(ContexteAutorisation contexte) {
+        if (contexte.possede(Role.ROLE_TS_USAGER)) {
+            return ModeCollecte.SAISIE_USAGER;
+        }
+        if (contexte.possede(Role.ROLE_TS_PROCHE)) {
+            return ModeCollecte.SAISIE_PROCHE;
+        }
+        if (contexte.possede(Role.ROLE_TS_MILIEU_VIE)) {
+            return ModeCollecte.SAISIE_MILIEU_VIE;
+        }
+        return ModeCollecte.SAISIE_INTERVENANT;
+    }
+}

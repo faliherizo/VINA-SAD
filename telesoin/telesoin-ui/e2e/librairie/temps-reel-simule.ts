@@ -1,0 +1,132 @@
+import { Page, WebSocketRoute } from '@playwright/test';
+
+/**
+ * Courtier STOMP simulé, branché sur la vraie connexion WebSocket du navigateur.
+ *
+ * <p>Sans lui, la moitié de la communication resterait invisible aux scénarios : un appel entrant,
+ * une notification, un refus n'arrivent <em>que</em> par cette voie. Les intercepter au niveau du
+ * service Angular n'éprouverait rien — c'est précisément la trame STOMP, son abonnement et son
+ * aiguillage qui sont en cause, et c'est là qu'un défaut se loge (les en-têtes d'identité voyagent
+ * sur la trame CONNECT, une seule fois : une erreur à cet endroit ne produit aucun message
+ * d'erreur, seulement un silence).
+ *
+ * <p>Le courtier n'est donc pas un bouchon posé devant le client STOMP : c'est un serveur STOMP
+ * minimal, qui parle le protocole. Le client réel s'y connecte, s'y abonne, et reçoit de vraies
+ * trames.
+ */
+
+/** Octet nul : le protocole STOMP termine chaque trame par lui. */
+const FIN_DE_TRAME = String.fromCharCode(0);
+
+interface Trame {
+  readonly commande: string;
+  readonly entetes: Record<string, string>;
+  readonly corps: string;
+}
+
+/** Ce que le scénario pilote : publier sur une destination, et relire ce que le client a envoyé. */
+export interface CourtierSimule {
+  /** Publie une charge JSON sur une destination, comme le ferait le serveur. */
+  publier(destination: string, charge: unknown): Promise<void>;
+  /** Attend qu'un abonnement à cette destination existe — la connexion est asynchrone. */
+  attendreLAbonnement(destination: string): Promise<void>;
+  /** Trames envoyées par le client, pour vérifier ce qu'il déclare à la connexion. */
+  envoisDuClient(): readonly Trame[];
+}
+
+export async function simulerLeTempsReel(page: Page): Promise<CourtierSimule> {
+  const abonnements = new Map<string, { route: WebSocketRoute; identifiant: string }>();
+  const envois: Trame[] = [];
+  let compteurDeMessages = 0;
+
+  await page.routeWebSocket('**/ws/telesoin', (route) => {
+    route.onMessage((charge) => {
+      const brut = typeof charge === 'string' ? charge : charge.toString();
+      for (const trame of decouper(brut)) {
+        traiter(trame, route);
+      }
+    });
+    // Aucune connexion vers un vrai serveur n'est ouverte : la route est entièrement simulée.
+  });
+
+  function traiter(trame: Trame, route: WebSocketRoute): void {
+    switch (trame.commande) {
+      case 'CONNECT':
+      case 'STOMP':
+        envois.push(trame);
+        // « heart-beat:0,0 » est indispensable : sans lui, le client réclamerait des battements que
+        // ce courtier n'émet pas et couperait la liaison au bout de quelques secondes — le scénario
+        // échouerait alors pour une raison étrangère à ce qu'il éprouve.
+        route.send(`CONNECTED\nversion:1.2\nheart-beat:0,0\n\n${FIN_DE_TRAME}`);
+        break;
+      case 'SUBSCRIBE':
+        abonnements.set(trame.entetes['destination'], {
+          route,
+          identifiant: trame.entetes['id'],
+        });
+        break;
+      case 'DISCONNECT':
+        if (trame.entetes['receipt']) {
+          route.send(`RECEIPT\nreceipt-id:${trame.entetes['receipt']}\n\n${FIN_DE_TRAME}`);
+        }
+        break;
+      default:
+        envois.push(trame);
+    }
+  }
+
+  return {
+    async publier(destination, charge): Promise<void> {
+      const abonnement = abonnements.get(destination);
+      if (!abonnement) {
+        throw new Error(
+          `Aucun abonnement à « ${destination} ». Le client ne s'y est pas abonné : publier ` +
+            `dans le vide ferait passer le scénario pour un succès.`,
+        );
+      }
+      compteurDeMessages += 1;
+      abonnement.route.send(
+        `MESSAGE\ndestination:${destination}\nsubscription:${abonnement.identifiant}\n` +
+          `message-id:${compteurDeMessages}\ncontent-type:application/json\n\n` +
+          `${JSON.stringify(charge)}${FIN_DE_TRAME}`,
+      );
+    },
+
+    async attendreLAbonnement(destination): Promise<void> {
+      const echeance = Date.now() + 10_000;
+      while (!abonnements.has(destination)) {
+        if (Date.now() > echeance) {
+          throw new Error(`Le client ne s'est pas abonné à « ${destination} » en dix secondes.`);
+        }
+        await page.waitForTimeout(50);
+      }
+    },
+
+    envoisDuClient: () => envois,
+  };
+}
+
+/** Une charge WebSocket peut porter plusieurs trames, et un battement de cœur n'en porte aucune. */
+function decouper(brut: string): Trame[] {
+  return brut
+    .split(FIN_DE_TRAME)
+    .map((morceau) => morceau.replace(/^\n+/, ''))
+    .filter((morceau) => morceau.trim().length > 0)
+    .map(analyser);
+}
+
+function analyser(brut: string): Trame {
+  const [enTete, ...reste] = brut.split('\n\n');
+  const lignes = enTete.split('\n');
+  const commande = lignes.shift() ?? '';
+  const entetes: Record<string, string> = {};
+
+  for (const ligne of lignes) {
+    const separateur = ligne.indexOf(':');
+    if (separateur > 0) {
+      entetes[ligne.slice(0, separateur)] = ligne.slice(separateur + 1);
+    }
+  }
+
+  return { commande, entetes, corps: reste.join('\n\n') };
+}

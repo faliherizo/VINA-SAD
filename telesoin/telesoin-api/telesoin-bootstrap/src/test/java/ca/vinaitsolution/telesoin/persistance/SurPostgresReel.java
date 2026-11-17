@@ -1,0 +1,77 @@
+package ca.vinaitsolution.telesoin.persistance;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.condition.EnabledIf;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.PostgreSQLContainer;
+
+/**
+ * Socle des tests d'adaptateurs de persistance sur une <strong>vraie base PostgreSQL</strong>.
+ *
+ * <p>Un seul conteneur pour toute l'exécution, démarré au premier besoin et jamais arrêté avant la
+ * fin de la JVM. Pourquoi pas {@code @Container} : un conteneur déclaré ainsi est arrêté à la fin
+ * de chaque classe, alors que Spring garde en cache le contexte qui pointe vers lui — la classe
+ * suivante hériterait d'une source de données morte. Un conteneur unique garde le cache utile :
+ * toutes les classes qui étendent ce socle partagent le même contexte, démarré une fois.
+ *
+ * <p>Sans démon Docker, les classes sont ignorées plutôt qu'en échec, comme
+ * {@link PersistanceSurPostgresTest}.
+ */
+@SpringBootTest
+@ActiveProfiles("test-postgres")
+@EnabledIf("dockerDisponible")
+public abstract class SurPostgresReel {
+
+    private static PostgreSQLContainer<?> postgres;
+
+    static boolean dockerDisponible() {
+        return DockerClientFactory.instance().isDockerAvailable();
+    }
+
+    @SuppressWarnings("resource") // conteneur de la JVM, arrêté par Testcontainers (Ryuk) à la sortie
+    private static synchronized PostgreSQLContainer<?> conteneur() {
+        if (postgres == null) {
+            postgres = new PostgreSQLContainer<>("postgres:16-alpine")
+                    .withDatabaseName("telesoin")
+                    .withUsername("telesoin")
+                    .withPassword("telesoin");
+            postgres.start();
+        }
+        return postgres;
+    }
+
+    @Autowired
+    private DepotEtablissements etablissements;
+
+    /**
+     * Inscrit un établissement neuf au registre et le rend.
+     *
+     * <p>Les tables cloisonnées portent une clé étrangère vers le registre : la base refuse une
+     * donnée d'un établissement inconnu. Chaque essai crée donc le sien, avec un code unique, ce
+     * qui l'isole aussi des autres essais qui partagent la même base.
+     */
+    protected IdentifiantEtablissement nouvelEtablissement() {
+        IdentifiantEtablissement code =
+                new IdentifiantEtablissement("T-" + UUID.randomUUID().toString().substring(0, 8));
+        etablissements.enregistrer(Etablissement.inscrire(code, "Établissement d'essai " + code,
+                "essai.integration", Instant.now()));
+        return code;
+    }
+
+    @DynamicPropertySource
+    static void configurerLaSource(DynamicPropertyRegistry registre) {
+        registre.add("spring.datasource.url", () -> conteneur().getJdbcUrl());
+        registre.add("spring.datasource.username", () -> conteneur().getUsername());
+        registre.add("spring.datasource.password", () -> conteneur().getPassword());
+        registre.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+    }
+}

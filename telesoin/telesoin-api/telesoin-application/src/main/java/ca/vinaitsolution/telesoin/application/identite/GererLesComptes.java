@@ -1,0 +1,231 @@
+package ca.vinaitsolution.telesoin.application.identite;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
+import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Administration des comptes d'un établissement.
+ *
+ * <p>Deux règles gouvernent tout :
+ *
+ * <ul>
+ *   <li><strong>on n'administre que son propre établissement.</strong> L'établissement du compte
+ *       créé est celui de l'administrateur, jamais un paramètre : accepter un établissement en
+ *       entrée rouvrirait exactement la porte que l'authentification vient de fermer ;</li>
+ *   <li><strong>chacun change son propre mot de passe</strong> sans être administrateur, et
+ *       personne ne change celui d'un autre — un administrateur ne peut que réinitialiser, ce qui
+ *       lève le drapeau « à changer » et laisse une trace.</li>
+ * </ul>
+ */
+public class GererLesComptes {
+
+    /**
+     * Longueur minimale.
+     *
+     * <p>Douze plutôt que huit, et aucune exigence de caractères spéciaux : c'est la
+     * recommandation du NIST depuis 2017, et les règles de composition produisent surtout des
+     * mots de passe notés sur un papier collé à l'écran.
+     */
+    public static final int LONGUEUR_MINIMALE = 12;
+
+    private final DepotComptes depot;
+    private final EmpreinteMotDePasse empreintes;
+    private final Clock horloge;
+
+    public GererLesComptes(DepotComptes depot, EmpreinteMotDePasse empreintes, Clock horloge) {
+        this.depot = depot;
+        this.empreintes = empreintes;
+        this.horloge = horloge;
+    }
+
+    public record VueCompte(String identifiant, String nomAffichage, String etablissement,
+                            List<String> roles, boolean actif, boolean verrouille,
+                            boolean motDePasseAChanger, Instant creeA, Instant derniereConnexion) {
+    }
+
+    public record Creation(String identifiant, String nomAffichage, Set<String> roles,
+                           String motDePasseInitial) {
+    }
+
+    public List<VueCompte> lister(ContexteAutorisation contexte) {
+        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        Instant maintenant = horloge.instant();
+        return depot.deLEtablissement(contexte, contexte.etablissement()).stream()
+                .map(compte -> versVue(compte, maintenant))
+                .toList();
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
+    public VueCompte creer(ContexteAutorisation contexte, Creation creation) {
+        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        exigerUnMotDePasseAcceptable(creation.motDePasseInitial());
+
+        depot.parIdentifiantDeConnexion(creation.identifiant()).ifPresent(existant -> {
+            throw new RegleMetierViolee(
+                    "L'identifiant « %s » est déjà pris.".formatted(creation.identifiant()));
+        });
+
+        CompteUtilisateur compte = CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
+                creation.identifiant(),
+                // Un compte créé à l'écran est celui d'un professionnel : ses deux identités se
+                // confondent. Le compte d'un usager, lui, est ouvert à l'inscription, où l'on
+                // connaît le dossier auquel il se rattache.
+                creation.identifiant(),
+                // L'établissement vient du contexte, jamais de la demande.
+                contexte.etablissement(),
+                creation.nomAffichage(),
+                rolesAccordables(contexte, creation.roles()),
+                empreintes.calculer(creation.motDePasseInitial()),
+                true), horloge.instant());
+
+        depot.enregistrer(compte);
+        return versVue(compte, horloge.instant());
+    }
+
+    /** Chacun change le sien : l'ancien mot de passe est exigé, l'administration n'y sert à rien. */
+    public void changerSonMotDePasse(ContexteAutorisation contexte, String ancien,
+                                     String nouveau) {
+        CompteUtilisateur compte = charger(contexte.identifiantUtilisateur());
+
+        if (!empreintes.correspond(ancien, compte.empreinteMotDePasse())) {
+            throw new AccesRefuse("L'ancien mot de passe ne correspond pas.");
+        }
+        exigerUnMotDePasseAcceptable(nouveau);
+        if (empreintes.correspond(nouveau, compte.empreinteMotDePasse())) {
+            throw new RegleMetierViolee(
+                    "Le nouveau mot de passe est identique à l'ancien : le changer n'aurait aucun "
+                            + "effet.");
+        }
+
+        compte.changerLeMotDePasse(empreintes.calculer(nouveau), horloge.instant());
+        depot.enregistrer(compte);
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
+    public void reinitialiserLeMotDePasse(ContexteAutorisation contexte, String identifiant,
+                                          String motDePasseProvisoire) {
+        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        exigerUnMotDePasseAcceptable(motDePasseProvisoire);
+
+        CompteUtilisateur compte = charger(identifiant);
+        exigerLeMemeEtablissement(contexte, compte);
+
+        compte.changerLeMotDePasse(empreintes.calculer(motDePasseProvisoire), horloge.instant());
+        // Provisoire, donc à changer : il est connu de deux personnes tant qu'il n'a pas servi.
+        depot.enregistrer(marquerAChanger(compte));
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
+    public void desactiver(ContexteAutorisation contexte, String identifiant) {
+        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        CompteUtilisateur compte = charger(identifiant);
+        exigerLeMemeEtablissement(contexte, compte);
+
+        if (compte.identifiant().equals(contexte.identifiantUtilisateur())) {
+            throw new RegleMetierViolee(
+                    "Vous ne pouvez pas désactiver votre propre compte : l'établissement se "
+                            + "retrouverait sans administrateur.");
+        }
+        compte.desactiver();
+        depot.enregistrer(compte);
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
+    public void reactiver(ContexteAutorisation contexte, String identifiant) {
+        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        CompteUtilisateur compte = charger(identifiant);
+        exigerLeMemeEtablissement(contexte, compte);
+        compte.reactiver();
+        depot.enregistrer(compte);
+    }
+
+    private CompteUtilisateur charger(String identifiant) {
+        return depot.parIdentifiantDeConnexion(identifiant == null ? "" : identifiant.toLowerCase())
+                .orElseThrow(() -> new RessourceIntrouvable("Compte introuvable."));
+    }
+
+    /**
+     * Un administrateur n'agit que sur les comptes de son établissement.
+     *
+     * <p>Le port de lecture par identifiant ignore le cloisonnement — il le doit, l'authentification
+     * précède le contexte —, et c'est donc ici que la règle se pose. Sans elle, l'administrateur
+     * d'un établissement réinitialiserait le mot de passe d'un compte d'un autre.
+     */
+    private static void exigerLeMemeEtablissement(ContexteAutorisation contexte,
+                                                  CompteUtilisateur compte) {
+        contexte.exigerMemeEtablissement(compte.etablissement());
+    }
+
+    private static CompteUtilisateur marquerAChanger(CompteUtilisateur compte) {
+        return CompteUtilisateur.reconstituer(compte.identifiant(), compte.identifiantMetier(),
+                compte.etablissement(), compte.nomAffichage(), compte.roles(), compte.creeA(),
+                new CompteUtilisateur.EtatPersiste(compte.empreinteMotDePasse(), compte.estActif(),
+                        0, null, compte.derniereConnexion().orElse(null), true));
+    }
+
+    private static void exigerUnMotDePasseAcceptable(String motDePasse) {
+        if (motDePasse == null || motDePasse.length() < LONGUEUR_MINIMALE) {
+            throw new RegleMetierViolee(
+                    "Le mot de passe compte au moins %d caractères.".formatted(LONGUEUR_MINIMALE));
+        }
+    }
+
+    /**
+     * Ce qu'une administration a le droit d'accorder.
+     *
+     * <p>Elle crée les comptes de son établissement — soignants compris : c'est son métier, et le
+     * lui interdire obligerait à faire créer les infirmières par une infirmière. Ce qu'elle ne peut
+     * pas accorder, c'est le rôle d'exploitant de la plateforme.
+     *
+     * <p>Sans cette borne, une administration ouvrirait un compte porteur de
+     * {@code ROLE_TS_SUPER_ADMIN}, s'y connecterait, et disposerait du registre de <em>tous</em> les
+     * établissements. Le cloisonnement ne tiendrait plus à une règle mais à la discrétion de chaque
+     * administrateur local — c'est-à-dire à rien.
+     */
+    private static Set<Role> rolesAccordables(ContexteAutorisation contexte, Set<String> codes) {
+        Set<Role> demandes = rolesDepuis(codes);
+        if (demandes.contains(Role.ROLE_TS_SUPER_ADMIN)
+                && !contexte.possede(Role.ROLE_TS_SUPER_ADMIN)) {
+            throw new AccesRefuse(
+                    "L'administration d'un établissement n'accorde pas le rôle d'exploitant de la "
+                            + "plateforme : il traverse les établissements, elle non.");
+        }
+        return demandes;
+    }
+
+    private static Set<Role> rolesDepuis(Set<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            throw new RegleMetierViolee("Un compte porte au moins un rôle.");
+        }
+        Set<Role> roles = EnumSet.noneOf(Role.class);
+        for (String code : codes) {
+            try {
+                roles.add(Role.valueOf(code.trim().toUpperCase()));
+            } catch (IllegalArgumentException inconnu) {
+                throw new RegleMetierViolee("Rôle inconnu : « %s ».".formatted(code));
+            }
+        }
+        return roles;
+    }
+
+    private static VueCompte versVue(CompteUtilisateur compte, Instant maintenant) {
+        return new VueCompte(compte.identifiant(), compte.nomAffichage(),
+                compte.etablissement().code(),
+                compte.roles().stream().map(Role::name).sorted().toList(),
+                compte.estActif(), compte.estVerrouilleA(maintenant), compte.motDePasseAChanger(),
+                compte.creeA(), compte.derniereConnexion().orElse(null));
+    }
+}

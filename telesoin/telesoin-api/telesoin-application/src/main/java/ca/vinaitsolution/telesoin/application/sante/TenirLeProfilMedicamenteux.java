@@ -1,0 +1,195 @@
+package ca.vinaitsolution.telesoin.application.sante;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
+import ca.vinaitsolution.telesoin.domain.sante.DepotAllergies;
+import ca.vinaitsolution.telesoin.domain.sante.DepotMedication;
+import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
+import ca.vinaitsolution.telesoin.domain.sante.ProduitDuRepertoire;
+import ca.vinaitsolution.telesoin.domain.sante.RepertoireDesProduits;
+import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
+import ca.vinaitsolution.telesoin.domain.sante.VoieDAdministration;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Profil médicamenteux : ce que la personne prend, depuis quand, et pourquoi elle a cessé.
+ *
+ * <p>Deux arbitrages vivent ici parce qu'ils supposent de connaître autre chose que la ligne
+ * elle-même :
+ *
+ * <ul>
+ *   <li><strong>M5 — pas deux lignes actives pour le même produit.</strong> C'est la duplication de
+ *       dose, le défaut le plus dangereux d'un profil médicamenteux, et le plus facile à créer :
+ *       il suffit que deux personnes consignent la même ordonnance à une heure d'intervalle ;</li>
+ *   <li><strong>M6 — pas de produit auquel la personne est allergique</strong>, sauf dérogation
+ *       <em>motivée</em>. Refuser sèchement serait faux — la désensibilisation existe — mais
+ *       laisser passer en silence serait pire.</li>
+ * </ul>
+ */
+public class TenirLeProfilMedicamenteux {
+
+    private static final int PRODUITS_PROPOSES = 20;
+    private static final int LONGUEUR_MINIMALE_DE_RECHERCHE = 3;
+
+    private final DepotMedication depotMedication;
+    private final DepotAllergies depotAllergies;
+    private final RepertoireDesProduits repertoire;
+    private final DepotConsentements depotConsentements;
+    private final Clock horloge;
+
+    public TenirLeProfilMedicamenteux(DepotMedication depotMedication, DepotAllergies depotAllergies,
+                                      RepertoireDesProduits repertoire,
+                                      DepotConsentements depotConsentements, Clock horloge) {
+        this.depotMedication = depotMedication;
+        this.depotAllergies = depotAllergies;
+        this.repertoire = repertoire;
+        this.depotConsentements = depotConsentements;
+        this.horloge = horloge;
+    }
+
+    public record Consignation(IdentifiantUsager usager, String codeProduit, String denomination,
+                               String posologie, VoieDAdministration voie,
+                               SourceDeLaMedication source, String prescripteur, Instant debutA,
+                               String derogationAllergie) {
+    }
+
+    public record Arret(UUID ligne, Instant finA, String motif) {
+    }
+
+    public record VueProduit(String code, String libelle, String nomGenerique, boolean actif) {
+    }
+
+    public List<VuesDuDossierDeSante.VueMedication> consulter(ContexteAutorisation contexte,
+                                                               IdentifiantUsager usager) {
+        exigerLaLecture(contexte, usager);
+        return depotMedication.duDossier(contexte, usager).stream()
+                // Les lignes actives d'abord : c'est ce que la personne prend aujourd'hui, et c'est
+                // la seule question qu'on pose à un profil médicamenteux en situation d'urgence.
+                .sorted(Comparator.comparing(LigneDeMedication::estActive).reversed()
+                        .thenComparing(Comparator.comparing(LigneDeMedication::debutA).reversed()))
+                .map(VuesDuDossierDeSante::versVue)
+                .toList();
+    }
+
+    /**
+     * Autocomplétion sur le répertoire.
+     *
+     * <p>Trois caractères au minimum : en deçà, la liste rendue est trop longue pour être lue, et la
+     * personne finit par choisir la première ligne — ce qui est exactement le geste que
+     * l'autocomplétion devait éviter.
+     */
+    public List<VueProduit> chercherUnProduit(ContexteAutorisation contexte, String terme) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        if (terme == null || terme.strip().length() < LONGUEUR_MINIMALE_DE_RECHERCHE) {
+            return List.of();
+        }
+        return repertoire.rechercher(terme.strip(), PRODUITS_PROPOSES).stream()
+                .map(produit -> new VueProduit(produit.code(), produit.libelleComplet(),
+                        produit.nomGeneriqueEventuel().orElse(null), produit.actif()))
+                .toList();
+    }
+
+    @Journalise(ActeJournalise.CONSIGNER_MEDICATION)
+    public List<VuesDuDossierDeSante.VueMedication> consigner(ContexteAutorisation contexte,
+                                                               Consignation commande) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        Instant maintenant = horloge.instant();
+
+        String denomination = denomination(commande);
+        exigerLAbsenceDAllergie(contexte, commande, denomination);
+
+        LigneDeMedication ligne = LigneDeMedication.consigner(
+                new LigneDeMedication.Prescription(commande.usager(), contexte.etablissement(),
+                        commande.codeProduit(), denomination, commande.posologie(), commande.voie(),
+                        commande.source(), commande.prescripteur(), commande.debutA()),
+                contexte.identifiantUtilisateur(), maintenant, commande.derogationAllergie());
+
+        exigerLAbsenceDeDoublon(contexte, commande.usager(), ligne);
+        depotMedication.enregistrer(ligne);
+        return consulter(contexte, commande.usager());
+    }
+
+    /**
+     * Dénomination retenue : celle du répertoire si le produit y figure, celle saisie sinon.
+     *
+     * <p>Reprendre la dénomination du répertoire évite qu'un même produit s'écrive de quatre façons
+     * dans quatre dossiers. La saisie libre demeure entière pour un produit absent — nouveau,
+     * magistral, importé — sans quoi le dossier perdrait un médicament réellement pris.
+     */
+    private String denomination(Consignation commande) {
+        if (commande.codeProduit() == null || commande.codeProduit().isBlank()) {
+            return commande.denomination();
+        }
+        return repertoire.parCode(commande.codeProduit())
+                .map(ProduitDuRepertoire::libelleComplet)
+                .orElse(commande.denomination());
+    }
+
+    private void exigerLAbsenceDAllergie(ContexteAutorisation contexte, Consignation commande,
+                                         String denomination) {
+        Optional<AllergieOuIntolerance> opposee =
+                depotAllergies.duDossier(contexte, commande.usager()).stream()
+                        .filter(allergie -> allergie.sOpposeA(denomination))
+                        .findFirst();
+        if (opposee.isEmpty()) {
+            return;
+        }
+        boolean derogationMotivee = commande.derogationAllergie() != null
+                && !commande.derogationAllergie().isBlank();
+        if (derogationMotivee) {
+            return;
+        }
+        AllergieOuIntolerance allergie = opposee.get();
+        throw new RegleMetierViolee(
+                ("Cette personne présente une allergie à « %s » (%s). Pour consigner ce produit "
+                        + "malgré tout, motivez la dérogation.")
+                        .formatted(allergie.substance(),
+                                allergie.criticite().libelle().toLowerCase(java.util.Locale.FRENCH)));
+    }
+
+    private void exigerLAbsenceDeDoublon(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                         LigneDeMedication candidate) {
+        boolean dejaActive = depotMedication.duDossier(contexte, usager).stream()
+                .filter(LigneDeMedication::estActive)
+                .anyMatch(existante -> existante.cleDeDoublon().equals(candidate.cleDeDoublon()));
+        if (dejaActive) {
+            throw new RegleMetierViolee(
+                    ("« %s » figure déjà parmi les traitements actifs. Deux lignes actives pour le "
+                            + "même produit exposent à une dose double.")
+                            .formatted(candidate.denominationSaisie()));
+        }
+    }
+
+    @Journalise(ActeJournalise.ARRETER_MEDICATION)
+    public List<VuesDuDossierDeSante.VueMedication> arreter(ContexteAutorisation contexte,
+                                                             Arret commande) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        LigneDeMedication ligne = depotMedication.parIdentifiant(contexte, commande.ligne())
+                .orElseThrow(() -> new RessourceIntrouvable("Ligne de médication introuvable."));
+        contexte.exigerMemeEtablissement(ligne.etablissement());
+
+        ligne.arreter(commande.finA(), commande.motif(), contexte.identifiantUtilisateur(),
+                horloge.instant());
+        depotMedication.enregistrer(ligne);
+        return consulter(contexte, ligne.usager());
+    }
+
+    private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
+                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
+                horloge.instant());
+    }
+}

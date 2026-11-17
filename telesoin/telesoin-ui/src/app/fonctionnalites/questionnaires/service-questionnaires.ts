@@ -1,0 +1,371 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../../noyau/configuration';
+import { Notifications } from '../../noyau/notifications';
+import {
+  Page,
+  TAILLE_PAGE_PAR_DEFAUT,
+  accumuler,
+  aUnePageSuivante,
+  pageVide,
+} from '../../partage/modeles-pagination';
+
+export type TypeQuestion = 'OUI_NON' | 'ECHELLE' | 'CHOIX_UNIQUE' | 'NUMERIQUE' | 'TEXTE';
+
+export interface VueTypeQuestion {
+  readonly code: TypeQuestion;
+  readonly libelle: string;
+  readonly exigeDesChoix: boolean;
+}
+
+/**
+ * Option de réponse : un code stable et un libellé lisible.
+ *
+ * <p>Le code part à l'extraction, le libellé s'adresse à l'usager. Reformuler « Un peu plus » en
+ * « Un peu plus qu'hier » ne coupe donc pas la série de réponses en deux.
+ */
+export interface OptionSaisie {
+  readonly code: string;
+  readonly libelle: string;
+}
+
+/** Condition d'affichage : la question n'est posée que si une réponse antérieure l'appelle. */
+export interface ConditionSaisie {
+  readonly codeQuestion: string;
+  readonly valeursAttendues: readonly string[];
+}
+
+export interface QuestionSaisie {
+  readonly code: string;
+  readonly libelle: string;
+  /** Texte d'aide facultatif, affiché sous la question à qui en a besoin. */
+  readonly aide: string | null;
+  readonly type: TypeQuestion;
+  readonly choix: readonly OptionSaisie[];
+  readonly obligatoire: boolean;
+  /** Absente pour la très grande majorité des questions, qui sont toujours posées. */
+  readonly condition: ConditionSaisie | null;
+}
+
+/** Série clinique prête à l'emploi, proposée comme point de départ. */
+export interface VueSerie {
+  readonly code: string;
+  readonly titre: string;
+  readonly intention: string;
+  readonly nombreDeQuestions: number;
+  readonly questions: readonly QuestionSaisie[];
+}
+
+export interface VueBrouillon {
+  readonly code: string;
+  readonly titre: string;
+  readonly modifiePar: string | null;
+  readonly modifieA: string | null;
+  readonly questions: readonly QuestionSaisie[];
+}
+
+export interface VueVersion {
+  readonly numeroVersion: number;
+  readonly titre: string;
+  readonly entreeEnVigueur: string;
+  readonly nombreDeQuestions: number;
+}
+
+/**
+ * Édition des questionnaires sans programmation (lot G).
+ *
+ * <p>Le régime est celui des protocoles : un brouillon librement modifiable, puis une publication
+ * qui fige une version. Les réponses déjà recueillies restent attachées à la version qui leur a été
+ * présentée — republier ne réécrit donc jamais le sens d'une réponse passée.
+ */
+/** Régime de droits d'un instrument. Ne pas savoir se déclare, et se distingue de « libre ». */
+export type Licence = 'LIBRE' | 'SOUS_LICENCE' | 'A_ETABLIR';
+
+export interface VueProvenance {
+  readonly code: string;
+  readonly licence: Licence;
+  readonly libelleLicence: string;
+  readonly source: string | null;
+  readonly reference: string | null;
+  readonly droitDUsageConfirme: boolean;
+  readonly confirmePar: string | null;
+  readonly confirmeA: string | null;
+  /** Faux tant qu'un instrument sous licence n'a pas de droit d'usage acquis. */
+  readonly publiable: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ServiceQuestionnaires {
+  private readonly http = inject(HttpClient);
+  private readonly notifications = inject(Notifications);
+
+  private readonly lignes = signal<readonly VueBrouillon[]>([]);
+  private readonly dernierePage = signal<Page<VueBrouillon>>(pageVide<VueBrouillon>());
+  private readonly chargementEnCours = signal(false);
+  private readonly brouillonCourant = signal<VueBrouillon | null>(null);
+  private readonly versionsCourantes = signal<readonly VueVersion[]>([]);
+  private readonly typesDisponibles = signal<readonly VueTypeQuestion[]>([]);
+  private readonly seriesDisponibles = signal<readonly VueSerie[]>([]);
+  private readonly provenancesDeclarees = signal<readonly VueProvenance[]>([]);
+
+  readonly elements = this.lignes.asReadonly();
+  readonly enChargement = this.chargementEnCours.asReadonly();
+  readonly brouillon = this.brouillonCourant.asReadonly();
+  readonly versions = this.versionsCourantes.asReadonly();
+  readonly types = this.typesDisponibles.asReadonly();
+  readonly series = this.seriesDisponibles.asReadonly();
+  readonly provenances = this.provenancesDeclarees.asReadonly();
+
+  readonly total = computed(() => this.dernierePage().total);
+  readonly nombreCharges = computed(() => this.lignes().length);
+  readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
+
+  async rafraichir(): Promise<void> {
+    await Promise.all([
+      this.charger(0),
+      this.chargerLesTypes(),
+      this.chargerLesSeries(),
+      this.chargerLesProvenances(),
+    ]);
+  }
+
+  /** Provenance d'un questionnaire, si elle a été déclarée. */
+  provenanceDe(code: string): VueProvenance | null {
+    return this.provenancesDeclarees().find((provenance) => provenance.code === code) ?? null;
+  }
+
+  /**
+   * Déclare d'où vient un questionnaire et sous quel régime de droits.
+   *
+   * <p>Déclarer n'est pas confirmer : on consigne qu'un instrument est sous licence bien avant d'en
+   * détenir le droit — c'est même l'état normal pendant qu'on l'obtient.
+   */
+  async declarerLaProvenance(
+    code: string,
+    licence: Licence,
+    source: string | null,
+    reference: string | null,
+  ): Promise<boolean> {
+    return this.agirSurLaProvenance(
+      () =>
+        firstValueFrom(
+          this.http.put(urlApi(`/api/questionnaires/${encodeURIComponent(code)}/provenance`), {
+            licence,
+            source,
+            reference,
+          }),
+        ) as Promise<unknown>,
+      'Provenance enregistrée.',
+    );
+  }
+
+  async confirmerLeDroitDUsage(code: string): Promise<boolean> {
+    return this.agirSurLaProvenance(
+      () =>
+        firstValueFrom(
+          this.http.post(
+            urlApi(`/api/questionnaires/${encodeURIComponent(code)}/provenance/droit-d-usage`),
+            {},
+          ),
+        ) as Promise<unknown>,
+      'Droit d’usage confirmé.',
+    );
+  }
+
+  async retirerLeDroitDUsage(code: string): Promise<boolean> {
+    return this.agirSurLaProvenance(
+      () =>
+        firstValueFrom(
+          this.http.delete(
+            urlApi(`/api/questionnaires/${encodeURIComponent(code)}/provenance/droit-d-usage`),
+          ),
+        ) as Promise<unknown>,
+      'Droit d’usage retiré : l’instrument n’est plus publiable.',
+    );
+  }
+
+  private async agirSurLaProvenance(
+    appel: () => Promise<unknown>,
+    confirmation: string,
+  ): Promise<boolean> {
+    try {
+      await appel();
+      this.notifications.succes(confirmation);
+      await this.chargerLesProvenances();
+      return true;
+    } catch {
+      // L'intercepteur a expliqué le refus ; la liste demeure telle qu'elle était.
+      return false;
+    }
+  }
+
+  private async chargerLesProvenances(): Promise<void> {
+    try {
+      this.provenancesDeclarees.set(
+        await firstValueFrom(
+          this.http.get<readonly VueProvenance[]>(urlApi('/api/questionnaires/provenances')),
+        ),
+      );
+    } catch {
+      // Déjà signalé par l'intercepteur.
+    }
+  }
+
+  /** Insère une série clinique à la suite des questions déjà présentes. */
+  async insererUneSerie(code: string, codeSerie: string): Promise<boolean> {
+    const insere = await this.agir(
+      () =>
+        firstValueFrom(
+          this.http.post(
+            urlApi(
+              `/api/questionnaires/${encodeURIComponent(code)}/series/${encodeURIComponent(codeSerie)}`,
+            ),
+            {},
+          ),
+        ) as Promise<unknown>,
+      'Série insérée dans le brouillon.',
+    );
+    if (insere) {
+      await this.ouvrir(code);
+    }
+    return insere;
+  }
+
+  async chargerLaSuite(): Promise<void> {
+    if (!this.resteACharger() || this.chargementEnCours()) {
+      return;
+    }
+    await this.charger(this.dernierePage().numeroPage + 1);
+  }
+
+  async ouvrir(code: string): Promise<void> {
+    try {
+      const [brouillon, versions] = await Promise.all([
+        firstValueFrom(
+          this.http.get<VueBrouillon>(urlApi(`/api/questionnaires/${encodeURIComponent(code)}`)),
+        ),
+        firstValueFrom(
+          this.http.get<VueVersion[]>(
+            urlApi(`/api/questionnaires/${encodeURIComponent(code)}/versions`),
+          ),
+        ),
+      ]);
+      this.brouillonCourant.set(brouillon);
+      this.versionsCourantes.set(versions);
+    } catch {
+      this.brouillonCourant.set(null);
+      this.versionsCourantes.set([]);
+    }
+  }
+
+  fermer(): void {
+    this.brouillonCourant.set(null);
+    this.versionsCourantes.set([]);
+  }
+
+  async creer(code: string, titre: string): Promise<boolean> {
+    const cree = await this.agir(
+      () =>
+        firstValueFrom(this.http.post(urlApi('/api/questionnaires'), { code, titre })) as Promise<
+          unknown
+        >,
+      'Brouillon de questionnaire créé.',
+    );
+    if (cree) {
+      await this.ouvrir(code.trim().toUpperCase());
+    }
+    return cree;
+  }
+
+  async enregistrer(
+    code: string,
+    titre: string,
+    questions: readonly QuestionSaisie[],
+  ): Promise<boolean> {
+    const enregistre = await this.agir(
+      () =>
+        firstValueFrom(
+          this.http.put(urlApi(`/api/questionnaires/${encodeURIComponent(code)}`), {
+            titre,
+            questions,
+          }),
+        ) as Promise<unknown>,
+      'Questionnaire enregistré.',
+    );
+    if (enregistre) {
+      await this.ouvrir(code);
+    }
+    return enregistre;
+  }
+
+  async publier(code: string): Promise<boolean> {
+    const publie = await this.agir(
+      () =>
+        firstValueFrom(
+          this.http.post(urlApi(`/api/questionnaires/${encodeURIComponent(code)}/publication`), {}),
+        ) as Promise<unknown>,
+      'Version publiée. Les réponses déjà recueillies restent sur leur version.',
+    );
+    if (publie) {
+      await this.ouvrir(code);
+    }
+    return publie;
+  }
+
+  private async agir(appel: () => Promise<unknown>, confirmation: string): Promise<boolean> {
+    try {
+      await appel();
+      this.notifications.succes(confirmation);
+      await this.charger(0);
+      return true;
+    } catch {
+      // Le refus a déjà été expliqué par l'intercepteur ; le brouillon local reste tel quel afin
+      // que le pilote puisse corriger sans avoir à tout ressaisir.
+      return false;
+    }
+  }
+
+  private async charger(numeroPage: number): Promise<void> {
+    this.chargementEnCours.set(true);
+    try {
+      const parametres = new HttpParams()
+        .set('page', numeroPage)
+        .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+
+      const page = await firstValueFrom(
+        this.http.get<Page<VueBrouillon>>(urlApi('/api/questionnaires'), { params: parametres }),
+      );
+
+      this.dernierePage.set(page);
+      this.lignes.update((dejaCharges) => accumuler(dejaCharges, page));
+    } catch {
+      // Déjà signalé.
+    } finally {
+      this.chargementEnCours.set(false);
+    }
+  }
+
+  private async chargerLesSeries(): Promise<void> {
+    try {
+      this.seriesDisponibles.set(
+        await firstValueFrom(this.http.get<VueSerie[]>(urlApi('/api/questionnaires/series'))),
+      );
+    } catch {
+      this.seriesDisponibles.set([]);
+    }
+  }
+
+  private async chargerLesTypes(): Promise<void> {
+    try {
+      this.typesDisponibles.set(
+        await firstValueFrom(
+          this.http.get<VueTypeQuestion[]>(urlApi('/api/questionnaires/types-de-question')),
+        ),
+      );
+    } catch {
+      this.typesDisponibles.set([]);
+    }
+  }
+}

@@ -1,0 +1,71 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../../noyau/configuration';
+import { Notifications } from '../../noyau/notifications';
+
+export interface VueReglage {
+  readonly debutDeLaJournee: string;
+  readonly finDeLaJournee: string;
+  readonly avanceEnMinutes: number;
+  readonly graceEnMinutes: number;
+  readonly fuseau: string;
+  /** Vrai tant qu'aucun réglage n'a été fixé : l'écran doit le dire, non le laisser deviner. */
+  readonly parDefaut: boolean;
+}
+
+/**
+ * Horaire des rappels de l'établissement.
+ *
+ * <p>Trois réglages, et trois seulement, chacun corrigeant une manière de perdre l'adhésion d'un
+ * usager : les heures où l'on peut le déranger, le temps d'avance qui lui laisse le loisir de
+ * mesurer, et le délai au-delà duquel un rappel cesse d'annoncer pour se mettre à reprocher.
+ */
+@Injectable({ providedIn: 'root' })
+export class ServiceReglageRappels {
+  private readonly http = inject(HttpClient);
+  private readonly notifications = inject(Notifications);
+
+  private readonly reglageCourant = signal<VueReglage | null>(null);
+  private readonly enregistrementEnCours = signal(false);
+
+  readonly reglage = this.reglageCourant.asReadonly();
+  readonly enEnregistrement = this.enregistrementEnCours.asReadonly();
+
+  /** Tant que rien n'a été fixé, l'écran invite à décider plutôt qu'à confirmer. */
+  readonly jamaisFixe = computed(() => this.reglageCourant()?.parDefaut ?? false);
+
+  async charger(): Promise<void> {
+    try {
+      this.reglageCourant.set(
+        await firstValueFrom(
+          this.http.get<VueReglage>(urlApi('/api/communication/reglage-des-rappels')),
+        ),
+      );
+    } catch {
+      // Déjà signalé par l'intercepteur ; l'écran garde ce qu'il affichait.
+    }
+  }
+
+  async enregistrer(reglage: Omit<VueReglage, 'parDefaut'>): Promise<boolean> {
+    this.enregistrementEnCours.set(true);
+    try {
+      this.reglageCourant.set(
+        await firstValueFrom(
+          this.http.put<VueReglage>(urlApi('/api/communication/reglage-des-rappels'), reglage),
+        ),
+      );
+      this.notifications.succes(
+        'Horaire des rappels enregistré.',
+        'Il s’applique dès maintenant aux rappels de votre établissement.',
+      );
+      return true;
+    } catch {
+      // L'intercepteur a expliqué le refus ; le formulaire garde la saisie pour la corriger.
+      return false;
+    } finally {
+      this.enregistrementEnCours.set(false);
+    }
+  }
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "occurrence": "b0000000-0000-4000-8000-000000000006",
+    "parametre": "SATURATION_OXYGENE",
+    "libelle": "Saturation en oxygène",
+    "echeance": "2026-08-18T03:25:54.274774Z",
+    "enRetard": true,
+    "message": "Votre mesure de saturation en oxygène n'a pas encore été reçue."
+  }
+]

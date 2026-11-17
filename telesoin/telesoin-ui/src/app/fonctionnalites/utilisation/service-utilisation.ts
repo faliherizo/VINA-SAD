@@ -1,0 +1,152 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../../noyau/configuration';
+
+export interface LigneActe {
+  readonly acte: string;
+  readonly libelle: string;
+  readonly clinique: boolean;
+  readonly occurrences: number;
+}
+
+export interface LigneAuteur {
+  readonly auteur: string;
+  readonly actesCliniques: number;
+  readonly actesTotaux: number;
+}
+
+export interface Utilisation {
+  readonly debut: string;
+  readonly fin: string;
+  readonly joursDeReference: number;
+  readonly intervenantsActifs: number;
+  readonly actesCliniques: number;
+  readonly actesTotaux: number;
+  readonly repartition: readonly LigneActe[];
+  readonly auteurs: readonly LigneAuteur[];
+  readonly definitionRetenue: string;
+}
+
+/** Volume d'appels sur la période — section 10.6 de l'avis. */
+export interface CompteursDAppels {
+  readonly ouverts: number;
+  readonly aboutis: number;
+  readonly manques: number;
+  readonly dureeTotaleMinutes: number;
+}
+
+/** Charge d'intervention documentée — ce que la section 12 demande de mesurer. */
+export interface ChargeDIntervention {
+  readonly nombreDeNotes: number;
+  readonly dureeTotaleMinutes: number;
+  readonly usagersRejoints: number;
+}
+
+/**
+ * Décompte des licences d'intervenants — section 12 de l'avis.
+ *
+ * <p>Quatre chiffres, parce qu'un seul se lit toujours de travers : ce qui est ouvert, ce qui est
+ * réellement occupé, ce qui pourrait être rendu, et ce qui existe sans pouvoir servir.
+ */
+export interface DecompteDeLicences {
+  readonly postesOuverts: number;
+  readonly postesOccupes: number;
+  readonly postesInutilises: number;
+  readonly postesSuspendus: number;
+  readonly joursDeReference: number;
+  readonly definitionRetenue: string;
+}
+
+/**
+ * Utilisation réelle de la plateforme, lue depuis le journal (lot A).
+ *
+ * <p>Section 12 de l'avis : le nombre d'intervenants actifs. Il est ici <strong>mesuré</strong>, pas
+ * déclaré — un compte ouvert n'est pas un intervenant actif, et la différence entre les deux est
+ * exactement ce que l'Établissement cherchera à connaître pendant les quatorze mois d'évaluation.
+ */
+@Injectable({ providedIn: 'root' })
+export class ServiceUtilisation {
+  private readonly http = inject(HttpClient);
+
+  private readonly donnees = signal<Utilisation | null>(null);
+  private readonly appels = signal<CompteursDAppels | null>(null);
+  private readonly charge = signal<ChargeDIntervention | null>(null);
+  private readonly licencesLues = signal<DecompteDeLicences | null>(null);
+  private readonly chargementEnCours = signal(false);
+  private readonly jours = signal(7);
+
+  readonly utilisation = this.donnees.asReadonly();
+  readonly compteursDAppels = this.appels.asReadonly();
+  readonly chargeDIntervention = this.charge.asReadonly();
+  readonly licences = this.licencesLues.asReadonly();
+  readonly enChargement = this.chargementEnCours.asReadonly();
+  readonly joursDeReference = this.jours.asReadonly();
+
+  /** Les actes les plus fréquents d'abord : la longue traîne n'apprend rien. */
+  readonly repartitionTriee = computed(() =>
+    [...(this.donnees()?.repartition ?? [])].sort((a, b) => b.occurrences - a.occurrences),
+  );
+
+  readonly occurrencesMaximales = computed(() =>
+    this.repartitionTriee().reduce((maximum, ligne) => Math.max(maximum, ligne.occurrences), 0),
+  );
+
+  async rafraichir(): Promise<void> {
+    this.chargementEnCours.set(true);
+    try {
+      const parametres = new HttpParams().set('joursDeReference', this.jours());
+      const surLaPeriode = new HttpParams().set('jours', this.jours());
+      /*
+       * Trois lectures en parallèle plutôt qu'une agrégation côté serveur.
+       *
+       * Les trois indicateurs viennent de trois contextes qui ne se connaissent pas — journal,
+       * appels, interventions — et les fondre en une réponse obligerait l'un d'eux à lire chez les
+       * autres. Trois requêtes concurrentes coûtent moins qu'un couplage.
+       */
+      const [utilisation, compteurs, charge, licences] = await Promise.all([
+        firstValueFrom(
+          this.http.get<Utilisation>(urlApi('/api/utilisation'), { params: parametres }),
+        ),
+        firstValueFrom(
+          this.http.get<CompteursDAppels>(urlApi('/api/appels/compteurs'), {
+            params: surLaPeriode,
+          }),
+        ),
+        firstValueFrom(
+          this.http.get<ChargeDIntervention>(urlApi('/api/interventions/charge'), {
+            params: surLaPeriode,
+          }),
+        ),
+        /*
+         * Le décompte des licences ne suit pas la période de l'écran, délibérément.
+         *
+         * Sur sept jours, un intervenant en congé ou en rotation de garde porterait son poste
+         * libre alors qu'il l'occupe, et l'écran annoncerait des licences à rendre qui ne le sont
+         * pas. La fenêtre du serveur — trente jours — est laissée à sa valeur par défaut, et la
+         * règle appliquée est affichée à côté du chiffre.
+         */
+        firstValueFrom(
+          this.http.get<DecompteDeLicences>(urlApi('/api/utilisation/licences')),
+        ),
+      ]);
+      this.donnees.set(utilisation);
+      this.appels.set(compteurs);
+      this.charge.set(charge);
+      this.licencesLues.set(licences);
+    } catch {
+      this.donnees.set(null);
+      this.appels.set(null);
+      this.charge.set(null);
+      this.licencesLues.set(null);
+    } finally {
+      this.chargementEnCours.set(false);
+    }
+  }
+
+  changerLaPeriode(jours: number): void {
+    this.jours.set(jours);
+    void this.rafraichir();
+  }
+}

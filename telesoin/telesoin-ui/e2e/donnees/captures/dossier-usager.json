@@ -1,0 +1,114 @@
+{
+  "usager": "11111111-1111-4111-8111-111111111111",
+  "etablissement": "SQ-CN",
+  "codeProtocole": "MPOC",
+  "etatSuivi": "Suivi actif",
+  "activeA": "2026-08-08T09:25:54.215170Z",
+  "joursDeSuivi": 10,
+  "versionSeuils": 1,
+  "adherence": {
+    "attendues": 4,
+    "satisfaites": 3,
+    "prisesNonTransmises": 0,
+    "nonPrises": 1,
+    "annulees": 0,
+    "tauxTransmissionPourcent": 75
+  },
+  "series": [
+    {
+      "parametre": "SATURATION_OXYGENE",
+      "libelle": "Saturation en oxygène",
+      "unite": "%",
+      "seuilApplicable": "≥ 92",
+      "points": [
+        {
+          "priseA": "2026-08-16T09:25:54.297131Z",
+          "recueA": "2026-08-16T09:25:54.297131Z",
+          "valeur": 95,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        },
+        {
+          "priseA": "2026-08-17T09:25:54.297131Z",
+          "recueA": "2026-08-17T09:25:54.297131Z",
+          "valeur": 94,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        },
+        {
+          "priseA": "2026-08-18T09:05:54.297131Z",
+          "recueA": "2026-08-18T09:07:54.297131Z",
+          "valeur": 87,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        },
+        {
+          "priseA": "2026-08-18T13:26:39Z",
+          "recueA": "2026-08-18T13:26:40.413297Z",
+          "valeur": 88,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        }
+      ]
+    },
+    {
+      "parametre": "FREQUENCE_CARDIAQUE",
+      "libelle": "Fréquence cardiaque",
+      "unite": "/min",
+      "seuilApplicable": "50 – 110",
+      "points": [
+        {
+          "priseA": "2026-08-18T13:26:39Z",
+          "recueA": "2026-08-18T13:26:41.305457Z",
+          "valeur": 104,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        }
+      ]
+    },
+    {
+      "parametre": "PRISE_MEDICAMENT",
+      "libelle": "Prise de médicament",
+      "unite": "",
+      "points": [
+        {
+          "priseA": "2026-08-18T13:26:42.002904Z",
+          "recueA": "2026-08-18T13:26:42.070690Z",
+          "valeur": 1,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        }
+      ]
+    },
+    {
+      "parametre": "ACTIVITE",
+      "libelle": "Activité ou mouvement",
+      "unite": "",
+      "points": [
+        {
+          "priseA": "2026-08-18T13:26:41.638111Z",
+          "recueA": "2026-08-18T13:26:41.653021Z",
+          "valeur": 1,
+          "modeCollecte": "Transmission automatique de l'appareil",
+          "transmiseEnDiffere": false
+        }
+      ]
+    }
+  ],
+  "alertes": [
+    {
+      "identifiant": "56bbbdf9-44da-4927-90c3-30d3025c1621",
+      "niveau": "URGENTE",
+      "etat": "GENEREE",
+      "motif": "Saturation en oxygène à 88 %, hors des bornes ≥ 92",
+      "genereeA": "2026-08-18T13:26:40.413297Z"
+    },
+    {
+      "identifiant": "ab000000-0000-4000-8000-000000000001",
+      "niveau": "URGENTE",
+      "etat": "GENEREE",
+      "motif": "Saturation en oxygène à 87 %, hors des bornes ≥ 92",
+      "genereeA": "2026-08-18T09:07:54.316235Z"
+    }
+  ]
+}

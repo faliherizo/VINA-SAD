@@ -1,0 +1,264 @@
+/*
+ * Aide à l'interprétation.
+ *
+ * Le parti pris visuel tient en une phrase : **une lecture automatique ne doit jamais avoir l'air
+ * d'un verdict**. D'où la signature toujours visible, l'état de revue affiché avant le contenu, et
+ * les pistes présentées avec leurs éléments à vérifier plutôt que seules.
+ */
+
+.synthese {
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-m);
+  background: var(--ts-surface);
+  padding: var(--ts-espace-4);
+  margin-bottom: var(--ts-espace-4);
+}
+
+.synthese--perimee {
+  background: var(--ts-surface-attenuee);
+}
+
+.synthese__entete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-2) var(--ts-espace-4);
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--ts-espace-2);
+}
+
+.synthese__niveau {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.7em;
+  border: 1px solid;
+  border-radius: var(--ts-rayon-rond);
+  font-weight: var(--ts-graisse-forte);
+  font-size: var(--ts-taille-s);
+}
+
+.synthese__niveau::before {
+  content: '';
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.synthese__niveau--critique {
+  border-color: var(--ts-critique);
+  background: var(--ts-critique-fond);
+  color: var(--ts-critique);
+}
+
+.synthese__niveau--grave {
+  border-color: var(--ts-urgente);
+  background: var(--ts-urgente-fond);
+  color: var(--ts-urgente);
+}
+
+.synthese__niveau--attention {
+  border-color: var(--ts-vigilance);
+  background: var(--ts-vigilance-fond);
+  color: var(--ts-vigilance);
+}
+
+.synthese__niveau--neutre {
+  border-color: var(--ts-succes);
+  background: var(--ts-succes-fond);
+  color: var(--ts-succes);
+}
+
+.synthese__resume {
+  margin: 0 0 var(--ts-espace-4);
+  font-size: var(--ts-taille-m);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.synthese__signature {
+  display: block;
+  margin-top: var(--ts-espace-4);
+  padding-top: var(--ts-espace-2);
+  border-top: 1px solid var(--ts-bordure);
+  color: var(--ts-texte-discret);
+  font-size: var(--ts-taille-xs);
+}
+
+.bloc {
+  margin: 0 0 var(--ts-espace-4);
+}
+
+.bloc h4 {
+  margin: 0 0 var(--ts-espace-1);
+  font-size: var(--ts-taille-s);
+  color: var(--ts-texte-attenue);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.bloc ul,
+.bloc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-2);
+}
+
+.observation,
+.piste,
+.suite {
+  padding: var(--ts-espace-2) var(--ts-espace-4);
+  border-left: 3px solid var(--ts-accent-contour);
+  background: var(--ts-surface-attenuee);
+  border-radius: 0 var(--ts-rayon-s) var(--ts-rayon-s) 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.observation__appui {
+  display: block;
+  margin-top: 0.2em;
+  color: var(--ts-texte-attenue);
+  font-size: var(--ts-taille-s);
+}
+
+.piste__verifier {
+  margin: var(--ts-espace-1) 0 0 1.2em;
+  padding: 0;
+  list-style: disc;
+  font-size: var(--ts-taille-s);
+  display: block;
+}
+
+.piste__verifier li {
+  margin-bottom: 0.15em;
+}
+
+.suite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.suite__texte {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.suite__delai {
+  color: var(--ts-texte-attenue);
+  font-size: var(--ts-taille-s);
+}
+
+.revue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-2);
+  align-items: center;
+  padding: var(--ts-espace-2) var(--ts-espace-4);
+  border-radius: var(--ts-rayon-s);
+  background: var(--ts-surface-attenuee);
+  margin-bottom: var(--ts-espace-4);
+  font-size: var(--ts-taille-s);
+}
+
+.revue--attente {
+  background: var(--ts-vigilance-fond);
+  color: var(--ts-vigilance);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-2);
+  margin-top: var(--ts-espace-4);
+}
+
+.indisponible {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-2);
+  align-items: center;
+  padding: var(--ts-espace-4);
+  border: 1px solid var(--ts-vigilance);
+  border-radius: var(--ts-rayon-m);
+  background: var(--ts-vigilance-fond);
+  color: var(--ts-vigilance);
+  margin-bottom: var(--ts-espace-4);
+}
+
+.consentement {
+  padding: var(--ts-espace-4);
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-m);
+  background: var(--ts-surface-attenuee);
+  margin-bottom: var(--ts-espace-4);
+}
+
+.consentement__ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-2) var(--ts-espace-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.consentement__choix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-2);
+  margin: var(--ts-espace-4) 0 0;
+}
+
+.consentement__choix label {
+  display: flex;
+  gap: var(--ts-espace-2);
+  align-items: flex-start;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* 28 px : au-delà du minimum de 24 px de la WCAG 2.2, sans la lourdeur visuelle d'une case de
+   44 px sur un écran professionnel où l'on coche assis, à la souris. */
+.consentement__choix input {
+  margin-top: 0.25em;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  accent-color: var(--ts-accent);
+}
+
+.demande {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-4);
+  align-items: flex-end;
+  padding: var(--ts-espace-4);
+  border: 1px dashed var(--ts-bordure-forte);
+  border-radius: var(--ts-rayon-m);
+  margin-bottom: var(--ts-espace-4);
+}
+
+.demande .champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-1);
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.demande label {
+  font-size: var(--ts-taille-s);
+  font-weight: var(--ts-graisse-moyenne);
+}
+
+.vide {
+  margin: 0;
+  color: var(--ts-texte-attenue);
+}

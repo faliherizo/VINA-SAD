@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>ca.vinaitsolution.telesoin</groupId>
+    <artifactId>telesoin-api</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>telesoin-couverture</artifactId>
+  <name>VINA TÉLÉSOIN — Couverture</name>
+  <description>
+    Rapport de couverture agrégé et porte de qualité.
+
+    Un module dédié parce que la couverture d'une classe ne se mesure pas dans son seul module :
+    le domaine est très largement exercé par les tests de la couche application et par les tests
+    d'intégration. Sans agrégation, le rapport du module domaine sous-estime lourdement la
+    réalité et pousserait à écrire des tests redondants pour satisfaire un chiffre faux.
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>ca.vinaitsolution.telesoin</groupId>
+      <artifactId>telesoin-domain</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>ca.vinaitsolution.telesoin</groupId>
+      <artifactId>telesoin-application</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>ca.vinaitsolution.telesoin</groupId>
+      <artifactId>telesoin-infrastructure</artifactId>
+    </dependency>
+    <!-- Nécessaire pour que les données d'exécution des tests d'assemblage — qui exercent
+         l'essentiel de l'infrastructure — entrent dans l'agrégation. -->
+    <dependency>
+      <groupId>ca.vinaitsolution.telesoin</groupId>
+      <artifactId>telesoin-bootstrap</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Dépaquette les classes des modules dans la sortie de celui-ci.
+           « jacoco:check » n'analyse que les classes du projet courant ; sur un agrégateur vide
+           il ne trouvait rien à mesurer et réussissait quelles que soient les données de
+           couverture. Les classes réunies ici forment le bundle unique sur lequel porte le
+           seuil du projet. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>reunir-les-classes</id>
+            <!-- « verify », non « process-classes » : les artefacts des modules frères ne sont
+                 empaquetés qu'à la phase « package ». Les réunir plus tôt échouerait (MDEP-98), et
+                 « mvn test » resterait bloqué sur cet agrégateur. Le plugin est déclaré avant
+                 JaCoCo, il s'exécute donc avant la porte de qualité, à phase égale. -->
+            <phase>verify</phase>
+            <goals><goal>unpack-dependencies</goal></goals>
+            <configuration>
+              <includeGroupIds>ca.vinaitsolution.telesoin</includeGroupIds>
+              <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+              <includes>**/*.class</includes>
+              <!-- Le module d'amorçage est repaqueté par Spring Boot : son artefact embarque le
+                   chargeur du cadriciel, qui n'est pas notre code et n'a pas à peser sur le seuil. -->
+              <excludes>org/springframework/**</excludes>
+              <overWriteSnapshots>true</overWriteSnapshots>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>rapport-agrege</id>
+            <phase>verify</phase>
+            <goals><goal>report-aggregate</goal></goals>
+            <configuration>
+              <dataFileIncludes>
+                <dataFileInclude>**/target/jacoco.exec</dataFileInclude>
+              </dataFileIncludes>
+              <excludes>
+                <!-- Entités JPA, nommées une à une (54) : accesseurs et annotations de mappage,
+                     sans décision à éprouver; leur mappage est vérifié par les tests
+                     d'intégration sur PostgreSQL. La liste est nominative : un nouvel adaptateur
+                     ou une nouvelle entité n'est exclu qu'après relecture, jamais par motif — le
+                     motif « *Jpa* » excluait aussi les adaptateurs Depot*Jpa, qui contiennent du
+                     mappage et des requêtes. -->
+                <exclude>**/infrastructure/persistance/AlerteJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/AppairageAppareilJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/AppareilJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/CompteJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ConsentementAideJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ConsentementJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/EntreeJournalJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/EnvoiNotificationJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/EpisodeSuiviJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/EquipeJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/EtablissementJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/FicheEducativeJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/JeuDeSeuilsJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/LocataireJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/MessageJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/MesureAttendueJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/MesureJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/NoteInterventionJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/PointDeServiceJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProfilUtilisateurJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProtocoleBrouillonJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProtocoleBrouillonJpa$ParametreJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProtocoleBrouillonJpa$RegleJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProtocoleVersionJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProtocoleVersionJpa$ParametreJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProvenanceQuestionnaireJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/QuestionBrouillonJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/QuestionnaireBrouillonJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/QuestionnaireJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/QuestionnaireJpa$QuestionJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/QuestionnaireProtocoleJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/RecuperationParQuestionsJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ReglageDesRappelsJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/RegleAlerteJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/RemiseFicheJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ReponseQuestionnaireJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$ProblemeJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$AllergieJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$StatutAllergiqueJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$MedicationJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$ConsultationJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$ProduitJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SecondFacteurJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SessionAppelJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SyntheseCliniqueJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SyntheseCliniqueJpa$ObservationJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SyntheseCliniqueJpa$PisteJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SyntheseCliniqueJpa$RecommandationJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/TacheJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/TerritoireJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/TrameRecueJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/TransitionAlerteJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/TransitionSuiviJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/UsagerJpa.class</exclude>
+                <!-- Point d'entrée « main » de Spring Boot : couvert par le démarrage. -->
+                <exclude>**/ApplicationTelesoin.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <!-- Fusionne les données d'exécution de tous les modules en un seul fichier.
+               Sans cette étape, « check » ne trouvait aucune donnée et passait sans rien
+               mesurer : une porte qui laisse tout entrer est pire que pas de porte, car elle
+               fait croire que le seuil est tenu. -->
+          <execution>
+            <id>fusion-donnees-execution</id>
+            <phase>verify</phase>
+            <goals><goal>merge</goal></goals>
+            <configuration>
+              <fileSets>
+                <fileSet>
+                  <directory>${project.basedir}/..</directory>
+                  <includes>
+                    <include>**/target/jacoco.exec</include>
+                  </includes>
+                </fileSet>
+              </fileSets>
+              <destFile>${project.build.directory}/jacoco-fusionne.exec</destFile>
+            </configuration>
+          </execution>
+          <execution>
+            <id>porte-de-qualite</id>
+            <phase>verify</phase>
+            <goals><goal>check</goal></goals>
+            <configuration>
+              <dataFile>${project.build.directory}/jacoco-fusionne.exec</dataFile>
+              <haltOnFailure>true</haltOnFailure>
+              <excludes>
+                <!-- Entités JPA, nommées une à une (54) : accesseurs et annotations de mappage,
+                     sans décision à éprouver; leur mappage est vérifié par les tests
+                     d'intégration sur PostgreSQL. La liste est nominative : un nouvel adaptateur
+                     ou une nouvelle entité n'est exclu qu'après relecture, jamais par motif — le
+                     motif « *Jpa* » excluait aussi les adaptateurs Depot*Jpa, qui contiennent du
+                     mappage et des requêtes. -->
+                <exclude>**/infrastructure/persistance/AlerteJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/AppairageAppareilJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/AppareilJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/CompteJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ConsentementAideJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ConsentementJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/EntreeJournalJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/EnvoiNotificationJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/EpisodeSuiviJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/EquipeJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/EtablissementJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/FicheEducativeJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/JeuDeSeuilsJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/LocataireJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/MessageJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/MesureAttendueJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/MesureJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/NoteInterventionJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/PointDeServiceJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProfilUtilisateurJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProtocoleBrouillonJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProtocoleBrouillonJpa$ParametreJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProtocoleBrouillonJpa$RegleJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProtocoleVersionJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProtocoleVersionJpa$ParametreJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ProvenanceQuestionnaireJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/QuestionBrouillonJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/QuestionnaireBrouillonJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/QuestionnaireJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/QuestionnaireJpa$QuestionJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/QuestionnaireProtocoleJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/RecuperationParQuestionsJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ReglageDesRappelsJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/RegleAlerteJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/RemiseFicheJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/ReponseQuestionnaireJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$ProblemeJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$AllergieJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$StatutAllergiqueJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$MedicationJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$ConsultationJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SanteJpa$ProduitJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SecondFacteurJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SessionAppelJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SyntheseCliniqueJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SyntheseCliniqueJpa$ObservationJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SyntheseCliniqueJpa$PisteJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/SyntheseCliniqueJpa$RecommandationJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/TacheJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/TerritoireJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/TrameRecueJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/TransitionAlerteJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/TransitionSuiviJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/UsagerJpa.class</exclude>
+                <!-- Point d'entrée « main » de Spring Boot : couvert par le démarrage. -->
+                <exclude>**/ApplicationTelesoin.class</exclude>
+              </excludes>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <!-- Cliquet de couverture de lignes, fixé au niveau atteint (96,44 %) et
+                         non au seuil minimal de l'organisation (90 %). Il ne redescend jamais :
+                         la construction échoue si la couverture baisse, même en restant au-dessus
+                         de 90 %. C'est ce qui interdit d'ajouter du code non testé en s'abritant
+                         derrière la marge accumulée. -->
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>0.965</minimum>
+                    </limit>
+                    <!-- Branches : cliquet au niveau atteint (94,0 %), très au-dessus de la
+                         cible de 85 % de l'organisation. Le rattrapage vient des invariantes de
+                         domaine ajoutées avec la porte de mutation (AD-47) : ce sont les mêmes
+                         tests qui tuent les mutants et qui couvrent les branches, ce qui est
+                         voulu — une branche couverte sans assertion ne tue rien. -->
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>0.940</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+                <!--
+                  Porte propre au domaine, sur le rapport *agrégé* et non sur le module isolé :
+                  une partie des classes de domaine n'est exercée que par les tests des couches
+                  voisines, et les mesurer module par module sous-estimerait leur couverture — ce
+                  qui pousserait à écrire des tests redondants pour satisfaire un chiffre faux.
+
+                  100 % des lignes et des branches, paquet par paquet, sans exception ni
+                  exclusion. Le domaine est la seule couche sans entrée-sortie : c'est donc la
+                  seule où l'exhaustivité soit atteignable, et celle où une invariante non
+                  éprouvée coûte le plus cher.
+
+                  Les deux derniers blocs de rattrapage — l'algorithme de condensation absent et
+                  le filet d'un import ligne à ligne — ont été rendus atteignables plutôt
+                  qu'exclus (AD-49) : un chemin de code dont personne ne sait s'il fait ce que son
+                  commentaire annonce vaut moins qu'une exclusion nommée, et bien moins qu'un test.
+                -->
+                <rule>
+                  <element>PACKAGE</element>
+                  <includes>
+                    <include>ca.vinaitsolution.telesoin.domain.*</include>
+                  </includes>
+                  <limits>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>1.00</minimum>
+                    </limit>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>1.00</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+                <!--
+                  Porte par classe (CLAUDE.md) : l'agrégé dit si le projet est testé, cette règle
+                  dit s'il l'est uniformément. Un agrégé à 96 % reste atteignable avec une classe
+                  critique à 0 %, noyée sous des classes triviales à 100 % : la moyenne cache
+                  précisément ce que la porte doit révéler. Le rapport nomme chaque classe fautive
+                  avec son taux.
+                -->
+                <rule>
+                  <element>CLASS</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>0.96</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -1,0 +1,7 @@
+node_modules/
+.expo/
+dist/
+*.log
+
+# Export web, produit par « npm run export:web » pour les essais de mise en page.
+dist-web/

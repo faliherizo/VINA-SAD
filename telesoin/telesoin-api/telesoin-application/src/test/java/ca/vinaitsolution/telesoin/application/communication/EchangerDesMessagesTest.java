@@ -1,0 +1,214 @@
+package ca.vinaitsolution.telesoin.application.communication;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.domain.communication.Message;
+import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
+import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * La messagerie entre l'usager et son équipe.
+ *
+ * <p>Écrire n'est pas consulter. Un pilote clinique lit ce fil pour mesurer la charge de son
+ * service ; il n'a pas de relation clinique avec la personne, et un message signé de lui serait lu
+ * comme un avis de soin. La règle vivait dans l'écran, qui masquait la zone de rédaction —
+ * c'est-à-dire nulle part.
+ *
+ * <p>Le rôle de l'auteur est déduit du contexte, jamais reçu du client : c'est lui qui décide
+ * comment l'usager lit le message, et le laisser au client permettrait à un proche de se présenter
+ * comme l'équipe soignante.
+ */
+@DisplayName("Messagerie")
+class EchangerDesMessagesTest {
+
+    private static final IdentifiantUsager USAGER =
+            IdentifiantUsager.de("11111111-1111-4111-8111-111111111111");
+    private static final IdentifiantEtablissement CAPITALE =
+            IdentifiantEtablissement.capitaleNationale();
+    private static final Instant MAINTENANT = Instant.parse("2027-11-15T12:00:00Z");
+
+    private DepotsEnMemoire.Communication communication;
+    private DepotsEnMemoire.Episodes episodes;
+    private DepotsEnMemoire.Consentements consentements;
+    private EchangerDesMessages echanger;
+
+    @BeforeEach
+    void preparer() {
+        communication = new DepotsEnMemoire.Communication();
+        episodes = new DepotsEnMemoire.Episodes();
+        consentements = new DepotsEnMemoire.Consentements();
+        echanger = new EchangerDesMessages(communication, episodes, consentements,
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+    }
+
+    private ContexteAutorisation contexte(String identifiant, Role... roles) {
+        return new ContexteAutorisation(identifiant, CAPITALE, Set.of(),
+                roles.length == 0 ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(List.of(roles)));
+    }
+
+    private ContexteAutorisation intervenante() {
+        return contexte("inf.tremblay", Role.ROLE_TS_INTERVENANT);
+    }
+
+    private ContexteAutorisation usagerLuiMeme() {
+        return contexte(USAGER.toString(), Role.ROLE_TS_USAGER);
+    }
+
+    private void ouvrirUnEpisode() {
+        episodes.enregistrer(EpisodeSuivi.activer(
+                new OuvertureEpisode(USAGER, CAPITALE, "MPOC-STD", 1, null),
+                MAINTENANT.minus(Duration.ofDays(10)), "pilote.clinique"));
+    }
+
+    private void consentir(String beneficiaire, TypeBeneficiaire type, boolean lecture) {
+        consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
+                new Consentement.Beneficiaire(beneficiaire, type,
+                        new PorteeConsentement(lecture, !lecture, false)),
+                MAINTENANT.minus(Duration.ofDays(1)), "inf.tremblay"));
+    }
+
+    @Test
+    @DisplayName("l'équipe écrit, l'usager lit, et le rôle de l'auteur figure au message")
+    void echangeSimple() {
+        ouvrirUnEpisode();
+
+        UUID identifiant = echanger.envoyer(intervenante(), USAGER,
+                "Votre saturation était basse hier soir, comment allez-vous ?");
+
+        assertThat(echanger.fil(usagerLuiMeme(), USAGER, Pagination.premiere()).elements())
+                .singleElement().satisfies(vue -> {
+                    assertThat(vue.identifiant()).isEqualTo(identifiant.toString());
+                    assertThat(vue.auteur()).isEqualTo("inf.tremblay");
+                    assertThat(vue.roleAuteur()).isEqualTo(Message.RoleAuteur.INTERVENANT.name());
+                    assertThat(vue.libelleRoleAuteur()).isNotBlank();
+                    assertThat(vue.envoyeA()).isEqualTo(MAINTENANT);
+                    assertThat(vue.lu()).isFalse();
+                });
+    }
+
+    @Test
+    @DisplayName("le rôle de l'auteur vient du contexte, jamais du client")
+    void roleDeduitDuContexte() {
+        /*
+         * Le laisser au client permettrait à un proche de signer comme l'équipe soignante — et
+         * l'usager suivrait une consigne qu'aucun soignant n'a donnée.
+         */
+        ouvrirUnEpisode();
+        consentir("proche.1", TypeBeneficiaire.PROCHE_AIDANT, true);
+        consentir("rpa.1", TypeBeneficiaire.PERSONNEL_MILIEU_VIE, true);
+
+        echanger.envoyer(usagerLuiMeme(), USAGER, "Je vais mieux.");
+        echanger.envoyer(contexte("proche.1", Role.ROLE_TS_PROCHE), USAGER, "Je l'accompagne.");
+        echanger.envoyer(contexte("rpa.1", Role.ROLE_TS_MILIEU_VIE), USAGER, "Note du milieu.");
+        echanger.envoyer(intervenante(), USAGER, "Bien reçu.");
+
+        assertThat(echanger.fil(intervenante(), USAGER, Pagination.premiere()).elements())
+                .extracting(EchangerDesMessages.VueMessage::roleAuteur)
+                .containsExactly(Message.RoleAuteur.USAGER.name(),
+                        Message.RoleAuteur.PROCHE_AIDANT.name(),
+                        Message.RoleAuteur.PERSONNEL_MILIEU_VIE.name(),
+                        Message.RoleAuteur.INTERVENANT.name());
+    }
+
+    @Test
+    @DisplayName("un pilote clinique lit le fil mais n'y écrit pas")
+    void lePiloteLitSansEcrire() {
+        ouvrirUnEpisode();
+        echanger.envoyer(intervenante(), USAGER, "Bonjour.");
+        ContexteAutorisation pilote = contexte("pilote.clinique", Role.ROLE_TS_PILOTAGE);
+
+        assertThat(echanger.fil(pilote, USAGER, Pagination.premiere()).elements()).hasSize(1);
+        assertThatThrownBy(() -> echanger.envoyer(pilote, USAGER, "Consigne."))
+                .as("un message signé du pilotage serait lu comme un avis de soin")
+                .isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
+    @DisplayName("écrire à l'équipe relève de la consultation, non de la saisie de mesures")
+    void leProcheConsentiEcrit() {
+        /*
+         * La portée « saisie » vise les mesures. L'exiger pour écrire priverait de parole un proche
+         * que l'usager a pourtant autorisé à suivre son dossier — précisément la personne qui écrit
+         * quand il ne le peut pas.
+         */
+        ouvrirUnEpisode();
+        consentir("proche.1", TypeBeneficiaire.PROCHE_AIDANT, true);
+        ContexteAutorisation proche = contexte("proche.1", Role.ROLE_TS_PROCHE);
+
+        echanger.envoyer(proche, USAGER, "Il tousse depuis deux jours.");
+
+        assertThat(echanger.fil(proche, USAGER, Pagination.premiere()).elements()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("un proche sans consentement de lecture n'écrit ni ne lit")
+    void leProcheSansConsentementDeLecture() {
+        ouvrirUnEpisode();
+        consentir("proche.1", TypeBeneficiaire.PROCHE_AIDANT, false);
+        echanger.envoyer(intervenante(), USAGER, "Bonjour.");
+        ContexteAutorisation proche = contexte("proche.1", Role.ROLE_TS_PROCHE);
+
+        assertThatThrownBy(() -> echanger.fil(proche, USAGER, Pagination.premiere()))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> echanger.envoyer(proche, USAGER, "De ma part."))
+                .isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
+    @DisplayName("sans suivi ouvert, la messagerie n'a pas d'épisode auquel se rattacher")
+    void sansEpisodeOuvert() {
+        assertThatThrownBy(() -> echanger.envoyer(intervenante(), USAGER, "Bonjour."))
+                .isInstanceOf(RessourceIntrouvable.class)
+                .hasMessageContaining("rattachée à un épisode");
+    }
+
+    @Test
+    @DisplayName("marquer lu horodate la lecture ; un message inconnu est introuvable")
+    void marquerLu() {
+        ouvrirUnEpisode();
+        UUID identifiant = echanger.envoyer(intervenante(), USAGER, "Bonjour.");
+
+        echanger.marquerLu(usagerLuiMeme(), identifiant);
+
+        assertThat(echanger.fil(usagerLuiMeme(), USAGER, Pagination.premiere()).elements())
+                .singleElement().satisfies(vue -> assertThat(vue.lu()).isTrue());
+        assertThatThrownBy(() -> echanger.marquerLu(usagerLuiMeme(), UUID.randomUUID()))
+                .isInstanceOf(RessourceIntrouvable.class);
+    }
+
+    @Test
+    @DisplayName("sans habilitation ni consentement, le fil n'est pas lisible")
+    void sansHabilitation() {
+        ouvrirUnEpisode();
+        echanger.envoyer(intervenante(), USAGER, "Bonjour.");
+        ContexteAutorisation curieux = contexte("curieux");
+
+        assertThatThrownBy(() -> echanger.fil(curieux, USAGER, Pagination.premiere()))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> echanger.envoyer(curieux, USAGER, "Bonjour."))
+                .isInstanceOf(AccesRefuse.class);
+    }
+}

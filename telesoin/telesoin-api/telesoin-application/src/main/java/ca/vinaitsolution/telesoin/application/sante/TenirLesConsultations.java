@@ -1,0 +1,172 @@
+package ca.vinaitsolution.telesoin.application.sante;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
+import ca.vinaitsolution.telesoin.domain.sante.Consultation;
+import ca.vinaitsolution.telesoin.domain.sante.DepotAllergies;
+import ca.vinaitsolution.telesoin.domain.sante.DepotConsultations;
+import ca.vinaitsolution.telesoin.domain.sante.DepotMedication;
+import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
+import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
+import ca.vinaitsolution.telesoin.domain.sante.NiveauDUrgence;
+import ca.vinaitsolution.telesoin.domain.sante.ProblemeDeSante;
+import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
+import ca.vinaitsolution.telesoin.domain.sante.TypeDeConsultation;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Consultations du dossier : les consigner, les conclure, les rectifier.
+ *
+ * <p>La clôture <strong>fige le contexte clinique</strong> (décision AD-34) : les problèmes actifs,
+ * la médication active et les allergies, tels qu'ils étaient connus à ce moment-là. Sans cette
+ * copie, résoudre un problème aujourd'hui ferait disparaître de la consultation de mars le problème
+ * sur lequel la décision reposait — et le dossier mentirait sur ce qui était su.
+ *
+ * <p>La copie est faite à la <em>clôture</em> et non à l'ouverture : entre les deux, l'intervenante
+ * consigne souvent un problème ou un médicament qu'elle vient d'apprendre, et le figer trop tôt
+ * manquerait précisément ce que la consultation a découvert.
+ */
+public class TenirLesConsultations {
+
+    private static final int CONSULTATIONS_MAXIMUM = 50;
+
+    private final DepotConsultations depotConsultations;
+    private final DepotProblemes depotProblemes;
+    private final DepotMedication depotMedication;
+    private final DepotAllergies depotAllergies;
+    private final DepotConsentements depotConsentements;
+    private final Clock horloge;
+
+    public TenirLesConsultations(DepotConsultations depotConsultations, DepotProblemes depotProblemes,
+                                 DepotMedication depotMedication, DepotAllergies depotAllergies,
+                                 DepotConsentements depotConsentements, Clock horloge) {
+        this.depotConsultations = depotConsultations;
+        this.depotProblemes = depotProblemes;
+        this.depotMedication = depotMedication;
+        this.depotAllergies = depotAllergies;
+        this.depotConsentements = depotConsentements;
+        this.horloge = horloge;
+    }
+
+    public record Consignation(IdentifiantUsager usager, TypeDeConsultation type, String motif,
+                               Instant realiseeA, SignesVitaux signesVitaux, String referentielCode,
+                               String referentielTitre, Integer referentielVersion,
+                               UUID consultationRectifiee) {
+    }
+
+    public record Cloture(UUID consultation, String constat, NiveauDUrgence niveauDUrgence,
+                          String suite) {
+    }
+
+    public List<VuesDuDossierDeSante.VueConsultation> consulter(ContexteAutorisation contexte,
+                                                                 IdentifiantUsager usager) {
+        exigerLaLecture(contexte, usager);
+        return depotConsultations.duDossier(contexte, usager, CONSULTATIONS_MAXIMUM).stream()
+                .map(VuesDuDossierDeSante::versVue)
+                .toList();
+    }
+
+    @Journalise(ActeJournalise.CONSIGNER_CONSULTATION)
+    public VuesDuDossierDeSante.VueConsultation consigner(ContexteAutorisation contexte,
+                                                           Consignation commande) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        Instant maintenant = horloge.instant();
+
+        Consultation rectifiee = commande.consultationRectifiee() == null ? null
+                : charger(contexte, commande.consultationRectifiee());
+
+        Consultation consultation = Consultation.consigner(new Consultation.Ouverture(
+                commande.usager(), contexte.etablissement(), commande.type(), commande.motif(),
+                commande.realiseeA(), contexte.identifiantUtilisateur(),
+                commande.signesVitaux() == null ? SignesVitaux.aucun() : commande.signesVitaux(),
+                referentiel(commande), commande.consultationRectifiee()), maintenant);
+
+        depotConsultations.enregistrer(consultation);
+
+        if (rectifiee != null) {
+            // Marquée après l'enregistrement de la rectification : si celle-ci était refusée, la
+            // consultation d'origine resterait celle qui fait foi, plutôt que d'être rayée au
+            // profit d'un remplaçant qui n'existe pas.
+            rectifiee.marquerRectifieePar(consultation.identifiant());
+            depotConsultations.enregistrer(rectifiee);
+        }
+        return VuesDuDossierDeSante.versVue(consultation);
+    }
+
+    private Consultation.ReferentielApplique referentiel(Consignation commande) {
+        if (commande.referentielCode() == null || commande.referentielCode().isBlank()) {
+            return null;
+        }
+        return new Consultation.ReferentielApplique(commande.referentielCode(),
+                commande.referentielTitre(),
+                commande.referentielVersion() == null ? 1 : commande.referentielVersion());
+    }
+
+    @Journalise(ActeJournalise.CLORE_CONSULTATION)
+    public VuesDuDossierDeSante.VueConsultation clore(ContexteAutorisation contexte,
+                                                       Cloture commande) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        Consultation consultation = charger(contexte, commande.consultation());
+
+        consultation.clore(
+                new Consultation.Conclusion(commande.constat(), commande.niveauDUrgence(),
+                        commande.suite()),
+                figerLeContexte(contexte, consultation.usager()),
+                horloge.instant());
+
+        depotConsultations.enregistrer(consultation);
+        return VuesDuDossierDeSante.versVue(consultation);
+    }
+
+    /**
+     * Instantané du dossier au moment de la clôture.
+     *
+     * <p>Rendu textuel plutôt que par identifiants : la copie doit rester lisible dans dix ans, même
+     * si le problème a été fusionné, le produit retiré du répertoire ou l'allergie infirmée.
+     */
+    private Consultation.ContexteFige figerLeContexte(ContexteAutorisation contexte,
+                                                      IdentifiantUsager usager) {
+        List<String> problemes = depotProblemes.duDossier(contexte, usager).stream()
+                .filter(ProblemeDeSante::estActif)
+                .map(probleme -> probleme.codification()
+                        .map(codification -> "%s (%s)".formatted(probleme.libelle(), codification))
+                        .orElse(probleme.libelle()))
+                .toList();
+
+        List<String> medication = depotMedication.duDossier(contexte, usager).stream()
+                .filter(LigneDeMedication::estActive)
+                .map(ligne -> "%s — %s".formatted(ligne.denominationSaisie(), ligne.posologie()))
+                .toList();
+
+        List<String> allergies = depotAllergies.duDossier(contexte, usager).stream()
+                .filter(allergie -> allergie.statut().estOpposable())
+                .map(allergie -> "%s — %s".formatted(allergie.substance(),
+                        allergie.criticite().libelle().toLowerCase(java.util.Locale.FRENCH)))
+                .toList();
+
+        return new Consultation.ContexteFige(problemes, medication, allergies);
+    }
+
+    private Consultation charger(ContexteAutorisation contexte, UUID identifiant) {
+        Consultation consultation = depotConsultations.parIdentifiant(contexte, identifiant)
+                .orElseThrow(() -> new RessourceIntrouvable("Consultation introuvable."));
+        contexte.exigerMemeEtablissement(consultation.etablissement());
+        return consultation;
+    }
+
+    private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
+                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
+                horloge.instant());
+    }
+}

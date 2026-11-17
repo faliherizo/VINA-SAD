@@ -1,0 +1,236 @@
+{
+  "guides": [
+    {
+      "titre": "Inscrire une personne au suivi",
+      "pourQui": "Agent d'inscription",
+      "roles": [
+        "ROLE_TS_INSCRIPTION"
+      ],
+      "etapes": [
+        {
+          "titre": "Créer sa fiche",
+          "texte": "Écran Usagers. Trois voies au choix : à la main, en rapatriant son identité du dossier clinique, ou en important un fichier. Le numéro d'assurance maladie sert de clé — relancer le même fichier ne crée pas de doublon."
+        },
+        {
+          "titre": "Arbitrer les écarts avant de rapatrier",
+          "texte": "Si la fiche existe déjà, les différences avec le dossier clinique sont montrées champ par champ. Votre équipe a pu corriger un téléphone que le dossier n'a pas encore : rapatrier l'écraserait."
+        },
+        {
+          "titre": "Ouvrir son épisode de suivi",
+          "texte": "Écran Cohorte. Choisissez le protocole : c'est lui qui décide des paramètres suivis, de leur fréquence et des seuils qui déclencheront une alerte."
+        },
+        {
+          "titre": "Recueillir les consentements",
+          "texte": "Un proche aidant ne voit rien tant que la personne ne l'y a pas autorisé. Elle peut retirer cet accès elle-même, à tout moment, depuis son espace."
+        }
+      ]
+    },
+    {
+      "titre": "Suivre sa cohorte au quotidien",
+      "pourQui": "Intervenante, intervenant",
+      "roles": [
+        "ROLE_TS_INTERVENANT"
+      ],
+      "etapes": [
+        {
+          "titre": "Commencer par le tableau de bord",
+          "texte": "La file d'alertes, la plus prioritaire d'abord. Chaque alerte affiche la valeur qui l'a déclenchée et le seuil qui s'appliquait ce jour-là."
+        },
+        {
+          "titre": "Regarder aussi qui ne dit rien",
+          "texte": "Écran Cohorte. La personne la plus préoccupante est parfois celle qui ne déclenche rien — précisément parce qu’elle ne transmet plus."
+        },
+        {
+          "titre": "Ouvrir le dossier, documenter sur place",
+          "texte": "Mesures, tendance, seuils appliqués, appareils connectés. L'intervention se consigne au bas du dossier : une note ne s'efface pas, une correction est une nouvelle ligne qui désigne la précédente."
+        },
+        {
+          "titre": "Appeler, écrire, enseigner",
+          "texte": "Message, appel audio ou vidéo, remise d'une fiche d'enseignement — tout depuis le dossier. Aucun appel n'est enregistré, jamais."
+        }
+      ]
+    },
+    {
+      "titre": "Régler les protocoles et les questionnaires",
+      "pourQui": "Pilote clinique",
+      "roles": [
+        "ROLE_TS_PILOTAGE"
+      ],
+      "etapes": [
+        {
+          "titre": "Rédiger un protocole",
+          "texte": "Paramètres suivis, fréquence attendue, seuils de référence, règles d’alerte. Une version publiée ne se modifie plus : on en publie une nouvelle, et les suivis en cours gardent la leur."
+        },
+        {
+          "titre": "Composer un questionnaire",
+          "texte": "Les questions de relance ne se posent que si la réponse les appelle. Le serveur recalcule le même parcours à la soumission et refuse toute réponse à une question qu'il n'a pas posée."
+        },
+        {
+          "titre": "Publier du contenu éducatif",
+          "texte": "Une fiche remise reste dans la version où elle a été remise : une correction ultérieure ne change pas ce que la personne a déclaré avoir lu."
+        },
+        {
+          "titre": "Lire ce que la plateforme sert à faire",
+          "texte": "Écrans Rapports, Utilisation et Extraction. Les jeux d'évaluation sont pseudonymisés : aucun nom d'usager n'en sort."
+        }
+      ]
+    },
+    {
+      "titre": "Mettre un appareil en service",
+      "pourQui": "Magasinier",
+      "roles": [
+        "ROLE_TS_PARC"
+      ],
+      "etapes": [
+        {
+          "titre": "Entrer l'appareil au parc",
+          "texte": "Écran Parc. Le modèle se choisit dans le catalogue : c'est son code qui dit à la plateforme comment lire ses trames. Un modèle hors catalogue s'inventorie, mais ses mesures devront être saisies à la main."
+        },
+        {
+          "titre": "Suivre la marche à suivre du modèle",
+          "texte": "Écran Objets connectés, fiche du modèle : la mise en service y est détaillée pas à pas — préparation, passerelle si nécessaire, appairage, vérification."
+        },
+        {
+          "titre": "Vérifier avant de quitter le domicile",
+          "texte": "Faire une mesure devant la personne, puis la retrouver à son dossier. Sans cela, on repart sans savoir si l'appareil transmet, et le silence se confond avec l'absence de mesure."
+        },
+        {
+          "titre": "Au retrait : clôturer l'appairage",
+          "texte": "Sans quoi les mesures suivantes iraient au dossier de la personne précédente. Puis désinfection avant remise en circulation."
+        },
+        {
+          "titre": "Quand rien n'arrive : remonter le chemin de la mesure",
+          "texte": "Écran « Connecter un appareil ». Il dit par où passe une mesure — protocole, format, adresse d'envoi — et permet de situer où la chaîne s'interrompt : appareil muet, passerelle qui n'émet plus, ou appairage clôturé par mégarde. C'est aussi la page à transmettre à un fabricant qui veut brancher un modèle non catalogué."
+        }
+      ]
+    },
+    {
+      "titre": "Raccorder un appareil — contrat technique",
+      "pourQui": "Magasinier, pilotage clinique, fabricant ou intégrateur",
+      "roles": [
+        "ROLE_TS_PARC",
+        "ROLE_TS_PILOTAGE"
+      ],
+      "etapes": [
+        {
+          "titre": "Une seule porte : HTTPS sur le port 443",
+          "texte": "Aucun autre port n'est ouvert vers la plateforme — ni MQTT direct, ni port propriétaire. Une passerelle ou un relais de fabricant traduit le protocole radio de l'appareil (Bluetooth, LoRaWAN, Zigbee, cellulaire) en un appel HTTPS. C'est ce qui permet de n'exposer qu'une seule surface, et de la protéger une fois."
+        },
+        {
+          "titre": "Deux chemins d'entrée, et ce qui les distingue",
+          "texte": "« POST /api/objets-connectes/trames » est le chemin des appareils : la personne mesurée est déduite de l'appairage, à partir du numéro de série. « POST /api/ingestion/mesures » est celui des systèmes déjà autorisés — application de l'usager, saisie assistée en RI ou RPA, relais téléphonique, report de carnet — et c'est alors l'appelant qui désigne la personne, et qui en répond."
+        },
+        {
+          "titre": "Pourquoi un appareil ne nomme jamais la personne",
+          "texte": "Parce qu'il suffirait de changer un identifiant dans une trame pour écrire une saturation au dossier de quelqu'un d'autre. Le numéro de série ne vaut que ce que l'appairage en dit — et l'appairage est un geste tracé, posé par une personne habilitée. Clôturer l'appairage au retrait relève de la même règle."
+        },
+        {
+          "titre": "L'heure qui fait foi est celle de la prise",
+          "texte": "Jamais celle de la réception. Une passerelle qui revient en ligne après trois jours de coupure retransmet tout son tampon d'un coup : ses mesures s'inscrivent aux heures où elles ont réellement été prises, et les seuils sont évalués sur ces heures-là. C'est ce qui rend une transmission tardive lisible plutôt que trompeuse."
+        },
+        {
+          "titre": "La charge binaire se transmet en hexadécimal",
+          "texte": "Et non en base64 : l'hexadécimal se relit octet par octet quand on cherche pourquoi une trame n'a pas été décodée. Les formats reconnus sont le binaire GATT (IEEE-11073), Cayenne LPP, Zigbee ZCL IAS Zone, le JSON normalisé de la plateforme et le JSON d'un fabricant accompagné de sa table de correspondance."
+        },
+        {
+          "titre": "Chaque paramètre porte son code LOINC",
+          "texte": "Saturation 59408-5, poids 29463-7, glycémie 2339-0, température 8310-5. C'est ce code qui fait foi hors de la plateforme, et qui permet à une mesure de voyager vers un dossier clinique sans perdre son sens."
+        },
+        {
+          "titre": "Configurer le réseau : un nom, jamais une adresse IP",
+          "texte": "Ce sont les passerelles qu'on configure, non les capteurs. On y inscrit l'adresse de dépôt sous forme de nom (le certificat est délivré au nom : une adresse IP fait échouer la validation, et elle change à chaque redéploiement), on autorise la sortie sur le port 443, et on vérifie la résolution de noms. Aucune entrée n'est requise : la passerelle appelle, elle n'est jamais appelée — donc ni redirection de port, ni adresse publique."
+        },
+        {
+          "titre": "L'horloge de la passerelle, ce qu'on oublie toujours",
+          "texte": "Une mesure porte son heure de prise, et le serveur refuse une heure située dans le futur : une passerelle dont l'horloge avance voit ses mesures rejetées, sans que rien à l'écran n'explique pourquoi. Une horloge en retard les inscrit au mauvais moment, et les seuils sont évalués sur ces heures-là. Synchroniser l'heure (NTP) fait partie de la mise en service, au même titre que l'appairage."
+        },
+        {
+          "titre": "Vérifier avant de quitter les lieux",
+          "texte": "Depuis la passerelle, appeler l'adresse de dépôt : une réponse « 401 » est un bon signe — le nom se résout, le certificat est accepté, le serveur répond, il ne manque que l'authentification. C'est ce qui distingue un problème de réseau d'un problème d'identifiant, et cela s'établit en une commande."
+        },
+        {
+          "titre": "Les tables complètes sont à jour dans l’application",
+          "texte": "Écran « Connecter un appareil » : protocoles, formats, familles d'appareils, paramètres et modes de collecte y sont lus depuis le serveur, jamais recopiés — une documentation recopiée devient fausse à la première évolution, et personne ne s'en aperçoit avant d'avoir perdu des heures. La description OpenAPI complète y est offerte à qui a l'habilitation d'intégration."
+        }
+      ]
+    },
+    {
+      "titre": "Transmettre ses mesures",
+      "pourQui": "Personne suivie",
+      "roles": [
+        "ROLE_TS_USAGER"
+      ],
+      "etapes": [
+        {
+          "titre": "Faire ce qui est demandé aujourd'hui",
+          "texte": "Votre espace montre une chose à la fois. Si un appareil transmet seul, vous n'avez rien à saisir."
+        },
+        {
+          "titre": "Répondre aux questions",
+          "texte": "Quelques questions, parfois une de plus selon vos réponses. Vous pouvez revenir en arrière avant d’envoyer."
+        },
+        {
+          "titre": "Écrire à votre équipe",
+          "texte": "Vos messages restent dans l'application et sont partagés avec votre équipe de soins. En cas d'urgence, composez le 911 : la messagerie ne remplace pas un appel."
+        },
+        {
+          "titre": "Décider qui voit votre suivi",
+          "texte": "Écran Mon compte. Vous y voyez qui a accès à votre dossier, et vous pouvez retirer cet accès vous-même. Le retrait prend effet immédiatement."
+        }
+      ]
+    },
+    {
+      "titre": "Accompagner une personne",
+      "pourQui": "Proche aidant, personnel de milieu de vie",
+      "roles": [
+        "ROLE_TS_PROCHE",
+        "ROLE_TS_MILIEU_VIE"
+      ],
+      "etapes": [
+        {
+          "titre": "Voir qui vous a autorisé",
+          "texte": "Écran Les personnes que j'accompagne. C'est la personne suivie qui ouvre cet accès, depuis son propre compte — personne ne peut le faire à sa place."
+        },
+        {
+          "titre": "Dans la limite de ce qui est consenti",
+          "texte": "Consulter ses mesures, en saisir pour elle, recevoir ses alertes : chacune de ces portées est accordée séparément, et peut être retirée séparément."
+        }
+      ]
+    },
+    {
+      "titre": "Ouvrir et fermer les accès",
+      "pourQui": "Administration des comptes",
+      "roles": [
+        "ROLE_TS_ADMINISTRATION"
+      ],
+      "etapes": [
+        {
+          "titre": "Créer un compte",
+          "texte": "L'établissement est le vôtre, il ne se choisit pas. Le mot de passe initial est provisoire : la personne devra le changer à sa première connexion."
+        },
+        {
+          "titre": "Désactiver plutôt que supprimer",
+          "texte": "Un compte supprimé rendrait illisible le journal d'utilisation, qui désigne ses actes. Il se désactive, et ses actes restent attribuables."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "Pourquoi un écran m'est-il refusé ?",
+      "reponse": "Chaque métier n'ouvre que ce dont il a besoin. Un écran absent de votre barre de navigation ne vous est pas caché par erreur : votre habilitation ne l'ouvre pas."
+    },
+    {
+      "question": "Une mesure a été prise sans réseau. Est-elle perdue ?",
+      "reponse": "Non. L'application du domicile la garde sur l'appareil et la transmet au retour du réseau, en conservant son heure réelle de prise — une mesure du mardi reste une mesure du mardi."
+    },
+    {
+      "question": "L'appareil ne transmet pas. Que vérifier ?",
+      "reponse": "Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est branchée si le modèle en exige une, et que sa date est à l'heure : une date fausse de plus de cinq minutes fait refuser ses mesures."
+    },
+    {
+      "question": "Les appels sont-ils enregistrés ?",
+      "reponse": "Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au serveur média n'accorde pas cette autorisation, et aucun composant d'enregistrement n'est déployé."
+    }
+  ]
+}

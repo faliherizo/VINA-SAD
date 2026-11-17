@@ -1,0 +1,391 @@
+import { expect, test } from '@playwright/test';
+
+import { verifierLAccessibilite } from '../librairie/accessibilite';
+import { simulerLApi } from '../librairie/api-simulee';
+import { seConnecter } from '../librairie/connexion';
+
+/**
+ * Écrans du lot G : tâches, questionnaires et rapports (section 8 de l'avis).
+ *
+ * <p>Chacun est éprouvé sur trois points, dans cet ordre : il affiche ce qu'il doit, il
+ * n'offre pas les gestes que le domaine refuserait, et il est utilisable sans souris ni vue —
+ * l'accessibilité n'est pas un test séparé qu'on ajoute à la fin, c'est une propriété de chaque
+ * écran, vérifiée là où l'écran l'est.
+ */
+
+const TACHE_A_FAIRE = {
+  identifiant: 'c0000000-0000-4000-8000-000000000001',
+  usager: '11111111-1111-4111-8111-111111111111',
+  nomUsager: 'Tremblay, Louise',
+  libelle: 'Rappeler pour la saturation',
+  echeance: '2026-08-20T23:59:00Z',
+  assigneA: 'inf.tremblay',
+  equipeAssignee: null,
+  etat: 'A_FAIRE',
+  libelleEtat: 'À faire',
+  origine: 'ALERTE',
+  libelleOrigine: "Dérivée d'une alerte",
+  enRetard: false,
+  motifDeCloture: null,
+  creePar: 'inf.tremblay',
+  creeeA: '2026-08-18T09:00:00Z',
+};
+
+const TACHE_EN_RETARD = {
+  ...TACHE_A_FAIRE,
+  identifiant: 'c0000000-0000-4000-8000-000000000002',
+  libelle: 'Récupérer l’oxymètre',
+  echeance: '2026-08-10T23:59:00Z',
+  origine: 'PARC',
+  libelleOrigine: "Dérivée d'un appareil à récupérer ou en défaut",
+  enRetard: true,
+};
+
+const TACHE_DE_LECTURE = {
+  ...TACHE_A_FAIRE,
+  identifiant: 'c0000000-0000-4000-8000-000000000003',
+  libelle: 'Vérifier l’essoufflement rapporté',
+  origine: 'INTERPRETATION',
+  libelleOrigine: "Retenue d'une synthèse d'aide à l'interprétation",
+};
+
+const FILE_TACHES = {
+  elements: [TACHE_A_FAIRE, TACHE_EN_RETARD, TACHE_DE_LECTURE],
+  numeroPage: 0,
+  taillePage: 25,
+  total: 3,
+};
+
+test.describe('Tâches de suivi', () => {
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page, { taches: FILE_TACHES });
+  });
+
+  test('présente la file et signale le retard sur la ligne', async ({ page }) => {
+    await page.goto('/taches');
+
+    await expect(page.getByRole('heading', { name: 'Tâches de suivi' })).toBeVisible();
+
+    const lignes = page.locator('tbody tr');
+    await expect(lignes).toHaveCount(3);
+    await expect(lignes.filter({ hasText: 'Récupérer l’oxymètre' })).toContainText('En retard');
+  });
+
+  test('nomme l’origine de chaque tâche, pour qu’on sache d’où elle vient', async ({ page }) => {
+    await page.goto('/taches');
+
+    await expect(page.getByText("Dérivée d'une alerte")).toBeVisible();
+    await expect(page.getByText("Dérivée d'un appareil à récupérer ou en défaut")).toBeVisible();
+  });
+
+  test('dit pour qui chaque tâche est ouverte, et conduit là où l’on intervient', async ({
+    page,
+  }) => {
+    /*
+     * La file disait quoi faire et pour quand, jamais pour qui.
+     *
+     * « Rappeler pour la saturation » ne dit pas laquelle des trente personnes suivies presse : il
+     * fallait ouvrir chaque tâche pour le savoir. Le nom décide de l'ordre dans lequel on travaille.
+     */
+    await page.goto('/taches');
+
+    await expect(page.getByRole('columnheader', { name: 'Personne concernée' })).toBeVisible();
+
+    const lien = page.getByRole('link', { name: 'Tremblay, Louise' }).first();
+    await expect(lien).toBeVisible();
+    await expect(lien).toHaveAttribute('href', /\/usagers\/11111111-1111-4111-8111-111111111111$/);
+  });
+
+  test('une tâche née d’une lecture conduit à l’aide à l’interprétation', async ({ page }) => {
+    // Le geste attendu n'est pas le même : cette tâche demande de relire une lecture, non
+    // d'ouvrir un dossier au début. La déposer en haut du dossier ferait chercher.
+    await page.goto('/taches');
+
+    const lignes = page.getByRole('row').filter({ hasText: 'Vérifier l’essoufflement' });
+    await expect(lignes.getByRole('link')).toHaveAttribute('href', /\/sante#interpretation$/);
+  });
+
+  test('n’offre aucune suppression : une tâche s’annule avec un motif', async ({ page }) => {
+    await page.goto('/taches');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+
+    await expect(page.getByRole('button', { name: /Supprimer/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Annuler — Rappeler/ })).toBeVisible();
+  });
+
+  test('le formulaire d’ouverture est annoncé aux technologies d’assistance', async ({ page }) => {
+    await page.goto('/taches');
+
+    const declencheur = page.getByRole('button', { name: 'Ouvrir une tâche' });
+    await expect(declencheur).toHaveAttribute('aria-expanded', 'false');
+
+    await declencheur.click();
+
+    await expect(declencheur).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('region', { name: "Ouverture d'une tâche" })).toBeVisible();
+  });
+
+  test("respecte l'accessibilité WCAG 2.1 AA, formulaire ouvert compris", async ({ page }) => {
+    await page.goto('/taches');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    await verifierLAccessibilite(page, 'Tâches — liste');
+
+    await page.getByRole('button', { name: 'Ouvrir une tâche' }).click();
+    await expect(page.getByRole('region', { name: "Ouverture d'une tâche" })).toBeVisible();
+    await verifierLAccessibilite(page, 'Tâches — formulaire ouvert');
+  });
+});
+
+test.describe('Éditeur de questionnaires', () => {
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'pilote');
+
+    await page.route('**/api/questionnaires/types-de-question', async (route) => {
+      await route.fulfill({
+        json: [
+          { code: 'OUI_NON', libelle: 'Oui ou non', exigeDesChoix: false },
+          { code: 'ECHELLE', libelle: 'Échelle graduée', exigeDesChoix: true },
+          { code: 'TEXTE', libelle: 'Texte libre', exigeDesChoix: false },
+        ],
+      });
+    });
+
+    await page.route('**/api/questionnaires?**', async (route) => {
+      await route.fulfill({
+        json: {
+          elements: [
+            {
+              code: 'DYSPNEE',
+              titre: 'Essoufflement quotidien',
+              modifiePar: 'pilote.clinique',
+              modifieA: '2026-08-18T09:00:00Z',
+              questions: [
+                {
+                  code: 'Q1',
+                  libelle: 'Êtes-vous plus essoufflé qu’hier ?',
+                  aide: 'Comparez à une journée habituelle pour vous.',
+                  type: 'OUI_NON',
+                  choix: [],
+                  obligatoire: true,
+                },
+              ],
+            },
+          ],
+          numeroPage: 0,
+          taillePage: 25,
+          total: 1,
+        },
+      });
+    });
+
+    await page.route('**/api/questionnaires/DYSPNEE', async (route) => {
+      await route.fulfill({
+        json: {
+          code: 'DYSPNEE',
+          titre: 'Essoufflement quotidien',
+          modifiePar: 'pilote.clinique',
+          modifieA: '2026-08-18T09:00:00Z',
+          questions: [
+            {
+              code: 'Q1',
+              libelle: 'Êtes-vous plus essoufflé qu’hier ?',
+              aide: 'Comparez à une journée habituelle pour vous.',
+              type: 'OUI_NON',
+              choix: [],
+              obligatoire: true,
+            },
+          ],
+        },
+      });
+    });
+
+    await page.route('**/api/questionnaires/series', async (route) => {
+      await route.fulfill({
+        json: [
+          {
+            code: 'MPOC-SYMPTOMES',
+            titre: 'Suivi quotidien — maladie pulmonaire obstructive chronique',
+            intention: 'Trois questions courtes cherchant le changement par rapport à l’ordinaire.',
+            nombreDeQuestions: 3,
+            questions: [],
+          },
+        ],
+      });
+    });
+
+    await page.route('**/api/questionnaires/DYSPNEE/versions', async (route) => {
+      await route.fulfill({
+        json: [
+          {
+            numeroVersion: 1,
+            titre: 'Essoufflement quotidien',
+            entreeEnVigueur: '2026-08-18T09:05:00Z',
+            nombreDeQuestions: 1,
+          },
+        ],
+      });
+    });
+  });
+
+  test('liste les brouillons et ouvre celui qu’on choisit', async ({ page }) => {
+    await page.goto('/questionnaires');
+
+    await expect(page.getByRole('heading', { name: 'Questionnaires' })).toBeVisible();
+    await page.getByRole('button', { name: /Essoufflement quotidien/ }).first().click();
+
+    await expect(page.getByRole('region', { name: 'Édition du questionnaire' })).toBeVisible();
+    // La valeur est posée par liaison de propriété, non par l'attribut « value » : on interroge
+    // donc le champ par son nom accessible, ce qui vérifie du même coup qu'il en a un.
+    await expect(page.getByRole('textbox', { name: "Libellé présenté à l'usager" })).toHaveValue(
+      'Êtes-vous plus essoufflé qu’hier ?',
+    );
+  });
+
+  test('les graduations ne sont demandées que pour les types qui en exigent', async ({ page }) => {
+    await page.goto('/questionnaires');
+    await page.getByRole('button', { name: /Essoufflement quotidien/ }).first().click();
+
+    // La question est de type « oui ou non » : aucun champ de choix ne doit apparaître.
+    await expect(page.getByText('Une option par point-virgule')).toHaveCount(0);
+
+    await page.getByRole('combobox').last().selectOption('ECHELLE');
+    await expect(page.getByText('Une option par point-virgule')).toBeVisible();
+  });
+
+  test('annonce que publier ne déplace pas les réponses déjà recueillies', async ({ page }) => {
+    await page.goto('/questionnaires');
+
+    await expect(
+      page.getByText(/Publier fige une version.*réponses déjà recueillies restent/s),
+    ).toBeVisible();
+  });
+
+  test('propose des séries cliniques avec ce qu’elles cherchent à repérer', async ({ page }) => {
+    await page.goto('/questionnaires');
+    await page.getByRole('button', { name: /Essoufflement quotidien/ }).first().click();
+
+    await page.getByText("Partir d'une série clinique").click();
+
+    await expect(
+      page.getByRole('button', { name: /Insérer 3 question\(s\)/ }),
+    ).toBeVisible();
+    await expect(page.getByText(/changement par rapport à l’ordinaire/)).toBeVisible();
+    await expect(
+      page.getByText(/point de départ, non un instrument validé/),
+      'une série présentée comme validée ferait fonder des décisions sur une fausse rigueur',
+    ).toBeVisible();
+  });
+
+  test('montre la question telle que l’usager la verra, une à la fois', async ({ page }) => {
+    await page.goto('/questionnaires');
+    await page.getByRole('button', { name: /Essoufflement quotidien/ }).first().click();
+
+    const apercu = page.getByRole('region', { name: 'Aperçu de la question' });
+    await expect(apercu).toBeVisible();
+    await expect(apercu).toContainText('Question 1 sur 1');
+    await expect(apercu).toContainText('Êtes-vous plus essoufflé qu’hier ?');
+    await expect(apercu, "le texte d'aide accompagne la question dans l'aperçu").toContainText(
+      'journée habituelle',
+    );
+
+    // Une seule question : les deux sens de navigation sont donc fermés.
+    await expect(apercu.getByRole('button', { name: 'Précédent' })).toBeDisabled();
+    await expect(apercu.getByRole('button', { name: 'Continuer' })).toBeDisabled();
+  });
+
+  test('affiche le code de chaque option à côté de son libellé', async ({ page }) => {
+    await page.goto('/questionnaires');
+    await page.getByRole('button', { name: /Essoufflement quotidien/ }).first().click();
+
+    await page.getByRole('combobox').last().selectOption('ECHELLE');
+
+    const champ = page.getByRole('textbox', { name: 'Choix' });
+    await champ.fill('HABITUEL = Comme d’habitude ; UN_PEU_PLUS = Un peu plus');
+
+    const apercu = page.getByRole('region', { name: 'Aperçu de la question' });
+    await expect(apercu).toContainText('Comme d’habitude');
+    await expect(apercu).toContainText('Un peu plus');
+  });
+
+  test("respecte l'accessibilité WCAG 2.1 AA, éditeur ouvert compris", async ({ page }) => {
+    await page.goto('/questionnaires');
+    await expect(page.getByRole('heading', { name: 'Questionnaires' })).toBeVisible();
+    await verifierLAccessibilite(page, 'Questionnaires — liste');
+
+    await page.getByRole('button', { name: /Essoufflement quotidien/ }).first().click();
+    await expect(page.getByRole('region', { name: 'Édition du questionnaire' })).toBeVisible();
+    await verifierLAccessibilite(page, 'Questionnaires — éditeur');
+  });
+});
+
+test.describe('Rapports', () => {
+  const CATALOGUE = [
+    {
+      code: 'adhesion',
+      titre: 'Adhésion au protocole',
+      description: 'Occurrences attendues et leur devenir, par protocole.',
+      colonnes: [
+        { nom: 'code_protocole', description: 'Protocole appliqué', type: 'texte' },
+        { nom: 'attendues', description: 'Occurrences échues sur la période', type: 'entier' },
+      ],
+    },
+  ];
+
+  const RAPPORT = {
+    code: 'adhesion',
+    titre: 'Adhésion au protocole',
+    description: 'Occurrences attendues et leur devenir, par protocole.',
+    colonnes: ['code_protocole', 'attendues'],
+    descriptionsColonnes: ['Protocole appliqué', 'Occurrences échues sur la période'],
+    lignes: [['MPOC', '48']],
+    debut: '2026-07-19T12:00:00Z',
+    fin: '2026-08-18T12:00:00Z',
+    produitA: '2026-08-18T12:00:00Z',
+    vide: false,
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'pilote');
+    await page.route('**/api/rapports', async (route) => route.fulfill({ json: CATALOGUE }));
+    await page.route('**/api/rapports/adhesion?**', async (route) =>
+      route.fulfill({ json: RAPPORT }),
+    );
+  });
+
+  test('produit un rapport et affiche la période sur laquelle il porte', async ({ page }) => {
+    await page.goto('/rapports');
+
+    await page.getByRole('button', { name: /Adhésion au protocole/ }).click();
+
+    await expect(page.getByRole('region', { name: 'Résultat du rapport' })).toBeVisible();
+    await expect(page.getByText(/Du .* au .* · produit le/)).toBeVisible();
+    await expect(page.getByRole('cell', { name: '48' })).toBeVisible();
+  });
+
+  test('explique ce que compte chaque colonne', async ({ page }) => {
+    await page.goto('/rapports');
+    await page.getByRole('button', { name: /Adhésion au protocole/ }).click();
+
+    // Le dictionnaire est replié par défaut : un tableau doit d'abord se lire, l'explication
+    // vient à la demande de qui en a besoin.
+    await page.getByText('Que compte chaque colonne ?').click();
+    await expect(page.getByText('Occurrences échues sur la période')).toBeVisible();
+  });
+
+  test('offre l’export CSV par un lien, non par un téléchargement fabriqué', async ({ page }) => {
+    await page.goto('/rapports');
+    await page.getByRole('button', { name: /Adhésion au protocole/ }).click();
+
+    const lien = page.getByRole('link', { name: /Exporter en CSV/ });
+    await expect(lien).toHaveAttribute('href', /\/api\/rapports\/adhesion\/csv\?jours=30/);
+  });
+
+  test("respecte l'accessibilité WCAG 2.1 AA", async ({ page }) => {
+    await page.goto('/rapports');
+    await page.getByRole('button', { name: /Adhésion au protocole/ }).click();
+    await expect(page.getByRole('region', { name: 'Résultat du rapport' })).toBeVisible();
+
+    await verifierLAccessibilite(page, 'Rapports');
+  });
+});

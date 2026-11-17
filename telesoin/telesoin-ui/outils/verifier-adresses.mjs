@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+/**
+ * Vérifie qu'aucune adresse de l'API n'est orpheline.
+ *
+ * Une adresse qu'aucune interface n'appelle est, au choix, du code mort ou une fonctionnalité
+ * qu'on croit livrée et qui n'est atteignable par personne. Les deux se découvrent d'ordinaire en
+ * production, par quelqu'un qui cherche un écran qui n'existe pas.
+ *
+ * Le contrôle est volontairement grossier — il lit les sources, pas le graphe d'appel — mais il
+ * attrape exactement ce qu'on veut : une adresse ajoutée au serveur et jamais branchée. Un contrôle
+ * fin serait plus juste et personne ne l'écrirait.
+ *
+ * Deux listes seulement sont admises en dérogation, et chacune porte sa raison.
+ */
+
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const RACINE = new URL('../../', import.meta.url).pathname;
+const CONTROLEURS = join(
+  RACINE,
+  'telesoin-api/telesoin-infrastructure/src/main/java/ca/vinaitsolution/telesoin/infrastructure/web',
+);
+const CONSOMMATEURS = [
+  join(RACINE, 'telesoin-ui/src/app'),
+  join(RACINE, 'telesoin-mobile/src'),
+  // Le simulateur d'objets connectés et les essais de bout en bout appellent l'API directement :
+  // une adresse qu'eux seuls exercent n'est pas orpheline, elle est technique.
+  join(RACINE, 'telesoin-ui/e2e'),
+  join(RACINE, 'simulateur-objets'),
+];
+
+/**
+ * Adresses dont l'absence dans les interfaces est voulue.
+ *
+ * <p>Chacune est justifiée : sans justification, la dérogation devient un tapis sous lequel on
+ * glisse les oublis, et la vérification ne sert plus à rien.
+ */
+const DEROGATIONS = new Map([
+  ['GET /actuator/health', 'sonde de Docker, appelée par l’orchestrateur'],
+  ['POST /api/ingestion/mesures', 'ingestion machine : passerelles et simulateur, jamais un écran'],
+  [
+    'GET /api/session/federation/retour',
+    'atteinte par redirection du fournisseur d’identité, jamais appelée par un écran : c’est le '
+      + 'navigateur que le fournisseur y envoie, et l’application n’en apprend l’issue qu’au '
+      + 'retour sur /connexion',
+  ],
+]);
+
+function fichiers(racine, extensions) {
+  const trouves = [];
+  const parcourir = (chemin) => {
+    let entrees;
+    try {
+      entrees = readdirSync(chemin);
+    } catch {
+      return; // Un dossier absent — le simulateur par exemple — n'est pas une erreur.
+    }
+    for (const entree of entrees) {
+      if (entree === 'node_modules' || entree === 'target' || entree.startsWith('.')) {
+        continue;
+      }
+      const complet = join(chemin, entree);
+      if (statSync(complet).isDirectory()) {
+        parcourir(complet);
+      } else if (extensions.some((extension) => entree.endsWith(extension))) {
+        trouves.push(complet);
+      }
+    }
+  };
+  parcourir(racine);
+  return trouves;
+}
+
+/** Extrait les adresses déclarées par les contrôleurs Spring. */
+function adressesDeclarees() {
+  const adresses = [];
+  for (const fichier of fichiers(CONTROLEURS, ['.java'])) {
+    const source = readFileSync(fichier, 'utf8');
+    const base = source.match(/@RequestMapping\("([^"]+)"\)/)?.[1] ?? '';
+    const motif = /@(Get|Post|Put|Delete|Patch)Mapping(?:\(\s*(?:value\s*=\s*)?"([^"]*)"[^)]*\))?/g;
+    let occurrence;
+    while ((occurrence = motif.exec(source)) !== null) {
+      const verbe = occurrence[1].toUpperCase();
+      const chemin = `${base}${occurrence[2] ?? ''}`;
+      adresses.push({ verbe, chemin, fichier: relative(RACINE, fichier) });
+    }
+  }
+  return adresses;
+}
+
+/**
+ * Découpe une adresse en ses morceaux littéraux.
+ *
+ * <p>Une interface n'écrit jamais l'adresse d'un trait : elle interpole un identifiant, et souvent
+ * elle assemble le dernier segment ailleurs — « agir(identifiant, 'prise-en-charge') ». Chercher
+ * l'adresse entière ne trouverait donc à peu près rien.
+ *
+ * <p>On cherche plutôt <strong>tous ses morceaux littéraux dans un même fichier</strong>. Le
+ * contrôle reste grossier — deux morceaux peuvent se rencontrer par hasard — mais il attrape ce
+ * qu'on veut : une adresse ajoutée au serveur qu'aucun fichier d'interface ne mentionne.
+ */
+function morceauxLitteraux(chemin) {
+  return chemin
+    .split(/\{[^}]+\}|\*/)
+    .map((morceau) => morceau.replace(/^\/+|\/+$/g, ''))
+    .filter((morceau) => morceau.length > 0);
+}
+
+function sourcesConsommatrices() {
+  const contenus = [];
+  for (const racine of CONSOMMATEURS) {
+    for (const fichier of fichiers(racine, ['.ts', '.tsx', '.html', '.py'])) {
+      contenus.push(readFileSync(fichier, 'utf8'));
+    }
+  }
+  return contenus;
+}
+
+const adresses = adressesDeclarees();
+const sources = sourcesConsommatrices();
+
+const orphelines = adresses.filter(({ verbe, chemin }) => {
+  if (DEROGATIONS.has(`${verbe} ${chemin}`)) {
+    return false;
+  }
+  const morceaux = morceauxLitteraux(chemin);
+  // Tous les morceaux dans un même fichier : « /api/alertes/ » et « prise-en-charge » peuvent
+  // s'écrire à deux endroits du même service, mais pas dans deux fichiers sans rapport.
+  return !sources.some((source) => morceaux.every((morceau) => source.includes(morceau)));
+});
+
+console.log(`${adresses.length} adresse(s) déclarée(s) par le serveur.`);
+console.log(`${CONSOMMATEURS.length} arborescence(s) de consommateurs examinée(s).`);
+
+if (orphelines.length > 0) {
+  console.error(`\n${orphelines.length} adresse(s) qu'aucune interface n'appelle :\n`);
+  for (const { verbe, chemin, fichier } of orphelines) {
+    console.error(`  ${verbe.padEnd(6)} ${chemin}\n         déclarée dans ${fichier}`);
+  }
+  console.error(
+    "\nSoit l'écran qui devait s'en servir n'existe pas, soit l'adresse est morte.\n" +
+      'Dans les deux cas, mieux vaut le savoir ici.',
+  );
+  process.exit(1);
+}
+
+console.log('\nAucune adresse orpheline : toutes sont appelées par au moins une interface.');

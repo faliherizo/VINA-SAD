@@ -1,0 +1,87 @@
+package ca.vinaitsolution.telesoin.infrastructure.persistance;
+
+import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
+import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Adaptateur JPA des comptes d'accès. */
+@Repository
+public class DepotComptesJpa implements DepotComptes {
+
+    private final Repositories.CompteRepository comptes;
+
+    public DepotComptesJpa(Repositories.CompteRepository comptes) {
+        this.comptes = comptes;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CompteUtilisateur> parIdentifiantDeConnexion(String identifiant) {
+        return comptes.findById(identifiant == null ? "" : identifiant.trim().toLowerCase())
+                .map(DepotComptesJpa::versDomaine);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CompteUtilisateur> deLEtablissement(ContexteAutorisation contexte,
+                                                    IdentifiantEtablissement etablissement) {
+        // Le cloisonnement s'applique ici comme partout : on ne lit que son propre établissement,
+        // quelle que soit la valeur demandée.
+        contexte.exigerMemeEtablissement(etablissement);
+        return comptes.findByEtablissementOrderByNomAffichageAsc(etablissement.code()).stream()
+                .map(DepotComptesJpa::versDomaine)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void enregistrer(CompteUtilisateur compte) {
+        CompteJpa entite = comptes.findById(compte.identifiant()).orElseGet(CompteJpa::new);
+        entite.setIdentifiant(compte.identifiant());
+        entite.setIdentifiantMetier(compte.identifiantMetier());
+        entite.setEtablissement(compte.etablissement().code());
+        entite.setNomAffichage(compte.nomAffichage());
+        entite.setEmpreinteMotDePasse(compte.empreinteMotDePasse());
+        entite.setActif(compte.estActif());
+        entite.setEchecsConsecutifs(compte.echecsConsecutifs());
+        entite.setVerrouilleJusqua(compte.verrouilleJusqua().orElse(null));
+        entite.setDerniereConnexion(compte.derniereConnexion().orElse(null));
+        entite.setMotDePasseAChanger(compte.motDePasseAChanger());
+        entite.setCreeeA(compte.creeA());
+        entite.setRoles(compte.roles().stream().map(Role::name)
+                .collect(Collectors.toCollection(LinkedHashSet::new)));
+        comptes.save(entite);
+    }
+
+    private static CompteUtilisateur versDomaine(CompteJpa entite) {
+        Set<Role> roles = EnumSet.noneOf(Role.class);
+        for (String code : entite.getRoles()) {
+            // Un rôle retiré du code après avoir été attribué ne doit pas empêcher la lecture du
+            // compte : il est simplement ignoré, et l'utilisateur n'en dispose plus.
+            try {
+                roles.add(Role.valueOf(code));
+            } catch (IllegalArgumentException roleDisparu) {
+                continue;
+            }
+        }
+
+        return CompteUtilisateur.reconstituer(entite.getIdentifiant(),
+                entite.getIdentifiantMetier(),
+                new IdentifiantEtablissement(entite.getEtablissement()), entite.getNomAffichage(),
+                roles, entite.getCreeeA(),
+                new CompteUtilisateur.EtatPersiste(entite.getEmpreinteMotDePasse(),
+                        entite.isActif(), entite.getEchecsConsecutifs(),
+                        entite.getVerrouilleJusqua(), entite.getDerniereConnexion(),
+                        entite.isMotDePasseAChanger()));
+    }
+}

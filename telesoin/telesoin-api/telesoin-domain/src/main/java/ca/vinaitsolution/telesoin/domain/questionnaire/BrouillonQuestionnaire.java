@@ -1,0 +1,135 @@
+package ca.vinaitsolution.telesoin.domain.questionnaire;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Questionnaire en cours de rédaction par un pilote clinique (section 8 et 10.3 de l'avis :
+ * « la création et la modification de questionnaires »).
+ *
+ * <p>Décision d'architecture AD-22, qui n'invente rien : elle <strong>réplique le régime des
+ * protocoles</strong> (AD-15) — brouillon librement modifiable, puis version publiée immuable. Un
+ * second modèle de versionnage, propre aux questionnaires, aurait divergé du premier au premier
+ * correctif, et l'équipe d'évaluation aurait eu deux histoires différentes à reconstituer.
+ *
+ * <p>La contrainte qui compte ici est celle de la comparabilité : une réponse reste attachée à la
+ * version <em>effectivement présentée</em>. Republier ne réécrit donc jamais le sens d'une réponse
+ * déjà donnée.
+ */
+public final class BrouillonQuestionnaire {
+
+    private final String code;
+    private final IdentifiantEtablissement etablissement;
+
+    private String titre;
+    private final List<Question> questions = new ArrayList<>();
+    private String modifiePar;
+    private Instant modifieA;
+
+    private BrouillonQuestionnaire(String code, IdentifiantEtablissement etablissement, String titre) {
+        if (code == null || code.isBlank()) {
+            throw new RegleMetierViolee("Le code du questionnaire est obligatoire.");
+        }
+        if (!code.matches("^[A-Z0-9][A-Z0-9-]{1,63}$")) {
+            throw new RegleMetierViolee(
+                    "Le code du questionnaire doit être en majuscules, chiffres ou tirets — « "
+                            + code + " » ne convient pas.");
+        }
+        this.code = code;
+        this.etablissement = Objects.requireNonNull(etablissement);
+        renommer(titre);
+    }
+
+    public static BrouillonQuestionnaire creer(String code, IdentifiantEtablissement etablissement,
+                                               String titre, String auteur, Instant maintenant) {
+        BrouillonQuestionnaire brouillon = new BrouillonQuestionnaire(code, etablissement, titre);
+        brouillon.marquerModifie(auteur, maintenant);
+        return brouillon;
+    }
+
+    /** Reconstitution depuis la persistance — réservée aux adaptateurs. */
+    public static BrouillonQuestionnaire reconstituer(String code,
+                                                      IdentifiantEtablissement etablissement,
+                                                      String titre, List<Question> questions,
+                                                      String modifiePar, Instant modifieA) {
+        BrouillonQuestionnaire brouillon = new BrouillonQuestionnaire(code, etablissement, titre);
+        brouillon.questions.addAll(questions == null ? List.of() : questions);
+        brouillon.modifiePar = modifiePar;
+        brouillon.modifieA = modifieA;
+        return brouillon;
+    }
+
+    public void renommer(String nouveauTitre) {
+        if (nouveauTitre == null || nouveauTitre.isBlank()) {
+            throw new RegleMetierViolee("Le titre du questionnaire est obligatoire.");
+        }
+        this.titre = nouveauTitre.trim();
+    }
+
+    /**
+     * Remplace la liste des questions. Les codes doivent rester distincts : deux questions de même
+     * code produiraient une réponse qu'on ne saurait pas rattacher, et l'erreur ne se découvrirait
+     * qu'à l'analyse des données.
+     */
+    public void definirLesQuestions(List<Question> nouvelles, String auteur, Instant maintenant) {
+        List<Question> retenues = nouvelles == null ? List.of() : nouvelles;
+        long distincts = retenues.stream().map(Question::code).distinct().count();
+        if (distincts != retenues.size()) {
+            throw new RegleMetierViolee("Deux questions ne peuvent pas partager le même code.");
+        }
+        questions.clear();
+        questions.addAll(retenues);
+        marquerModifie(auteur, maintenant);
+    }
+
+    /**
+     * Fige le brouillon en une version publiable.
+     *
+     * <p>Un questionnaire sans question est refusé : publié, il serait présenté à l'usager comme une
+     * tâche du jour vide, qu'il ne pourrait ni remplir ni écarter.
+     */
+    public VersionQuestionnaire publier(int numeroVersion, Instant maintenant) {
+        if (questions.isEmpty()) {
+            throw new RegleMetierViolee(
+                    "Un questionnaire publiable comporte au moins une question.");
+        }
+        return new VersionQuestionnaire(code, numeroVersion, titre, List.copyOf(questions), maintenant);
+    }
+
+    private void marquerModifie(String auteur, Instant maintenant) {
+        if (auteur == null || auteur.isBlank()) {
+            throw new RegleMetierViolee("La modification d'un questionnaire est toujours imputable.");
+        }
+        this.modifiePar = auteur;
+        this.modifieA = Objects.requireNonNull(maintenant);
+    }
+
+    public String code() {
+        return code;
+    }
+
+    public IdentifiantEtablissement etablissement() {
+        return etablissement;
+    }
+
+    public String titre() {
+        return titre;
+    }
+
+    public List<Question> questions() {
+        return Collections.unmodifiableList(questions);
+    }
+
+    public String modifiePar() {
+        return modifiePar;
+    }
+
+    public Instant modifieA() {
+        return modifieA;
+    }
+}

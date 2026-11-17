@@ -1,0 +1,150 @@
+package ca.vinaitsolution.telesoin.domain.journal;
+
+/**
+ * Actes métier tracés pour mesurer l'utilisation clinique réelle (section 17.3 de l'avis).
+ *
+ * <p>Des <strong>actes</strong>, non des requêtes HTTP : « GET /api/usagers/{id}/dossier » ne dit pas
+ * s'il s'agit d'une consultation clinique ou d'un rafraîchissement automatique d'écran. Journaliser
+ * l'intention plutôt que le transport est ce qui rend le chiffre interprétable (décision AD-11).
+ *
+ * <p>Chaque acte déclare s'il est <em>clinique</em> : c'est ce sous-ensemble qui définit
+ * l'« intervenant actif » de la réponse à la question 9. Ouvrir une session sans rien faire ne compte
+ * pas — c'est la différence entre l'usage réel et l'usage apparent.
+ */
+public enum ActeJournalise {
+
+    CONSULTER_FILE_ALERTES("Consultation de la file d'alertes", false),
+    CONSULTER_COHORTE("Consultation de la cohorte", false),
+    CONSULTER_VOLUMETRIE("Consultation de la volumétrie", false),
+    // Acte propre, et non replié sur la volumétrie : savoir qui a consulté le nombre de postes
+    // ouverts est une question de gestion, que noyer dans les consultations cliniques rendrait
+    // introuvable.
+    CONSULTER_LES_LICENCES("Consultation du décompte des licences", false),
+
+    CONSULTER_DOSSIER("Consultation d'un dossier d'usager", true),
+    CONSULTER_ALERTE("Consultation d'une alerte", true),
+    PRENDRE_EN_CHARGE_ALERTE("Prise en charge d'une alerte", true),
+    ESCALADER_ALERTE("Escalade d'une alerte", true),
+    FERMER_ALERTE("Fermeture d'une alerte", true),
+    INSCRIRE_USAGER("Inscription d'un usager au suivi", true),
+    SUSPENDRE_SUIVI("Suspension d'un suivi", true),
+    REACTIVER_SUIVI("Réactivation d'un suivi", true),
+    CLORE_SUIVI("Clôture d'un suivi", true),
+    ACCORDER_CONSENTEMENT("Octroi d'un consentement", true),
+    REVOQUER_CONSENTEMENT("Révocation d'un consentement", true),
+    SAISIR_MESURE("Saisie manuelle d'une mesure", true),
+    REPONDRE_QUESTIONNAIRE("Réponse à un questionnaire", true),
+    CONFIGURER_PROTOCOLE("Configuration d'un protocole ou d'un questionnaire", true),
+    EXTRAIRE_DONNEES("Extraction de données d'évaluation", false),
+
+    // Lot G — organisation, questionnaires, contenu éducatif, interventions, tâches, rapports.
+    ADMINISTRER_ORGANISATION("Administration des territoires, points de service et équipes", false),
+    CONFIGURER_QUESTIONNAIRE("Création ou modification d'un questionnaire", true),
+    PUBLIER_FICHE_EDUCATIVE("Publication d'une fiche de contenu éducatif", false),
+    REMETTRE_FICHE_EDUCATIVE("Remise d'une fiche éducative à un usager", true),
+    CONSIGNER_INTERVENTION("Consignation d'une note d'intervention", true),
+    OUVRIR_TACHE("Ouverture d'une tâche de suivi", true),
+    CLORE_TACHE("Clôture d'une tâche de suivi", true),
+    PRODUIRE_RAPPORT("Production d'un rapport", false),
+
+    // Objets connectés — section 9 de l'avis.
+    APPAIRER_APPAREIL("Appairage ou clôture d'un objet connecté", true),
+    RECEVOIR_TRAME("Réception d'une trame d'objet connecté", false),
+
+    // Communication temps réel — section 10.6 de l'avis.
+    OUVRIR_APPEL("Ouverture d'un appel audio ou vidéo", true),
+    REJOINDRE_APPEL("Entrée dans un appel", true),
+    TERMINER_APPEL("Fin d'un appel", true),
+
+    /**
+     * Création, réinitialisation, désactivation d'un compte.
+     *
+     * <p>Journalisé, et il faut dire pourquoi : c'est le seul acte qui donne à quelqu'un l'accès au
+     * dossier d'autrui. Sans trace, une revue d'incident ne pourrait pas établir qui a ouvert la
+     * porte, ni quand.
+     */
+    ADMINISTRER_UN_COMPTE("Administration d'un compte d'accès", true),
+
+    /** Ouverture d'une session — réussie ou refusée. */
+    OUVRIR_SESSION("Ouverture d'une session", false),
+
+    /*
+     * Aide à l'interprétation — décision d'architecture AD-30.
+     *
+     * Les deux actes sont cliniques, et le second l'est autant que le premier : c'est la revue qui
+     * fait entrer — ou non — une lecture automatique dans le dossier. Sans trace de la revue, on
+     * saurait qu'une synthèse a été produite, jamais si quelqu'un l'a lue avant qu'elle ne produise
+     * des effets.
+     */
+    PRODUIRE_SYNTHESE("Production d'une synthèse d'aide à l'interprétation", true),
+    STATUER_SYNTHESE("Revue professionnelle d'une synthèse d'aide à l'interprétation", true),
+
+    /*
+     * Dossier de santé — décisions AD-31 à AD-36.
+     *
+     * Tous cliniques : ce sont des écritures au dossier d'une personne. Les distinguer les uns des
+     * autres plutôt que d'employer un acte unique « modifier le dossier de santé » est ce qui rend
+     * la trace exploitable — une revue d'incident cherche qui a consigné une allergie, non qui a
+     * touché au dossier.
+     */
+    CONSIGNER_PROBLEME_DE_SANTE("Consignation d'un problème de santé", true),
+    RESOUDRE_PROBLEME_DE_SANTE("Résolution ou correction d'un problème de santé", true),
+    CONSIGNER_ALLERGIE("Consignation ou révision d'une allergie", true),
+    DECLARER_STATUT_ALLERGIQUE("Déclaration du statut allergique du dossier", true),
+    CONSIGNER_MEDICATION("Consignation d'une ligne de médication", true),
+    ARRETER_MEDICATION("Arrêt d'un traitement", true),
+    CONSIGNER_CONSULTATION("Consignation d'une consultation", true),
+    CLORE_CONSULTATION("Clôture ou rectification d'une consultation", true),
+    CONSULTER_DOSSIER_DE_SANTE("Consultation du dossier de santé", true),
+
+    /*
+     * Poser une question à l'assistant est un acte clinique, et il faut le justifier : la question
+     * elle-même porte souvent le symptôme — « je suis essoufflée depuis hier » —, et une série de
+     * questions dit quelque chose de l'état d'une personne que rien d'autre ne dit. C'est aussi ce
+     * qui permet de mesurer si la fonction sert, et à qui.
+     */
+    POSER_UNE_QUESTION("Question posée à l'assistant", true),
+
+    /*
+     * Poser une question sur l'outil n'est pas un acte clinique, et la distinction n'est pas
+     * scolastique : elle décide si la personne compte parmi les « intervenants actifs » de la
+     * section 17.3 de l'avis. Demander où se règle l'horaire des rappels ne prouve pas qu'on suit
+     * quelqu'un — le compter ferait passer une équipe en formation pour une équipe au travail, et
+     * fausserait l'indicateur que le projet cherche justement à mesurer.
+     */
+    POSER_UNE_QUESTION_DUSAGE("Question posée au guide de l'application", false),
+
+    /*
+     * Inscrire ou retirer un second facteur n'est pas un acte clinique — cela ne dit rien du suivi
+     * de qui que ce soit. C'est en revanche un acte dont la trace compte : le retrait ramène un
+     * compte au mot de passe seul, et c'est le point par lequel on contournerait le dispositif.
+     */
+    CONFIGURER_LE_SECOND_FACTEUR("Second facteur d'authentification configuré", false),
+    RETIRER_LE_SECOND_FACTEUR("Second facteur d'authentification retiré", false),
+
+    /*
+     * Rédiger ses questions n'est pas un acte clinique ; les *vérifier* non plus, mais sa trace
+     * est le cœur du dispositif. Le journal doit pouvoir dire si l'identité avait été vérifiée
+     * avant qu'un mot de passe soit réinitialisé — c'est ce qui distingue une récupération assistée
+     * d'une remise à zéro sur simple appel téléphonique.
+     */
+    DEFINIR_LES_QUESTIONS_DE_RECUPERATION("Questions de récupération rédigées", false),
+    VERIFIER_L_IDENTITE_PAR_QUESTIONS("Identité vérifiée par questions de récupération", false);
+
+    private final String libelle;
+    private final boolean clinique;
+
+    ActeJournalise(String libelle, boolean clinique) {
+        this.libelle = libelle;
+        this.clinique = clinique;
+    }
+
+    public String libelle() {
+        return libelle;
+    }
+
+    /** Un acte clinique traçable au sens de la définition de l'intervenant actif. */
+    public boolean estClinique() {
+        return clinique;
+    }
+}

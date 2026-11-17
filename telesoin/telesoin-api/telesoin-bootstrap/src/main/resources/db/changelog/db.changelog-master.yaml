@@ -1,0 +1,76 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — journal des changements de schéma
+#
+# Liquibase plutôt qu'un script appliqué à la main : chaque changement est
+# identifié, horodaté et vérifié par une somme de contrôle, et l'état de la base
+# est reconstituable à l'identique en recette comme en production.
+#
+# Deux contextes :
+#   * par défaut  — structure seule, ce qui est déployé en production ;
+#   * demo        — cohorte de démonstration, jamais chargée en production.
+# ---------------------------------------------------------------------------
+databaseChangeLog:
+  - include:
+      file: db/changelog/001-schema-initial.sql
+  - include:
+      file: db/changelog/002-espace-usager.sql
+  - include:
+      file: db/changelog/003-donnees-reference.sql
+  - include:
+      file: db/changelog/005-journal-utilisation.sql
+  - include:
+      file: db/changelog/006-redaction-protocoles.sql
+  - include:
+      file: db/changelog/007-parc-appareils.sql
+  - include:
+      file: db/changelog/008-communication.sql
+  - include:
+      file: db/changelog/009-organisation-et-suivi-clinique.sql
+  - include:
+      file: db/changelog/010-questions-enrichies.sql
+  - include:
+      file: db/changelog/011-objets-connectes.sql
+  - include:
+      file: db/changelog/012-appels.sql
+  - include:
+      file: db/changelog/013-parcours-adaptatif.sql
+  - include:
+      file: db/changelog/015-profils-utilisateur.sql
+  - include:
+      file: db/changelog/016-regles-sur-reponse.sql
+  - include:
+      file: db/changelog/017-registre-usagers.sql
+  - include:
+      file: db/changelog/021-comptes-et-locataires.sql
+  - include:
+      file: db/changelog/023-aide-a-l-interpretation.sql
+  - include:
+      file: db/changelog/025-dossier-de-sante.sql
+  - include:
+      file: db/changelog/004-donnees-demonstration.sql
+  - include:
+      file: db/changelog/014-equipe-de-demonstration.sql
+  - include:
+      file: db/changelog/018-consentement-milieu-de-vie.sql
+  - include:
+      file: db/changelog/019-fiches-de-demonstration.sql
+  - include:
+      file: db/changelog/020-usagers-de-demonstration.sql
+  - include:
+      file: db/changelog/022-comptes-de-demonstration.sql
+  - include:
+      file: db/changelog/024-consentements-aide-de-demonstration.sql
+  - include:
+      file: db/changelog/026-dossier-de-sante-de-demonstration.sql
+  - include:
+      file: db/changelog/027-resume-pour-l-usager.sql
+  - include:
+      file: db/changelog/028-registre-des-etablissements.sql
+  - include:
+      file: db/changelog/029-reglage-des-rappels.sql
+  - include:
+      file: db/changelog/030-provenance-des-questionnaires.sql
+  - include:
+      file: db/changelog/031-second-facteur-et-questions.sql
+  - include:
+      file: db/changelog/032-questions-de-recuperation.sql

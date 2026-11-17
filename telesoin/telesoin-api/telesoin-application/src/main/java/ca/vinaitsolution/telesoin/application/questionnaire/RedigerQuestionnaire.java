@@ -1,0 +1,256 @@
+package ca.vinaitsolution.telesoin.application.questionnaire;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.Page;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.questionnaire.BrouillonQuestionnaire;
+import ca.vinaitsolution.telesoin.domain.questionnaire.DepotRedactionQuestionnaires;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
+import ca.vinaitsolution.telesoin.domain.questionnaire.SerieDeQuestions;
+import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
+import ca.vinaitsolution.telesoin.domain.questionnaire.DepotProvenanceQuestionnaires;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Licence;
+import ca.vinaitsolution.telesoin.domain.questionnaire.ProvenanceQuestionnaire;
+import java.time.Instant;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Création et modification de questionnaires par un pilote clinique, sans programmation
+ * (section 8 et 10.3 de l'avis).
+ *
+ * <p>Dernier morceau du « sans programmation » : les protocoles étaient déjà éditables, les
+ * questionnaires ne l'étaient pas. Le régime est volontairement identique — brouillon, puis version
+ * publiée immuable — pour que le pilote n'ait qu'un seul modèle mental à tenir.
+ */
+public class RedigerQuestionnaire {
+
+    private final DepotRedactionQuestionnaires depot;
+    private final DepotProvenanceQuestionnaires depotProvenance;
+    private final Clock horloge;
+
+    public RedigerQuestionnaire(DepotRedactionQuestionnaires depot,
+                                DepotProvenanceQuestionnaires depotProvenance, Clock horloge) {
+        this.depot = depot;
+        this.depotProvenance = depotProvenance;
+        this.horloge = horloge;
+    }
+
+    public record CommandeProvenance(String code, Licence licence, String source,
+                                     String reference) {
+    }
+
+    public record VueProvenance(String code, String licence, String libelleLicence, String source,
+                                String reference, boolean droitDUsageConfirme, String confirmePar,
+                                Instant confirmeA, boolean publiable) {
+    }
+
+    public record CommandeCreation(String code, String titre) {
+    }
+
+    public record CommandeRedaction(String code, String titre, List<Question> questions) {
+    }
+
+    @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
+    public String creer(ContexteAutorisation contexte, CommandeCreation commande) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+
+        depot.brouillon(contexte, commande.code()).ifPresent(existant -> {
+            throw new RegleMetierViolee(
+                    "Un brouillon de questionnaire porte déjà le code « %s »."
+                            .formatted(commande.code()));
+        });
+
+        BrouillonQuestionnaire brouillon = BrouillonQuestionnaire.creer(commande.code(),
+                contexte.etablissement(), commande.titre(), contexte.identifiantUtilisateur(),
+                horloge.instant());
+
+        depot.enregistrerBrouillon(brouillon);
+        return brouillon.code();
+    }
+
+    @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
+    public void enregistrer(ContexteAutorisation contexte, CommandeRedaction commande) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+
+        BrouillonQuestionnaire brouillon = charger(contexte, commande.code());
+        brouillon.renommer(commande.titre());
+        brouillon.definirLesQuestions(commande.questions(), contexte.identifiantUtilisateur(),
+                horloge.instant());
+
+        depot.enregistrerBrouillon(brouillon);
+    }
+
+    /**
+     * Publie une version. Les réponses déjà données restent attachées à la version sous laquelle
+     * elles ont été recueillies : republier ne réécrit jamais le sens d'une réponse passée.
+     */
+    @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
+    public int publier(ContexteAutorisation contexte, String code) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+
+        // Le droit d'usage se vérifie à la publication, non à la rédaction : on peut préparer un
+        // instrument pendant que la licence s'obtient, mais pas le présenter à un usager avant.
+        depotProvenance.provenanceDe(contexte, code)
+                .ifPresent(ProvenanceQuestionnaire::exigerPubliable);
+
+        BrouillonQuestionnaire brouillon = charger(contexte, code);
+        int numero = depot.prochainNumeroDeVersion(contexte, code);
+        VersionQuestionnaire version = brouillon.publier(numero, horloge.instant());
+
+        depot.publier(contexte, version);
+        return numero;
+    }
+
+    /**
+     * Séries de questions prêtes à l'emploi, proposées comme point de départ.
+     *
+     * <p>Devant un éditeur vide, un pilote recopie le questionnaire papier du service — avec ses
+     * ambiguïtés — et deux établissements produisent deux instruments que l'évaluation ne pourra pas
+     * comparer. Une base commune ajustable vaut mieux qu'une page blanche, et mieux qu'un instrument
+     * imposé.
+     */
+    public List<SerieDeQuestions> series(ContexteAutorisation contexte) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        return List.of(SerieDeQuestions.values());
+    }
+
+    /**
+     * Insère une série dans un brouillon, à la suite des questions déjà présentes.
+     *
+     * <p>Les questions dont le code entre en collision avec l'existant sont écartées plutôt que
+     * renommées : un code réattribué en silence produirait deux questions différentes portant la
+     * même identité dans les extractions.
+     */
+    @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
+    public int insererUneSerie(ContexteAutorisation contexte, String code, String codeSerie) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+
+        SerieDeQuestions serie = SerieDeQuestions.parCode(codeSerie)
+                .orElseThrow(() -> new RessourceIntrouvable("Série inconnue : " + codeSerie));
+
+        BrouillonQuestionnaire brouillon = charger(contexte, code);
+        Set<String> dejaPresents = brouillon.questions().stream()
+                .map(Question::code).collect(Collectors.toSet());
+
+        List<Question> ajoutees = serie.questions().stream()
+                .filter(question -> !dejaPresents.contains(question.code()))
+                .toList();
+
+        List<Question> completes = new ArrayList<>(brouillon.questions());
+        completes.addAll(ajoutees);
+        brouillon.definirLesQuestions(completes, contexte.identifiantUtilisateur(), horloge.instant());
+
+        depot.enregistrerBrouillon(brouillon);
+        return ajoutees.size();
+    }
+
+    /**
+     * Déclare d'où vient un questionnaire et sous quel régime de droits.
+     *
+     * <p>Déclarer n'est pas confirmer : on peut consigner qu'un instrument est sous licence sans
+     * en détenir encore le droit. C'est même l'état normal pendant qu'on l'obtient.
+     */
+    @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
+    public VueProvenance declarerLaProvenance(ContexteAutorisation contexte,
+                                              CommandeProvenance commande) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        charger(contexte, commande.code());
+
+        // La confirmation existante est conservée : redéclarer la source d'un instrument dont le
+        // droit est acquis ne doit pas le rendre impubliable au passage.
+        ProvenanceQuestionnaire existante = depotProvenance
+                .provenanceDe(contexte, commande.code()).orElse(null);
+
+        ProvenanceQuestionnaire provenance = new ProvenanceQuestionnaire(commande.code(),
+                contexte.etablissement(), commande.licence(), commande.source(),
+                commande.reference(),
+                existante == null ? null : existante.confirmePar(),
+                existante == null ? null : existante.confirmeA());
+
+        depotProvenance.enregistrer(provenance);
+        return versVue(provenance);
+    }
+
+    /** Confirme le droit d'usage d'un instrument sous licence, en l'imputant à qui l'a vérifié. */
+    @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
+    public VueProvenance confirmerLeDroitDUsage(ContexteAutorisation contexte, String code) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+
+        ProvenanceQuestionnaire provenance = depotProvenance.provenanceDe(contexte, code)
+                .orElseThrow(() -> new RessourceIntrouvable(
+                        "Aucune provenance déclarée pour « %s » : déclarez-la avant de confirmer "
+                                .formatted(code) + "un droit d'usage."));
+
+        ProvenanceQuestionnaire confirmee = provenance.confirmerLeDroitDUsage(
+                contexte.identifiantUtilisateur(), horloge.instant());
+        depotProvenance.enregistrer(confirmee);
+        return versVue(confirmee);
+    }
+
+    /** Retire la confirmation — un droit expire, et l'instrument redevient impubliable. */
+    @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
+    public VueProvenance retirerLeDroitDUsage(ContexteAutorisation contexte, String code) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+
+        ProvenanceQuestionnaire provenance = depotProvenance.provenanceDe(contexte, code)
+                .orElseThrow(() -> new RessourceIntrouvable("Provenance introuvable : " + code));
+
+        ProvenanceQuestionnaire retiree = provenance.retirerLeDroitDUsage();
+        depotProvenance.enregistrer(retiree);
+        return versVue(retiree);
+    }
+
+    /**
+     * Provenances déclarées.
+     *
+     * <p>Lisible par l'intervenante : c'est elle qui présente l'instrument à l'usager, et savoir
+     * s'il s'agit d'une échelle validée ou d'un questionnaire maison change la façon d'en lire les
+     * réponses.
+     */
+    public List<VueProvenance> provenances(ContexteAutorisation contexte) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        return depotProvenance.toutes(contexte).stream().map(RedigerQuestionnaire::versVue).toList();
+    }
+
+    private static VueProvenance versVue(ProvenanceQuestionnaire provenance) {
+        return new VueProvenance(
+                provenance.code(),
+                provenance.licence().name(),
+                provenance.licence().libelle(),
+                provenance.sourceEventuelle().orElse(null),
+                provenance.referenceEventuelle().orElse(null),
+                provenance.droitDUsageConfirme(),
+                provenance.confirmePar(),
+                provenance.confirmeA(),
+                provenance.estPubliable());
+    }
+
+    public BrouillonQuestionnaire consulter(ContexteAutorisation contexte, String code) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        return charger(contexte, code);
+    }
+
+    public Page<BrouillonQuestionnaire> lister(ContexteAutorisation contexte, Pagination pagination) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        return depot.brouillons(contexte, pagination);
+    }
+
+    public List<VersionQuestionnaire> versions(ContexteAutorisation contexte, String code) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        return depot.versions(contexte, code);
+    }
+
+    private BrouillonQuestionnaire charger(ContexteAutorisation contexte, String code) {
+        return depot.brouillon(contexte, code).orElseThrow(() ->
+                new RessourceIntrouvable("Questionnaire introuvable : " + code));
+    }
+}

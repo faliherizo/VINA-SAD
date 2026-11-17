@@ -1,0 +1,23 @@
+{
+  "source": "Annuaire de démonstration — aucun dossier clinique n'est raccordé",
+  "identites": [
+    {
+      "nam": "TREL48031212",
+      "namFormate": "TREL-4803-1212",
+      "nom": "Tremblay",
+      "prenom": "Louise",
+      "dateDeNaissance": "1948-03-12",
+      "telephone": "418-555-0148",
+      "dejaInscrit": false
+    },
+    {
+      "nam": "GAGR52110518",
+      "namFormate": "GAGR-5211-0518",
+      "nom": "Gagnon",
+      "prenom": "Robert",
+      "dateDeNaissance": "1952-11-05",
+      "telephone": "418-555-0152",
+      "dejaInscrit": true
+    }
+  ]
+}

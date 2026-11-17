@@ -1,0 +1,76 @@
+{
+  "intervenant": {
+    "identifiant": "inf.tremblay",
+    "nomAffichage": "Infirmière Tremblay",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Santé Québec Capitale-Nationale",
+    "roles": [
+      "ROLE_TS_INTERVENANT",
+      "ROLE_TS_INSCRIPTION"
+    ]
+  },
+  "pilote": {
+    "identifiant": "pilote.clinique",
+    "nomAffichage": "Pilote clinique",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Santé Québec Capitale-Nationale",
+    "roles": [
+      "ROLE_TS_PILOTAGE",
+      "ROLE_TS_EXTRACTION"
+    ]
+  },
+  "usager": {
+    "identifiant": "11111111-1111-4111-8111-111111111111",
+    "nomAffichage": "Madame Tremblay",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Santé Québec Capitale-Nationale",
+    "roles": [
+      "ROLE_TS_USAGER"
+    ]
+  },
+  "proche": {
+    "identifiant": "proche.demonstration",
+    "nomAffichage": "Proche aidant",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Santé Québec Capitale-Nationale",
+    "roles": [
+      "ROLE_TS_PROCHE"
+    ]
+  },
+  "magasinier": {
+    "identifiant": "magasin.parc",
+    "nomAffichage": "Magasinier",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Santé Québec Capitale-Nationale",
+    "roles": [
+      "ROLE_TS_PARC"
+    ]
+  },
+  "inscription": {
+    "identifiant": "agent.inscription",
+    "nomAffichage": "Agent d’inscription",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Santé Québec Capitale-Nationale",
+    "roles": [
+      "ROLE_TS_INSCRIPTION"
+    ]
+  },
+  "administration": {
+    "identifiant": "admin.capitale",
+    "nomAffichage": "Administration des accès",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Santé Québec Capitale-Nationale",
+    "roles": [
+      "ROLE_TS_ADMINISTRATION"
+    ]
+  },
+  "exploitation": {
+    "identifiant": "exploitation",
+    "nomAffichage": "Exploitation de la plateforme",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Santé Québec Capitale-Nationale",
+    "roles": [
+      "ROLE_TS_SUPER_ADMIN"
+    ]
+  }
+}

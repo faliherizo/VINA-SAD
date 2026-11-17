@@ -1,0 +1,226 @@
+[
+  {
+    "nom": "mesures",
+    "description": "Mesures reçues, instrumentales ou saisies",
+    "colonnes": [
+      {
+        "nom": "usager",
+        "description": "Identifiant pseudonymisé de l'usager",
+        "type": "texte"
+      },
+      {
+        "nom": "etablissement",
+        "description": "Établissement responsable du suivi",
+        "type": "texte"
+      },
+      {
+        "nom": "parametre",
+        "description": "Paramètre mesuré, codifié LOINC",
+        "type": "texte"
+      },
+      {
+        "nom": "valeur",
+        "description": "Valeur relevée",
+        "type": "décimal"
+      },
+      {
+        "nom": "unite",
+        "description": "Unité de la valeur",
+        "type": "texte"
+      },
+      {
+        "nom": "prise_a",
+        "description": "Horodatage de la prise de mesure",
+        "type": "horodatage ISO 8601"
+      },
+      {
+        "nom": "recue_a",
+        "description": "Horodatage de réception par la plateforme",
+        "type": "horodatage ISO 8601"
+      },
+      {
+        "nom": "delai_transmission_secondes",
+        "description": "Écart entre prise et réception — mesure la connectivité du domicile",
+        "type": "entier"
+      },
+      {
+        "nom": "mode_collecte",
+        "description": "Automatique, saisie usager, proche, milieu de vie, intervenant, relais téléphonique ou carnet",
+        "type": "texte"
+      },
+      {
+        "nom": "appareil",
+        "description": "Numéro de série de l'appareil, si instrumentale",
+        "type": "texte"
+      }
+    ]
+  },
+  {
+    "nom": "mesures_attendues",
+    "description": "Occurrences planifiées par les protocoles et leur devenir",
+    "colonnes": [
+      {
+        "nom": "usager",
+        "description": "Identifiant pseudonymisé de l'usager",
+        "type": "texte"
+      },
+      {
+        "nom": "etablissement",
+        "description": "Établissement responsable du suivi",
+        "type": "texte"
+      },
+      {
+        "nom": "parametre",
+        "description": "Paramètre attendu",
+        "type": "texte"
+      },
+      {
+        "nom": "echeance",
+        "description": "Échéance planifiée par le protocole",
+        "type": "horodatage ISO 8601"
+      },
+      {
+        "nom": "tolerance_secondes",
+        "description": "Demi-largeur de la fenêtre de tolérance",
+        "type": "entier"
+      },
+      {
+        "nom": "statut",
+        "description": "PLANIFIEE, SATISFAITE, NON_PRISE, PRISE_NON_TRANSMISE ou ANNULEE",
+        "type": "texte"
+      },
+      {
+        "nom": "resolue_a",
+        "description": "Horodatage de résolution",
+        "type": "horodatage ISO 8601"
+      },
+      {
+        "nom": "bascule_retroactive_a",
+        "description": "Horodatage du passage « non prise » à « prise mais non transmise » — distingue un défaut d'adhésion d'un défaut de connectivité",
+        "type": "horodatage ISO 8601"
+      }
+    ]
+  },
+  {
+    "nom": "alertes",
+    "description": "Alertes générées et leur traitement",
+    "colonnes": [
+      {
+        "nom": "usager",
+        "description": "Identifiant pseudonymisé de l'usager",
+        "type": "texte"
+      },
+      {
+        "nom": "etablissement",
+        "description": "Établissement responsable du suivi",
+        "type": "texte"
+      },
+      {
+        "nom": "code_regle",
+        "description": "Règle ayant produit l'alerte",
+        "type": "texte"
+      },
+      {
+        "nom": "niveau",
+        "description": "INFORMATION, VIGILANCE, URGENTE ou CRITIQUE",
+        "type": "texte"
+      },
+      {
+        "nom": "parametre",
+        "description": "Paramètre à l'origine de l'alerte",
+        "type": "texte"
+      },
+      {
+        "nom": "valeur_declenchante",
+        "description": "Valeur ayant déclenché l'alerte",
+        "type": "décimal"
+      },
+      {
+        "nom": "seuil_borne_inferieure",
+        "description": "Borne basse du seuil EN VIGUEUR À LA GÉNÉRATION",
+        "type": "décimal"
+      },
+      {
+        "nom": "seuil_borne_superieure",
+        "description": "Borne haute du seuil EN VIGUEUR À LA GÉNÉRATION",
+        "type": "décimal"
+      },
+      {
+        "nom": "version_seuils",
+        "description": "Version du jeu de seuils appliqué",
+        "type": "entier"
+      },
+      {
+        "nom": "generee_a",
+        "description": "Horodatage de génération",
+        "type": "horodatage ISO 8601"
+      },
+      {
+        "nom": "consultee_a",
+        "description": "Horodatage de première consultation",
+        "type": "horodatage ISO 8601"
+      },
+      {
+        "nom": "prise_en_charge_a",
+        "description": "Horodatage de prise en charge",
+        "type": "horodatage ISO 8601"
+      },
+      {
+        "nom": "fermee_a",
+        "description": "Horodatage de fermeture",
+        "type": "horodatage ISO 8601"
+      },
+      {
+        "nom": "etat",
+        "description": "État courant de l'alerte",
+        "type": "texte"
+      },
+      {
+        "nom": "disposition",
+        "description": "Disposition documentée à la fermeture, dont FAUX_POSITIF",
+        "type": "texte"
+      }
+    ]
+  },
+  {
+    "nom": "suivis",
+    "description": "Épisodes de suivi et motifs d'interruption",
+    "colonnes": [
+      {
+        "nom": "usager",
+        "description": "Identifiant pseudonymisé de l'usager",
+        "type": "texte"
+      },
+      {
+        "nom": "etablissement",
+        "description": "Établissement responsable du suivi",
+        "type": "texte"
+      },
+      {
+        "nom": "code_protocole",
+        "description": "Protocole appliqué",
+        "type": "texte"
+      },
+      {
+        "nom": "version_protocole",
+        "description": "Version du protocole",
+        "type": "entier"
+      },
+      {
+        "nom": "etat",
+        "description": "Un des onze états de la section 17.4, dont les motifs d'interruption",
+        "type": "texte"
+      },
+      {
+        "nom": "active_a",
+        "description": "Début du suivi",
+        "type": "horodatage ISO 8601"
+      },
+      {
+        "nom": "cloture_a",
+        "description": "Fin du suivi, si close",
+        "type": "horodatage ISO 8601"
+      }
+    ]
+  }
+]

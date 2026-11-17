@@ -1,0 +1,404 @@
+/*
+ * Dossier de santé.
+ *
+ * Trois contraintes gouvernent cette feuille, et aucune n'est décorative :
+ *
+ *  - aucun élément n'en recouvre un autre, à aucune des quatre largeurs de référence. D'où
+ *    l'absence totale de positionnement absolu : tout est en flux, en grille ou en boîte flexible,
+ *    et ce qui déborde défile dans son propre conteneur ;
+ *  - la couleur ne porte jamais seule une information. Chaque pastille de criticité est doublée de
+ *    son libellé, à l'écran comme dans le nom accessible ;
+ *  - les cibles interactives font au moins 44 px. Cet écran est aussi lu par des personnes âgées
+ *    depuis leur espace, et 24 px suffiraient à la norme sans suffire à la main.
+ */
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-4);
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--ts-espace-5);
+}
+
+.entete h1 {
+  margin: 0 0 var(--ts-espace-1);
+  font-size: var(--ts-taille-xl);
+}
+
+.sous-titre {
+  margin: 0;
+  color: var(--ts-texte-attenue);
+}
+
+/* ----------------------------------------------------------------- Onglets */
+
+.onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-1);
+  margin-bottom: var(--ts-espace-5);
+  border-bottom: 1px solid var(--ts-bordure);
+  padding-bottom: var(--ts-espace-1);
+}
+
+.onglet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ts-espace-1);
+  min-height: 44px;
+  padding: 0 var(--ts-espace-4);
+  border: 1px solid transparent;
+  border-radius: var(--ts-rayon-m);
+  background: transparent;
+  color: var(--ts-texte-attenue);
+  font: inherit;
+  font-weight: var(--ts-graisse-moyenne);
+  cursor: pointer;
+  transition: var(--ts-transition);
+}
+
+.onglet:hover {
+  background: var(--ts-surface-survol);
+  color: var(--ts-texte);
+}
+
+.onglet[aria-selected='true'] {
+  background: var(--ts-accent-doux);
+  border-color: var(--ts-accent-contour);
+  color: var(--ts-accent-fort);
+}
+
+.onglet__compte {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6em;
+  padding: 0 0.35em;
+  border-radius: var(--ts-rayon-rond);
+  background: var(--ts-surface-attenuee);
+  font-family: var(--ts-police-chiffres);
+  font-size: var(--ts-taille-xs);
+}
+
+.onglet[aria-selected='true'] .onglet__compte {
+  background: var(--ts-surface);
+}
+
+/* ----------------------------------------------------------------- Listes */
+
+.liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-2);
+}
+
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-2) var(--ts-espace-4);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--ts-espace-4);
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-m);
+  background: var(--ts-surface);
+}
+
+.ligne--inactive {
+  background: var(--ts-surface-attenuee);
+}
+
+.ligne--erronee .ligne__titre {
+  text-decoration: line-through;
+}
+
+.ligne__principal {
+  /* `min-width: 0` autorise le texte long à se replier plutôt qu'à pousser la ligne hors
+     de sa boîte : c'est ce qui évite le débordement horizontal sur téléphone. */
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+
+.ligne__titre {
+  margin: 0 0 var(--ts-espace-1);
+  font-size: var(--ts-taille-m);
+  font-weight: var(--ts-graisse-forte);
+}
+
+.ligne__detail {
+  margin: 0;
+  color: var(--ts-texte-attenue);
+  font-size: var(--ts-taille-s);
+  overflow-wrap: anywhere;
+}
+
+.ligne__meta {
+  margin: var(--ts-espace-1) 0 0;
+  color: var(--ts-texte-discret);
+  font-size: var(--ts-taille-xs);
+}
+
+.ligne__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-1);
+  align-items: center;
+}
+
+/* ----------------------------------------------------------------- Criticité */
+
+.criticite {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.15em 0.6em;
+  border: 1px solid;
+  border-radius: var(--ts-rayon-rond);
+  font-size: var(--ts-taille-xs);
+  font-weight: var(--ts-graisse-moyenne);
+  white-space: nowrap;
+}
+
+.criticite::before {
+  content: '';
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.criticite--critique {
+  border-color: var(--ts-critique);
+  background: var(--ts-critique-fond);
+  color: var(--ts-critique);
+}
+
+.criticite--grave {
+  border-color: var(--ts-urgente);
+  background: var(--ts-urgente-fond);
+  color: var(--ts-urgente);
+}
+
+.criticite--attention {
+  border-color: var(--ts-vigilance);
+  background: var(--ts-vigilance-fond);
+  color: var(--ts-vigilance);
+}
+
+.criticite--neutre {
+  border-color: var(--ts-bordure-forte);
+  background: var(--ts-surface-attenuee);
+  color: var(--ts-texte-attenue);
+}
+
+/* ----------------------------------------------------------------- Formulaires */
+
+.formulaire {
+  display: grid;
+  gap: var(--ts-espace-4);
+  /* Marge en jeton, non en pixels : « 10px » ne s'accorde à aucune autre carte de l'application. */
+  padding: var(--ts-espace-4);
+  border: 1px dashed var(--ts-bordure-forte);
+  border-radius: var(--ts-rayon-m);
+  background: var(--ts-surface-attenuee);
+  margin-bottom: var(--ts-espace-4);
+}
+
+.formulaire__grille {
+  display: grid;
+  /* `min()` évite qu'une colonne de 18 rem force un défilement latéral sur un écran de 390 px. */
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--ts-espace-4);
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-1);
+  min-width: 0;
+}
+
+.champ > label {
+  font-size: var(--ts-taille-s);
+  font-weight: var(--ts-graisse-moyenne);
+}
+
+.champ__aide {
+  color: var(--ts-texte-discret);
+  font-size: var(--ts-taille-xs);
+}
+
+.formulaire__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-2);
+}
+
+/* ----------------------------------------------------------------- Autocomplétion */
+
+.combo {
+  position: relative;
+  min-width: 0;
+}
+
+.combo__liste {
+  list-style: none;
+  margin: var(--ts-espace-1) 0 0;
+  padding: var(--ts-espace-1);
+  border: 1px solid var(--ts-bordure-forte);
+  border-radius: var(--ts-rayon-m);
+  background: var(--ts-surface);
+  box-shadow: var(--ts-ombre-2);
+  max-height: 16rem;
+  overflow-y: auto;
+  /*
+   * En flux, non en surimpression.
+   *
+   * Une liste déroulante positionnée en absolu recouvre le champ suivant — c'est la superposition
+   * la plus banale et la plus tenace. Ici elle pousse le contenu vers le bas : la mise en page
+   * bouge, ce qui est un moindre mal que du texte devenu inatteignable.
+   */
+}
+
+.combo__option {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--ts-espace-1) var(--ts-espace-2);
+  border: none;
+  border-radius: var(--ts-rayon-s);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.combo__option:hover,
+.combo__option[aria-selected='true'] {
+  background: var(--ts-accent-doux);
+}
+
+.combo__retire {
+  color: var(--ts-texte-discret);
+  font-size: var(--ts-taille-xs);
+}
+
+/* ----------------------------------------------------------------- Chronologie */
+
+.chronologie {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-2);
+}
+
+.entree {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  gap: var(--ts-espace-2) var(--ts-espace-4);
+  padding: var(--ts-espace-4);
+  border-left: 3px solid var(--ts-bordure-forte);
+  border-radius: 0 var(--ts-rayon-m) var(--ts-rayon-m) 0;
+  background: var(--ts-surface);
+}
+
+@media (max-width: 40rem) {
+  .entree {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.entree__date {
+  font-family: var(--ts-police-chiffres);
+  font-size: var(--ts-taille-s);
+  color: var(--ts-texte-attenue);
+}
+
+.entree__decalage {
+  display: block;
+  color: var(--ts-texte-discret);
+  font-size: var(--ts-taille-xs);
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-1);
+  margin-bottom: var(--ts-espace-4);
+}
+
+.filtre {
+  min-height: 44px;
+  padding: 0 var(--ts-espace-4);
+  border: 1px solid var(--ts-bordure-forte);
+  border-radius: var(--ts-rayon-rond);
+  background: var(--ts-surface);
+  color: var(--ts-texte-attenue);
+  font: inherit;
+  font-size: var(--ts-taille-s);
+  cursor: pointer;
+}
+
+.filtre[aria-pressed='true'] {
+  background: var(--ts-accent-doux);
+  border-color: var(--ts-accent-contour);
+  color: var(--ts-accent-fort);
+  font-weight: var(--ts-graisse-moyenne);
+}
+
+/* ----------------------------------------------------------------- Divers */
+
+.contexte-fige {
+  margin: var(--ts-espace-2) 0 0;
+  padding: var(--ts-espace-2) var(--ts-espace-4);
+  border-left: 3px solid var(--ts-accent-contour);
+  background: var(--ts-surface-attenuee);
+  border-radius: 0 var(--ts-rayon-s) var(--ts-rayon-s) 0;
+  font-size: var(--ts-taille-s);
+}
+
+.contexte-fige dt {
+  font-weight: var(--ts-graisse-moyenne);
+  color: var(--ts-texte-attenue);
+}
+
+.contexte-fige dd {
+  margin: 0 0 var(--ts-espace-1);
+  overflow-wrap: anywhere;
+}
+
+.signes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-1) var(--ts-espace-4);
+  margin: var(--ts-espace-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--ts-taille-s);
+  color: var(--ts-texte-attenue);
+}
+
+.vide {
+  margin: 0;
+  color: var(--ts-texte-attenue);
+}
+
+.avertissement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-2);
+  align-items: center;
+  padding: var(--ts-espace-4);
+  border: 1px solid var(--ts-urgente);
+  border-radius: var(--ts-rayon-m);
+  background: var(--ts-urgente-fond);
+  color: var(--ts-urgente);
+  margin-bottom: var(--ts-espace-4);
+}

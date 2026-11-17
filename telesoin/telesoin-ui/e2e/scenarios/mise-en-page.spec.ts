@@ -1,0 +1,395 @@
+import { Page, expect, test } from '@playwright/test';
+
+import {
+  deployerLesMenus,
+  LARGEURS,
+  verifierAlignement,
+  verifierAucuneCollision,
+  verifierAucunDebordement,
+  verifierAucunRecouvrementGeneral,
+  verifierAucunAvisColle,
+  verifierAucuneCarteSansMarge,
+  verifierAucunTexteRecouvert,
+  verifierLesCibles,
+} from '../librairie/mise-en-page';
+import { simulerLApi } from '../librairie/api-simulee';
+import { NomDeCompte, seConnecter } from '../librairie/connexion';
+
+/**
+ * Mise en page de chaque écran, à chaque largeur de référence.
+ *
+ * <p>Ces scénarios s'appliquent à tout écran ajouté par la suite : un nouvel écran s'inscrit dans la
+ * liste ci-dessous et hérite des mêmes contrôles. C'est ce qui empêche la dérive progressive —
+ * l'écran qui « passe » sur l'ordinateur du développeur et déborde sur le téléphone de l'usager.
+ */
+
+interface Ecran {
+  readonly nom: string;
+  /*
+   * Le type vient du fichier de comptes, plutôt que d'être réénuméré ici.
+   *
+   * La liste écrite à la main avait pris du retard : « exploitation » et « administration »
+   * existaient et n'y figuraient pas, ce qui faisait refuser le projet par `tsc` alors même que
+   * les tests passaient. Un type dérivé ne peut pas se désynchroniser.
+   */
+  readonly compte: NomDeCompte;
+  readonly chemin: string;
+  readonly pret: string;
+  readonly rangees: readonly { conteneur: string; enfants: string }[];
+  readonly cibleMinimale?: number;
+}
+
+const ECRANS: readonly Ecran[] = [
+  {
+    // Page publique : la première chose qu'un visiteur voit, et la seule qu'il verra si elle est
+    // cassée. Elle est donc éprouvée comme les autres, à toutes les largeurs.
+    nom: 'Page du produit',
+    compte: 'intervenant' as const,
+    chemin: '/',
+    pret: '.heros',
+    rangees: [
+      { conteneur: '.heros__actions', enfants: '.ts-bouton' },
+      { conteneur: '.entete__nav', enfants: 'a' },
+    ],
+  },
+  {
+    nom: 'Dossier de santé',
+    compte: 'intervenant' as const,
+    chemin: '/usagers/11111111-1111-4111-8111-111111111111/sante',
+    pret: '.onglets',
+    rangees: [
+      { conteneur: '.onglets', enfants: '.onglet' },
+      { conteneur: '.ligne__actions', enfants: '.ts-bouton' },
+    ],
+  },
+  {
+    nom: "Lectures en attente de revue",
+    compte: 'intervenant' as const,
+    chemin: '/interpretations',
+    pret: '.synthese',
+    rangees: [{ conteneur: '.actions', enfants: '.ts-bouton' }],
+  },
+  {
+    nom: 'Registre des établissements',
+    compte: 'exploitation' as const,
+    chemin: '/exploitation',
+    pret: 'table',
+    rangees: [{ conteneur: '.rangee', enfants: '.ts-champ' }],
+  },
+  {
+    nom: "Comptes de l'établissement",
+    compte: 'administration' as const,
+    chemin: '/administration',
+    pret: 'table',
+    rangees: [{ conteneur: '.rangee', enfants: '.ts-champ' }],
+  },
+  {
+    nom: "Console d'essai",
+    compte: 'magasinier' as const,
+    chemin: '/console-objets',
+    pret: '.ts-carte',
+    rangees: [{ conteneur: '.rangee', enfants: '.ts-champ' }],
+  },
+  {
+    nom: 'Connecter un appareil',
+    compte: 'magasinier' as const,
+    chemin: '/integration',
+    pret: '.sommaire',
+    rangees: [{ conteneur: '.sommaire', enfants: 'a' }],
+  },
+  {
+    nom: 'Messagerie et appels',
+    compte: 'intervenant' as const,
+    chemin: '/messagerie',
+    pret: '.fil',
+    rangees: [{ conteneur: '.fil__tete', enfants: 'span' }],
+  },
+  {
+    nom: 'Horaire des rappels',
+    compte: 'pilote' as const,
+    chemin: '/horaire-des-rappels',
+    pret: '.formulaire',
+    rangees: [{ conteneur: '.formulaire__champs', enfants: '.ts-champ' }],
+  },
+  {
+    nom: 'Organisation du réseau',
+    compte: 'pilote' as const,
+    chemin: '/organisation',
+    pret: '.grille',
+    rangees: [{ conteneur: '.membres', enfants: '.membre' }],
+  },
+  {
+    nom: "Mode d'emploi",
+    compte: 'intervenant' as const,
+    chemin: '/aide',
+    pret: '.ts-panneau',
+    rangees: [],
+  },
+  {
+    nom: 'Tableau de bord',
+    compte: 'intervenant' as const,
+    chemin: '/tableau-bord',
+    pret: '.ligne',
+    rangees: [
+      { conteneur: '.indicateurs', enfants: 'ts-tuile-indicateur' },
+      { conteneur: '.barre-outils', enfants: '.filtre' },
+      { conteneur: '.ligne__tete', enfants: '.ts-badge, ts-badge-niveau, .anciennete' },
+    ],
+  },
+  {
+    nom: 'Dossier de télésuivi',
+    compte: 'intervenant' as const,
+    chemin: '/usagers/44444444-4444-4444-8444-444444444444',
+    pret: '.barre',
+    rangees: [
+      { conteneur: '.indicateurs', enfants: 'ts-tuile-indicateur' },
+      { conteneur: '.legende', enfants: 'li' },
+    ],
+  },
+  {
+    nom: 'Tâches de suivi',
+    compte: 'intervenant' as const,
+    chemin: '/taches',
+    pret: '.barre-outils',
+    rangees: [
+      { conteneur: '.indicateurs', enfants: 'ts-tuile-indicateur' },
+      { conteneur: '.groupe', enfants: 'button' },
+    ],
+  },
+  {
+    nom: "Parc d'appareils",
+    compte: 'magasinier' as const,
+    chemin: '/parc',
+    pret: '.barre-outils',
+    rangees: [{ conteneur: '.indicateurs', enfants: 'ts-tuile-indicateur' }],
+  },
+  {
+    nom: 'Accueil',
+    compte: 'proche' as const,
+    chemin: '/accueil',
+    pret: '.espaces',
+    rangees: [],
+    /* Le proche aidant est souvent âgé : cibles confortables exigées sur son point d'entrée. */
+    cibleMinimale: 44,
+  },
+  {
+    nom: "Espace du proche aidant",
+    compte: 'proche' as const,
+    chemin: '/mes-acces',
+    pret: 'main',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    nom: 'Objets connectés',
+    compte: 'magasinier' as const,
+    chemin: '/objets-connectes',
+    pret: '.modeles',
+    rangees: [{ conteneur: '.indicateurs', enfants: 'ts-tuile-indicateur' }],
+  },
+  {
+    // Écran atteint par lien direct : une notification y mène sans passer par la file, et c'est
+    // justement la mise en page qu'aucun parcours n'exerçait.
+    nom: 'Lecture assistée',
+    compte: 'intervenant' as const,
+    chemin: '/interpretations/33333333-3333-4333-8333-333333333333',
+    pret: '.lecture',
+    rangees: [{ conteneur: '.lecture__pied', enfants: '.signature, .ts-bouton' }],
+  },
+  {
+    // Même omission que l'écran d'extraction, et même correction : il porte quatre rangées de
+    // tuiles et un tableau, soit les deux formes qui débordent le plus facilement.
+    nom: 'Utilisation de la plateforme',
+    compte: 'pilote' as const,
+    chemin: '/utilisation',
+    pret: '.indicateurs',
+    rangees: [
+      { conteneur: '.periodes', enfants: '.ts-bouton' },
+      { conteneur: '.indicateurs', enfants: 'ts-tuile-indicateur' },
+    ],
+  },
+  {
+    // L'écran vivait hors de cette liste : ni débordement ni chevauchement n'y étaient contrôlés,
+    // alors qu'il porte un tableau large — la forme de contenu qui fait défiler une page
+    // latéralement sur téléphone.
+    nom: 'Extraction des données',
+    compte: 'pilote' as const,
+    chemin: '/extraction',
+    pret: '.jeux',
+    rangees: [
+      { conteneur: '.periode__champs', enfants: '.ts-champ' },
+      { conteneur: '.jeu__actions', enfants: '.ts-champ, .ts-bouton' },
+    ],
+  },
+  {
+    nom: 'Rapports',
+    compte: 'pilote' as const,
+    chemin: '/rapports',
+    pret: '.catalogue',
+    rangees: [{ conteneur: '.groupe', enfants: 'button' }],
+  },
+  {
+    nom: 'Questionnaires',
+    compte: 'pilote' as const,
+    chemin: '/questionnaires',
+    pret: '.colonnes',
+    rangees: [],
+  },
+  {
+    nom: 'Registre des usagers',
+    compte: 'intervenant' as const,
+    chemin: '/registre-usagers',
+    pret: '.ts-panneau',
+    rangees: [],
+  },
+  {
+    nom: 'Cohorte suivie',
+    compte: 'intervenant' as const,
+    chemin: '/cohorte',
+    pret: 'main',
+    rangees: [],
+  },
+  {
+    // Éprouvé sous son adresse courte, celle du menu et de l'accueil : c'est par là que
+    // l'usagère arrive, et une adresse que personne n'emprunte ne mérite pas la vérification.
+    nom: "Espace de l'usager",
+    compte: 'usager' as const,
+    chemin: '/mon-suivi',
+    // Le bloc d'assistance porte un champ et un bouton sur la même rangée : la forme qui déborde
+    // le plus facilement sur un téléphone.
+    pret: '.bloc',
+    rangees: [
+      { conteneur: '.historique', enfants: 'li' },
+      { conteneur: '.assistant__forme', enfants: '.ts-champ, .ts-bouton' },
+    ],
+    /* Population visée : cibles confortables exigées, au-delà du minimum réglementaire. */
+    cibleMinimale: 44,
+  },
+  {
+    /*
+     * Le dialogue est un écran à part entière, et le plus exposé au débordement : une boîte
+     * centrée de largeur fixe passe mal à 320 px, et son contenu défilerait alors dans la page
+     * plutôt que dans la boîte. C'est aussi l'état où le contrôle de chevauchement a le plus à
+     * dire, depuis qu'il regarde à l'intérieur des couches flottantes.
+     */
+    nom: 'Tableau de bord — dialogue d’escalade',
+    compte: 'intervenant' as const,
+    chemin: '/tableau-bord',
+    pret: '.ligne',
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: 'Escalader…' }).first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+    rangees: [],
+  },
+  {
+    nom: 'Tableau de bord — dialogue de fermeture',
+    compte: 'intervenant' as const,
+    chemin: '/tableau-bord',
+    pret: '.ligne',
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: 'Fermer…' }).first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+    // Les dispositions forment une rangée de boutons : la forme qui déborde le plus facilement.
+    rangees: [{ conteneur: '.dispositions', enfants: '.ts-bouton' }],
+  },
+  {
+    // Le dialogue le plus chargé : un sélecteur d'usager y tient sur la même rangée qu'un bouton.
+    nom: 'Parc — dialogue d’attribution',
+    compte: 'magasinier' as const,
+    chemin: '/parc',
+    pret: 'table',
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: 'Attribuer…' }).first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+    rangees: [{ conteneur: '.attribution__forme', enfants: '.ts-champ, .ts-bouton' }],
+  },
+  {
+    nom: 'Tâches — dialogue de réassignation',
+    compte: 'intervenant' as const,
+    chemin: '/taches',
+    pret: '.barre-outils',
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: 'Réassigner…' }).first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+    rangees: [],
+  },
+  {
+    nom: 'Comptes — dialogue de réinitialisation',
+    compte: 'administration' as const,
+    chemin: '/administration',
+    pret: 'table',
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: 'Réinitialiser…' }).first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+    rangees: [],
+  },
+];
+
+for (const ecran of ECRANS) {
+  test.describe(`Mise en page — ${ecran.nom}`, () => {
+    for (const format of LARGEURS) {
+      test(`tient dans la largeur « ${format.nom} » sans débordement ni chevauchement`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: format.largeur, height: format.hauteur });
+        await seConnecter(page, ecran.compte);
+        await simulerLApi(page);
+        await page.goto(ecran.chemin);
+        await expect(page.locator(ecran.pret).first()).toBeVisible();
+
+        const intitule = `${ecran.nom} — ${format.nom}`;
+
+        await verifierAucunDebordement(page, intitule);
+        await verifierAucunRecouvrementGeneral(page, intitule);
+        await verifierAucunTexteRecouvert(page, intitule);
+        await verifierAucunAvisColle(page, intitule);
+        await verifierAucuneCarteSansMarge(page, intitule);
+        await verifierLesCibles(page, intitule, ecran.cibleMinimale);
+
+        /*
+         * Puis le même écran, menus déployés.
+         *
+         * C'est l'état où le défaut se logeait : les panneaux déroulants sortaient de la fenêtre
+         * entre 360 et 720 px, décalant la page entière et faisant se croiser la barre de
+         * navigation et le bloc de droite. Replié, rien ne paraissait.
+         */
+        await deployerLesMenus(page);
+        await verifierAucunDebordement(page, `${intitule} — menus déployés`);
+        await verifierAucunRecouvrementGeneral(page, `${intitule} — menus déployés`);
+
+        for (const rangee of ecran.rangees) {
+          const conteneur = page.locator(rangee.conteneur).first();
+          if ((await conteneur.count()) === 0 || !(await conteneur.isVisible())) {
+            continue;
+          }
+          await verifierAucuneCollision(conteneur, rangee.enfants, intitule);
+          await verifierAlignement(conteneur, rangee.enfants, intitule);
+        }
+      });
+    }
+
+    test('conserve son en-tête lisible et sans chevauchement sur téléphone', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 780 });
+      await seConnecter(page, ecran.compte);
+      await simulerLApi(page);
+      await page.goto(ecran.chemin);
+      await expect(page.locator(ecran.pret).first()).toBeVisible();
+
+      await verifierAucunDebordement(page, `${ecran.nom} — petit téléphone`);
+      await verifierAucuneCollision(
+        page.locator('.entete').first(),
+        ':scope > *',
+        `${ecran.nom} — en-tête`,
+      );
+
+      await deployerLesMenus(page);
+      await verifierAucunDebordement(page, `${ecran.nom} — petit téléphone, menus déployés`);
+      await verifierAucunRecouvrementGeneral(page, `${ecran.nom} — petit téléphone, menus déployés`);
+    });
+  });
+}

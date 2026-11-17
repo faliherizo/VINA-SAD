@@ -1,0 +1,36 @@
+{
+  "elements": [
+    {
+      "identifiant": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+      "nam": "BOUS73062012",
+      "namFormate": "BOUS-7306-2012",
+      "nom": "Boucher",
+      "prenom": "Sophie",
+      "nomAffichage": "Boucher, Sophie",
+      "dateDeNaissance": "1973-06-20",
+      "telephone": "581-555-0173",
+      "source": "FICHIER",
+      "libelleSource": "Import de fichier",
+      "creeA": "2026-08-12T14:02:00Z",
+      "modifieA": "2026-08-12T14:02:00Z"
+    },
+    {
+      "identifiant": "0e8633a8-e99a-453c-bb22-c04341345641",
+      "nam": "GAGR52110518",
+      "namFormate": "GAGR-5211-0518",
+      "nom": "Gagnon",
+      "prenom": "Robert",
+      "nomAffichage": "Gagnon, Robert",
+      "dateDeNaissance": "1952-11-05",
+      "telephone": "418-555-0152",
+      "courriel": "r.gagnon@example.test",
+      "source": "DOSSIER_CLINIQUE",
+      "libelleSource": "Dossier clinique informatisé",
+      "creeA": "2026-08-10T09:15:00Z",
+      "modifieA": "2026-08-14T11:20:00Z"
+    }
+  ],
+  "numeroPage": 0,
+  "taillePage": 25,
+  "total": 2
+}

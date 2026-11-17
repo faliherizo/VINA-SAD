@@ -1,0 +1,225 @@
+package ca.vinaitsolution.telesoin.application.intervention;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.domain.intervention.TypeIntervention;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Les notes d'intervention consignées au dossier.
+ *
+ * <p>Une note ne se corrige pas : elle se <strong>rectifie</strong>. L'originale demeure lisible, et
+ * la rectification la désigne. C'est l'exigence de tout dossier clinique — une note effacée ferait
+ * disparaître ce que l'intervenante croyait au moment où elle a décidé, c'est-à-dire la seule chose
+ * qu'une revue de dossier cherche à comprendre.
+ *
+ * <p>Une note sur un usager sans suivi ouvert n'appartiendrait à aucun épisode : elle
+ * n'apparaîtrait dans aucun rapport, et serait en pratique perdue.
+ */
+@DisplayName("Notes d'intervention")
+class DocumenterUneInterventionTest {
+
+    private static final IdentifiantUsager USAGER =
+            IdentifiantUsager.de("11111111-1111-4111-8111-111111111111");
+    private static final IdentifiantEtablissement CAPITALE =
+            IdentifiantEtablissement.capitaleNationale();
+    private static final IdentifiantEtablissement ABITIBI =
+            IdentifiantEtablissement.abitibiTemiscamingue();
+    private static final Instant MAINTENANT = Instant.parse("2027-11-15T12:00:00Z");
+
+    private DepotsEnMemoire.Interventions interventions;
+    private DepotsEnMemoire.Episodes episodes;
+    private DocumenterUneIntervention documenter;
+
+    @BeforeEach
+    void preparer() {
+        interventions = new DepotsEnMemoire.Interventions();
+        episodes = new DepotsEnMemoire.Episodes();
+        documenter = new DocumenterUneIntervention(interventions, episodes,
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+    }
+
+    private ContexteAutorisation contexte(IdentifiantEtablissement etablissement, Role... roles) {
+        return new ContexteAutorisation("inf.tremblay", etablissement, Set.of(),
+                roles.length == 0 ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(List.of(roles)));
+    }
+
+    private ContexteAutorisation intervenante() {
+        return contexte(CAPITALE, Role.ROLE_TS_INTERVENANT);
+    }
+
+    private void ouvrirUnEpisode() {
+        episodes.enregistrer(EpisodeSuivi.activer(
+                new OuvertureEpisode(USAGER, CAPITALE, "MPOC-STD", 1, null),
+                MAINTENANT.minus(Duration.ofDays(10)), "pilote.clinique"));
+    }
+
+    private String consigner(String resume, int minutes) {
+        return documenter.consigner(intervenante(), new DocumenterUneIntervention.CommandeNote(
+                USAGER, TypeIntervention.APPEL_TELEPHONIQUE, resume, minutes, null, null));
+    }
+
+    private List<DocumenterUneIntervention.VueNote> notes() {
+        return documenter.notesDe(intervenante(), USAGER, Pagination.premiere()).elements();
+    }
+
+    @Test
+    @DisplayName("une note se consigne et se relit avec son type, sa durée et son auteur")
+    void consignerUneNote() {
+        ouvrirUnEpisode();
+
+        String identifiant = consigner("Appel de suivi ; usager rassuré.", 12);
+
+        assertThat(notes()).singleElement().satisfies(vue -> {
+            assertThat(vue.identifiant()).isEqualTo(identifiant);
+            assertThat(vue.type()).isEqualTo(TypeIntervention.APPEL_TELEPHONIQUE.name());
+            assertThat(vue.libelleType()).isNotBlank();
+            assertThat(vue.resume()).isEqualTo("Appel de suivi ; usager rassuré.");
+            assertThat(vue.dureeMinutes()).isEqualTo(12);
+            assertThat(vue.auteur()).isEqualTo("inf.tremblay");
+            assertThat(vue.consigneeA()).isEqualTo(MAINTENANT);
+            assertThat(vue.noteRectifiee()).isNull();
+        });
+    }
+
+    @Test
+    @DisplayName("sans instant de réalisation, la note est réputée faite au moment où on l'écrit")
+    void realisationImplicite() {
+        // C'est le cas courant : l'intervenante écrit en raccrochant. Exiger l'instant l'obligerait
+        // à le saisir à chaque fois, et elle finirait par mettre n'importe quoi.
+        ouvrirUnEpisode();
+
+        consigner("Appel de suivi.", 12);
+
+        assertThat(notes()).singleElement()
+                .satisfies(vue -> assertThat(vue.realiseeA()).isEqualTo(MAINTENANT));
+    }
+
+    @Test
+    @DisplayName("une rectification s'ajoute, l'originale demeure et est désignée")
+    void rectifier() {
+        /*
+         * Effacer ferait disparaître ce que l'intervenante croyait au moment où elle a décidé —
+         * c'est-à-dire la seule chose qu'une revue de dossier cherche à comprendre.
+         */
+        ouvrirUnEpisode();
+        String originale = consigner("Usager joint, va bien.", 5);
+
+        String rectification = documenter.rectifier(intervenante(), originale,
+                "Usager joint ; essoufflement signalé, visite planifiée.");
+
+        assertThat(notes()).hasSize(2);
+        assertThat(notes()).extracting(DocumenterUneIntervention.VueNote::identifiant)
+                .contains(originale, rectification);
+        assertThat(notes()).filteredOn(vue -> vue.identifiant().equals(rectification))
+                .singleElement().satisfies(vue -> {
+                    assertThat(vue.noteRectifiee()).isEqualTo(originale);
+                    assertThat(vue.resume()).contains("essoufflement signalé");
+                });
+    }
+
+    @Test
+    @DisplayName("sans suivi ouvert, la note ne serait rattachée à aucun épisode")
+    void sansEpisodeOuvert() {
+        assertThatThrownBy(() -> consigner("Appel de suivi.", 12))
+                .isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining("aucun épisode");
+    }
+
+    @Test
+    @DisplayName("une note inconnue, ou d'un autre établissement, est introuvable")
+    void noteIntrouvable() {
+        ouvrirUnEpisode();
+        String originale = consigner("Appel de suivi.", 12);
+
+        assertThatThrownBy(() -> documenter.rectifier(intervenante(),
+                UUID.randomUUID().toString(), "Nouveau résumé"))
+                .isInstanceOf(RessourceIntrouvable.class);
+        assertThatThrownBy(() -> documenter.rectifier(
+                contexte(ABITIBI, Role.ROLE_TS_INTERVENANT), originale, "Nouveau résumé"))
+                .isInstanceOf(RessourceIntrouvable.class);
+    }
+
+    @Test
+    @DisplayName("la charge d'intervention agrège durée et usagers rejoints sur la période")
+    void charge() {
+        ouvrirUnEpisode();
+        consigner("Premier appel.", 10);
+        consigner("Second appel.", 20);
+
+        assertThat(documenter.charge(intervenante(), 30)).satisfies(charge -> {
+            assertThat(charge.nombreDeNotes()).isEqualTo(2);
+            assertThat(charge.dureeTotale()).isEqualTo(Duration.ofMinutes(30));
+            assertThat(charge.usagersRejoints())
+                    .as("deux notes sur la même personne ne font qu'un usager rejoint")
+                    .isEqualTo(1);
+        });
+    }
+
+    @Test
+    @DisplayName("consigner appartient à qui intervient ; lire s'ouvre aussi au pilotage")
+    void habilitations() {
+        ouvrirUnEpisode();
+        ContexteAutorisation pilote = contexte(CAPITALE, Role.ROLE_TS_PILOTAGE);
+
+        assertThatThrownBy(() -> documenter.consigner(pilote,
+                new DocumenterUneIntervention.CommandeNote(USAGER,
+                        TypeIntervention.APPEL_TELEPHONIQUE, "Note", 5, null, null)))
+                .as("le pilotage règle les protocoles, il ne documente pas les soins")
+                .isInstanceOf(AccesRefuse.class);
+
+        consigner("Appel de suivi.", 12);
+        assertThat(documenter.notesDe(pilote, USAGER, Pagination.premiere()).elements())
+                .hasSize(1);
+        assertThat(documenter.charge(contexte(CAPITALE, Role.ROLE_TS_EXTRACTION), 30))
+                .as("l'évaluation mesure la charge sans lire le détail des soins")
+                .isNotNull();
+    }
+
+    @Test
+    @DisplayName("rectifier appartient à qui intervient, à personne d'autre")
+    void rectificationRefusee() {
+        ouvrirUnEpisode();
+        String originale = consigner("Appel de suivi.", 12);
+
+        assertThatThrownBy(() -> documenter.rectifier(
+                contexte(CAPITALE, Role.ROLE_TS_PILOTAGE), originale, "Autre résumé"))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> documenter.rectifier(contexte(CAPITALE), originale, "Autre"))
+                .isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
+    @DisplayName("sans aucun rôle, rien n'est lisible")
+    void sansRole() {
+        ouvrirUnEpisode();
+        ContexteAutorisation sansDroit = contexte(CAPITALE);
+
+        assertThatThrownBy(() -> documenter.notesDe(sansDroit, USAGER, Pagination.premiere()))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> documenter.charge(sansDroit, 30))
+                .isInstanceOf(AccesRefuse.class);
+    }
+}

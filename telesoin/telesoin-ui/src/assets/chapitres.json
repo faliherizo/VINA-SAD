@@ -1,0 +1,542 @@
+[
+  {
+    "seconde": 0,
+    "titre": "Le produit, avant toute connexion",
+    "narration": "Voici la page publique de VINA TÉLÉSOIN, celle qu'un visiteur voit avant toute connexion. Elle présente le produit sans rien exiger."
+  },
+  {
+    "seconde": 12.2,
+    "titre": "Intervenante — sa journée : alertes, cohorte, dossiers, tâches",
+    "narration": "L'infirmière du télésuivi ouvre sa journée. Sa navigation lui donne les alertes à traiter, la cohorte qu'elle suit, les dossiers et sa file de tâches. Ce que vous voyez ici est vérifié : un écran qui apparaîtrait sans qu'elle y ait droit ferait échouer ce film."
+  },
+  {
+    "seconde": 34,
+    "titre": "Pilote clinique — protocoles, questionnaires, rapports",
+    "narration": "Le pilote clinique, lui, règle les protocoles, les questionnaires et les seuils. Il lit les dossiers pour ajuster, il ne soigne pas : la distinction est portée par le serveur, pas seulement par l'écran."
+  },
+  {
+    "seconde": 50.1,
+    "titre": "Agent d'inscription — le registre des usagers",
+    "narration": "L'agent d'inscription tient le registre des personnes suivies. Il inscrit, il rapproche les identités, et il n'accède à aucune donnée clinique."
+  },
+  {
+    "seconde": 62.8,
+    "titre": "Magasinier — le parc et les objets connectés, jamais un dossier",
+    "narration": "Le magasinier gère le parc d'appareils et leur appairage. Aucun dossier d'usager ne lui est ouvert, et l'adresse directe lui serait refusée par le serveur."
+  },
+  {
+    "seconde": 73.7,
+    "titre": "L'usagère — son espace, et rien d'autre",
+    "narration": "La personne suivie entre dans son propre espace. Elle y transmet ses mesures et répond à ses questionnaires. Sa navigation ne porte aucune entrée clinique : ni alerte, ni seuil, ni cohorte, ni registre."
+  },
+  {
+    "seconde": 87.6,
+    "titre": "Le proche aidant — les personnes qui l'y ont autorisé",
+    "narration": "Le proche aidant ne voit que les personnes qui l'ont explicitement autorisé. C'est le consentement qui ouvre l'accès, jamais le rôle seul."
+  },
+  {
+    "seconde": 97.7,
+    "titre": "L'administration des accès — aucune donnée de santé",
+    "narration": "L'administration des comptes ouvre l'accès à la plateforme, et n'accède elle-même à aucune donnée de santé. Créer un compte n'est pas un acte clinique."
+  },
+  {
+    "seconde": 110.7,
+    "titre": "Le registre des usagers",
+    "narration": "L'agent d'inscription ouvre le registre. Trois voies mènent à une fiche : la saisie manuelle, le rapatriement depuis le dossier clinique de l'établissement, et l'import d'un fichier."
+  },
+  {
+    "seconde": 123.7,
+    "titre": "Saisie à la main — le numéro est validé avant l’envoi",
+    "narration": "Il saisit une identité à la main. Le numéro d'assurance maladie est vérifié dans le navigateur avant même d'être envoyé, chiffre de contrôle compris : une frappe erronée est arrêtée tout de suite, pas après un aller-retour."
+  },
+  {
+    "seconde": 137.4,
+    "titre": "La fiche existe, et son origine est tracée",
+    "narration": "La fiche est créée, et son origine reste inscrite : saisie manuelle, dossier clinique ou import. Savoir d'où vient une identité change la confiance qu'on lui accorde."
+  },
+  {
+    "seconde": 148.2,
+    "titre": "Le dossier clinique — la source est nommée",
+    "narration": "Il interroge maintenant le dossier clinique de l'établissement. La source est nommée à l'écran, jamais présentée comme une donnée locale."
+  },
+  {
+    "seconde": 157.1,
+    "titre": "Les écarts sont arbitrés avant tout écrasement",
+    "narration": "Quand les deux versions divergent, l'écart est présenté champ par champ, et c'est une personne qui tranche. Rien n'est écrasé en silence."
+  },
+  {
+    "seconde": 165.9,
+    "titre": "Import de fichier — le format vient du serveur",
+    "narration": "Pour l'import de masse, le format attendu est décrit par le serveur lui-même. Une documentation recopiée à la main finit toujours par mentir sur ce que le serveur accepte réellement."
+  },
+  {
+    "seconde": 177.7,
+    "titre": "Le compte rendu dit quelle ligne a été refusée, et pourquoi",
+    "narration": "L'import rend un compte rendu ligne par ligne : ce qui est entré, ce qui a été refusé, et pour quelle raison. Un import qui échoue en bloc ne se corrige pas."
+  },
+  {
+    "seconde": 191.8,
+    "titre": "Les protocoles — paramètres suivis, fréquences, seuils",
+    "narration": "Le pilote clinique ouvre les protocoles. Chaque protocole déclare les paramètres suivis, la fréquence attendue et les seuils qui déclencheront une alerte. Tout cela se règle sans programmation."
+  },
+  {
+    "seconde": 203.9,
+    "titre": "Les questionnaires posés aux usagers",
+    "narration": "Les questionnaires posés aux personnes suivies se rédigent ici, avec leur parcours adaptatif : une question ne s'affiche que si les réponses précédentes l'appellent."
+  },
+  {
+    "seconde": 214.8,
+    "titre": "Un questionnaire se rédige — le code est normalisé",
+    "narration": "Il rédige un nouveau questionnaire. Le code est normalisé à la saisie, pour qu'un même questionnaire ne se retrouve pas sous deux orthographes dans les extractions."
+  },
+  {
+    "seconde": 225.1,
+    "titre": "Le brouillon existe, prêt à recevoir ses questions",
+    "narration": "Le brouillon existe. Il ne sera publié qu'une fois complet, et une fois publié, sa version sera figée : réviser un questionnaire ne réécrit jamais les réponses déjà données."
+  },
+  {
+    "seconde": 236.1,
+    "titre": "Les rapports d’activité et de charge",
+    "narration": "Les rapports agrègent l'activité clinique, l'adhésion aux protocoles, les alertes et l'état du parc. Ils sont toujours recalculés, jamais servis depuis un cache qui pourrait contredire les données."
+  },
+  {
+    "seconde": 248.5,
+    "titre": "Ce que la plateforme sert réellement à faire",
+    "narration": "L'écran d'utilisation mesure l'usage réel : le nombre d'intervenants actifs, la charge d'intervention documentée et le volume d'appels. Mesuré, et non déclaré."
+  },
+  {
+    "seconde": 258.6,
+    "titre": "L’extraction d’évaluation — pseudonymisée, aucun nom n’en sort",
+    "narration": "L'extraction destinée à l'évaluation est pseudonymisée : aucun nom, aucun numéro d'assurance maladie n'en sort. Le pseudonyme reste stable dans le temps, pour que deux extractions successives se recoupent."
+  },
+  {
+    "seconde": 275,
+    "titre": "Le parc — où est chaque appareil, et depuis quand",
+    "narration": "Le magasinier ouvre le parc. Chaque appareil y porte son état, l'usager chez qui il se trouve, et depuis combien de temps."
+  },
+  {
+    "seconde": 283.6,
+    "titre": "Le modèle vient du catalogue, et impose sa famille",
+    "narration": "Il entre un nouvel appareil. Le modèle est choisi dans le catalogue du serveur — celui des modèles réellement décodés par la plateforme — et le modèle impose sa famille : on ne peut pas déclarer un oxymètre comme une balance."
+  },
+  {
+    "seconde": 297.4,
+    "titre": "L’appareil est en stock",
+    "narration": "L'appareil est en stock, prêt à être attribué."
+  },
+  {
+    "seconde": 301.1,
+    "titre": "Le catalogue — protocoles et formats réellement décodés",
+    "narration": "Le catalogue documente, pour chaque objet connecté, le protocole employé, le format des données transmises et la procédure de mise en service, étape par étape."
+  },
+  {
+    "seconde": 311.6,
+    "titre": "Connecté au dossier de l’usagère",
+    "narration": "L'appareil est appairé au dossier de madame Tremblay. À partir de maintenant, ses mesures entreront dans son dossier, et dans aucun autre."
+  },
+  {
+    "seconde": 329.7,
+    "titre": "La saturation descend : l’alerte naît d’elle-même",
+    "narration": "Un vrai simulateur transmet maintenant une trame d'oxymètre, au format du fabricant. La saturation passe sous le plancher du protocole, et l'alerte naît d'elle-même : personne ne l'a saisie."
+  },
+  {
+    "seconde": 345.6,
+    "titre": "La file d’alertes — la plus prioritaire d’abord",
+    "narration": "L'infirmière ouvre sa file d'alertes. La plus prioritaire vient en premier, et le tri est fait par le serveur : trier après avoir limité la liste laisserait la plus grave hors de l'écran."
+  },
+  {
+    "seconde": 357,
+    "titre": "La valeur, et le seuil qui s’appliquait ce jour-là",
+    "narration": "Chaque alerte affiche la valeur qui l'a déclenchée et le seuil qui s'appliquait ce jour-là. Modifier un seuil aujourd'hui ne réécrit pas les alertes d'hier."
+  },
+  {
+    "seconde": 367,
+    "titre": "La cohorte — y compris ceux dont on n’entend plus parler",
+    "narration": "La cohorte présente toutes les personnes suivies, y compris celles dont on n'entend plus parler : c'est précisément celles-là qu'un tableau d'alertes ne montre jamais."
+  },
+  {
+    "seconde": 377.6,
+    "titre": "Le dossier de télésuivi : mesures, tendance, seuils",
+    "narration": "Le dossier de télésuivi réunit les tendances par paramètre, la bande de normalité propre à la personne, et l'adhésion décomposée par cause : une mesure jamais prise et une mesure prise mais non transmise appellent deux gestes différents."
+  },
+  {
+    "seconde": 392.7,
+    "titre": "L’intervention se documente sur place",
+    "narration": "L'infirmière documente son intervention sans quitter le dossier, avec sa durée : c'est ce qui rend mesurable la charge réelle du télésuivi."
+  },
+  {
+    "seconde": 401.6,
+    "titre": "La note est au dossier — elle ne s’effacera plus",
+    "narration": "La note est au dossier, et elle ne s'effacera plus. Une correction s'écrit comme une note rectificative qui désigne la précédente, exactement comme au dossier papier."
+  },
+  {
+    "seconde": 412.4,
+    "titre": "Une fiche d’enseignement est remise à l’usagère",
+    "narration": "Une fiche d'enseignement est remise à l'usagère. Elle la lira dans son espace, et son accusé de lecture évitera qu'on la lui réexplique au téléphone."
+  },
+  {
+    "seconde": 422,
+    "titre": "La file de travail de l’équipe",
+    "narration": "La file de tâches de l'équipe rassemble ce qui a été décidé : rappels, vérifications, suites d'un questionnaire. Chaque tâche porte son échéance et la personne qui la doit."
+  },
+  {
+    "seconde": 436.4,
+    "titre": "Une action à la fois, en gros caractères",
+    "narration": "Voici l'espace de madame Tremblay, sur son téléphone. Une action à la fois, en gros caractères, avec des cibles larges : cet écran est conçu pour être utilisé debout, parfois sans lunettes."
+  },
+  {
+    "seconde": 448,
+    "titre": "Ni alerte, ni seuil : rien qui inquiète sans l’expliquer",
+    "narration": "Elle ne voit ni alerte, ni seuil, ni courbe — pas même dans le rapport que son équipe a relu pour elle. Ce rapport est écrit deux fois : une version pour les soignants, une autre dans ses mots à elle. Rien ici ne peut l'inquiéter sans que personne ne soit là pour l'expliquer."
+  },
+  {
+    "seconde": 465,
+    "titre": "Elle transmet sa mesure — un chiffre, un bouton",
+    "narration": "Elle transmet sa mesure : un chiffre, un bouton. Si le réseau manque, la mesure est mise en file et partira toute seule — sur ce territoire, l'absence de réseau est la situation ordinaire."
+  },
+  {
+    "seconde": 476.8,
+    "titre": "La mesure est partie, et le dossier la connaît",
+    "narration": "La mesure est partie, et le dossier de télésuivi la connaît déjà. L'occurrence attendue du jour est satisfaite."
+  },
+  {
+    "seconde": 484.1,
+    "titre": "Le questionnaire du jour",
+    "narration": "Elle répond au questionnaire du jour, une question à la fois."
+  },
+  {
+    "seconde": 488.6,
+    "titre": "La relance n’apparaît que si la réponse l’appelle",
+    "narration": "Une question de relance n'apparaît que si la réponse précédente l'appelle. Le parcours est recalculé par le serveur, jamais tenu pour acquis d'après ce que l'écran a affiché."
+  },
+  {
+    "seconde": 499.7,
+    "titre": "La fiche remise par l’équipe se lit ici même",
+    "narration": "La fiche d'enseignement remise par l'équipe se lit ici même, sans changer d'écran, et dans la version exactement telle qu'elle a été publiée."
+  },
+  {
+    "seconde": 509.2,
+    "titre": "Mon compte — qui accède à mon dossier, et ce qu’il y voit",
+    "narration": "Dans son compte, elle voit qui accède à son dossier et ce que chacun peut y faire. Le consentement est un objet du système, pas une case cochée une fois pour toutes."
+  },
+  {
+    "seconde": 519.9,
+    "titre": "Elle retire l’accès — le motif reste au dossier",
+    "narration": "Elle retire l'accès d'un proche. Le motif reste au dossier : la révocation ne s'efface pas, elle s'horodate."
+  },
+  {
+    "seconde": 527,
+    "titre": "Le retrait prend effet à la requête suivante",
+    "narration": "Le retrait prend effet à la requête suivante, sans attendre l'expiration d'une session ni le rafraîchissement d'un cache."
+  },
+  {
+    "seconde": 539.7,
+    "titre": "L’équipe écrit à l’usagère — rien ne part par courriel",
+    "narration": "L'équipe écrit à l'usagère depuis la plateforme. Rien ne part par courriel : un renseignement de santé ne quitte pas le système."
+  },
+  {
+    "seconde": 548,
+    "titre": "Le message est au dossier, avec le rôle de son auteur",
+    "narration": "Le message est au dossier, avec le nom et le rôle de son auteur. Une personne âgée qui reçoit un message doit savoir qui lui écrit."
+  },
+  {
+    "seconde": 556.5,
+    "titre": "L’intervenante est ailleurs — sur sa file d’alertes",
+    "narration": "L'intervenante retourne à son travail, sur sa file d'alertes. Elle n'a plus le dossier de madame Tremblay sous les yeux."
+  },
+  {
+    "seconde": 616.6,
+    "titre": "Un avis lui apprend qu’on lui a écrit",
+    "narration": "Un avis s’affiche."
+  },
+  {
+    "seconde": 618.7,
+    "titre": "L’avis conduit à la messagerie, qui est un lieu à part",
+    "narration": "Madame Tremblay a répondu, et l'avis l'a dit sur l'écran où l'infirmière se trouvait, quel qu'il soit : elle n'a pas eu à ouvrir un dossier pour l'apprendre. Une réponse qui attend qu'on pense à aller la chercher attend longtemps. L'avis ne se contente pas d'annoncer, il conduit — un clic, et voici la messagerie. C'est un lieu à part, et non un bloc au bas d'un dossier : on y va pour voir ce qui attend, sans savoir d'avance de quelle personne il s'agit. Les fils sont classés par ce qui est arrivé en dernier, et ceux qui portent du non-lu se voient d'abord."
+  },
+  {
+    "seconde": 651.8,
+    "titre": "Le fil s’ouvre sur le message annoncé — et l’appel part d’ici aussi",
+    "narration": "Le fil s'ouvre sur le message annoncé. La conversation est partagée, non deux boîtes aux lettres séparées. Et l'appel vidéo se compose depuis ce même écran : écrire et appeler sont deux façons de joindre la même personne, elles n'ont pas à vivre à deux endroits."
+  },
+  {
+    "seconde": 670.4,
+    "titre": "L’équipe appelle — l’écran de l’usagère sonne",
+    "narration": "L'équipe ouvre un appel vidéo. L'écran de l'usagère sonne, et l'appel s'annonce en disant qui appelle."
+  },
+  {
+    "seconde": 677.7,
+    "titre": "Le média circule réellement entre les deux",
+    "narration": "L'appel est établi, et le média circule réellement entre les deux navigateurs. Ce n'est pas une simulation : le serveur média est celui de la plateforme."
+  },
+  {
+    "seconde": 687.2,
+    "titre": "Aucun appel n’est enregistré — jamais, et ce n’est pas un réglage",
+    "narration": "Aucun appel n'est enregistré. Ce n'est pas un réglage qu'on pourrait activer : il n'existe aucune colonne d'enregistrement dans la base, et l'absence se voit dans le schéma."
+  },
+  {
+    "seconde": 698.2,
+    "titre": "L’appel se termine",
+    "narration": "L'appel se termine, et sa durée est consignée pour la mesure de la charge."
+  },
+  {
+    "seconde": 707.2,
+    "titre": "Le dossier de santé — la fiche maladie de la personne",
+    "narration": "L'infirmière ouvre le dossier de santé de madame Tremblay. Cinq volets : ses problèmes de santé, ses allergies, ses médicaments, ses consultations, et la chronologie de tout ce qui est arrivé."
+  },
+  {
+    "seconde": 718.9,
+    "titre": "Les allergies graves, avant tout le reste",
+    "narration": "Les allergies potentiellement fatales sont remontées en tête, avant tout le reste. La criticité est écrite en toutes lettres à côté de la pastille : une personne qui ne distingue pas les rouges doit pouvoir la lire."
+  },
+  {
+    "seconde": 731.9,
+    "titre": "Les problèmes actifs, datés et codés",
+    "narration": "Chaque problème porte sa date de constatation, son auteur, et son code de terminologie quand il en a un. Le socle existant rangeait tout cela dans un champ de texte libre : commode à saisir, et impossible à exploiter ensuite."
+  },
+  {
+    "seconde": 746.8,
+    "titre": "Un problème se consigne — le codage reste facultatif",
+    "narration": "Elle consigne un nouveau problème. Le codage reste facultatif : exiger un code ferait saisir un code approximatif, qui a l'apparence de la précision sans en avoir la valeur."
+  },
+  {
+    "seconde": 757.7,
+    "titre": "Le problème est au dossier, imputable à qui l’a écrit",
+    "narration": "Le problème est au dossier. Il ne s'effacera pas : une saisie erronée se signale, avec son motif, et reste visible. Effacer un diagnostic rendrait incompréhensible la décision qui s'y appuyait."
+  },
+  {
+    "seconde": 769.7,
+    "titre": "Le profil médicamenteux — actifs d’abord, arrêtés ensuite",
+    "narration": "Le profil médicamenteux place les traitements actifs en tête. Un traitement arrêté conserve son motif d'arrêt : pourquoi a-t-elle cessé son bêtabloquant est la question qui suit toute décompensation."
+  },
+  {
+    "seconde": 782.2,
+    "titre": "L’autocomplétion vient du répertoire importé",
+    "narration": "Elle saisit un médicament. Les produits proposés viennent d'un répertoire importé dans la plateforme, jamais interrogé en direct : une autocomplétion qui dépendrait d'un service tiers rendrait la saisie impossible pendant une panne de ce tiers."
+  },
+  {
+    "seconde": 797.6,
+    "titre": "Un produit auquel elle est allergique",
+    "narration": "Mais ce produit est précisément celui auquel madame Tremblay a fait un œdème de Quincke en 2019. Regardons ce que la plateforme en fait."
+  },
+  {
+    "seconde": 806.4,
+    "titre": "Refusé — l’allergie arrête la saisie",
+    "narration": "La saisie est refusée, et le message nomme l'allergie en cause et sa criticité. Le refus vient du serveur, pas de l'écran : un appel direct à l'interface de programmation serait arrêté de la même façon."
+  },
+  {
+    "seconde": 818.9,
+    "titre": "La dérogation est possible — mais elle se motive",
+    "narration": "La dérogation reste possible : la désensibilisation existe, et refuser sèchement serait faux. Mais elle se motive, et le motif reste inscrit sur la ligne, visible de tous ceux qui liront ce dossier."
+  },
+  {
+    "seconde": 831.1,
+    "titre": "La ligne porte sa dérogation, en clair",
+    "narration": "Le médicament est consigné, et la ligne porte son avertissement de dérogation en clair. Personne ne découvrira par hasard qu'on a passé outre une allergie."
+  },
+  {
+    "seconde": 841,
+    "titre": "Une consultation close fige ce qui était su",
+    "narration": "Une consultation close conserve les problèmes actifs, les médicaments et les allergies tels qu'ils étaient connus au moment de la décision. Résoudre un problème aujourd'hui ne fera pas disparaître de la consultation de mars celui sur lequel la décision reposait."
+  },
+  {
+    "seconde": 856.7,
+    "titre": "Une consultation ouverte se distingue d’une consultation conclue",
+    "narration": "Une consultation encore ouverte se distingue visiblement d'une consultation conclue. Sans cela, une consultation jamais conclue se confondrait avec les autres, et personne ne saurait qu'elle attend."
+  },
+  {
+    "seconde": 869,
+    "titre": "La chronologie — l’histoire du dossier dans l’ordre",
+    "narration": "La chronologie rassemble tout : problèmes, allergies, médicaments, consultations, mesures des objets connectés, alertes et lectures automatisées. Elle est ordonnée sur la survenue clinique, non sur la saisie — une visite d'hier soir consignée ce matin se range hier soir."
+  },
+  {
+    "seconde": 885.4,
+    "titre": "Les filtres n’inventent rien : c’est une vue, pas un magasin",
+    "narration": "Les filtres se cumulent par type. La chronologie est une vue dérivée, recalculée à chaque affichage : une chronologie tenue en parallèle finirait par contredire les volets, et ferait douter des deux."
+  },
+  {
+    "seconde": 898.1,
+    "titre": "L’aide à l’interprétation — après le dossier, jamais avant",
+    "narration": "Vient enfin l'aide à l'interprétation. Elle est placée après le dossier, jamais avant : on voit d'abord de quoi souffre la personne, puis ce qu'une lecture automatisée en dit."
+  },
+  {
+    "seconde": 908.8,
+    "titre": "Le consentement d’abord : sans lui, aucune lecture",
+    "narration": "Le consentement de la personne vient en premier. Sans décision consignée, aucune lecture n'est produite : le silence n'est pas un consentement. Et deux consentements sont distincts — accepter qu'une machine relise son dossier n'est pas accepter que ses données quittent l'établissement."
+  },
+  {
+    "seconde": 925.8,
+    "titre": "Le rédacteur est nommé, et ce qu’il fait des données aussi",
+    "narration": "Le rédacteur configuré est nommé à l'écran, avec ce qu'il fait des données. Ici, c'est un jeu de règles local : aucun renseignement de santé ne quitte le parc informatique de l'établissement."
+  },
+  {
+    "seconde": 938,
+    "titre": "Le motif de la demande oriente la lecture",
+    "narration": "L'infirmière indique pourquoi elle demande cette lecture. Essoufflement rapporté par sa fille ne se lit pas comme un bilan mensuel de routine."
+  },
+  {
+    "seconde": 947,
+    "titre": "La lecture est produite — et elle attend d’être relue",
+    "narration": "La lecture est produite. Et elle annonce d'emblée qu'elle n'a pas été relue : tant qu'une personne soignante ne l'a pas vue, elle ne fonde aucune décision et n'ouvre aucune tâche."
+  },
+  {
+    "seconde": 958,
+    "titre": "Chaque observation cite les données qui la fondent",
+    "narration": "Chaque observation cite les données exactes qui la fondent : les valeurs, les dates, le seuil applicable. Sans cet appui, l'infirmière devrait croire la machine sur parole — c'est précisément ce qu'il ne faut pas."
+  },
+  {
+    "seconde": 970.9,
+    "titre": "Aucune tâche ne s’ouvre depuis une lecture non relue",
+    "narration": "Remarquez qu'aucun bouton ne permet d'ouvrir une tâche. Une file de travail alimentée d'office par une machine cesse d'être lue au bout de trois semaines. Il faut d'abord qu'une personne relise."
+  },
+  {
+    "seconde": 983.2,
+    "titre": "L’infirmière valide — la lecture devient opposable",
+    "narration": "L'infirmière valide la lecture. La revue est signée de son nom et datée, comme toute note d'intervention. C'est ce geste, et lui seul, qui fait entrer une lecture automatisée dans le dossier."
+  },
+  {
+    "seconde": 995.3,
+    "titre": "Une suite retenue ouvre une vraie tâche",
+    "narration": "Elle retient une des suites proposées, une seule, et à son nom. La tâche s'ouvre dans la file de son équipe, avec son échéance. Dans six mois, compter ces tâches dira si cette aide a changé quelque chose."
+  },
+  {
+    "seconde": 1008,
+    "titre": "La file des lectures que personne n’a relues",
+    "narration": "Un écran rassemble les lectures que personne n'a encore relues, la plus préoccupante d'abord. Une lecture produite et jamais relue n'a servi à rien — et le savoir est la condition pour retirer cette aide si elle n'apporte pas."
+  },
+  {
+    "seconde": 1024.4,
+    "titre": "Côté usagère — « Ma santé », en lecture seule",
+    "narration": "Madame Tremblay, elle, retrouve les mêmes informations dans son espace : ses allergies d'abord, puis ses problèmes suivis et ses médicaments. C'est l'écran qu'elle montrera à l'urgence. Elle ne peut rien y modifier."
+  },
+  {
+    "seconde": 1037.4,
+    "titre": "Ses allergies, en toutes lettres, sur son téléphone",
+    "narration": "Ses allergies apparaissent en premier, avec leur criticité écrite en toutes lettres et une cible assez large pour être touchée d'une seule main."
+  },
+  {
+    "seconde": 1046.3,
+    "titre": "Son rapport de santé — seulement après relecture",
+    "narration": "Elle peut demander un rapport de santé après avoir répondu à un questionnaire. Il ne lui apparaîtra qu'une fois relu par son équipe de soins, et sans les pistes cliniques : ce sont des hypothèses de travail entre soignants, qui se liraient comme un verdict hors de ce cadre."
+  },
+  {
+    "seconde": 1062.7,
+    "titre": "Et son choix reste le sien, révisable à tout moment",
+    "narration": "Enfin, son choix sur l'aide automatisée reste le sien. Elle l'accorde, le retire, le change quand elle veut. C'est ce qui distingue un consentement d'une case cochée une fois à l'inscription."
+  },
+  {
+    "seconde": 1077.9,
+    "titre": "Mon compte — ce que chacun règle pour lui-même",
+    "narration": "Chacun règle sa propre sécurité, depuis son compte. Une administration ne peut pas inscrire un second facteur à la place de quelqu'un : elle ne pourrait que le retirer, et ce geste-là est journalisé."
+  },
+  {
+    "seconde": 1090.3,
+    "titre": "Le serveur remet une clé — aucun code graphique",
+    "narration": "Le serveur produit une clé et la remet une seule fois. Elle est affichée en clair, groupée par quatre, et non sous forme de code graphique : un code que nous ne saurions pas relire serait invérifiable."
+  },
+  {
+    "seconde": 1102.7,
+    "titre": "La preuve d’abord : rien n’est actif tant que le code n’est pas juste",
+    "narration": "Le code est calculé ici, exactement comme le ferait le téléphone de la personne. Tant qu'il n'a pas été fourni, rien ne change : sans cette preuve, une inscription ratée enfermerait quelqu'un hors de son propre compte."
+  },
+  {
+    "seconde": 1118.6,
+    "titre": "Huit codes de secours, remis une seule fois",
+    "narration": "Le facteur est actif. Huit codes de secours sont remis, une seule fois : ils sont conservés sous forme d'empreinte, comme un mot de passe, et chacun ne sert qu'une fois. C'est la sortie prévue le jour où le téléphone est perdu."
+  },
+  {
+    "seconde": 1132.8,
+    "titre": "Les questions de récupération — ce qu’elles ne sont pas",
+    "narration": "Les questions de récupération ne sont pas un second facteur, et ne doivent jamais le devenir. Une connaissance partagée se devine : un proche de longue date répondrait souvent juste. Elles servent à une seule chose, gager une demande que l'administration achève."
+  },
+  {
+    "seconde": 1148.4,
+    "titre": "Rédigées par l’intéressé, jamais choisies dans une liste",
+    "narration": "Les questions sont écrites par la personne elle-même. Une liste imposée conduit toujours au nom de jeune fille de la mère, dont la réponse figure dans un acte d'état civil. Les réponses, elles, sont conservées sous forme d'empreinte et ne sont jamais réaffichées."
+  },
+  {
+    "seconde": 1164.4,
+    "titre": "On change de téléphone : on retire, on réinscrit",
+    "narration": "On change de téléphone. Chacun retire son propre facteur et le réinscrit sur le nouvel appareil, sans passer par personne. La clé précédente cesse alors de valoir, et les codes de secours avec elle."
+  },
+  {
+    "seconde": 1178,
+    "titre": "Côté administration : vérifier, non déverrouiller",
+    "narration": "Du côté de l'administration, on peut poser les questions de quelqu'un au téléphone et lire un verdict. On ne peut ni voir les réponses, ni rouvrir le compte d'un clic : rétablir un accès reste un geste humain, tracé, qui suit la vérification au lieu de la remplacer."
+  },
+  {
+    "seconde": 1194,
+    "titre": "Le retrait d’un facteur est possible — et journalisé",
+    "narration": "Une administration peut désarmer un second facteur : un téléphone se perd, et personne ne doit rester enfermé dehors. Ce geste ramène volontairement un compte au mot de passe seul ; il est donc inscrit au journal, avec son auteur."
+  },
+  {
+    "seconde": 1211.5,
+    "titre": "Le mode d’emploi, par métier",
+    "narration": "Le mode d'emploi est écrit par métier. Celui de son propre métier vient en premier ; les autres restent lisibles — savoir ce que le magasinier a déjà fait explique pourquoi un appareil n'est pas encore apparié."
+  },
+  {
+    "seconde": 1224.4,
+    "titre": "Un guide qui répond à partir du mode d’emploi, et cite ses sources",
+    "narration": "Une question sur l'application se pose en une phrase. Le guide répond à partir de ce mode d'emploi, et cite ce dont il tire sa réponse — pour qu'on puisse vérifier, plutôt que le croire."
+  },
+  {
+    "seconde": 1236.1,
+    "titre": "La réponse renvoie à l’écran, et à ce qu’on peut réellement ouvrir",
+    "narration": "La réponse ne cite que ce que cette personne peut ouvrir. L'envoyer vers un écran auquel elle n'a pas droit lui ferait conclure à une panne, puisque l'aide affirme qu'il existe."
+  },
+  {
+    "seconde": 1247.7,
+    "titre": "Et une question de soin reçoit un refus",
+    "narration": "Posez-lui une question de soin, et il refuse. C'est naturel de lui en poser une : il est sous la main. Y répondre depuis un mode d'emploi serait un avis clinique fondé sur rien — le refus est ici la bonne réponse, et la seule."
+  },
+  {
+    "seconde": 1261.3,
+    "titre": "Le tri passe avant la recherche, non après",
+    "narration": "Ce tri s'applique avant même que le guide cherche s'il saurait répondre. C'est l'ordre qui compte : chercher d'abord, puis se demander si l'on avait le droit, revient à répondre parfois par accident."
+  },
+  {
+    "seconde": 1273.7,
+    "titre": "L’aide à l’interprétation — un autre mécanisme, un autre risque",
+    "narration": "L'aide à l'interprétation, elle, lit une série de mesures. Elle n'écrit jamais au dossier et ne décide de rien : elle propose une lecture, qu'une personne soignante valide ou écarte, et son avis porte la marque du modèle qui l'a produit."
+  },
+  {
+    "seconde": 1288,
+    "titre": "Le moteur local est le défaut : rien ne sort du parc",
+    "narration": "Par défaut, le modèle est local : aucun renseignement de santé ne quitte le parc informatique de l'établissement. Passer à un modèle distant est une décision d'établissement, prise explicitement — et elle ne suffit pas : chaque personne doit y consentir, et son refus l'emporte sur la configuration."
+  },
+  {
+    "seconde": 1306.1,
+    "titre": "La messagerie — un fil partagé, jamais une conversation privée",
+    "narration": "La messagerie est un fil partagé avec l'équipe de soins, non une conversation privée. Qui le lira est écrit à l'écran : une personne suivie doit savoir qui verra ce qu'elle écrit avant de l'écrire."
+  },
+  {
+    "seconde": 1321.7,
+    "titre": "Territoires, points de service, équipes",
+    "narration": "L'organisation décrit le territoire réel : les points de service, les équipes et leurs membres. Sans elle, les tâches d'un épisode retombaient sur la personne qui avait inscrit l'usager, faute d'équipe à qui les confier."
+  },
+  {
+    "seconde": 1335.3,
+    "titre": "L’horaire des rappels — et les heures où l’on ne dérange pas",
+    "narration": "Les rappels envoyés aux personnes suivies se règlent ici, avec les heures de silence. Une plateforme qui réveille quelqu'un à six heures du matin pour une pesée perd sa confiance en une nuit."
+  },
+  {
+    "seconde": 1347.3,
+    "titre": "La console du parc — du colis reçu à l’appareil en service",
+    "narration": "La console du parc suit un appareil du colis reçu jusqu'à sa mise en service chez la personne. Chaque étape exige un rôle précis : ce qu'un magasinier peut faire, un intervenant ne le peut pas, et l'écran ne propose que ce que le serveur acceptera."
+  },
+  {
+    "seconde": 1362.5,
+    "titre": "La supervision — ce qui va mal avant qu’on l’apprenne autrement",
+    "narration": "La supervision montre l'état réel du service : les envois en échec, les appareils muets, les files en retard. L'objectif est d'apprendre qu'une chose ne marche plus autrement que par un appel d'une infirmière."
+  },
+  {
+    "seconde": 1375.6,
+    "titre": "L’intégration — les échanges avec les systèmes de l’établissement",
+    "narration": "L'intégration retrace les échanges avec les systèmes de l'établissement. Chaque message reçu ou émis est conservé avec son sort : accepté, rejeté, et pourquoi. Un échange dont on ne sait pas dire ce qu'il est devenu n'est pas une intégration."
+  },
+  {
+    "seconde": 1390.5,
+    "titre": "Retour au tableau de bord — la file d’alertes",
+    "narration": "Tout revient au tableau de bord. La file d'alertes se charge au fil du défilement, dix à la fois : une liste de plusieurs centaines de lignes chargée d'un coup rend l'écran inutilisable sur le poste d'une infirmière, précisément le jour où il y a beaucoup d'alertes."
+  }
+]

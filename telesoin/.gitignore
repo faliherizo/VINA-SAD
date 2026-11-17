@@ -1,0 +1,10 @@
+# Secrets d'exécution — jamais versionnés
+.env
+
+# Artefacts de construction
+target/
+node_modules/
+dist/
+out-tsc/
+.angular/
+*.log

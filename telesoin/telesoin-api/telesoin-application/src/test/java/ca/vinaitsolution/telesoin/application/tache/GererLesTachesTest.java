@@ -1,0 +1,407 @@
+package ca.vinaitsolution.telesoin.application.tache;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
+import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
+import ca.vinaitsolution.telesoin.domain.tache.EtatTache;
+import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
+import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+/**
+ * La file de travail : ouverture, suite et clôture des tâches.
+ *
+ * <p>Deux règles y décident de tout. La première : une tâche ouverte sur un fait déjà traité ne se
+ * dédouble pas — sans quoi une alerte réémise trois fois produirait trois lignes pour un seul
+ * geste, et la file cesserait d'être une liste de travail pour devenir un journal d'événements.
+ *
+ * <p>La seconde : une tâche a toujours un porteur. Ni intervenant nommé, ni équipe sur l'épisode,
+ * et elle revient à son auteur — qui sait au moins pourquoi il l'a créée. Une tâche sans porteur
+ * n'apparaît dans la file de personne.
+ */
+@DisplayName("File des tâches")
+class GererLesTachesTest {
+
+    private static final IdentifiantUsager USAGER =
+            IdentifiantUsager.de("11111111-1111-4111-8111-111111111111");
+    private static final IdentifiantEtablissement CAPITALE =
+            IdentifiantEtablissement.capitaleNationale();
+    private static final IdentifiantEtablissement ABITIBI =
+            IdentifiantEtablissement.abitibiTemiscamingue();
+    private static final Instant MAINTENANT = Instant.parse("2027-11-15T12:00:00Z");
+
+    private DepotsEnMemoire.Taches taches;
+    private DepotsEnMemoire.Episodes episodes;
+    private DepotsEnMemoire.Organisation organisation;
+    private DepotsEnMemoire.Usagers usagers;
+    private GererLesTaches gerer;
+
+    @BeforeEach
+    void preparer() {
+        taches = new DepotsEnMemoire.Taches();
+        episodes = new DepotsEnMemoire.Episodes();
+        organisation = new DepotsEnMemoire.Organisation();
+        usagers = new DepotsEnMemoire.Usagers();
+        gerer = new GererLesTaches(taches, episodes, organisation, usagers,
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+    }
+
+    private ContexteAutorisation contexte(IdentifiantEtablissement etablissement, Role... roles) {
+        return new ContexteAutorisation("inf.tremblay", etablissement, Set.of(),
+                roles.length == 0 ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(List.of(roles)));
+    }
+
+    private ContexteAutorisation intervenante() {
+        return contexte(CAPITALE, Role.ROLE_TS_INTERVENANT);
+    }
+
+    private void ouvrirUnEpisode(IdentifiantEquipe equipe) {
+        episodes.enregistrer(EpisodeSuivi.activer(
+                new OuvertureEpisode(USAGER, CAPITALE, "MPOC-STD", 1, equipe),
+                MAINTENANT.minus(Duration.ofDays(10)), "pilote.clinique"));
+    }
+
+    private void inscrireAuRegistre() {
+        // Reconstitué plutôt qu'inscrit : la fiche doit porter l'identifiant exact auquel les
+        // tâches se rattachent, alors que l'inscription en tire un nouveau.
+        usagers.enregistrer(Usager.reconstituer(USAGER, CAPITALE,
+                new Usager.Identite(new NumeroAssuranceMaladie("LAVJ50010111"), "Lavoie", "Jean",
+                        LocalDate.of(1950, 1, 1), null, null),
+                SourceUsager.SAISIE_MANUELLE, MAINTENANT, "adm.gagnon", MAINTENANT));
+    }
+
+    private GererLesTaches.CommandeOuverture commande(String assigneA, UUID fait) {
+        return new GererLesTaches.CommandeOuverture(USAGER, "Rappeler pour la saturation",
+                MAINTENANT.plus(Duration.ofDays(1)), assigneA, OrigineTache.MANUELLE, fait);
+    }
+
+    private GererLesTaches.VueTache seule() {
+        return gerer.file(intervenante(), null, Pagination.premiere()).elements().getFirst();
+    }
+
+    @Nested
+    @DisplayName("Ouverture")
+    class Ouverture {
+
+        @Test
+        @DisplayName("une tâche s'ouvre sur un usager suivi et rejoint la file")
+        void ouvrir() {
+            ouvrirUnEpisode(null);
+            inscrireAuRegistre();
+
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            GererLesTaches.VueTache vue = seule();
+            assertThat(vue.identifiant()).isEqualTo(identifiant);
+            assertThat(vue.libelle()).isEqualTo("Rappeler pour la saturation");
+            assertThat(vue.assigneA()).isEqualTo("inf.gagnon");
+            assertThat(vue.etat()).isEqualTo(EtatTache.A_FAIRE.name());
+            assertThat(vue.creePar()).isEqualTo("inf.tremblay");
+            assertThat(vue.enRetard()).isFalse();
+        }
+
+        @Test
+        @DisplayName("sans usager suivi, la tâche n'aurait pas de porteur : elle est refusée")
+        void sansEpisodeOuvert() {
+            assertThatThrownBy(() -> gerer.ouvrir(intervenante(), commande("inf.gagnon", null)))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("pas de porteur");
+        }
+
+        @Test
+        @DisplayName("sans assignation ni équipe, la tâche revient à son auteur")
+        void repliSurLAuteur() {
+            /*
+             * Une tâche sans porteur n'apparaît dans la file de personne : elle disparaît en
+             * silence. La rendre à son auteur est le repli le moins mauvais — il sait au moins
+             * pourquoi elle existe.
+             */
+            ouvrirUnEpisode(null);
+
+            gerer.ouvrir(intervenante(), commande(null, null));
+
+            assertThat(seule().assigneA()).isEqualTo("inf.tremblay");
+        }
+
+        @Test
+        @DisplayName("l'équipe de l'épisode porte la tâche quand personne n'est nommé")
+        void repliSurLEquipe() {
+            IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+            ouvrirUnEpisode(equipe);
+
+            gerer.ouvrir(intervenante(), commande(null, null));
+
+            GererLesTaches.VueTache vue = seule();
+            assertThat(vue.equipeAssignee()).isEqualTo(equipe.valeur().toString());
+            assertThat(vue.assigneA())
+                    .as("l'équipe suffit : nommer l'auteur en plus la ferait apparaître deux fois")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("un même fait déclencheur ne produit qu'une tâche")
+        void pasDeDoublonSurUnMemeFait() {
+            /*
+             * Une alerte réémise trois fois produirait trois lignes pour un seul geste, et la file
+             * cesserait d'être une liste de travail pour devenir un journal d'événements.
+             */
+            ouvrirUnEpisode(null);
+            UUID alerte = UUID.randomUUID();
+
+            String premier = gerer.ouvrir(intervenante(), commande("inf.gagnon", alerte));
+            String second = gerer.ouvrir(intervenante(), commande("inf.gagnon", alerte));
+
+            assertThat(second).isEqualTo(premier);
+            assertThat(gerer.file(intervenante(), null, Pagination.premiere()).elements())
+                    .hasSize(1);
+        }
+
+        @Test
+        @DisplayName("une tâche close libère son fait : le suivant en rouvre une")
+        void unFaitTraiteSeRouvre() {
+            ouvrirUnEpisode(null);
+            UUID alerte = UUID.randomUUID();
+            String premier = gerer.ouvrir(intervenante(), commande("inf.gagnon", alerte));
+            gerer.terminer(intervenante(), premier);
+
+            String second = gerer.ouvrir(intervenante(), commande("inf.gagnon", alerte));
+
+            assertThat(second).isNotEqualTo(premier);
+        }
+    }
+
+    @Nested
+    @DisplayName("Suite et clôture")
+    class SuiteEtCloture {
+
+        @Test
+        @DisplayName("une tâche se démarre, se termine, et sa clôture est imputée")
+        void demarrerPuisTerminer() {
+            ouvrirUnEpisode(null);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            gerer.demarrer(intervenante(), identifiant);
+            assertThat(seule().etat()).isEqualTo(EtatTache.EN_COURS.name());
+
+            gerer.terminer(intervenante(), identifiant);
+            assertThat(seule().etat()).isEqualTo(EtatTache.FAITE.name());
+        }
+
+        @Test
+        @DisplayName("une annulation porte son motif : sans lui, on ne saurait pas quoi en compter")
+        void annuler() {
+            ouvrirUnEpisode(null);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            gerer.annuler(intervenante(), identifiant, "Usager rappelé par un autre canal");
+
+            GererLesTaches.VueTache vue = seule();
+            assertThat(vue.etat()).isEqualTo(EtatTache.ANNULEE.name());
+            assertThat(vue.motifDeCloture()).isEqualTo("Usager rappelé par un autre canal");
+        }
+
+        @Test
+        @DisplayName("une tâche se réassigne sans perdre son équipe")
+        void reassigner() {
+            IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+            ouvrirUnEpisode(equipe);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            gerer.reassigner(intervenante(), identifiant, "inf.lavoie");
+
+            GererLesTaches.VueTache vue = seule();
+            assertThat(vue.assigneA()).isEqualTo("inf.lavoie");
+            assertThat(vue.equipeAssignee())
+                    .as("réassigner une personne ne sort pas la tâche de son équipe")
+                    .isEqualTo(equipe.valeur().toString());
+        }
+
+        @Test
+        @DisplayName("une tâche déjà close ne se démarre plus")
+        void tacheDejaClose() {
+            ouvrirUnEpisode(null);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            gerer.terminer(intervenante(), identifiant);
+
+            assertThatThrownBy(() -> gerer.demarrer(intervenante(), identifiant))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("un identifiant mal formé ou inconnu est introuvable, non une erreur technique")
+        void tacheIntrouvable() {
+            assertThatThrownBy(() -> gerer.demarrer(intervenante(), "pas-un-uuid"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gerer.terminer(intervenante(), UUID.randomUUID().toString()))
+                    .isInstanceOf(RessourceIntrouvable.class);
+        }
+
+        @Test
+        @DisplayName("la tâche d'un autre établissement est introuvable")
+        void tacheDUnAutreEtablissement() {
+            ouvrirUnEpisode(null);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            assertThatThrownBy(() -> gerer.demarrer(
+                    contexte(ABITIBI, Role.ROLE_TS_INTERVENANT), identifiant))
+                    .isInstanceOf(RessourceIntrouvable.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("La file")
+    class File {
+
+        @Test
+        @DisplayName("elle nomme la personne concernée, en une seule interrogation du registre")
+        void nommeLaPersonne() {
+            /*
+             * Une file qui annonce « Rappeler pour la saturation » sans dire de qui il s'agit
+             * oblige à ouvrir chaque tâche pour savoir laquelle presse. Et un nom lu par ligne
+             * produirait vingt-cinq allers-retours pour afficher une page.
+             */
+            ouvrirUnEpisode(null);
+            inscrireAuRegistre();
+            gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            gerer.ouvrir(intervenante(), commande("inf.lavoie", null));
+            int avant = usagers.interrogationsParIdentifiants;
+
+            List<GererLesTaches.VueTache> file =
+                    gerer.file(intervenante(), null, Pagination.premiere()).elements();
+
+            assertThat(file).allSatisfy(vue ->
+                    assertThat(vue.nomUsager()).isEqualTo("Lavoie, Jean"));
+            assertThat(usagers.interrogationsParIdentifiants - avant).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("un usager absent du registre n'affiche jamais un identifiant technique")
+        void usagerAbsentDuRegistre() {
+            // Un UUID dans une file de travail ne se lit pas ; « Personne suivie » dit au moins
+            // qu'il s'agit de quelqu'un.
+            ouvrirUnEpisode(null);
+            gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            assertThat(seule().nomUsager()).isEqualTo("Personne suivie");
+        }
+
+        @Test
+        @DisplayName("une file vide n'interroge pas le registre")
+        void fileVide() {
+            int avant = usagers.interrogationsParIdentifiants;
+
+            assertThat(gerer.file(intervenante(), null, Pagination.premiere()).elements())
+                    .isEmpty();
+            assertThat(usagers.interrogationsParIdentifiants).isEqualTo(avant);
+        }
+
+        @Test
+        @DisplayName("une tâche dont l'échéance est passée est signalée en retard")
+        void enRetard() {
+            ouvrirUnEpisode(null);
+            gerer.ouvrir(intervenante(), new GererLesTaches.CommandeOuverture(USAGER, "Rappeler",
+                    MAINTENANT.minus(Duration.ofDays(2)), "inf.gagnon", OrigineTache.MANUELLE,
+                    null));
+
+            assertThat(seule().enRetard()).isTrue();
+        }
+
+        @Test
+        @DisplayName("un critère absent vaut « aucun filtre »")
+        void critereAbsent() {
+            ouvrirUnEpisode(null);
+            gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            assertThat(gerer.file(intervenante(), DepotTaches.CritereTaches.aucun(),
+                    Pagination.premiere()).elements()).hasSize(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("Habilitations")
+    class Habilitations {
+
+        @Test
+        @DisplayName("l'ouverture et la clôture sont réservées à qui intervient")
+        void ecriture() {
+            ouvrirUnEpisode(null);
+            ContexteAutorisation pilote = contexte(CAPITALE, Role.ROLE_TS_PILOTAGE);
+
+            assertThatThrownBy(() -> gerer.ouvrir(pilote, commande("inf.gagnon", null)))
+                    .as("le pilotage règle les protocoles, il ne fait pas le travail clinique")
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> gerer.terminer(pilote, UUID.randomUUID().toString()))
+                    .isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("le magasinier ouvre des tâches : une livraison en est une")
+        void leMagasinier() {
+            ouvrirUnEpisode(null);
+
+            gerer.ouvrir(contexte(CAPITALE, Role.ROLE_TS_PARC), commande("magasinier", null));
+
+            assertThat(gerer.file(contexte(CAPITALE, Role.ROLE_TS_PARC), null,
+                    Pagination.premiere()).elements()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("la file et ses compteurs s'ouvrent aux mêmes habilitations")
+        void fileEtCompteurs() {
+            /*
+             * Montrer une file sans ses compteurs, ou l'inverse, produit un écran dont la moitié
+             * est refusée — et l'utilisateur en conclut une panne plutôt qu'un droit manquant.
+             */
+            ouvrirUnEpisode(null);
+            gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            for (Role role : List.of(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
+                    Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC)) {
+                assertThat(gerer.file(contexte(CAPITALE, role), null, Pagination.premiere())
+                        .elements()).as("file pour %s", role).hasSize(1);
+                assertThat(gerer.compteurs(contexte(CAPITALE, role)))
+                        .as("compteurs pour %s", role).isNotNull();
+            }
+            assertThat(gerer.compteurs(contexte(CAPITALE, Role.ROLE_TS_EXTRACTION)))
+                    .as("l'évaluation compte les tâches sans les lire")
+                    .isNotNull();
+        }
+
+        @Test
+        @DisplayName("sans aucun rôle, ni la file ni les compteurs ne s'ouvrent")
+        void sansRole() {
+            ContexteAutorisation sansDroit = contexte(CAPITALE);
+
+            assertThatThrownBy(() -> gerer.file(sansDroit, null, Pagination.premiere()))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> gerer.compteurs(sansDroit)).isInstanceOf(AccesRefuse.class);
+        }
+    }
+}

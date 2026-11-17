@@ -1,0 +1,162 @@
+package ca.vinaitsolution.telesoin.infrastructure.web;
+
+import ca.vinaitsolution.telesoin.application.communication.ConsulterLesCorrespondants;
+import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
+import ca.vinaitsolution.telesoin.domain.communication.DepotAppels;
+import ca.vinaitsolution.telesoin.domain.communication.NatureAppel;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Page;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.DiffuseurTempsReel;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Appels audio et vidéo (section 10.6 de l'avis).
+ *
+ * <p>Le jeton d'accès au serveur média est rendu <strong>à chaque entrée</strong>, jamais mis en
+ * cache : sa durée de vie est de cinq minutes, et un jeton conservé serait un droit d'entrée dans
+ * une salle dont on est sorti.
+ *
+ * <p>Chaque ouverture et chaque entrée sont annoncées sur le fil temps réel de l'usager : c'est ce
+ * qui fait sonner l'appareil du correspondant, plutôt que de l'obliger à rafraîchir son écran.
+ */
+@RestController
+@RequestMapping("/api/appels")
+public class AppelController {
+
+    private final PasserUnAppel passerUnAppel;
+    private final ConsulterLesCorrespondants consulterLesCorrespondants;
+    private final DiffuseurTempsReel diffuseur;
+    private final FournisseurContexte fournisseurContexte;
+
+    public AppelController(PasserUnAppel passerUnAppel,
+                           ConsulterLesCorrespondants consulterLesCorrespondants,
+                           DiffuseurTempsReel diffuseur,
+                           FournisseurContexte fournisseurContexte) {
+        this.passerUnAppel = passerUnAppel;
+        this.consulterLesCorrespondants = consulterLesCorrespondants;
+        this.diffuseur = diffuseur;
+        this.fournisseurContexte = fournisseurContexte;
+    }
+
+    public record DemandeAppel(@NotNull UUID usager, @NotNull NatureAppel nature,
+                               boolean avecVideo, UUID alerteLiee) {
+    }
+
+    /** Ce que le client reçoit pour rejoindre : l'appel, et de quoi entrer dans la salle. */
+    public record VueAcces(PasserUnAppel.VueAppel appel, String jeton, String nomDeSalle,
+                           String adresseServeur, Instant expireA, boolean peutPublier) {
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public VueAcces ouvrir(HttpServletRequest requete, @Valid @RequestBody DemandeAppel demande) {
+        ContexteAutorisation contexte = contexte(requete);
+
+        PasserUnAppel.AccesAUnAppel acces = passerUnAppel.ouvrir(contexte,
+                new IdentifiantUsager(demande.usager()), demande.nature(), demande.avecVideo(),
+                demande.alerteLiee());
+
+        // C'est cette annonce qui fait sonner l'appareil du correspondant.
+        diffuseur.diffuserUnAppel(demande.usager().toString(), acces.appel());
+        return versVue(acces);
+    }
+
+    @PostMapping("/{identifiant}/entree")
+    public VueAcces rejoindre(HttpServletRequest requete, @PathVariable String identifiant) {
+        PasserUnAppel.AccesAUnAppel acces = passerUnAppel.rejoindre(contexte(requete), identifiant);
+        diffuseur.diffuserUnAppel(acces.appel().usager(), acces.appel());
+        return versVue(acces);
+    }
+
+    @PostMapping("/{identifiant}/sortie")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void quitter(HttpServletRequest requete, @PathVariable String identifiant) {
+        passerUnAppel.quitter(contexte(requete), identifiant);
+    }
+
+    @PostMapping("/{identifiant}/fin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void terminer(HttpServletRequest requete, @PathVariable String identifiant) {
+        passerUnAppel.terminer(contexte(requete), identifiant);
+    }
+
+    @PostMapping("/{identifiant}/sans-reponse")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void marquerManque(HttpServletRequest requete, @PathVariable String identifiant) {
+        passerUnAppel.marquerManque(contexte(requete), identifiant);
+    }
+
+    @PostMapping("/{identifiant}/annulation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void annuler(HttpServletRequest requete, @PathVariable String identifiant) {
+        passerUnAppel.annuler(contexte(requete), identifiant);
+    }
+
+    /**
+     * Qui l'on peut appeler, et qui est joignable maintenant.
+     *
+     * <p>Appeler « vers le dossier » sans savoir si quelqu'un est là pour décrocher décourage
+     * d'essayer une seconde fois — et le télésuivi perd le canal par lequel l'usager aurait signalé
+     * qu'il ne va pas bien.
+     */
+    @GetMapping("/usagers/{identifiantUsager}/correspondants")
+    public java.util.List<ConsulterLesCorrespondants.Correspondant> correspondants(
+            HttpServletRequest requete, @PathVariable UUID identifiantUsager) {
+        return consulterLesCorrespondants.executer(contexte(requete),
+                new IdentifiantUsager(identifiantUsager));
+    }
+
+    @GetMapping("/usagers/{identifiantUsager}/ouverts")
+    public java.util.List<PasserUnAppel.VueAppel> ouverts(HttpServletRequest requete,
+                                                          @PathVariable UUID identifiantUsager) {
+        return passerUnAppel.appelsOuvertsDe(contexte(requete),
+                new IdentifiantUsager(identifiantUsager));
+    }
+
+    @GetMapping("/usagers/{identifiantUsager}")
+    public Page<PasserUnAppel.VueAppel> historique(HttpServletRequest requete,
+                                                   @PathVariable UUID identifiantUsager,
+                                                   @RequestParam(required = false) Integer page,
+                                                   @RequestParam(required = false) Integer taille) {
+        return passerUnAppel.historique(contexte(requete),
+                new IdentifiantUsager(identifiantUsager), Pagination.de(page, taille));
+    }
+
+    @GetMapping("/compteurs")
+    public VueCompteurs compteurs(HttpServletRequest requete,
+                                  @RequestParam(required = false) Integer jours) {
+        DepotAppels.CompteursAppels compteurs =
+                passerUnAppel.compteurs(contexte(requete), jours == null ? 30 : jours);
+        return new VueCompteurs(compteurs.ouverts(), compteurs.aboutis(), compteurs.manques(),
+                compteurs.dureeTotale().toMinutes());
+    }
+
+    public record VueCompteurs(long ouverts, long aboutis, long manques, long dureeTotaleMinutes) {
+    }
+
+    private static VueAcces versVue(PasserUnAppel.AccesAUnAppel acces) {
+        return new VueAcces(acces.appel(), acces.jeton().jeton(), acces.jeton().nomDeSalle(),
+                acces.jeton().adresseServeur(), acces.jeton().expireA(),
+                acces.jeton().peutPublier());
+    }
+
+    private ContexteAutorisation contexte(HttpServletRequest requete) {
+        return fournisseurContexte.depuis(requete);
+    }
+}

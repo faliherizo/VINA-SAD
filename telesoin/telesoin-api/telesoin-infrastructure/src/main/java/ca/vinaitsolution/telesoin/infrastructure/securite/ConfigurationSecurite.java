@@ -1,0 +1,431 @@
+package ca.vinaitsolution.telesoin.infrastructure.securite;
+
+import jakarta.servlet.DispatcherType;
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+
+/**
+ * Chaîne de sécurité de l'API.
+ *
+ * <p>Trois principes, dans l'ordre où ils comptent :
+ *
+ * <ol>
+ *   <li><strong>Refus par défaut.</strong> {@code anyRequest().authenticated()} ferme tout ce qui
+ *       n'est pas explicitement ouvert. Ajouter un contrôleur ne crée donc pas, par inadvertance,
+ *       un point d'entrée public ;</li>
+ *   <li><strong>Défense en profondeur.</strong> Cette configuration filtre grossièrement par rôle ;
+ *       les contrôleurs le refont par annotation ; et le domaine vérifie enfin l'établissement et
+ *       le consentement. Aucune de ces trois barrières ne suffit seule — celle du domaine est la
+ *       seule à connaître l'usager visé ;</li>
+ *   <li><strong>Aucun état de session.</strong> L'API est sans session : rien à invalider, rien à
+ *       fixer. Lorsque la connexion OpenID Connect arrivera, le témoin sera porté par le « backend
+ *       for frontend », pas par cette chaîne.</li>
+ * </ol>
+ */
+@Configuration
+@EnableMethodSecurity
+public class ConfigurationSecurite {
+
+    /**
+     * Le filtre d'en-têtes de développement est-il actif ?
+     *
+     * <p>Faux par défaut. Vrai, il accepte l'identité — et l'établissement — telle que l'appelant
+     * la déclare : le cloisonnement redevient ouvert à la porte. Il n'est vrai que dans le profil
+     * de développement et pour les essais automatisés, et un essai vérifie qu'à faux, aucun en-tête
+     * n'authentifie quoi que ce soit.
+     */
+    private final boolean entetesDeDeveloppement;
+
+    public ConfigurationSecurite(
+            @org.springframework.beans.factory.annotation.Value(
+                    "${telesoin.securite.entetes-de-developpement:false}")
+            boolean entetesDeDeveloppement) {
+        this.entetesDeDeveloppement = entetesDeDeveloppement;
+    }
+
+    @Bean
+    public SecurityFilterChain chaineDeSecurite(HttpSecurity http) throws Exception {
+        return http
+                /*
+                 * Anti-rejeu de formulaire, conditionné au mode d'authentification.
+                 *
+                 * Le risque n'existe que lorsque le navigateur porte une créance ambiante — ici, le
+                 * témoin de session : un site tiers peut alors faire émettre une requête
+                 * authentifiée à l'insu de l'utilisateur. Avec les en-têtes de développement, aucune
+                 * créance n'est ambiante, et il n'y a rien à forger.
+                 *
+                 * Le jeton voyage dans un témoin lisible par le script, comme l'attend le client
+                 * Angular, qui le renvoie dans « X-XSRF-TOKEN ».
+                 */
+                .csrf(csrf -> {
+                    if (entetesDeDeveloppement) {
+                        csrf.disable();
+                    } else {
+                        csrf.csrfTokenRepository(
+                                org.springframework.security.web.csrf.CookieCsrfTokenRepository
+                                        .withHttpOnlyFalse())
+                                /*
+                                 * Le jeton est résolu à chaque requête plutôt qu'à la demande.
+                                 *
+                                 * Depuis Spring Security 6, sa résolution est différée : le témoin
+                                 * n'est écrit que si quelque chose le réclame, et le client n'en
+                                 * dispose donc pas avant sa première écriture — qui échoue. Le
+                                 * défaut ne se voit qu'à la première tentative d'enregistrement.
+                                 */
+                                .csrfTokenRequestHandler(
+                                        new org.springframework.security.web.csrf
+                                                .CsrfTokenRequestAttributeHandler())
+                                /*
+                                 * L'ouverture de session en est dispensée, et il faut le justifier :
+                                 * l'anti-rejeu protège une créance ambiante, or il n'y en a aucune
+                                 * avant la connexion. Exiger un jeton pour l'obtenir reviendrait à
+                                 * demander la clé pour entrer chercher la clé.
+                                 */
+                                .ignoringRequestMatchers(
+                                        org.springframework.security.web.util.matcher
+                                                .AntPathRequestMatcher.antMatcher(
+                                                        org.springframework.http.HttpMethod.POST,
+                                                        "/api/session"),
+                                        // Même raison pour la seconde étape : le jeton anti-rejeu
+                                        // est rendu par la première, mais l'écran de saisie du
+                                        // code n'a pas rechargé la page entre les deux.
+                                        org.springframework.security.web.util.matcher
+                                                .AntPathRequestMatcher.antMatcher(
+                                                        org.springframework.http.HttpMethod.POST,
+                                                        "/api/session/second-facteur"));
+                    }
+                })
+                // La session existe désormais : c'est elle qui porte l'identité, et le témoin qui
+                // la désigne est « HttpOnly ». Rien de ce qui identifie l'utilisateur n'est lisible
+                // par le script de la page.
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        .sessionFixation(fixation -> fixation.newSession()))
+                .headers(entetes -> entetes
+                        .frameOptions(cadre -> cadre.deny())
+                        .contentTypeOptions(Customizer.withDefaults())
+                        .referrerPolicy(politique -> politique
+                                .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))
+                .authorizeHttpRequests(acces -> acces
+                        // Réexpéditions internes du conteneur de servlets, à ne pas resoumettre à
+                        // l'autorisation. Sans cette ligne, Tomcat réexpédie vers /error après un
+                        // refus ; le filtre d'identité ne rejoue pas sur cette répartition, la
+                        // requête redevient anonyme, et le 401 de /error ÉCRASE le 403 légitime.
+                        // Tout refus d'autorisation se présentait donc au client comme un défaut
+                        // d'authentification — l'invitant à se reconnecter au lieu de lui dire
+                        // qu'il n'a pas le droit.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
+                        // Ouverture de session : c'est la porte, elle ne peut pas être fermée à
+                        // clé de l'intérieur. Le refus vient du cas d'utilisation, pas d'ici.
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/session")
+                            .permitAll()
+                        /*
+                         * La seconde étape est encore la porte : on n'y est pas authentifié.
+                         *
+                         * Exiger une authentification ici reviendrait à demander d'avoir fini de
+                         * se connecter pour pouvoir finir de se connecter. Le refus vient du
+                         * contrôleur, qui exige une connexion en attente dans la session, et du
+                         * cas d'utilisation, qui vérifie le code — jamais d'un filtre qui ne sait
+                         * rien de l'un ni de l'autre.
+                         */
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,
+                                "/api/session/second-facteur")
+                            .permitAll()
+                        /*
+                         * Connexion fédérée : la porte, encore, et par définition sans session.
+                         *
+                         * Les trois adresses sont en lecture seule et n'exposent rien d'un compte.
+                         * « /depart » ne fait que retenir un état imprévisible dans la session ;
+                         * « /retour » est l'adresse que le navigateur atteint sur redirection du
+                         * fournisseur — l'exiger authentifiée demanderait d'avoir fini de se
+                         * connecter pour pouvoir se connecter. Le refus vient du cas
+                         * d'utilisation, qui compare l'état et cherche un compte correspondant.
+                         */
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/session/federation", "/api/session/federation/**")
+                            .permitAll()
+                        // Comptes d'accès : administration de son propre établissement, et rien
+                        // d'autre. Ce rôle ne donne accès à aucune donnée de santé.
+                        .requestMatchers("/api/comptes/**").hasAuthority("ROLE_TS_ADMINISTRATION")
+                        // Sondes de disponibilité, interrogées par l'orchestrateur de conteneurs.
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        /*
+                         * Description OpenAPI : authentifiée, et réservée à qui intègre.
+                         *
+                         * Elle cartographie toutes les adresses qui manipulent des renseignements
+                         * de santé. La publier n'aide aucun intégrateur légitime — ils ont un
+                         * compte — et donne à qui cherche une prise la liste exacte des portes et
+                         * de leurs paramètres. Ce qu'un fabricant d'appareils doit savoir sans
+                         * compte tient dans le guide d'intégration, qui ne décrit que les deux
+                         * adresses le concernant.
+                         */
+                        .requestMatchers("/api/openapi/**", "/swagger-ui/**", "/swagger-ui.html")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_PARC")
+                        // Ingestion des appareils : authentifiée par certificat client au niveau du
+                        // relais ; l'authentification d'appareil dédiée relève du lot 4.
+                        .requestMatchers("/api/ingestion/**").authenticated()
+                        // Dépôt d'une trame par un appareil ou une passerelle : authentifié, sans
+                        // rôle applicatif — ce n'est pas une personne qui parle. L'usager est déduit
+                        // de l'appairage, jamais fourni par l'appelant.
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,
+                                "/api/objets-connectes/trames").authenticated()
+                        /*
+                         * Catalogue, simulation et banc d'essai : ouverts plus largement que le
+                         * reste.
+                         *
+                         * Aucun des trois ne touche à un dossier : le catalogue décrit des
+                         * produits, la simulation fabrique une charge, le banc la décode et
+                         * n'enregistre rien. L'administration des accès peut donc éprouver un
+                         * appareil sans qu'aucune donnée de santé ne lui soit ouverte — ce que
+                         * les appairages et les trames, eux, feraient.
+                         */
+                        .requestMatchers("/api/objets-connectes/modeles",
+                                "/api/objets-connectes/modeles/**",
+                                "/api/objets-connectes/simulation",
+                                "/api/objets-connectes/contrat-d-integration",
+                                "/api/objets-connectes/banc-essai")
+                            .hasAnyAuthority("ROLE_TS_PARC", "ROLE_TS_INTERVENANT",
+                                    "ROLE_TS_PILOTAGE", "ROLE_TS_INSCRIPTION",
+                                    "ROLE_TS_ADMINISTRATION")
+                        .requestMatchers("/api/objets-connectes/**")
+                            .hasAnyAuthority("ROLE_TS_PARC", "ROLE_TS_INTERVENANT",
+                                    "ROLE_TS_PILOTAGE", "ROLE_TS_INSCRIPTION")
+                        /*
+                         * Exploitation de la plateforme : le registre des établissements.
+                         *
+                         * Seule famille d'adresses qui traverse les locataires, et seule habilitée
+                         * à le faire. Elle est nommée « exploitation », non « administration » :
+                         * l'administration est celle d'un établissement, et confondre les deux
+                         * dans un même préfixe confierait la même porte à deux métiers dont l'un
+                         * ne doit jamais franchir la cloison que l'autre habite.
+                         */
+                        .requestMatchers("/api/exploitation/**")
+                            .hasAuthority("ROLE_TS_SUPER_ADMIN")
+                        /*
+                         * Comptes d'un établissement : son administration, et elle seule.
+                         *
+                         * Le cloisonnement ne tient pas à cette ligne mais au cas d'utilisation,
+                         * qui prend l'établissement dans le contexte et jamais dans la demande.
+                         * Cette porte dit simplement qui a le droit de frapper.
+                         */
+                        .requestMatchers("/api/administration/**")
+                            .hasAuthority("ROLE_TS_ADMINISTRATION")
+                        // Mon compte : ouvert à tout compte authentifié, quel que soit son rôle.
+                        // C'est l'écran d'un usager ou d'un proche aidant, qui n'ont accès à
+                        // presque rien d'autre — et il ne rend que ce qui concerne l'appelant.
+                        .requestMatchers("/api/mon-compte").authenticated()
+                        // L'inscription y figure pour la cohorte : le cas d'utilisation la lui
+                        // ouvre déjà, et un filtre plus étroit que la règle métier interdit une
+                        // action que le domaine autorise — sans que rien ne le signale, puisque le
+                        // refus survient avant d'atteindre la règle.
+                        .requestMatchers("/api/tableau-bord/**")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
+                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_EXTRACTION")
+                        .requestMatchers("/api/alertes/**").hasAuthority("ROLE_TS_INTERVENANT")
+                        // La messagerie sert l'équipe, l'usager et ses proches ; comme pour
+                        // l'espace usager, c'est le domaine qui tranche à partir des consentements.
+                        // Appels : mêmes titulaires que la messagerie — l'équipe, l'usager et ses
+                        // proches consentis. Le consentement est vérifié par le domaine.
+                        // Profils : chacun modifie le sien, tout le monde lit ceux de son
+                        // établissement. C'est le cas d'utilisation qui impose la réflexivité de
+                        // l'écriture — elle ne s'exprime pas ici, où le titulaire visé n'est pas
+                        // connu de l'adresse.
+                        // Registre des usagers : la lecture sert à retrouver quelqu'un dans ses
+                        // écrans, l'écriture relève de l'inscription. Le cas d'utilisation tranche
+                        // entre les deux — le rapatriement et l'import sont réservés à
+                        // l'inscription, la recherche est ouverte à l'équipe clinique.
+                        .requestMatchers("/api/registre-usagers/**")
+                            .hasAnyAuthority("ROLE_TS_INSCRIPTION", "ROLE_TS_INTERVENANT",
+                                    "ROLE_TS_PILOTAGE")
+                        .requestMatchers("/api/profils/**").authenticated()
+                        .requestMatchers("/api/appels/**")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_USAGER", "ROLE_TS_PROCHE",
+                                    "ROLE_TS_MILIEU_VIE", "ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
+                        // Poignée de main du temps réel.
+                        //
+                        // Ouverte, et il faut dire pourquoi : un navigateur ne peut poser aucun
+                        // en-tête sur une requête WebSocket — l'API du langage ne l'expose pas.
+                        // L'identité ne peut donc pas voyager là où le filtre d'identité la lit.
+                        // Elle voyage dans la trame STOMP « CONNECT », et l'autorisation est
+                        // appliquée MESSAGE PAR MESSAGE par le domaine : consentement, appartenance
+                        // à l'établissement, rôle. Ouvrir une connexion ne donne accès à rien.
+                        //
+                        // Ce n'est pas la cible. Avec OpenID Connect (lot 7.2), le témoin de
+                        // session authentifiera la poignée de main elle-même, comme il le fera pour
+                        // les requêtes HTTP. Seule cette ligne changera.
+                        .requestMatchers("/ws/**").permitAll()
+                        // Le pilotage y figure parce qu'il *lit* : le dossier de télésuivi lui
+                        // présente le fil et les rappels, et ce filtre les refusait avant même que
+                        // le domaine se prononce — l'écran affichait deux « Accès refusé » sur un
+                        // dossier qu'il a pourtant le droit de consulter. Ce qu'il ne peut pas
+                        // faire — écrire, rejoindre un appel — est refusé par le domaine, où la
+                        // règle est lisible et éprouvée.
+                        // Ma messagerie : ouverte à tout profil qui correspond — l'usager, ses
+                        // proches, le milieu de vie, l'équipe. Le cas d'utilisation refuse ensuite
+                        // les profils qui n'ont pas de correspondance, en le disant.
+                        .requestMatchers("/api/communication/mes-conversations")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
+                                    "ROLE_TS_USAGER", "ROLE_TS_PROCHE", "ROLE_TS_MILIEU_VIE")
+                        // Réglage des rappels : la porte du transport dit exactement ce que dit
+                        // ReglerLesRappels — lecture pour qui suit des usagers, écriture pour le
+                        // seul pilotage. L'agent d'inscription y figure parce qu'il constate le
+                        // premier qu'un usager ne reçoit rien ; l'exclure produirait un refus au
+                        // transport là où le domaine, lui, autorise.
+                        .requestMatchers(HttpMethod.PUT, "/api/communication/reglage-des-rappels")
+                            .hasAuthority("ROLE_TS_PILOTAGE")
+                        .requestMatchers("/api/communication/reglage-des-rappels")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT",
+                                    "ROLE_TS_INSCRIPTION")
+                        .requestMatchers("/api/communication/**")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_USAGER", "ROLE_TS_PROCHE",
+                                    "ROLE_TS_MILIEU_VIE", "ROLE_TS_PILOTAGE")
+                        .requestMatchers("/api/parc/**")
+                            .hasAnyAuthority("ROLE_TS_PARC", "ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
+                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_EXTRACTION")
+                        .requestMatchers("/api/protocoles/**")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT")
+                        // Éditeur de questionnaires : même habilitation que l'éditeur de
+                        // protocoles, puisque c'est le même geste de pilotage clinique.
+                        .requestMatchers("/api/questionnaires/**")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT")
+                        // Territoires, points de service et équipes : la lecture sert à filtrer les
+                        // listes, l'écriture relève du pilotage. Le domaine tranche entre les deux.
+                        .requestMatchers("/api/organisation/**")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT",
+                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_PARC")
+                        // Contenu éducatif : publié par le pilotage, remis par l'intervenant, lu par
+                        // l'usager et ses proches consentis — l'accès au dossier est vérifié dans le
+                        // cas d'utilisation.
+                        .requestMatchers("/api/education/**")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT",
+                                    "ROLE_TS_USAGER", "ROLE_TS_PROCHE", "ROLE_TS_MILIEU_VIE")
+                        // Notes d'intervention : acte clinique, réservé aux intervenants et au
+                        // pilotage en lecture.
+                        .requestMatchers("/api/interventions/**")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE")
+                        .requestMatchers("/api/taches/**")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
+                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_PARC")
+                        // Les rapports agrègent des données de plusieurs usagers : même habilitation
+                        // que l'extraction, jamais accessible à un usager.
+                        .requestMatchers("/api/rapports/**")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
+                        .requestMatchers("/api/extraction/**")
+                            .hasAnyAuthority("ROLE_TS_EXTRACTION", "ROLE_TS_PILOTAGE")
+                        // Le décompte des licences précède le matcher général : c'est le seul
+                        // point de « /api/utilisation » qu'une administratrice de comptes doive
+                        // atteindre — elle ouvre et ferme les accès, donc elle en répond — sans lui
+                        // ouvrir pour autant les indicateurs d'activité clinique qui suivent.
+                        .requestMatchers("/api/utilisation/licences")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION",
+                                    "ROLE_TS_ADMINISTRATION")
+                        .requestMatchers("/api/utilisation/**")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
+                        // Retrait d'un accès : l'usager doit pouvoir retirer le sien. Le domaine
+                        // vérifie qu'il s'agit bien de son propre dossier — la règle ne peut pas
+                        // s'exprimer ici, où l'usager visé n'est pas connu.
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,
+                                "/api/suivis/consentements/*/revocation")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_INSCRIPTION",
+                                    "ROLE_TS_USAGER")
+                        .requestMatchers("/api/suivis/**")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_INSCRIPTION",
+                                    "ROLE_TS_PILOTAGE")
+                        // Recueillir la décision d'un usager sur l'aide automatisée fait partie de
+                        // l'inscription au suivi autant que du soin — d'où l'habilitation élargie,
+                        // déclarée avant la règle générale des dossiers qui, elle, l'exclurait.
+                        // Le dossier de santé suit la règle générale des dossiers : le pilotage
+                        // clinique lit, l'intervenant consigne. La distinction fine — qui peut
+                        // arrêter un traitement, qui peut clore une consultation — est portée par
+                        // le domaine, où l'usager visé est connu.
+                        .requestMatchers("/api/usagers/*/sante/**")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
+                                    // L'agent d'inscription recueille les allergies au moment de
+                                    // l'inscription. Le refuser ici obligerait à rappeler l'usager
+                                    // plus tard pour une question déjà posée — et le domaine, lui,
+                                    // l'autorise : la porte du transport mentirait sur la règle.
+                                    "ROLE_TS_INSCRIPTION")
+                        .requestMatchers("/api/usagers/*/consentement-aide")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_INSCRIPTION")
+                        .requestMatchers("/api/usagers/**")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE")
+                        // Aide à l'interprétation : le pilotage lit, l'intervenant statue. La
+                        // distinction ne peut pas s'exprimer ici — l'usager visé n'est pas connu
+                        // d'une adresse de synthèse —, elle est portée par le domaine.
+                        .requestMatchers("/api/interpretations/**")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE")
+                        // L'espace usager sert l'usager, ses proches et le personnel du milieu de
+                        // vie ; c'est le domaine qui tranche, à partir des consentements en base.
+                        /*
+                         * L'assistant s'ouvre à qui vit le suivi, non à l'équipe soignante.
+                         *
+                         * Ce n'est pas une restriction technique mais le sens de la fonction :
+                         * elle répond à « qu'attend-on de moi » depuis le domicile. Une
+                         * intervenante qui a une question sur un dossier a le dossier lui-même, et
+                         * l'aide à l'interprétation pour le relire. Lui ouvrir l'assistant
+                         * l'inviterait à lui poser des questions cliniques — précisément ce que
+                         * l'assistant refuse de traiter.
+                         */
+                        .requestMatchers("/api/assistant/**")
+                            .hasAnyAuthority("ROLE_TS_USAGER", "ROLE_TS_PROCHE",
+                                    "ROLE_TS_MILIEU_VIE")
+                        /*
+                         * Le mode d'emploi et son guide s'ouvrent à quiconque a une session.
+                         *
+                         * C'est l'exact opposé de la règle précédente, et pour la même raison :
+                         * ce guide-là ne porte sur aucun dossier. Il explique l'outil, à partir
+                         * d'un mode d'emploi filtré sur ce que la personne peut ouvrir. Le
+                         * restreindre par rôle reviendrait à cacher le mode d'emploi à qui en a
+                         * le plus besoin — celui qui arrive.
+                         *
+                         * Une session reste exigée : le mode d'emploi décrit des écrans internes,
+                         * et n'a pas à être lisible sans compte.
+                         */
+                        .requestMatchers("/api/aide/**").authenticated()
+                        /*
+                         * Le second facteur se règle par chacun, pour lui-même.
+                         *
+                         * Aucune habilitation particulière : le facteur protège le compte de qui
+                         * l'inscrit, et exiger un rôle reviendrait à réserver la protection à
+                         * certains métiers. Le retrait pour autrui, lui, exige l'administration —
+                         * la règle est portée par le cas d'utilisation, qui seul sait de quel
+                         * compte il s'agit.
+                         */
+                        .requestMatchers("/api/second-facteur/**").authenticated()
+                        /*
+                         * Questions de récupération : chacun rédige les siennes.
+                         *
+                         * Aucune adresse publique, délibérément. Une page présentant les questions
+                         * d'un compte à qui saisit un identifiant dirait à n'importe qui si ce
+                         * compte existe, et montrerait au passage ce que la personne a rédigé. La
+                         * vérification pour autrui exige l'administration ; la règle est portée
+                         * par le cas d'utilisation, qui seul sait de quel compte il s'agit.
+                         */
+                        .requestMatchers("/api/questions-de-recuperation/**").authenticated()
+                        .requestMatchers("/api/espace-usager/**")
+                            .hasAnyAuthority("ROLE_TS_USAGER", "ROLE_TS_PROCHE", "ROLE_TS_MILIEU_VIE",
+                                    "ROLE_TS_INTERVENANT")
+                        .anyRequest().authenticated())
+                // Un défaut d'authentification renvoie 401 sans page de connexion : l'API ne
+                // redirige jamais, elle répond.
+                .exceptionHandling(gestion -> gestion
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .addFilterBefore(new FiltreIdentite(entetesDeDeveloppement),
+                        UsernamePasswordAuthenticationFilter.class)
+                // Après le filtre d'anti-rejeu, qui a posé le jeton en attribut de requête : lu
+                // ici, il est enfin écrit dans le témoin que le client renverra.
+                .addFilterAfter(new FiltreJetonAntiRejeu(),
+                        org.springframework.security.web.csrf.CsrfFilter.class)
+                .build();
+    }
+}

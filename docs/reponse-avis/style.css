@@ -1,0 +1,158 @@
+@page {
+  size: letter;
+  margin: 20mm 18mm 20mm 18mm;
+}
+
+html {
+  font-size: 10.5pt;
+}
+
+body {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: #1c2530;
+  line-height: 1.5;
+  margin: 0;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+h1 {
+  font-size: 18pt;
+  color: #0b4f6c;
+  border-bottom: 2.5pt solid #0b4f6c;
+  padding-bottom: 5pt;
+  margin: 0 0 14pt 0;
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: 13pt;
+  color: #0b4f6c;
+  margin: 20pt 0 7pt 0;
+  padding-bottom: 3pt;
+  border-bottom: 0.5pt solid #c3d3dc;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+h3 {
+  font-size: 11.5pt;
+  color: #16637f;
+  margin: 14pt 0 5pt 0;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+h4 {
+  font-size: 10.5pt;
+  color: #2c3e4d;
+  margin: 12pt 0 4pt 0;
+  break-after: avoid;
+}
+
+p {
+  margin: 0 0 8pt 0;
+  text-align: justify;
+}
+
+ul, ol {
+  margin: 0 0 9pt 0;
+  padding-left: 16pt;
+}
+
+li {
+  margin-bottom: 3pt;
+}
+
+strong {
+  color: #0b3a4d;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 9pt 0 12pt 0;
+  font-size: 9pt;
+  break-inside: auto;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+th {
+  background: #0b4f6c;
+  color: #ffffff;
+  text-align: left;
+  font-weight: 600;
+  padding: 5pt 6pt;
+  border: 0.5pt solid #0b4f6c;
+}
+
+td {
+  padding: 4.5pt 6pt;
+  border: 0.5pt solid #c3d3dc;
+  vertical-align: top;
+}
+
+tbody tr:nth-child(even) td {
+  background: #f2f7f9;
+}
+
+blockquote {
+  margin: 10pt 0;
+  padding: 7pt 12pt;
+  background: #eef4f7;
+  border-left: 3pt solid #16637f;
+  color: #23404f;
+}
+
+blockquote p {
+  margin: 0 0 5pt 0;
+}
+
+blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+code {
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 8.5pt;
+  background: #eef1f3;
+  padding: 0.5pt 2.5pt;
+  border-radius: 2pt;
+}
+
+pre {
+  background: #f4f6f8;
+  border: 0.5pt solid #d5dde2;
+  padding: 7pt;
+  font-size: 8.5pt;
+  overflow-x: auto;
+  break-inside: avoid;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+}
+
+hr {
+  border: none;
+  border-top: 0.5pt solid #c3d3dc;
+  margin: 14pt 0;
+}
+
+a {
+  color: #16637f;
+  text-decoration: none;
+}
+
+em {
+  color: #3d4d59;
+}

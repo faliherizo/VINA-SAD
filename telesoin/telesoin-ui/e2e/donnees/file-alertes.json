@@ -1,0 +1,54 @@
+{
+  "page": {
+    "elements": [
+      {
+        "identifiant": "a1000000-0000-4000-8000-000000000001",
+        "usager": "11111111-1111-4111-8111-111111111111",
+        "niveau": "CRITIQUE",
+        "etat": "GENEREE",
+        "parametre": "SATURATION_OXYGENE",
+        "valeurDeclenchante": 84,
+        "seuilApplique": "≥ 92",
+        "motif": "Saturation en oxygène à 84 %, hors des bornes ≥ 92",
+        "genereeA": "2026-08-18T08:12:00Z",
+        "minutesEcoulees": 18,
+        "escaladeRequise": false
+      },
+      {
+        "identifiant": "a1000000-0000-4000-8000-000000000002",
+        "usager": "44444444-4444-4444-8444-444444444444",
+        "niveau": "URGENTE",
+        "etat": "CONSULTEE",
+        "parametre": "POIDS",
+        "valeurDeclenchante": 81.4,
+        "seuilApplique": null,
+        "motif": "Variation de 2.1 kg en 3 jour(s) sur poids",
+        "genereeA": "2026-08-16T18:20:00Z",
+        "minutesEcoulees": 2328,
+        "escaladeRequise": true
+      },
+      {
+        "identifiant": "a1000000-0000-4000-8000-000000000003",
+        "usager": "33333333-3333-4333-8333-333333333333",
+        "niveau": "VIGILANCE",
+        "etat": "GENEREE",
+        "parametre": "TENSION_SYSTOLIQUE",
+        "valeurDeclenchante": 158,
+        "seuilApplique": "≤ 140",
+        "motif": "Tension systolique à 158 mmHg, hors des bornes ≤ 140",
+        "genereeA": "2026-08-18T06:40:00Z",
+        "minutesEcoulees": 110,
+        "escaladeRequise": false
+      }
+    ],
+    "numeroPage": 0,
+    "taillePage": 25,
+    "total": 3
+  },
+  "indicateurs": {
+    "total": 3,
+    "prioritaires": 2,
+    "nonConsultees": 2,
+    "anciennetePlusVieilleMinutes": 2328
+  }
+}

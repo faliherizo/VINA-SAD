@@ -1,0 +1,478 @@
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../../noyau/configuration';
+import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { Notifications } from '../../noyau/notifications';
+import {
+  DecisionDeConsentement,
+  DossierDeSante,
+  ExtraitDeSynthese,
+  delaiLisible,
+  tonDeCriticite,
+  tonDePreoccupation,
+} from '../../partage/modeles-sante';
+import { ServiceInterpretation } from '../interpretation/service-interpretation';
+
+/**
+ * « Ma santé » — ce que la personne suivie voit de son propre dossier.
+ *
+ * <p>Trois différences avec l'écran soignant, et chacune est une décision :
+ *
+ * <ul>
+ *   <li><strong>lecture seule</strong>. Aucun bouton de saisie, aucune adresse d'écriture : le
+ *       téléphone d'une personne suivie n'est pas le lieu où l'on consigne un diagnostic ;</li>
+ *   <li><strong>les allergies d'abord</strong>, en toutes lettres. C'est l'écran qu'on montre à
+ *       l'urgence, et c'est la seule information dont l'omission peut coûter une vie ;</li>
+ *   <li>le <strong>rapport de santé n'apparaît qu'après relecture</strong> par l'équipe de soins,
+ *       et sans les pistes cliniques. Présenter une lecture automatique évoquant une décompensation
+ *       avant qu'aucun soignant ne l'ait vue, c'est laisser une nuit d'inquiétude devant une phrase
+ *       que personne ne peut expliquer.</li>
+ * </ul>
+ */
+@Component({
+  selector: 'ts-ma-sante',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe],
+  styles: `
+    .bloc {
+      margin-bottom: var(--ts-espace-5);
+    }
+
+    .liste {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-2);
+    }
+
+    .ligne {
+      padding: var(--ts-espace-4);
+      border: 1px solid var(--ts-bordure);
+      border-radius: var(--ts-rayon-m);
+      background: var(--ts-surface);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .ligne strong {
+      display: block;
+      font-size: var(--ts-taille-m);
+    }
+
+    .ligne__detail {
+      margin: var(--ts-espace-1) 0 0;
+      color: var(--ts-texte-attenue);
+    }
+
+    .criticite {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4em;
+      margin-left: 0.4em;
+      padding: 0.15em 0.65em;
+      border: 1px solid;
+      border-radius: var(--ts-rayon-rond);
+      font-size: var(--ts-taille-s);
+      font-weight: var(--ts-graisse-moyenne);
+    }
+
+    .criticite--critique { border-color: var(--ts-critique); background: var(--ts-critique-fond); color: var(--ts-critique); }
+    .criticite--grave { border-color: var(--ts-urgente); background: var(--ts-urgente-fond); color: var(--ts-urgente); }
+    .criticite--attention { border-color: var(--ts-vigilance); background: var(--ts-vigilance-fond); color: var(--ts-vigilance); }
+    .criticite--neutre { border-color: var(--ts-bordure-forte); background: var(--ts-surface-attenuee); color: var(--ts-texte-attenue); }
+
+    .rapport {
+      padding: var(--ts-espace-4);
+      border-left: 3px solid var(--ts-accent-contour);
+      border-radius: 0 var(--ts-rayon-m) var(--ts-rayon-m) 0;
+      background: var(--ts-surface-attenuee);
+      margin-bottom: var(--ts-espace-4);
+    }
+
+    .rapport__resume {
+      margin: var(--ts-espace-2) 0;
+      line-height: 1.6;
+    }
+
+    .rapport__relu {
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
+
+    /* Cibles à 44 px : cet écran est lu par des personnes âgées, souvent debout. */
+    .ts-bouton {
+      min-height: 44px;
+    }
+
+    .choix {
+      display: flex;
+      gap: var(--ts-espace-2);
+      align-items: flex-start;
+      min-height: 44px;
+      margin-bottom: var(--ts-espace-2);
+      cursor: pointer;
+    }
+
+    /*
+     * Une case à cocher de 44 px, et non 19.
+     *
+     * La WCAG 2.2 accepte 24 px lorsque l'espacement autour compense ; cet écran s'adresse à des
+     * personnes âgées qui cochent debout, souvent d'une seule main. La case elle-même porte donc
+     * la cible, au lieu de compter sur la surface de son libellé.
+     */
+    .choix input {
+      width: 2.75rem;
+      height: 2.75rem;
+      flex: none;
+      accent-color: var(--ts-accent);
+    }
+
+    .vide {
+      margin: 0;
+      color: var(--ts-texte-attenue);
+    }
+  `,
+  template: `
+    <section class="ts-carte bloc" aria-labelledby="titre-ma-sante">
+      <div class="ts-carte__entete">
+        <h2 id="titre-ma-sante">Ma santé</h2>
+      </div>
+
+      <div class="ts-carte__corps">
+        @if (dossier(); as maSante) {
+          <h3>Mes allergies</h3>
+          @if (maSante.allergies.allergies.length === 0) {
+            <p class="vide">{{ maSante.allergies.statut.libelle }}</p>
+          } @else {
+            <ul class="liste">
+              @for (allergie of maSante.allergies.allergies; track allergie.identifiant) {
+                <li class="ligne">
+                  <strong>
+                    {{ allergie.substance }}
+                    <span class="criticite" [class]="'criticite criticite--' + ton(allergie.criticite)">
+                      {{ allergie.criticiteLibelle }}
+                    </span>
+                  </strong>
+                  @if (allergie.reaction) {
+                    <p class="ligne__detail">{{ allergie.reaction }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          }
+
+          <h3>Mes problèmes de santé suivis</h3>
+          @if (problemesActifs(maSante).length === 0) {
+            <p class="vide">Aucun problème de santé consigné par votre équipe de soins.</p>
+          } @else {
+            <ul class="liste">
+              @for (probleme of problemesActifs(maSante); track probleme.identifiant) {
+                <li class="ligne">
+                  <strong>{{ probleme.libelle }}</strong>
+                  <p class="ligne__detail">
+                    Constaté le {{ probleme.constateA | date: 'longDate' }}
+                  </p>
+                </li>
+              }
+            </ul>
+          }
+
+          <h3>Mes médicaments</h3>
+          @if (medicationActive(maSante).length === 0) {
+            <p class="vide">Aucun médicament consigné par votre équipe de soins.</p>
+          } @else {
+            <ul class="liste">
+              @for (ligne of medicationActive(maSante); track ligne.identifiant) {
+                <li class="ligne">
+                  <strong>{{ ligne.denomination }}</strong>
+                  <p class="ligne__detail">{{ ligne.posologie }} — {{ ligne.voieLibelle }}</p>
+                </li>
+              }
+            </ul>
+          }
+
+          <h3>Mes dernières consultations</h3>
+          @if (maSante.consultations.length === 0) {
+            <p class="vide">Aucune consultation consignée.</p>
+          } @else {
+            <ul class="liste">
+              @for (consultation of maSante.consultations.slice(0, 5); track consultation.identifiant) {
+                <li class="ligne">
+                  <strong>{{ consultation.typeLibelle }}</strong>
+                  <p class="ligne__detail">
+                    {{ consultation.motif }} — {{ consultation.realiseeA | date: 'longDate' }}
+                  </p>
+                  @if (consultation.suite) {
+                    <p class="ligne__detail">Ce qui a été décidé&nbsp;: {{ consultation.suite }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <p class="vide">Vos informations de santé se chargent…</p>
+        }
+      </div>
+    </section>
+
+    <section class="ts-carte bloc" aria-labelledby="titre-mon-rapport">
+      <div class="ts-carte__entete">
+        <h2 id="titre-mon-rapport">Mon rapport de santé</h2>
+      </div>
+
+      <div class="ts-carte__corps">
+        <p class="vide">
+          Après avoir répondu à un questionnaire, vous pouvez demander un rapport. Il est d'abord
+          relu par votre équipe de soins&nbsp;; il apparaît ici une fois relu.
+        </p>
+
+        <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
+
+        @if (consentement(); as decision) {
+          @if (decision.lectureActuellementPossible) {
+            <button type="button" class="ts-bouton" [disabled]="demandeEnCours()" (click)="demanderMonRapport()">
+              {{ demandeEnCours() ? 'Demande en cours…' : 'Demander un rapport de santé' }}
+            </button>
+          } @else {
+            <p class="vide">
+              @if (!decision.sollicite) {
+                Votre équipe de soins ne vous a pas encore posé la question de l'aide automatisée.
+              } @else {
+                Vous avez refusé qu'une aide automatisée relise votre dossier. Vous pouvez changer
+                d'avis ci-dessous, à tout moment.
+              }
+            </p>
+          }
+        }
+
+        @if (rapports().length === 0) {
+          <p class="vide">Aucun rapport relu pour l'instant.</p>
+        } @else {
+          @for (rapport of rapports(); track rapport.identifiant) {
+            <article class="rapport">
+              <strong [class]="'criticite criticite--' + tonNiveau(rapport.niveau)">
+                {{ rapport.niveauLibelle }}
+              </strong>
+              <p class="rapport__resume">{{ rapport.resume }}</p>
+
+              @if (rapport.recommandations.length > 0) {
+                <h3>Ce qui est proposé</h3>
+                <ul class="liste">
+                  @for (suite of rapport.recommandations; track suite.libelle) {
+                    <li class="ligne">
+                      <strong>{{ suite.libelle }}</strong>
+                      <p class="ligne__detail">{{ delai(suite.delaiEnHeures) }}</p>
+                    </li>
+                  }
+                </ul>
+              }
+
+              <p class="rapport__relu">
+                Relu par {{ rapport.reluPar }} · rédigé le {{ rapport.redigeeA | date: 'longDate' }}
+                @if (rapport.commentaireDuRelecteur) {
+                  · « {{ rapport.commentaireDuRelecteur }} »
+                }
+              </p>
+            </article>
+          }
+        }
+      </div>
+    </section>
+
+    <section class="ts-carte bloc" aria-labelledby="titre-mon-choix">
+      <div class="ts-carte__entete">
+        <h2 id="titre-mon-choix">Mon choix sur l'aide automatisée</h2>
+      </div>
+
+      <div class="ts-carte__corps">
+        <p class="vide">
+          Une aide automatisée peut relire vos mesures et vos réponses pour aider votre équipe de
+          soins. Vous décidez, et vous pouvez changer d'avis quand vous voulez.
+        </p>
+
+        @if (consentement(); as decision) {
+          <form (ngSubmit)="enregistrerMonChoix()">
+            <label class="choix" for="choix-accorde">
+              <input
+                id="choix-accorde"
+                type="checkbox"
+                [checked]="choix.accorde"
+                (change)="basculerAccord($event)"
+              />
+              <span>J'accepte qu'une aide automatisée relise mon dossier.</span>
+            </label>
+
+            <label class="choix" for="choix-distant">
+              <input
+                id="choix-distant"
+                type="checkbox"
+                [disabled]="!choix.accorde"
+                [checked]="choix.autoriseLeRedacteurDistant"
+                (change)="basculerLeDistant($event)"
+                aria-describedby="choix-distant-aide"
+              />
+              <span>
+                J'accepte aussi que mes données, sans mon nom ni mon numéro d'assurance maladie,
+                soient relues hors de mon établissement.
+                <span class="vide" id="choix-distant-aide">
+                  Vous pouvez accepter la première sans accepter celle-ci.
+                </span>
+              </span>
+            </label>
+
+            <button type="submit" class="ts-bouton">Enregistrer mon choix</button>
+          </form>
+
+          <p class="rapport__relu">
+            @if (decision.sollicite) {
+              Dernière décision consignée le {{ decision.decideA | date: 'longDate' }}
+              par {{ decision.recueilliPar }}.
+            } @else {
+              Aucune décision n'a encore été consignée.
+            }
+          </p>
+        }
+      </div>
+    </section>
+  `,
+})
+export class MaSante {
+  readonly identifiant = input.required<string>();
+
+  private readonly http = inject(HttpClient);
+  private readonly interpretation = inject(ServiceInterpretation);
+  private readonly notifications = inject(Notifications);
+  private readonly contexte = inject(ContexteUtilisateur);
+
+  protected readonly dossier = signal<DossierDeSante | null>(null);
+  protected readonly rapports = signal<readonly ExtraitDeSynthese[]>([]);
+  protected readonly consentement = signal<DecisionDeConsentement | null>(null);
+  protected readonly demandeEnCours = signal(false);
+  protected readonly annonce = signal('');
+
+  protected choix = { accorde: false, autoriseLeRedacteurDistant: false };
+
+  constructor() {
+    effect(() => {
+      const usager = this.identifiant();
+      void this.charger(usager);
+    });
+  }
+
+  /** Le porteur du dossier, non quelqu'un qui le consulte à son titre. */
+  private estLUsagerLuiMeme(usager: string): boolean {
+    return (
+      this.contexte.possedeUnDes('ROLE_TS_USAGER') &&
+      this.contexte.utilisateur()?.identifiant === usager
+    );
+  }
+
+  private async charger(usager: string): Promise<void> {
+    try {
+      this.dossier.set(
+        await firstValueFrom(
+          this.http.get<DossierDeSante>(urlApi(`/api/espace-usager/${usager}/sante`)),
+        ),
+      );
+      this.rapports.set(await this.interpretation.mesRapports(usager));
+
+      /*
+       * Le consentement ne se demande que pour soi-même.
+       *
+       * Consentir à ce qu'une machine relise son dossier est une décision personnelle : le domaine
+       * la réserve à l'intéressé et à l'équipe qui la recueille, jamais au proche aidant. L'écran
+       * la réclamait pourtant pour tout le monde, et le proche recevait « Accès refusé » en ouvrant
+       * simplement l'espace de la personne qu'il accompagne. La règle est bonne ; c'était la
+       * demande qui ne l'était pas.
+       */
+      if (this.estLUsagerLuiMeme(usager)) {
+        const decision = await this.interpretation.monConsentement(usager);
+        this.consentement.set(decision);
+        this.choix = {
+          accorde: decision.accorde,
+          autoriseLeRedacteurDistant: decision.autoriseLeRedacteurDistant,
+        };
+      }
+    } catch {
+      // L'intercepteur a informé la personne ; l'écran reste en état vide explicite.
+    }
+  }
+
+  protected ton(criticite: string): string {
+    return tonDeCriticite(criticite);
+  }
+
+  protected tonNiveau(niveau: string): string {
+    return tonDePreoccupation(niveau);
+  }
+
+  protected delai(heures: number): string {
+    return delaiLisible(heures);
+  }
+
+  protected problemesActifs(dossier: DossierDeSante) {
+    return dossier.problemes.filter((probleme) => probleme.actif);
+  }
+
+  protected medicationActive(dossier: DossierDeSante) {
+    return dossier.medication.filter((ligne) => ligne.active);
+  }
+
+  protected basculerAccord(evenement: Event): void {
+    const accorde = (evenement.target as HTMLInputElement).checked;
+    this.choix = {
+      accorde,
+      // Refuser l'aide tout en autorisant le rédacteur distant se contredirait : le domaine le
+      // refuse, et la case doit suivre plutôt que de laisser composer l'impossible.
+      autoriseLeRedacteurDistant: accorde && this.choix.autoriseLeRedacteurDistant,
+    };
+  }
+
+  protected basculerLeDistant(evenement: Event): void {
+    this.choix = {
+      ...this.choix,
+      autoriseLeRedacteurDistant: (evenement.target as HTMLInputElement).checked,
+    };
+  }
+
+  protected async enregistrerMonChoix(): Promise<void> {
+    try {
+      this.consentement.set(
+        await this.interpretation.deciderPourMoi(this.identifiant(), {
+          accorde: this.choix.accorde,
+          autoriseLeRedacteurDistant: this.choix.accorde && this.choix.autoriseLeRedacteurDistant,
+        }),
+      );
+      this.notifications.succes('Votre choix a été enregistré.');
+      this.annonce.set('Votre choix a été enregistré.');
+    } catch {
+      // Présenté par l'intercepteur.
+    }
+  }
+
+  protected async demanderMonRapport(): Promise<void> {
+    this.demandeEnCours.set(true);
+    try {
+      const accuse = await this.interpretation.demanderMonRapport(this.identifiant());
+      this.notifications.succes(accuse.message);
+      this.annonce.set(accuse.message);
+      this.rapports.set(await this.interpretation.mesRapports(this.identifiant()));
+    } catch {
+      // Présenté par l'intercepteur — dont le 503, qui invite à réessayer.
+    } finally {
+      this.demandeEnCours.set(false);
+    }
+  }
+}

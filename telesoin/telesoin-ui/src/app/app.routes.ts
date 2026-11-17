@@ -1,0 +1,328 @@
+import { Routes } from '@angular/router';
+
+import { gardeAuthentification } from './noyau/garde-authentification';
+import { gardeRoles } from './noyau/garde-role';
+
+/**
+ * Routage de l'application.
+ *
+ * Chargement différé par fonctionnalité : le paquet initial ne contient que la coquille et le
+ * tableau de bord. Le socle existant déclarait tous ses composants dans un module unique, ce qui
+ * alourdissait le premier affichage.
+ */
+export const routes: Routes = [
+  {
+    // Page publique du produit : c'est la première chose qu'un visiteur voit, avant toute
+    // connexion. Rediriger vers l'accueil renvoyait tout le monde à l'écran de connexion, sans
+    // qu'on sache jamais de quoi il s'agissait.
+    path: '',
+    pathMatch: 'full',
+    title: 'VINA TÉLÉSOIN — soins virtuels à domicile',
+    loadComponent: () =>
+      import('./fonctionnalites/vitrine/vitrine').then((module) => module.Vitrine),
+  },
+  {
+    path: 'connexion',
+    title: 'Connexion — VINA TÉLÉSOIN',
+    loadComponent: () =>
+      import('./fonctionnalites/connexion/connexion').then((module) => module.Connexion),
+  },
+  {
+    // Ouvert à tout compte authentifié : chacun y trouve le mode d'emploi de son métier, et peut
+    // lire celui des autres — savoir ce que le magasinier a déjà fait explique bien des attentes.
+    path: 'aide',
+    title: "Mode d'emploi — VINA TÉLÉSOIN",
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/aide/aide').then((module) => module.Aide),
+  },
+  {
+    path: 'mon-compte',
+    title: 'Mon compte — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/mon-compte/mon-compte').then((module) => module.MonCompteEcran),
+  },
+  {
+    path: 'accueil',
+    title: 'Accueil — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/accueil/accueil').then((module) => module.Accueil),
+  },
+  {
+    path: 'mes-acces',
+    title: "Les personnes que j'accompagne — VINA TÉLÉSOIN",
+    /*
+     * Réservé à qui accompagne quelqu'un.
+     *
+     * L'écran s'ouvrait à toute personne connectée, puis appelait une adresse que le domaine
+     * réserve au proche aidant et au milieu de vie : un pilote clinique qui l'ouvrait recevait
+     * « Accès refusé » et en concluait que l'application était cassée. La règle existait, elle
+     * n'était simplement pas redite ici.
+     */
+    canActivate: [
+      gardeAuthentification,
+      gardeRoles('ROLE_TS_PROCHE', 'ROLE_TS_MILIEU_VIE'),
+    ],
+    loadComponent: () =>
+      import('./fonctionnalites/mes-acces/mes-acces').then((module) => module.MesAcces),
+  },
+  {
+    path: 'tableau-bord',
+    title: 'Tableau de bord — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    loadComponent: () =>
+      import('./fonctionnalites/tableau-bord/tableau-bord').then((module) => module.TableauBord),
+  },
+  {
+    path: 'registre-usagers',
+    title: 'Usagers — VINA TÉLÉSOIN',
+    canActivate: [
+      gardeAuthentification,
+      gardeRoles('ROLE_TS_INSCRIPTION', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
+    ],
+    loadComponent: () =>
+      import('./fonctionnalites/registre/registre').then((module) => module.Registre),
+  },
+  {
+    path: 'cohorte',
+    title: 'Cohorte suivie — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INSCRIPTION', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    loadComponent: () => import('./fonctionnalites/cohorte/cohorte').then((module) => module.Cohorte),
+  },
+  {
+    path: 'protocoles',
+    title: 'Protocoles de télésuivi — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PILOTAGE')],
+    loadComponent: () =>
+      import('./fonctionnalites/protocoles/protocoles').then((module) => module.Protocoles),
+  },
+  {
+    path: 'horaire-des-rappels',
+    title: 'Horaire des rappels — VINA TÉLÉSOIN',
+    // Lecture ouverte à qui suit des usagers : c'est l'agent d'inscription ou l'intervenante qui
+    // constate le premier qu'un usager ne reçoit rien, et qui doit pouvoir vérifier l'horaire
+    // avant de signaler une panne. La modification, elle, est refusée par le serveur.
+    canActivate: [
+      gardeAuthentification,
+      gardeRoles('ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'),
+    ],
+    loadComponent: () =>
+      import('./fonctionnalites/rappels/reglage-rappels').then((module) => module.ReglageRappels),
+  },
+  {
+    path: 'parc',
+    title: "Parc d'appareils — VINA TÉLÉSOIN",
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PARC', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    loadComponent: () => import('./fonctionnalites/parc/parc').then((module) => module.Parc),
+  },
+  {
+    path: 'questionnaires',
+    title: 'Questionnaires — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PILOTAGE')],
+    loadComponent: () =>
+      import('./fonctionnalites/questionnaires/questionnaires').then(
+        (module) => module.Questionnaires,
+      ),
+  },
+  {
+    path: 'taches',
+    title: 'Tâches de suivi — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_PARC')],
+    loadComponent: () => import('./fonctionnalites/taches/taches').then((module) => module.Taches),
+  },
+  {
+    path: 'rapports',
+    title: 'Rapports — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION')],
+    loadComponent: () =>
+      import('./fonctionnalites/rapports/rapports').then((module) => module.Rapports),
+  },
+  {
+    path: 'objets-connectes',
+    title: 'Objets connectés — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PARC', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION')],
+    loadComponent: () =>
+      import('./fonctionnalites/objets-connectes/objets-connectes').then(
+        (module) => module.ObjetsConnectes,
+      ),
+  },
+  {
+    path: 'utilisation',
+    title: 'Utilisation de la plateforme — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION')],
+    loadComponent: () =>
+      import('./fonctionnalites/utilisation/utilisation').then((module) => module.Utilisation),
+  },
+  {
+    path: 'extraction',
+    title: 'Extraction des données — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_EXTRACTION', 'ROLE_TS_PILOTAGE')],
+    loadComponent: () =>
+      import('./fonctionnalites/extraction/extraction').then((module) => module.Extraction),
+  },
+  {
+    path: 'usagers/:identifiant',
+    title: 'Dossier de télésuivi — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    loadComponent: () =>
+      import('./fonctionnalites/dossier-usager/dossier-usager').then((module) => module.DossierUsager),
+  },
+  {
+    // Le dossier de santé vit sous le dossier de télésuivi, non à côté : c'est la même personne,
+    // et deux entrées de menu concurrentes feraient hésiter sur laquelle ouvrir.
+    path: 'usagers/:identifiant/sante',
+    title: 'Dossier de santé — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    loadComponent: () =>
+      import('./fonctionnalites/dossier-sante/page-dossier-sante').then(
+        (module) => module.PageDossierSante,
+      ),
+  },
+  {
+    // Contrat technique d'intégration : protocoles, formats, adresses, charges utiles.
+    // Comptes de son établissement. Le cloisonnement tient au serveur, qui prend l'établissement
+    // dans le contexte de session et jamais dans la demande.
+    path: 'administration',
+    title: "Comptes de l'établissement — VINA TÉLÉSOIN",
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    loadComponent: () =>
+      import('./fonctionnalites/administration/administration').then(
+        (module) => module.Administration,
+      ),
+  },
+  {
+    // Le seul écran qui traverse les locataires — et il n'entre dans aucun.
+    path: 'exploitation',
+    title: 'Registre des établissements — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
+    loadComponent: () =>
+      import('./fonctionnalites/exploitation/exploitation').then((module) => module.Exploitation),
+  },
+  {
+    /*
+     * Éprouver un appareil sans toucher au dossier de personne.
+     *
+     * Le banc décode, il n'écrit pas : ni appairage, ni mesure enregistrée. Réservé à qui met en
+     * service — le geste final entre l'appareil à l'inventaire.
+     */
+    path: 'console-objets',
+    title: "Console d'essai des objets connectés — VINA TÉLÉSOIN",
+    /*
+     * L'administration y figure : le banc décode une charge, il n'ouvre aucun dossier et
+     * n'enregistre aucune mesure. Rien de clinique n'y transite — c'est ce qui permet de l'ouvrir
+     * à un profil qui n'accède à aucune donnée de santé.
+     */
+    canActivate: [
+      gardeAuthentification,
+      gardeRoles(
+        'ROLE_TS_PARC',
+        'ROLE_TS_INTERVENANT',
+        'ROLE_TS_PILOTAGE',
+        'ROLE_TS_ADMINISTRATION',
+      ),
+    ],
+    loadComponent: () =>
+      import('./fonctionnalites/console-objets/console-objets').then(
+        (module) => module.ConsoleObjets,
+      ),
+  },
+  {
+    // Ouvert au-delà du parc : une intervenante qui constate qu'aucune mesure n'arrive doit
+    // pouvoir lire par où elles passent, sans quoi elle appelle le magasin pour le savoir.
+    path: 'integration',
+    title: 'Connecter un appareil — VINA TÉLÉSOIN',
+    canActivate: [
+      gardeAuthentification,
+      gardeRoles('ROLE_TS_PARC', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'),
+    ],
+    loadComponent: () =>
+      import('./fonctionnalites/integration/integration').then((module) => module.Integration),
+  },
+  {
+    path: 'organisation',
+    title: 'Organisation du réseau — VINA TÉLÉSOIN',
+    // Ouvert au-delà du pilotage : une intervenante a besoin de savoir de quelle équipe elle
+    // relève, et l'écran distingue ce qui se consulte de ce qui se règle.
+    canActivate: [
+      gardeAuthentification,
+      gardeRoles('ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'),
+    ],
+    loadComponent: () =>
+      import('./fonctionnalites/organisation/organisation').then((module) => module.Organisation),
+  },
+  {
+    // La messagerie est un lieu à part, et non un bloc au bas d'un dossier : c'est là qu'on va
+    // pour voir ce qui attend, sans savoir d'avance de quelle personne il s'agit.
+    path: 'messagerie',
+    title: 'Messagerie et appels — VINA TÉLÉSOIN',
+    canActivate: [
+      gardeAuthentification,
+      gardeRoles(
+        'ROLE_TS_INTERVENANT',
+        'ROLE_TS_PILOTAGE',
+        'ROLE_TS_USAGER',
+        'ROLE_TS_PROCHE',
+        'ROLE_TS_MILIEU_VIE',
+      ),
+    ],
+    loadComponent: () =>
+      import('./fonctionnalites/messagerie/messagerie').then((module) => module.Messagerie),
+  },
+  {
+    // Route paramétrée déclarée avant la file : une adresse de lecture est plus précise que la
+    // liste, et l'ordre de déclaration décide laquelle répond.
+    path: 'interpretations/:identifiant',
+    title: 'Lecture assistée — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    loadComponent: () =>
+      import('./fonctionnalites/interpretation/lecture-interpretation').then(
+        (module) => module.LectureInterpretation,
+      ),
+  },
+  {
+    path: 'interpretations',
+    title: "Lectures en attente de revue — VINA TÉLÉSOIN",
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    loadComponent: () =>
+      import('./fonctionnalites/interpretation/file-interpretation').then(
+        (module) => module.FileInterpretation,
+      ),
+  },
+  {
+    /*
+     * Adresse sans paramètre du suivi de l'usagère.
+     *
+     * « /mon-espace/{identifiant} » suppose de connaître son propre identifiant technique — un UUID
+     * de trente-six caractères. Personne ne le connaît, et il ne s'écrit pas de mémoire : l'écran
+     * était donc inatteignable autrement qu'en suivant un lien depuis une autre page. Cette adresse
+     * se met en signet, se dicte au téléphone, et figure au menu.
+     *
+     * Déclarée avant la forme paramétrée : une adresse plus précise doit répondre la première.
+     */
+    path: 'mon-suivi',
+    title: 'Mon suivi — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_USAGER')],
+    loadComponent: () =>
+      import('./fonctionnalites/espace-usager/mon-suivi').then((module) => module.MonSuivi),
+  },
+  {
+    path: 'mon-espace/:identifiant',
+    title: 'Mon suivi — VINA TÉLÉSOIN',
+    // Réservé au domicile : l'usager, son proche aidant, le personnel de son milieu de vie. Un
+    // professionnel qui suivait ce lien atteignait l'écran, dont chaque requête était ensuite
+    // refusée — il lit le dossier de télésuivi, à « /usagers/:identifiant », qui lui dit bien
+    // davantage. Le refus par l'adresse vaut mieux qu'un écran vide semé de « Accès refusé ».
+    canActivate: [
+      gardeAuthentification,
+      gardeRoles('ROLE_TS_USAGER', 'ROLE_TS_PROCHE', 'ROLE_TS_MILIEU_VIE'),
+    ],
+    loadComponent: () =>
+      import('./fonctionnalites/espace-usager/espace-usager').then((module) => module.EspaceUsager),
+  },
+  {
+    path: '**',
+    // Vers l'accueil, non vers le tableau de bord : ce dernier est l'écran d'une intervenante, et
+    // un proche aidant qui s'y trouvait projeté voyait une application vide.
+    redirectTo: 'accueil',
+  },
+];

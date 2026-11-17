@@ -1,0 +1,733 @@
+import {
+  AccesAccorde,
+  Correspondant,
+  DecisionDAide,
+  Espace,
+  FicheRemise,
+  MaSante,
+  Message,
+  MesureEnAttente,
+  MonCompte,
+  Parametre,
+  Profession,
+  Profil,
+  QuestionnaireAremplir,
+  Rappel,
+  RapportDeSante,
+  ReponseAssistant,
+  EtatDesQuestions,
+  RedactionDeQuestion,
+  UsagerAccessible,
+  VueSession,
+} from './contrats';
+import { lireLaFile, marquerUnEchec, mettreEnAttente, retirer } from './file-envoi';
+import { RACINE_PAR_DEFAUT } from './serveur';
+
+/**
+ * Accès à l'API de la plateforme.
+ *
+ * <p>Une saisie est <strong>toujours</strong> mise en file d'abord, puis l'envoi est tenté. C'est
+ * l'inverse du réflexe habituel, et c'est délibéré : sur le territoire de l'Abitibi-Témiscamingue,
+ * l'absence de réseau est la situation ordinaire, pas l'exception. L'usager doit voir sa mesure
+ * enregistrée immédiatement, sans savoir ni avoir à comprendre si elle est partie.
+ */
+
+export interface Configuration {
+  readonly racineApi: string;
+  /**
+   * Qui je suis.
+   *
+   * <p>Distinct de l'usager suivi : un proche aidant consulte l'espace d'une autre personne, et
+   * confondre les deux ferait porter ses lectures au nom de l'usager — l'audit du serveur
+   * attribuerait alors à la personne suivie des consultations qu'elle n'a pas faites.
+   */
+  readonly identifiantUtilisateur: string;
+  /** L'usager dont on consulte l'espace ; le même que soi lorsqu'on est l'usager. */
+  readonly identifiantUsager: string;
+  readonly etablissement: string;
+  /** Rôles portés par la session ; l'usager est le cas ordinaire, le proche aidant l'autre. */
+  readonly roles?: readonly string[];
+}
+
+/**
+ * Échec de requête qui garde le code du serveur.
+ *
+ * <p>Un message d'erreur formaté ne se relit pas : l'écran ne pouvait pas distinguer un serveur
+ * muet d'un serveur qui refuse. L'assistant annonçait donc une panne — « l'aide automatisée ne
+ * répond pas » — là où la vraie cause était un consentement jamais donné, que la personne pouvait
+ * accorder elle-même en deux gestes. On lui cachait la seule chose qu'elle pouvait faire.
+ */
+export class ErreurApi extends Error {
+  constructor(message: string, readonly statut: number) {
+    super(message);
+    this.name = 'ErreurApi';
+  }
+}
+
+let configuration: Configuration = {
+  racineApi: RACINE_PAR_DEFAUT,
+  identifiantUtilisateur: '',
+  identifiantUsager: '',
+  etablissement: '',
+};
+
+export function configurer(valeurs: Configuration): void {
+  configuration = valeurs;
+}
+
+
+function entetes(): Record<string, string> {
+  return { 'Content-Type': 'application/json' };
+}
+
+/**
+ * Options communes à toute requête : le témoin de session voyage, et rien d'autre.
+ *
+ * <p>L'identité n'est plus portée par des en-têtes. Elle vit dans un témoin <em>HttpOnly</em> posé
+ * par le serveur à l'ouverture de session : le code de l'application ne peut donc pas le lire, et
+ * un défaut d'affichage ne peut pas le divulguer. Les en-têtes précédents étaient l'inverse — une
+ * identité déclarée par le client, que le serveur croyait sur parole, et que le drapeau
+ * « entetes-de-developpement » désactive partout ailleurs qu'en développement. L'application ne
+ * pouvait donc pas se connecter à un serveur réel.
+ *
+ * <p>Sur iOS et Android, la pile réseau native tient le bocal à témoins ; sur le web d'Expo, c'est
+ * le navigateur. Dans les deux cas, « include » est nécessaire : « same-origin » suffirait au web
+ * servi par le même hôte, jamais à une application qui appelle une API distante.
+ */
+const AVEC_SESSION: RequestInit = { credentials: 'include' };
+
+/**
+ * Jeton anti-rejeu de la session courante.
+ *
+ * <p>Conservé en mémoire seulement : il vaut le temps d'une session, et l'écrire sur l'appareil
+ * ajouterait un secret à conserver sans rien apporter — il se redemande en une requête.
+ */
+let jetonAntiRejeu: string | null = null;
+
+function retenirLeJeton(session: VueSession): VueSession {
+  jetonAntiRejeu = session.jetonAntiRejeu ?? null;
+  return session;
+}
+
+/**
+ * En-têtes d'une écriture : le jeton anti-rejeu s'y ajoute lorsqu'il y en a un.
+ *
+ * <p>Sans lui, le serveur refuse toute écriture en 403 — une application qui ne saurait que lire.
+ * Le nom de l'en-tête est celui qu'attend Spring Security ; le changer d'un côté sans l'autre
+ * produit exactement le même refus, sans message qui l'explique.
+ */
+function entetesDEcriture(): Record<string, string> {
+  return jetonAntiRejeu
+    ? { ...entetes(), 'X-XSRF-TOKEN': jetonAntiRejeu }
+    : entetes();
+}
+
+export async function chargerLEspace(): Promise<Espace> {
+  const reponse = await fetch(
+    `${configuration.racineApi}/api/espace-usager/${configuration.identifiantUsager}`,
+    { ...AVEC_SESSION, headers: entetes() },
+  );
+  if (!reponse.ok) {
+    throw new ErreurApi(`Espace indisponible (${reponse.status})`, reponse.status);
+  }
+  return (await reponse.json()) as Espace;
+}
+
+/**
+ * Enregistre une mesure : mise en file locale, puis tentative d'envoi.
+ *
+ * @returns {@code true} si la mesure est déjà parvenue au serveur, {@code false} si elle attend
+ *          en file — dans les deux cas, elle n'est pas perdue
+ */
+export async function transmettreUneMesure(
+  parametre: Parametre,
+  valeur: number,
+  priseA: Date = new Date(),
+): Promise<boolean> {
+  const enAttente = await mettreEnAttente(configuration.identifiantUsager, parametre, valeur, priseA);
+  return envoyer(enAttente);
+}
+
+/** Vide la file : appelée au retour du réseau et au démarrage de l'application. */
+export async function viderLaFile(): Promise<number> {
+  const file = await lireLaFile();
+  let transmises = 0;
+
+  for (const mesure of file) {
+    if (await envoyer(mesure)) {
+      transmises++;
+    }
+  }
+  return transmises;
+}
+
+async function envoyer(mesure: MesureEnAttente): Promise<boolean> {
+  try {
+    const reponse = await fetch(
+      // Le dossier de la mesure, non le dossier courant : voir « MesureEnAttente.usager ».
+      `${configuration.racineApi}/api/espace-usager/${mesure.usager}/mesures`,
+      {
+        ...AVEC_SESSION,
+        method: 'POST',
+        headers: entetesDEcriture(),
+        body: JSON.stringify({
+          parametre: mesure.parametre,
+          valeur: mesure.valeur,
+          // L'heure de prise voyage avec la mesure : c'est elle qui gouverne le rapprochement
+          // avec l'occurrence attendue, côté serveur.
+          priseA: mesure.priseA,
+        }),
+      },
+    );
+
+    if (reponse.ok) {
+      await retirer(mesure.identifiantLocal);
+      return true;
+    }
+
+    // 4xx : le serveur refuse définitivement — inutile de réessayer indéfiniment.
+    if (reponse.status >= 400 && reponse.status < 500) {
+      await retirer(mesure.identifiantLocal);
+      return false;
+    }
+
+    await marquerUnEchec(mesure.identifiantLocal);
+    return false;
+  } catch {
+    // Réseau absent : la mesure reste en file, elle partira au prochain passage.
+    await marquerUnEchec(mesure.identifiantLocal);
+    return false;
+  }
+}
+
+
+// ------------------------------------------------------------------ Lectures simples
+
+/**
+ * Lecture d'une ressource de l'API.
+ *
+ * <p>Une lecture qui échoue lève : l'écran décide alors s'il conserve ce qu'il affichait — c'est le
+ * cas des tâches, où l'usager doit pouvoir continuer à saisir sans réseau — ou s'il annonce
+ * l'indisponibilité. Avaler l'erreur ici priverait chaque écran de ce choix.
+ */
+async function lire<T>(chemin: string): Promise<T> {
+  const reponse = await fetch(`${configuration.racineApi}${chemin}`, { ...AVEC_SESSION, headers: entetes() });
+  if (!reponse.ok) {
+    throw new ErreurApi(`Ressource indisponible (${reponse.status})`, reponse.status);
+  }
+  return (await reponse.json()) as T;
+}
+
+async function ecrire<T>(chemin: string, corps: unknown, methode = 'POST'): Promise<T | null> {
+  const reponse = await fetch(`${configuration.racineApi}${chemin}`, {
+    ...AVEC_SESSION,
+    method: methode,
+    headers: entetesDEcriture(),
+    body: corps === undefined ? undefined : JSON.stringify(corps),
+  });
+  if (!reponse.ok) {
+    throw new ErreurApi(`Envoi refusé (${reponse.status})`, reponse.status);
+  }
+  const texte = await reponse.text();
+  return texte ? (JSON.parse(texte) as T) : null;
+}
+
+
+/**
+ * Personnes que j'accompagne.
+ *
+ * <p>Interrogée avant de savoir de quel dossier il s'agit : un proche aidant ne connaît pas
+ * l'identifiant technique de la personne qu'il accompagne, et le lui demander rendrait son accès
+ * réel mais inutilisable.
+ */
+export async function mesAcces(): Promise<readonly UsagerAccessible[]> {
+  return lire<UsagerAccessible[]>('/api/espace-usager/mes-acces');
+}
+
+// ---------------------------------------------------------------------- Questionnaires
+
+export async function chargerLesQuestionnaires(): Promise<readonly QuestionnaireAremplir[]> {
+  const espace = await lire<Espace & { questionnaires?: QuestionnaireAremplir[] }>(
+    `/api/espace-usager/${configuration.identifiantUsager}`,
+  );
+  return espace.questionnaires ?? [];
+}
+
+export async function repondreAuQuestionnaire(
+  code: string,
+  reponses: Record<string, string>,
+): Promise<void> {
+  await ecrire(
+    `/api/espace-usager/${configuration.identifiantUsager}/questionnaires/${encodeURIComponent(code)}`,
+    { reponses },
+  );
+}
+
+/**
+ * Questions effectivement posées, au vu des réponses déjà données.
+ *
+ * <p>Même règle que sur le web : les conditions ne portent que vers l'amont, garantie tenue à
+ * l'enregistrement du questionnaire. Le calcul est refait ici pour que la question de relance
+ * apparaisse à l'instant où l'usager coche — sur un réseau de domicile, un aller-retour entre deux
+ * questions se voit, et la personne croit l'application bloquée.
+ *
+ * <p>Ce n'est pas le téléphone qui décide : le serveur recalcule le même parcours à la soumission,
+ * et refuse toute réponse à une question qu'il n'a pas posée.
+ */
+export function questionsPosees(
+  questions: readonly QuestionnaireAremplir['questions'][number][],
+  reponses: Record<string, string>,
+): readonly QuestionnaireAremplir['questions'][number][] {
+  const retenues: Record<string, string> = {};
+  const posees: QuestionnaireAremplir['questions'][number][] = [];
+
+  for (const question of questions) {
+    const condition = question.condition;
+    const dejaRepondu = retenues[condition?.codeQuestion ?? ''];
+    if (condition && (dejaRepondu === undefined
+        || !condition.valeursAttendues.includes(dejaRepondu))) {
+      continue;
+    }
+    posees.push(question);
+    const reponse = reponses[question.code];
+    if (reponse !== undefined && reponse !== '') {
+      retenues[question.code] = reponse;
+    }
+  }
+  return posees;
+}
+
+// -------------------------------------------------------------------------- Assistant
+
+/**
+ * Pose une question à l'aide automatisée.
+ *
+ * <p>Chaque question est indépendante : aucune conversation n'est conservée, ni ici ni sur le
+ * serveur. Un fil gardé deviendrait un second dossier, hors du dossier, que personne ne relirait.
+ * Ce qui mérite d'être gardé part à l'équipe par la messagerie, où c'est daté, imputé et lu.
+ */
+export async function poserUneQuestion(question: string): Promise<ReponseAssistant> {
+  const reponse = await ecrire<ReponseAssistant>(
+    `/api/assistant/usagers/${configuration.identifiantUsager}/questions`,
+    { question },
+  );
+  if (!reponse) {
+    throw new Error("L'assistant n'a pas répondu.");
+  }
+  return reponse;
+}
+
+// ---------------------------------------------------------------------------- Session
+
+/**
+ * Ouvre une session avec un identifiant et un mot de passe.
+ *
+ * <p>Le serveur renouvelle l'identifiant de session à l'ouverture et pose un témoin ; rien de
+ * secret ne transite ensuite par le code de l'application. Ce que la réponse contient — le nom
+ * affiché, l'établissement, les rôles — sert à l'écran, jamais à s'autoriser : c'est le témoin,
+ * relu par le serveur à chaque requête, qui décide.
+ */
+export async function ouvrirUneSession(
+  identifiant: string,
+  motDePasse: string,
+): Promise<VueSession> {
+  const reponse = await fetch(`${configuration.racineApi}/api/session`, {
+    ...AVEC_SESSION,
+    method: 'POST',
+    headers: entetes(),
+    body: JSON.stringify({ identifiant, motDePasse }),
+  });
+  if (!reponse.ok) {
+    /*
+     * Un seul message pour tous les refus, et c'est délibéré.
+     *
+     * Distinguer « compte inconnu » de « mot de passe faux » dirait à qui essaie quels
+     * identifiants existent. Le serveur applique déjà cette règle ; la redire ici évite qu'un
+     * message plus bavard réapparaisse côté client.
+     */
+    throw new Error("L'identifiant ou le mot de passe ne convient pas.");
+  }
+  return retenirLeJeton((await reponse.json()) as VueSession);
+}
+
+/**
+ * Seconde étape : le code temporel, ou un code de secours.
+ *
+ * <p>Le témoin posé par la première étape porte à lui seul le lien entre les deux appels ; rien
+ * n'est retenu ici. Un identifiant conservé sur l'appareil aurait survécu à une fermeture au
+ * mauvais moment, et proposé de reprendre une attente que le serveur a oubliée.
+ *
+ * <p>Le verrouillage se dit, le reste non : « reprenez dans quelques minutes » est la seule
+ * information qui évite de s'acharner, et elle ne renseigne pas sur le compte.
+ */
+export async function acheverAvecLeSecondFacteur(
+  code: string,
+  codeDeSecours: boolean,
+): Promise<VueSession> {
+  const reponse = await fetch(`${configuration.racineApi}/api/session/second-facteur`, {
+    ...AVEC_SESSION,
+    method: 'POST',
+    headers: entetesDEcriture(),
+    body: JSON.stringify({ code, codeDeSecours }),
+  });
+  if (!reponse.ok) {
+    let detail: string | null = null;
+    try {
+      detail = ((await reponse.json()) as { detail?: string }).detail ?? null;
+    } catch {
+      detail = null;
+    }
+    throw new Error(
+      detail && detail.includes('quelques minutes')
+        ? detail
+        : "Ce code ne correspond pas. Vérifiez l'heure de votre appareil, puis reprenez le code affiché.",
+    );
+  }
+  return retenirLeJeton((await reponse.json()) as VueSession);
+}
+
+/**
+ * Session déjà ouverte, s'il y en a une.
+ *
+ * <p>Interrogée au démarrage : c'est ce qui permet de ne rien conserver d'exploitable sur
+ * l'appareil. Une personne âgée ne doit pas ressaisir son mot de passe chaque matin, et le témoin
+ * suffit à s'en souvenir sans qu'aucun secret ne dorme dans le stockage local.
+ */
+export async function sessionCourante(): Promise<VueSession | null> {
+  try {
+    const reponse = await fetch(`${configuration.racineApi}/api/session`, {
+      ...AVEC_SESSION,
+      headers: entetes(),
+    });
+    return reponse.ok ? retenirLeJeton((await reponse.json()) as VueSession) : null;
+  } catch {
+    // Sans réseau, on ne conclut pas à l'absence de session : on ne sait simplement pas.
+    return null;
+  }
+}
+
+export async function fermerLaSessionServeur(): Promise<void> {
+  try {
+    await fetch(`${configuration.racineApi}/api/session`, {
+      ...AVEC_SESSION,
+      method: 'DELETE',
+      headers: entetesDEcriture(),
+    });
+  } catch {
+    // Le serveur inaccessible ne doit pas empêcher de se déconnecter de l'appareil : la session
+    // locale part quand même, et celle du serveur expirera d'elle-même.
+  }
+}
+
+/**
+ * Les questions de récupération de son compte : y en a-t-il, et combien ?
+ *
+ * <p>Ni les énoncés, ni les réponses ne redescendent ici. Les réponses sont empreintes en base et
+ * ne sont jamais rendues ; les énoncés ne servent qu'à l'administration, au téléphone, lorsqu'elle
+ * vérifie une identité. Un écran qui les afficherait les montrerait à qui emprunte le téléphone.
+ */
+export async function chargerMesQuestionsDeRecuperation(): Promise<EtatDesQuestions> {
+  const reponse = await fetch(`${configuration.racineApi}/api/questions-de-recuperation`, {
+    ...AVEC_SESSION,
+    headers: entetes(),
+  });
+  if (!reponse.ok) {
+    throw new Error('Les questions de récupération ne sont pas disponibles.');
+  }
+  return (await reponse.json()) as EtatDesQuestions;
+}
+
+/**
+ * Rédige ses questions de récupération.
+ *
+ * <p>Les siennes, et seulement les siennes : le serveur prend le compte dans la session, jamais
+ * dans la demande. Répondre juste ne déverrouillera rien — cela gagera une demande que
+ * l'administration achèvera —, et l'écran le dit avant la saisie plutôt qu'après.
+ */
+export async function definirMesQuestionsDeRecuperation(
+  questions: readonly RedactionDeQuestion[],
+): Promise<void> {
+  const reponse = await fetch(`${configuration.racineApi}/api/questions-de-recuperation`, {
+    ...AVEC_SESSION,
+    method: 'PUT',
+    headers: entetesDEcriture(),
+    body: JSON.stringify({ questions }),
+  });
+  if (!reponse.ok) {
+    let detail: string | null = null;
+    try {
+      detail = ((await reponse.json()) as { detail?: string }).detail ?? null;
+    } catch {
+      detail = null;
+    }
+    // Le serveur porte les règles — trois questions au moins, une réponse d'au moins trois
+    // caractères, pas deux fois la même question — et les dit en français. Les redire ici les
+    // ferait diverger le jour où l'une changerait.
+    throw new Error(detail ?? "Vos questions n'ont pas été enregistrées.");
+  }
+}
+
+/**
+ * Change son propre mot de passe.
+ *
+ * <p>L'ancien en est la preuve : c'est un acte de la personne, non une administration. Un compte
+ * ouvert par l'établissement porte un mot de passe provisoire, et le changer est la première chose
+ * que l'application demande.
+ */
+export async function changerMonMotDePasse(ancien: string, nouveau: string): Promise<void> {
+  const reponse = await fetch(`${configuration.racineApi}/api/session/mot-de-passe`, {
+    ...AVEC_SESSION,
+    method: 'POST',
+    headers: entetesDEcriture(),
+    body: JSON.stringify({ ancien, nouveau }),
+  });
+  if (!reponse.ok) {
+    throw new Error("Le mot de passe n'a pas été changé.");
+  }
+}
+
+// ---------------------------------------------------------------------------- Profil
+
+export async function chargerLesProfessions(): Promise<readonly Profession[]> {
+  return lire<Profession[]>('/api/profils/professions');
+}
+
+/**
+ * Décrit qui l'on est : le nom que l'équipe verra, et le métier lorsqu'il y en a un.
+ *
+ * <p>Le profil n'est <strong>jamais</strong> une source d'autorisation — il se modifie soi-même, et
+ * une donnée qu'on se donne ne peut pas décider de ses droits. Il rend seulement reconnaissable une
+ * personne déjà autorisée : un usager âgé qui voit « inf.tremblay » ne sait pas qui l'appelle.
+ */
+export async function decrireMonProfil(
+  nomAffichage: string,
+  profession: string,
+  precision?: string,
+): Promise<void> {
+  await ecrire('/api/profils/moi', { nomAffichage, profession, precision: precision ?? null }, 'PUT');
+}
+
+/**
+ * Dépose une photo de profil.
+ *
+ * <p>Le fichier part tel quel ; c'est le serveur qui le décode, le redimensionne et le
+ * <strong>ré-encode</strong>. Ce ré-encodage n'est pas une commodité : il efface les métadonnées de
+ * prise de vue, dont les coordonnées GPS — c'est-à-dire, pour une photo prise au domicile,
+ * l'adresse de la personne. La publier à son entourage soignant serait divulguer où elle habite
+ * sans qu'elle l'ait jamais décidé.
+ *
+ * <p>Pas de {@code Content-Type} posé à la main : la limite du multipart est engendrée par la pile
+ * réseau, et l'écrire soi-même produit un corps que le serveur ne sait pas découper.
+ */
+export async function deposerMaPhoto(uri: string, nomDuFichier: string, type: string): Promise<void> {
+  const corps = new FormData();
+  // Le triplet attendu par React Native pour un fichier local ; un Blob ne fonctionne pas en natif.
+  corps.append('fichier', { uri, name: nomDuFichier, type } as unknown as Blob);
+
+  const enTetes = entetesDEcriture();
+  delete enTetes['Content-Type'];
+
+  const reponse = await fetch(`${configuration.racineApi}/api/profils/moi/photo`, {
+    ...AVEC_SESSION,
+    method: 'POST',
+    headers: enTetes,
+    body: corps,
+  });
+  if (!reponse.ok) {
+    throw new Error("La photo n'a pas été enregistrée.");
+  }
+}
+
+export async function retirerMaPhoto(): Promise<void> {
+  await ecrire('/api/profils/moi/photo', undefined, 'DELETE');
+}
+
+/**
+ * Adresse de la photo d'une personne, à donner à une balise d'image.
+ *
+ * <p>La pile réseau native porte le témoin de session : l'image se charge donc authentifiée, sans
+ * que le code ait à lire quoi que ce soit. Le compteur de version force le rechargement après un
+ * dépôt ou un retrait — sans lui, l'ancienne photo resterait affichée et la personne croirait que
+ * son geste n'a rien fait.
+ */
+export function adresseDeLaPhoto(identifiant: string, version: number): string {
+  return `${configuration.racineApi}/api/profils/${encodeURIComponent(identifiant)}/photo?v=${version}`;
+}
+
+// ------------------------------------------------------------------- Qui je peux joindre
+
+export async function chargerLesCorrespondants(): Promise<readonly Correspondant[]> {
+  return lire<Correspondant[]>(
+    `/api/appels/usagers/${configuration.identifiantUsager}/correspondants`,
+  );
+}
+
+// ----------------------------------------------------------------------------- Rappels
+
+/**
+ * Rappels en cours pour l'usagère.
+ *
+ * <p>Le serveur décide lesquels sont pertinents à cet instant : il connaît l'horaire de
+ * l'établissement — heures de service, avance, délai de grâce — que le téléphone ignore. Filtrer
+ * ici referait ce calcul avec des données plus pauvres, et enverrait un rappel à trois heures du
+ * matin le jour où les deux implantations divergeraient.
+ */
+export async function chargerLesRappels(): Promise<readonly Rappel[]> {
+  return lire<Rappel[]>(
+    `/api/communication/usagers/${configuration.identifiantUsager}/rappels`,
+  );
+}
+
+// -------------------------------------------------------------------------- Messagerie
+
+export async function chargerLesMessages(): Promise<readonly Message[]> {
+  const page = await lire<{ elements: Message[] }>(
+    `/api/communication/usagers/${configuration.identifiantUsager}/messages?page=0&taille=50`,
+  );
+  return page.elements;
+}
+
+export async function envoyerUnMessage(contenu: string): Promise<void> {
+  await ecrire(
+    `/api/communication/usagers/${configuration.identifiantUsager}/messages`,
+    { contenu },
+  );
+}
+
+export async function marquerLu(identifiantMessage: string): Promise<void> {
+  await ecrire(
+    `/api/communication/messages/${encodeURIComponent(identifiantMessage)}/lecture`,
+    undefined,
+  );
+}
+
+// --------------------------------------------------------------------- Contenu éducatif
+
+export async function chargerLesFiches(): Promise<readonly FicheRemise[]> {
+  return lire<FicheRemise[]>(
+    `/api/education/usagers/${configuration.identifiantUsager}/remises`,
+  );
+}
+
+export async function marquerLaFicheLue(identifiantRemise: string): Promise<void> {
+  await ecrire(
+    `/api/education/remises/${encodeURIComponent(identifiantRemise)}/lecture`,
+    undefined,
+  );
+}
+
+// ----------------------------------------------------------------------------- Ma santé
+
+/**
+ * Le dossier de santé, en lecture seule.
+ *
+ * <p>Aucune fonction d'écriture n'existe dans ce fichier pour ce volet, et ce n'est pas un oubli :
+ * le téléphone d'une personne suivie n'est pas le lieu où l'on consigne un diagnostic. Le serveur
+ * n'expose d'ailleurs aucune adresse d'écriture ici.
+ */
+export async function chargerMaSante(): Promise<MaSante> {
+  return lire<MaSante>(`/api/espace-usager/${configuration.identifiantUsager}/sante`);
+}
+
+/**
+ * Rapports de santé déjà relus par l'équipe de soins.
+ *
+ * <p>Un rapport non relu n'apparaît jamais : présenter à quelqu'un, sur son téléphone, une lecture
+ * automatique évoquant une décompensation avant qu'aucun soignant ne l'ait vue, c'est lui laisser
+ * une nuit d'inquiétude devant une phrase que personne ne peut lui expliquer.
+ */
+export async function chargerMesRapports(): Promise<readonly RapportDeSante[]> {
+  return lire<RapportDeSante[]>(
+    `/api/espace-usager/${configuration.identifiantUsager}/rapport-de-sante`,
+  );
+}
+
+/** Demande un rapport après avoir répondu à un questionnaire. */
+export async function demanderMonRapport(): Promise<{ readonly message: string }> {
+  const accuse = await ecrire<{ message: string }>(
+    `/api/espace-usager/${configuration.identifiantUsager}/rapport-de-sante`,
+    undefined,
+  );
+  return accuse ?? { message: 'Votre demande a été transmise à votre équipe de soins.' };
+}
+
+export async function chargerMonConsentementDAide(): Promise<DecisionDAide> {
+  return lire<DecisionDAide>(
+    `/api/espace-usager/${configuration.identifiantUsager}/consentement-aide`,
+  );
+}
+
+/**
+ * Consigne la décision de la personne.
+ *
+ * <p>Deux consentements distincts, et le second ne vaut rien sans le premier : accepter qu'une
+ * machine relise son dossier n'est pas accepter que ses données quittent l'établissement. Le
+ * serveur refuse la combinaison contradictoire ; l'écran ne doit pas laisser la composer.
+ */
+export async function deciderDeLAide(
+  accorde: boolean,
+  autoriseLeRedacteurDistant: boolean,
+  note?: string,
+): Promise<DecisionDAide> {
+  const decision = await ecrire<DecisionDAide>(
+    `/api/espace-usager/${configuration.identifiantUsager}/consentement-aide`,
+    {
+      accorde,
+      autoriseLeRedacteurDistant: accorde && autoriseLeRedacteurDistant,
+      note: note?.trim() || null,
+    },
+  );
+  if (!decision) {
+    throw new Error("La décision n'a pas pu être enregistrée.");
+  }
+  return decision;
+}
+
+// ------------------------------------------------------------------------- Mon compte
+
+export async function chargerMonCompte(): Promise<MonCompte> {
+  return lire<MonCompte>('/api/mon-compte');
+}
+
+export async function chargerMonProfil(): Promise<Profil> {
+  return lire<Profil>('/api/profils/moi');
+}
+
+/**
+ * Retire un accès accordé à un tiers.
+ *
+ * <p>Le motif voyage dans le corps, et la méthode est « POST » : un corps sur « DELETE » se perd
+ * chez certains mandataires, et le motif avec lui.
+ */
+export async function retirerUnAcces(acces: AccesAccorde, motif: string): Promise<void> {
+  await ecrire(
+    `/api/suivis/consentements/${encodeURIComponent(acces.identifiant)}/revocation`,
+    { motif: motif.trim() || "Retiré par l'usager" },
+  );
+}
+
+/** Appels ouverts que l'usager peut rejoindre : c'est ce qui fait « sonner » son téléphone. */
+export async function appelsOuverts(): Promise<readonly AppelOuvert[]> {
+  return lire<AppelOuvert[]>(`/api/appels/usagers/${configuration.identifiantUsager}/ouverts`);
+}
+
+export interface AppelOuvert {
+  readonly identifiant: string;
+  readonly libelleNature: string;
+  readonly avecVideo: boolean;
+  readonly participants: readonly string[];
+}
+
+/**
+ * Appel qui mérite d'être annoncé sur le téléphone.
+ *
+ * <p>Écarte ceux que l'on a déjà rejoints : la personne est alors en conversation sur un autre
+ * appareil, et lui annoncer l'appel auquel elle participe serait au mieux inutile, au pire de
+ * nature à lui faire raccrocher pour aller chercher un appel imaginaire.
+ *
+ * <p>Le plus récent des restants : un appel plus ancien passerait devant celui qui sonne.
+ */
+export function appelAAnnoncer(ouverts: readonly AppelOuvert[]): AppelOuvert | null {
+  const moi = configuration.identifiantUtilisateur;
+  return ouverts.filter((appel) => !appel.participants.includes(moi)).at(-1) ?? null;
+}

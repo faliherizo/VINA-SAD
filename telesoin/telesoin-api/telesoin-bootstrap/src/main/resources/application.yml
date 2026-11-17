@@ -1,0 +1,238 @@
+spring:
+  application:
+    name: telesoin-api
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate      # le schéma est la responsabilité de Liquibase, jamais d'Hibernate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    contexts: ${TELESOIN_CONTEXTES_BD:}   # vide en production : structure seule, aucune donnée de démonstration
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: 8080
+  # Derrière le relais nginx, l'adresse vue par le serveur n'est pas celle qu'a demandée le
+  # navigateur. Sans cette reconstruction, la vérification d'origine de la poignée de main
+  # WebSocket compare « localhost » à « localhost:4200 » et refuse la connexion — la messagerie
+  # instantanée bascule alors en mode dégradé sur une installation parfaitement saine.
+  forward-headers-strategy: framework
+  error:
+    include-message: never    # aucune trace technique n'est exposée au client
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info    # rien d'autre n'est exposé : surface d'attaque minimale
+  endpoint:
+    health:
+      probes:
+        enabled: true          # /actuator/health/liveness et /readiness, utilisés par Docker
+      show-details: never
+
+telesoin:
+  ordonnanceur:
+    echeances-ms: 300000      # 5 minutes
+    # Une minute : le délai de réponse d'un appel est de deux minutes, et un appel manqué doit
+    # disparaître de l'écran peu après, non au prochain quart d'heure.
+    appels-ms: 60000
+  evaluation:
+    # Sel de pseudonymisation. DOIT être stable dans le temps : deux extractions successives
+    # doivent se recouper, sinon l'analyse longitudinale devient impossible. En production il
+    # provient de l'environnement et n'est jamais versionné.
+    sel-pseudonymisation: ${TELESOIN_SEL_PSEUDONYMISATION:sel-de-developpement-non-secret}
+  tempsreel:
+    # Origines admises à ouvrir la voie montante WebSocket.
+    #
+    # Derrière un relais, la vérification implicite « même origine » compare l'hôte interne du
+    # serveur à l'adresse publique demandée par le navigateur : elles ne coïncident jamais, et la
+    # poignée de main est refusée. L'origine publique est donc déclarée, comme l'est celle du
+    # serveur média dans la politique de contenu.
+    #
+    # Vide par défaut : une valeur oubliée produit un refus visible, jamais une ouverture
+    # silencieuse à n'importe quelle origine.
+    origines: ${TELESOIN_ORIGINES_APPLICATION:}
+  interpretation:
+    # Aide à l'interprétation clinique — décision d'architecture AD-30.
+    #
+    # « local » par défaut : les lectures sont produites par un jeu de règles déclaré, et aucun
+    # renseignement de santé ne quitte le parc informatique. « anthropic » confie la rédaction à un
+    # modèle de langage distant — décision d'établissement, jamais un défaut.
+    #
+    # La clef d'accès n'a aucune valeur de repli : sans elle, le rédacteur distant ne démarre pas,
+    # plutôt que de retomber en silence sur les règles locales sous une signature inexacte.
+    redacteur: ${TELESOIN_INTERPRETATION_REDACTEUR:local}
+    modele: ${TELESOIN_INTERPRETATION_MODELE:claude-opus-5}
+    cle-api: ${ANTHROPIC_API_KEY:}
+  assistant:
+    # Aide automatisée du domicile — décisions d'architecture AD-56 et AD-58.
+    #
+    # Réglée séparément du rédacteur clinique ci-dessus, délibérément : les deux traitements n'ont
+    # ni le même lecteur ni le même risque. L'un écrit pour une personne soignante qui relira,
+    # l'autre répond directement à une personne seule chez elle. Un établissement peut vouloir un
+    # modèle distant pour le premier et rien d'autre que le local pour le second.
+    #
+    # Trois moteurs :
+    #   local     — défaut. Un jeu de règles déclaré ; aucun renseignement ne quitte le parc.
+    #   anthropic — trousse Anthropic, exige ANTHROPIC_API_KEY.
+    #   ouvert    — protocole ouvert de conversation : OpenAI, Azure OpenAI en région canadienne,
+    #               Mistral, un fournisseur souverain québécois, ou un modèle installé sur les
+    #               serveurs de l'établissement (vLLM, Ollama). Seule l'adresse change.
+    #
+    # Un moteur inconnu retombe sur « local » : une faute de frappe fait obtenir moins, jamais plus.
+    moteur: ${TELESOIN_ASSISTANT_MOTEUR:local}
+    modele: ${TELESOIN_ASSISTANT_MODELE:claude-haiku-4-5}
+    cle-api: ${TELESOIN_ASSISTANT_CLE:}
+    # Adresse complète du point d'entrée de conversation, pour le moteur « ouvert ».
+    #
+    # Sans valeur par défaut, et ce n'est pas un oubli : une valeur par défaut pointant vers un
+    # fournisseur commercial ferait sortir des renseignements de santé du Québec sur une simple
+    # ligne omise. L'exiger oblige à écrire noir sur blanc à qui l'on parle.
+    url-base: ${TELESOIN_ASSISTANT_URL:}
+    # Nom du fournisseur tel qu'il apparaîtra à la personne, sous la réponse.
+    fournisseur: ${TELESOIN_ASSISTANT_FOURNISSEUR:}
+    # Les données quittent-elles le parc informatique de l'établissement ?
+    #
+    # Déclaratif, car aucune adresse ne le dit de façon fiable — un nom privé ou un relais interne
+    # ne prouvent rien. Vrai par défaut : c'est sous ce réglage que le refus d'une personne
+    # s'oppose à l'assistant. Un établissement qui héberge le modèle chez lui le met à faux en
+    # connaissance de cause, et cette déclaration l'engage.
+    hors-du-parc: ${TELESOIN_ASSISTANT_HORS_DU_PARC:true}
+  guide:
+    # Guide d'usage de l'application — décision d'architecture AD-63.
+    #
+    # Réglé séparément de l'assistant du domicile, et ce n'est pas une symétrie de façade : les
+    # deux n'ont ni le même lecteur, ni la même matière, ni le même risque. Ce guide-ci ne reçoit
+    # aucun dossier — la structure qui porte sa question n'a aucun champ où en mettre — et ce qui
+    # part au modèle est une documentation. Un établissement peut donc vouloir un modèle distant
+    # ici, et rien d'autre que le local là où un dossier est en jeu.
+    #
+    # Deux moteurs :
+    #   local  — défaut. Le mode d'emploi retrouvé par les mots de la question ; rien ne sort.
+    #   ouvert — protocole ouvert de conversation : OpenAI, Azure OpenAI en région canadienne,
+    #            Mistral, un fournisseur souverain québécois, ou un modèle installé sur les
+    #            serveurs de l'établissement.
+    #
+    # Le défaut reste local malgré tout : la question est écrite par une personne, et rien ne
+    # l'empêche d'y taper un nom. Trois garde-fous y répondent, dont aucun ne suffit seul — la
+    # consigne l'interdit et interdit de le répéter, l'écran le dit avant la saisie, et le moteur
+    # local ne transmet rien.
+    moteur: ${TELESOIN_GUIDE_MOTEUR:local}
+    modele: ${TELESOIN_GUIDE_MODELE:}
+    cle-api: ${TELESOIN_GUIDE_CLE:}
+    # Sans valeur par défaut : elle désigne à qui l'on parle.
+    url-base: ${TELESOIN_GUIDE_URL:}
+    fournisseur: ${TELESOIN_GUIDE_FOURNISSEUR:}
+    hors-du-parc: ${TELESOIN_GUIDE_HORS_DU_PARC:true}
+  media:
+    # Serveur média des appels audio et vidéo (section 10.6).
+    #
+    # Le secret n'a de valeur de repli qu'en développement, et elle est explicitement nommée comme
+    # telle : un secret de repli anonyme finit en production sans que personne ne s'en aperçoive.
+    # En production, l'absence de la variable fait échouer le démarrage — ce qui est le
+    # comportement souhaitable.
+    adresse: ${TELESOIN_MEDIA_ADRESSE:ws://localhost:7980}
+    cle-api: ${TELESOIN_MEDIA_CLE:devkey}
+    secret-api: ${TELESOIN_MEDIA_SECRET:secret-de-developpement-non-destine-a-la-production}
+
+logging:
+  level:
+    ca.vinaitsolution.telesoin: INFO
+
+---
+# Développement local : base en mémoire, réinitialisée à chaque démarrage.
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:h2:mem:telesoin;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: telesoin
+    password: telesoin
+    driver-class-name: org.h2.Driver
+  liquibase:
+    contexts: demo          # la cohorte de démonstration n'existe que sous ce profil
+
+telesoin:
+  securite:
+    # Les en-têtes « X-Telesoin-* » n'authentifient qu'ici, et il faut dire pourquoi : ils
+    # acceptent l'identité — et surtout l'établissement — telle que l'appelant la déclare. Le
+    # cloisonnement redeviendrait ouvert à la porte. Les centaines d'essais automatisés s'en
+    # servent ; la production, jamais. Un essai vérifie qu'à faux, aucun en-tête n'authentifie.
+    entetes-de-developpement: true
+
+---
+# Tests d'intégration sur PostgreSQL réel : la source de données est injectée par Testcontainers.
+spring:
+  config:
+    activate:
+      on-profile: test-postgres
+  liquibase:
+    contexts: demo
+
+telesoin:
+  securite:
+    entetes-de-developpement: true
+  ordonnanceur:
+    echeances-ms: 3600000     # l'ordonnanceur ne doit pas interférer avec les assertions
+
+---
+# Production : PostgreSQL en région souveraine du Québec. Aucun secret dans le dépôt.
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${TELESOIN_BD_URL}
+    username: ${TELESOIN_BD_UTILISATEUR}
+    password: ${TELESOIN_BD_MOTDEPASSE}
+    driver-class-name: org.postgresql.Driver
+
+telesoin:
+  media:
+    # Aucune valeur de repli : l'application refuse de démarrer sans secret plutôt que de partir
+    # avec un secret connu de tous.
+    adresse: ${TELESOIN_MEDIA_ADRESSE}
+    cle-api: ${TELESOIN_MEDIA_CLE}
+    secret-api: ${TELESOIN_MEDIA_SECRET}
+
+# ------------------------------------------------------------ Témoin de session, en production
+#
+# Rien ne réglait ce témoin : on s'en remettait aux valeurs implicites du conteneur. « HttpOnly »
+# l'était par défaut, mais « Secure » ne s'ajoutait que si le conteneur voyait lui-même une requête
+# chiffrée — derrière un relais, cela dépend d'un en-tête transmis, donc d'une configuration qui
+# n'est pas la nôtre. Un témoin de session sans « Secure » voyage en clair à la première requête
+# HTTP qui échappe à la redirection.
+#
+# « SameSite=Lax » ferme par ailleurs la porte à l'envoi du témoin depuis un autre site : c'est une
+# seconde barrière derrière la protection contre la falsification de requête, et elle ne coûte
+# rien ici — l'interface et l'API partagent la même origine derrière le relais.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: lax
+
+# ------------------------------------------------------------------ OpenAPI
+# Description engendrée depuis les contrôleurs, servie sous « /api/openapi ».
+# Elle exige une session et une habilitation d'intégration : voir ConfigurationSecurite.
+springdoc:
+  api-docs:
+    path: /api/openapi
+  swagger-ui:
+    path: /swagger-ui.html
+    # Groupées par contexte métier plutôt que par contrôleur : c'est ainsi qu'on les cherche,
+    # et l'ordre alphabétique éparpillerait les quatre adresses d'un même flux.
+    tags-sorter: alpha
+    operations-sorter: method
+    display-request-duration: true

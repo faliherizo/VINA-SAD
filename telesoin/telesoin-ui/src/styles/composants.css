@@ -1,0 +1,428 @@
+/* ---------------------------------------------------------------------------
+ * Classes partagées : boutons, cartes, badges, tuiles.
+ * Les composants Angular n'en redéfinissent jamais les couleurs.
+ * ------------------------------------------------------------------------- */
+
+/* ------------------------------------------------------------------ Boutons */
+
+.ts-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ts-espace-2);
+  min-height: var(--ts-cible-min);
+  padding: 0 var(--ts-espace-4);
+  font-size: var(--ts-taille-m);
+  font-weight: var(--ts-graisse-moyenne);
+  color: var(--ts-texte);
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-bordure-forte);
+  border-radius: var(--ts-rayon-m);
+  cursor: pointer;
+  transition: background var(--ts-transition), border-color var(--ts-transition),
+    box-shadow var(--ts-transition);
+}
+
+.ts-bouton:hover:not(:disabled) {
+  background: var(--ts-surface-survol);
+}
+
+.ts-bouton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Un léger relief distingue l'action principale des trois ou quatre boutons qui l'entourent
+   souvent dans une même barre. La couleur, elle, ne change pas : elle a été calculée. */
+.ts-bouton--principal {
+  color: var(--ts-texte-inverse);
+  background: var(--ts-accent);
+  border-color: var(--ts-accent);
+  box-shadow: var(--ts-ombre-1);
+}
+
+.ts-bouton--principal:hover:not(:disabled) {
+  background: var(--ts-accent-fort);
+  border-color: var(--ts-accent-fort);
+}
+
+.ts-bouton--discret {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ts-texte-attenue);
+}
+
+.ts-bouton--discret:hover:not(:disabled) {
+  background: var(--ts-surface-attenuee);
+  color: var(--ts-texte);
+}
+
+/* Action destructrice ou irréversible : raccrocher, interrompre. Le contraste du texte sur le
+   fond est calculé, non choisi à l'œil — c'est la seule façon de tenir 4,5:1 dans les deux thèmes. */
+.ts-bouton--danger {
+  color: #ffffff;
+  background: var(--ts-critique);
+  border-color: var(--ts-critique);
+}
+
+/* Le fond est redéclaré, et ce n'est pas redondant : « .ts-bouton:hover » l'emporte en spécificité
+   sur « .ts-bouton--danger », si bien qu'au survol le bouton reprenait le gris pâle commun — avec
+   son texte blanc par-dessus, soit 1,19:1. Le libellé disparaissait au moment précis où le pointeur
+   se posait dessus, c'est-à-dire juste avant le clic. */
+.ts-bouton--danger:hover:not(:disabled) {
+  background: var(--ts-critique);
+  border-color: var(--ts-critique);
+  filter: brightness(0.92);
+}
+
+.ts-bouton--compact {
+  min-height: 2rem;
+  padding: 0 var(--ts-espace-3);
+  font-size: var(--ts-taille-s);
+}
+
+/* ------------------------------------------------------------------- Cartes */
+
+.ts-carte {
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-l);
+  box-shadow: var(--ts-ombre-1);
+  transition: box-shadow var(--ts-transition);
+}
+
+/* Le champ prend la teinte d'accent au focus, en plus de l'anneau : sur un formulaire de six
+   champs, savoir lequel est actif sans quitter des yeux ce qu'on tape fait gagner du temps. */
+.ts-champ__controle:focus-visible {
+  border-color: var(--ts-accent);
+}
+
+.ts-carte__entete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ts-espace-4);
+  padding: var(--ts-espace-4) var(--ts-espace-5);
+  border-bottom: 1px solid var(--ts-bordure);
+}
+
+.ts-carte__corps {
+  padding: var(--ts-espace-5);
+}
+
+/* ------------------------------------------------------------------- Badges */
+
+.ts-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ts-espace-1);
+  padding: 0.125rem var(--ts-espace-2);
+  font-size: var(--ts-taille-xs);
+  font-weight: var(--ts-graisse-forte);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border-radius: var(--ts-rayon-s);
+  white-space: nowrap;
+}
+
+.ts-badge--information { color: var(--ts-information); background: var(--ts-information-fond); }
+.ts-badge--vigilance   { color: var(--ts-vigilance);   background: var(--ts-vigilance-fond); }
+.ts-badge--urgente     { color: var(--ts-urgente);     background: var(--ts-urgente-fond); }
+.ts-badge--critique    { color: var(--ts-critique);    background: var(--ts-critique-fond); }
+.ts-badge--succes      { color: var(--ts-succes);      background: var(--ts-succes-fond); }
+.ts-badge--neutre      { color: var(--ts-texte-attenue); background: var(--ts-surface-attenuee); }
+
+/* ---------------------------------------------------------------- Étiquettes */
+
+.ts-etiquette {
+  font-size: var(--ts-taille-xs);
+  font-weight: var(--ts-graisse-moyenne);
+  color: var(--ts-texte-discret);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* --------------------------------------------------------------------- Avis */
+
+/* Message d'état au fil du contenu — « rien n'a encore été fixé », « la publication est refusée ».
+
+   Il vit ici plutôt que dans chaque écran : deux écrans l'employaient déjà sans qu'il existe nulle
+   part, et leurs paragraphes ne recevaient donc ni fond, ni bordure, ni couleur. Un avis que rien
+   ne distingue du texte courant n'avertit personne. */
+.ts-avis {
+  /*
+   * Un avis suivi d'autre chose s'en détache.
+   *
+   * Sans cette marge, la boîte de l'avis et la carte qui suit se touchent au pixel près : leurs
+   * bordures se confondent, et l'on y lit deux éléments qui se croisent plutôt qu'un message
+   * au-dessus d'un formulaire. C'est exactement ce qui se voyait sur l'horaire des rappels.
+   *
+   * Portée par l'avis lui-même, non par chaque écran : il précède du contenu dans huit écrans, et
+   * la marge y aurait été oubliée une fois sur deux.
+   */
+  margin: 0 0 var(--ts-espace-4);
+  padding: var(--ts-espace-3) var(--ts-espace-4);
+  border-left: 3px solid var(--ts-bordure-forte);
+  border-radius: var(--ts-rayon-s);
+  background: var(--ts-surface-attenuee);
+  color: var(--ts-texte);
+  font-size: var(--ts-taille-s);
+}
+
+/* La couleur ne porte jamais l'information seule (WCAG 1.4.1) : le texte de l'avis dit déjà de quoi
+   il s'agit, et la teinte ne fait que le confirmer. */
+.ts-avis:last-child {
+  margin-bottom: 0;
+}
+
+.ts-avis--information {
+  border-left-color: var(--ts-information);
+  background: var(--ts-information-fond);
+}
+
+.ts-avis--avertissement {
+  border-left-color: var(--ts-vigilance);
+  background: var(--ts-vigilance-fond);
+}
+
+/* Bouton sans fond ni bordure, pour une bascule qui ne doit pas concurrencer l'action principale de
+   sa ligne. La cible reste entière : c'est l'apparence qui s'efface, pas la surface cliquable. */
+.ts-bouton--efface {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ts-texte-attenue);
+}
+
+.ts-bouton--efface:hover:not(:disabled) {
+  background: var(--ts-surface-survol);
+  color: var(--ts-texte);
+}
+
+/* Appel à l'action d'une page publique : plus grand que la cible minimale, délibérément. */
+.ts-bouton--grand {
+  min-height: calc(var(--ts-cible-min) * 1.5);
+  padding: 0 var(--ts-espace-5);
+  font-size: var(--ts-taille-m);
+}
+
+/* -------------------------------------------------------------------- Champs */
+
+.ts-champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-1);
+}
+
+.ts-champ__controle {
+  min-height: var(--ts-cible-min);
+  padding: 0 var(--ts-espace-3);
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-bordure-forte);
+  border-radius: var(--ts-rayon-m);
+}
+
+.ts-champ__controle::placeholder {
+  color: var(--ts-texte-discret);
+}
+
+/* Une zone de texte se dimensionne sur ses lignes, pas sur la hauteur de cible minimale. */
+textarea.ts-champ__controle {
+  min-height: calc(var(--ts-cible-min) * 2);
+  padding: var(--ts-espace-2) var(--ts-espace-3);
+  font: inherit;
+  resize: vertical;
+}
+
+.ts-champ__intitule {
+  font-size: var(--ts-taille-xs);
+  font-weight: var(--ts-graisse-moyenne);
+  color: var(--ts-texte-attenue);
+}
+
+/* Reliée au champ par aria-describedby : l'aide est lue avec l'intitulé, pas à sa place. */
+.ts-champ__aide {
+  font-size: var(--ts-taille-xs);
+  color: var(--ts-texte-discret);
+}
+
+/* ------------------------------------------------------------------- États */
+
+.ts-etat-vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ts-espace-2);
+  padding: var(--ts-espace-7) var(--ts-espace-5);
+  text-align: center;
+  color: var(--ts-texte-attenue);
+}
+
+.ts-squelette {
+  background: linear-gradient(
+    90deg,
+    var(--ts-surface-attenuee) 25%,
+    var(--ts-surface-survol) 37%,
+    var(--ts-surface-attenuee) 63%
+  );
+  background-size: 400% 100%;
+  border-radius: var(--ts-rayon-s);
+  animation: ts-scintillement 1.4s ease infinite;
+}
+
+@keyframes ts-scintillement {
+  from { background-position: 100% 50%; }
+  to   { background-position: 0 50%; }
+}
+
+/* --------------------------------------------------------------- En-tête d'écran
+
+   Motif répété d'un écran à l'autre : un titre, une phrase qui dit à quoi sert
+   l'écran, et — à droite — les chiffres ou les actions. Il était jusqu'ici
+   réécrit dans chaque composant, avec des espacements légèrement différents ;
+   la répétition se voyait au passage d'un écran à l'autre. */
+
+.ts-entete-page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ts-espace-5);
+}
+
+.ts-entete-page__titre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-2);
+  /* Une ligne de texte cesse d'être lisible au-delà d'environ 70 signes, quelle que soit la
+     largeur disponible : la mesure est bornée plutôt que laissée à la taille de l'écran. */
+  max-width: 62ch;
+}
+
+.ts-entete-page__titre h1 {
+  margin: 0;
+}
+
+.ts-entete-page__precision {
+  margin: 0;
+  color: var(--ts-texte-attenue);
+}
+
+/* --------------------------------------------------------------------- Onglets
+
+   Jeu d'onglets conforme au motif ARIA : un seul est atteignable à la
+   tabulation, les flèches déplacent la sélection. Sans cela, un utilisateur au
+   clavier traverse chaque onglet avant d'atteindre le contenu — ce qui, à trois
+   onglets, se supporte, et à huit ne se supporte plus. */
+
+.ts-onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-1);
+  padding: var(--ts-espace-1);
+  background: var(--ts-surface-attenuee);
+  border-radius: var(--ts-rayon-l);
+}
+
+.ts-onglet {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ts-cible-min);
+  padding: 0 var(--ts-espace-4);
+  font: inherit;
+  font-weight: var(--ts-graisse-moyenne);
+  color: var(--ts-texte-attenue);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--ts-rayon-m);
+  cursor: pointer;
+  transition: background var(--ts-transition), color var(--ts-transition);
+}
+
+.ts-onglet:hover {
+  color: var(--ts-texte);
+  background: var(--ts-surface);
+}
+
+.ts-onglet--actif {
+  color: var(--ts-accent);
+  background: var(--ts-surface);
+  border-color: var(--ts-bordure);
+  box-shadow: var(--ts-ombre-1);
+}
+
+.ts-panneau {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-4);
+  padding: var(--ts-espace-5);
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-l);
+  box-shadow: var(--ts-ombre-1);
+}
+
+.ts-panneau:focus-visible {
+  outline: 2px solid var(--ts-accent);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------- Barre d'outils */
+
+.ts-barre-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ts-espace-3);
+}
+
+/* --------------------------------------------------------------------- Tableau
+
+   Le cadre défile, jamais la page : un tableau large sur téléphone faisait
+   défiler le document entier, et le contenu de gauche devenait inatteignable
+   sans revenir en arrière. */
+
+.ts-tableau-cadre {
+  overflow-x: auto;
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-l);
+}
+
+.ts-tableau {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ts-taille-m);
+}
+
+.ts-tableau th,
+.ts-tableau td {
+  padding: var(--ts-espace-3) var(--ts-espace-4);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ts-tableau thead th {
+  font-size: var(--ts-taille-xs);
+  font-weight: var(--ts-graisse-moyenne);
+  color: var(--ts-texte-attenue);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: var(--ts-surface-attenuee);
+}
+
+.ts-tableau tbody tr + tr th,
+.ts-tableau tbody tr + tr td {
+  border-top: 1px solid var(--ts-bordure);
+}
+
+.ts-tableau tbody tr:hover th,
+.ts-tableau tbody tr:hover td {
+  background: var(--ts-surface-attenuee);
+}
+
+/* L'aide devient un message d'erreur : la teinte ne suffit pas, le texte change aussi — un
+   daltonien lit « ne passe pas la clé de contrôle », non un gris devenu rouge. */
+.ts-champ__aide--erreur {
+  color: var(--ts-critique);
+  font-weight: var(--ts-graisse-moyenne);
+}

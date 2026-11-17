@@ -1,0 +1,236 @@
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { GrosBouton } from '../composants/GrosBouton';
+import { Assistant } from './Assistant';
+import { Ecran } from '../navigation';
+import {
+  chargerLesCorrespondants,
+  chargerLesMessages,
+  envoyerUnMessage,
+  marquerLu,
+} from '../services/api';
+import { Correspondant, Message } from '../services/contrats';
+import { theme } from '../theme';
+
+/**
+ * Échanges avec l'équipe de soins.
+ *
+ * <p>Le fil est celui du <strong>dossier</strong>, partagé avec l'équipe — non une conversation
+ * privée avec une personne. Un échange privé entre l'usager et une seule infirmière soustrairait au
+ * reste de l'équipe une information clinique, ce qui est l'inverse de ce qu'un dossier doit faire.
+ * L'écran le dit, plutôt que de le laisser deviner.
+ *
+ * <p>Un message envoyé ne se modifie ni ne s'efface : il fait partie du dossier. C'est écrit sous
+ * le champ de saisie, avant l'envoi et non après.
+ */
+export function Messagerie() {
+  const [messages, setMessages] = useState<readonly Message[]>([]);
+  const [redaction, setRedaction] = useState('');
+  const [enEnvoi, setEnEnvoi] = useState(false);
+  const [indisponible, setIndisponible] = useState(false);
+  const [correspondants, setCorrespondants] = useState<readonly Correspondant[]>([]);
+  const [assistantOuvert, setAssistantOuvert] = useState(false);
+
+  const rafraichir = useCallback(async () => {
+    try {
+      setMessages(await chargerLesMessages());
+      setIndisponible(false);
+      // Accessoire au fil : son échec ne doit pas faire croire à une messagerie hors service.
+      try {
+        setCorrespondants(await chargerLesCorrespondants());
+      } catch {
+        setCorrespondants([]);
+      }
+    } catch {
+      setIndisponible(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void rafraichir();
+  }, [rafraichir]);
+
+  const envoyer = async () => {
+    const contenu = redaction.trim();
+    if (!contenu) {
+      return;
+    }
+    setEnEnvoi(true);
+    try {
+      await envoyerUnMessage(contenu);
+      setRedaction('');
+      await rafraichir();
+    } catch {
+      // Un message qui n'est pas parti reste dans le champ : le vider ferait croire à un envoi,
+      // et l'usager n'aurait aucun moyen de récupérer ce qu'il venait d'écrire.
+      setIndisponible(true);
+    } finally {
+      setEnEnvoi(false);
+    }
+  };
+
+  return (
+    <Ecran titre="Messages">
+      <Text style={styles.precision}>
+        Vos messages restent dans l'application et sont partagés avec votre équipe de soins. Rien
+        n'est échangé en privé à l'insu des autres.
+      </Text>
+
+      {indisponible ? (
+        <Text style={styles.avertissement}>
+          Le réseau ne répond pas. Vos anciens messages restent lisibles ; un nouveau message ne
+          partira qu'au retour de la connexion.
+        </Text>
+      ) : null}
+
+      {/*
+        * L'assistant vit ici, non dans un onglet à lui.
+        *
+        * Sa porte de sortie mène de toute façon à cette messagerie : dès qu'une question touche la
+        * santé, il passe la main à l'équipe et le message atterrit dans le fil ci-dessous. Un
+        * septième onglet aurait par ailleurs réduit chacun à quarante-deux points et coupé trois
+        * libellés — l'essai de mise en page l'a refusé, et il avait raison.
+        */}
+      {assistantOuvert ? (
+        <View style={styles.assistant}>
+          <Assistant onFerme={() => setAssistantOuvert(false)} onMessageEnvoye={() => void rafraichir()} />
+        </View>
+      ) : (
+        <GrosBouton
+          libelle="Une question ? Demander à l'aide automatisée"
+          variante="efface"
+          onPress={() => setAssistantOuvert(true)}
+        />
+      )}
+
+      {/*
+        * Qui lira ce message, dit avant de l'écrire.
+        *
+        * Un fil de messagerie ne montre que ceux qui ont déjà parlé. Écrire sans savoir qui reçoit,
+        * c'est soit se taire par prudence, soit dire à toute une équipe ce qu'on aurait confié à
+        * une personne. La liste vient du serveur : c'est le consentement, non le téléphone, qui
+        * décide qui en fait partie.
+        */}
+      {correspondants.length > 0 ? (
+        <View style={styles.correspondants}>
+          <Text style={styles.correspondantsTitre} accessibilityRole="header">
+            Qui vous lit
+          </Text>
+          {correspondants.map((personne) => (
+            <Text key={personne.identifiant} style={styles.correspondant}>
+              {personne.nomAffichage} — {personne.libelleProfession ?? personne.libelleRole}
+              {personne.enLigne ? ' · en ligne' : ''}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+
+      {messages.length === 0 ? (
+        <Text style={styles.precision}>Aucun message pour l'instant.</Text>
+      ) : (
+        messages.map((message) => (
+          <View key={message.identifiant} style={styles.message}>
+            <Text style={styles.auteur}>{message.libelleRoleAuteur}</Text>
+            <Text style={styles.contenu}>{message.contenu}</Text>
+            <Text style={styles.date}>{formaterLaDate(message.envoyeA)}</Text>
+            {!message.lu ? (
+              <GrosBouton
+                libelle="Marquer comme lu"
+                variante="efface"
+                onPress={() => {
+                  void marquerLu(message.identifiant).then(rafraichir).catch(() => undefined);
+                }}
+              />
+            ) : null}
+          </View>
+        ))
+      )}
+
+      <View style={styles.redaction}>
+        <Text style={styles.etiquette}>Écrire à mon équipe</Text>
+        <TextInput
+          accessibilityLabel="Nouveau message"
+          style={styles.champ}
+          value={redaction}
+          onChangeText={setRedaction}
+          multiline
+          numberOfLines={4}
+        />
+        <Text style={styles.precision}>
+          Un message envoyé ne peut être ni modifié ni supprimé : il fait partie de votre dossier.
+        </Text>
+        <GrosBouton
+          libelle="Envoyer"
+          onPress={() => void envoyer()}
+          enCours={enEnvoi}
+          desactive={redaction.trim().length === 0}
+        />
+      </View>
+
+      <Text style={styles.urgence}>
+        En cas d'urgence, composez le 911. Cette messagerie ne remplace pas un appel.
+      </Text>
+    </Ecran>
+  );
+}
+
+function formaterLaDate(valeur: string): string {
+  const date = new Date(valeur);
+  return Number.isNaN(date.getTime()) ? valeur : date.toLocaleString('fr-CA');
+}
+
+const styles = StyleSheet.create({
+  assistant: {
+    borderWidth: 1,
+    borderColor: theme.bordure,
+    borderRadius: theme.rayon,
+    marginBottom: theme.espace4,
+  },
+  correspondants: {
+    backgroundColor: theme.surfaceAttenuee,
+    borderRadius: theme.rayon,
+    padding: theme.espace4,
+    marginBottom: theme.espace4,
+  },
+  correspondantsTitre: {
+    fontSize: theme.tailleTexte,
+    fontWeight: '700',
+    color: theme.texte,
+    marginBottom: theme.espace2,
+  },
+  correspondant: { fontSize: theme.tailleTexte, color: theme.texteAttenue, marginBottom: theme.espace1 },
+  precision: { fontSize: theme.tailleTexte - 2, color: theme.texteAttenue },
+  avertissement: {
+    fontSize: theme.tailleTexte - 1,
+    color: theme.vigilance,
+    backgroundColor: theme.vigilanceFond,
+    padding: theme.espace3,
+    borderRadius: theme.rayon,
+  },
+  message: {
+    backgroundColor: theme.surface,
+    borderRadius: theme.rayon,
+    borderWidth: 1,
+    borderColor: theme.bordure,
+    padding: theme.espace4,
+    gap: theme.espace2,
+  },
+  auteur: { fontSize: theme.tailleTexte - 2, color: theme.accent, fontWeight: '700' },
+  contenu: { fontSize: theme.tailleTexte, color: theme.texte },
+  date: { fontSize: theme.tailleTexte - 4, color: theme.texteDiscret },
+  redaction: { gap: theme.espace2 },
+  etiquette: { fontSize: theme.tailleTexte, color: theme.texte, fontWeight: '600' },
+  champ: {
+    minHeight: 110,
+    borderWidth: 2,
+    borderColor: theme.bordureControle,
+    borderRadius: theme.rayon,
+    padding: theme.espace3,
+    fontSize: theme.tailleTexte,
+    color: theme.texte,
+    backgroundColor: theme.surface,
+    textAlignVertical: 'top',
+  },
+  urgence: { fontSize: theme.tailleTexte - 2, color: theme.texte, fontWeight: '600' },
+});

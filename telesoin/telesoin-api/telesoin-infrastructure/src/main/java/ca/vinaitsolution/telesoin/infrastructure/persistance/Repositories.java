@@ -1,0 +1,951 @@
+package ca.vinaitsolution.telesoin.infrastructure.persistance;
+
+import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.parc.EtatAppareil;
+import ca.vinaitsolution.telesoin.domain.parc.FamilleAppareil;
+import ca.vinaitsolution.telesoin.domain.mesure.StatutMesureAttendue;
+import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
+import ca.vinaitsolution.telesoin.domain.tache.EtatTache;
+import java.util.Collection;
+import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/**
+ * Interfaces Spring Data du module. Elles ne sont pas des ports du domaine : ce sont des détails
+ * d'infrastructure, consommés par les adaptateurs voisins qui, eux, implémentent les ports.
+ */
+public final class Repositories {
+
+    /** Comptes d'accès. Interrogés hors contexte : l'authentification précède le contexte. */
+    public interface RecuperationParQuestionsRepository
+            extends JpaRepository<RecuperationParQuestionsJpa, String> {
+    }
+
+    public interface SecondFacteurRepository
+            extends JpaRepository<SecondFacteurJpa, String> {
+    }
+
+    public interface CompteRepository extends JpaRepository<CompteJpa, String> {
+
+        List<CompteJpa> findByEtablissementOrderByNomAffichageAsc(String etablissement);
+    }
+
+    /** Inventaire des établissements locataires. */
+    public interface LocataireRepository extends JpaRepository<LocataireJpa, String> {
+
+        List<LocataireJpa> findAllByOrderByNomAsc();
+    }
+
+
+    private Repositories() {
+    }
+
+    public interface MesureRepository extends JpaRepository<MesureJpa, UUID> {
+
+        @Query("""
+                select m from MesureJpa m
+                where m.usagerId = :usager and m.etablissement = :etablissement
+                  and m.parametre = :parametre
+                  and m.priseA >= :depuis and m.priseA <= :jusqua
+                order by m.priseA asc
+                """)
+        List<MesureJpa> historique(@Param("usager") UUID usager,
+                                   @Param("etablissement") String etablissement,
+                                   @Param("parametre") Parametre parametre,
+                                   @Param("depuis") Instant depuis,
+                                   @Param("jusqua") Instant jusqua);
+
+        List<MesureJpa> findByUsagerIdAndEtablissementOrderByPriseADesc(UUID usagerId,
+                                                                       String etablissement,
+                                                                       Limit limite);
+    }
+
+    public interface MesureAttendueRepository extends JpaRepository<MesureAttendueJpa, UUID> {
+
+        @Query("""
+                select a from MesureAttendueJpa a
+                where a.usagerId = :usager and a.parametre = :parametre
+                  and a.statut in :statuts
+                order by a.echeance asc
+                """)
+        List<MesureAttendueJpa> ouvertes(@Param("usager") UUID usager,
+                                         @Param("parametre") Parametre parametre,
+                                         @Param("statuts") List<StatutMesureAttendue> statuts);
+
+        @Query("""
+                select a from MesureAttendueJpa a
+                where a.statut = :statut
+                order by a.echeance asc
+                """)
+        List<MesureAttendueJpa> parStatut(@Param("statut") StatutMesureAttendue statut, Limit limite);
+
+        List<MesureAttendueJpa> findByUsagerIdAndEtablissementAndParametreOrderByEcheanceDesc(
+                UUID usagerId, String etablissement, Parametre parametre, Limit limite);
+
+        List<MesureAttendueJpa> findByUsagerIdAndEtablissementOrderByEcheanceDesc(
+                UUID usagerId, String etablissement, Limit limite);
+
+        Optional<MesureAttendueJpa> findByIdAndEtablissement(UUID id, String etablissement);
+    }
+
+    /**
+     * Synthèses d'aide à l'interprétation.
+     *
+     * <p>Le tri de la file en attente est appliqué en base : trier après avoir limité n'ordonnerait
+     * que les dix lignes ramenées, et la synthèse la plus préoccupante pourrait n'y figurer pas.
+     */
+    // ------------------------------------------------------------------ Dossier de santé
+
+    public interface ProblemeRepository extends JpaRepository<SanteJpa.ProblemeJpa, UUID> {
+
+        Optional<SanteJpa.ProblemeJpa> findByIdentifiantAndEtablissement(UUID identifiant,
+                                                                         String etablissement);
+
+        List<SanteJpa.ProblemeJpa> findByEtablissementAndUsagerIdOrderByConstateADesc(
+                String etablissement, UUID usagerId);
+    }
+
+    public interface AllergieRepository extends JpaRepository<SanteJpa.AllergieJpa, UUID> {
+
+        Optional<SanteJpa.AllergieJpa> findByIdentifiantAndEtablissement(UUID identifiant,
+                                                                         String etablissement);
+
+        // « criticite desc » suit l'ordre de déclaration de l'énumération, de la moins grave à la
+        // plus grave : la plus grave sort donc en tête, ce qu'exige l'écran.
+        List<SanteJpa.AllergieJpa> findByEtablissementAndUsagerIdOrderByCriticiteDesc(
+                String etablissement, UUID usagerId);
+    }
+
+    public interface StatutAllergiqueRepository
+            extends JpaRepository<SanteJpa.StatutAllergiqueJpa, UUID> {
+
+        Optional<SanteJpa.StatutAllergiqueJpa> findByUsagerIdAndEtablissement(UUID usagerId,
+                                                                              String etablissement);
+    }
+
+    public interface MedicationRepository extends JpaRepository<SanteJpa.MedicationJpa, UUID> {
+
+        Optional<SanteJpa.MedicationJpa> findByIdentifiantAndEtablissement(UUID identifiant,
+                                                                           String etablissement);
+
+        List<SanteJpa.MedicationJpa> findByEtablissementAndUsagerIdOrderByDebutADesc(
+                String etablissement, UUID usagerId);
+    }
+
+    public interface ConsultationRepository extends JpaRepository<SanteJpa.ConsultationJpa, UUID> {
+
+        Optional<SanteJpa.ConsultationJpa> findByIdentifiantAndEtablissement(UUID identifiant,
+                                                                             String etablissement);
+
+        List<SanteJpa.ConsultationJpa> findByEtablissementAndUsagerIdOrderByRealiseeADesc(
+                String etablissement, UUID usagerId, Limit limite);
+    }
+
+    /**
+     * Répertoire des produits — sans établissement, à dessein (AD-35).
+     *
+     * <p>La recherche porte sur la dénomination et sur le nom générique : une infirmière tape aussi
+     * bien « Lopresor » que « métoprolol », et n'en trouver qu'un ferait ressaisir à la main un
+     * produit pourtant répertorié.
+     */
+    public interface ProduitRepository extends JpaRepository<SanteJpa.ProduitJpa, String> {
+
+        @Query("""
+                select p from SanteJpa$ProduitJpa p
+                where lower(p.denomination) like concat('%', :terme, '%')
+                   or lower(p.nomGenerique) like concat('%', :terme, '%')
+                order by p.actif desc, p.denomination asc
+                """)
+        List<SanteJpa.ProduitJpa> rechercher(@Param("terme") String terme, Limit limite);
+    }
+
+    /** Décision de l'usager sur l'aide automatisée — une ligne par usager. */
+    public interface ConsentementAideRepository extends JpaRepository<ConsentementAideJpa, UUID> {
+
+        Optional<ConsentementAideJpa> findByUsagerIdAndEtablissement(UUID usagerId,
+                                                                     String etablissement);
+    }
+
+    public interface SyntheseRepository extends JpaRepository<SyntheseCliniqueJpa, UUID> {
+
+        Optional<SyntheseCliniqueJpa> findByIdentifiantAndEtablissement(UUID identifiant,
+                                                                        String etablissement);
+
+        List<SyntheseCliniqueJpa> findByEtablissementAndUsagerIdOrderByRedigeeADesc(
+                String etablissement, UUID usagerId, Limit limite);
+
+        // « niveau desc » suit l'ordre de déclaration de l'énumération, du moins au plus préoccupant.
+        @Query("""
+                select s from SyntheseCliniqueJpa s
+                where s.etablissement = :etablissement and s.revueStatut is null
+                order by s.niveau desc, s.redigeeA desc
+                """)
+        List<SyntheseCliniqueJpa> enAttenteDeRevue(@Param("etablissement") String etablissement,
+                                                   Limit limite);
+    }
+
+    public interface AlerteRepository extends JpaRepository<AlerteJpa, UUID> {
+
+        Optional<AlerteJpa> findByIdAndEtablissement(UUID id, String etablissement);
+
+        // Le tri est appliqué en base : trier après pagination n'ordonnerait que la page.
+        // « niveau desc » suit l'ordre de déclaration de l'énumération, du moins au plus grave.
+        @Query("""
+                select a from AlerteJpa a
+                where a.etablissement = :etablissement and a.etat <> ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.FERMEE
+                  and (:filtrerParNiveau = false or a.niveau in :niveaux)
+                order by a.niveau desc, a.genereeA asc
+                """)
+        Page<AlerteJpa> fileOuverte(@Param("etablissement") String etablissement,
+                                    @Param("filtrerParNiveau") boolean filtrerParNiveau,
+                                    @Param("niveaux") Collection<NiveauAlerte> niveaux,
+                                    Pageable pagination);
+
+        @Query("""
+                select count(a) from AlerteJpa a
+                where a.etablissement = :etablissement and a.etat <> ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.FERMEE
+                """)
+        long compterOuvertes(@Param("etablissement") String etablissement);
+
+        @Query("""
+                select count(a) from AlerteJpa a
+                where a.etablissement = :etablissement and a.etat <> ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.FERMEE
+                  and a.niveau in (ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte.URGENTE,
+                                   ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte.CRITIQUE)
+                """)
+        long compterPrioritaires(@Param("etablissement") String etablissement);
+
+        @Query("""
+                select count(a) from AlerteJpa a
+                where a.etablissement = :etablissement
+                  and a.etat = ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.GENEREE
+                """)
+        long compterNonConsultees(@Param("etablissement") String etablissement);
+
+        @Query("""
+                select min(a.genereeA) from AlerteJpa a
+                where a.etablissement = :etablissement and a.etat <> ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.FERMEE
+                """)
+        Instant plusAnciennementGenereeA(@Param("etablissement") String etablissement);
+
+        List<AlerteJpa> findByUsagerIdAndEtablissementOrderByGenereeADesc(UUID usagerId,
+                                                                         String etablissement,
+                                                                         Limit limite);
+    }
+
+    public interface EpisodeSuiviRepository extends JpaRepository<EpisodeSuiviJpa, UUID> {
+
+        Optional<EpisodeSuiviJpa> findByIdAndEtablissement(UUID id, String etablissement);
+
+        @Query("""
+                select e from EpisodeSuiviJpa e
+                where e.usagerId = :usager
+                  and e.etat in (ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.ACTIF,
+                                 ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.SUSPENDU)
+                """)
+        Optional<EpisodeSuiviJpa> episodeOuvert(@Param("usager") UUID usager);
+
+        @Query("""
+                select e from EpisodeSuiviJpa e
+                where e.usagerId = :usager and e.etablissement = :etablissement
+                  and e.etat in (ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.ACTIF,
+                                 ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.SUSPENDU)
+                """)
+        Optional<EpisodeSuiviJpa> episodeOuvertDe(@Param("usager") UUID usager,
+                                                  @Param("etablissement") String etablissement);
+
+        /**
+         * Cohorte filtrée et paginée. Chaque critère absent neutralise sa propre clause : une seule
+         * requête sert tous les filtrages, plutôt qu'une combinatoire de méthodes.
+         *
+         * <p>Aucun paramètre n'est jamais lié à {@code null} : PostgreSQL refuse d'inférer le type
+         * d'un paramètre nul placé dans une fonction et rejette la requête entière. Un critère
+         * absent est donc exprimé par une valeur neutre — un motif « tout » et un drapeau faux —
+         * plutôt que par un {@code null}.
+         */
+        @Query("""
+                select e from EpisodeSuiviJpa e
+                where e.etablissement = :etablissement
+                  and (:filtrerParEtat = false or e.etat in :etats)
+                  and (:protocole is null or e.codeProtocole = :protocole)
+                  and (lower(e.codeProtocole) like :motif
+                       or lower(cast(e.usagerId as string)) like :motif
+                       or (:rechercheParIdentifiant = true and e.usagerId = :usagerExact))
+                order by e.activeA desc
+                """)
+        Page<EpisodeSuiviJpa> cohorte(@Param("etablissement") String etablissement,
+                                      @Param("filtrerParEtat") boolean filtrerParEtat,
+                                      @Param("etats") Collection<EtatSuivi> etats,
+                                      @Param("protocole") String protocole,
+                                      @Param("motif") String motif,
+                                      @Param("rechercheParIdentifiant") boolean rechercheParIdentifiant,
+                                      @Param("usagerExact") java.util.UUID usagerExact,
+                                      Pageable pagination);
+
+        @Query("""
+                select count(distinct e.usagerId) from EpisodeSuiviJpa e
+                where e.etablissement = :etablissement
+                """)
+        long compterUsagersUniques(@Param("etablissement") String etablissement);
+
+        long countByEtablissementAndEtat(String etablissement, EtatSuivi etat);
+    }
+
+    public interface JeuDeSeuilsRepository extends JpaRepository<JeuDeSeuilsJpa, UUID> {
+
+        @Query("""
+                select j from JeuDeSeuilsJpa j
+                where j.usagerId = :usager and j.entreeEnVigueur <= :aLaDate
+                order by j.entreeEnVigueur desc, j.numeroVersion desc
+                """)
+        List<JeuDeSeuilsJpa> versionsAvant(@Param("usager") UUID usager,
+                                           @Param("aLaDate") Instant aLaDate, Limit limite);
+    }
+
+    public interface RegleAlerteRepository extends JpaRepository<RegleAlerteJpa, UUID> {
+
+        List<RegleAlerteJpa> findByCodeProtocoleAndVersionProtocole(String codeProtocole,
+                                                                    int versionProtocole);
+    }
+
+    public interface ProtocoleBrouillonRepository
+            extends JpaRepository<ProtocoleBrouillonJpa, String> {
+
+        Optional<ProtocoleBrouillonJpa> findByCodeAndEtablissement(String code, String etablissement);
+
+        Page<ProtocoleBrouillonJpa> findByEtablissementOrderByModifieADesc(String etablissement,
+                                                                          Pageable pagination);
+    }
+
+    public interface ProtocoleVersionRepository extends JpaRepository<ProtocoleVersionJpa, UUID> {
+
+        List<ProtocoleVersionJpa> findByCodeAndEtablissementOrderByNumeroVersionDesc(
+                String code, String etablissement);
+
+        Optional<ProtocoleVersionJpa> findByCodeAndNumeroVersionAndEtablissement(
+                String code, int numeroVersion, String etablissement);
+
+        @Query("""
+                select max(v.numeroVersion) from ProtocoleVersionJpa v
+                where v.code = :code and v.etablissement = :etablissement
+                """)
+        Optional<Integer> dernierNumero(@Param("code") String code,
+                                        @Param("etablissement") String etablissement);
+    }
+
+    public interface MessageRepository extends JpaRepository<MessageJpa, UUID> {
+
+        Page<MessageJpa> findByUsagerIdAndEtablissementOrderByEnvoyeADesc(UUID usagerId,
+                                                                          String etablissement,
+                                                                          Pageable pagination);
+
+        List<MessageJpa> findByUsagerIdAndEtablissementAndLuAIsNull(UUID usagerId,
+                                                                    String etablissement);
+
+        Optional<MessageJpa> findByIdAndEtablissement(UUID id, String etablissement);
+
+        /**
+         * Un fil par usager, avec ce qui reste à lire pour un lecteur donné.
+         *
+         * <p>Le compte de non-lus exclut les messages du lecteur lui-même : écrire à quelqu'un ne
+         * doit pas faire apparaître une pastille sur son propre écran.
+         *
+         * <p>L'agrégation est faite en base. La ramener en mémoire supposerait de charger toute la
+         * correspondance de l'établissement pour afficher un chiffre.
+         */
+        @Query("""
+                select m.usagerId as usagerId,
+                       max(m.envoyeA) as dernierMessageA,
+                       sum(case when m.luA is null and m.auteur <> :lecteur then 1 else 0 end) as nonLus
+                from MessageJpa m
+                where m.etablissement = :etablissement
+                group by m.usagerId
+                order by max(m.envoyeA) desc
+                """)
+        List<ResumeDeFil> resumerLesFils(@Param("etablissement") String etablissement,
+                                         @Param("lecteur") String lecteur, Limit limite);
+
+        /** Projection de l'agrégation ci-dessus. */
+        interface ResumeDeFil {
+            UUID getUsagerId();
+
+            Instant getDernierMessageA();
+
+            long getNonLus();
+        }
+
+        /** Dernier message d'un fil — son auteur et son contenu servent d'aperçu. */
+        Optional<MessageJpa> findFirstByUsagerIdAndEtablissementOrderByEnvoyeADesc(
+                UUID usagerId, String etablissement);
+    }
+
+    public interface EnvoiNotificationRepository extends JpaRepository<EnvoiNotificationJpa, UUID> {
+
+        @Query("""
+                select e.occurrenceId from EnvoiNotificationJpa e
+                where e.usagerId = :usager and e.emisA >= :depuis and e.occurrenceId is not null
+                  and e.remis = true
+                """)
+        List<UUID> occurrencesRappelees(@Param("usager") UUID usager,
+                                        @Param("depuis") Instant depuis);
+    }
+
+    public interface AppareilRepository extends JpaRepository<AppareilJpa, String> {
+
+        Optional<AppareilJpa> findByNumeroDeSerieAndEtablissement(String numeroDeSerie,
+                                                                  String etablissement);
+
+        List<AppareilJpa> findByUsagerCourantAndEtablissement(UUID usagerCourant, String etablissement);
+
+        @Query("""
+                select a from AppareilJpa a
+                where a.etablissement = :etablissement
+                  and (:filtrerParEtat = false or a.etat = :etat)
+                  and (:filtrerParFamille = false or a.famille = :famille)
+                order by a.famille asc, a.numeroDeSerie asc
+                """)
+        Page<AppareilJpa> inventaire(@Param("etablissement") String etablissement,
+                                     @Param("filtrerParEtat") boolean filtrerParEtat,
+                                     @Param("etat") EtatAppareil etat,
+                                     @Param("filtrerParFamille") boolean filtrerParFamille,
+                                     @Param("famille") FamilleAppareil famille,
+                                     Pageable pagination);
+
+        long countByEtablissement(String etablissement);
+
+        long countByEtablissementAndEtat(String etablissement, EtatAppareil etat);
+
+        @Query("""
+                select count(a) from AppareilJpa a
+                where a.etablissement = :etablissement
+                  and a.etat in (ca.vinaitsolution.telesoin.domain.parc.EtatAppareil.ATTRIBUE,
+                                 ca.vinaitsolution.telesoin.domain.parc.EtatAppareil.ACTIF)
+                """)
+        long compterChezLesUsagers(@Param("etablissement") String etablissement);
+
+        @Query("""
+                select count(a) from AppareilJpa a
+                where a.etablissement = :etablissement
+                  and a.etat in (ca.vinaitsolution.telesoin.domain.parc.EtatAppareil.EN_DEFAUT,
+                                 ca.vinaitsolution.telesoin.domain.parc.EtatAppareil.EN_REPARATION,
+                                 ca.vinaitsolution.telesoin.domain.parc.EtatAppareil.PERDU)
+                """)
+        long compterIndisponibles(@Param("etablissement") String etablissement);
+
+        @Query("""
+                select coalesce(sum(a.reattributions), 0) from AppareilJpa a
+                where a.etablissement = :etablissement
+                """)
+        long totalDesReattributions(@Param("etablissement") String etablissement);
+    }
+
+    public interface JournalRepository extends JpaRepository<EntreeJournalJpa, UUID> {
+
+        // Agrégations exécutées en base : ramener un million de lignes pour les compter en mémoire
+        // ferait tomber le serveur au moment précis où l'équipe d'évaluation en a besoin.
+        @Query("""
+                select count(distinct j.auteur) from EntreeJournalJpa j
+                where j.etablissement = :etablissement and j.acte in :actesCliniques
+                  and j.reussi = true and j.survenuA between :depuis and :jusqua
+                """)
+        long compterAuteursActifs(@Param("etablissement") String etablissement,
+                                  @Param("actesCliniques") Collection<ActeJournalise> actesCliniques,
+                                  @Param("depuis") Instant depuis, @Param("jusqua") Instant jusqua);
+
+        @Query("""
+                select j.acte, count(j) from EntreeJournalJpa j
+                where j.etablissement = :etablissement and j.survenuA between :depuis and :jusqua
+                group by j.acte
+                """)
+        List<Object[]> repartitionParActe(@Param("etablissement") String etablissement,
+                                          @Param("depuis") Instant depuis,
+                                          @Param("jusqua") Instant jusqua);
+
+        @Query("""
+                select j.auteur,
+                       sum(case when j.acte in :actesCliniques and j.reussi = true then 1 else 0 end),
+                       count(j)
+                from EntreeJournalJpa j
+                where j.etablissement = :etablissement and j.survenuA between :depuis and :jusqua
+                group by j.auteur
+                order by 2 desc, 3 desc
+                """)
+        List<Object[]> actesParAuteur(@Param("etablissement") String etablissement,
+                                      @Param("actesCliniques") Collection<ActeJournalise> actesCliniques,
+                                      @Param("depuis") Instant depuis, @Param("jusqua") Instant jusqua,
+                                      Pageable pagination);
+
+        @Query("""
+                select j from EntreeJournalJpa j
+                where j.etablissement = :etablissement and j.survenuA between :depuis and :jusqua
+                order by j.survenuA desc
+                """)
+        Page<EntreeJournalJpa> consulter(@Param("etablissement") String etablissement,
+                                         @Param("depuis") Instant depuis,
+                                         @Param("jusqua") Instant jusqua, Pageable pagination);
+    }
+
+    public interface ConsentementRepository extends JpaRepository<ConsentementJpa, UUID> {
+
+        Optional<ConsentementJpa> findByIdAndEtablissement(UUID id, String etablissement);
+
+        List<ConsentementJpa> findByUsagerIdAndEtablissementOrderByAccordeADesc(UUID usagerId,
+                                                                                String etablissement);
+
+        List<ConsentementJpa> findByBeneficiaire(String beneficiaire);
+    }
+
+    public interface QuestionnaireRepository extends JpaRepository<QuestionnaireJpa, UUID> {
+
+        @Query("""
+                select q from QuestionnaireJpa q
+                where q.code = :code and q.entreeEnVigueur <= :aLaDate
+                order by q.entreeEnVigueur desc, q.numeroVersion desc
+                """)
+        List<QuestionnaireJpa> versionsAvant(@Param("code") String code,
+                                             @Param("aLaDate") Instant aLaDate, Limit limite);
+    }
+
+    public interface QuestionnaireProtocoleRepository
+            extends JpaRepository<QuestionnaireProtocoleJpa, UUID> {
+
+        List<QuestionnaireProtocoleJpa> findByCodeProtocoleAndVersionProtocole(String codeProtocole,
+                                                                               int versionProtocole);
+    }
+
+    public interface ReponseQuestionnaireRepository
+            extends JpaRepository<ReponseQuestionnaireJpa, UUID> {
+
+        List<ReponseQuestionnaireJpa> findByUsagerIdAndEtablissementOrderByRepondueADesc(
+                UUID usagerId, String etablissement, Limit limite);
+    }
+
+    // --- Lot G : organisation, questionnaires éditables, contenu éducatif, interventions,
+    // --- tâches et rapports.
+
+    public interface TerritoireRepository extends JpaRepository<TerritoireJpa, TerritoireJpa.Cle> {
+
+        List<TerritoireJpa> findByEtablissementOrderByLibelleAsc(String etablissement);
+
+        Optional<TerritoireJpa> findByCodeAndEtablissement(String code, String etablissement);
+    }
+
+    public interface PointDeServiceRepository
+            extends JpaRepository<PointDeServiceJpa, TerritoireJpa.Cle> {
+
+        List<PointDeServiceJpa> findByEtablissementOrderByLibelleAsc(String etablissement);
+
+        List<PointDeServiceJpa> findByEtablissementAndCodeTerritoireOrderByLibelleAsc(
+                String etablissement, String codeTerritoire);
+
+        Optional<PointDeServiceJpa> findByCodeAndEtablissement(String code, String etablissement);
+    }
+
+    public interface EquipeRepository extends JpaRepository<EquipeJpa, UUID> {
+
+        List<EquipeJpa> findByEtablissementOrderByLibelleAsc(String etablissement);
+
+        List<EquipeJpa> findByEtablissementAndCodePointDeServiceOrderByLibelleAsc(
+                String etablissement, String codePointDeService);
+
+        Optional<EquipeJpa> findByIdentifiantAndEtablissement(UUID identifiant, String etablissement);
+
+        @Query("""
+                select e from EquipeJpa e join e.membres m
+                where e.etablissement = :etablissement and m = :membre
+                order by e.libelle asc
+                """)
+        List<EquipeJpa> desMembres(@Param("etablissement") String etablissement,
+                                   @Param("membre") String membre);
+    }
+
+    public interface QuestionnaireBrouillonRepository
+            extends JpaRepository<QuestionnaireBrouillonJpa, TerritoireJpa.Cle> {
+
+        Optional<QuestionnaireBrouillonJpa> findByCodeAndEtablissement(String code,
+                                                                       String etablissement);
+
+        Page<QuestionnaireBrouillonJpa> findByEtablissementOrderByCodeAsc(String etablissement,
+                                                                          Pageable pageable);
+    }
+
+    public interface FicheEducativeRepository
+            extends JpaRepository<FicheEducativeJpa, FicheEducativeJpa.Cle> {
+
+        Optional<FicheEducativeJpa> findByCodeAndNumeroVersionAndEtablissement(String code,
+                                                                               int numeroVersion,
+                                                                               String etablissement);
+
+        @Query("""
+                select f from FicheEducativeJpa f
+                where f.code = :code and f.etablissement = :etablissement
+                order by f.numeroVersion desc
+                """)
+        List<FicheEducativeJpa> versionsDescendantes(@Param("code") String code,
+                                                     @Param("etablissement") String etablissement,
+                                                     Limit limite);
+
+        @Query("""
+                select f from FicheEducativeJpa f
+                where f.etablissement = :etablissement
+                  and f.numeroVersion = (select max(g.numeroVersion) from FicheEducativeJpa g
+                                          where g.code = f.code and g.etablissement = f.etablissement)
+                order by f.titre asc
+                """)
+        Page<FicheEducativeJpa> versionsCourantes(@Param("etablissement") String etablissement,
+                                                  Pageable pageable);
+    }
+
+    public interface RemiseFicheRepository extends JpaRepository<RemiseFicheJpa, UUID> {
+
+        List<RemiseFicheJpa> findByUsagerIdAndEtablissementOrderByRemiseADesc(UUID usagerId,
+                                                                              String etablissement);
+
+        Optional<RemiseFicheJpa> findByIdentifiantAndEtablissement(UUID identifiant,
+                                                                    String etablissement);
+    }
+
+    public interface NoteInterventionRepository extends JpaRepository<NoteInterventionJpa, UUID> {
+
+        Page<NoteInterventionJpa> findByUsagerIdAndEtablissementOrderByRealiseeADesc(
+                UUID usagerId, String etablissement, Pageable pageable);
+
+        Optional<NoteInterventionJpa> findByIdentifiantAndEtablissement(UUID identifiant,
+                                                                         String etablissement);
+
+        @Query("""
+                select count(n), coalesce(sum(n.dureeMinutes), 0), count(distinct n.usagerId)
+                from NoteInterventionJpa n
+                where n.etablissement = :etablissement
+                  and n.realiseeA >= :debut and n.realiseeA < :fin
+                """)
+        List<Object[]> charge(@Param("etablissement") String etablissement,
+                              @Param("debut") Instant debut, @Param("fin") Instant fin);
+
+        @Query("""
+                select n.type, count(n), coalesce(sum(n.dureeMinutes), 0), count(distinct n.usagerId)
+                from NoteInterventionJpa n
+                where n.etablissement = :etablissement
+                  and n.realiseeA >= :debut and n.realiseeA < :fin
+                group by n.type
+                order by count(n) desc
+                """)
+        List<Object[]> chargeParType(@Param("etablissement") String etablissement,
+                                     @Param("debut") Instant debut, @Param("fin") Instant fin);
+    }
+
+    public interface TacheRepository extends JpaRepository<TacheJpa, UUID> {
+
+        Optional<TacheJpa> findByIdentifiantAndEtablissement(UUID identifiant, String etablissement);
+
+        /**
+         * File des tâches. Les filtres facultatifs sont neutralisés par un drapeau plutôt que par un
+         * paramètre nul : PostgreSQL refuse de typer un paramètre nul dans une comparaison, défaut
+         * que H2 laisse passer — il a déjà coûté une régression sur la recherche de cohorte.
+         */
+        @Query("""
+                select t from TacheJpa t
+                where t.etablissement = :etablissement
+                  and (:sansFiltreEtat = true or t.etat = :etat)
+                  and (:sansFiltreUsager = true or t.usagerId = :usager)
+                  and (:sansFiltreAssigne = true or t.assigneA = :assigneA)
+                  and (:seulementEnRetard = false
+                       or (t.echeance < :maintenant and t.etat in ('A_FAIRE', 'EN_COURS')))
+                order by t.echeance asc
+                """)
+        Page<TacheJpa> file(@Param("etablissement") String etablissement,
+                            @Param("sansFiltreEtat") boolean sansFiltreEtat,
+                            @Param("etat") EtatTache etat,
+                            @Param("sansFiltreUsager") boolean sansFiltreUsager,
+                            @Param("usager") UUID usager,
+                            @Param("sansFiltreAssigne") boolean sansFiltreAssigne,
+                            @Param("assigneA") String assigneA,
+                            @Param("seulementEnRetard") boolean seulementEnRetard,
+                            @Param("maintenant") Instant maintenant, Pageable pageable);
+
+        @Query("""
+                select t from TacheJpa t
+                where t.etablissement = :etablissement and t.faitDeclencheur = :fait
+                  and t.etat in ('A_FAIRE', 'EN_COURS')
+                """)
+        List<TacheJpa> ouvertesPourLeFait(@Param("etablissement") String etablissement,
+                                          @Param("fait") UUID fait);
+
+        long countByEtablissementAndEtat(String etablissement, EtatTache etat);
+
+        @Query("""
+                select count(t) from TacheJpa t
+                where t.etablissement = :etablissement and t.echeance < :maintenant
+                  and t.etat in ('A_FAIRE', 'EN_COURS')
+                """)
+        long compterEnRetard(@Param("etablissement") String etablissement,
+                             @Param("maintenant") Instant maintenant);
+
+        @Query("""
+                select count(t) from TacheJpa t
+                where t.etablissement = :etablissement and t.etat = 'FAITE'
+                  and t.clotureeA >= :depuis
+                """)
+        long compterFaitesDepuis(@Param("etablissement") String etablissement,
+                                 @Param("depuis") Instant depuis);
+    }
+
+    /**
+     * Requêtes d'agrégation des rapports (AD-26).
+     *
+     * <p>Elles relisent les mêmes tables de faits que l'extraction. Aucun agrégat n'est stocké : un
+     * chiffre affiché ne peut donc pas diverger du fichier remis à l'équipe d'évaluation.
+     */
+    public interface RapportRepository extends JpaRepository<NoteInterventionJpa, UUID> {
+
+        @Query("""
+                select coalesce(cast(e.equipeId as string), 'SANS_EQUIPE'), n.type, count(n),
+                       coalesce(sum(n.dureeMinutes), 0), count(distinct n.usagerId)
+                from NoteInterventionJpa n, EpisodeSuiviJpa e
+                where n.usagerId = e.usagerId and n.etablissement = e.etablissement
+                  and n.etablissement = :etablissement
+                  and n.realiseeA >= :debut and n.realiseeA < :fin
+                group by e.equipeId, n.type
+                order by count(n) desc
+                """)
+        List<Object[]> activiteClinique(@Param("etablissement") String etablissement,
+                                        @Param("debut") Instant debut, @Param("fin") Instant fin);
+
+        @Query("""
+                select e.codeProtocole, o.statut, count(o)
+                from MesureAttendueJpa o, EpisodeSuiviJpa e
+                where o.usagerId = e.usagerId and o.etablissement = e.etablissement
+                  and o.etablissement = :etablissement
+                  and o.echeance >= :debut and o.echeance < :fin
+                group by e.codeProtocole, o.statut
+                order by e.codeProtocole asc
+                """)
+        List<Object[]> adhesion(@Param("etablissement") String etablissement,
+                                @Param("debut") Instant debut, @Param("fin") Instant fin);
+
+        @Query("""
+                select a.niveau, count(a),
+                       sum(case when a.priseEnChargeA is not null then 1 else 0 end),
+                       sum(case when a.disposition = 'FAUX_POSITIF' then 1 else 0 end)
+                from AlerteJpa a
+                where a.etablissement = :etablissement
+                  and a.genereeA >= :debut and a.genereeA < :fin
+                group by a.niveau
+                """)
+        List<Object[]> alertesParNiveau(@Param("etablissement") String etablissement,
+                                        @Param("debut") Instant debut, @Param("fin") Instant fin);
+
+        /** Délais individuels de prise en charge : la médiane se calcule ensuite, hors base. */
+        @Query("""
+                select a.niveau, a.genereeA, a.priseEnChargeA
+                from AlerteJpa a
+                where a.etablissement = :etablissement
+                  and a.genereeA >= :debut and a.genereeA < :fin
+                  and a.priseEnChargeA is not null
+                """)
+        List<Object[]> delaisDePriseEnCharge(@Param("etablissement") String etablissement,
+                                             @Param("debut") Instant debut,
+                                             @Param("fin") Instant fin);
+
+        @Query("""
+                select p.famille, p.etat, count(p), coalesce(sum(p.reattributions), 0)
+                from AppareilJpa p
+                where p.etablissement = :etablissement
+                group by p.famille, p.etat
+                order by p.famille asc, p.etat asc
+                """)
+        List<Object[]> parc(@Param("etablissement") String etablissement);
+
+        @Query("""
+                select j.acte, count(j), count(distinct j.auteur)
+                from EntreeJournalJpa j
+                where j.etablissement = :etablissement
+                  and j.survenuA >= :debut and j.survenuA < :fin
+                group by j.acte
+                order by count(j) desc
+                """)
+        List<Object[]> utilisation(@Param("etablissement") String etablissement,
+                                   @Param("debut") Instant debut, @Param("fin") Instant fin);
+    }
+
+    // --- Objets connectés — section 9 de l'avis.
+
+    public interface AppairageAppareilRepository extends JpaRepository<AppairageAppareilJpa, UUID> {
+
+        /**
+         * Appairage actif d'un appareil, sans filtre d'établissement.
+         *
+         * <p>L'ingestion ne dispose d'aucune identité : c'est un appareil qui parle. L'établissement
+         * est donc déduit de l'appairage trouvé, jamais fourni par l'appelant — qui pourrait sinon
+         * le choisir et écrire au dossier de n'importe quel usager.
+         */
+        @Query("""
+                select a from AppairageAppareilJpa a
+                where a.numeroDeSerie = :numero and a.termineA is null
+                """)
+        List<AppairageAppareilJpa> actifPourAppareil(@Param("numero") String numero);
+
+        @Query("""
+                select a from AppairageAppareilJpa a
+                where a.numeroDeSerie = :numero and a.etablissement = :etablissement
+                  and a.termineA is null
+                """)
+        List<AppairageAppareilJpa> actifDansLEtablissement(@Param("numero") String numero,
+                                                           @Param("etablissement") String etablissement);
+
+        List<AppairageAppareilJpa> findByUsagerIdAndEtablissementOrderByAppaireADesc(
+                UUID usagerId, String etablissement);
+
+        Page<AppairageAppareilJpa> findByEtablissementOrderByAppaireADesc(String etablissement,
+                                                                          Pageable pageable);
+    }
+
+    public interface TrameObjetConnecteRepository extends JpaRepository<TrameRecueJpa, UUID> {
+
+        Page<TrameRecueJpa> findByEtablissementOrderByRecueADesc(String etablissement,
+                                                                 Pageable pageable);
+
+        Page<TrameRecueJpa> findByEtablissementAndNumeroDeSerieOrderByRecueADesc(
+                String etablissement, String numeroDeSerie, Pageable pageable);
+    }
+
+    // --- Appels audio et vidéo — section 10.6 de l'avis.
+
+    public interface SessionAppelRepository extends JpaRepository<SessionAppelJpa, UUID> {
+
+        Optional<SessionAppelJpa> findByIdentifiantAndEtablissement(UUID identifiant,
+                                                                     String etablissement);
+
+        @Query("""
+                select a from SessionAppelJpa a
+                where a.etablissement = :etablissement and a.usagerId = :usager
+                  and a.etat in ('OUVERT', 'EN_COURS')
+                order by a.ouvertA desc
+                """)
+        List<SessionAppelJpa> ouvertsDe(@Param("etablissement") String etablissement,
+                                        @Param("usager") UUID usager);
+
+        /**
+         * Appels qui sonnent encore alors que le délai de réponse est passé.
+         *
+         * <p>Bornés en nombre : un balayage qui chargerait des milliers de lignes tiendrait la
+         * base occupée pour un traitement qui doit passer inaperçu.
+         */
+        @Query("""
+                select a from SessionAppelJpa a
+                where a.etat = 'OUVERT' and a.ouvertA < :limite
+                order by a.ouvertA
+                """)
+        List<SessionAppelJpa> ouvertsExpires(@Param("limite") java.time.Instant limite,
+                                             org.springframework.data.domain.Limit lot);
+
+        /**
+         * Conversations en cours depuis plus longtemps qu'une conversation ne dure.
+         *
+         * <p>Filtrées sur le début de la conversation, non sur l'ouverture : c'est l'instant où
+         * quelqu'un a décroché, et le seul dont l'ancienneté renseigne sur l'abandon.
+         */
+        @Query("""
+                select a from SessionAppelJpa a
+                where a.etat = 'EN_COURS' and a.demarreA is not null and a.demarreA < :limite
+                order by a.demarreA
+                """)
+        List<SessionAppelJpa> enCoursAbandonnes(@Param("limite") java.time.Instant limite,
+                                                org.springframework.data.domain.Limit lot);
+
+        Page<SessionAppelJpa> findByEtablissementAndUsagerIdOrderByOuvertADesc(String etablissement,
+                                                                               UUID usagerId,
+                                                                               Pageable pageable);
+
+        @Query("""
+                select
+                  sum(case when a.etat in ('OUVERT', 'EN_COURS') then 1 else 0 end),
+                  sum(case when a.etat = 'TERMINE' then 1 else 0 end),
+                  sum(case when a.etat = 'MANQUE' then 1 else 0 end)
+                from SessionAppelJpa a
+                where a.etablissement = :etablissement and a.ouvertA >= :depuis
+                """)
+        List<Object[]> compteurs(@Param("etablissement") String etablissement,
+                                 @Param("depuis") Instant depuis);
+
+        /**
+         * Durées des appels aboutis. La somme est calculée hors base : additionner des écarts
+         * d'horodatage en SQL portable oblige à des fonctions propres à chaque moteur, et H2 ne
+         * les exprime pas comme PostgreSQL.
+         */
+        @Query("""
+                select a.demarreA, a.termineA from SessionAppelJpa a
+                where a.etablissement = :etablissement and a.ouvertA >= :depuis
+                  and a.demarreA is not null and a.termineA is not null
+                """)
+        List<Object[]> dureesAbouties(@Param("etablissement") String etablissement,
+                                      @Param("depuis") Instant depuis);
+    }
+
+    public interface ProfilUtilisateurRepository extends JpaRepository<ProfilUtilisateurJpa, String> {
+
+        List<ProfilUtilisateurJpa> findByIdentifiantUtilisateurInAndEtablissement(
+                List<String> identifiants, String etablissement);
+    }
+
+    public interface UsagerRepository extends JpaRepository<UsagerJpa, UUID> {
+
+        Optional<UsagerJpa> findByIdentifiantAndEtablissement(UUID identifiant, String etablissement);
+
+        Optional<UsagerJpa> findByNamAndEtablissement(String nam, String etablissement);
+
+        List<UsagerJpa> findByEtablissementAndIdentifiantIn(String etablissement,
+                                                            Collection<UUID> identifiants);
+
+        /**
+         * Recherche par nom, prénom ou numéro d'assurance maladie.
+         *
+         * <p>Les trois à la fois : une intervenante cherche par le nom, un agent d'inscription
+         * par le numéro figurant sur la carte, et personne ne veut choisir un mode de recherche
+         * avant de taper.
+         */
+        @Query("""
+                select u from UsagerJpa u
+                where u.etablissement = :etablissement
+                  and (lower(u.nom) like :motif or lower(u.prenom) like :motif
+                       or lower(u.nam) like :motif)
+                order by u.nom, u.prenom
+                """)
+        org.springframework.data.domain.Page<UsagerJpa> rechercher(
+                @Param("etablissement") String etablissement,
+                @Param("motif") String motif,
+                Pageable pagination);
+    }
+
+    /** Registre des établissements : aucune requête n'y filtre par locataire — c'est le registre. */
+    public interface EtablissementRepository extends JpaRepository<EtablissementJpa, String> {
+        List<EtablissementJpa> findAllByOrderByNomAsc();
+    }
+
+    /**
+     * Réglage des rappels — une ligne par établissement, dont le code est la clé.
+     *
+     * <p>Aucune méthode de recherche : on ne lit jamais le réglage d'un autre établissement, et
+     * l'absence de requête transversale rend cette garantie lisible depuis l'interface elle-même.
+     */
+    public interface ReglageDesRappelsRepository
+            extends JpaRepository<ReglageDesRappelsJpa, String> {
+    }
+
+    /** Provenance des questionnaires — clé composite (établissement, code). */
+    public interface ProvenanceQuestionnaireRepository
+            extends JpaRepository<ProvenanceQuestionnaireJpa, ProvenanceQuestionnaireJpa.Cle> {
+        List<ProvenanceQuestionnaireJpa> findByCleEtablissementOrderByCleCodeAsc(
+                String etablissement);
+    }
+}

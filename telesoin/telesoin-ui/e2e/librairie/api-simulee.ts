@@ -1,0 +1,1561 @@
+import { Page } from '@playwright/test';
+
+import { identiteDuScenario } from './connexion';
+
+import cohorte from '../donnees/cohorte.json' with { type: 'json' };
+import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
+import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
+import dossier from '../donnees/dossier-usager.json' with { type: 'json' };
+import espace from '../donnees/espace-usager.json' with { type: 'json' };
+import espaceTermine from '../donnees/espace-usager-termine.json' with { type: 'json' };
+import aide from '../donnees/aide.json' with { type: 'json' };
+import fileAlertes from '../donnees/file-alertes.json' with { type: 'json' };
+import fileVide from '../donnees/file-alertes-vide.json' with { type: 'json' };
+import compteRenduImport from '../donnees/import-compte-rendu.json' with { type: 'json' };
+import messages from '../donnees/messages.json' with { type: 'json' };
+import monCompteIntervenant from '../donnees/mon-compte-intervenant.json' with { type: 'json' };
+import monCompteUsager from '../donnees/mon-compte-usager.json' with { type: 'json' };
+import parc from '../donnees/parc.json' with { type: 'json' };
+import parcCompteurs from '../donnees/parc-compteurs.json' with { type: 'json' };
+import protocoles from '../donnees/protocoles.json' with { type: 'json' };
+import questionnaires from '../donnees/questionnaires.json' with { type: 'json' };
+import rappels from '../donnees/rappels.json' with { type: 'json' };
+import rapprochement from '../donnees/rapprochement-divergent.json' with { type: 'json' };
+import registreUsagers from '../donnees/registre-usagers.json' with { type: 'json' };
+import utilisation from '../donnees/utilisation.json' with { type: 'json' };
+import volumetrie from '../donnees/volumetrie.json' with { type: 'json' };
+
+/**
+ * Interception des appels d'API et réponse par fixtures JSON.
+ *
+ * <p>Les fixtures sont des fichiers, non des littéraux enfouis dans les scénarios : on les relit,
+ * on les compare aux réponses réelles du serveur, et on les fait évoluer sans toucher aux tests.
+ */
+
+export const DONNEES = {
+  fileAlertes,
+  fileVide,
+  dossier,
+  espace,
+  espaceTermine,
+  cohorte,
+  registreUsagers,
+  dossierClinique,
+  rapprochement,
+  compteRenduImport,
+  volumetrie,
+  protocoles,
+  questionnaires,
+  parc,
+  parcCompteurs,
+  utilisation,
+  dictionnaire,
+  rappels,
+  messages,
+  monCompteUsager,
+  monCompteIntervenant,
+} as const;
+
+/** Réponses vides des points d'entrée du lot G, pour les écrans qui ne les éprouvent pas. */
+const PAGE_VIDE = { elements: [], numeroPage: 0, taillePage: 25, total: 0 };
+
+/**
+ * Deux modèles d'objets connectés, choisis pour opposer les deux cas que la section 9 distingue :
+ * un appareil Bluetooth qui exige une passerelle au domicile, et un appareil cellulaire qui n'exige
+ * rien de l'usager.
+ */
+/**
+ * Appel simulé, tel que le serveur le rend : l'appel lui-même et de quoi entrer dans la salle.
+ * L'adresse du serveur média est volontairement inatteignable — le scénario éprouve ce que
+ * l'interface affiche, non la liaison audio, qui relève du serveur média.
+ */
+const APPEL_SIMULE = {
+  appel: {
+    identifiant: 'ap000000-0000-4000-8000-000000000001',
+    usager: '11111111-1111-4111-8111-111111111111',
+    nature: 'SUIVI_PROGRAMME',
+    libelleNature: 'Suivi programmé',
+    avecVideo: true,
+    etat: 'OUVERT',
+    libelleEtat: 'Ouvert',
+    ouvertPar: 'inf.tremblay',
+    ouvertA: '2026-08-18T12:00:00Z',
+    termineA: null,
+    participants: ['inf.tremblay'],
+    dureeSecondes: null,
+    alerteLiee: null,
+    enregistre: false,
+  },
+  jeton: 'jeton-simule',
+  nomDeSalle: 'appel-ap000000-0000-4000-8000-000000000001',
+  adresseServeur: 'ws://127.0.0.1:1',
+  expireA: '2026-08-18T12:05:00Z',
+  peutPublier: true,
+};
+
+/**
+ * Correspondants d'un usager : l'équipe de soins et le proche consenti, l'une connectée et l'autre
+ * non — les deux états doivent être éprouvés, faute de quoi rien ne distingue la pastille.
+ */
+const CORRESPONDANTS_SIMULES = [
+  {
+    identifiant: 'inf.tremblay',
+    nomAffichage: 'Julie Tremblay',
+    role: 'EQUIPE_DE_SOINS',
+    libelleRole: 'Équipe de soins',
+    profession: 'INFIRMIERE',
+    libelleProfession: 'Infirmière ou infirmier',
+    avecPhoto: false,
+    enLigne: true,
+  },
+  {
+    identifiant: 'dr.gagnon',
+    nomAffichage: 'Docteur Gagnon',
+    role: 'EQUIPE_DE_SOINS',
+    libelleRole: 'Équipe de soins',
+    profession: 'MEDECIN',
+    libelleProfession: 'Médecin',
+    avecPhoto: false,
+    enLigne: false,
+  },
+  {
+    identifiant: 'proche.demonstration',
+    nomAffichage: 'Marc Tremblay',
+    role: 'PROCHE_AIDANT',
+    libelleRole: 'Proche aidant',
+    profession: 'PROCHE_AIDANT',
+    libelleProfession: 'Proche aidant',
+    avecPhoto: false,
+    enLigne: false,
+  },
+];
+
+/**
+ * Une intervention déjà consignée.
+ *
+ * <p>La liste ne doit pas être vide : c'est elle qui porte le bouton « Rectifier », et une note
+ * existante est le seul moyen d'éprouver que ce bouton n'apparaît pas à qui ne peut pas l'employer.
+ */
+const NOTES_SIMULEES = {
+  elements: [
+    {
+      identifiant: 'no000000-0000-4000-8000-000000000001',
+      type: 'APPEL_TELEPHONIQUE',
+      libelleType: 'Appel téléphonique',
+      resume: 'Appel de suivi hebdomadaire',
+      dureeMinutes: 12,
+      consigneeA: '2026-08-17T14:00:00Z',
+      consigneePar: 'inf.tremblay',
+      noteRectifiee: null,
+    },
+  ],
+  numeroPage: 0,
+  taillePage: 25,
+  total: 1,
+};
+
+/** Profil de la personne connectée, sans photo : le cas ordinaire d'un compte neuf. */
+const PROFIL_SIMULE = {
+  identifiant: 'inf.tremblay',
+  nomAffichage: 'Julie Tremblay',
+  profession: 'INFIRMIERE',
+  libelleProfession: 'Infirmière ou infirmier',
+  precisionProfession: null,
+  avecPhoto: false,
+  modifieA: '2026-08-10T12:00:00Z',
+};
+
+/** Une personne accompagnée par un proche aidant, avec un droit de saisie mais pas de notification. */
+const MES_ACCES_SIMULES = [
+  {
+    usager: '11111111-1111-4111-8111-111111111111',
+    etablissement: 'SQ-CN',
+    typeDeLien: 'PROCHE_AIDANT',
+    libelleLien: 'Proche aidant',
+    peutSaisir: true,
+    recoitDesNotifications: false,
+    suiviOuvert: true,
+    codeProtocole: 'MPOC',
+    consentementDepuis: '2026-08-08T12:00:00Z',
+  },
+];
+
+/** Session par défaut : une intervenante, comme la majorité des scénarios. */
+const SESSION_SIMULEE = {
+  identifiant: 'inf.tremblay',
+  nomAffichage: 'Julie Tremblay, infirmière',
+  etablissement: 'SQ-CN',
+  nomEtablissement: 'Santé Québec Capitale-Nationale',
+  roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'],
+  motDePasseAChanger: false,
+};
+
+const MODELES_SIMULES = [
+  {
+    code: 'BLE-OXYMETRE-GENERIQUE',
+    fabricant: 'Conforme au profil Bluetooth SIG',
+    modele: 'Oxymètre Pulse Oximeter Profile 1.0',
+    famille: 'OXYMETRE',
+    libelleFamille: 'Oxymètre de pouls',
+    statutCommercial: 'Commercialisé',
+    homologationSanteCanada: 'À confirmer auprès du fabricant avant tout déploiement clinique',
+    parametresRecueillis: ['SATURATION_OXYGENE', 'FREQUENCE_CARDIAQUE'],
+    precision: '± 2 % de saturation entre 70 % et 100 %',
+    frequenceHeures: 12,
+    protocole: 'BLE_GATT',
+    libelleProtocole: 'Bluetooth Low Energy — profils de santé GATT',
+    format: 'GATT_BINAIRE',
+    libelleFormat: 'Trame binaire GATT (IEEE-11073 SFLOAT/FLOAT)',
+    connectivite: 'Bluetooth Low Energy ; passerelle ou téléphone à proximité',
+    exigeUnePasserelle: true,
+    fonctionneHorsConnexion: true,
+    mesuresMemorisees: 100,
+    autonomieJours: 180,
+    appariement: 'Appairage à la première mesure',
+    consommables: 'Deux piles AAA',
+    installation: 'Aucune',
+    entretien: 'Nettoyage du capteur optique',
+    desinfection: 'Lingette désinfectante',
+    dureeDeVieJours: 1095,
+    miseAJourMicrologiciel: 'Par la passerelle',
+    cybersecurite: 'Appairage chiffré',
+    optionSansTelephone: 'Exige une passerelle cellulaire fournie par l’établissement',
+    convientSansTelephone: false,
+  },
+  {
+    code: 'CELL-PILULIER-JSON',
+    fabricant: 'Fabricant de pilulier connecté',
+    modele: 'Pilulier cellulaire à compartiments',
+    famille: 'PILULIER',
+    libelleFamille: 'Pilulier intelligent',
+    statutCommercial: 'Commercialisé',
+    homologationSanteCanada: 'À confirmer auprès du fabricant avant tout déploiement clinique',
+    parametresRecueillis: ['PRISE_MEDICAMENT'],
+    precision: 'Détecte l’ouverture d’un compartiment, non l’ingestion',
+    frequenceHeures: 6,
+    protocole: 'MQTT_CELLULAIRE',
+    libelleProtocole: 'MQTT sur LTE-M ou NB-IoT',
+    format: 'JSON_FABRICANT',
+    libelleFormat: 'JSON du fabricant, avec table de correspondance',
+    connectivite: 'LTE-M ou NB-IoT ; carte SIM intégrée',
+    exigeUnePasserelle: false,
+    fonctionneHorsConnexion: true,
+    mesuresMemorisees: 200,
+    autonomieJours: 60,
+    appariement: 'Provisionnement de la carte SIM avant livraison',
+    consommables: 'Aucun consommable',
+    installation: 'Remplissage initial par l’équipe clinique',
+    entretien: 'Recharge hebdomadaire',
+    desinfection: 'Compartiments lavables',
+    dureeDeVieJours: 1095,
+    miseAJourMicrologiciel: 'Par voie cellulaire',
+    cybersecurite: 'TLS mutuel entre l’appareil et le courtier MQTT',
+    optionSansTelephone: 'Convient : cellulaire intégré, aucun téléphone ni Wi-Fi requis',
+    convientSansTelephone: true,
+  },
+];
+
+
+/** L'usagère de démonstration, celle que tous les jeux d'essai désignent. */
+const USAGER_SIMULE = '11111111-1111-4111-8111-111111111111';
+
+/**
+ * Dossier de santé simulé.
+ *
+ * <p>Choisi pour que chaque volet ait de quoi être éprouvé : un problème actif et un résolu, une
+ * allergie potentiellement fatale et une modérée, un traitement actif et un arrêté, une consultation
+ * close avec son contexte figé et une encore en cours. Un jeu où tout est au même état ne mettrait
+ * à l'épreuve ni les tris, ni les états vides, ni les libellés de statut.
+ */
+const DOSSIER_DE_SANTE_SIMULE = {
+  problemes: [
+    {
+      identifiant: 'p1',
+      libelle: 'Maladie pulmonaire obstructive chronique',
+      systemeDeCodage: 'CIM-10',
+      code: 'J44',
+      constateA: '2025-06-01T12:00:00Z',
+      statut: 'ACTIF',
+      statutLibelle: 'Actif',
+      precision: 'Stade GOLD 3.',
+      consignePar: 'inf.tremblay',
+      consigneA: '2026-07-20T12:00:00Z',
+      actif: true,
+    },
+    {
+      identifiant: 'p2',
+      libelle: 'Pneumonie acquise en communauté',
+      systemeDeCodage: 'CIM-10',
+      code: 'J18',
+      constateA: '2026-04-01T12:00:00Z',
+      statut: 'RESOLU',
+      statutLibelle: 'Résolu',
+      resoluA: '2026-04-20T12:00:00Z',
+      resoluPar: 'dr.gagnon',
+      consignePar: 'inf.tremblay',
+      consigneA: '2026-04-02T12:00:00Z',
+      actif: false,
+    },
+  ],
+  allergies: {
+    statut: {
+      etat: 'DOCUMENTE',
+      libelle: 'Allergies documentées',
+      questionPosee: true,
+      declareA: '2026-07-20T12:00:00Z',
+      declarePar: 'inf.tremblay',
+    },
+    allergies: [
+      {
+        identifiant: 'a1',
+        substance: 'Pénicilline',
+        categorie: 'MEDICAMENT',
+        categorieLibelle: 'Médicament',
+        criticite: 'POTENTIELLEMENT_FATALE',
+        criticiteLibelle: 'Potentiellement fatale',
+        gravite: 4,
+        reaction: 'Œdème de Quincke en 2019.',
+        statut: 'CONFIRMEE',
+        statutLibelle: 'Confirmée',
+        opposable: true,
+        consigneeA: '2026-07-20T12:00:00Z',
+        consigneePar: 'inf.tremblay',
+      },
+      {
+        identifiant: 'a2',
+        substance: 'Arachide',
+        categorie: 'ALIMENT',
+        categorieLibelle: 'Aliment',
+        criticite: 'MODEREE',
+        criticiteLibelle: 'Modérée',
+        gravite: 2,
+        reaction: 'Urticaire.',
+        statut: 'CONFIRMEE',
+        statutLibelle: 'Confirmée',
+        opposable: true,
+        consigneeA: '2026-07-20T12:00:00Z',
+        consigneePar: 'inf.tremblay',
+      },
+    ],
+  },
+  medication: [
+    {
+      identifiant: 'm1',
+      codeProduit: '02334456',
+      denomination: 'Tiotropium 18 µg, inhalateur',
+      posologie: '1 inhalation le matin',
+      voie: 'INHALEE',
+      voieLibelle: 'Voie inhalée',
+      source: 'PRESCRIPTION',
+      sourceLibelle: 'Prescription',
+      prescripteur: 'Dre Gagnon',
+      debutA: '2024-09-01T12:00:00Z',
+      active: true,
+      derogee: false,
+      consigneeA: '2026-07-20T12:00:00Z',
+      consigneePar: 'inf.tremblay',
+    },
+    {
+      identifiant: 'm2',
+      codeProduit: '02245678',
+      denomination: 'Metoprolol 50 mg, comprimé',
+      posologie: '1 comprimé deux fois par jour',
+      voie: 'ORALE',
+      voieLibelle: 'Voie orale',
+      source: 'PRESCRIPTION',
+      sourceLibelle: 'Prescription',
+      prescripteur: 'Dre Gagnon',
+      debutA: '2025-01-15T12:00:00Z',
+      finA: '2026-06-15T12:00:00Z',
+      motifDArret: 'Bradycardie symptomatique à 44/min.',
+      arreteePar: 'dr.gagnon',
+      active: false,
+      derogee: false,
+      consigneeA: '2026-07-20T12:00:00Z',
+      consigneePar: 'inf.tremblay',
+    },
+  ],
+  consultations: [
+    {
+      identifiant: 'c1',
+      type: 'TELECONSULTATION',
+      typeLibelle: 'Téléconsultation',
+      motif: 'Essoufflement croissant depuis trois jours',
+      realiseeA: '2026-08-15T14:00:00Z',
+      consigneeA: '2026-08-15T14:30:00Z',
+      auteur: 'inf.tremblay',
+      signesVitaux: {
+        lignes: [
+          'Température : 37.8 °C (axillaire)',
+          'Tension artérielle : 138/82 mm Hg',
+          'Saturation en oxygène : 89 %',
+        ],
+      },
+      referentielCode: 'MPOC-EXACERB',
+      referentielTitre: 'Exacerbation de MPOC',
+      referentielVersion: 4,
+      statut: 'CLOSE',
+      statutLibelle: 'Close',
+      constat: 'Exacerbation légère ; expectorations claires, apyrétique.',
+      niveauDUrgence: 'CONSULTATION_SOUS_24H',
+      niveauDUrgenceLibelle: 'Consultation dans les 24 heures',
+      suite: 'Visite à domicile le lendemain matin.',
+      closeA: '2026-08-15T14:30:00Z',
+      problemesFiges: ['Maladie pulmonaire obstructive chronique (CIM-10 J44)'],
+      medicationFigee: ['Tiotropium 18 µg — 1 inhalation le matin'],
+      allergiesFigees: ['Pénicilline — potentiellement fatale'],
+      faitFoi: true,
+    },
+    {
+      identifiant: 'c2',
+      type: 'APPEL_DE_SUIVI',
+      typeLibelle: 'Appel de suivi',
+      motif: "Suivi de l'exacerbation",
+      realiseeA: '2026-08-19T10:00:00Z',
+      consigneeA: '2026-08-19T10:05:00Z',
+      auteur: 'inf.tremblay',
+      signesVitaux: { lignes: ['Saturation en oxygène : 92 %'] },
+      statut: 'EN_COURS',
+      statutLibelle: 'En cours',
+      problemesFiges: [],
+      medicationFigee: [],
+      allergiesFigees: [],
+      faitFoi: false,
+    },
+  ],
+};
+
+const CHRONOLOGIE_SIMULEE = [
+  {
+    identifiant: 'c2',
+    nature: 'CONSULTATION',
+    natureLibelle: 'Consultation',
+    titre: "Appel de suivi — Suivi de l'exacerbation",
+    detail: 'En cours',
+    survenueA: '2026-08-19T10:00:00Z',
+    saisieA: '2026-08-19T10:05:00Z',
+    auteur: 'inf.tremblay',
+  },
+  {
+    identifiant: 'mes1',
+    nature: 'MESURE',
+    natureLibelle: 'Mesure',
+    titre: 'Saturation en oxygène',
+    detail: '89 %',
+    survenueA: '2026-08-15T13:00:00Z',
+    saisieA: '2026-08-17T09:00:00Z',
+    auteur: 'Transmission automatique',
+  },
+  {
+    identifiant: 'p1',
+    nature: 'PROBLEME',
+    natureLibelle: 'Problème de santé',
+    titre: 'Maladie pulmonaire obstructive chronique',
+    detail: 'Actif',
+    survenueA: '2025-06-01T12:00:00Z',
+    saisieA: '2026-07-20T12:00:00Z',
+    auteur: 'inf.tremblay',
+  },
+];
+
+const PRODUITS_SIMULES = [
+  {
+    code: '02245678',
+    libelle: 'Metoprolol 50 mg, comprimé',
+    nomGenerique: 'Métoprolol tartrate',
+    actif: true,
+  },
+  {
+    code: '02556677',
+    libelle: 'Metformine 500 mg, comprimé',
+    nomGenerique: 'Chlorhydrate de metformine',
+    actif: true,
+  },
+];
+
+const SYNTHESE_SIMULEE = {
+  identifiant: 's1',
+  usager: USAGER_SIMULE,
+  declencheur: "Demande d'une personne soignante",
+  redigeeA: '2026-08-19T11:00:00Z',
+  fenetreDebut: '2026-08-05T11:00:00Z',
+  fenetreFin: '2026-08-19T11:00:00Z',
+  sourcesLues: 12,
+  niveau: 'A_EVALUER',
+  niveauLibelle: 'À évaluer',
+  resume:
+    'Sur 14 jours, 12 données lues — hors seuil : Saturation en oxygène, 1 alerte du protocole. '
+    + 'Lecture produite par application de règles, à confirmer par examen clinique.',
+  observations: [
+    {
+      sujet: 'Saturation en oxygène',
+      constat: '3 relevé(s) hors du seuil du protocole sur la période',
+      appui: '89 % le 2026-08-15 ; 88 % le 2026-08-16 — seuil applicable : au moins 92',
+    },
+  ],
+  pistes: [
+    {
+      intitule: "Piste d'exacerbation respiratoire",
+      raisonnement:
+        'Des relevés de saturation sous le plancher du protocole coïncident avec un essoufflement '
+        + 'déclaré au questionnaire sur la même période.',
+      certitude: 'Piste faible',
+      elementsAVerifier: ['auscultation pulmonaire', 'température corporelle'],
+    },
+  ],
+  recommandations: [
+    {
+      libelle: 'Joindre la personne pour évaluation clinique',
+      delaiEnHeures: 4,
+      justification: 'écarts répétés au seuil du protocole sur la période',
+    },
+  ],
+  signature: 'Règles locales VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc',
+  etat: 'En attente de revue',
+  statuee: false,
+  opposable: false,
+  perimee: false,
+};
+
+const CONSENTEMENT_SIMULE = {
+  usager: USAGER_SIMULE,
+  sollicite: true,
+  accorde: true,
+  autoriseLeRedacteurDistant: false,
+  decideA: '2026-07-20T12:00:00Z',
+  recueilliPar: 'inf.tremblay',
+  note: 'Explication donnée au domicile.',
+  redacteurConfigure: 'Règles locales VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc',
+  redacteurTransmetHorsDuParc: false,
+  lectureActuellementPossible: true,
+};
+
+const ORGANISATION_SIMULEE = {
+  territoires: [
+    { code: 'CN-EST', libelle: 'Capitale-Nationale Est', pointsDeService: 2 },
+    { code: 'CN-OUEST', libelle: 'Capitale-Nationale Ouest', pointsDeService: 1 },
+  ],
+  pointsDeService: [
+    {
+      code: 'PS-CHARLESBOURG',
+      codeTerritoire: 'CN-EST',
+      libelle: 'CLSC de Charlesbourg',
+      adresse: '1000, boulevard Henri-Bourassa',
+      equipes: 2,
+    },
+  ],
+  equipes: [
+    {
+      identifiant: 'e1',
+      codePointDeService: 'PS-CHARLESBOURG',
+      libelle: 'Équipe de télésuivi A',
+      membres: ['inf.tremblay', 'dr.gagnon'],
+      active: true,
+    },
+    {
+      identifiant: 'e2',
+      codePointDeService: 'PS-CHARLESBOURG',
+      libelle: 'Équipe de nuit (dissoute)',
+      membres: [],
+      active: false,
+    },
+  ],
+};
+
+interface Options {
+  readonly file?: unknown;
+  readonly dossier?: unknown;
+  readonly espace?: unknown;
+  readonly rappels?: unknown;
+  readonly cohorte?: unknown;
+  readonly questionnaires?: unknown;
+  readonly provenances?: unknown;
+  readonly notes?: unknown;
+  readonly taches?: unknown;
+  readonly modeles?: unknown;
+  readonly appairages?: unknown;
+  readonly appelsOuverts?: unknown;
+  readonly correspondants?: unknown;
+  readonly mesAcces?: unknown;
+  readonly monCompte?: unknown;
+  readonly profil?: unknown;
+  /** Force une réponse d'erreur sur les écritures, pour éprouver les chemins dégradés. */
+  readonly ecritureEnEchec?: boolean;
+  /** Session rendue par l'ouverture ; à défaut, celle d'une intervenante. */
+  readonly session?: unknown;
+  /** Refuse l'ouverture de session, pour éprouver le chemin du mot de passe incorrect. */
+  readonly sessionRefusee?: boolean;
+  /**
+   * Fournisseur d'identité offert par le serveur.
+   *
+   * <p>Absent par défaut, comme en production : sans configuration, l'écran de connexion n'affiche
+   * aucun bouton. Un double qui l'offrirait d'office ferait passer pour éprouvé un chemin que
+   * presque aucun établissement n'aura activé.
+   */
+  readonly federation?: { readonly disponible: boolean; readonly libelle: string };
+}
+
+export async function simulerLApi(page: Page, options: Options = {}): Promise<void> {
+  // ------------------------------------------------------------------ Mode d'emploi
+  await page.route('**/api/aide', async (route) => {
+    await route.fulfill({ json: aide as object });
+  });
+
+  /*
+   * Le guide répond depuis la fixture, sans modèle ni serveur.
+   *
+   * Ce qui est éprouvé de bout en bout est l'écran — la question part, la réponse s'affiche, la
+   * source est citée. La règle de refus clinique, elle, est éprouvée là où elle vit : dans le
+   * contrat du port, rejoué contre chaque implantation.
+   */
+  await page.route('**/api/aide/questions', async (route) => {
+    const demande = route.request().postDataJSON() as { question: string };
+    const clinique = /grave|dois-je|dose|symptôme|essouffl/i.test(demande.question);
+    await route.fulfill({
+      json: clinique
+        ? {
+            texte: "Je réponds sur l'usage de l'application, non sur le soin.",
+            sources: [],
+            issue: 'HORS_SUJET_CLINIQUE',
+            signature: 'Guide local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc',
+          }
+        : {
+            texte: aide[0].contenu,
+            sources: [aide[0].titre],
+            issue: 'EXPLIQUEE',
+            signature: 'Guide local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc',
+          },
+    });
+  });
+
+  await page.route('**/api/tableau-bord/alertes**', async (route) => {
+    await route.fulfill({ json: (options.file ?? fileAlertes) as object });
+  });
+
+  await page.route('**/api/tableau-bord/cohorte**', async (route) => {
+    await route.fulfill({ json: (options.cohorte ?? cohorte) as object });
+  });
+
+  await page.route('**/api/tableau-bord/volumetrie', async (route) => {
+    await route.fulfill({ json: volumetrie as object });
+  });
+
+  /*
+   * Session : refusée.
+   *
+   * Les scénarios injectent leur identité dans le stockage local et le serveur d'essai les
+   * authentifie par en-têtes ; aucune session n'est ouverte côté serveur. La sonde du démarrage
+   * doit donc recevoir un refus, comme en développement — et non traverser jusqu'au serveur, qui
+   * répondrait autre chose.
+   */
+  /*
+   * Second facteur : inactif par défaut, comme sur presque tous les comptes.
+   *
+   * Le rendre actif ici imposerait une seconde étape à six cents scénarios qui n'ont rien à voir
+   * avec l'authentification. Les scénarios qui l'éprouvent déclarent leurs propres interceptions.
+   */
+  /* Questions de récupération : non rédigées par défaut, comme sur la plupart des comptes. */
+  await page.route('**/api/questions-de-recuperation', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: { definies: false, nombre: 0 } });
+      return;
+    }
+    await route.fulfill({ status: 200, body: '' });
+  });
+
+  await page.route('**/api/questions-de-recuperation/comptes/*', async (route) => {
+    await route.fulfill({
+      json: {
+        identifiantCompte: 'magasin.capitale',
+        enonces: ['Le nom de mon premier chien ?', 'Ma rue d’enfance ?', 'Mon plat préféré ?'],
+      },
+    });
+  });
+
+  await page.route('**/api/questions-de-recuperation/comptes/*/verification', async (route) => {
+    const demande = route.request().postDataJSON() as { reponses: string[] };
+    // Le double tranche sur une valeur convenue : ce que le scénario éprouve est l'écran, non
+    // l'algorithme de comparaison, qui est vérifié là où il vit.
+    await route.fulfill({ json: { concordent: demande.reponses[0]?.toLowerCase() === 'filou' } });
+  });
+
+  await page.route('**/api/second-facteur', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: { configure: false, actif: false, codesDeSecoursRestants: 0 } });
+      return;
+    }
+    if (route.request().method() === 'POST') {
+      await route.fulfill({
+        json: {
+          secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+          adresseOtpauth: 'otpauth://totp/VINA:essai?secret=JBSWY3DPEHPK3PXP&issuer=VINA',
+        },
+      });
+      return;
+    }
+    await route.fulfill({ status: 200, body: '' });
+  });
+
+  await page.route('**/api/second-facteur/confirmation', async (route) => {
+    await route.fulfill({
+      json: ['ABCDE-FGHJK', 'KLMNP-QRSTU', 'VWXYZ-23456', '78999-ABCDE',
+             'FGHJK-LMNPQ', 'RSTUV-WXYZ2', '34567-89ABC', 'DEFGH-JKLMN'],
+    });
+  });
+
+  await page.route('**/api/second-facteur/codes-de-secours', async (route) => {
+    await route.fulfill({ json: ['NOUVE-AU001', 'NOUVE-AU002'] });
+  });
+
+  await page.route('**/api/session', async (route) => {
+    // L'ouverture rend la session demandée par le scénario ; la sonde du démarrage et la fermeture
+    // refusent, faute de session ouverte côté serveur.
+    if (route.request().method() === 'POST') {
+      if (options.sessionRefusee) {
+        await route.fulfill({
+          status: 401,
+          json: { detail: 'Identifiant ou mot de passe incorrect.' },
+        });
+        return;
+      }
+      await route.fulfill({ json: (options.session ?? SESSION_SIMULEE) as object });
+      return;
+    }
+    /*
+     * La sonde rend la session que le scénario a injectée, comme le ferait le vrai serveur.
+     *
+     * Elle refusait systématiquement, ce qui obligeait l'application à conserver une identité que
+     * le serveur ne reconnaissait pas — un repli permissif introduit pour complaire au double
+     * d'essai, et dont le prix se payait en exploitation : après expiration, un rechargement
+     * rouvrait l'application comme si l'on était connecté, puis tout échouait.
+     *
+     * Un double qui ment sur un point finit toujours par faire écrire dans le code une tolérance
+     * qui n'a de sens que pour lui.
+     */
+    /*
+     * La page fait foi ; l'identité retenue par la bibliothèque n'est qu'un filet.
+     *
+     * Se fier à la seule variable de module fut une faute : elle survit d'un scénario au suivant
+     * dans un même ouvrier, si bien qu'un scénario n'appelant pas « seConnecter » héritait de
+     * l'identité du précédent. Vingt-trois scénarios en sont morts, sur des écrans qui n'avaient
+     * rien à voir.
+     *
+     * Lire le stockage de la page est exact, mais échoue pendant une navigation — le contexte
+     * d'exécution est alors détruit, et c'est justement quand part la sonde au rechargement. Les
+     * deux ensemble : la page quand elle répond, le filet quand elle est en train de changer.
+     */
+    let identite: unknown = null;
+    try {
+      const brut = await page.evaluate(() => {
+        try {
+          return window.sessionStorage.getItem('telesoin.session');
+        } catch {
+          return null;
+        }
+      });
+      identite = brut ? (JSON.parse(brut) as unknown) : null;
+    } catch {
+      identite = identiteDuScenario();
+    }
+
+    if (route.request().method() === 'GET' && identite) {
+      await route.fulfill({ json: { ...(identite as object), motDePasseAChanger: false } });
+      return;
+    }
+    await route.fulfill({ status: 401, json: { detail: 'Aucune session.' } });
+  });
+
+  // ------------------------------------------------------------------ Fédération
+  await page.route('**/api/session/federation', async (route) => {
+    await route.fulfill({
+      json: options.federation ?? { disponible: false, libelle: '' },
+    });
+  });
+
+  await page.route('**/api/session/federation/depart', async (route) => {
+    // L'adresse rendue reste dans le domaine du double : un scénario qui partirait pour de bon
+    // quitterait l'application, et il n'y aurait plus rien à observer.
+    await route.fulfill({
+      json: { adresse: 'https://fournisseur.exemple.quebec/autoriser?state=etat-d-essai' },
+    });
+  });
+
+  // ------------------------------------------------------- Registre des usagers
+  //
+  // Les trois voies d'entrée d'une fiche partagent un préfixe. Playwright examine les
+  // interceptions de la plus récente à la plus ancienne : la générique est donc déclarée
+  // **en premier**, les plus précises ensuite. Dans l'ordre inverse, la générique répondait à la
+  // comparaison par une page de fiches, et l'écran d'arbitrage restait vide sans qu'aucune erreur
+  // ne parte — le plus difficile des défauts à voir.
+  await page.route('**/api/registre-usagers**', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ status: 201, json: registreUsagers.elements[0] as object });
+      return;
+    }
+    await route.fulfill({ json: registreUsagers as object });
+  });
+
+  await page.route('**/api/registre-usagers/dossier-clinique**', async (route) => {
+    await route.fulfill({ json: dossierClinique as object });
+  });
+
+  await page.route('**/api/registre-usagers/dossier-clinique/rapatriement', async (route) => {
+    await route.fulfill({ status: 201, json: registreUsagers.elements[1] as object });
+  });
+
+  await page.route('**/api/registre-usagers/dossier-clinique/*/comparaison', async (route) => {
+    await route.fulfill({ json: rapprochement as object });
+  });
+
+  await page.route('**/api/registre-usagers/import', async (route) => {
+    await route.fulfill({ json: compteRenduImport as object });
+  });
+
+  await page.route('**/api/registre-usagers/import/format', async (route) => {
+    await route.fulfill({
+      json: {
+        attendues: ['nam', 'nom', 'prenom', 'dateDeNaissance', 'telephone', 'courriel'],
+        exemple: 'nam;nom;prenom;dateDeNaissance;telephone;courriel',
+      },
+    });
+  });
+
+  await page.route('**/api/protocoles?**', async (route) => {
+    await route.fulfill({ json: protocoles as object });
+  });
+
+  await page.route('**/api/parc?**', async (route) => {
+    await route.fulfill({ json: parc as object });
+  });
+
+  await page.route('**/api/parc/compteurs', async (route) => {
+    await route.fulfill({ json: parcCompteurs as object });
+  });
+
+  await page.route('**/api/utilisation**', async (route) => {
+    await route.fulfill({ json: utilisation as object });
+  });
+
+  /*
+   * Enregistrée après la route générale, et c'est ce qui la rend atteignable : Playwright essaie
+   * les interceptions de la plus récente à la plus ancienne. Sans cet ordre, le décompte des
+   * licences recevrait la charge utile des indicateurs d'utilisation, et l'écran afficherait
+   * « undefined » sans qu'aucune requête n'échoue.
+   */
+  await page.route('**/api/utilisation/licences**', async (route) => {
+    await route.fulfill({
+      json: {
+        postesOuverts: 12,
+        postesOccupes: 9,
+        postesInutilises: 3,
+        postesSuspendus: 2,
+        joursDeReference: 30,
+        definitionRetenue:
+          'Un poste est ouvert lorsqu’un compte actif de l’établissement porte au moins un rôle '
+          + 'professionnel ; il est occupé lorsque son titulaire s’est connecté au cours des 30 '
+          + 'derniers jours. Les usagers et leurs proches n’occupent pas de licence.',
+      },
+    });
+  });
+
+  await page.route('**/api/extraction/dictionnaire', async (route) => {
+    await route.fulfill({ json: dictionnaire as object });
+  });
+
+  // Horaire des rappels : le GET rend le défaut annoncé comme tel ; le PUT renvoie ce qui a été
+  // saisi, en le marquant comme fixé — c'est cette bascule que l'écran doit refléter.
+  await page.route('**/api/communication/reglage-des-rappels', async (route) => {
+    if (route.request().method() === 'PUT') {
+      const saisi = route.request().postDataJSON() as Record<string, unknown>;
+      await route.fulfill({ json: { ...saisi, parDefaut: false } });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        debutDeLaJournee: '08:00',
+        finDeLaJournee: '20:00',
+        avanceEnMinutes: 240,
+        graceEnMinutes: 360,
+        fuseau: 'America/Toronto',
+        parDefaut: true,
+      },
+    });
+  });
+
+  /*
+   * Assistant conversationnel : deux réponses selon la question.
+   *
+   * Le tri est ce qui compte à l'écran — une question d'horaire reçoit une réponse sourcée, une
+   * question de santé une orientation avec son message déjà rédigé. Rendre toujours la même
+   * réponse ferait passer les deux scénarios sans distinguer ce qui les sépare.
+   */
+  await page.route('**/api/assistant/usagers/*/questions', async (route) => {
+    const posee = (route.request().postDataJSON() as { question?: string }).question ?? '';
+    if (/essouffl|douleur|mal|sant/i.test(posee)) {
+      await route.fulfill({
+        json: {
+          texte: "Cette question demande l'avis de votre équipe de soins.",
+          sources: [],
+          orienteVersLEquipe: true,
+          motifDOrientation: 'la question porte sur votre état de santé',
+          messageProposeALEquipe: posee,
+          signature: 'Assistant local VINA TÉLÉSOIN v1',
+        },
+      });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        texte: 'Votre prochaine mesure de saturation est attendue à 8 h.',
+        sources: ['vos mesures attendues'],
+        orienteVersLEquipe: false,
+        motifDOrientation: null,
+        messageProposeALEquipe: null,
+        signature: 'Assistant local VINA TÉLÉSOIN v1',
+      },
+    });
+  });
+
+  await page.route('**/api/communication/usagers/*/rappels', async (route) => {
+    await route.fulfill({ json: (options.rappels ?? rappels) as object });
+  });
+
+  await page.route('**/api/communication/usagers/*/messages**', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await repondreALEcriture(route, options, 'Message envoyé.');
+      return;
+    }
+    await route.fulfill({ json: messages as object });
+  });
+
+  // Lot G : les écrans en dépendent, sans que ce soit l'objet des scénarios ci-dessous. Une
+  // réponse vide vaut mieux qu'une absence de route — une requête non interceptée atteindrait le
+  // vrai serveur et rendrait le scénario dépendant de son état.
+  await page.route('**/api/interventions/types', async (route) => {
+    await route.fulfill({ json: [{ code: 'APPEL_TELEPHONIQUE', libelle: 'Appel téléphonique' }] });
+  });
+
+  await page.route('**/api/interventions/usagers/*', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await repondreALEcriture(route, options, 'Intervention consignée.');
+      return;
+    }
+    await route.fulfill({ json: options.notes ?? NOTES_SIMULEES });
+  });
+
+  // Une fiche remise et non lue, au texte volontairement long : c'est ce qui fait apparaître le
+  // bloc dans le balayage de mise en page. Une liste vide y aurait laissé un écran incomplet, et
+  // le texte déplié — la partie la plus susceptible de déborder — n'aurait jamais été mesuré à
+  // 390 px.
+  await page.route('**/api/education/usagers/*/remises', async (route) => {
+    await route.fulfill({
+      json: [
+        {
+          identifiant: 'c0000000-0000-4000-8000-000000000001',
+          codeFiche: 'OXYMETRE-BON-USAGE',
+          numeroVersion: 1,
+          titre: 'Bien mesurer sa saturation',
+          resume: "Comment placer l'oxymètre et quand faire la mesure.",
+          contenu:
+            "Posez l'oxymètre sur l'index ou le majeur, main réchauffée et au repos.\n\n"
+            + 'Restez assis, sans parler, pendant une minute avant de lire la valeur.\n\n'
+            + "Retirez le vernis à ongles du doigt utilisé : il fausse la lecture.\n\n"
+            + "Notez la mesure même si elle vous surprend. C'est votre équipe qui l'interprète ; "
+            + "une valeur écartée est une valeur qu'elle ne verra jamais.",
+          remiseA: '2026-08-15T13:00:00Z',
+          lueA: null,
+        },
+      ],
+    });
+  });
+
+  await page.route('**/api/education/fiches**', async (route) => {
+    await route.fulfill({ json: PAGE_VIDE });
+  });
+
+  // Éditeur de questionnaires : la liste des brouillons sert aussi à repérer une collision de
+  // code avant l'envoi.
+  await page.route('**/api/questionnaires/types-de-question', async (route) => {
+    await route.fulfill({
+      json: [
+        { code: 'OUI_NON', libelle: 'Oui ou non', exigeDesChoix: false },
+        { code: 'ECHELLE', libelle: 'Échelle graduée', exigeDesChoix: true },
+        { code: 'TEXTE', libelle: 'Texte libre', exigeDesChoix: false },
+      ],
+    });
+  });
+
+  // Provenances : par défaut aucune n'est déclarée, ce qui est l'état d'un établissement qui
+  // commence. Les écritures renvoient l'état résultant, car c'est lui que l'écran doit refléter.
+  await page.route('**/api/questionnaires/provenances', async (route) => {
+    await route.fulfill({ json: (options.provenances ?? []) as object });
+  });
+
+  await page.route('**/api/questionnaires/*/provenance', async (route) => {
+    const saisi = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({
+      json: {
+        code: 'MPOC-SYMPTOMES',
+        licence: saisi['licence'],
+        libelleLicence: 'Sous licence : droit d’usage requis',
+        source: saisi['source'],
+        reference: saisi['reference'],
+        droitDUsageConfirme: false,
+        confirmePar: null,
+        confirmeA: null,
+        publiable: saisi['licence'] !== 'SOUS_LICENCE',
+      },
+    });
+  });
+
+  await page.route('**/api/questionnaires/*/provenance/droit-d-usage', async (route) => {
+    const retire = route.request().method() === 'DELETE';
+    await route.fulfill({
+      json: {
+        code: 'MPOC-SYMPTOMES',
+        licence: 'SOUS_LICENCE',
+        libelleLicence: 'Sous licence : droit d’usage requis',
+        source: 'Pfizer Inc.',
+        reference: null,
+        droitDUsageConfirme: !retire,
+        confirmePar: retire ? null : 'pilote.clinique',
+        confirmeA: retire ? null : '2026-08-24T12:00:00Z',
+        publiable: !retire,
+      },
+    });
+  });
+
+  await page.route('**/api/questionnaires/series', async (route) => {
+    await route.fulfill({ json: [] });
+  });
+
+  await page.route('**/api/questionnaires?**', async (route) => {
+    await route.fulfill({ json: (options.questionnaires ?? questionnaires) as object });
+  });
+
+  await page.route('**/api/questionnaires', async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.fallback();
+      return;
+    }
+    await repondreALEcriture(route, options, 'Brouillon de questionnaire créé.');
+  });
+
+  await page.route('**/api/taches**', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await repondreALEcriture(route, options, 'Tâche ouverte.');
+      return;
+    }
+    await route.fulfill({ json: options.taches ?? PAGE_VIDE });
+  });
+
+  await page.route('**/api/taches/compteurs', async (route) => {
+    await route.fulfill({ json: { ouvertes: 0, enRetard: 0, faitesTrenteJours: 0 } });
+  });
+
+  // Communication temps réel et appels (section 10.6). L'écran les sollicite dès qu'un dossier
+  // s'ouvre ; sans interception, la requête atteindrait le vrai serveur.
+  await page.route('**/api/appels/usagers/*/correspondants', async (route) => {
+    await route.fulfill({ json: options.correspondants ?? CORRESPONDANTS_SIMULES });
+  });
+
+  await page.route('**/api/appels/usagers/*/ouverts', async (route) => {
+    await route.fulfill({ json: options.appelsOuverts ?? [] });
+  });
+
+  await page.route('**/api/appels/usagers/*', async (route) => {
+    await route.fulfill({ json: PAGE_VIDE });
+  });
+
+  await page.route('**/api/appels', async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({ status: 201, json: APPEL_SIMULE });
+  });
+
+  // Sortie, annulation, fin : ce qui referme un appel. Sans ces routes, un appel dont la liaison
+  // média échoue tenterait de se clore sur le vrai serveur.
+  await page.route('**/api/appels/*/{annulation,sortie,fin,entree,sans-reponse}', async (route) => {
+    if (route.request().url().endsWith('/entree')) {
+      await route.fulfill({ json: APPEL_SIMULE });
+      return;
+    }
+    await route.fulfill({ status: 204, body: '' });
+  });
+
+  /*
+   * Contrat d'intégration : engendré par le serveur depuis ses énumérations.
+   * La fixture en reprend un extrait représentatif — un protocole avec passerelle, un sans,
+   * un paramètre codé LOINC et un qui ne l'est pas.
+   */
+  // ------------------------------------------------ Exploitation et administration
+
+  await page.route('**/api/exploitation/etablissements', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ status: 201, json: { code: 'SQ-EST', nom: 'Santé Québec — Estrie', actif: true, inscritA: '2026-08-21T12:00:00Z', inscritPar: 'exploitation' } });
+      return;
+    }
+    await route.fulfill({
+      json: [
+        { code: 'SQ-CN', nom: 'Santé Québec — Capitale-Nationale', actif: true, inscritA: '2026-01-10T12:00:00Z', inscritPar: 'exploitation' },
+        { code: 'SQ-EST', nom: 'Santé Québec — Estrie', actif: false, inscritA: '2026-03-02T12:00:00Z', inscritPar: 'exploitation' },
+      ] as object,
+    });
+  });
+
+  await page.route('**/api/exploitation/etablissements/*/**', async (route) => {
+    await route.fulfill({ status: 204, body: '' });
+  });
+
+  await page.route('**/api/administration/comptes', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ status: 201, json: { identifiant: 'nouvelle.agente', nomAffichage: 'Nouvelle agente', etablissement: 'SQ-CN', roles: ['ROLE_TS_INSCRIPTION'], actif: true, verrouille: false, motDePasseAChanger: true } });
+      return;
+    }
+    await route.fulfill({
+      json: [
+        { identifiant: 'inf.tremblay', nomAffichage: 'Tremblay, Julie', etablissement: 'SQ-CN', roles: ['ROLE_TS_INTERVENANT'], actif: true, verrouille: false, motDePasseAChanger: false },
+        { identifiant: 'magasin.capitale', nomAffichage: 'Magasin', etablissement: 'SQ-CN', roles: ['ROLE_TS_PARC'], actif: false, verrouille: false, motDePasseAChanger: false },
+      ] as object,
+    });
+  });
+
+  await page.route('**/api/administration/comptes/*/**', async (route) => {
+    await route.fulfill({ status: 204, body: '' });
+  });
+
+  await page.route('**/api/objets-connectes/contrat-d-integration', async (route) => {
+    await route.fulfill({
+      json: {
+        protocoles: [
+          { code: 'BLE_GATT', libelle: 'Bluetooth Low Energy — profils de santé GATT', exigeUnePasserelle: true },
+          { code: 'HTTPS_WEBHOOK', libelle: 'Rappel HTTPS du fabricant', exigeUnePasserelle: false },
+        ],
+        formats: [
+          { code: 'GATT_BINAIRE', libelle: 'Trame binaire GATT (IEEE-11073 SFLOAT/FLOAT)' },
+          { code: 'JSON_TELESOIN', libelle: 'JSON normalisé VINA TÉLÉSOIN' },
+        ],
+        familles: [
+          { code: 'OXYMETRE', libelle: 'Oxymètre de pouls', parametres: ['SATURATION_OXYGENE', 'FREQUENCE_CARDIAQUE'] },
+          { code: 'PASSERELLE', libelle: 'Passerelle cellulaire', parametres: [] },
+        ],
+        parametres: [
+          { code: 'SATURATION_OXYGENE', libelle: 'Saturation en oxygène', unite: '%', codeLoinc: '59408-5' },
+          { code: 'CHUTE_DETECTEE', libelle: 'Chute détectée', unite: '', codeLoinc: '' },
+        ],
+        modesDeCollecte: [
+          { code: 'AUTOMATIQUE', libelle: "Transmission automatique de l'appareil" },
+          { code: 'CARNET', libelle: "Report d'un carnet papier" },
+        ],
+      } as object,
+    });
+  });
+
+  await page.route('**/api/objets-connectes/modeles**', async (route) => {
+    await route.fulfill({ json: options.modeles ?? MODELES_SIMULES });
+  });
+
+  await page.route('**/api/objets-connectes/appairages**', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await repondreALEcriture(route, options, 'Appareil connecté au dossier.');
+      return;
+    }
+    await route.fulfill({ json: options.appairages ?? PAGE_VIDE });
+  });
+
+  await page.route('**/api/objets-connectes/trames**', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.fulfill({
+        status: 202,
+        json: { numeroDeSerie: 'SN', usager: 'u', mesuresEnregistrees: 1, alertesGenerees: 0,
+                parametres: ['SATURATION_OXYGENE'] },
+      });
+      return;
+    }
+    await route.fulfill({ json: PAGE_VIDE });
+  });
+
+  /*
+   * Banc d'essai : il décode sans rien écrire.
+   * La fixture rend les deux verdicts — compris et non compris — car c'est la distinction que
+   * l'écran doit rendre lisible, et un banc qui réussit toujours ne prouverait rien.
+   */
+  await page.route('**/api/objets-connectes/banc-essai', async (route) => {
+    const corps = route.request().postDataJSON() as { chargeHexadecimale?: string };
+    const lisible = /^[0-9a-fA-F\s]*$/.test(corps?.chargeHexadecimale ?? '');
+    await route.fulfill({
+      json: lisible
+        ? {
+            decodee: true,
+            codeModele: 'BLE-OXYMETRE-GENERIQUE',
+            format: 'GATT_BINAIRE',
+            libelleFormat: 'Trame binaire GATT (IEEE-11073 SFLOAT/FLOAT)',
+            protocole: 'BLE_GATT',
+            lectures: [
+              {
+                parametre: 'SATURATION_OXYGENE',
+                libelleParametre: 'Saturation en oxygène',
+                valeur: 94,
+                unite: '%',
+                codeLoinc: '59408-5',
+                priseA: '2026-08-21T14:24:53Z',
+              },
+              {
+                parametre: 'FREQUENCE_CARDIAQUE',
+                libelleParametre: 'Fréquence cardiaque',
+                valeur: 72,
+                unite: '/min',
+                codeLoinc: '8867-4',
+                priseA: '2026-08-21T14:24:53Z',
+              },
+            ],
+            motifDEchec: null,
+          }
+        : {
+            decodee: false,
+            codeModele: 'BLE-OXYMETRE-GENERIQUE',
+            format: 'GATT_BINAIRE',
+            libelleFormat: 'Trame binaire GATT (IEEE-11073 SFLOAT/FLOAT)',
+            protocole: 'BLE_GATT',
+            lectures: [],
+            motifDEchec: 'Charge hexadécimale illisible : not a hexadecimal digit: "Z" = 90',
+          },
+    });
+  });
+
+  // Attribution d'un appareil : plus spécifique que « /api/parc », donc déclarée après pour que
+  // Playwright la retienne d'abord.
+  await page.route('**/api/parc/*/attribution', async (route) => {
+    await repondreALEcriture(route, options, 'Appareil attribué.');
+  });
+
+  await page.route('**/api/parc', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ status: 201, json: { identifiant: 'OXY-2026-0042', message: 'Appareil entré en parc.' } });
+      return;
+    }
+    await route.fallback();
+  });
+
+  await page.route('**/api/objets-connectes/simulation', async (route) => {
+    await route.fulfill({
+      json: {
+        numeroDeSerie: 'OXY-1',
+        codeModele: 'BLE-OXYMETRE-GENERIQUE',
+        chargeHexadecimale: '0158006800EA0708120D1A27',
+        champs: { caracteristiqueGatt: '0x2A5E' },
+        recueA: '2026-08-18T12:00:00Z',
+      },
+    });
+  });
+
+  await page.route('**/api/usagers/*/dossier', async (route) => {
+    await route.fulfill({ json: (options.dossier ?? dossier) as object });
+  });
+
+  await page.route('**/api/espace-usager/*', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({ json: (options.espace ?? espace) as object });
+  });
+
+  await page.route('**/api/espace-usager/*/mesures', async (route) => {
+    await repondreALEcriture(route, options, 'Mesure enregistrée. Merci.');
+  });
+
+  await page.route('**/api/espace-usager/*/questionnaires/**', async (route) => {
+    await repondreALEcriture(route, options, 'Questionnaire transmis. Merci.');
+  });
+
+  // Enregistrée après « /api/espace-usager/* » : Playwright retient la dernière route déclarée
+  // qui correspond, et la règle générique absorberait sinon cette adresse-ci.
+  await page.route('**/api/espace-usager/mes-acces', async (route) => {
+    await route.fulfill({ json: options.mesAcces ?? MES_ACCES_SIMULES });
+  });
+
+  // « Mon compte » (section 10.5) : la vue de l'utilisateur sur lui-même, et sur qui voit son
+  // dossier. Le retrait d'un consentement passe par POST, non par DELETE : le motif voyage dans le
+  // corps, et un corps sur DELETE se perd en chemin chez certains mandataires.
+  // Profils : nom, métier et photo de la personne connectée.
+  await page.route('**/api/profils/professions', async (route) => {
+    await route.fulfill({
+      json: [
+        { code: 'INFIRMIERE', libelle: 'Infirmière ou infirmier' },
+        { code: 'MEDECIN', libelle: 'Médecin' },
+        { code: 'ADMINISTRATIF', libelle: 'Personnel administratif' },
+        { code: 'USAGER', libelle: 'Usager suivi' },
+        { code: 'AUTRE', libelle: 'Autre' },
+      ],
+    });
+  });
+
+  await page.route('**/api/profils/moi', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await repondreALEcriture(route, options, 'Profil enregistré.');
+      return;
+    }
+    await route.fulfill({ json: options.profil ?? PROFIL_SIMULE });
+  });
+
+  await page.route('**/api/profils/moi/photo', async (route) => {
+    await repondreALEcriture(route, options, 'Photo enregistrée.');
+  });
+
+  await page.route('**/api/mon-compte', async (route) => {
+    await route.fulfill({ json: (options.monCompte ?? monCompteIntervenant) as object });
+  });
+
+  await page.route('**/api/suivis/consentements/*/revocation', async (route) => {
+    await repondreALEcriture(route, options, 'Accès retiré.');
+  });
+
+  await page.route('**/api/alertes/*/**', async (route) => {
+    await repondreALEcriture(route, options, 'Traitée.');
+  });
+
+  // ------------------------------------------------------------ Dossier de santé
+
+  // Les adresses les plus spécifiques d'abord : Playwright retient la dernière déclarée qui
+  // correspond, et un motif générique déclaré après capturerait tout ce qui suit.
+  await page.route('**/api/usagers/*/sante/chronologie', async (route) => {
+    await route.fulfill({ json: CHRONOLOGIE_SIMULEE as object });
+  });
+
+  await page.route('**/api/usagers/*/sante/produits**', async (route) => {
+    const terme = new URL(route.request().url()).searchParams.get('terme') ?? '';
+    await route.fulfill({
+      json: (terme.length < 3
+        ? []
+        : PRODUITS_SIMULES.filter((produit) =>
+            produit.libelle.toLowerCase().includes(terme.toLowerCase()),
+          )) as object,
+    });
+  });
+
+  await page.route('**/api/usagers/*/sante/problemes**', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ status: 201, json: DOSSIER_DE_SANTE_SIMULE.problemes[0] as object });
+      return;
+    }
+    await route.fulfill({ json: DOSSIER_DE_SANTE_SIMULE.problemes as object });
+  });
+
+  await page.route('**/api/usagers/*/sante/allergies**', async (route) => {
+    await route.fulfill({
+      status: route.request().method() === 'POST' ? 201 : 200,
+      json: DOSSIER_DE_SANTE_SIMULE.allergies as object,
+    });
+  });
+
+  await page.route('**/api/usagers/*/sante/medication**', async (route) => {
+    await route.fulfill({
+      status: route.request().method() === 'POST' ? 201 : 200,
+      json: DOSSIER_DE_SANTE_SIMULE.medication as object,
+    });
+  });
+
+  await page.route('**/api/usagers/*/sante/consultations**', async (route) => {
+    await route.fulfill({
+      status: route.request().method() === 'POST' ? 201 : 200,
+      json: DOSSIER_DE_SANTE_SIMULE.consultations[0] as object,
+    });
+  });
+
+  await page.route('**/api/usagers/*/sante', async (route) => {
+    await route.fulfill({ json: DOSSIER_DE_SANTE_SIMULE as object });
+  });
+
+  await page.route('**/api/espace-usager/*/sante', async (route) => {
+    await route.fulfill({ json: DOSSIER_DE_SANTE_SIMULE as object });
+  });
+
+  // ------------------------------------------------------------ Aide à l'interprétation
+
+  await page.route('**/api/interpretations/*/revue', async (route) => {
+    await route.fulfill({
+      json: { ...SYNTHESE_SIMULEE, statuee: true, opposable: true, etat: 'Validée par inf.tremblay' } as object,
+    });
+  });
+
+  await page.route('**/api/interpretations/*/recommandations/*/retenir', async (route) => {
+    await route.fulfill({
+      status: 201,
+      json: {
+        identifiantTache: 't1',
+        libelle: 'Joindre la personne pour évaluation clinique',
+        echeance: '2026-08-19T15:00:00Z',
+        dejaOuverte: false,
+      } as object,
+    });
+  });
+
+  await page.route('**/api/interpretations/*', async (route) => {
+    await route.fulfill({ json: SYNTHESE_SIMULEE as object });
+  });
+
+  await page.route('**/api/interpretations/en-attente**', async (route) => {
+    await route.fulfill({ json: [SYNTHESE_SIMULEE] as object });
+  });
+
+  await page.route('**/api/usagers/*/interpretations**', async (route) => {
+    await route.fulfill({ json: [SYNTHESE_SIMULEE] as object });
+  });
+
+  await page.route('**/api/usagers/*/interpretation', async (route) => {
+    await route.fulfill({ status: 201, json: SYNTHESE_SIMULEE as object });
+  });
+
+  await page.route('**/api/usagers/*/consentement-aide', async (route) => {
+    await route.fulfill({ json: CONSENTEMENT_SIMULE as object });
+  });
+
+  await page.route('**/api/espace-usager/*/consentement-aide', async (route) => {
+    await route.fulfill({ json: CONSENTEMENT_SIMULE as object });
+  });
+
+  await page.route('**/api/espace-usager/*/rapport-de-sante', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({
+        status: 202,
+        json: {
+          identifiant: 's1',
+          message:
+            'Votre rapport a été transmis à votre équipe de soins. Il vous sera présenté ici '
+            + 'après relecture.',
+        } as object,
+      });
+      return;
+    }
+    await route.fulfill({
+      json: [
+        {
+          identifiant: 's1',
+          redigeeA: SYNTHESE_SIMULEE.redigeeA,
+          niveau: SYNTHESE_SIMULEE.niveau,
+          niveauLibelle: SYNTHESE_SIMULEE.niveauLibelle,
+          /*
+           * Le résumé destiné à l'usagère, non celui destiné à l'équipe — et sans les
+           * observations, qui citent les valeurs et le seuil appliqué. La fixture reproduit le
+           * contrat du serveur : lui laisser l'ancien laisserait passer une régression que le
+           * serveur, lui, refuse désormais.
+           */
+          resume:
+            'Vos mesures des derniers jours ont été relues par votre équipe de soins. ' +
+            'Une infirmière vous rappellera pour en parler avec vous.',
+          recommandations: SYNTHESE_SIMULEE.recommandations,
+          reluPar: 'inf.tremblay',
+          commentaireDuRelecteur: 'À revoir au prochain appel.',
+        },
+      ] as object,
+    });
+  });
+
+  // ------------------------------------------------------------ Organisation et conduite du suivi
+
+  await page.route('**/api/organisation/territoires', async (route) => {
+    await route.fulfill({ json: ORGANISATION_SIMULEE.territoires as object });
+  });
+
+  await page.route('**/api/organisation/points-de-service**', async (route) => {
+    await route.fulfill({ json: ORGANISATION_SIMULEE.pointsDeService as object });
+  });
+
+  await page.route('**/api/organisation/mes-equipes', async (route) => {
+    await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });
+  });
+
+  await page.route('**/api/organisation/equipes**', async (route) => {
+    await route.fulfill({ json: ORGANISATION_SIMULEE.equipes as object });
+  });
+
+  await page.route('**/api/parc/usagers/*', async (route) => {
+    await route.fulfill({
+      json: [
+        {
+          numeroDeSerie: 'OXY-001',
+          libelleFamille: 'Oxymètre de pouls',
+          modele: 'Nonin 3230',
+          libelleEtat: 'Chez l’usager',
+          attribueA: '2026-07-01T12:00:00Z',
+          reattributions: 1,
+        },
+      ] as object,
+    });
+  });
+
+  await page.route('**/api/tableau-bord/usagers/*/alertes**', async (route) => {
+    await route.fulfill({
+      json: [
+        {
+          identifiant: 'al1',
+          niveau: 'URGENTE',
+          motif: 'Saturation sous le plancher',
+          etat: 'OUVERTE',
+          genereeA: '2026-08-15T13:05:00Z',
+        },
+      ] as object,
+    });
+  });
+
+  await page.route('**/api/communication/mes-conversations', async (route) => {
+    await route.fulfill({
+      json: {
+        messagesNonLus: 2,
+        conversationsAvecDuNonLu: 1,
+        conversations: [
+          {
+            usager: USAGER_SIMULE,
+            nomAffichage: 'Louise Tremblay',
+            messagesNonLus: 2,
+            dernierMessageA: '2026-08-19T15:20:00Z',
+            dernierAuteur: 'Louise Tremblay',
+            apercu: 'Je me sens un peu plus essoufflée depuis hier soir.',
+          },
+          {
+            usager: '33333333-3333-4333-8333-333333333333',
+            nomAffichage: 'Sophie Boucher',
+            messagesNonLus: 0,
+            dernierMessageA: '2026-08-17T09:05:00Z',
+            dernierAuteur: 'inf.tremblay',
+            apercu: 'Bonjour, votre prochaine pesée est prévue jeudi matin.',
+          },
+        ],
+      } as object,
+    });
+  });
+
+  await page.route('**/api/appels/compteurs**', async (route) => {
+    await route.fulfill({
+      json: { ouverts: 24, aboutis: 19, manques: 5, dureeTotaleMinutes: 312 } as object,
+    });
+  });
+
+  await page.route('**/api/interventions/charge**', async (route) => {
+    await route.fulfill({
+      json: { nombreDeNotes: 41, dureeTotaleMinutes: 620, usagersRejoints: 17 } as object,
+    });
+  });
+}
+
+async function repondreALEcriture(
+  route: Parameters<Parameters<Page['route']>[1]>[0],
+  options: Options,
+  message: string,
+): Promise<void> {
+  if (options.ecritureEnEchec) {
+    await route.fulfill({
+      status: 422,
+      contentType: 'application/problem+json',
+      json: {
+        title: 'Règle métier non respectée',
+        detail: "Cette valeur n'est pas recevable pour cette mesure.",
+      },
+    });
+    return;
+  }
+  await route.fulfill({ status: 201, json: { identifiant: 'simule', message } });
+}

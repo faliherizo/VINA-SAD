@@ -1,0 +1,190 @@
+package ca.vinaitsolution.telesoin.application.consentement;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
+import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * L'octroi et le retrait d'un accès au dossier par un tiers.
+ *
+ * <p>Ce qui décide ici : <strong>l'usager peut toujours retirer</strong>. Un consentement qui ne se
+ * retire que par l'équipe n'en est pas un — c'est une autorisation administrative, et l'usager qui
+ * change d'avis devrait appeler quelqu'un pour être entendu.
+ *
+ * <p>Symétriquement, l'octroi appartient à l'équipe : elle recueille le consentement, en atteste, et
+ * son identité reste au dossier. C'est cette signature qui rend le consentement opposable.
+ */
+@DisplayName("Consentements de tiers")
+class GererConsentementsTest {
+
+    private static final IdentifiantUsager USAGER =
+            IdentifiantUsager.de("11111111-1111-4111-8111-111111111111");
+    private static final IdentifiantEtablissement CAPITALE =
+            IdentifiantEtablissement.capitaleNationale();
+    private static final IdentifiantEtablissement ABITIBI =
+            IdentifiantEtablissement.abitibiTemiscamingue();
+    private static final Instant MAINTENANT = Instant.parse("2027-11-15T12:00:00Z");
+
+    private DepotsEnMemoire.Consentements consentements;
+    private GererConsentements gerer;
+
+    @BeforeEach
+    void preparer() {
+        consentements = new DepotsEnMemoire.Consentements();
+        gerer = new GererConsentements(consentements, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+    }
+
+    private ContexteAutorisation contexte(String identifiant, IdentifiantEtablissement etablissement,
+                                          Role... roles) {
+        return new ContexteAutorisation(identifiant, etablissement, Set.of(),
+                roles.length == 0 ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(List.of(roles)));
+    }
+
+    private ContexteAutorisation intervenante() {
+        return contexte("inf.tremblay", CAPITALE, Role.ROLE_TS_INTERVENANT);
+    }
+
+    private UUID accorder() {
+        return gerer.accorder(intervenante(), new GererConsentements.CommandeOctroi(USAGER,
+                "proche.1", TypeBeneficiaire.PROCHE_AIDANT,
+                new PorteeConsentement(true, true, false)));
+    }
+
+    private GererConsentements.VueConsentement seul() {
+        return gerer.lister(intervenante(), USAGER).getFirst();
+    }
+
+    @Test
+    @DisplayName("un consentement s'accorde, porte sa signature, et se relit tel quel")
+    void accorderUnConsentement() {
+        UUID identifiant = accorder();
+
+        GererConsentements.VueConsentement vue = seul();
+        assertThat(vue.identifiant()).isEqualTo(identifiant.toString());
+        assertThat(vue.beneficiaire()).isEqualTo("proche.1");
+        assertThat(vue.typeBeneficiaire()).isEqualTo(TypeBeneficiaire.PROCHE_AIDANT.libelle());
+        assertThat(vue.consultationMesures()).isTrue();
+        assertThat(vue.saisieMesures()).isTrue();
+        assertThat(vue.receptionNotifications()).isFalse();
+        assertThat(vue.accordeA()).isEqualTo(MAINTENANT);
+        assertThat(vue.recueilliPar())
+                .as("c'est cette signature qui rend le consentement opposable")
+                .isEqualTo("inf.tremblay");
+        assertThat(vue.actif()).isTrue();
+        assertThat(vue.revoqueA()).isNull();
+    }
+
+    @Test
+    @DisplayName("l'établissement vient du contexte, jamais de la demande")
+    void etablissementImpose() {
+        accorder();
+
+        assertThat(gerer.lister(contexte("inf.abitibi", ABITIBI, Role.ROLE_TS_INTERVENANT), USAGER))
+                .as("un consentement de la Capitale n'existe pas pour l'Abitibi")
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("l'usager concerné retire lui-même l'accès qu'il a accordé")
+    void lUsagerRevoque() {
+        /*
+         * Un consentement qui ne se retire que par l'équipe n'en est pas un : l'usager qui change
+         * d'avis devrait appeler quelqu'un pour être entendu, et le retrait dépendrait de la
+         * disponibilité d'un tiers.
+         */
+        UUID identifiant = accorder();
+
+        gerer.revoquer(contexte(USAGER.toString(), CAPITALE, Role.ROLE_TS_USAGER), identifiant,
+                "Je préfère garder cela pour moi");
+
+        GererConsentements.VueConsentement vue = seul();
+        assertThat(vue.actif()).isFalse();
+        assertThat(vue.revoqueA()).isEqualTo(MAINTENANT);
+        assertThat(vue.motifRevocation()).isEqualTo("Je préfère garder cela pour moi");
+    }
+
+    @Test
+    @DisplayName("l'équipe retire aussi : elle constate qu'un proche n'accompagne plus")
+    void lEquipeRevoque() {
+        UUID identifiant = accorder();
+
+        gerer.revoquer(contexte("agent.inscription", CAPITALE, Role.ROLE_TS_INSCRIPTION),
+                identifiant, "Le proche ne visite plus");
+
+        assertThat(seul().actif()).isFalse();
+    }
+
+    @Test
+    @DisplayName("un autre usager ne retire pas le consentement de quelqu'un d'autre")
+    void unAutreUsagerNeRevoquePas() {
+        UUID identifiant = accorder();
+        ContexteAutorisation autreUsager = contexte(
+                "22222222-2222-4222-8222-222222222222", CAPITALE, Role.ROLE_TS_USAGER);
+
+        assertThatThrownBy(() -> gerer.revoquer(autreUsager, identifiant, "Motif"))
+                .isInstanceOf(AccesRefuse.class)
+                .hasMessageContaining("l'usager concerné");
+    }
+
+    @Test
+    @DisplayName("le bénéficiaire lui-même ne prolonge ni ne retire son propre accès")
+    void leBeneficiaireNAgitPas() {
+        // Lui donner la main sur le consentement reviendrait à lui laisser décider de son propre
+        // droit d'accès au dossier de quelqu'un d'autre.
+        UUID identifiant = accorder();
+
+        assertThatThrownBy(() -> gerer.revoquer(
+                contexte("proche.1", CAPITALE, Role.ROLE_TS_PROCHE), identifiant, "Motif"))
+                .isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
+    @DisplayName("un consentement inconnu est introuvable")
+    void consentementInconnu() {
+        assertThatThrownBy(() -> gerer.revoquer(intervenante(), UUID.randomUUID(), "Motif"))
+                .isInstanceOf(RessourceIntrouvable.class);
+    }
+
+    @Test
+    @DisplayName("l'octroi appartient à l'équipe ; la liste s'ouvre aussi au pilotage")
+    void habilitations() {
+        assertThatThrownBy(() -> gerer.accorder(
+                contexte("pilote.clinique", CAPITALE, Role.ROLE_TS_PILOTAGE),
+                new GererConsentements.CommandeOctroi(USAGER, "proche.1",
+                        TypeBeneficiaire.PROCHE_AIDANT, new PorteeConsentement(true, false, false))))
+                .as("le pilotage ne rencontre pas les usagers : il ne recueille aucun consentement")
+                .isInstanceOf(AccesRefuse.class);
+
+        accorder();
+        for (Role role : List.of(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
+                Role.ROLE_TS_INSCRIPTION)) {
+            assertThat(gerer.lister(contexte("qui", CAPITALE, role), USAGER))
+                    .as("liste pour %s", role).hasSize(1);
+        }
+        assertThatThrownBy(() -> gerer.lister(contexte("curieux", CAPITALE), USAGER))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> gerer.accorder(contexte("curieux", CAPITALE),
+                new GererConsentements.CommandeOctroi(USAGER, "proche.1",
+                        TypeBeneficiaire.PROCHE_AIDANT, new PorteeConsentement(true, false, false))))
+                .isInstanceOf(AccesRefuse.class);
+    }
+}

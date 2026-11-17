@@ -1,0 +1,159 @@
+package ca.vinaitsolution.telesoin.domain.suivi;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Épisode de suivi d'un usager : de l'activation à la clôture, avec son protocole, son équipe
+ * responsable et l'historique complet de ses états.
+ *
+ * <p>Un usager peut enchaîner plusieurs épisodes — un suivi postopératoire, puis un suivi de maladie
+ * chronique. L'invariante centrale est qu'un usager ne peut avoir <strong>qu'un seul épisode
+ * actif</strong> à la fois : deux protocoles concurrents produiraient des occurrences attendues
+ * contradictoires et rendraient le taux de complétude ininterprétable.
+ */
+public final class EpisodeSuivi {
+
+    private final UUID identifiant;
+    private final OuvertureEpisode ouverture;
+    private final Instant activeA;
+    private final List<TransitionSuivi> transitions = new ArrayList<>();
+
+    private IdentifiantEquipe equipeResponsable;
+    private EtatSuivi etat = EtatSuivi.ACTIF;
+    private Instant clotureA;
+
+    private EpisodeSuivi(UUID identifiant, OuvertureEpisode ouverture, Instant activeA, String auteur) {
+        this.identifiant = Objects.requireNonNull(identifiant);
+        this.ouverture = Objects.requireNonNull(ouverture);
+        if (activeA == null) {
+            throw new RegleMetierViolee("La date d'activation du suivi est obligatoire.");
+        }
+        this.activeA = activeA;
+        this.equipeResponsable = ouverture.equipeResponsable();
+        this.transitions.add(new TransitionSuivi(EtatSuivi.ACTIF, activeA, auteur, "Activation du suivi"));
+    }
+
+    public static EpisodeSuivi activer(OuvertureEpisode ouverture, Instant maintenant, String auteur) {
+        return new EpisodeSuivi(UUID.randomUUID(), ouverture, maintenant, auteur);
+    }
+
+    /** Reconstitution depuis la persistance — réservée aux adaptateurs d'infrastructure. */
+    public static EpisodeSuivi reconstituer(UUID identifiant, OuvertureEpisode ouverture,
+                                            EtatPersisteEpisode etatPersiste) {
+        EpisodeSuivi episode = new EpisodeSuivi(identifiant, ouverture, etatPersiste.activeA(), "systeme");
+        episode.etat = Objects.requireNonNull(etatPersiste.etat());
+        episode.clotureA = etatPersiste.clotureA();
+        if (!etatPersiste.transitions().isEmpty()) {
+            episode.transitions.clear();
+            episode.transitions.addAll(etatPersiste.transitions());
+        }
+        return episode;
+    }
+
+    /**
+     * Suspension temporaire : le suivi ne produit plus d'occurrences attendues, mais l'épisode reste
+     * ouvert. Sans cet état, une hospitalisation de dix jours dégraderait artificiellement le taux de
+     * transmission de l'usager et fausserait l'évaluation.
+     */
+    public void suspendre(String motif, String auteur, Instant maintenant) {
+        if (etat != EtatSuivi.ACTIF) {
+            throw new RegleMetierViolee("Seul un suivi actif peut être suspendu.");
+        }
+        etat = EtatSuivi.SUSPENDU;
+        transitions.add(new TransitionSuivi(EtatSuivi.SUSPENDU, maintenant, auteur, motif));
+    }
+
+    public void reactiver(String auteur, Instant maintenant) {
+        if (etat != EtatSuivi.SUSPENDU) {
+            throw new RegleMetierViolee("Seul un suivi suspendu peut être réactivé.");
+        }
+        etat = EtatSuivi.ACTIF;
+        transitions.add(new TransitionSuivi(EtatSuivi.ACTIF, maintenant, auteur, "Réactivation du suivi"));
+    }
+
+    /** Clôture de l'épisode avec un motif codifié — jamais une note libre seule (question 11). */
+    public void clore(EtatSuivi motif, String note, String auteur, Instant maintenant) {
+        if (motif == null || !motif.estTerminal()) {
+            throw new RegleMetierViolee("La clôture d'un suivi exige un motif terminal codifié.");
+        }
+        if (etat.estTerminal()) {
+            throw new RegleMetierViolee("Cet épisode de suivi est déjà clos.");
+        }
+        etat = motif;
+        clotureA = maintenant;
+        transitions.add(new TransitionSuivi(motif, maintenant, auteur, note));
+    }
+
+    public void reattribuer(IdentifiantEquipe nouvelleEquipe, String auteur, Instant maintenant) {
+        if (etat.estTerminal()) {
+            throw new RegleMetierViolee("Un épisode clos ne peut plus être réattribué.");
+        }
+        equipeResponsable = nouvelleEquipe;
+        transitions.add(new TransitionSuivi(etat, maintenant, auteur,
+                "Réattribution à l'équipe " + nouvelleEquipe));
+    }
+
+    /** Durée effective du suivi, close ou en cours à la date fournie. */
+    public Duration dureeEffective(Instant maintenant) {
+        return Duration.between(activeA, clotureA != null ? clotureA : maintenant);
+    }
+
+    public boolean estInterrompu() {
+        return etat.estInterruption();
+    }
+
+    public UUID identifiant() {
+        return identifiant;
+    }
+
+    public OuvertureEpisode ouverture() {
+        return ouverture;
+    }
+
+    public IdentifiantUsager usager() {
+        return ouverture.usager();
+    }
+
+    public IdentifiantEtablissement etablissement() {
+        return ouverture.etablissement();
+    }
+
+    public String codeProtocole() {
+        return ouverture.codeProtocole();
+    }
+
+    public int numeroVersionProtocole() {
+        return ouverture.numeroVersionProtocole();
+    }
+
+    public Instant activeA() {
+        return activeA;
+    }
+
+    public Optional<Instant> clotureA() {
+        return Optional.ofNullable(clotureA);
+    }
+
+    public EtatSuivi etat() {
+        return etat;
+    }
+
+    public Optional<IdentifiantEquipe> equipeResponsable() {
+        return Optional.ofNullable(equipeResponsable);
+    }
+
+    public List<TransitionSuivi> transitions() {
+        return Collections.unmodifiableList(transitions);
+    }
+}

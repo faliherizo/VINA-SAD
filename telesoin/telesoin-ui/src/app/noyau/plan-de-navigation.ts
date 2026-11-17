@@ -1,0 +1,216 @@
+import { Role } from './contexte-utilisateur';
+
+/** Une destination de la navigation professionnelle. */
+export interface EntreeDeNavigation {
+  readonly libelle: string;
+  readonly chemin: string;
+  /** Rôles qui l'ouvrent ; la liste reproduit celle qu'applique le serveur. */
+  readonly roles: readonly Role[];
+  /** Ce que l'écran sert à faire, montré sous son nom dans le menu. */
+  readonly precision: string;
+}
+
+/** Un regroupement d'écrans, présenté comme un menu. */
+export interface GroupeDeNavigation {
+  readonly libelle: string;
+  readonly entrees: readonly EntreeDeNavigation[];
+}
+
+/**
+ * Plan de la navigation professionnelle.
+ *
+ * <p>Onze entrées se disputaient une seule barre : au septième écran elle débordait déjà sur
+ * téléphone, et le remède — la faire défiler latéralement — rendait les dernières entrées
+ * invisibles jusqu'à ce qu'on pense à faire glisser. Une barre qu'il faut explorer pour savoir ce
+ * qu'elle contient ne remplit plus son office.
+ *
+ * <p>Les écrans sont donc regroupés par <strong>ce qu'on vient y faire</strong>, non par le module
+ * qui les produit : « Suivi » réunit ce qu'une intervenante ouvre dans sa journée, « Configuration »
+ * ce qu'un pilote règle une fois par trimestre. Un découpage par module aurait séparé la cohorte du
+ * tableau de bord, qu'on ouvre pourtant l'un après l'autre.
+ *
+ * <p>Déclaré ici plutôt que dans le gabarit : la visibilité d'un groupe se déduit alors de celle de
+ * ses entrées, et un groupe dont tout est refusé ne s'affiche pas. Écrit à la main, l'oubli était
+ * garanti — un menu qui s'ouvre sur rien.
+ */
+export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
+  {
+    /*
+     * Le domicile, en tête.
+     *
+     * Ce plan n'avait aucune entrée pour l'usagère, son proche ni son milieu de vie : leurs écrans
+     * existaient, mais uniquement au bout d'un lien depuis l'accueil. Refermer l'accueil, ou
+     * arriver par un signet, les laissait devant une barre vide — la plateforme paraissait ne rien
+     * leur offrir. C'est la population la moins outillée pour deviner qu'il faut revenir en
+     * arrière ; c'est donc celle pour qui l'entrée manquait le plus.
+     *
+     * En tête et non en fin de liste : ces personnes n'ont que ce groupe, et une barre qui
+     * commence par le seul menu qu'on peut ouvrir se lit sans apprentissage.
+     */
+    libelle: 'Mon suivi',
+    entrees: [
+      {
+        libelle: 'Mon suivi',
+        chemin: '/mon-suivi',
+        roles: ['ROLE_TS_USAGER'],
+        precision: 'Vos mesures, vos fiches, vos messages et l’assistant',
+      },
+      {
+        libelle: 'Les personnes que j’accompagne',
+        chemin: '/mes-acces',
+        roles: ['ROLE_TS_PROCHE', 'ROLE_TS_MILIEU_VIE'],
+        precision: 'Ce que vous pouvez consulter, et pour qui transmettre',
+      },
+      {
+        libelle: 'Messagerie',
+        chemin: '/messagerie',
+        roles: ['ROLE_TS_USAGER', 'ROLE_TS_PROCHE', 'ROLE_TS_MILIEU_VIE'],
+        precision: 'Vos échanges avec l’équipe de soins',
+      },
+    ],
+  },
+  {
+    libelle: 'Suivi',
+    entrees: [
+      {
+        libelle: 'Tableau de bord',
+        chemin: '/tableau-bord',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Alertes à traiter, la plus prioritaire d’abord',
+      },
+      {
+        libelle: 'Cohorte',
+        chemin: '/cohorte',
+        roles: ['ROLE_TS_INSCRIPTION', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Personnes suivies, quel que soit l’état de leur suivi',
+      },
+      {
+        libelle: 'Usagers',
+        chemin: '/registre-usagers',
+        roles: ['ROLE_TS_INSCRIPTION', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Registre, rapatriement du dossier clinique, import de fichier',
+      },
+      {
+        libelle: 'Messagerie',
+        chemin: '/messagerie',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Écrire aux personnes suivies, et les appeler',
+      },
+      {
+        libelle: 'Lectures à relire',
+        chemin: '/interpretations',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Aide à l’interprétation en attente de revue',
+      },
+      {
+        libelle: 'Tâches',
+        chemin: '/taches',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_PARC'],
+        precision: 'File de travail de l’équipe',
+      },
+    ],
+  },
+  {
+    libelle: 'Configuration',
+    entrees: [
+      {
+        libelle: 'Protocoles',
+        chemin: '/protocoles',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Paramètres suivis, fréquences et seuils',
+      },
+      {
+        libelle: 'Horaire des rappels',
+        chemin: '/horaire-des-rappels',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'],
+        precision: 'Heures de silence, avance et délai de grâce',
+      },
+      {
+        libelle: 'Organisation',
+        chemin: '/organisation',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'],
+        precision: 'Territoires, points de service et équipes',
+      },
+      {
+        libelle: 'Questionnaires',
+        chemin: '/questionnaires',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Questions posées à l’usager et parcours adaptatif',
+      },
+    ],
+  },
+  {
+    libelle: 'Équipement',
+    entrees: [
+      {
+        libelle: 'Parc',
+        chemin: '/parc',
+        roles: ['ROLE_TS_PARC', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Appareils, attributions et cycle de désinfection',
+      },
+      {
+        libelle: 'Objets connectés',
+        chemin: '/objets-connectes',
+        roles: ['ROLE_TS_PARC', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION'],
+        precision: 'Catalogue, appairages et trames reçues',
+      },
+      {
+        libelle: 'Connecter un appareil',
+        chemin: '/integration',
+        roles: ['ROLE_TS_PARC', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'],
+        precision: 'Protocoles, formats, adresses et charges utiles',
+      },
+      {
+        libelle: "Console d'essai",
+        chemin: '/console-objets',
+        roles: [
+          'ROLE_TS_PARC',
+          'ROLE_TS_INTERVENANT',
+          'ROLE_TS_PILOTAGE',
+          'ROLE_TS_ADMINISTRATION',
+        ],
+        precision: 'Éprouver un appareil avant de le confier à quelqu’un',
+      },
+    ],
+  },
+  {
+    libelle: 'Analyse',
+    entrees: [
+      {
+        libelle: 'Utilisation',
+        chemin: '/utilisation',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION'],
+        precision: 'Ce que la plateforme sert réellement à faire',
+      },
+      {
+        libelle: 'Rapports',
+        chemin: '/rapports',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION'],
+        precision: 'Indicateurs d’activité et de charge',
+      },
+      {
+        libelle: 'Extraction',
+        chemin: '/extraction',
+        roles: ['ROLE_TS_EXTRACTION', 'ROLE_TS_PILOTAGE'],
+        precision: 'Jeu de données d’évaluation, pseudonymisé',
+      },
+    ],
+  },
+  {
+    libelle: 'Administration',
+    entrees: [
+      {
+        libelle: "Comptes de l'établissement",
+        chemin: '/administration',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Ouvrir et fermer les accès de son établissement',
+      },
+      {
+        libelle: 'Registre des établissements',
+        chemin: '/exploitation',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Inscrire, suspendre et réactiver les locataires',
+      },
+    ],
+  },
+];

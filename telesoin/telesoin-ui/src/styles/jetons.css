@@ -1,0 +1,180 @@
+/* ---------------------------------------------------------------------------
+ * VINA TÉLÉSOIN — jetons de conception
+ *
+ * Un seul endroit définit les couleurs, les espacements et la typographie. Aucun
+ * composant ne code une valeur en dur : c'est ce qui permet de changer le thème
+ * ou de renforcer un contraste sans parcourir l'application.
+ *
+ * Écart assumé par rapport au socle SIGCT existant : celui-ci s'appuie sur un
+ * thème gris hérité, dense et peu contrasté. On repart ici d'une palette calme à
+ * accent unique, d'une échelle typographique lisible à distance et d'états
+ * sémantiques distinguables — y compris pour un daltonisme, la priorité n'étant
+ * jamais portée par la seule couleur.
+ * ------------------------------------------------------------------------- */
+
+:root {
+  /* — Surfaces et texte : neutres à sous-ton bleuté, moins durs qu'un gris pur — */
+  --ts-fond: #f5f7f9;
+  --ts-surface: #ffffff;
+  --ts-surface-attenuee: #eef2f5;
+  --ts-surface-survol: #e6ecf1;
+  --ts-bordure: #d4dee5;
+  /*
+   * Contour des contrôles — boutons, champs. Relevé de #b3c2cd, qui ne donnait que 1,8:1 sur la
+   * surface : la WCAG 2.1 exige 3:1 pour la limite d'un composant (1.4.11), et axe-core ne
+   * contrôle pas ce critère — il ne s'est vu qu'au calcul. Un champ dont on ne distingue pas le
+   * bord ne dit pas où écrire. Ici 3,5:1 sur blanc, 3,2:1 sur le fond de page.
+   */
+  --ts-bordure-forte: #7b8c99;
+
+  --ts-texte: #16242e;
+  --ts-texte-attenue: #4d626f;
+  /* Valeur relevée par les contrôles d'accessibilité : le gris précédent (#6f8593) tombait à
+     3,2:1 sur les surfaces atténuées, sous le minimum de 4,5:1 exigé par le critère WCAG
+     « contraste minimal ». Celui-ci tient 4,9:1 sur la moins favorable de nos surfaces claires. */
+  --ts-texte-discret: #546874;
+  --ts-texte-inverse: #ffffff;
+
+  /* — Accent unique : un bleu pétrole, distinct du bleu institutionnel du socle — */
+  --ts-accent: #0d6270;
+  --ts-accent-fort: #094c57;
+  --ts-accent-doux: #dceef1;
+  --ts-accent-contour: #9cc9d1;
+
+  /* — Niveaux d'alerte : la teinte accompagne le libellé, elle ne le remplace pas — */
+  --ts-information: #4d626f;
+  --ts-information-fond: #eef2f5;
+  --ts-vigilance: #8a5a00;
+  --ts-vigilance-fond: #fdf1dc;
+  --ts-urgente: #a8420b;
+  --ts-urgente-fond: #fceadf;
+  --ts-critique: #a3162a;
+  --ts-critique-fond: #fbe3e6;
+
+  --ts-succes: #14634a;
+  --ts-succes-fond: #dff1ea;
+
+  /* — Rythme : échelle de 4 px — */
+  --ts-espace-1: 0.25rem;
+  --ts-espace-2: 0.5rem;
+  --ts-espace-3: 0.75rem;
+  --ts-espace-4: 1rem;
+  --ts-espace-5: 1.5rem;
+  --ts-espace-6: 2rem;
+  --ts-espace-7: 3rem;
+
+  /* — Typographie — */
+  --ts-police: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --ts-police-chiffres: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --ts-taille-xs: 0.75rem;
+  --ts-taille-s: 0.8125rem;
+  --ts-taille-m: 0.9375rem;
+  --ts-taille-l: 1.125rem;
+  --ts-taille-xl: 1.5rem;
+  --ts-taille-xxl: 2rem;
+
+  --ts-graisse-normale: 400;
+  --ts-graisse-moyenne: 500;
+  --ts-graisse-forte: 650;
+
+  /* — Formes et profondeur — */
+  --ts-rayon-s: 4px;
+  --ts-rayon-m: 8px;
+  --ts-rayon-l: 12px;
+  --ts-rayon-rond: 999px;
+
+  --ts-ombre-1: 0 1px 2px rgb(22 36 46 / 8%);
+  --ts-ombre-2: 0 2px 8px rgb(22 36 46 / 10%);
+  --ts-ombre-3: 0 8px 24px rgb(22 36 46 / 12%);
+
+  /* — Cible tactile minimale : 44 px, exigence d'accessibilité — */
+  --ts-cible-min: 2.75rem;
+
+  --ts-transition: 140ms cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+/* Thème sombre — appliqué au choix explicite de l'utilisateur, ou par défaut du système. */
+:root[data-theme="sombre"],
+:root:not([data-theme="clair"]) {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    color-scheme: dark;
+
+    --ts-fond: #101b21;
+    --ts-surface: #16242c;
+    --ts-surface-attenuee: #1d3039;
+    --ts-surface-survol: #243b46;
+    --ts-bordure: #2b434f;
+    /* Même correction en thème sombre : 3,6:1 au moins sur chacune des surfaces. */
+    --ts-bordure-forte: #7192a3;
+
+    --ts-texte: #e7eef2;
+    --ts-texte-attenue: #a8bcc7;
+    /* Même correction en thème sombre : 5,2:1 sur la plus claire de nos surfaces sombres. */
+    --ts-texte-discret: #9ab0bc;
+    --ts-texte-inverse: #0c161b;
+
+    --ts-accent: #4fb3c4;
+    --ts-accent-fort: #79cbd9;
+    --ts-accent-doux: #12333b;
+    --ts-accent-contour: #2c5f6b;
+
+    --ts-information: #a8bcc7;
+    --ts-information-fond: #1d3039;
+    --ts-vigilance: #e8b45c;
+    --ts-vigilance-fond: #3a2c11;
+    --ts-urgente: #f0906a;
+    --ts-urgente-fond: #3d2116;
+    --ts-critique: #f28090;
+    --ts-critique-fond: #3d151d;
+
+    --ts-succes: #6fc9a8;
+    --ts-succes-fond: #123329;
+
+    --ts-ombre-1: 0 1px 2px rgb(0 0 0 / 30%);
+    --ts-ombre-2: 0 2px 8px rgb(0 0 0 / 35%);
+    --ts-ombre-3: 0 8px 24px rgb(0 0 0 / 45%);
+  }
+}
+
+:root[data-theme="sombre"] {
+  color-scheme: dark;
+
+  --ts-fond: #101b21;
+  --ts-surface: #16242c;
+  --ts-surface-attenuee: #1d3039;
+  --ts-surface-survol: #243b46;
+  --ts-bordure: #2b434f;
+  --ts-bordure-forte: #7192a3;
+
+  --ts-texte: #e7eef2;
+  --ts-texte-attenue: #a8bcc7;
+  --ts-texte-discret: #9ab0bc;
+  --ts-texte-inverse: #0c161b;
+
+  --ts-accent: #4fb3c4;
+  --ts-accent-fort: #79cbd9;
+  --ts-accent-doux: #12333b;
+  --ts-accent-contour: #2c5f6b;
+
+  --ts-information: #a8bcc7;
+  --ts-information-fond: #1d3039;
+  --ts-vigilance: #e8b45c;
+  --ts-vigilance-fond: #3a2c11;
+  --ts-urgente: #f0906a;
+  --ts-urgente-fond: #3d2116;
+  --ts-critique: #f28090;
+  --ts-critique-fond: #3d151d;
+
+  --ts-succes: #6fc9a8;
+  --ts-succes-fond: #123329;
+
+  --ts-ombre-1: 0 1px 2px rgb(0 0 0 / 30%);
+  --ts-ombre-2: 0 2px 8px rgb(0 0 0 / 35%);
+  --ts-ombre-3: 0 8px 24px rgb(0 0 0 / 45%);
+}

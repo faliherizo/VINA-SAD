@@ -1,0 +1,15 @@
+{
+  "usagersUniquesRecrutes": 3,
+  "usagersActifsSimultanement": 3,
+  "suivisSuspendus": 0,
+  "suivisTermines": 0,
+  "suivisInterrompus": 0,
+  "alertesOuvertes": 3,
+  "alertesPrioritaires": 3,
+  "appareilsTotal": 0,
+  "appareilsActifs": 0,
+  "appareilsEnReserve": 0,
+  "appareilsReattribues": 0,
+  "appareilsIndisponibles": 0,
+  "compteursDeParcDisponibles": true
+}

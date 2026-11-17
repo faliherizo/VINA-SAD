@@ -1,0 +1,224 @@
+# VINA TÉLÉSOIN — application du domicile (Android et iOS)
+
+Application native destinée à l'usager suivi, à son proche aidant et au personnel d'un milieu de
+vie. Elle ne s'adresse pas aux intervenants : la cohorte, les alertes et la documentation clinique
+vivent sur le web, où l'écran et le clavier s'y prêtent.
+
+## Pourquoi une application native plutôt que le site
+
+Une seule raison, et elle suffit : **la mesure prise hors réseau**. Sur les territoires visés par
+l'avis, l'absence de couverture au domicile est la situation ordinaire, pas l'exception. Une saisie
+est donc mise en file sur l'appareil *avant* toute tentative d'envoi, et repart au retour du réseau
+**en conservant son heure réelle de prise** — sans quoi une mesure prise le mardi et transmise le
+jeudi compterait pour le jeudi, et l'occurrence du mardi resterait « non prise » à tort.
+
+Rien d'autre n'est conservé sur l'appareil : ni historique, ni seuil, ni alerte. La file est purgée
+dès l'accusé de réception du serveur.
+
+## Les six écrans
+
+| Onglet | Ce qu'il fait |
+|---|---|
+| **Mes mesures** | Les relevés attendus aujourd'hui, un à la fois ; les rappels de l'équipe en tête ; saisie hors réseau annoncée en clair |
+| **Questions** | Les questionnaires à remplir, avec leur parcours adaptatif |
+| **Messages** | Le fil partagé avec l'équipe de soins — jamais une conversation privée — et qui le lira |
+| **Ma santé** | Problèmes, allergies et médication tels que l'équipe les a consignés |
+| **Mes fiches** | Les fiches d'enseignement remises, avec accusé de lecture |
+| **Mon compte** | Qui je suis, ma photo et mon métier, ce que je peux faire, **qui d'autre voit mes données** — et le retrait de cet accès ; mes questions de récupération et le changement de mot de passe |
+
+## Connexion
+
+Un identifiant et un mot de passe, vérifiés par le serveur. La session vit dans un témoin
+`HttpOnly` que le code de l'application ne peut pas lire ; rien de secret ne dort sur l'appareil, et
+la personne ne ressaisit pas son mot de passe chaque matin.
+
+Le mot de passe remis par l'établissement doit être changé à la première ouverture, et l'écran barre
+l'application tant que ce n'est pas fait : jusque-là, celui qui a créé le compte peut agir au nom de
+son titulaire, et le journal l'imputerait à celui-ci.
+
+**Second facteur.** Lorsqu'un compte en a inscrit un — depuis l'interface web —, la connexion se
+fait en deux temps ici aussi : le mot de passe, puis le code de l'application d'authentification.
+La seconde étape *remplace* la première à l'écran, elle ne s'y ajoute pas : laisser le mot de passe
+affiché inviterait à le ressaisir devant un formulaire qui ne l'attend plus. La voie du code de
+secours est offerte sur le même écran, non cachée dans une aide — c'est au moment où le téléphone
+d'authentification manque qu'on en a besoin, et c'est précisément le moment où l'on n'a pas la
+patience de chercher.
+
+Cet écran manquait, et le manque était total : un compte qui inscrivait un second facteur sur le web
+ne pouvait plus ouvrir de session sur son téléphone du tout — le mot de passe était accepté, la
+réponse ne contenait rien, et l'application entrait dans une coquille où chaque écran était refusé.
+
+**Questions de récupération.** Rédigées dans *Mon compte*. L'écran dit **avant** la saisie ce
+qu'elles ne font pas : y répondre ne rouvre pas le compte, c'est l'établissement qui le fait après
+avoir reconnu la personne. Le dire après serait un regret — on prendrait ces questions pour un
+second mot de passe, et l'on y mettrait moins de soin.
+
+**Le jeton anti-rejeu voyage dans le corps de la réponse de session**, non seulement dans un témoin.
+Un navigateur lit ce témoin et le renvoie de lui-même ; une application native ne le peut pas — son
+bocal à témoins appartient à la pile réseau du système. Sans ce champ, toute écriture depuis le
+téléphone serait refusée par un « 403 » impossible à distinguer d'un refus d'habilitation, et
+l'application ne servirait qu'à lire.
+
+## Dépendances
+
+Le socle suit le SDK Expo 57 (React Native 0.86, React 19). Une seule dérogation est posée dans
+`package.json`, et elle mérite sa raison : `xcode@3` amène `uuid@7`, visé par un avis de sécurité
+portant sur les formes `v3`, `v5` et `v6` lorsqu'un tampon leur est fourni. `xcode` n'appelle que
+`v4`, et cet outillage sert à engendrer les projets natifs, jamais à l'application livrée — le
+chemin vulnérable n'est donc pas emprunté. La dérogation vers `uuid@11` le corrige tout de même :
+un avis qu'on choisit d'ignorer revient chaque semaine et finit par masquer le suivant. L'appel dont
+`xcode` se sert a été vérifié sur la version imposée.
+
+La barre d'onglets est en bas : c'est là que le pouce arrive sans déplacer la main. Toutes les
+cibles font au moins 56 points, au-delà du minimum de la WCAG 2.2, parce que l'application s'adresse
+d'abord à des personnes âgées.
+
+## Ce que l'espace privé permet vraiment
+
+« Mon compte » n'est pas une page de réglages. C'est l'endroit où l'usager lit **qui a accès à son
+dossier** et **retire cet accès**, avec un motif qui reste consigné. Les accès déjà retirés y
+figurent, marqués comme tels : les masquer donnerait à croire qu'ils n'ont jamais existé, alors que
+c'est précisément ce que l'usager vient vérifier quand il doute.
+
+## Connexion
+
+Un choix de profil, sans mot de passe — et l'écran le dit. Afficher un champ qui accepte n'importe
+quoi ressemblerait à une protection sans en être une. La fédération d'identité (OpenID Connect)
+remplacera cet écran et les en-têtes `X-Telesoin-*` au lot 7.2 ; le jeton ira alors dans le trousseau
+du système, jamais dans le stockage ordinaire.
+
+Un accompagnant choisit ensuite **qui** il accompagne, et cette liste vient du serveur
+(`/api/espace-usager/mes-acces`). C'est le consentement, non le rôle, qui ouvre un dossier : un
+membre du personnel d'une résidence sans consentement ne voit rien, et l'application le lui dit à la
+porte plutôt que derrière cinq onglets vides.
+
+## Appels
+
+L'application **annonce** un appel entrant ; elle ne le décroche pas. La vidéo se prend sur le web,
+où la caméra et l'écran s'y prêtent, et la bannière dit où répondre. Faire sonner sans pouvoir
+répondre serait pire que se taire.
+
+La veille est un sondage toutes les trente secondes, non un canal maintenu ouvert : un WebSocket
+permanent vide la batterie et se rompt à chaque changement de réseau — la situation ordinaire d'un
+téléphone au domicile. La notification poussée (lot 7.3) le remplacera.
+
+## Emploi
+
+```bash
+npm install
+npm run verifier     # types, et aucune fonction de service orpheline
+npm start            # Expo ; « a » pour Android, « i » pour iOS
+```
+
+**L'adresse du serveur vient de l'environnement de construction**, non du code : la variable
+`EXPO_PUBLIC_RACINE_API`, lue par `src/services/serveur.ts`. Elle valait auparavant
+`http://localhost:8080` en dur, et le paquet de production l'emportait tel quel — l'application
+livrée cherchait un serveur sur le téléphone de l'usager. Le défaut ne se voyait ni à la
+compilation, ni sur le poste du développeur, où `localhost` est précisément le bon serveur.
+
+À défaut de variable, `http://localhost:8080` reste le repli, pour qu'un poste de développement
+fonctionne sans réglage. Il ne peut pas atteindre la production par accident : sur les deux
+systèmes, une adresse en clair est refusée hors développement. L'adresse se change aussi à l'écran
+de connexion, sous « Adresse du serveur » — sur un appareil réel, indiquer l'adresse de la machine
+hôte sur le réseau local, « localhost » y désignant le téléphone lui-même.
+
+### Vérification de la mise en page
+
+Elle vit dans `telesoin-ui`, contre le rendu web d'Expo :
+
+```bash
+npm --prefix ../telesoin-ui run e2e:mobile-natif
+```
+
+Vingt-huit scénarios : écran de connexion, barre d'onglets, étape du second facteur et *Mon compte*,
+à cinq largeurs de téléphone et de tablette. Le rendu web n'est pas le rendu natif, mais la
+**boîte** de chaque élément est calculée par le même moteur de disposition (Yoga) : ce qui se croise
+là se croise sur l'appareil.
+
+---
+
+## Publication sur les magasins
+
+### Ce qui est prêt
+
+| | État |
+|---|---|
+| Icône, icône adaptative, écran d'attente | **Produits** par `node outils/produire-les-icones.mjs`, à partir d'une source unique versionnée avec le script |
+| Identifiants de paquet | `ca.vinaitsolution.telesoin`, identique sur les deux systèmes |
+| Version | `1.0.0`, `versionCode` 1, `buildNumber` 1 |
+| Manifeste de confidentialité iOS | Déclaré : `UserDefaults` (CA92.1) et horodatage de fichier (C617.1) — ce sont les seules interfaces à raison d'usage que l'application touche |
+| Chiffrement | `ITSAppUsesNonExemptEncryption: false` — l'application n'utilise que TLS, exempté |
+| Recettes de construction | `eas.json` : `developpement`, `essai`, `production` |
+
+### Permissions — ce qui a été **retiré**
+
+Le manifeste déclarait le Bluetooth (`NSBluetoothAlwaysUsageDescription`, `BLUETOOTH_CONNECT`,
+`BLUETOOTH_SCAN`), le mode d'arrière-plan `bluetooth-central` et les notifications
+(`POST_NOTIFICATIONS`). **Aucun code de l'application ne s'en sert** : les objets connectés
+transmettent par leur propre passerelle, et la veille des appels est un sondage.
+
+Ce n'est pas une coquetterie. Apple rejette explicitement un paquet qui déclare `bluetooth-central`
+sans code CoreBluetooth, et les deux magasins refusent les permissions inutilisées. Surtout, une
+application qui demande le Bluetooth sans rien en faire demande à une personne âgée une autorisation
+qu'elle n'a aucun moyen d'évaluer. Elles seront redéclarées le jour où l'appairage existera —
+avec le code qui les justifie.
+
+`blockedPermissions` interdit en outre la localisation, le micro et la caméra : une dépendance
+transitive les ajoute parfois d'elle-même au manifeste fusionné, et une permission apparue sans que
+personne ne l'ait demandée est exactement ce qu'on ne veut pas découvrir en revue de magasin.
+
+### Construire et déposer
+
+```bash
+npm install -g eas-cli
+eas login
+eas init                      # renseigne extra.eas.projectId dans app.json
+
+# Essai interne — APK Android installable, paquet iOS pour TestFlight
+eas build --profile essai --platform all
+
+# Production — bundle Android (AAB) et archive iOS
+eas build --profile production --platform all
+eas submit --profile production --platform android   # dépôt en brouillon, piste interne
+eas submit --profile production --platform ios
+```
+
+`autoIncrement` est actif sur le profil de production : les numéros de construction avancent seuls,
+et deux dépôts ne peuvent pas porter le même — c'est le refus le plus fréquent, et le plus bête.
+
+### Ce qu'il reste à faire, et qui ne dépend pas du code
+
+Ces points supposent des comptes et des décisions d'entreprise ; ils sont listés pour qu'ils ne
+soient pas découverts la veille du dépôt.
+
+1. **Comptes de développeur** : Apple Developer Program (99 $ US/an) et Google Play Console
+   (25 $ US une fois), au nom de l'organisation, non d'une personne.
+2. **`eas init`** pour obtenir l'identifiant de projet — `app.json` porte aujourd'hui une valeur à
+   renseigner, et la construction échouera tant qu'elle y sera.
+3. **Adresse de production** dans `eas.json` : `https://telesoin.vinaitsolution.ca` est une valeur
+   d'exemple, à remplacer par l'adresse réelle du serveur de l'établissement.
+4. **Politique de confidentialité publiée** à une adresse stable : les deux magasins l'exigent, et
+   Apple refuse le dépôt sans elle. Le contenu existe déjà dans le dossier de santé du projet.
+5. **Fiche de confidentialité** (App Privacy d'Apple, Data safety de Google) : déclarer que
+   l'application transmet des données de santé, qu'elles sont chiffrées en transit, et qu'elles ne
+   servent ni au suivi publicitaire ni au profilage.
+6. **Captures d'écran** aux formats exigés, et un compte de démonstration pour la revue — Apple
+   refuse une application qu'elle ne peut pas ouvrir.
+7. **Signature Android** : laisser EAS gérer la clé, ou déposer une clé existante. Une clé perdue ne
+   se remplace pas : l'application doit alors être republiée sous un autre identifiant.
+
+## Ce qui n'est pas encore là
+
+- **Aucun essai unitaire.** La mise en page et les parcours sont éprouvés de bout en bout par
+  `e2e:mobile-natif` (28 scénarios), mais aucune fonction n'est testée isolément. C'est l'écart le
+  plus visible avec le reste de la plateforme, où le seuil de couverture est tenu à plus de 90 %,
+  et il est annoncé ici plutôt que dissimulé.
+- **Appairage Bluetooth des appareils.** Ni le code, ni les autorisations : celles-ci ont été
+  retirées du manifeste, parce qu'une permission déclarée sans usage est refusée par les magasins et
+  incompréhensible pour la personne à qui on la demande. Les objets connectés transmettent
+  aujourd'hui par leur propre passerelle.
+- **Notification poussée**, remplacée par un sondage (ci-dessus).
+- **Connexion fédérée.** Elle existe côté serveur et sur l'interface web (AD-65), non ici : le
+  retour d'un fournisseur d'identité suppose un lien profond, et l'adaptateur lui-même n'a jamais
+  été éprouvé contre un fournisseur réel. L'ajouter au téléphone avant de l'avoir éprouvé sur le web
+  multiplierait ce qui n'est pas vérifié.

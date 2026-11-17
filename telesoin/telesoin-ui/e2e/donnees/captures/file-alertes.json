@@ -1,0 +1,53 @@
+{
+  "page": {
+    "elements": [
+      {
+        "identifiant": "ab000000-0000-4000-8000-000000000002",
+        "usager": "44444444-4444-4444-8444-444444444444",
+        "niveau": "URGENTE",
+        "etat": "GENEREE",
+        "parametre": "POIDS",
+        "valeurDeclenchante": 81,
+        "motif": "Variation de 3 kg en 3 jour(s) sur poids",
+        "genereeA": "2026-08-17T09:25:54.316235Z",
+        "minutesEcoulees": 1754,
+        "escaladeRequise": true
+      },
+      {
+        "identifiant": "ab000000-0000-4000-8000-000000000001",
+        "usager": "11111111-1111-4111-8111-111111111111",
+        "niveau": "URGENTE",
+        "etat": "GENEREE",
+        "parametre": "SATURATION_OXYGENE",
+        "valeurDeclenchante": 87,
+        "seuilApplique": "≥ 92",
+        "motif": "Saturation en oxygène à 87 %, hors des bornes ≥ 92",
+        "genereeA": "2026-08-18T09:07:54.316235Z",
+        "minutesEcoulees": 332,
+        "escaladeRequise": true
+      },
+      {
+        "identifiant": "56bbbdf9-44da-4927-90c3-30d3025c1621",
+        "usager": "11111111-1111-4111-8111-111111111111",
+        "niveau": "URGENTE",
+        "etat": "GENEREE",
+        "parametre": "SATURATION_OXYGENE",
+        "valeurDeclenchante": 88,
+        "seuilApplique": "≥ 92",
+        "motif": "Saturation en oxygène à 88 %, hors des bornes ≥ 92",
+        "genereeA": "2026-08-18T13:26:40.413297Z",
+        "minutesEcoulees": 73,
+        "escaladeRequise": false
+      }
+    ],
+    "numeroPage": 0,
+    "taillePage": 25,
+    "total": 3
+  },
+  "indicateurs": {
+    "total": 3,
+    "prioritaires": 3,
+    "nonConsultees": 3,
+    "anciennetePlusVieilleMinutes": 1754
+  }
+}

@@ -1,0 +1,111 @@
+package ca.vinaitsolution.telesoin.application.intervention;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
+import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.intervention.TypeIntervention;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Page;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Documentation des interventions réalisées (section 8 et 10.1 de l'avis).
+ *
+ * <p>Jusqu'ici, une action clinique ne se documentait qu'en fermant une alerte. Or l'essentiel du
+ * télésuivi se passe entre les alertes : appels de courtoisie, enseignement, dépannage d'appareil,
+ * coordination. Sans note, cette charge est invisible — et un projet pilote qui ne mesure pas sa
+ * charge réelle conclura à tort qu'elle est nulle.
+ *
+ * <p>Décision AD-24 : une note ne se modifie ni ne s'efface. Une correction s'ajoute et désigne la
+ * note qu'elle rectifie.
+ */
+public class DocumenterUneIntervention {
+
+    private final DepotInterventions depot;
+    private final DepotEpisodesSuivi depotEpisodes;
+    private final Clock horloge;
+
+    public DocumenterUneIntervention(DepotInterventions depot, DepotEpisodesSuivi depotEpisodes,
+                                     Clock horloge) {
+        this.depot = depot;
+        this.depotEpisodes = depotEpisodes;
+        this.horloge = horloge;
+    }
+
+    public record CommandeNote(IdentifiantUsager usager, TypeIntervention type, String resume,
+                               int dureeMinutes, UUID alerteLiee, Instant realiseeA) {
+    }
+
+    public record VueNote(String identifiant, String type, String libelleType, String resume,
+                          int dureeMinutes, String alerteLiee, String noteRectifiee, String auteur,
+                          Instant realiseeA, Instant consigneeA) {
+    }
+
+    @Journalise(ActeJournalise.CONSIGNER_INTERVENTION)
+    public String consigner(ContexteAutorisation contexte, CommandeNote commande) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+
+        // Une note sur un usager sans suivi ouvert n'appartiendrait à aucun épisode : elle
+        // n'apparaîtrait dans aucun rapport et serait, en pratique, perdue.
+        depotEpisodes.episodeOuvertDe(contexte, commande.usager())
+                .orElseThrow(() -> new RegleMetierViolee(
+                        "Cet usager n'a aucun suivi ouvert : la note ne serait rattachée à aucun "
+                                + "épisode."));
+
+        NoteIntervention note = NoteIntervention.consigner(commande.usager(),
+                contexte.etablissement(), commande.type(), commande.resume(),
+                Duration.ofMinutes(commande.dureeMinutes()), commande.alerteLiee(),
+                contexte.identifiantUtilisateur(), commande.realiseeA(), horloge.instant());
+
+        depot.consigner(note);
+        return note.identifiant().toString();
+    }
+
+    /** Ajoute une note rectificative. L'originale demeure lisible, marquée comme rectifiée. */
+    @Journalise(ActeJournalise.CONSIGNER_INTERVENTION)
+    public String rectifier(ContexteAutorisation contexte, String identifiantNote,
+                            String nouveauResume) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+
+        NoteIntervention originale = depot.note(contexte, UUID.fromString(identifiantNote))
+                .orElseThrow(() -> new RessourceIntrouvable("Note introuvable."));
+        contexte.exigerMemeEtablissement(originale.etablissement());
+
+        NoteIntervention rectification = originale.rectifier(nouveauResume,
+                contexte.identifiantUtilisateur(), horloge.instant());
+        depot.consigner(rectification);
+        return rectification.identifiant().toString();
+    }
+
+    public Page<VueNote> notesDe(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                 Pagination pagination) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        return depot.notesDe(contexte, usager, pagination)
+                .transformer(DocumenterUneIntervention::versVue);
+    }
+
+    /** Charge d'intervention de l'établissement sur une période — alimente la section 12. */
+    public DepotInterventions.ChargeIntervention charge(ContexteAutorisation contexte, int jours) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_EXTRACTION);
+        Instant fin = horloge.instant();
+        return depot.charge(contexte, fin.minus(Duration.ofDays(jours)), fin);
+    }
+
+    private static VueNote versVue(NoteIntervention note) {
+        return new VueNote(note.identifiant().toString(), note.type().name(), note.type().libelle(),
+                note.resume(), (int) note.duree().toMinutes(),
+                note.alerte().map(UUID::toString).orElse(null),
+                note.noteRectifiee() == null ? null : note.noteRectifiee().toString(),
+                note.auteur(), note.realiseeA(), note.consigneeA());
+    }
+}

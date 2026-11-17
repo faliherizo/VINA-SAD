@@ -1,0 +1,17 @@
+{
+  "elements": [
+    {
+      "numeroDeSerie": "OXY-LIVE-01",
+      "famille": "OXYMETRE",
+      "libelleFamille": "Oxymètre de pouls",
+      "modele": "Nonin 3230",
+      "etat": "EN_STOCK",
+      "libelleEtat": "En stock — disponible en réserve",
+      "reattributions": 1,
+      "motif": "Remise en circulation"
+    }
+  ],
+  "numeroPage": 0,
+  "taillePage": 25,
+  "total": 1
+}

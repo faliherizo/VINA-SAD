@@ -1,0 +1,14 @@
+{
+  "page": {
+    "elements": [],
+    "numeroPage": 0,
+    "taillePage": 25,
+    "total": 0
+  },
+  "indicateurs": {
+    "total": 0,
+    "prioritaires": 0,
+    "nonConsultees": 0,
+    "anciennetePlusVieilleMinutes": 0
+  }
+}

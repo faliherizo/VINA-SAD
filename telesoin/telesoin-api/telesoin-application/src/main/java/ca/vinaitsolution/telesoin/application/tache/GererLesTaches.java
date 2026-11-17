@@ -1,0 +1,200 @@
+package ca.vinaitsolution.telesoin.application.tache;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Page;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
+import ca.vinaitsolution.telesoin.domain.tache.EtatTache;
+import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
+import ca.vinaitsolution.telesoin.domain.tache.Tache;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Gestion des tâches de suivi (section 8 de l'avis).
+ *
+ * <p>Décision d'architecture AD-25. Une tâche a toujours un porteur : à défaut d'intervenant nommé,
+ * l'équipe responsable de l'épisode. Le repli est automatique parce qu'une tâche sans porteur
+ * encombre la liste de tout le monde en n'étant le problème de personne.
+ *
+ * <p>Les tâches dérivées d'un fait — une alerte, un appareil en défaut — sont
+ * <strong>dédupliquées sur ce fait</strong> : réévaluer la même alerte ne crée pas une seconde
+ * tâche. Sans cela, la file se remplirait de doublons et cesserait d'être lue, ce qui est la seule
+ * façon certaine de rendre une liste de tâches inutile.
+ */
+public class GererLesTaches {
+
+    private final DepotTaches depot;
+    private final DepotEpisodesSuivi depotEpisodes;
+    private final DepotOrganisation depotOrganisation;
+    private final DepotUsagers depotUsagers;
+    private final Clock horloge;
+
+    public GererLesTaches(DepotTaches depot, DepotEpisodesSuivi depotEpisodes,
+                          DepotOrganisation depotOrganisation, DepotUsagers depotUsagers,
+                          Clock horloge) {
+        this.depot = depot;
+        this.depotEpisodes = depotEpisodes;
+        this.depotOrganisation = depotOrganisation;
+        this.depotUsagers = depotUsagers;
+        this.horloge = horloge;
+    }
+
+    public record CommandeOuverture(IdentifiantUsager usager, String libelle, Instant echeance,
+                                    String assigneA, OrigineTache origine, UUID faitDeclencheur) {
+    }
+
+    /**
+     * Une tâche, telle que la file l'affiche.
+     *
+     * <p>Le <strong>nom</strong> de la personne concernée y figure, et pas seulement son
+     * identifiant : une file qui annonce « Rappeler pour la saturation » sans dire de qui il s'agit
+     * oblige à ouvrir chaque tâche pour savoir laquelle presse. C'est l'information qui décide de
+     * l'ordre dans lequel on travaille.
+     */
+    public record VueTache(String identifiant, String usager, String nomUsager, String libelle,
+                           Instant echeance, String assigneA, String equipeAssignee, String etat,
+                           String libelleEtat, String origine, String libelleOrigine,
+                           boolean enRetard, String motifDeCloture, String creePar, Instant creeeA) {
+    }
+
+    @Journalise(ActeJournalise.OUVRIR_TACHE)
+    public String ouvrir(ContexteAutorisation contexte, CommandeOuverture commande) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
+
+        if (commande.faitDeclencheur() != null) {
+            var dejaOuverte = depot.ouverteFor(contexte, commande.faitDeclencheur());
+            if (dejaOuverte.isPresent()) {
+                return dejaOuverte.get().identifiant().toString();
+            }
+        }
+
+        EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, commande.usager())
+                .orElseThrow(() -> new RegleMetierViolee(
+                        "Cet usager n'a aucun suivi ouvert : la tâche n'aurait pas de porteur."));
+
+        IdentifiantEquipe equipe = episode.equipeResponsable().orElse(null);
+        String assigne = commande.assigneA();
+        if ((assigne == null || assigne.isBlank()) && equipe == null) {
+            // Ni intervenant nommé, ni équipe sur l'épisode : la tâche revient à son auteur, qui
+            // sait au moins pourquoi il l'a créée.
+            assigne = contexte.identifiantUtilisateur();
+        }
+
+        Tache tache = Tache.ouvrir(new Tache.Ouverture(commande.usager(), contexte.etablissement(),
+                commande.libelle(), commande.echeance(), assigne, equipe, commande.origine(),
+                commande.faitDeclencheur(), contexte.identifiantUtilisateur()), horloge.instant());
+
+        depot.enregistrer(tache);
+        return tache.identifiant().toString();
+    }
+
+    public void demarrer(ContexteAutorisation contexte, String identifiant) {
+        Tache tache = charger(contexte, identifiant);
+        tache.demarrer();
+        depot.enregistrer(tache);
+    }
+
+    @Journalise(ActeJournalise.CLORE_TACHE)
+    public void terminer(ContexteAutorisation contexte, String identifiant) {
+        Tache tache = charger(contexte, identifiant);
+        tache.terminer(contexte.identifiantUtilisateur(), horloge.instant());
+        depot.enregistrer(tache);
+    }
+
+    @Journalise(ActeJournalise.CLORE_TACHE)
+    public void annuler(ContexteAutorisation contexte, String identifiant, String motif) {
+        Tache tache = charger(contexte, identifiant);
+        tache.annuler(motif, contexte.identifiantUtilisateur(), horloge.instant());
+        depot.enregistrer(tache);
+    }
+
+    public void reassigner(ContexteAutorisation contexte, String identifiant, String intervenant) {
+        Tache tache = charger(contexte, identifiant);
+        tache.assigner(intervenant, tache.equipeAssignee().orElse(null));
+        depot.enregistrer(tache);
+    }
+
+    public Page<VueTache> file(ContexteAutorisation contexte, DepotTaches.CritereTaches critere,
+                               Pagination pagination) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION,
+                Role.ROLE_TS_PARC);
+        Instant maintenant = horloge.instant();
+        Page<Tache> page = depot.file(contexte,
+                critere == null ? DepotTaches.CritereTaches.aucun() : critere, pagination);
+        Map<IdentifiantUsager, String> noms = nommer(contexte, page.elements());
+        return page.transformer(tache -> versVue(tache, noms, maintenant));
+    }
+
+    /**
+     * Nomme les personnes concernées, en une seule interrogation du registre.
+     *
+     * <p>Un nom lu par ligne produirait vingt-cinq allers-retours pour afficher une page de file.
+     * Le registre filtre sur l'établissement : une tâche d'un autre locataire ne serait de toute
+     * façon pas dans la page.
+     */
+    private Map<IdentifiantUsager, String> nommer(ContexteAutorisation contexte,
+                                                  List<Tache> taches) {
+        Set<IdentifiantUsager> identifiants = taches.stream()
+                .map(Tache::usager)
+                .collect(Collectors.toSet());
+        if (identifiants.isEmpty()) {
+            return Map.of();
+        }
+        return depotUsagers.parIdentifiants(contexte, identifiants).stream()
+                .collect(Collectors.toMap(Usager::identifiant, Usager::nomAffichage,
+                        (un, autre) -> un));
+    }
+
+    public DepotTaches.CompteursTaches compteurs(ContexteAutorisation contexte) {
+        // Mêmes habilitations que la file : montrer une file sans ses compteurs, ou l'inverse,
+        // produit un écran dont la moitié est refusée — et l'utilisateur en conclut une panne.
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
+                Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
+        return depot.compteurs(contexte);
+    }
+
+    private Tache charger(ContexteAutorisation contexte, String identifiant) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
+        UUID cle;
+        try {
+            cle = UUID.fromString(identifiant);
+        } catch (IllegalArgumentException identifiantMalForme) {
+            throw new RessourceIntrouvable("Tâche introuvable : " + identifiant);
+        }
+        Tache tache = depot.tache(contexte, cle)
+                .orElseThrow(() -> new RessourceIntrouvable("Tâche introuvable : " + identifiant));
+        contexte.exigerMemeEtablissement(tache.etablissement());
+        return tache;
+    }
+
+    private static VueTache versVue(Tache tache, Map<IdentifiantUsager, String> noms,
+                                    Instant maintenant) {
+        return new VueTache(tache.identifiant().toString(), tache.usager().toString(),
+                // « Personne suivie » plutôt qu'un identifiant technique : une file ne doit jamais
+                // afficher un UUID, même quand le registre n'a rien rendu.
+                noms.getOrDefault(tache.usager(), "Personne suivie"),
+                tache.libelle(), tache.echeance(), tache.assigneA().orElse(null),
+                tache.equipeAssignee().map(equipe -> equipe.valeur().toString()).orElse(null),
+                tache.etat().name(), tache.etat().libelle(), tache.origine().name(),
+                tache.origine().libelle(), tache.estEnRetardA(maintenant),
+                tache.motifDeCloture().orElse(null), tache.creePar(), tache.creeeA());
+    }
+}

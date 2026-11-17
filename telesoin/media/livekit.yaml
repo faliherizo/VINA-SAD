@@ -1,0 +1,74 @@
+# Serveur média des appels audio et vidéo (section 10.6 de l'avis).
+#
+# Deux propriétés doivent être préservées en production :
+#
+#   1. Aucun composant d'enregistrement n'est déclaré ni déployé. L'absence
+#      d'enregistrement est ainsi une propriété structurelle du déploiement, et
+#      non un réglage désactivable. Elle double la garantie que porte déjà le
+#      modèle de domaine et le jeton d'accès, qui n'accorde jamais
+#      l'autorisation correspondante.
+#
+#   2. Les clés d'API viennent de l'environnement, jamais de ce fichier.
+
+port: 7880
+
+rtc:
+  # 7981, et non 7881 : ce port est annoncé tel quel dans les candidats ICE, si
+  # bien qu'il doit être identique dans le conteneur et sur l'hôte. Le décaler
+  # d'un côté seulement produirait un candidat pointant vers un port fermé — un
+  # repli TCP qui paraît configuré et ne sert jamais.
+  tcp_port: 7981
+  # Port UDP unique, et non une plage de cinquante.
+  #
+  # La plage traversait mal le relais de Docker : chaque flux sortait par un port
+  # différent, et le mandataire ne renvoyait pas les paquets d'abonnement sur le
+  # chemin par lequel le navigateur avait ouvert la voie. La signalisation
+  # aboutissait, les deux participants publiaient, et aucun ne recevait l'autre.
+  #
+  # Le mode à port unique multiplexe tout le trafic média sur un seul port — c'est
+  # le mode recommandé derrière un relais, et il réduit la publication de
+  # cinquante et un ports à un seul.
+  udp_port: 30300
+  # L'adresse annoncée dans les candidats ICE.
+  #
+  # Sans elle, le serveur annonçait l'adresse qu'il se connaît — celle du réseau
+  # interne des conteneurs, « 172.21.0.3 ». Le navigateur, sur l'hôte, ne peut
+  # pas la joindre : la signalisation aboutissait, le participant entrait dans la
+  # salle, et pas un paquet audio ne passait. Tous les couples de candidats
+  # finissaient « failed », et l'appel échouait après le délai d'établissement.
+  #
+  # La valeur est fournie au démarrage (« --node-ip »), et vaut « 127.0.0.1 » en
+  # développement. Un déploiement réel y met l'adresse par laquelle les postes
+  # atteignent le serveur média.
+  use_external_ip: false
+
+logging:
+  level: info
+  json: false
+
+# Salles : créées à l'entrée du premier participant, puis fermées d'elles-mêmes.
+#
+# « auto_create: false » interdisait en réalité tout appel : rien, ni ici ni dans
+# l'API, ne créait jamais la salle, et le serveur média répondait « 404 » à
+# chaque entrée. Le réglage paraissait prudent ; il rendait la fonction
+# inutilisable.
+#
+# L'autoriser n'ouvre rien : nul n'entre sans un jeton signé, et ce jeton n'est
+# émis qu'après que le domaine a vérifié le titre du demandeur. La salle porte
+# d'ailleurs un nom opaque, que seul le porteur du jeton connaît.
+#
+# La fermeture automatique reste ce qui compte : une salle vide qui subsisterait
+# apparaîtrait comme rejoignable à l'usager, longtemps après que l'intervenant a
+# raccroché.
+room:
+  auto_create: true
+  empty_timeout: 60
+  departure_timeout: 20
+  max_participants: 6
+
+# Le relais TURN sera nécessaire pour traverser les pare-feux d'établissement.
+# Il n'est pas déployé ici : un domicile ordinaire n'en a pas besoin, et le
+# déclarer sans le configurer donnerait l'illusion d'une couverture réseau
+# qu'on n'a pas éprouvée.
+turn:
+  enabled: false

@@ -1,0 +1,97 @@
+package ca.vinaitsolution.telesoin.application.communication;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.time.DateTimeException;
+import java.time.Duration;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+
+/**
+ * Réglage des rappels d'un établissement.
+ *
+ * <p>Réservé au pilotage clinique : ce sont les heures où le service peut répondre, et le délai que
+ * la clientèle supporte. Une intervenante n'a pas à décider seule que les rappels de son
+ * établissement partiront désormais à six heures du matin.
+ *
+ * <p>Le réglage est lisible plus largement qu'il n'est modifiable. Une intervenante qui constate
+ * qu'un usager ne reçoit rien doit pouvoir vérifier l'horaire avant de conclure à une panne — c'est
+ * le premier réflexe, et le lui refuser produit un signalement inutile.
+ */
+public class ReglerLesRappels {
+
+    private final DepotReglageDesRappels depot;
+
+    public ReglerLesRappels(DepotReglageDesRappels depot) {
+        this.depot = depot;
+    }
+
+    public record Commande(String debutDeLaJournee, String finDeLaJournee, int avanceEnMinutes,
+                           int graceEnMinutes, String fuseau) {
+    }
+
+    public record VueReglage(String debutDeLaJournee, String finDeLaJournee, int avanceEnMinutes,
+                             int graceEnMinutes, String fuseau, boolean parDefaut) {
+    }
+
+    public VueReglage consulter(ContexteAutorisation contexte) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT,
+                Role.ROLE_TS_INSCRIPTION);
+
+        return depot.reglageDe(contexte)
+                .map(reglage -> versVue(reglage, false))
+                .orElseGet(() -> versVue(ReglageDesRappels.parDefaut(contexte.etablissement()),
+                        true));
+    }
+
+    @Journalise(ActeJournalise.CONFIGURER_PROTOCOLE)
+    public VueReglage enregistrer(ContexteAutorisation contexte, Commande commande) {
+        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+
+        ReglageDesRappels reglage = new ReglageDesRappels(
+                contexte.etablissement(),
+                heure(commande.debutDeLaJournee(), "l'heure d'ouverture"),
+                heure(commande.finDeLaJournee(), "l'heure de fermeture"),
+                Duration.ofMinutes(commande.avanceEnMinutes()),
+                Duration.ofMinutes(commande.graceEnMinutes()),
+                fuseau(commande.fuseau()));
+
+        depot.enregistrer(reglage);
+        return versVue(reglage, false);
+    }
+
+    private static LocalTime heure(String valeur, String quoi) {
+        try {
+            return LocalTime.parse(valeur);
+        } catch (DateTimeParseException | NullPointerException illisible) {
+            throw new RegleMetierViolee(
+                    "Format attendu pour %s : HH:MM — « %s » ne convient pas.".formatted(quoi, valeur));
+        }
+    }
+
+    private static ZoneId fuseau(String valeur) {
+        try {
+            return ZoneId.of(valeur);
+        } catch (DateTimeException | NullPointerException inconnu) {
+            throw new RegleMetierViolee(
+                    "Fuseau inconnu : « %s ». Attendu, par exemple, « America/Toronto »."
+                            .formatted(valeur));
+        }
+    }
+
+    private static VueReglage versVue(ReglageDesRappels reglage, boolean parDefaut) {
+        return new VueReglage(
+                reglage.debutDeLaJournee().toString(),
+                reglage.finDeLaJournee().toString(),
+                (int) reglage.avance().toMinutes(),
+                (int) reglage.grace().toMinutes(),
+                reglage.fuseau().getId(),
+                parDefaut);
+    }
+}

@@ -1,0 +1,210 @@
+package ca.vinaitsolution.telesoin.domain.questionnaire;
+
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Version datée d'un questionnaire.
+ *
+ * <p>Régime versionné (décision d'architecture AD-03) : une réponse reste liée à la version du
+ * questionnaire <strong>effectivement présentée à l'usager</strong>. Reformuler une question en
+ * cours de projet ne doit pas rendre incomparables les réponses antérieures — il doit au contraire
+ * rester visible qu'elles portaient sur une autre formulation.
+ */
+public record VersionQuestionnaire(String code, int numeroVersion, String titre,
+                                   List<Question> questions, List<RegleReponse> regles,
+                                   Instant entreeEnVigueur) {
+
+    public VersionQuestionnaire {
+        if (code == null || code.isBlank()) {
+            throw new RegleMetierViolee("Le code d'un questionnaire est obligatoire.");
+        }
+        if (numeroVersion < 1) {
+            throw new RegleMetierViolee("Le numéro de version d'un questionnaire commence à 1.");
+        }
+        if (titre == null || titre.isBlank()) {
+            throw new RegleMetierViolee("Le titre d'un questionnaire est obligatoire.");
+        }
+        if (entreeEnVigueur == null) {
+            throw new RegleMetierViolee("La date d'entrée en vigueur est obligatoire.");
+        }
+        questions = questions == null ? List.of() : List.copyOf(questions);
+        if (questions.isEmpty()) {
+            throw new RegleMetierViolee("Un questionnaire comporte au moins une question.");
+        }
+        long codesDistincts = questions.stream().map(Question::code).distinct().count();
+        if (codesDistincts != questions.size()) {
+            throw new RegleMetierViolee("Deux questions ne peuvent pas partager le même code.");
+        }
+        validerLesConditions(questions);
+
+        regles = regles == null ? List.of() : List.copyOf(regles);
+        validerLesRegles(questions, regles);
+    }
+
+    /** Version sans règle de suite — la forme la plus courante. */
+    public VersionQuestionnaire(String code, int numeroVersion, String titre,
+                                List<Question> questions, Instant entreeEnVigueur) {
+        this(code, numeroVersion, titre, questions, List.of(), entreeEnVigueur);
+    }
+
+    /**
+     * Vérifie qu'une règle peut se déclencher.
+     *
+     * <p>Mêmes fautes que pour les conditions, mêmes conséquences : une règle qui référence une
+     * question absente ou une option qui n'existe pas ne se déclenche jamais. L'auteur la croit
+     * active, et personne ne rappelle l'usager.
+     */
+    private static void validerLesRegles(List<Question> questions, List<RegleReponse> regles) {
+        long codesDistincts = regles.stream().map(RegleReponse::code).distinct().count();
+        if (codesDistincts != regles.size()) {
+            throw new RegleMetierViolee(
+                    "Deux règles de réponse ne peuvent pas partager le même code : la tâche "
+                            + "produite serait inattribuable à sa règle.");
+        }
+
+        for (RegleReponse regle : regles) {
+            Question question = questions.stream()
+                    .filter(candidate -> candidate.code().equals(regle.codeQuestion()))
+                    .findFirst()
+                    .orElseThrow(() -> new RegleMetierViolee(
+                            "La règle « %s » porte sur une question absente du questionnaire : %s."
+                                    .formatted(regle.code(), regle.codeQuestion())));
+
+            if (!question.type().exigeDesChoix()) {
+                continue;
+            }
+            List<String> codesOfferts = question.choix().stream().map(Choix::code).toList();
+            List<String> inconnues = regle.valeursDeclenchantes().stream()
+                    .filter(valeur -> !codesOfferts.contains(valeur))
+                    .toList();
+            if (!inconnues.isEmpty()) {
+                throw new RegleMetierViolee(
+                        "La règle « %s » attend de « %s » une réponse qu'elle n'offre pas : %s."
+                                .formatted(regle.code(), question.code(),
+                                        String.join(", ", inconnues)));
+            }
+        }
+    }
+
+    /**
+     * Règles déclenchées par une soumission.
+     *
+     * <p>Restreintes aux questions <strong>effectivement posées</strong> : une réponse résiduelle à
+     * une question que le parcours a masquée ne doit déclencher aucune suite. Sans cette
+     * restriction, modifier une réponse antérieure laisserait derrière elle des tâches fondées sur
+     * une branche que l'usager n'a finalement pas empruntée.
+     */
+    public List<RegleReponse> reglesDeclencheesPar(Map<String, String> reponses) {
+        List<String> posees = questionsPosees(reponses).stream().map(Question::code).toList();
+        return regles.stream()
+                .filter(regle -> posees.contains(regle.codeQuestion()))
+                .filter(regle -> regle.seDeclenchePour(reponses))
+                .toList();
+    }
+
+    /**
+     * Vérifie que chaque parcours conditionnel est praticable.
+     *
+     * <p>Trois erreurs se corrigent ici plutôt qu'en production, où elles se manifesteraient par une
+     * question qui ne s'affiche jamais — un défaut qu'on ne remarque pas, puisqu'il ne produit
+     * qu'une absence :
+     *
+     * <ol>
+     *   <li>dépendre d'une question <strong>inexistante</strong> ;</li>
+     *   <li>dépendre d'une question <strong>postérieure</strong>, donc sans réponse au moment où la
+     *       condition s'évalue ;</li>
+     *   <li>attendre une valeur que la question dont on dépend <strong>n'offre pas</strong> —
+     *       souvent une faute de frappe dans un code d'option.</li>
+     * </ol>
+     */
+    private static void validerLesConditions(List<Question> questions) {
+        Map<String, Integer> rangs = new LinkedHashMap<>();
+        for (int rang = 0; rang < questions.size(); rang++) {
+            rangs.put(questions.get(rang).code(), rang);
+        }
+
+        for (int rang = 0; rang < questions.size(); rang++) {
+            Question question = questions.get(rang);
+            ConditionAffichage condition = question.condition();
+            if (condition == null) {
+                continue;
+            }
+
+            Integer rangSource = rangs.get(condition.codeQuestion());
+            if (rangSource == null) {
+                throw new RegleMetierViolee(
+                        "« %s » dépend d'une question absente du questionnaire : %s."
+                                .formatted(question.code(), condition.codeQuestion()));
+            }
+            if (rangSource >= rang) {
+                throw new RegleMetierViolee(
+                        "« %s » dépend de « %s », qui est posée après elle : la condition ne "
+                                .formatted(question.code(), condition.codeQuestion())
+                                + "pourrait jamais être satisfaite.");
+            }
+
+            Question source = questions.get(rangSource);
+            if (!source.type().exigeDesChoix()) {
+                continue;
+            }
+            List<String> codesOfferts = source.choix().stream().map(Choix::code).toList();
+            List<String> inconnues = condition.valeursAttendues().stream()
+                    .filter(valeur -> !codesOfferts.contains(valeur))
+                    .toList();
+            if (!inconnues.isEmpty()) {
+                throw new RegleMetierViolee(
+                        "« %s » attend de « %s » une réponse qu'elle n'offre pas : %s."
+                                .formatted(question.code(), source.code(),
+                                        String.join(", ", inconnues)));
+            }
+        }
+    }
+
+    /**
+     * Questions effectivement posées, au vu des réponses déjà données.
+     *
+     * <p>L'ordre de déclaration est celui de la présentation, et les conditions ne portent que vers
+     * l'amont : un seul passage suffit donc, chaque réponse étant connue lorsqu'on décide d'afficher
+     * ce qui la suit.
+     */
+    public List<Question> questionsPosees(Map<String, String> reponses) {
+        Map<String, String> retenues = new LinkedHashMap<>();
+        List<Question> posees = new ArrayList<>();
+
+        for (Question question : questions) {
+            if (!question.estPoseeAvec(retenues)) {
+                continue;
+            }
+            posees.add(question);
+            String reponse = reponses == null ? null : reponses.get(question.code());
+            if (reponse != null) {
+                retenues.put(question.code(), reponse);
+            }
+        }
+        return List.copyOf(posees);
+    }
+
+    /** Questions obligatoires <strong>effectivement posées</strong> — les seules exigibles. */
+    public List<Question> questionsObligatoiresPosees(Map<String, String> reponses) {
+        return questionsPosees(reponses).stream().filter(Question::obligatoire).toList();
+    }
+
+    /** Le questionnaire comporte-t-il au moins un embranchement ? */
+    public boolean comporteUnParcoursAdaptatif() {
+        return questions.stream().anyMatch(question -> question.condition() != null);
+    }
+
+    public Optional<Question> question(String codeQuestion) {
+        return questions.stream().filter(question -> question.code().equals(codeQuestion)).findFirst();
+    }
+
+    public List<Question> questionsObligatoires() {
+        return questions.stream().filter(Question::obligatoire).toList();
+    }
+}

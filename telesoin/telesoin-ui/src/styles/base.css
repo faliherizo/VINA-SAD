@@ -1,0 +1,170 @@
+/* ---------------------------------------------------------------------------
+ * Base : remise à zéro raisonnée et éléments de fondation.
+ * ------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--ts-police);
+  font-size: var(--ts-taille-m);
+  line-height: 1.5;
+  color: var(--ts-texte);
+  background: var(--ts-fond);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-weight: var(--ts-graisse-forte);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+h1 { font-size: var(--ts-taille-xl); }
+h2 { font-size: var(--ts-taille-l); }
+h3 { font-size: var(--ts-taille-m); }
+
+p {
+  margin: 0 0 var(--ts-espace-3);
+}
+
+ul, ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/*
+ * Un lien est souligné par défaut.
+ *
+ * Sans cela, un lien placé au milieu d'un texte ne se distingue que par sa couleur — et devient
+ * invisible pour qui ne perçoit pas cette différence. C'est le critère 1.4.1 de la WCAG, et
+ * axe-core l'a relevé sur le mode d'emploi : « Links must be distinguishable without relying on
+ * color ».
+ *
+ * Les liens qui ne sont pas dans un texte — entrées de navigation, cartes cliquables, boutons —
+ * retirent ce soulignement dans leur propre règle : leur forme et leur position suffisent à les
+ * désigner, et un soulignement y ajouterait du bruit sans rien clarifier.
+ */
+a {
+  color: var(--ts-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Anneau de focus toujours visible au clavier — jamais supprimé.
+   Critère WCAG 2.2 « focus visible » et navigation clavier de bout en bout. */
+:focus-visible {
+  outline: 2px solid var(--ts-accent);
+  outline-offset: 2px;
+  border-radius: var(--ts-rayon-s);
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Les valeurs cliniques s'alignent en colonne : chiffres à chasse fixe. */
+.ts-chiffres {
+  font-family: var(--ts-police-chiffres);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Visible uniquement par les technologies d'assistance. */
+.ts-lecteur-ecran {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Lien d'évitement : première tabulation de la page. */
+.ts-evitement {
+  position: absolute;
+  top: var(--ts-espace-2);
+  left: var(--ts-espace-2);
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ts-cible-min);
+  padding: var(--ts-espace-2) var(--ts-espace-4);
+  background: var(--ts-accent);
+  color: var(--ts-texte-inverse);
+  border-radius: var(--ts-rayon-m);
+  transform: translateY(-200%);
+  transition: transform var(--ts-transition);
+}
+
+.ts-evitement:focus {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Le contenu d'un « details » replié est masqué explicitement.
+ *
+ * Le navigateur s'en charge normalement — mais pas lorsque le « summary » porte un « display »
+ * personnalisé, ce que font tous nos écrans pour lui donner une cible confortable. Le contenu
+ * reste alors mis en page et déborde par-dessus ce qui suit : sur la console d'essai, un
+ * paragraphe replié de 98 px sortait d'une boîte de 45 px et recouvrait le titre de la section
+ * suivante.
+ *
+ * Le défaut se voyait à l'œil et par aucune porte : le contrôle de chevauchement ne comparait que
+ * des éléments *frères*, et le paragraphe et le titre qu'il recouvrait appartiennent à deux
+ * branches différentes. Six écrans emploient « details » ; la règle est donc globale, et non
+ * répétée dans chacun.
+ */
+details:not([open]) > *:not(summary) {
+  /*
+   * « !important » est ici la seule façon d'aboutir, et non un raccourci.
+   *
+   * Les styles de composant d'Angular portent un attribut d'encapsulation — « .rangee[_ngcontent] »
+   * — qui l'emporte en spécificité sur ce sélecteur. Sans cette déclaration, la règle s'appliquait
+   * aux contenus sans « display » propre et était ignorée partout ailleurs : le mode d'emploi était
+   * corrigé, la console d'essai ne l'était pas, et rien ne distinguait les deux cas à la lecture.
+   *
+   * Ce n'est pas une préférence de mise en page mais le rétablissement d'un comportement du
+   * navigateur : un contenu replié ne s'affiche pas. Aucun composant n'a de raison légitime de s'y
+   * opposer.
+   */
+  display: none !important;
+}

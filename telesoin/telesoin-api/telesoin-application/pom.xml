@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>ca.vinaitsolution.telesoin</groupId>
+    <artifactId>telesoin-api</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>telesoin-application</artifactId>
+  <name>VINA TÉLÉSOIN — Application</name>
+  <description>
+    Cas d'utilisation. Un cas d'utilisation = une classe invocable. Orchestre le domaine et les ports,
+    sans jamais connaître HTTP ni la base de données.
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>ca.vinaitsolution.telesoin</groupId>
+      <artifactId>telesoin-domain</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+  <profiles>
+    <profile>
+      <id>mutation</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.pitest</groupId>
+            <artifactId>pitest-maven</artifactId>
+            <configuration>
+              <targetClasses>
+                <param>ca.vinaitsolution.telesoin.application.*</param>
+              </targetClasses>
+              <targetTests>
+                <param>ca.vinaitsolution.telesoin.application.*</param>
+              </targetTests>
+              <!--
+                Seuil de l'organisation, atteint par des tests du module lui-même.
+
+                Il ne l'était pas : PIT est cloisonné par module et ne voit pas les tests
+                d'intégration de telesoin-bootstrap, qui vérifient ces cas d'utilisation à travers
+                HTTP. Le MSI mesuré était de 44 %, non parce que rien n'était vérifié, mais parce
+                que PIT ne pouvait pas le voir — et les faire voir n'est pas possible : son moteur
+                n'instrumente pas les tests à contexte Spring sans greffon commercial.
+
+                Le rattrapage a donc consisté à éprouver ces cas d'utilisation *dans* ce module,
+                contre des dépôts en mémoire. Ce ne sont pas des doublons des tests HTTP : ceux-ci
+                vérifient le transport et le câblage, ceux-là les décisions — qui a le droit de
+                faire quoi, ce qui est refusé, et ce qui est réellement enregistré.
+
+                Deux enseignements y sont consignés, parce qu'ils ne se redécouvrent pas :
+                  — un double qui rend la référence stockée voit l'agrégat muter en place, et un
+                    cas d'utilisation qui oublie d'enregistrer passe le test. Les doubles copient
+                    donc à l'écriture *et* à la lecture ;
+                  — une garde de cloisonnement placée après un dépôt qui filtre déjà n'est
+                    éprouvée par aucun test ordinaire. DefenseEnProfondeurTest substitue des
+                    dépôts qui fuient délibérément, et vérifie que le refus tient quand même.
+
+                Le seuil est passé de 80 à 96 % le 24 août 2026. Trois familles de survivants
+                dominaient, et chacune disait la même chose autrement : les tests appelaient
+                toujours avec le bon rôle, sur le bon établissement, avec un titre d'accès valide.
+                Trois fichiers y répondent, séparés parce que les trois barrières échouent
+                différemment — GardesDeRoleTest (rôle), AucunTitreDAccesTest (consentement),
+                DefenseEnProfondeurTest (cloisonnement).
+
+                Le reste tenait à des assertions qui passaient sans rien prouver : « commence par »
+                sur une liste d'un élément, un tri vérifié sur une seule valeur, un ordre attendu
+                que l'ordre d'écriture reproduisait par hasard. Un test d'ordre doit partir d'un
+                désordre — c'est la leçon la moins intuitive de cette campagne.
+              -->
+              <mutationThreshold>96</mutationThreshold>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

@@ -1,0 +1,42 @@
+# Dossier d'analyse — Appel d'offres XX977349-261102
+
+**Objet :** Informatisation des soins à domicile — licence d'utilisation d'une solution
+**Organisme :** Santé Québec — Établissement du Bas-Saint-Laurent (mandataire) · Lot 1 Gaspésie · Lot 2 Bas-Saint-Laurent
+**Émission :** 16 novembre 2026 · **Dépôt :** 16 décembre 2026 à 14 h 00 (SEAO) · **Adjudication :** prix le plus bas, par lot
+**Révision du dossier :** 2026-11-16 — relecture intégrale des trois PDF, corrections tracées dans [01_analyse/07_errata_analyse.md](01_analyse/07_errata_analyse.md)
+
+## ⚠ Pièces manquantes
+
+Le **Devis** (annexe 0.01.07 du Contrat), le **Bordereau de prix** (Excel) et la **Grille des
+exigences de conformité** (page vide) ne sont pas fournis. Les fonctions SAD sont donc des
+**propositions**; le socle de la plateforme (tenants, modules, référentiels dynamiques) et les
+obligations contractuelles sont, eux, engageables.
+
+## Plan du dossier
+
+| Dossier | Contenu |
+|---|---|
+| [01_analyse/](01_analyse/) | [01 Synthèse](01_analyse/01_synthese_appel_offres.md) · [02 Exigences du soumissionnaire](01_analyse/02_exigences_soumissionnaire.md) · [03 Exigences fonctionnelles](01_analyse/03_exigences_fonctionnelles.md) · [04 Non fonctionnelles](01_analyse/04_exigences_non_fonctionnelles.md) · [05 Contractuelles et affaires](01_analyse/05_exigences_contractuelles_et_affaires.md) · [06 Questions au client](01_analyse/06_questions_a_adresser_au_client.md) · [07 Errata](01_analyse/07_errata_analyse.md) · [08 Plateforme dynamique](01_analyse/08_exigences_plateforme_dynamique.md) |
+| [02_architecture/](02_architecture/) | [01 Architecture](02_architecture/01_architecture_solution.md) · [02 MCD](02_architecture/02_mcd.md) · [03 Séquences](02_architecture/03_sequences.md) · [04 BPMN 2.0 en tableaux](02_architecture/04_bpmn_2_tableaux.md) · [05 Sécurité et interopérabilité](02_architecture/05_securite_donnees_interoperabilite.md) · [06 Modèle dynamique](02_architecture/06_modele_dynamique_parametrage.md) |
+| [03_roadmap_stories/](03_roadmap_stories/) | [Roadmap](03_roadmap_stories/01_roadmap.md) · [Backlog](03_roadmap_stories/02_backlog_stories.md) · [fiches d'analyse par story](03_roadmap_stories/stories/) · [Journal de réalisation](03_roadmap_stories/03_journal_realisation.md) |
+| [04_maquettes/](04_maquettes/) | [Maquettes des pages (Markdown)](04_maquettes/maquettes_pages.md) · 6 écrans SVG/PNG conceptuels |
+| [05_gouvernance/](05_gouvernance/) | [Hypothèses, décisions, risques, traçabilité](05_gouvernance/01_hypotheses_decisions_risques.md) · [ADR (MADR)](05_gouvernance/adr/README.md) |
+| [06_ecarts/](06_ecarts/) | [Écarts entre la solution actuelle `telesoin` et la cible](06_ecarts/01_analyse_ecarts_solution_actuelle.md) |
+| [questions/](questions/) | Inventaire exhaustif des questions d'atelier, avec réponses déjà présentes aux documents |
+
+## Lecture rapide
+
+1. **Décider** : [synthèse §1.7-1.8](01_analyse/01_synthese_appel_offres.md) — risques bloquants (Devis, Bordereau, TGV).
+2. **Soumettre** : [liste de contrôle](01_analyse/02_exigences_soumissionnaire.md#25-liste-de-contrôle-du-dépôt) et questions avant le **8 décembre 2026**.
+3. **Construire** : [écarts](06_ecarts/01_analyse_ecarts_solution_actuelle.md) → [roadmap](03_roadmap_stories/01_roadmap.md) → [backlog](03_roadmap_stories/02_backlog_stories.md).
+
+## Outillage
+
+Le code `telesoin/` est indexé par **gitnexus** (`gitnexus analyze --skip-git --skip-agents-md .`,
+23 721 nœuds). Chaque fiche de story indique les commandes `gitnexus impact` à exécuter avant
+modification; réindexer après chaque changement structurel.
+
+## Légende
+
+**SOURCE** = stipulé dans les documents reçus · **MANDAT** = exigence interne « tout dynamique » ·
+**PROPOSITION** = conception suggérée · **À CONFIRMER** = Devis, addenda ou réponse écrite requis.

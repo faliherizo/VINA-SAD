@@ -1,0 +1,206 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../../noyau/configuration';
+import { Notifications } from '../../noyau/notifications';
+import {
+  Page,
+  TAILLE_PAGE_PAR_DEFAUT,
+  accumuler,
+  aUnePageSuivante,
+  pageVide,
+} from '../../partage/modeles-pagination';
+
+export type EtatTache = 'A_FAIRE' | 'EN_COURS' | 'FAITE' | 'ANNULEE';
+/**
+ * D'où vient une tâche.
+ *
+ * <p>Les six valeurs du serveur, et non quatre : « QUESTIONNAIRE » et « INTERPRETATION » y étaient
+ * émises depuis leur mise en service sans figurer ici. Le manque ne cassait rien de visible — le
+ * libellé vient du serveur — mais rendait impossible tout raisonnement sur l'origine, et c'est
+ * précisément ce qu'il faut pour conduire chaque tâche là où son geste se pose.
+ */
+export type OrigineTache =
+  | 'MANUELLE'
+  | 'ALERTE'
+  | 'ADHESION'
+  | 'PARC'
+  | 'QUESTIONNAIRE'
+  | 'INTERPRETATION';
+
+export interface VueTache {
+  readonly identifiant: string;
+  readonly usager: string;
+  /** Le nom de la personne concernée : une file qui affiche un identifiant n'est pas une file. */
+  readonly nomUsager: string;
+  readonly libelle: string;
+  readonly echeance: string;
+  readonly assigneA: string | null;
+  readonly equipeAssignee: string | null;
+  readonly etat: EtatTache;
+  readonly libelleEtat: string;
+  readonly origine: OrigineTache;
+  readonly libelleOrigine: string;
+  readonly enRetard: boolean;
+  readonly motifDeCloture: string | null;
+  readonly creePar: string;
+  readonly creeeA: string;
+}
+
+export interface CompteursTaches {
+  readonly ouvertes: number;
+  readonly enRetard: number;
+  readonly faitesTrenteJours: number;
+}
+
+/**
+ * File des tâches de suivi (lot G).
+ *
+ * <p>Le filtre et le tri sont demandés au serveur, jamais appliqués sur la page déjà reçue : trier
+ * localement donnerait une file juste page par page et fausse dans l'ensemble — la tâche la plus
+ * urgente pourrait se trouver en page trois.
+ */
+@Injectable({ providedIn: 'root' })
+export class ServiceTaches {
+  private readonly http = inject(HttpClient);
+  private readonly notifications = inject(Notifications);
+
+  private readonly lignes = signal<readonly VueTache[]>([]);
+  private readonly dernierePage = signal<Page<VueTache>>(pageVide<VueTache>());
+  private readonly chargementEnCours = signal(false);
+  private readonly compteursCourants = signal<CompteursTaches | null>(null);
+  private readonly etatFiltre = signal<EtatTache | null>('A_FAIRE');
+  private readonly retardSeulement = signal(false);
+
+  readonly elements = this.lignes.asReadonly();
+  readonly enChargement = this.chargementEnCours.asReadonly();
+  readonly compteurs = this.compteursCourants.asReadonly();
+  readonly etat = this.etatFiltre.asReadonly();
+  readonly enRetardSeulement = this.retardSeulement.asReadonly();
+
+  readonly total = computed(() => this.dernierePage().total);
+  readonly nombreCharges = computed(() => this.lignes().length);
+  readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
+
+  async rafraichir(): Promise<void> {
+    await Promise.all([this.charger(0), this.chargerLesCompteurs()]);
+  }
+
+  async chargerLaSuite(): Promise<void> {
+    if (!this.resteACharger() || this.chargementEnCours()) {
+      return;
+    }
+    await this.charger(this.dernierePage().numeroPage + 1);
+  }
+
+  filtrerParEtat(etat: EtatTache | null): void {
+    this.etatFiltre.set(etat);
+    void this.charger(0);
+  }
+
+  basculerLeRetard(): void {
+    this.retardSeulement.update((actif) => !actif);
+    void this.charger(0);
+  }
+
+  async ouvrir(usager: string, libelle: string, echeance: string): Promise<boolean> {
+    return this.agir(
+      () =>
+        firstValueFrom(
+          this.http.post(urlApi('/api/taches'), { usager, libelle, echeance }),
+        ) as Promise<unknown>,
+      'Tâche ouverte.',
+    );
+  }
+
+  async demarrer(identifiant: string): Promise<boolean> {
+    return this.transition(identifiant, 'demarrage', 'Tâche démarrée.');
+  }
+
+  async terminer(identifiant: string): Promise<boolean> {
+    return this.transition(identifiant, 'achevement', 'Tâche achevée.');
+  }
+
+  /** L'annulation exige un motif : sans lui, l'équipe ignore si le travail a été écarté ou oublié. */
+  async annuler(identifiant: string, motif: string): Promise<boolean> {
+    return this.transition(identifiant, 'annulation', 'Tâche annulée.', { motif });
+  }
+
+  async reassigner(identifiant: string, assigneA: string): Promise<boolean> {
+    return this.transition(identifiant, 'reassignation', 'Tâche réassignée.', { assigneA });
+  }
+
+  private async transition(
+    identifiant: string,
+    action: string,
+    confirmation: string,
+    corps: Record<string, string> = {},
+  ): Promise<boolean> {
+    return this.agir(
+      () =>
+        firstValueFrom(
+          this.http.post(urlApi(`/api/taches/${encodeURIComponent(identifiant)}/${action}`), corps),
+        ) as Promise<unknown>,
+      confirmation,
+    );
+  }
+
+  private async agir(appel: () => Promise<unknown>, confirmation: string): Promise<boolean> {
+    try {
+      await appel();
+      this.notifications.succes(confirmation);
+      await this.rafraichir();
+      return true;
+    } catch {
+      // L'intercepteur d'erreurs a déjà expliqué le refus ; la file demeure inchangée.
+      return false;
+    }
+  }
+
+  private async charger(numeroPage: number): Promise<void> {
+    this.chargementEnCours.set(true);
+    try {
+      let parametres = new HttpParams()
+        .set('page', numeroPage)
+        .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+
+      const etat = this.etatFiltre();
+      if (etat) {
+        parametres = parametres.set('etat', etat);
+      }
+      if (this.retardSeulement()) {
+        parametres = parametres.set('enRetard', true);
+      }
+
+      const page = await firstValueFrom(
+        this.http.get<Page<VueTache>>(urlApi('/api/taches'), { params: parametres }),
+      );
+
+      this.dernierePage.set(page);
+      this.lignes.update((dejaCharges) => accumuler(dejaCharges, page));
+    } catch {
+      // Déjà signalé par l'intercepteur.
+    } finally {
+      this.chargementEnCours.set(false);
+    }
+  }
+
+  private async chargerLesCompteurs(): Promise<void> {
+    try {
+      this.compteursCourants.set(
+        await firstValueFrom(this.http.get<CompteursTaches>(urlApi('/api/taches/compteurs'))),
+      );
+    } catch {
+      this.compteursCourants.set(null);
+    }
+  }
+}
+
+export const ETATS_TACHE: readonly { readonly code: EtatTache | null; readonly libelle: string }[] = [
+  { code: 'A_FAIRE', libelle: 'À faire' },
+  { code: 'EN_COURS', libelle: 'En cours' },
+  { code: 'FAITE', libelle: 'Faites' },
+  { code: 'ANNULEE', libelle: 'Annulées' },
+  { code: null, libelle: 'Toutes' },
+];

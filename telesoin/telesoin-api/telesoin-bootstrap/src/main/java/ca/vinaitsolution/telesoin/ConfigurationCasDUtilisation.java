@@ -1,0 +1,594 @@
+package ca.vinaitsolution.telesoin;
+
+import ca.vinaitsolution.telesoin.application.education.GererLeContenuEducatif;
+import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
+import ca.vinaitsolution.telesoin.application.organisation.GererLOrganisation;
+import ca.vinaitsolution.telesoin.application.questionnaire.RedigerQuestionnaire;
+import ca.vinaitsolution.telesoin.application.rapport.ProduireUnRapport;
+import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
+import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.domain.education.DepotEducation;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
+import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
+import ca.vinaitsolution.telesoin.domain.questionnaire.DepotProvenanceQuestionnaires;
+import ca.vinaitsolution.telesoin.domain.questionnaire.DepotRedactionQuestionnaires;
+import ca.vinaitsolution.telesoin.domain.rapport.DepotRapports;
+import ca.vinaitsolution.telesoin.domain.communication.RegistreDePresence;
+import ca.vinaitsolution.telesoin.domain.profil.DepotProfils;
+import ca.vinaitsolution.telesoin.domain.usager.AnnuaireDossierClinique;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
+import ca.vinaitsolution.telesoin.application.objetconnecte.ConnecterUnAppareil;
+import ca.vinaitsolution.telesoin.application.objetconnecte.RecevoirUneTrame;
+import ca.vinaitsolution.telesoin.domain.objetconnecte.DepotObjetsConnectes;
+import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
+import ca.vinaitsolution.telesoin.domain.communication.DepotAppels;
+import ca.vinaitsolution.telesoin.domain.communication.EmetteurJetonMedia;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.EmetteurJetonLiveKit;
+import org.springframework.beans.factory.annotation.Value;
+import ca.vinaitsolution.telesoin.application.compte.ConsulterMonCompte;
+import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
+import ca.vinaitsolution.telesoin.application.cohorte.ConsulterCohorte;
+import ca.vinaitsolution.telesoin.application.identite.GererLesComptes;
+import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
+import ca.vinaitsolution.telesoin.application.identite.SeConnecterParFederation;
+import ca.vinaitsolution.telesoin.domain.identite.FournisseurDIdentite;
+import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
+import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
+import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
+import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.identite.DepotLocataires;
+import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
+import ca.vinaitsolution.telesoin.application.consentement.GererConsentements;
+import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
+import ca.vinaitsolution.telesoin.application.interpretation.ConsulterLesSyntheses;
+import ca.vinaitsolution.telesoin.application.interpretation.GererLeConsentementALAide;
+import ca.vinaitsolution.telesoin.application.interpretation.InterpreterLeDossier;
+import ca.vinaitsolution.telesoin.application.interpretation.RetenirUneRecommandation;
+import ca.vinaitsolution.telesoin.domain.interpretation.DepotConsentementsDAideAutomatisee;
+import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
+import ca.vinaitsolution.telesoin.application.sante.ResumerLeDossierDeSante;
+import ca.vinaitsolution.telesoin.application.sante.TenirLaListeDesProblemes;
+import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
+import ca.vinaitsolution.telesoin.application.sante.TenirLesAllergies;
+import ca.vinaitsolution.telesoin.application.sante.TenirLesConsultations;
+import ca.vinaitsolution.telesoin.domain.sante.DepotAllergies;
+import ca.vinaitsolution.telesoin.domain.sante.DepotConsultations;
+import ca.vinaitsolution.telesoin.domain.sante.DepotMedication;
+import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
+import ca.vinaitsolution.telesoin.domain.sante.LectureDuDossierDeSante;
+import ca.vinaitsolution.telesoin.domain.sante.RepertoireDesProduits;
+import ca.vinaitsolution.telesoin.application.interpretation.StatuerUneSynthese;
+import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
+import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
+import ca.vinaitsolution.telesoin.application.evaluation.ConsulterDictionnaire;
+import ca.vinaitsolution.telesoin.application.evaluation.ExtraireJeuDeDonnees;
+import ca.vinaitsolution.telesoin.application.assistance.PoserUneQuestion;
+import ca.vinaitsolution.telesoin.application.communication.NotifierLesMesuresManquees;
+import ca.vinaitsolution.telesoin.application.identite.ConsulterLesLicences;
+import ca.vinaitsolution.telesoin.application.journal.ConsulterUtilisation;
+import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
+import ca.vinaitsolution.telesoin.application.communication.ReglerLesRappels;
+import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
+import ca.vinaitsolution.telesoin.application.communication.ConsulterMaMessagerie;
+import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
+import ca.vinaitsolution.telesoin.application.parc.GererLeParc;
+import ca.vinaitsolution.telesoin.application.protocole.PublierProtocole;
+import ca.vinaitsolution.telesoin.application.protocole.RedigerProtocole;
+import ca.vinaitsolution.telesoin.application.protocole.SimulerProtocole;
+import ca.vinaitsolution.telesoin.application.suivi.GererEpisodeSuivi;
+import ca.vinaitsolution.telesoin.application.volumetrie.ConsulterVolumetrie;
+import ca.vinaitsolution.telesoin.application.espaceusager.ConsulterEspaceUsager;
+import ca.vinaitsolution.telesoin.application.espaceusager.ConsulterMesAcces;
+import ca.vinaitsolution.telesoin.application.communication.ConsulterLesCorrespondants;
+import ca.vinaitsolution.telesoin.application.profil.GererMonProfil;
+import ca.vinaitsolution.telesoin.application.usager.GererLesUsagers;
+import ca.vinaitsolution.telesoin.application.espaceusager.RepondreAuQuestionnaire;
+import ca.vinaitsolution.telesoin.application.espaceusager.SaisirMesureParUsager;
+import ca.vinaitsolution.telesoin.application.mesure.EchoirOccurrencesAttendues;
+import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
+import ca.vinaitsolution.telesoin.application.suivi.InscrireUsagerAuSuivi;
+import ca.vinaitsolution.telesoin.application.tableaubord.ConsulterFileAlertes;
+import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
+import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
+import ca.vinaitsolution.telesoin.domain.evaluation.DepotExtraction;
+import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
+import ca.vinaitsolution.telesoin.domain.parc.DepotParc;
+import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
+import ca.vinaitsolution.telesoin.domain.mesure.DepotMesures;
+import ca.vinaitsolution.telesoin.domain.mesure.DepotMesuresAttendues;
+import ca.vinaitsolution.telesoin.domain.protocole.DepotProtocoles;
+import ca.vinaitsolution.telesoin.domain.protocole.DepotRedactionProtocoles;
+import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
+import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
+import java.time.Clock;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Assemblage des cas d'utilisation.
+ *
+ * <p>Les classes de la couche application ne portent aucune annotation de framework : c'est ici,
+ * dans le module d'assemblage, que leurs dépendances sont câblées. Le choix d'implémentation d'un
+ * port est une donnée de configuration, jamais une condition dans le code métier.
+ *
+ * <p>L'{@link Clock horloge} est injectée plutôt qu'appelée directement : c'est la condition d'un
+ * test déterministe des règles temporelles — fenêtres de tolérance, échéances, escalades — qui
+ * constituent l'essentiel de la logique de ce système.
+ */
+@Configuration
+public class ConfigurationCasDUtilisation {
+
+    @Bean
+    public Clock horloge() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    public EnregistrerMesureRecue enregistrerMesureRecue(DepotMesures depotMesures,
+                                                         DepotMesuresAttendues depotMesuresAttendues,
+                                                         DepotAlertes depotAlertes,
+                                                         DepotEpisodesSuivi depotEpisodes,
+                                                         DepotProtocoles depotProtocoles,
+                                                         Clock horloge,
+                                                             DepotQuestionnaires depotQuestionnaires) {
+        return new EnregistrerMesureRecue(depotMesures, depotMesuresAttendues, depotAlertes,
+                depotEpisodes, depotProtocoles, horloge, depotQuestionnaires);
+    }
+
+    /**
+     * Aide à l'interprétation. Les huit dépôts nécessaires à l'assemblage sont regroupés : une
+     * signature de constructeur à onze paramètres se permute à l'insu de tous.
+     */
+    @Bean
+    public InterpreterLeDossier interpreterLeDossier(DepotEpisodesSuivi depotEpisodes,
+                                                     DepotMesures depotMesures,
+                                                     DepotMesuresAttendues depotMesuresAttendues,
+                                                     DepotQuestionnaires depotQuestionnaires,
+                                                     DepotAlertes depotAlertes,
+                                                     DepotProtocoles depotProtocoles,
+                                                     DepotUsagers depotUsagers,
+                                                     DepotConsentements depotConsentements,
+                                                     DepotSyntheses depotSyntheses,
+                                                     DepotConsentementsDAideAutomatisee depotConsentementsDAide,
+                                                     LectureDuDossierDeSante dossierDeSante,
+                                                     InterpreteClinique interpreteClinique,
+                                                     Clock horloge) {
+        return new InterpreterLeDossier(new InterpreterLeDossier.Depots(depotEpisodes, depotMesures,
+                depotMesuresAttendues, depotQuestionnaires, depotAlertes, depotProtocoles,
+                depotUsagers, depotConsentements), depotSyntheses, depotConsentementsDAide,
+                dossierDeSante, interpreteClinique, horloge);
+    }
+
+    // ------------------------------------------------------------------ Dossier de santé
+
+    @Bean
+    public TenirLaListeDesProblemes tenirLaListeDesProblemes(DepotProblemes depotProblemes,
+                                                             DepotConsentements depotConsentements,
+                                                             Clock horloge) {
+        return new TenirLaListeDesProblemes(depotProblemes, depotConsentements, horloge);
+    }
+
+    @Bean
+    public TenirLesAllergies tenirLesAllergies(DepotAllergies depotAllergies,
+                                               DepotConsentements depotConsentements,
+                                               Clock horloge) {
+        return new TenirLesAllergies(depotAllergies, depotConsentements, horloge);
+    }
+
+    @Bean
+    public TenirLeProfilMedicamenteux tenirLeProfilMedicamenteux(DepotMedication depotMedication,
+                                                                 DepotAllergies depotAllergies,
+                                                                 RepertoireDesProduits repertoire,
+                                                                 DepotConsentements depotConsentements,
+                                                                 Clock horloge) {
+        return new TenirLeProfilMedicamenteux(depotMedication, depotAllergies, repertoire,
+                depotConsentements, horloge);
+    }
+
+    @Bean
+    public TenirLesConsultations tenirLesConsultations(DepotConsultations depotConsultations,
+                                                       DepotProblemes depotProblemes,
+                                                       DepotMedication depotMedication,
+                                                       DepotAllergies depotAllergies,
+                                                       DepotConsentements depotConsentements,
+                                                       Clock horloge) {
+        return new TenirLesConsultations(depotConsultations, depotProblemes, depotMedication,
+                depotAllergies, depotConsentements, horloge);
+    }
+
+    @Bean
+    public ConsulterLaChronologie consulterLaChronologie(DepotProblemes depotProblemes,
+                                                         DepotAllergies depotAllergies,
+                                                         DepotMedication depotMedication,
+                                                         DepotConsultations depotConsultations,
+                                                         DepotMesures depotMesures,
+                                                         DepotAlertes depotAlertes,
+                                                         DepotSyntheses depotSyntheses,
+                                                         DepotConsentements depotConsentements,
+                                                         Clock horloge) {
+        return new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(depotProblemes,
+                depotAllergies, depotMedication, depotConsultations, depotMesures, depotAlertes,
+                depotSyntheses), depotConsentements, horloge);
+    }
+
+    /**
+     * Unique porte d'entrée des autres contextes vers le dossier de santé (AD-36).
+     *
+     * <p>Déclarée comme telle plutôt que comme une classe parmi d'autres : c'est ce qui garantit
+     * qu'aucun cas d'utilisation ne reçoit les dépôts du dossier de santé par mégarde.
+     */
+    @Bean
+    public LectureDuDossierDeSante lectureDuDossierDeSante(DepotProblemes depotProblemes,
+                                                           DepotAllergies depotAllergies,
+                                                           DepotMedication depotMedication) {
+        return new ResumerLeDossierDeSante(depotProblemes, depotAllergies, depotMedication);
+    }
+
+    @Bean
+    public RetenirUneRecommandation retenirUneRecommandation(DepotSyntheses depotSyntheses,
+                                                             DepotEpisodesSuivi depotEpisodes,
+                                                             DepotTaches depotTaches,
+                                                             Clock horloge) {
+        return new RetenirUneRecommandation(depotSyntheses, depotEpisodes, depotTaches, horloge);
+    }
+
+    @Bean
+    public GererLeConsentementALAide gererLeConsentementALAide(
+            DepotConsentementsDAideAutomatisee depot, DepotEpisodesSuivi depotEpisodes,
+            InterpreteClinique interpreteClinique, Clock horloge) {
+        return new GererLeConsentementALAide(depot, depotEpisodes, interpreteClinique, horloge);
+    }
+
+    @Bean
+    public ConsulterLesSyntheses consulterLesSyntheses(DepotSyntheses depotSyntheses,
+                                                       DepotConsentements depotConsentements,
+                                                       Clock horloge) {
+        return new ConsulterLesSyntheses(depotSyntheses, depotConsentements, horloge);
+    }
+
+    @Bean
+    public StatuerUneSynthese statuerUneSynthese(DepotSyntheses depotSyntheses, Clock horloge) {
+        return new StatuerUneSynthese(depotSyntheses, horloge);
+    }
+
+    @Bean
+    public ConsulterMaMessagerie consulterMaMessagerie(DepotCommunication depotCommunication,
+                                                       DepotConsentements depotConsentements,
+                                                       DepotUsagers depotUsagers, Clock horloge) {
+        return new ConsulterMaMessagerie(depotCommunication, depotConsentements, depotUsagers,
+                horloge);
+    }
+
+    @Bean
+    public TraiterAlerte traiterAlerte(DepotAlertes depotAlertes, Clock horloge) {
+        return new TraiterAlerte(depotAlertes, horloge);
+    }
+
+    @Bean
+    public ConsulterFileAlertes consulterFileAlertes(DepotAlertes depotAlertes, Clock horloge) {
+        return new ConsulterFileAlertes(depotAlertes, horloge);
+    }
+
+    @Bean
+    public InscrireUsagerAuSuivi inscrireUsagerAuSuivi(DepotEpisodesSuivi depotEpisodes,
+                                                       DepotMesuresAttendues depotMesuresAttendues,
+                                                       DepotProtocoles depotProtocoles,
+                                                       Clock horloge) {
+        return new InscrireUsagerAuSuivi(depotEpisodes, depotMesuresAttendues, depotProtocoles, horloge);
+    }
+
+    @Bean
+    public EchoirOccurrencesAttendues echoirOccurrencesAttendues(DepotMesuresAttendues depot,
+                                                                 Clock horloge) {
+        return new EchoirOccurrencesAttendues(depot, horloge);
+    }
+
+    @Bean
+    public ConsulterEspaceUsager consulterEspaceUsager(DepotEpisodesSuivi depotEpisodes,
+                                                       DepotMesures depotMesures,
+                                                       DepotMesuresAttendues depotMesuresAttendues,
+                                                       DepotQuestionnaires depotQuestionnaires,
+                                                       DepotConsentements depotConsentements,
+                                                       Clock horloge) {
+        return new ConsulterEspaceUsager(depotEpisodes, depotMesures, depotMesuresAttendues,
+                depotQuestionnaires, depotConsentements, horloge);
+    }
+
+    @Bean
+    public SaisirMesureParUsager saisirMesureParUsager(EnregistrerMesureRecue enregistrerMesureRecue,
+                                                       DepotConsentements depotConsentements,
+                                                       Clock horloge) {
+        return new SaisirMesureParUsager(enregistrerMesureRecue, depotConsentements, horloge);
+    }
+
+    @Bean
+    public ConsulterLesCorrespondants consulterLesCorrespondants(DepotEpisodesSuivi depotEpisodes,
+                                                                 DepotOrganisation depotOrganisation,
+                                                                 DepotConsentements depotConsentements,
+                                                                 RegistreDePresence presences,
+                                                                 DepotProfils depotProfils,
+                                                                 Clock horloge) {
+        return new ConsulterLesCorrespondants(depotEpisodes, depotOrganisation, depotConsentements,
+                presences, depotProfils, horloge);
+    }
+
+    @Bean
+    public GererLesUsagers gererLesUsagers(DepotUsagers depotUsagers,
+                                           AnnuaireDossierClinique annuaire, Clock horloge) {
+        return new GererLesUsagers(depotUsagers, annuaire, horloge);
+    }
+
+    @Bean
+    public GererMonProfil gererMonProfil(DepotProfils depotProfils, Clock horloge) {
+        return new GererMonProfil(depotProfils, horloge);
+    }
+
+    @Bean
+    public RepondreAuQuestionnaire repondreAuQuestionnaire(DepotQuestionnaires depotQuestionnaires,
+                                                           DepotEpisodesSuivi depotEpisodes,
+                                                           DepotConsentements depotConsentements,
+                                                           DepotTaches depotTaches,
+                                                           Clock horloge) {
+        return new RepondreAuQuestionnaire(depotQuestionnaires, depotEpisodes, depotConsentements,
+                depotTaches, horloge);
+    }
+
+    @Bean
+    public ExtraireJeuDeDonnees extraireJeuDeDonnees(DepotExtraction depotExtraction) {
+        return new ExtraireJeuDeDonnees(depotExtraction);
+    }
+
+    @Bean
+    public ConsulterDictionnaire consulterDictionnaire() {
+        return new ConsulterDictionnaire();
+    }
+
+    @Bean
+    public RedigerProtocole redigerProtocole(DepotRedactionProtocoles depot, Clock horloge) {
+        return new RedigerProtocole(depot, horloge);
+    }
+
+    @Bean
+    public PublierProtocole publierProtocole(DepotRedactionProtocoles depot, Clock horloge) {
+        return new PublierProtocole(depot, horloge);
+    }
+
+    @Bean
+    public SimulerProtocole simulerProtocole(DepotRedactionProtocoles depotRedaction,
+                                             DepotEpisodesSuivi depotEpisodes,
+                                             DepotMesures depotMesures,
+                                             DepotProtocoles depotProtocoles, Clock horloge) {
+        return new SimulerProtocole(depotRedaction, depotEpisodes, depotMesures, depotProtocoles,
+                horloge);
+    }
+
+    @Bean
+    public ConsulterUtilisation consulterUtilisation(DepotJournal depotJournal, Clock horloge) {
+        return new ConsulterUtilisation(depotJournal, horloge);
+    }
+
+    @Bean
+    public ConsulterLesLicences consulterLesLicences(DepotComptes depotComptes, Clock horloge) {
+        return new ConsulterLesLicences(depotComptes, horloge);
+    }
+
+    @Bean
+    public NotifierLesMesuresManquees notifierLesMesuresManquees(
+            DepotMesuresAttendues depotMesuresAttendues, DepotUsagers depotUsagers,
+            ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels depotReglages,
+            ca.vinaitsolution.telesoin.domain.communication.DepotCommunication depotCommunication,
+            ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi passerelle,
+            Clock horloge) {
+        return new NotifierLesMesuresManquees(depotMesuresAttendues, depotUsagers, depotReglages,
+                depotCommunication, passerelle, horloge);
+    }
+
+    @Bean
+    public PoserUneQuestion poserUneQuestion(
+            ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel assistant,
+            DepotEpisodesSuivi depotEpisodes, DepotMesuresAttendues depotMesuresAttendues,
+            ca.vinaitsolution.telesoin.domain.education.DepotEducation depotEducation,
+            DepotConsentements depotConsentements,
+            DepotConsentementsDAideAutomatisee depotConsentementsDAide, Clock horloge) {
+        return new PoserUneQuestion(assistant, depotEpisodes, depotMesuresAttendues, depotEducation,
+                depotConsentements, depotConsentementsDAide, horloge);
+    }
+
+    @Bean
+    public ConsulterCohorte consulterCohorte(DepotEpisodesSuivi depotEpisodes,
+                                             DepotUsagers depotUsagers, Clock horloge) {
+        return new ConsulterCohorte(depotEpisodes, depotUsagers, horloge);
+    }
+
+    @Bean
+    public GererEpisodeSuivi gererEpisodeSuivi(DepotEpisodesSuivi depotEpisodes, Clock horloge) {
+        return new GererEpisodeSuivi(depotEpisodes, horloge);
+    }
+
+    @Bean
+    public GererConsentements gererConsentements(DepotConsentements depotConsentements, Clock horloge) {
+        return new GererConsentements(depotConsentements, horloge);
+    }
+
+    @Bean
+    public ConsulterVolumetrie consulterVolumetrie(DepotEpisodesSuivi depotEpisodes,
+                                                   DepotAlertes depotAlertes, DepotParc depotParc) {
+        return new ConsulterVolumetrie(depotEpisodes, depotAlertes, depotParc);
+    }
+
+    @Bean
+    public ConsulterMesRappels consulterMesRappels(DepotMesuresAttendues depotMesuresAttendues,
+                                                   DepotConsentements depotConsentements,
+                                                   DepotReglageDesRappels depotReglage,
+                                                   Clock horloge) {
+        return new ConsulterMesRappels(depotMesuresAttendues, depotConsentements, depotReglage,
+                horloge);
+    }
+
+    @Bean
+    public ReglerLesRappels reglerLesRappels(DepotReglageDesRappels depotReglage) {
+        return new ReglerLesRappels(depotReglage);
+    }
+
+    @Bean
+    public EchangerDesMessages echangerDesMessages(DepotCommunication depotCommunication,
+                                                   DepotEpisodesSuivi depotEpisodes,
+                                                   DepotConsentements depotConsentements,
+                                                   Clock horloge) {
+        return new EchangerDesMessages(depotCommunication, depotEpisodes, depotConsentements, horloge);
+    }
+
+    @Bean
+    public GererLeParc gererLeParc(DepotParc depotParc, DepotEpisodesSuivi depotEpisodes,
+                                   Clock horloge) {
+        return new GererLeParc(depotParc, depotEpisodes, horloge);
+    }
+
+    @Bean
+    public ConsulterDossierUsager consulterDossierUsager(DepotEpisodesSuivi depotEpisodes,
+                                                         DepotMesures depotMesures,
+                                                         DepotMesuresAttendues depotMesuresAttendues,
+                                                         DepotAlertes depotAlertes,
+                                                         DepotProtocoles depotProtocoles,
+                                                         Clock horloge) {
+        return new ConsulterDossierUsager(depotEpisodes, depotMesures, depotMesuresAttendues,
+                depotAlertes, depotProtocoles, horloge);
+    }
+
+    // --- Lot G : les six manques relevés à la section 8 de l'avis.
+
+    @Bean
+    public GererLOrganisation gererLOrganisation(DepotOrganisation depotOrganisation) {
+        return new GererLOrganisation(depotOrganisation);
+    }
+
+    @Bean
+    public RedigerQuestionnaire redigerQuestionnaire(DepotRedactionQuestionnaires depot,
+                                                     DepotProvenanceQuestionnaires depotProvenance,
+                                                     Clock horloge) {
+        return new RedigerQuestionnaire(depot, depotProvenance, horloge);
+    }
+
+    @Bean
+    public GererLeContenuEducatif gererLeContenuEducatif(DepotEducation depotEducation,
+                                                         DepotConsentements depotConsentements,
+                                                         Clock horloge) {
+        return new GererLeContenuEducatif(depotEducation, depotConsentements, horloge);
+    }
+
+    @Bean
+    public DocumenterUneIntervention documenterUneIntervention(DepotInterventions depot,
+                                                               DepotEpisodesSuivi depotEpisodes,
+                                                               Clock horloge) {
+        return new DocumenterUneIntervention(depot, depotEpisodes, horloge);
+    }
+
+    @Bean
+    public GererLesTaches gererLesTaches(DepotTaches depotTaches, DepotEpisodesSuivi depotEpisodes,
+                                         DepotOrganisation depotOrganisation,
+                                         DepotUsagers depotUsagers, Clock horloge) {
+        return new GererLesTaches(depotTaches, depotEpisodes, depotOrganisation, depotUsagers,
+                horloge);
+    }
+
+    @Bean
+    public GererLesEtablissements gererLesEtablissements(DepotEtablissements depot, Clock horloge) {
+        return new GererLesEtablissements(depot, horloge);
+    }
+
+    @Bean
+    public ProduireUnRapport produireUnRapport(DepotRapports depotRapports) {
+        return new ProduireUnRapport(depotRapports);
+    }
+
+    // --- Identité : comptes d'accès et locataires.
+
+    @Bean
+    public OuvrirUneSession ouvrirUneSession(DepotSecondsFacteurs depotFacteurs, CalculTotp calcul,
+                                             DepotComptes depotComptes,
+                                             DepotLocataires depotLocataires,
+                                             EmpreinteMotDePasse empreintes, Clock horloge) {
+        return new OuvrirUneSession(depotFacteurs, calcul, depotComptes, depotLocataires,
+                empreintes, horloge);
+    }
+
+    /**
+     * Connexion par le fournisseur d'identité de l'établissement.
+     *
+     * <p>Câblée sans condition : c'est le fournisseur injecté qui décide, et l'implantation par
+     * défaut ne fédère rien. Conditionner ce câblage à une propriété ferait exister ou disparaître
+     * une adresse d'API selon la configuration — et le contrôle des adresses orphelines n'aurait
+     * plus de vérité stable à comparer.
+     */
+    @Bean
+    public SeConnecterParFederation seConnecterParFederation(FournisseurDIdentite fournisseur,
+                                                             GenerateurDEtat generateurDEtat,
+                                                             DepotComptes depotComptes,
+                                                             DepotLocataires depotLocataires,
+                                                             DepotSecondsFacteurs depotFacteurs,
+                                                             OuvrirUneSession ouvrirUneSession,
+                                                             Clock horloge) {
+        return new SeConnecterParFederation(fournisseur, generateurDEtat, depotComptes,
+                depotLocataires, depotFacteurs, ouvrirUneSession, horloge);
+    }
+
+    @Bean
+    public GererLesComptes gererLesComptes(DepotComptes depotComptes,
+                                           EmpreinteMotDePasse empreintes, Clock horloge) {
+        return new GererLesComptes(depotComptes, empreintes, horloge);
+    }
+
+    // --- Objets connectés — section 9 de l'avis.
+
+    @Bean
+    public ConnecterUnAppareil connecterUnAppareil(DepotObjetsConnectes depot,
+                                                   DepotEpisodesSuivi depotEpisodes, Clock horloge) {
+        return new ConnecterUnAppareil(depot, depotEpisodes, horloge);
+    }
+
+    @Bean
+    public RecevoirUneTrame recevoirUneTrame(DepotObjetsConnectes depot,
+                                             EnregistrerMesureRecue enregistrerMesureRecue) {
+        return new RecevoirUneTrame(depot, enregistrerMesureRecue);
+    }
+
+    // --- Appels audio et vidéo — section 10.6 de l'avis.
+
+    /**
+     * Émetteur des jetons d'accès au serveur média.
+     *
+     * <p>Le secret n'a <strong>aucune valeur par défaut</strong> : l'application refuse de démarrer
+     * sans lui plutôt que de partir avec un secret connu de tous. Une valeur de repli dans le code
+     * finit toujours en production.
+     */
+    @Bean
+    public EmetteurJetonMedia emetteurJetonMedia(
+            @Value("${telesoin.media.cle-api}") String cleApi,
+            @Value("${telesoin.media.secret-api}") String secretApi,
+            @Value("${telesoin.media.adresse}") String adresse,
+            Clock horloge) {
+        return new EmetteurJetonLiveKit(cleApi, secretApi, adresse, horloge);
+    }
+
+    @Bean
+    public PasserUnAppel passerUnAppel(DepotAppels depotAppels,
+                                       DepotConsentements depotConsentements,
+                                       EmetteurJetonMedia emetteurJetonMedia, Clock horloge) {
+        return new PasserUnAppel(depotAppels, depotConsentements, emetteurJetonMedia, horloge);
+    }
+
+    @Bean
+    public ConsulterMesAcces consulterMesAcces(DepotConsentements depotConsentements,
+                                               DepotEpisodesSuivi depotEpisodes, Clock horloge) {
+        return new ConsulterMesAcces(depotConsentements, depotEpisodes, horloge);
+    }
+
+    @Bean
+    public ConsulterMonCompte consulterMonCompte(DepotConsentements depotConsentements,
+                                                 DepotOrganisation depotOrganisation,
+                                                 Clock horloge) {
+        return new ConsulterMonCompte(depotConsentements, depotOrganisation, horloge);
+    }
+}

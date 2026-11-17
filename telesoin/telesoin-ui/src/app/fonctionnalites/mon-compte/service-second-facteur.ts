@@ -1,0 +1,111 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../../noyau/configuration';
+
+export interface EtatDuFacteur {
+  readonly configure: boolean;
+  readonly actif: boolean;
+  readonly codesDeSecoursRestants: number;
+}
+
+/** Ce que rend l'amorce : le secret, et l'adresse que lit une application d'authentification. */
+export interface Amorce {
+  readonly secret: string;
+  readonly adresseOtpauth: string;
+}
+
+/**
+ * Second facteur du compte : l'inscrire, le confirmer, le retirer.
+ *
+ * <p>Le secret n'est rendu qu'une fois, à l'amorce, et n'est jamais relu ensuite : le relire
+ * reviendrait à distribuer la clef du facteur à quiconque emprunte une session ouverte — un poste
+ * laissé déverrouillé suffirait. Il n'est donc pas conservé côté écran au-delà de l'inscription en
+ * cours.
+ */
+@Injectable({ providedIn: 'root' })
+export class ServiceSecondFacteur {
+  private readonly http = inject(HttpClient);
+
+  private readonly etatCourant = signal<EtatDuFacteur | null>(null);
+  private readonly amorceCourante = signal<Amorce | null>(null);
+  private readonly codesRemis = signal<readonly string[] | null>(null);
+  private readonly echecCourant = signal<string | null>(null);
+  private readonly enCoursCourant = signal(false);
+
+  readonly etat = this.etatCourant.asReadonly();
+  readonly amorce = this.amorceCourante.asReadonly();
+  readonly codesDeSecours = this.codesRemis.asReadonly();
+  readonly echec = this.echecCourant.asReadonly();
+  readonly enCours = this.enCoursCourant.asReadonly();
+
+  async charger(): Promise<void> {
+    this.etatCourant.set(
+      await firstValueFrom(this.http.get<EtatDuFacteur>(urlApi('/api/second-facteur'))),
+    );
+  }
+
+  async amorcer(): Promise<void> {
+    await this.tenter(async () => {
+      this.codesRemis.set(null);
+      this.amorceCourante.set(
+        await firstValueFrom(this.http.post<Amorce>(urlApi('/api/second-facteur'), {})),
+      );
+    });
+  }
+
+  async confirmer(code: string): Promise<void> {
+    await this.tenter(async () => {
+      this.codesRemis.set(
+        await firstValueFrom(
+          this.http.post<string[]>(urlApi('/api/second-facteur/confirmation'), {
+            code: code.trim(),
+          }),
+        ),
+      );
+      // Le secret disparaît de l'écran dès qu'il est confirmé : il a fait son office.
+      this.amorceCourante.set(null);
+      await this.charger();
+    }, 'Ce code ne correspond pas. Vérifiez l’heure de votre appareil, puis reprenez le code affiché.');
+  }
+
+  async renouvelerLesCodesDeSecours(): Promise<void> {
+    await this.tenter(async () => {
+      this.codesRemis.set(
+        await firstValueFrom(
+          this.http.post<string[]>(urlApi('/api/second-facteur/codes-de-secours'), {}),
+        ),
+      );
+      await this.charger();
+    });
+  }
+
+  async retirer(): Promise<void> {
+    await this.tenter(async () => {
+      await firstValueFrom(this.http.delete(urlApi('/api/second-facteur')));
+      this.amorceCourante.set(null);
+      this.codesRemis.set(null);
+      await this.charger();
+    });
+  }
+
+  /** Les codes ne se relisent pas : une fois refermés, seul un renouvellement en rend d'autres. */
+  oublierLesCodes(): void {
+    this.codesRemis.set(null);
+  }
+
+  private async tenter(action: () => Promise<void>, messageDEchec?: string): Promise<void> {
+    this.enCoursCourant.set(true);
+    this.echecCourant.set(null);
+    try {
+      await action();
+    } catch {
+      this.echecCourant.set(
+        messageDEchec ?? 'L’opération n’a pas abouti. Réessayez dans un instant.',
+      );
+    } finally {
+      this.enCoursCourant.set(false);
+    }
+  }
+}

@@ -1,0 +1,42 @@
+package ca.vinaitsolution.telesoin.application.evaluation;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.evaluation.DepotExtraction;
+import ca.vinaitsolution.telesoin.domain.evaluation.JeuDeDonnees;
+import ca.vinaitsolution.telesoin.domain.evaluation.PeriodeExtraction;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Extraction d'un jeu de données d'évaluation (section 16 de l'avis, question 14).
+ *
+ * <p>Sans cette capacité, quatorze mois de collecte resteraient inexploitables par l'équipe
+ * d'évaluation — dans un projet qui est autant une évaluation qu'un soin. C'est l'écart qui pesait le
+ * plus lourd après l'éditeur de protocoles.
+ *
+ * <p>L'extraction est journalisée : savoir qui a sorti quelles données, et quand, fait partie de la
+ * traçabilité des accès attendue à la section 15.
+ */
+public class ExtraireJeuDeDonnees {
+
+    private final DepotExtraction depotExtraction;
+
+    public ExtraireJeuDeDonnees(DepotExtraction depotExtraction) {
+        this.depotExtraction = depotExtraction;
+    }
+
+    /**
+     * Parcourt le jeu demandé et remet chaque ligne au consommateur, au fil de la lecture.
+     *
+     * <p>La méthode ne renvoie rien : renvoyer une liste annulerait tout le bénéfice du flux.
+     */
+    @Journalise(ActeJournalise.EXTRAIRE_DONNEES)
+    public void executer(ContexteAutorisation contexte, JeuDeDonnees jeu, PeriodeExtraction periode,
+                         Consumer<List<String>> consommateur) {
+        contexte.exigerUnDes(Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_PILOTAGE);
+        depotExtraction.parcourir(contexte, jeu, periode, consommateur);
+    }
+}

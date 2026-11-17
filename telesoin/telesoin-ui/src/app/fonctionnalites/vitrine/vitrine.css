@@ -1,0 +1,456 @@
+/* ---------------------------------------------------------------------------
+ * Page de présentation du produit.
+ *
+ * Mêmes jetons que l'application : une vitrine qui ne ressemblerait pas au
+ * produit annoncerait autre chose que ce qu'on ouvre ensuite. Les couleurs et
+ * les rapports de contraste sont donc ceux de l'interface, calculés.
+ * ------------------------------------------------------------------------- */
+
+:host {
+  display: block;
+}
+
+.vitrine {
+  --largeur: min(100%, 76rem);
+}
+
+/*
+ * Les sections visées par une ancre se décalent de la hauteur de l'en-tête.
+ *
+ * Sans cela, la navigation par fragment place le haut de la section exactement sous la barre
+ * collante : le titre disparaît dessous, et l'on croit avoir atterri au mauvais endroit — c'est la
+ * moitié la moins visible du défaut, celle qui subsiste une fois le défilement réparé.
+ *
+ * La valeur suit la hauteur réelle de la barre, qui s'enroule sur deux lignes en dessous de la
+ * largeur d'un portable.
+ */
+.section[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+@media (max-width: 48rem) {
+  .section[id] {
+    scroll-margin-top: 8.5rem;
+  }
+}
+
+/* ----------------------------------------------------------------- En-tête */
+
+.entete {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--ts-surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--ts-bordure);
+}
+
+.entete__interieur {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ts-espace-4);
+  width: var(--largeur);
+  margin-inline: auto;
+  padding: var(--ts-espace-3) var(--ts-espace-5);
+}
+
+.marque {
+  display: flex;
+  align-items: center;
+  gap: var(--ts-espace-3);
+}
+
+.marque__sigle {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  font-weight: var(--ts-graisse-forte);
+  color: var(--ts-texte-inverse);
+  background: linear-gradient(140deg, var(--ts-accent), var(--ts-accent-fort));
+  border-radius: var(--ts-rayon-l);
+  box-shadow: var(--ts-ombre-1);
+}
+
+.marque__nom {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.marque__nom span {
+  font-size: var(--ts-taille-xs);
+  color: var(--ts-texte-discret);
+}
+
+.entete__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-1);
+  margin-inline: auto;
+}
+
+.entete__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ts-cible-min);
+  padding: 0 var(--ts-espace-4);
+  font-weight: var(--ts-graisse-moyenne);
+  color: var(--ts-texte-attenue);
+  text-decoration: none;
+  border-radius: var(--ts-rayon-m);
+}
+
+.entete__nav a:hover {
+  color: var(--ts-texte);
+  background: var(--ts-surface-attenuee);
+}
+
+.ts-bouton--grand {
+  min-height: 3.25rem;
+  padding-inline: var(--ts-espace-6);
+  font-size: var(--ts-taille-l);
+}
+
+/* ------------------------------------------------------------------- Héros */
+
+.heros {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ts-espace-7);
+  width: var(--largeur);
+  margin-inline: auto;
+  padding: var(--ts-espace-7) var(--ts-espace-5);
+}
+
+.surtitre {
+  margin: 0 0 var(--ts-espace-3);
+  font-size: var(--ts-taille-xs);
+  font-weight: var(--ts-graisse-moyenne);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ts-accent);
+}
+
+.heros h1 {
+  font-size: clamp(2rem, 4.4vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  max-width: 18ch;
+}
+
+.chapeau {
+  max-width: 44ch;
+  margin-top: var(--ts-espace-4);
+  font-size: var(--ts-taille-l);
+  color: var(--ts-texte-attenue);
+}
+
+.heros__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-3);
+  margin-top: var(--ts-espace-5);
+}
+
+/* ------------------------------------------------------------------ Aperçu */
+
+.apercu {
+  display: grid;
+  place-items: center;
+  padding: var(--ts-espace-5);
+  background: radial-gradient(
+    120% 100% at 70% 0%,
+    var(--ts-accent-doux) 0%,
+    transparent 70%
+  );
+}
+
+.apercu__fenetre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-espace-3);
+  width: 100%;
+  max-width: 24rem;
+  padding: var(--ts-espace-4);
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-l);
+  box-shadow: var(--ts-ombre-3);
+}
+
+.apercu__barre {
+  height: 10px;
+  width: 45%;
+  background: var(--ts-surface-survol);
+  border-radius: var(--ts-rayon-rond);
+}
+
+.apercu__alerte {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--ts-espace-2) var(--ts-espace-3);
+  padding: var(--ts-espace-3);
+  background: var(--ts-urgente-fond);
+  border-left: 4px solid var(--ts-urgente);
+  border-radius: var(--ts-rayon-m);
+}
+
+.apercu__pastille {
+  grid-row: span 2;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--ts-urgente);
+  border-radius: var(--ts-rayon-rond);
+}
+
+.apercu__ligne {
+  height: 8px;
+  width: 60%;
+  background: color-mix(in srgb, var(--ts-urgente) 30%, transparent);
+  border-radius: var(--ts-rayon-rond);
+}
+
+.apercu__ligne--large { width: 85%; }
+
+.apercu__grille {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--ts-espace-2);
+}
+
+.apercu__tuile {
+  height: 3.25rem;
+  background: var(--ts-surface-attenuee);
+  border-radius: var(--ts-rayon-m);
+}
+
+.apercu__courbe {
+  color: var(--ts-accent);
+}
+
+.apercu__courbe svg {
+  display: block;
+  width: 100%;
+  height: 4rem;
+}
+
+/* ---------------------------------------------------------------- Sections */
+
+.section {
+  width: var(--largeur);
+  margin-inline: auto;
+  padding: var(--ts-espace-7) var(--ts-espace-5);
+}
+
+.section--sombre {
+  width: 100%;
+  background: var(--ts-surface);
+  border-block: 1px solid var(--ts-bordure);
+}
+
+.section--sombre > * {
+  width: var(--largeur);
+  margin-inline: auto;
+}
+
+.section h2 {
+  font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+  letter-spacing: -0.015em;
+}
+
+.section__chapeau {
+  max-width: 66ch;
+  margin-top: var(--ts-espace-3);
+  font-size: var(--ts-taille-l);
+  color: var(--ts-texte-attenue);
+}
+
+/*
+ * « min(…, 100%) » et non la largeur seule : sur un petit téléphone, une colonne minimale de
+ * 23 rem dépasse la largeur disponible, la grille refuse de la réduire, et la page défile
+ * latéralement. Le défaut n'apparaît qu'en dessous de 380 px — c'est-à-dire jamais pendant le
+ * développement, et toujours sur l'appareil de quelqu'un.
+ */
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--ts-espace-4);
+  margin-top: var(--ts-espace-6);
+}
+
+.grille--deux { grid-template-columns: repeat(auto-fit, minmax(min(23rem, 100%), 1fr)); }
+.grille--personnes { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+
+.carte {
+  padding: var(--ts-espace-5);
+  background: var(--ts-fond);
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-l);
+  transition: box-shadow var(--ts-transition), transform var(--ts-transition);
+}
+
+.carte:hover {
+  box-shadow: var(--ts-ombre-2);
+  transform: translateY(-2px);
+}
+
+.carte__icone {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: var(--ts-espace-3);
+  font-size: 1.4rem;
+  background: var(--ts-accent-doux);
+  border-radius: var(--ts-rayon-m);
+}
+
+.carte h3 {
+  margin-bottom: var(--ts-espace-2);
+  font-size: var(--ts-taille-l);
+}
+
+.carte p,
+.personne p {
+  margin: 0;
+  color: var(--ts-texte-attenue);
+}
+
+.personne {
+  padding: var(--ts-espace-5);
+  border-left: 3px solid var(--ts-accent-contour);
+}
+
+.personne h3 {
+  font-size: var(--ts-taille-m);
+  color: var(--ts-accent);
+}
+
+.personne__phrase {
+  margin: var(--ts-espace-2) 0 var(--ts-espace-3);
+  font-size: var(--ts-taille-l);
+  font-weight: var(--ts-graisse-moyenne);
+  color: var(--ts-texte);
+}
+
+/* ------------------------------------------------------------------ Vidéo */
+
+.video {
+  margin: var(--ts-espace-6) 0 0;
+}
+
+.video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  /*
+   * La place du film est réservée avant qu'il n'arrive.
+   *
+   * Sans rapport d'aspect, la boîte vaut zéro tant que les métadonnées n'ont pas été lues : la
+   * page fait alors un bond de plusieurs centaines de pixels au chargement. Ce n'est pas seulement
+   * disgracieux — « Pour qui » et « Confiance » sont sous le film, et l'ancre qui y menait visait
+   * une position que le bond déplaçait aussitôt. Trente mégaoctets mettent un temps à arriver ;
+   * la mise en page, elle, n'a pas à l'attendre.
+   */
+  aspect-ratio: 1280 / 800;
+  background: var(--ts-texte);
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-l);
+  box-shadow: var(--ts-ombre-3);
+}
+
+.video figcaption {
+  margin-top: var(--ts-espace-3);
+  font-size: var(--ts-taille-s);
+  color: var(--ts-texte-attenue);
+}
+
+.chapitres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--ts-espace-2);
+  margin: var(--ts-espace-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapitres button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--ts-cible-min);
+  padding: var(--ts-espace-3) var(--ts-espace-4);
+  font: inherit;
+  text-align: left;
+  color: var(--ts-texte);
+  background: var(--ts-fond);
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-m);
+  cursor: pointer;
+}
+
+.chapitres button:hover { border-color: var(--ts-accent); }
+
+.chapitres__temps {
+  font-family: var(--ts-police-chiffres);
+  font-size: var(--ts-taille-xs);
+  color: var(--ts-accent);
+}
+
+/*
+ * Transcription du commentaire, sous le titre du chapitre.
+ *
+ * En flux et non repliée : une transcription qu'il faut déplier n'est lue par personne, et c'est
+ * justement le texte que cherchent une personne sourde, une personne qui regarde sans le son, et
+ * quiconque veut relire ce qui a été dit sans revoir le film.
+ */
+.chapitres__transcription {
+  display: block;
+  margin-top: var(--ts-espace-1);
+  color: var(--ts-texte-attenue);
+  font-size: var(--ts-taille-s);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------- Appel */
+
+.appel {
+  width: var(--largeur);
+  margin-inline: auto;
+  padding: var(--ts-espace-7) var(--ts-espace-5);
+  text-align: center;
+}
+
+.appel p {
+  max-width: 46ch;
+  margin-inline: auto;
+  color: var(--ts-texte-attenue);
+}
+
+.pied {
+  padding: var(--ts-espace-5);
+  text-align: center;
+  font-size: var(--ts-taille-s);
+  color: var(--ts-texte-attenue);
+  background: var(--ts-surface);
+  border-top: 1px solid var(--ts-bordure);
+}
+
+.pied p { margin: 0; }
+
+@media (max-width: 62rem) {
+  .heros {
+    grid-template-columns: 1fr;
+  }
+
+  .apercu {
+    order: -1;
+  }
+}

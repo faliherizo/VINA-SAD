@@ -1,0 +1,124 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — pile complète pour le développement et la démonstration
+#
+#   docker compose up --build          démarre base, serveur et interface
+#   docker compose down -v             arrête tout et supprime le volume
+#
+# L'interface est sur http://localhost:4200 ; elle relaie /api vers le serveur.
+# Le serveur n'est PAS publié vers l'extérieur : il n'est joignable que depuis le
+# réseau interne de la pile, comme il le sera en production derrière un relais.
+#
+# Aucun secret n'est écrit ici. Les valeurs viennent d'un fichier .env local,
+# absent du dépôt — voir .env.exemple.
+# ---------------------------------------------------------------------------
+
+name: telesoin
+
+services:
+  base:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${TELESOIN_BD_NOM:-telesoin}
+      POSTGRES_USER: ${TELESOIN_BD_UTILISATEUR:-telesoin}
+      POSTGRES_PASSWORD: ${TELESOIN_BD_MOTDEPASSE:?le mot de passe de la base doit être défini dans .env}
+      # Les données de santé se comparent et se trient en français.
+      POSTGRES_INITDB_ARGS: "--locale=fr_CA.UTF-8 --encoding=UTF8"
+      LANG: fr_CA.utf8
+    volumes:
+      - donnees-base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TELESOIN_BD_UTILISATEUR:-telesoin} -d ${TELESOIN_BD_NOM:-telesoin}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    # La base n'est jamais exposée hors du réseau de la pile.
+    networks: [interne]
+
+  api:
+    build:
+      context: ./telesoin-api
+    depends_on:
+      base:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      TELESOIN_BD_URL: jdbc:postgresql://base:5432/${TELESOIN_BD_NOM:-telesoin}
+      TELESOIN_BD_UTILISATEUR: ${TELESOIN_BD_UTILISATEUR:-telesoin}
+      TELESOIN_BD_MOTDEPASSE: ${TELESOIN_BD_MOTDEPASSE:?le mot de passe de la base doit être défini dans .env}
+      # Le serveur média est joint par le navigateur, non par l'API : l'adresse
+      # annoncée dans le jeton est donc celle vue depuis le poste de l'usager.
+      TELESOIN_MEDIA_ADRESSE: ${TELESOIN_MEDIA_ADRESSE:-ws://localhost:7980}
+      # Origine publique de l'application, telle que le navigateur la demande — port compris.
+      TELESOIN_ORIGINES_APPLICATION: ${TELESOIN_ORIGINES_APPLICATION:-http://localhost:4200,https://localhost:4200}
+      TELESOIN_MEDIA_CLE: ${TELESOIN_MEDIA_CLE:-devkey}
+      TELESOIN_MEDIA_SECRET: ${TELESOIN_MEDIA_SECRET:?le secret du serveur média doit être défini dans .env}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Serveur média des appels audio et vidéo (section 10.6).
+  #
+  # Aucun composant d'enregistrement n'est déclaré : l'absence d'enregistrement
+  # est une propriété du déploiement, non un réglage. Le jeton d'accès émis par
+  # l'API n'accorde d'ailleurs jamais l'autorisation correspondante.
+  media:
+    # v1.9 au minimum : le client « livekit-client » 2.x entre dans une salle par « /rtc/v1 »,
+    # que la 1.8 ne sert pas — elle répond 404, et l'appel échoue sans autre explication.
+    image: livekit/livekit-server:v1.9
+    command: --config /etc/livekit.yaml --node-ip ${TELESOIN_MEDIA_IP:-127.0.0.1}
+    volumes:
+      - ./media/livekit.yaml:/etc/livekit.yaml:ro
+    environment:
+      LIVEKIT_KEYS: "${TELESOIN_MEDIA_CLE:-devkey}: ${TELESOIN_MEDIA_SECRET:?le secret du serveur média doit être défini dans .env}"
+    ports:
+      # Le trafic média est établi de bout en bout entre les navigateurs : ces
+      # ports sont donc publiés, contrairement à la base et à l'API.
+      - "${TELESOIN_PORT_MEDIA:-7980}:7880"
+      # Repli TCP : il était configuré côté serveur mais jamais publié. Là où le
+      # pare-feu d'un établissement bloque l'UDP — c'est fréquent —, l'appel
+      # n'avait aucune autre voie et échouait sans explication.
+      # 7981 côté hôte, non 7881 : le projet de référence occupe déjà 7880 et 7881,
+      # comme il occupe 30100-30200 en UDP. Deux piles média sur la même machine
+      # ne se partagent pas un port, et l'erreur ne se lit qu'au démarrage.
+      - "${TELESOIN_PORT_MEDIA_TCP:-7981}:7981/tcp"
+      # Un seul port UDP, multiplexé : c'est le mode recommandé derrière un relais,
+      # et la plage de cinquante et un ports ne passait pas le mandataire de Docker.
+      - "${TELESOIN_PORT_MEDIA_UDP:-30300}:30300/udp"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  ui:
+    build:
+      context: ./telesoin-ui
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${TELESOIN_PORT_UI:-4200}:8080"
+    environment:
+      # Vide : l'interface appelle /api sur sa propre origine, que nginx relaie.
+      TELESOIN_RACINE_API: ""
+      TELESOIN_ENVIRONNEMENT: ${TELESOIN_ENVIRONNEMENT:-developpement}
+      TELESOIN_VERSION: ${TELESOIN_VERSION:-0.1.0}
+      # Origines du serveur média autorisées par la politique de sécurité de
+      # contenu. Le navigateur le joint directement, en dehors du relais.
+      TELESOIN_MEDIA_ORIGINE: ${TELESOIN_MEDIA_ORIGINE:-ws://localhost:7980 wss://localhost:7980}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+volumes:
+  donnees-base:
+
+networks:
+  interne:
+    driver: bridge

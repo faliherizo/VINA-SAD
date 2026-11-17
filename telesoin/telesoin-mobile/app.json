@@ -1,0 +1,84 @@
+{
+  "expo": {
+    "name": "VINA TÉLÉSOIN",
+    "slug": "telesoin-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "vinatelesoin",
+    "primaryColor": "#0d6270",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#ffffff",
+    "locales": {
+      "fr": "./src/fr.json"
+    },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0d6270"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ca.vinaitsolution.telesoin",
+      "buildNumber": "1",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleDevelopmentRegion": "fr_CA",
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Pour choisir la photo que votre équipe de soins verra à côté de votre nom. Elle est ré-encodée à l'envoi : les informations de prise de vue, dont le lieu, sont effacées."
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          }
+        ]
+      }
+    },
+    "android": {
+      "package": "ca.vinaitsolution.telesoin",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0d6270"
+      },
+      "permissions": [
+        "android.permission.READ_MEDIA_IMAGES"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pour choisir la photo que votre équipe de soins verra à côté de votre nom. Elle est ré-encodée à l'envoi : les informations de prise de vue, dont le lieu, sont effacées."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "à-renseigner-par-eas-init"
+      }
+    }
+  }
+}

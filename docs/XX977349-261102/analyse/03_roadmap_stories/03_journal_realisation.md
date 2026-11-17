@@ -1,0 +1,57 @@
+# Journal de réalisation des stories
+
+> Tenu au fil de l'implémentation, story par story, dans l'ordre de la [roadmap](01_roadmap.md).
+> Chaque entrée dit ce qui est fait, ce qui a été trouvé en chemin, et ce qui reste.
+
+## US-312 — Porte qualité à 96 % par classe (en cours, démarrée le 2026-11-16)
+
+### Fait
+
+| Élément | Détail |
+|---|---|
+| Règle par classe | `telesoin-couverture/pom.xml` : règle JaCoCo `CLASS` / `LINE` / `COVEREDRATIO` ≥ 0,96 (le rapport nomme chaque classe fautive) |
+| Exclusions nominatives | Le motif `**/infrastructure/persistance/*Jpa*.class` est remplacé par la liste des **54 entités `@Entity`** nommées une à une. Le motif excluait aussi les ~30 adaptateurs `Depot*Jpa`, qui contiennent mappage et requêtes |
+| Mesure honnête | Avec les adaptateurs mesurés, l'agrégé réel de départ était **94,76 %** (et non 96,55 %), avec **83 classes** sous 96 % (590 lignes) |
+| Socle d'intégration | `telesoin-bootstrap/src/test/java/…/persistance/SurPostgresReel` : un conteneur PostgreSQL 16 unique pour la JVM, contexte Spring réutilisé entre classes, établissement neuf par essai (clé étrangère vers le registre) |
+| Persistance rattrapée | Tests sur PostgreSQL réel : locataires, provenance des questionnaires, messagerie et envois, journal, questionnaires (rédaction, publication, réponses), protocoles (tous types de règles), synthèses cliniques, rapports (scénario complet : alertes, prises en charge, notes, parc), lectures cloisonnées et retraits; clés composites (`ClesCompositesTest`) |
+| Contrôleurs rattrapés | Registre des établissements (suspendre, réactiver, renommer), administration des comptes (désactiver, réactiver, réinitialiser), éditeur de protocoles (chaque type de règle par HTTP), objets connectés (contrat d'intégration, fiche de modèle, banc et simulateur en échec) |
+| Adaptateurs IA rattrapés | `AssistantClaude`, `InterpreteCliniqueClaude` éprouvés contre un serveur HTTP **local** imitant l'API Messages (`ServeurAnthropicLocal`, sans réseau ni clef); `ConfigurationAideALInterpretation` |
+| État au dernier passage | Agrégé **98,45 %**, **45 classes** sous 96 % (163 lignes), tous les tests verts |
+
+### Défauts réels trouvés et corrigés par la porte
+
+| # | Défaut | Conséquence | Correction |
+|---|---|---|---|
+| D-1 | `DepotCommunicationJpa.consignerEnvoi` n'écrivait jamais `occurrence_id`; `NotifierLesMesuresManquees` ne consultait jamais `occurrencesDejaRappelees`; le double en mémoire renvoyait toujours une liste vide (violation du contrat du port) | La fenêtre d'un rappel dure jusqu'à 24 h et l'ordonnanceur repasse toutes les 15 min : **le même courriel de rappel pouvait partir à chaque passage** | `EnvoiNotification` porte l'occurrence; l'adaptateur l'écrit; la requête ne retient que les envois **remis**; le cas d'utilisation saute une occurrence déjà rappelée depuis « échéance − avance »; un échec de transport reste retentable. Tests : `NotifierLesMesuresManqueesTest` (pas de doublon, nouvel essai après échec), `DepotCommunicationSurPostgresTest` |
+| D-2 | `DepotRedactionQuestionnairesJpa.publier` ne recopiait pas la **condition d'affichage** des questions | Une fois publié, un questionnaire adaptatif posait toutes ses questions conditionnelles et en exigeait certaines qui ne s'appliquaient pas | La condition est recopiée à la publication. Test : `QuestionnairesSurPostgresTest.publicationAvecRegles` |
+| D-3 | `NormalisateurDePhoto` vérifiait la limite de 50 millions de pixels **après** `ImageIO.read` | Une photo de profil de quelques kilo-octets déclarant des dimensions énormes (bombe de décompression) faisait allouer la mémoire avant le contrôle : déni de service possible par simple téléversement | Dimensions lues dans l'en-tête par un `ImageReader`, refus avant décodage. Tests : `NormalisateurDePhotoTest.refuseUneBombeDeDecompression`, `refuseUneImageTronquee` |
+
+### Branches défensives inatteignables (à trancher)
+
+| Classe | Lignes | Pourquoi inatteignable | Options |
+|---|---|---|---|
+| `CalculTotpHmac` | `catch (NoSuchAlgorithmException \| InvalidKeyException)` | HMAC-SHA1 est garanti par toute JVM; une clef vide lève une autre exception avant | Exclusion nominative motivée, ou extraction d'un utilitaire HMAC paramétré par l'algorithme |
+| `NormalisateurDePhoto` | échec de `ImageIO.write` en PNG / `IOException` sur un `ByteArrayOutputStream` | L'encodeur PNG est fourni par la JVM; un flux mémoire ne lève pas d'E/S | Idem |
+| `DepotRapportsJpa` | `pourcentage` quand le total vaut 0 | Une ligne d'adhésion n'existe que si au moins une occurrence la compose | Retirer la branche lors du déplacement de ce calcul vers le domaine (US-413) |
+
+### Écarts constatés en chemin, reportés vers d'autres stories
+
+| Constat | Story |
+|---|---|
+| Les versions de questionnaires (`versionEnVigueur`, `versions`) ne sont pas cloisonnées par établissement | US-207 |
+| Une règle d'alerte « sur réponse » peut viser une question qui n'existe pas dans le questionnaire : elle ne se déclencherait jamais | US-207, US-208 |
+| Médiane, pourcentage et repli des statuts d'adhésion vivent dans `DepotRapportsJpa` (logique hors du domaine) | US-413 |
+| `DepotSynthesesJpa.statuer` lève `IllegalStateException` (non typée) | US-310 |
+| Plusieurs tests d'intégration existants tournent sur **H2 en mode PostgreSQL** (ex. `CloisonnementMultiLocataireTest`), contrairement à la règle « vraies dépendances » | US-312 (suite) |
+| Le moteur d'IA (`local`, `anthropic`, `ouvert`) se choisit par variable d'environnement pour toute la plateforme | US-310, US-311 |
+| Le `telesoin/README.md` annonce « 94,4 % » : chiffre de l'ancienne porte UI (7 fichiers sur 46), pas du serveur | US-312 (suite) |
+
+### Reste à faire pour clore US-312
+
+1. Rattraper les 45 classes restantes (contrôleurs web, sécurité, temps réel, assistance locale, quelques cas d'utilisation).
+2. Porte MSI : PIT sur `telesoin-infrastructure`, seuil agrégé ≥ 80 %.
+3. Interface : instrumenter les écrans (Karma ou Playwright) et relever le plancher de 85 % vers 96 % par paliers.
+4. Mobile : tests unitaires Jest sur `src/services`, seuil 96 % par fichier.
+5. Tests d'architecture « zéro statique » (liste blanche d'énumérations, schéma sans `CHECK … IN`, interface sans `<option value=` littéral) — prévus avec US-203.
+6. Migrer les tests d'intégration H2 vers le socle PostgreSQL.
+7. Corriger le chiffre de couverture du `telesoin/README.md`.

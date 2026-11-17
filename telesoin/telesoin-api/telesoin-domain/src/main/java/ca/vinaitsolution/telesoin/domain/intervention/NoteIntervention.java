@@ -1,0 +1,92 @@
+package ca.vinaitsolution.telesoin.domain.intervention;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Note documentant une intervention clinique réalisée auprès d'un usager.
+ *
+ * <p>Décision d'architecture AD-24 : une note est un <strong>fait en écriture seule</strong>. Elle
+ * ne se modifie pas et ne s'efface pas. Une erreur se corrige en ajoutant une note rectificative qui
+ * désigne la précédente — comme au dossier papier, et pour la même raison : effacer une note
+ * clinique détruit la trace de ce qui était su au moment de la décision, ce qui est précisément ce
+ * qu'une révision d'incident cherche à reconstituer.
+ *
+ * <p>La durée est saisie parce que la section 12 de l'avis demande de mesurer la charge réelle du
+ * télésuivi. Elle est plafonnée à huit heures : au-delà, il s'agit d'une saisie erronée, et laisser
+ * passer une note de 400 heures fausserait toute moyenne d'activité sans que personne ne le voie.
+ */
+public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
+                               IdentifiantEtablissement etablissement, TypeIntervention type,
+                               String resume, Duration duree, UUID alerteLiee,
+                               UUID noteRectifiee, String auteur, Instant realiseeA,
+                               Instant consigneeA) {
+
+    private static final int RESUME_MAXIMAL = 4_000;
+    private static final Duration DUREE_MAXIMALE = Duration.ofHours(8);
+
+    public NoteIntervention {
+        if (usager == null || etablissement == null) {
+            throw new RegleMetierViolee("Une note porte toujours son usager et son établissement.");
+        }
+        if (type == null) {
+            throw new RegleMetierViolee("Le type d'intervention est obligatoire.");
+        }
+        if (resume == null || resume.isBlank()) {
+            throw new RegleMetierViolee("Une note sans résumé ne documente rien.");
+        }
+        if (resume.length() > RESUME_MAXIMAL) {
+            throw new RegleMetierViolee(
+                    "Le résumé ne peut pas dépasser %d caractères.".formatted(RESUME_MAXIMAL));
+        }
+        if (duree == null || duree.isNegative() || duree.isZero()) {
+            throw new RegleMetierViolee("La durée de l'intervention doit être positive.");
+        }
+        if (duree.compareTo(DUREE_MAXIMALE) > 0) {
+            throw new RegleMetierViolee(
+                    "Une intervention de plus de huit heures relève d'une erreur de saisie.");
+        }
+        if (auteur == null || auteur.isBlank()) {
+            throw new RegleMetierViolee("Une note clinique est toujours imputable à son auteur.");
+        }
+        if (realiseeA == null || consigneeA == null) {
+            throw new RegleMetierViolee("Les horodatages de réalisation et de consignation sont requis.");
+        }
+        if (realiseeA.isAfter(consigneeA)) {
+            throw new RegleMetierViolee(
+                    "Une intervention ne peut pas avoir été réalisée après avoir été consignée.");
+        }
+        resume = resume.trim();
+    }
+
+    public static NoteIntervention consigner(IdentifiantUsager usager,
+                                             IdentifiantEtablissement etablissement,
+                                             TypeIntervention type, String resume, Duration duree,
+                                             UUID alerteLiee, String auteur, Instant realiseeA,
+                                             Instant maintenant) {
+        return new NoteIntervention(UUID.randomUUID(), usager, etablissement, type, resume, duree,
+                alerteLiee, null, auteur, realiseeA == null ? maintenant : realiseeA, maintenant);
+    }
+
+    /**
+     * Note rectificative : elle s'ajoute et désigne celle qu'elle corrige, laquelle demeure lisible.
+     */
+    public NoteIntervention rectifier(String nouveauResume, String auteurRectification,
+                                      Instant maintenant) {
+        return new NoteIntervention(UUID.randomUUID(), usager, etablissement, type, nouveauResume,
+                duree, alerteLiee, identifiant, auteurRectification, realiseeA, maintenant);
+    }
+
+    public boolean estRectification() {
+        return noteRectifiee != null;
+    }
+
+    public Optional<UUID> alerte() {
+        return Optional.ofNullable(alerteLiee);
+    }
+}

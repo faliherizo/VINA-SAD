@@ -1,0 +1,111 @@
+package ca.vinaitsolution.telesoin.application.tableaubord;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
+import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
+import ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte;
+import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Page;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * File de travail du tableau de bord populationnel : les alertes ouvertes de l'établissement,
+ * triées par priorité puis par ancienneté, avec l'indication de celles dont le délai de prise en
+ * charge est dépassé.
+ *
+ * <p>Le tri n'est pas cosmétique : c'est la priorisation clinique demandée à la section 10.1 de
+ * l'avis. Une alerte critique de dix minutes passe avant une alerte de vigilance de deux jours.
+ */
+public class ConsulterFileAlertes {
+
+    private final DepotAlertes depotAlertes;
+    private final Clock horloge;
+
+    public ConsulterFileAlertes(DepotAlertes depotAlertes, Clock horloge) {
+        this.depotAlertes = depotAlertes;
+        this.horloge = horloge;
+    }
+
+    /** Projection destinée à l'affichage — le domaine ne franchit jamais la frontière de l'API. */
+    public record LigneFile(
+            String identifiant,
+            String usager,
+            NiveauAlerte niveau,
+            EtatAlerte etat,
+            Parametre parametre,
+            BigDecimal valeurDeclenchante,
+            String seuilApplique,
+            String motif,
+            Instant genereeA,
+            long minutesEcoulees,
+            boolean escaladeRequise) {
+    }
+
+    /**
+     * Indicateurs portant sur la file ENTIÈRE, calculés en base.
+     *
+     * <p>Depuis que la file est paginée, les compter en mémoire reviendrait à ne compter que la page
+     * affichée : l'interface annoncerait « 2 urgentes » là où il y en a quarante.
+     */
+    public record Indicateurs(long total, long prioritaires, long nonConsultees,
+                              long anciennetePlusVieilleMinutes) {
+    }
+
+    public record FileAlertes(Page<LigneFile> page, Indicateurs indicateurs) {
+    }
+
+    @Journalise(ActeJournalise.CONSULTER_FILE_ALERTES)
+    public FileAlertes executer(ContexteAutorisation contexte,
+                                java.util.Set<NiveauAlerte> niveaux, Pagination pagination) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        Instant maintenant = horloge.instant();
+
+        // Le tri par priorité puis ancienneté est appliqué en base : trier la page en mémoire
+        // n'ordonnerait que les vingt-cinq lignes déjà sélectionnées, ce qui n'a aucun sens.
+        Page<LigneFile> page = depotAlertes.fileOuverte(contexte, niveaux, pagination)
+                .transformer(alerte -> versLigne(alerte, maintenant));
+
+        var compteurs = depotAlertes.compteurs(contexte);
+        long anciennete = compteurs.plusAnciennementGenereeA() == null
+                ? 0
+                : java.time.Duration.between(compteurs.plusAnciennementGenereeA(), maintenant).toMinutes();
+
+        return new FileAlertes(page, new Indicateurs(compteurs.ouvertes(), compteurs.prioritaires(),
+                compteurs.nonConsultees(), anciennete));
+    }
+
+    public List<LigneFile> parUsager(ContexteAutorisation contexte, IdentifiantUsager usager, int limite) {
+        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        Instant maintenant = horloge.instant();
+
+        return depotAlertes.parUsager(contexte, usager, limite).stream()
+                .sorted(Comparator.comparing(Alerte::genereeA).reversed())
+                .map(alerte -> versLigne(alerte, maintenant))
+                .toList();
+    }
+
+    private LigneFile versLigne(Alerte alerte, Instant maintenant) {
+        return new LigneFile(
+                alerte.identifiant().toString(),
+                alerte.usager().toString(),
+                alerte.niveau(),
+                alerte.etat(),
+                alerte.parametre(),
+                alerte.valeurDeclenchante(),
+                alerte.seuilApplique().map(seuil -> seuil.description()).orElse(null),
+                alerte.motif(),
+                alerte.genereeA(),
+                java.time.Duration.between(alerte.genereeA(), maintenant).toMinutes(),
+                alerte.exigeEscalade(maintenant));
+    }
+}
