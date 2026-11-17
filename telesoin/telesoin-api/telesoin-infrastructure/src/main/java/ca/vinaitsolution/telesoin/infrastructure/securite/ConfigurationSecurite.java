@@ -230,6 +230,9 @@ public class ConfigurationSecurite {
                         // presque rien d'autre — et il ne rend que ce qui concerne l'appelant.
                         // US-105 : chacun peut savoir quels écrans il peut ouvrir.
                         .requestMatchers("/api/navigation").authenticated()
+                        // DYN-07 : la saisie d'un formulaire décide par permission dans le cas
+                        // d'utilisation, comme l'administration des rôles.
+                        .requestMatchers("/api/formulaires/**").authenticated()
                         // US-203 : une liste de choix se lit par toute personne authentifiée; le
                         // cas d'utilisation vérifie que le module du référentiel est offert.
                         .requestMatchers("/api/referentiels/**").authenticated()

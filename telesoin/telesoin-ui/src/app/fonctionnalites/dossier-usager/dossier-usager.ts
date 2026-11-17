@@ -8,6 +8,8 @@ import { SuiviClinique } from '../../partage/suivi-clinique';
 import { GraphiqueTendance, PointTendance } from '../../partage/graphique-tendance';
 import { SerieParametre, bornesDe } from '../../partage/modeles-dossier';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
+import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { FormulairesCliniques } from './formulaires-cliniques';
 import { GestionDuSuivi } from './gestion-du-suivi';
 import { ServiceDossier } from './service-dossier';
 
@@ -28,7 +30,17 @@ import { ServiceDossier } from './service-dossier';
 @Component({
   selector: 'ts-dossier-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BadgeNiveau, TuileIndicateur, GraphiqueTendance, Echanges, SuiviClinique, GestionDuSuivi, DatePipe],
+  imports: [
+    RouterLink,
+    BadgeNiveau,
+    TuileIndicateur,
+    GraphiqueTendance,
+    Echanges,
+    SuiviClinique,
+    GestionDuSuivi,
+    FormulairesCliniques,
+    DatePipe,
+  ],
   template: `
     <nav class="fil" aria-label="Fil d'Ariane">
       <a routerLink="/tableau-bord">Tableau de bord</a>
@@ -208,6 +220,9 @@ import { ServiceDossier } from './service-dossier';
         [vueProfessionnelle]="true"
       />
       <ts-suivi-clinique [identifiantUsager]="identifiant()" [vueProfessionnelle]="true" />
+      @if (estIntervenant()) {
+        <ts-formulaires-cliniques [identifiantUsager]="identifiant()" />
+      }
     }
   `,
   styles: `
@@ -377,6 +392,9 @@ export class DossierUsager {
   readonly identifiant = input.required<string>();
 
   protected readonly service = inject(ServiceDossier);
+  private readonly contexte = inject(ContexteUtilisateur);
+  /** DYN-07 : remplir un formulaire clinique est un acte de l'intervenant, non du pilotage. */
+  protected readonly estIntervenant = computed(() => this.contexte.possedeUnDes('ROLE_TS_INTERVENANT'));
 
   protected readonly resumeAdherence = computed(() => {
     const adherence = this.service.dossier()?.adherence;

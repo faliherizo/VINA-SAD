@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
@@ -165,8 +166,12 @@ public class ConsulterEspaceUsager {
 
     private List<QuestionnaireAremplir> questionnaires(EpisodeSuivi episode, Instant maintenant) {
         return depotQuestionnaires
-                .pourProtocole(episode.codeProtocole(), episode.numeroVersionProtocole(), maintenant)
+                .pourProtocole(episode.etablissement(), new DepotQuestionnaires.VersionDeProtocole(
+                        episode.codeProtocole(), episode.numeroVersionProtocole()), maintenant)
                 .stream()
+                // Un protocole peut rattacher une grille d'évaluation de l'intervenant : elle n'est
+                // pas une tâche du jour de l'usager.
+                .filter(version -> version.destination() == Destination.USAGER)
                 .map(this::versQuestionnaire)
                 .toList();
     }

@@ -57,7 +57,10 @@ ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseContainerSupport -Duser.t
 
 # La sonde interroge l'indicateur de disponibilité d'Actuator : le conteneur n'est
 # déclaré prêt qu'une fois les migrations Liquibase appliquées.
-HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+# Période de grâce de 240 s : sur un hôte chargé, démarrage et migrations ont dépassé 160 s, et la
+# pile entière tombait (« dependency failed to start ») alors que l'API allait répondre. La période
+# ne retarde rien quand le démarrage est rapide : la première sonde réussie déclare le conteneur sain.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=240s --retries=5 \
     CMD wget --quiet --tries=1 --spider http://127.0.0.1:8080/actuator/health/readiness || exit 1
 
 ENTRYPOINT ["java", "-jar", "application.jar"]

@@ -32,6 +32,11 @@ public class QuestionnaireBrouillonJpa {
     @Column(name = "titre", nullable = false, length = 256)
     private String titre;
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "destination", nullable = false, length = 16)
+    private ca.vinaitsolution.telesoin.domain.questionnaire.Destination destination =
+            ca.vinaitsolution.telesoin.domain.questionnaire.Destination.USAGER;
+
     @Column(name = "modifie_par", length = 128)
     private String modifiePar;
 
@@ -52,6 +57,10 @@ public class QuestionnaireBrouillonJpa {
     public void setEtablissement(String etablissement) { this.etablissement = etablissement; }
     public String getTitre() { return titre; }
     public void setTitre(String titre) { this.titre = titre; }
+    public ca.vinaitsolution.telesoin.domain.questionnaire.Destination getDestination() { return destination; }
+    public void setDestination(ca.vinaitsolution.telesoin.domain.questionnaire.Destination destination) {
+        this.destination = destination;
+    }
     public String getModifiePar() { return modifiePar; }
     public void setModifiePar(String modifiePar) { this.modifiePar = modifiePar; }
     public Instant getModifieA() { return modifieA; }

@@ -63,7 +63,8 @@ export interface MesureEnAttente {
 
 // ------------------------------------------------------------------ Questionnaires
 
-export type TypeQuestion = 'OUI_NON' | 'ECHELLE' | 'TEXTE' | 'NOMBRE';
+/** Les types du moteur, tels que le serveur les nomme (TypeQuestion côté domaine). */
+export type TypeQuestion = 'OUI_NON' | 'ECHELLE' | 'CHOIX_UNIQUE' | 'NUMERIQUE' | 'TEXTE';
 
 export interface OptionDeReponse {
   readonly code: string;

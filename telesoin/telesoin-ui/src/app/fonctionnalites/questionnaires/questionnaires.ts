@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import {
+  ChampReferentiel,
+  Destination,
   Licence,
   OptionSaisie,
   QuestionSaisie,
@@ -10,6 +12,13 @@ import {
   TypeQuestion,
   VueSerie,
 } from './service-questionnaires';
+
+const CHAMP_REFERENTIEL_VIDE: ChampReferentiel = {
+  typeDeReferentiel: '',
+  codeQuestion: '',
+  libelle: '',
+  obligatoire: true,
+};
 
 /** Question en cours d'édition — miroir modifiable de {@link QuestionSaisie}. */
 interface QuestionEditable {
@@ -288,6 +297,106 @@ interface QuestionEditable {
                   </button>
                 }
               </div>
+            </details>
+
+            <details class="provenance formulaire-dynamique">
+              <summary>Destination et champs tirés d'un référentiel</summary>
+              <p class="precision">
+                Un questionnaire de l'usager se remplit dans son espace; un formulaire de
+                l'intervenant (évaluation, grille) se remplit depuis le dossier de l'usager. La
+                destination vaut pour la prochaine version publiée : les fiches déjà remplies gardent
+                la leur.
+              </p>
+              <fieldset class="destination">
+                <legend>Destiné à</legend>
+                <label class="destination__choix">
+                  <input
+                    type="radio"
+                    name="destination"
+                    value="USAGER"
+                    [checked]="destinationEditee() === 'USAGER'"
+                    (change)="destinationChoisie.set('USAGER')"
+                  />
+                  L'usager, dans son espace
+                </label>
+                <label class="destination__choix">
+                  <input
+                    type="radio"
+                    name="destination"
+                    value="INTERVENANT"
+                    [checked]="destinationEditee() === 'INTERVENANT'"
+                    (change)="destinationChoisie.set('INTERVENANT')"
+                  />
+                  L'intervenant, au dossier de l'usager
+                </label>
+              </fieldset>
+              <div class="provenance__actions">
+                <button type="button" class="ts-bouton ts-bouton--compact" (click)="destiner(brouillon.code)">
+                  Enregistrer la destination
+                </button>
+              </div>
+
+              @if (service.referentiels().length > 0) {
+                <h4>Question tirée d'un référentiel</h4>
+                <p class="precision">
+                  Les options sont copiées des valeurs actives du référentiel, puis figées à la
+                  publication : réorganiser le référentiel ne change pas une version publiée.
+                </p>
+                <div class="provenance__champs">
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="champ-referentiel-type">Référentiel</label>
+                    <select
+                      id="champ-referentiel-type"
+                      class="ts-champ__controle"
+                      [value]="champReferentiel().typeDeReferentiel"
+                      (change)="majChampReferentiel('typeDeReferentiel', $event)"
+                    >
+                      <option value="">Choisir…</option>
+                      @for (type of service.referentiels(); track type) {
+                        <option [value]="type">{{ type }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="champ-referentiel-code">Code de la question</label>
+                    <input
+                      id="champ-referentiel-code"
+                      type="text"
+                      class="ts-champ__controle"
+                      [value]="champReferentiel().codeQuestion"
+                      (input)="majChampReferentiel('codeQuestion', $event)"
+                    />
+                  </div>
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="champ-referentiel-libelle">Libellé de la question</label>
+                    <input
+                      id="champ-referentiel-libelle"
+                      type="text"
+                      class="ts-champ__controle"
+                      [value]="champReferentiel().libelle"
+                      (input)="majChampReferentiel('libelle', $event)"
+                    />
+                  </div>
+                </div>
+                <label class="destination__choix">
+                  <input
+                    type="checkbox"
+                    [checked]="champReferentiel().obligatoire"
+                    (change)="majObligatoireReferentiel($event)"
+                  />
+                  Réponse obligatoire
+                </label>
+                <div class="provenance__actions">
+                  <button
+                    type="button"
+                    class="ts-bouton ts-bouton--compact"
+                    [disabled]="!champReferentielComplet()"
+                    (click)="insererLeReferentiel(brouillon.code)"
+                  >
+                    Ajouter la question
+                  </button>
+                </div>
+              }
             </details>
 
             @if (service.series().length > 0) {
@@ -702,6 +811,28 @@ interface QuestionEditable {
       margin-top: var(--ts-espace-3);
     }
 
+    .destination {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-3);
+      border: 1px solid var(--ts-bordure);
+      border-radius: var(--ts-rayon, 0.5rem);
+      padding: var(--ts-espace-3);
+      margin: var(--ts-espace-3) 0 0;
+    }
+
+    .destination__choix {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--ts-espace-2);
+      min-height: 2.75rem;
+    }
+
+    .destination__choix input {
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+    }
+
     .provenance__champs {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
@@ -879,6 +1010,19 @@ export class Questionnaires implements OnInit {
   protected readonly sourceEditee = this.source.asReadonly();
   protected readonly referenceEditee = this.reference.asReadonly();
 
+  /** DYN-07 : destination choisie à l'écran, celle du brouillon tant que rien n'est touché. */
+  protected readonly destinationChoisie = signal<Destination | null>(null);
+  protected readonly destinationEditee = computed(
+    () => this.destinationChoisie() ?? this.service.brouillon()?.destination ?? 'USAGER',
+  );
+  protected readonly champReferentiel = signal<ChampReferentiel>(CHAMP_REFERENTIEL_VIDE);
+  protected readonly champReferentielComplet = computed(() => {
+    const champ = this.champReferentiel();
+    return (
+      champ.typeDeReferentiel !== '' && champ.codeQuestion.trim() !== '' && champ.libelle.trim() !== ''
+    );
+  });
+
   /** Provenance déclarée du brouillon ouvert, s'il en existe une. */
   protected readonly provenance = computed(() => {
     const brouillon = this.service.brouillon();
@@ -1047,6 +1191,36 @@ export class Questionnaires implements OnInit {
   /** Options de la question en cours d'aperçu, relues depuis la ligne « CODE = libellé ». */
   protected optionsDe(question: QuestionEditable): readonly OptionSaisie[] {
     return this.versOptions(question.choix);
+  }
+
+  protected async destiner(code: string): Promise<void> {
+    if (await this.service.destiner(code, this.destinationEditee())) {
+      this.destinationChoisie.set(null);
+    }
+  }
+
+  protected majChampReferentiel(
+    champ: 'typeDeReferentiel' | 'codeQuestion' | 'libelle',
+    evenement: Event,
+  ): void {
+    const valeur = (evenement.target as HTMLInputElement).value;
+    this.champReferentiel.update((courant) => ({
+      ...courant,
+      [champ]: champ === 'codeQuestion' ? valeur.toUpperCase() : valeur,
+    }));
+  }
+
+  protected majObligatoireReferentiel(evenement: Event): void {
+    const obligatoire = (evenement.target as HTMLInputElement).checked;
+    this.champReferentiel.update((courant) => ({ ...courant, obligatoire }));
+  }
+
+  protected async insererLeReferentiel(code: string): Promise<void> {
+    const champ = this.champReferentiel();
+    if (await this.service.insererUnReferentiel(code, { ...champ, codeQuestion: champ.codeQuestion.trim() })) {
+      this.champReferentiel.set(CHAMP_REFERENTIEL_VIDE);
+      this.recopierLeBrouillon();
+    }
   }
 
   protected async insererLaSerie(serie: VueSerie): Promise<void> {

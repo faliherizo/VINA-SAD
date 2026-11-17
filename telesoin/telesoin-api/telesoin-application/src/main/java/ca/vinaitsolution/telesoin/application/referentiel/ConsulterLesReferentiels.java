@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.TypeDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +27,13 @@ public class ConsulterLesReferentiels {
     public ConsulterLesReferentiels(ChargementDesReferentiels chargement, GardeDesModules garde) {
         this.chargement = chargement;
         this.garde = garde;
+    }
+
+    /** Clés des types dont le module est offert à l'établissement — ceux dont un formulaire peut tirer ses options. */
+    public List<String> typesOfferts(ContexteAutorisation contexte) {
+        return chargement.catalogue().types(module -> garde.estActif(contexte, module)).stream()
+                .map(TypeDeReferentiel::cle)
+                .toList();
     }
 
     /** Les valeurs qu'une liste de saisie propose : actives, du parent choisi s'il y a lieu. */

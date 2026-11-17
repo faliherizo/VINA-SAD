@@ -97,7 +97,7 @@ class IdentifiantsRendusTest {
         DepotsEnMemoire.RedactionQuestionnaires depot =
                 new DepotsEnMemoire.RedactionQuestionnaires();
 
-        String code = new RedigerQuestionnaire(depot, new DepotsEnMemoire.Provenances(), HORLOGE)
+        String code = new RedigerQuestionnaire(depot, new DepotsEnMemoire.Provenances(), null, HORLOGE)
                 .creer(pilote(), new RedigerQuestionnaire.CommandeCreation("MPOC-HEBDO",
                         "Suivi hebdomadaire"));
 

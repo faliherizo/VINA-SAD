@@ -864,8 +864,10 @@ public final class DepotsEnMemoire {
         public final List<ReponseQuestionnaire> reponses = new ArrayList<>();
         public final Map<String, List<String>> rattachements = new java.util.HashMap<>();
 
+        /** Le cloisonnement des versions se prouve sur PostgreSQL; ce double tient un seul établissement. */
         @Override
-        public Optional<VersionQuestionnaire> versionEnVigueur(String codeQuestionnaire, Instant aLaDate) {
+        public Optional<VersionQuestionnaire> versionEnVigueur(IdentifiantEtablissement etablissement,
+                                                               String codeQuestionnaire, Instant aLaDate) {
             return versions.stream()
                     .filter(version -> version.code().equals(codeQuestionnaire))
                     .filter(version -> !version.entreeEnVigueur().isAfter(aLaDate))
@@ -873,11 +875,31 @@ public final class DepotsEnMemoire {
         }
 
         @Override
-        public List<VersionQuestionnaire> pourProtocole(String codeProtocole, int numeroVersionProtocole,
-                                                        Instant aLaDate) {
-            return rattachements.getOrDefault(codeProtocole, List.of()).stream()
-                    .map(code -> versionEnVigueur(code, aLaDate))
+        public Optional<VersionQuestionnaire> version(IdentifiantEtablissement etablissement,
+                                                      String codeQuestionnaire, int numeroVersion) {
+            return versions.stream()
+                    .filter(version -> version.code().equals(codeQuestionnaire))
+                    .filter(version -> version.numeroVersion() == numeroVersion)
+                    .findFirst();
+        }
+
+        @Override
+        public List<VersionQuestionnaire> pourProtocole(IdentifiantEtablissement etablissement,
+                                                        VersionDeProtocole protocole, Instant aLaDate) {
+            return rattachements.getOrDefault(protocole.code(), List.of()).stream()
+                    .map(code -> versionEnVigueur(etablissement, code, aLaDate))
                     .flatMap(Optional::stream)
+                    .toList();
+        }
+
+        @Override
+        public List<VersionQuestionnaire> enVigueurPour(IdentifiantEtablissement etablissement,
+                                                        ca.vinaitsolution.telesoin.domain.questionnaire.Destination destination,
+                                                        Instant aLaDate) {
+            return versions.stream().map(VersionQuestionnaire::code).distinct()
+                    .map(code -> versionEnVigueur(etablissement, code, aLaDate))
+                    .flatMap(Optional::stream)
+                    .filter(version -> version.destination() == destination)
                     .toList();
         }
 
@@ -1244,7 +1266,7 @@ public final class DepotsEnMemoire {
         static BrouillonQuestionnaire copie(BrouillonQuestionnaire brouillon) {
             return BrouillonQuestionnaire.reconstituer(brouillon.code(), brouillon.etablissement(),
                     brouillon.titre(), List.copyOf(brouillon.questions()),
-                    brouillon.modifiePar(), brouillon.modifieA());
+                    brouillon.modifiePar(), brouillon.modifieA()).destineA(brouillon.destination());
         }
 
         @Override

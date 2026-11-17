@@ -27,6 +27,7 @@ public final class BrouillonQuestionnaire {
     private final IdentifiantEtablissement etablissement;
 
     private String titre;
+    private Destination destination = Destination.USAGER;
     private final List<Question> questions = new ArrayList<>();
     private String modifiePar;
     private Instant modifieA;
@@ -64,6 +65,24 @@ public final class BrouillonQuestionnaire {
         return brouillon;
     }
 
+    /**
+     * Change la destination du formulaire. La version déjà publiée garde la sienne : seule la
+     * prochaine publication en hérite.
+     */
+    public void destiner(Destination nouvelle, String auteur, Instant maintenant) {
+        if (nouvelle == null) {
+            throw new RegleMetierViolee("La destination d'un questionnaire est obligatoire.");
+        }
+        this.destination = nouvelle;
+        marquerModifie(auteur, maintenant);
+    }
+
+    /** Reconstitution de la destination conservée — réservée aux adaptateurs, comme {@link #reconstituer}. */
+    public BrouillonQuestionnaire destineA(Destination conservee) {
+        this.destination = conservee == null ? Destination.USAGER : conservee;
+        return this;
+    }
+
     public void renommer(String nouveauTitre) {
         if (nouveauTitre == null || nouveauTitre.isBlank()) {
             throw new RegleMetierViolee("Le titre du questionnaire est obligatoire.");
@@ -98,7 +117,8 @@ public final class BrouillonQuestionnaire {
             throw new RegleMetierViolee(
                     "Un questionnaire publiable comporte au moins une question.");
         }
-        return new VersionQuestionnaire(code, numeroVersion, titre, List.copyOf(questions), maintenant);
+        return new VersionQuestionnaire(code, numeroVersion, titre, List.copyOf(questions), List.of(),
+                maintenant, destination);
     }
 
     private void marquerModifie(String auteur, Instant maintenant) {
@@ -119,6 +139,10 @@ public final class BrouillonQuestionnaire {
 
     public String titre() {
         return titre;
+    }
+
+    public Destination destination() {
+        return destination;
     }
 
     public List<Question> questions() {

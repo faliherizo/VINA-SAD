@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.questionnaire.BrouillonQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Choix;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ConditionAffichage;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
 import ca.vinaitsolution.telesoin.domain.questionnaire.TypeQuestion;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
@@ -69,11 +70,18 @@ public class QuestionnaireController {
     }
 
     public record VueBrouillon(String code, String titre, String modifiePar, Instant modifieA,
-                               List<QuestionSaisie> questions) {
+                               List<QuestionSaisie> questions, Destination destination) {
     }
 
     public record VueVersion(int numeroVersion, String titre, Instant entreeEnVigueur,
-                             int nombreDeQuestions) {
+                             int nombreDeQuestions, Destination destination) {
+    }
+
+    public record DemandeDestination(@NotNull Destination destination) {
+    }
+
+    public record DemandeChampReferentiel(@NotBlank String codeQuestion, @NotBlank String libelle,
+                                          @NotBlank String typeDeReferentiel, boolean obligatoire) {
     }
 
     public record VueTypeQuestion(String code, String libelle, boolean exigeDesChoix) {
@@ -198,6 +206,33 @@ public class QuestionnaireController {
                         .formatted(numero));
     }
 
+    /** DYN-07 : référentiels dont un champ peut tirer ses options. */
+    @GetMapping("/referentiels")
+    public List<String> referentielsUtilisables(HttpServletRequest requete) {
+        return redigerQuestionnaire.referentielsUtilisables(contexte(requete));
+    }
+
+    /** DYN-07 : à qui la prochaine version publiée sera destinée. */
+    @PutMapping("/{code}/destination")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void destiner(HttpServletRequest requete, @PathVariable String code,
+                         @Valid @RequestBody DemandeDestination demande) {
+        redigerQuestionnaire.destiner(contexte(requete), code, demande.destination());
+    }
+
+    /** DYN-07 : question à choix unique dont les options sont copiées d'un référentiel. */
+    @PostMapping("/{code}/champs-referentiel")
+    @ResponseStatus(HttpStatus.CREATED)
+    public EspaceUsagerController.Accuse insererUnReferentiel(HttpServletRequest requete,
+                                                              @PathVariable String code,
+                                                              @Valid @RequestBody DemandeChampReferentiel demande) {
+        int options = redigerQuestionnaire.insererUnReferentiel(contexte(requete), code,
+                new RedigerQuestionnaire.ChampReferentiel(demande.codeQuestion(), demande.libelle(),
+                        demande.typeDeReferentiel(), demande.obligatoire()));
+        return new EspaceUsagerController.Accuse(String.valueOf(options),
+                "Question ajoutée avec %d option(s) tirée(s) du référentiel.".formatted(options));
+    }
+
     @GetMapping("/{code}/versions")
     public List<VueVersion> versions(HttpServletRequest requete, @PathVariable String code) {
         return redigerQuestionnaire.versions(contexte(requete), code).stream()
@@ -226,7 +261,7 @@ public class QuestionnaireController {
                         ? List.of() : saisie.condition().valeursAttendues())));
     }
 
-    private static QuestionSaisie versSaisie(Question question) {
+    static QuestionSaisie versSaisie(Question question) {
         return new QuestionSaisie(question.code(), question.libelle(), question.aide(),
                 question.type(),
                 question.choix().stream()
@@ -241,11 +276,12 @@ public class QuestionnaireController {
     private static VueBrouillon versVue(BrouillonQuestionnaire brouillon) {
         return new VueBrouillon(brouillon.code(), brouillon.titre(), brouillon.modifiePar(),
                 brouillon.modifieA(),
-                brouillon.questions().stream().map(QuestionnaireController::versSaisie).toList());
+                brouillon.questions().stream().map(QuestionnaireController::versSaisie).toList(),
+                brouillon.destination());
     }
 
     private static VueVersion versVueVersion(VersionQuestionnaire version) {
         return new VueVersion(version.numeroVersion(), version.titre(), version.entreeEnVigueur(),
-                version.questions().size());
+                version.questions().size(), version.destination());
     }
 }

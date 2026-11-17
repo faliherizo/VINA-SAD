@@ -10,6 +10,7 @@ import donneesParametres from '../exigences/donnees/parametres.json' with { type
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
+import donneesFormulaires from '../exigences/donnees/formulaires.json' with { type: 'json' };
 import donneesGouvernanceIa from '../exigences/donnees/gouvernance-ia.json' with { type: 'json' };
 import journal from '../exigences/donnees/journal.json' with { type: 'json' };
 import journalInalterable from '../exigences/donnees/journal-inalterable.json' with { type: 'json' };
@@ -1236,6 +1237,51 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
    * La fixture en reprend un extrait représentatif — un protocole avec passerelle, un sans,
    * un paramètre codé LOINC et un qui ne l'est pas.
    */
+  // DYN-07 — formulaires dynamiques (données : e2e/exigences/donnees/formulaires.json) : destination
+  // et champ tiré d'un référentiel côté éditeur; saisie et relecture des fiches côté intervenant.
+  const brouillonFormulaire = structuredClone(donneesFormulaires.brouillon) as Record<string, unknown> & {
+    questions: object[];
+  };
+  const fichesFormulaires: object[] = [];
+  await page.route('**/api/questionnaires/referentiels', async (route) => {
+    await route.fulfill({ json: donneesFormulaires.referentiels });
+  });
+  await page.route('**/api/questionnaires/*/destination', async (route) => {
+    brouillonFormulaire['destination'] = (route.request().postDataJSON() as { destination: string }).destination;
+    await route.fulfill({ status: 204 });
+  });
+  await page.route('**/api/questionnaires/*/champs-referentiel', async (route) => {
+    const champ = route.request().postDataJSON() as { codeQuestion: string; libelle: string; obligatoire: boolean };
+    if (brouillonFormulaire.questions.some((question) => (question as { code: string }).code === champ.codeQuestion)) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier', status: 422, detail: `Une question porte déjà le code « ${champ.codeQuestion} ».` } });
+      return;
+    }
+    brouillonFormulaire.questions.push({ code: champ.codeQuestion, libelle: champ.libelle, aide: null, type: 'CHOIX_UNIQUE', choix: donneesFormulaires.valeursDuReferentiel, obligatoire: champ.obligatoire, condition: null });
+    await route.fulfill({ status: 201, json: { identifiant: '2', message: 'Question ajoutée.' } });
+  });
+  await page.route(`**/api/questionnaires/${donneesFormulaires.brouillon.code}`, async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({ json: brouillonFormulaire });
+  });
+  await page.route(`**/api/questionnaires/${donneesFormulaires.brouillon.code}/versions`, async (route) => {
+    await route.fulfill({ json: [] });
+  });
+  await page.route('**/api/formulaires', async (route) => {
+    await route.fulfill({ json: donneesFormulaires.offerts });
+  });
+  await page.route('**/api/formulaires/usagers/*/fiches', async (route) => {
+    await route.fulfill({ json: fichesFormulaires });
+  });
+  await page.route('**/api/formulaires/*/usagers/*', async (route) => {
+    const offert = donneesFormulaires.offerts[0];
+    const { reponses } = route.request().postDataJSON() as { reponses: Record<string, string> };
+    fichesFormulaires.unshift({ identifiant: `fiche-${fichesFormulaires.length + 1}`, codeFormulaire: offert.code, numeroVersion: offert.numeroVersion, titre: offert.titre, rempliA: new Date().toISOString(), auteur: 'inf.tremblay', reponses });
+    await route.fulfill({ status: 201, json: { identifiant: 'fiche', message: 'Fiche enregistrée.' } });
+  });
+
   // ------------------------------------------------ Exploitation et administration
 
   // DYN-01 — cycle de vie (données : e2e/exigences/donnees/contrats.json) : chaque transition

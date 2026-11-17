@@ -542,13 +542,50 @@ public final class Repositories {
 
     public interface QuestionnaireRepository extends JpaRepository<QuestionnaireJpa, UUID> {
 
+        /**
+         * Versions applicables à une date, celles de l'établissement d'abord : une version qu'il a
+         * publiée prime sur celle du catalogue commun; jamais celle d'un autre établissement.
+         */
         @Query("""
                 select q from QuestionnaireJpa q
                 where q.code = :code and q.entreeEnVigueur <= :aLaDate
-                order by q.entreeEnVigueur desc, q.numeroVersion desc
+                  and (q.etablissement = :etablissement or q.etablissement is null)
+                order by case when q.etablissement is null then 1 else 0 end,
+                         q.entreeEnVigueur desc, q.numeroVersion desc
                 """)
-        List<QuestionnaireJpa> versionsAvant(@Param("code") String code,
+        List<QuestionnaireJpa> versionsAvant(@Param("etablissement") String etablissement,
+                                             @Param("code") String code,
                                              @Param("aLaDate") Instant aLaDate, Limit limite);
+
+        /** Une version par son numéro, celle de l'établissement avant celle du catalogue commun. */
+        @Query("""
+                select q from QuestionnaireJpa q
+                where q.code = :code and q.numeroVersion = :numero
+                  and (q.etablissement = :etablissement or q.etablissement is null)
+                order by case when q.etablissement is null then 1 else 0 end
+                """)
+        List<QuestionnaireJpa> parNumero(@Param("etablissement") String etablissement,
+                                         @Param("code") String code, @Param("numero") int numero, Limit limite);
+
+        /** Toutes les versions visibles d'un établissement, la plus récente d'abord par code. */
+        @Query("""
+                select q from QuestionnaireJpa q
+                where q.entreeEnVigueur <= :aLaDate
+                  and (q.etablissement = :etablissement or q.etablissement is null)
+                order by q.code, case when q.etablissement is null then 1 else 0 end,
+                         q.entreeEnVigueur desc, q.numeroVersion desc
+                """)
+        List<QuestionnaireJpa> visiblesAvant(@Param("etablissement") String etablissement,
+                                             @Param("aLaDate") Instant aLaDate);
+
+        /** Historique d'un code, la plus récente d'abord — catalogue commun compris. */
+        @Query("""
+                select q from QuestionnaireJpa q
+                where q.code = :code and (q.etablissement = :etablissement or q.etablissement is null)
+                order by q.numeroVersion desc
+                """)
+        List<QuestionnaireJpa> historique(@Param("etablissement") String etablissement,
+                                          @Param("code") String code, Limit limite);
     }
 
     public interface QuestionnaireProtocoleRepository

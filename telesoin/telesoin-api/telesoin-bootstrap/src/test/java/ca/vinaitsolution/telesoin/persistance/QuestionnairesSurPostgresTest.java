@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.Choix;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ConditionAffichage;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotRedactionQuestionnaires;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
 import ca.vinaitsolution.telesoin.domain.questionnaire.RegleReponse;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReponseQuestionnaire;
@@ -57,7 +58,7 @@ class QuestionnairesSurPostgresTest extends SurPostgresReel {
 
     private IdentifiantEtablissement etablissement;
     private ContexteAutorisation contexte;
-    /** Les versions publiées ne sont pas cloisonnées : un code unique isole chaque essai. */
+    /** Un code unique isole chaque essai du catalogue commun, qui n'est pas cloisonné. */
     private final String code = "Q" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     private final Instant t0 = Instant.now().truncatedTo(ChronoUnit.MICROS);
 
@@ -128,7 +129,7 @@ class QuestionnairesSurPostgresTest extends SurPostgresReel {
         redaction.publier(contexte, new VersionQuestionnaire(code, 1, "Dyspnée",
                 questionsAvecCondition(), List.of(regle), t0.minusSeconds(5)));
 
-        VersionQuestionnaire enVigueur = questionnaires.versionEnVigueur(code, t0).orElseThrow();
+        VersionQuestionnaire enVigueur = questionnaires.versionEnVigueur(contexte.etablissement(), code, t0).orElseThrow();
 
         assertThat(enVigueur.regles()).singleElement().satisfies(relue -> {
             assertThat(relue.codeQuestion()).isEqualTo("INTENSITE");
@@ -141,7 +142,7 @@ class QuestionnairesSurPostgresTest extends SurPostgresReel {
         assertThat(redaction.prochainNumeroDeVersion(contexte, code)).isEqualTo(2);
         assertThat(redaction.versions(contexte, code)).extracting(VersionQuestionnaire::numeroVersion)
                 .containsExactly(1);
-        assertThat(questionnaires.versionEnVigueur(code, t0.minus(Duration.ofDays(1)))).isEmpty();
+        assertThat(questionnaires.versionEnVigueur(contexte.etablissement(), code, t0.minus(Duration.ofDays(1)))).isEmpty();
     }
 
     @Test
@@ -157,5 +158,66 @@ class QuestionnairesSurPostgresTest extends SurPostgresReel {
         ContexteAutorisation autre = new ContexteAutorisation("x", nouvelEtablissement(), Set.of(),
                 EnumSet.of(Role.ROLE_TS_INTERVENANT));
         assertThat(questionnaires.reponsesDe(autre, usager, 10)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("deux établissements qui publient le même code ne voient jamais la version de l'autre (DYN-07)")
+    void versionsCloisonnees() {
+        ContexteAutorisation voisin = new ContexteAutorisation("pilote", nouvelEtablissement(), Set.of(),
+                EnumSet.of(Role.ROLE_TS_PILOTAGE));
+        redaction.publier(contexte, new VersionQuestionnaire(code, 1, "Le nôtre",
+                questionsAvecCondition(), List.of(), t0.minusSeconds(5), Destination.INTERVENANT));
+        redaction.publier(voisin, new VersionQuestionnaire(code, 1, "Le sien",
+                questionsAvecCondition(), List.of(), t0.minusSeconds(3), Destination.USAGER));
+
+        assertThat(questionnaires.versionEnVigueur(contexte.etablissement(), code, t0).orElseThrow().titre())
+                .isEqualTo("Le nôtre");
+        assertThat(questionnaires.versionEnVigueur(voisin.etablissement(), code, t0).orElseThrow().titre())
+                .isEqualTo("Le sien");
+        assertThat(questionnaires.versionEnVigueur(nouvelEtablissement(), code, t0)).isEmpty();
+        assertThat(questionnaires.version(voisin.etablissement(), code, 1).orElseThrow().titre()).isEqualTo("Le sien");
+        assertThat(questionnaires.version(voisin.etablissement(), code, 2)).isEmpty();
+        assertThat(redaction.prochainNumeroDeVersion(voisin, code)).isEqualTo(2);
+        assertThat(redaction.versions(contexte, code)).extracting(VersionQuestionnaire::titre)
+                .containsExactly("Le nôtre");
+
+        assertThat(questionnaires.enVigueurPour(contexte.etablissement(), Destination.INTERVENANT, t0))
+                .extracting(VersionQuestionnaire::code).contains(code);
+        assertThat(questionnaires.enVigueurPour(voisin.etablissement(), Destination.INTERVENANT, t0))
+                .extracting(VersionQuestionnaire::code).doesNotContain(code);
+        assertThat(questionnaires.enVigueurPour(voisin.etablissement(), Destination.USAGER, t0))
+                .extracting(VersionQuestionnaire::code).contains(code);
+    }
+
+    @Test
+    @DisplayName("le catalogue commun sert à défaut; la version de l'établissement prime, et continue sa numérotation")
+    void catalogueCommunADefaut() {
+        IdentifiantEtablissement autre = nouvelEtablissement();
+        VersionQuestionnaire commune = questionnaires.versionEnVigueur(autre, "MPOC-SYMPTOMES", t0).orElseThrow();
+        assertThat(questionnaires.versionEnVigueur(etablissement, "MPOC-SYMPTOMES", t0)).contains(commune);
+
+        redaction.publier(contexte, new VersionQuestionnaire("MPOC-SYMPTOMES", commune.numeroVersion() + 1,
+                "Version locale", questionsAvecCondition(), List.of(), t0.minusSeconds(1), Destination.USAGER));
+
+        assertThat(questionnaires.versionEnVigueur(etablissement, "MPOC-SYMPTOMES", t0).orElseThrow().titre())
+                .isEqualTo("Version locale");
+        assertThat(questionnaires.versionEnVigueur(autre, "MPOC-SYMPTOMES", t0)).contains(commune);
+        assertThat(redaction.prochainNumeroDeVersion(contexte, "MPOC-SYMPTOMES"))
+                .isEqualTo(commune.numeroVersion() + 2);
+    }
+
+    @Test
+    @DisplayName("la destination d'un brouillon se relit, et passe à la version publiée")
+    void destinationDuBrouillon() {
+        BrouillonQuestionnaire brouillon = BrouillonQuestionnaire.creer(code, etablissement, "Grille", "pilote", t0);
+        brouillon.definirLesQuestions(questionsAvecCondition(), "pilote", t0);
+        brouillon.destiner(Destination.INTERVENANT, "pilote", t0);
+        redaction.enregistrerBrouillon(brouillon);
+
+        BrouillonQuestionnaire relu = redaction.brouillon(contexte, code).orElseThrow();
+        assertThat(relu.destination()).isEqualTo(Destination.INTERVENANT);
+        redaction.publier(contexte, relu.publier(1, t0.minusSeconds(1)));
+        assertThat(questionnaires.versionEnVigueur(etablissement, code, t0).orElseThrow().destination())
+                .isEqualTo(Destination.INTERVENANT);
     }
 }

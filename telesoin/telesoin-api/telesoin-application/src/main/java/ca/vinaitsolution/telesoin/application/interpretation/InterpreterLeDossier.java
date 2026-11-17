@@ -312,7 +312,8 @@ public class InterpreterLeDossier {
                 continue;
             }
             Optional<VersionQuestionnaire> version = depotQuestionnaires
-                    .versionEnVigueur(reponse.codeQuestionnaire(), reponse.repondueA());
+                    .versionEnVigueur(reponse.etablissement(), reponse.codeQuestionnaire(),
+                            reponse.repondueA());
             observees.add(new DonneesAInterpreter.ReponseObservee(
                     reponse.codeQuestionnaire(),
                     version.map(VersionQuestionnaire::titre).orElse(reponse.codeQuestionnaire()),

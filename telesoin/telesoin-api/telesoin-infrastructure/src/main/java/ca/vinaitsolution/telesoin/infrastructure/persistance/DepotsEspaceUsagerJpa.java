@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Choix;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ConditionAffichage;
 import ca.vinaitsolution.telesoin.domain.questionnaire.RegleReponse;
@@ -94,20 +95,46 @@ public final class DepotsEspaceUsagerJpa {
 
         @Override
         @Transactional(readOnly = true)
-        public Optional<VersionQuestionnaire> versionEnVigueur(String codeQuestionnaire, Instant aLaDate) {
-            return questionnaires.versionsAvant(codeQuestionnaire, aLaDate, Limit.of(1))
+        public Optional<VersionQuestionnaire> versionEnVigueur(IdentifiantEtablissement etablissement,
+                                                               String codeQuestionnaire, Instant aLaDate) {
+            return questionnaires.versionsAvant(etablissement.code(), codeQuestionnaire, aLaDate, Limit.of(1))
                     .stream().findFirst().map(DepotsEspaceUsagerJpa::versDomaine);
         }
 
         @Override
         @Transactional(readOnly = true)
-        public List<VersionQuestionnaire> pourProtocole(String codeProtocole, int numeroVersionProtocole,
-                                                        Instant aLaDate) {
+        public Optional<VersionQuestionnaire> version(IdentifiantEtablissement etablissement,
+                                                      String codeQuestionnaire, int numeroVersion) {
+            return questionnaires.parNumero(etablissement.code(), codeQuestionnaire, numeroVersion, Limit.of(1))
+                    .stream().findFirst().map(DepotsEspaceUsagerJpa::versDomaine);
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<VersionQuestionnaire> pourProtocole(IdentifiantEtablissement etablissement,
+                                                        VersionDeProtocole protocole, Instant aLaDate) {
             return rattachements
-                    .findByCodeProtocoleAndVersionProtocole(codeProtocole, numeroVersionProtocole)
+                    .findByCodeProtocoleAndVersionProtocole(protocole.code(), protocole.numero())
                     .stream()
-                    .map(rattachement -> versionEnVigueur(rattachement.getCodeQuestionnaire(), aLaDate))
+                    .map(rattachement -> versionEnVigueur(etablissement, rattachement.getCodeQuestionnaire(), aLaDate))
                     .flatMap(Optional::stream)
+                    .toList();
+        }
+
+        /**
+         * La destination se lit sur la version <em>en vigueur</em> de chaque code : une version
+         * antérieure destinée ailleurs ne doit pas faire proposer le formulaire.
+         */
+        @Override
+        @Transactional(readOnly = true)
+        public List<VersionQuestionnaire> enVigueurPour(IdentifiantEtablissement etablissement,
+                                                        Destination destination, Instant aLaDate) {
+            java.util.Map<String, QuestionnaireJpa> enVigueur = new java.util.LinkedHashMap<>();
+            questionnaires.visiblesAvant(etablissement.code(), aLaDate)
+                    .forEach(version -> enVigueur.putIfAbsent(version.getCode(), version));
+            return enVigueur.values().stream()
+                    .filter(version -> version.getDestination() == destination)
+                    .map(DepotsEspaceUsagerJpa::versDomaine)
                     .toList();
         }
 
@@ -176,7 +203,7 @@ public final class DepotsEspaceUsagerJpa {
                 .toList();
 
         return new VersionQuestionnaire(entite.getCode(), entite.getNumeroVersion(), entite.getTitre(),
-                questions, regles, entite.getEntreeEnVigueur());
+                questions, regles, entite.getEntreeEnVigueur(), entite.getDestination());
     }
 
     private static ConditionAffichage conditionDe(QuestionnaireJpa.QuestionJpa question) {

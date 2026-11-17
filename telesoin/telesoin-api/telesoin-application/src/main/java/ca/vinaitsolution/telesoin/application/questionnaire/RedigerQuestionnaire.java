@@ -8,7 +8,11 @@ import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.questionnaire.BrouillonQuestionnaire;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Choix;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
+import ca.vinaitsolution.telesoin.domain.questionnaire.TypeQuestion;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotRedactionQuestionnaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
 import ca.vinaitsolution.telesoin.domain.questionnaire.SerieDeQuestions;
@@ -33,15 +37,25 @@ import java.util.stream.Collectors;
  */
 public class RedigerQuestionnaire {
 
+    private static final String PERMISSION = "questionnaires.questionnaires.configurer";
+
     private final DepotRedactionQuestionnaires depot;
     private final DepotProvenanceQuestionnaires depotProvenance;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
     public RedigerQuestionnaire(DepotRedactionQuestionnaires depot,
-                                DepotProvenanceQuestionnaires depotProvenance, Clock horloge) {
+                                DepotProvenanceQuestionnaires depotProvenance,
+                                ConsulterLesReferentiels referentiels, Clock horloge) {
         this.depot = depot;
         this.depotProvenance = depotProvenance;
+        this.referentiels = referentiels;
         this.horloge = horloge;
+    }
+
+    /** Question à choix unique dont les options sont tirées d'un référentiel de l'établissement. */
+    public record ChampReferentiel(String codeQuestion, String libelle, String typeDeReferentiel,
+                                   boolean obligatoire) {
     }
 
     public record CommandeProvenance(String code, Licence licence, String source,
@@ -108,6 +122,53 @@ public class RedigerQuestionnaire {
 
         depot.publier(contexte, version);
         return numero;
+    }
+
+    /** Destine le formulaire à l'usager ou à l'intervenant; la prochaine publication en hérite. */
+    @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
+    public void destiner(ContexteAutorisation contexte, String code, Destination destination) {
+        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_PILOTAGE);
+
+        BrouillonQuestionnaire brouillon = charger(contexte, code);
+        brouillon.destiner(destination, contexte.identifiantUtilisateur(), horloge.instant());
+        depot.enregistrerBrouillon(brouillon);
+    }
+
+    /** Référentiels dont un champ peut tirer ses options. */
+    public List<String> referentielsUtilisables(ContexteAutorisation contexte) {
+        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_PILOTAGE);
+        return referentiels.typesOfferts(contexte);
+    }
+
+    /**
+     * Ajoute une question dont les options sont les valeurs actives d'un référentiel (DYN-07).
+     *
+     * <p>Les options sont <strong>copiées</strong> dans le brouillon, et la publication les fige :
+     * une version publiée ne change pas quand l'administration réorganise le référentiel (FONC-T05).
+     * Le code de chaque option est celui de la valeur, stable par construction (ADR-0004); une
+     * valeur ajoutée depuis s'obtient en réinsérant le champ, ce qui laisse au pilote la décision
+     * de publier une nouvelle version.
+     */
+    @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
+    public int insererUnReferentiel(ContexteAutorisation contexte, String code, ChampReferentiel champ) {
+        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_PILOTAGE);
+
+        BrouillonQuestionnaire brouillon = charger(contexte, code);
+        if (brouillon.questions().stream().anyMatch(question -> question.code().equals(champ.codeQuestion()))) {
+            throw new RegleMetierViolee("Une question porte déjà le code « %s »."
+                    .formatted(champ.codeQuestion()));
+        }
+        List<Choix> options = referentiels.options(contexte, champ.typeDeReferentiel(), null, "fr-CA").stream()
+                .map(valeur -> new Choix(valeur.code(), valeur.libelleFrancais()))
+                .toList();
+        Question question = new Question(champ.codeQuestion(), champ.libelle(), null,
+                TypeQuestion.CHOIX_UNIQUE, options, champ.obligatoire());
+
+        List<Question> completes = new ArrayList<>(brouillon.questions());
+        completes.add(question);
+        brouillon.definirLesQuestions(completes, contexte.identifiantUtilisateur(), horloge.instant());
+        depot.enregistrerBrouillon(brouillon);
+        return options.size();
     }
 
     /**

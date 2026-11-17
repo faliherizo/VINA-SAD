@@ -1,0 +1,58 @@
+{
+  "brouillon": {
+    "code": "DYSPNEE",
+    "titre": "Essoufflement quotidien",
+    "modifiePar": "pilote.clinique",
+    "modifieA": "2026-08-18T09:00:00Z",
+    "destination": "USAGER",
+    "questions": [
+      {
+        "code": "Q1",
+        "libelle": "Êtes-vous plus essoufflé qu’hier ?",
+        "aide": null,
+        "type": "OUI_NON",
+        "choix": [],
+        "obligatoire": true,
+        "condition": null
+      }
+    ]
+  },
+  "referentiels": ["type-d-intervention"],
+  "valeursDuReferentiel": [
+    { "code": "APPEL_TELEPHONIQUE", "libelle": "Appel téléphonique" },
+    { "code": "ENSEIGNEMENT", "libelle": "Enseignement" }
+  ],
+  "champ": { "codeQuestion": "MODALITE", "libelle": "Modalité du contact" },
+  "usager": "44444444-4444-4444-8444-444444444444",
+  "offerts": [
+    {
+      "code": "GRILLE-CHUTE",
+      "numeroVersion": 2,
+      "titre": "Grille de risque de chute (ESSAI)",
+      "questions": [
+        {
+          "code": "CHUTE",
+          "libelle": "Chute depuis la dernière visite ?",
+          "aide": null,
+          "type": "OUI_NON",
+          "choix": [],
+          "obligatoire": true,
+          "condition": null
+        },
+        {
+          "code": "BLESSURE",
+          "libelle": "Blessure constatée",
+          "aide": "Selon l’examen de l’intervenante.",
+          "type": "CHOIX_UNIQUE",
+          "choix": [
+            { "code": "AUCUNE", "libelle": "Aucune" },
+            { "code": "LEGERE", "libelle": "Légère" },
+            { "code": "A_EVALUER", "libelle": "À évaluer par le médecin" }
+          ],
+          "obligatoire": true,
+          "condition": { "codeQuestion": "CHUTE", "valeursAttendues": ["OUI"] }
+        }
+      ]
+    }
+  ]
+}

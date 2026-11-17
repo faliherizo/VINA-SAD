@@ -195,7 +195,7 @@ function Question({
           style={styles.champ}
           value={valeur}
           onChangeText={onRepondre}
-          keyboardType={question.type === 'NOMBRE' ? 'decimal-pad' : 'default'}
+          keyboardType={question.type === 'NUMERIQUE' ? 'decimal-pad' : 'default'}
           multiline={question.type === 'TEXTE'}
         />
       )}

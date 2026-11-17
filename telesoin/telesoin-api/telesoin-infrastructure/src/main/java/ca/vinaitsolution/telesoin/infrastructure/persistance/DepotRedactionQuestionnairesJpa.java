@@ -42,6 +42,7 @@ public class DepotRedactionQuestionnairesJpa implements DepotRedactionQuestionna
         entite.setCode(brouillon.code());
         entite.setEtablissement(brouillon.etablissement().code());
         entite.setTitre(brouillon.titre());
+        entite.setDestination(brouillon.destination());
         entite.setModifiePar(brouillon.modifiePar());
         entite.setModifieA(brouillon.modifieA());
 
@@ -95,6 +96,8 @@ public class DepotRedactionQuestionnairesJpa implements DepotRedactionQuestionna
         entite.setNumeroVersion(version.numeroVersion());
         entite.setTitre(version.titre());
         entite.setEntreeEnVigueur(version.entreeEnVigueur());
+        entite.setEtablissement(contexte.etablissement().code());
+        entite.setDestination(version.destination());
 
         for (Question question : version.questions()) {
             QuestionnaireJpa.QuestionJpa ligne = new QuestionnaireJpa.QuestionJpa();
@@ -133,19 +136,18 @@ public class DepotRedactionQuestionnairesJpa implements DepotRedactionQuestionna
         versions.save(entite);
     }
 
+    /** Le numéro suit celui du catalogue commun quand l'établissement en reprend le code. */
     @Override
     @Transactional(readOnly = true)
     public int prochainNumeroDeVersion(ContexteAutorisation contexte, String code) {
-        return versions.versionsAvant(normaliser(code), java.time.Instant.now().plusSeconds(1),
-                        Limit.of(1)).stream()
+        return versions.historique(contexte.etablissement().code(), normaliser(code), Limit.of(1)).stream()
                 .findFirst().map(entite -> entite.getNumeroVersion() + 1).orElse(1);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<VersionQuestionnaire> versions(ContexteAutorisation contexte, String code) {
-        return versions.versionsAvant(normaliser(code), java.time.Instant.now().plusSeconds(1),
-                        Limit.of(50)).stream()
+        return versions.historique(contexte.etablissement().code(), normaliser(code), Limit.of(50)).stream()
                 .map(DepotsEspaceUsagerJpa::versDomaine).toList();
     }
 
@@ -195,6 +197,6 @@ public class DepotRedactionQuestionnairesJpa implements DepotRedactionQuestionna
 
         return BrouillonQuestionnaire.reconstituer(entite.getCode(),
                 new IdentifiantEtablissement(entite.getEtablissement()), entite.getTitre(),
-                questions, entite.getModifiePar(), entite.getModifieA());
+                questions, entite.getModifiePar(), entite.getModifieA()).destineA(entite.getDestination());
     }
 }

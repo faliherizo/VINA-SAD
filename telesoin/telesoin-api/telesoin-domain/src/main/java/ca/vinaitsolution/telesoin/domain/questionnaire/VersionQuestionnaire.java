@@ -18,7 +18,7 @@ import java.util.Optional;
  */
 public record VersionQuestionnaire(String code, int numeroVersion, String titre,
                                    List<Question> questions, List<RegleReponse> regles,
-                                   Instant entreeEnVigueur) {
+                                   Instant entreeEnVigueur, Destination destination) {
 
     public VersionQuestionnaire {
         if (code == null || code.isBlank()) {
@@ -45,12 +45,36 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
 
         regles = regles == null ? List.of() : List.copyOf(regles);
         validerLesRegles(questions, regles);
+        if (destination == null) {
+            throw new RegleMetierViolee("La destination d'un questionnaire est obligatoire.");
+        }
+    }
+
+    /** Version destinée à l'usager — le cas de tous les questionnaires antérieurs à DYN-07. */
+    public VersionQuestionnaire(String code, int numeroVersion, String titre,
+                                List<Question> questions, List<RegleReponse> regles,
+                                Instant entreeEnVigueur) {
+        this(code, numeroVersion, titre, questions, regles, entreeEnVigueur, Destination.USAGER);
     }
 
     /** Version sans règle de suite — la forme la plus courante. */
     public VersionQuestionnaire(String code, int numeroVersion, String titre,
                                 List<Question> questions, Instant entreeEnVigueur) {
-        this(code, numeroVersion, titre, questions, List.of(), entreeEnVigueur);
+        this(code, numeroVersion, titre, questions, List.of(), entreeEnVigueur, Destination.USAGER);
+    }
+
+    /**
+     * Refuse une réponse venue d'ailleurs que de la destination publiée.
+     *
+     * <p>Vérifié au serveur, non par l'écran qui propose le formulaire : un code de questionnaire se
+     * devine, et une évaluation clinique ne doit pas pouvoir être soumise depuis l'espace de
+     * l'usager, ni l'inverse.
+     */
+    public void exigerDestination(Destination attendue) {
+        if (destination != attendue) {
+            throw new RegleMetierViolee("« %s » est destiné à %s : il ne se remplit pas ici."
+                    .formatted(titre, destination == Destination.USAGER ? "l'usager" : "l'intervenant"));
+        }
     }
 
     /**

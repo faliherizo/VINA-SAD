@@ -379,7 +379,7 @@
     {
       "id": "DYN-07",
       "titre": "Formulaires dynamiques versionnés",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-207",
       "critere": "Un formulaire se rédige, se publie en version immuable et s'adapte aux réponses.",
       "verifications": [

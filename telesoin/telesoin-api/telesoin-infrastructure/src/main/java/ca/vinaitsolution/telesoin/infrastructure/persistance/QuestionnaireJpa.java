@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
 import ca.vinaitsolution.telesoin.domain.questionnaire.TypeQuestion;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
@@ -46,6 +47,14 @@ public class QuestionnaireJpa {
     @Column(name = "entree_en_vigueur", nullable = false)
     private Instant entreeEnVigueur;
 
+    /** Vide pour le catalogue commun semé avec la plateforme; sinon, l'établissement qui a publié. */
+    @Column(name = "etablissement", length = 32)
+    private String etablissement;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "destination", nullable = false, length = 16)
+    private Destination destination = Destination.USAGER;
+
     @OneToMany(mappedBy = "questionnaire", cascade = CascadeType.ALL, orphanRemoval = true,
             fetch = FetchType.EAGER)
     @OrderColumn(name = "rang")
@@ -74,6 +83,10 @@ public class QuestionnaireJpa {
     public void setTitre(String titre) { this.titre = titre; }
     public Instant getEntreeEnVigueur() { return entreeEnVigueur; }
     public void setEntreeEnVigueur(Instant entreeEnVigueur) { this.entreeEnVigueur = entreeEnVigueur; }
+    public String getEtablissement() { return etablissement; }
+    public void setEtablissement(String etablissement) { this.etablissement = etablissement; }
+    public Destination getDestination() { return destination; }
+    public void setDestination(Destination destination) { this.destination = destination; }
     public List<QuestionJpa> getQuestions() { return questions; }
     public void setQuestions(List<QuestionJpa> questions) { this.questions = questions; }
     public List<RegleReponseJpa> getRegles() { return regles; }

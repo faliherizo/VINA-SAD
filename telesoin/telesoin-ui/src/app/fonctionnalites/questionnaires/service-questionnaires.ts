@@ -58,12 +58,16 @@ export interface VueSerie {
   readonly questions: readonly QuestionSaisie[];
 }
 
+/** À qui le formulaire publié est destiné (DYN-07). */
+export type Destination = 'USAGER' | 'INTERVENANT';
+
 export interface VueBrouillon {
   readonly code: string;
   readonly titre: string;
   readonly modifiePar: string | null;
   readonly modifieA: string | null;
   readonly questions: readonly QuestionSaisie[];
+  readonly destination: Destination;
 }
 
 export interface VueVersion {
@@ -71,6 +75,15 @@ export interface VueVersion {
   readonly titre: string;
   readonly entreeEnVigueur: string;
   readonly nombreDeQuestions: number;
+  readonly destination: Destination;
+}
+
+/** Question à choix unique dont les options sont copiées d'un référentiel de l'établissement. */
+export interface ChampReferentiel {
+  readonly codeQuestion: string;
+  readonly libelle: string;
+  readonly typeDeReferentiel: string;
+  readonly obligatoire: boolean;
 }
 
 /**
@@ -109,6 +122,7 @@ export class ServiceQuestionnaires {
   private readonly typesDisponibles = signal<readonly VueTypeQuestion[]>([]);
   private readonly seriesDisponibles = signal<readonly VueSerie[]>([]);
   private readonly provenancesDeclarees = signal<readonly VueProvenance[]>([]);
+  private readonly referentielsOfferts = signal<readonly string[]>([]);
 
   readonly elements = this.lignes.asReadonly();
   readonly enChargement = this.chargementEnCours.asReadonly();
@@ -117,6 +131,7 @@ export class ServiceQuestionnaires {
   readonly types = this.typesDisponibles.asReadonly();
   readonly series = this.seriesDisponibles.asReadonly();
   readonly provenances = this.provenancesDeclarees.asReadonly();
+  readonly referentiels = this.referentielsOfferts.asReadonly();
 
   readonly total = computed(() => this.dernierePage().total);
   readonly nombreCharges = computed(() => this.lignes().length);
@@ -128,7 +143,56 @@ export class ServiceQuestionnaires {
       this.chargerLesTypes(),
       this.chargerLesSeries(),
       this.chargerLesProvenances(),
+      this.chargerLesReferentiels(),
     ]);
+  }
+
+  /** DYN-07 : la prochaine version publiée sera destinée à l'usager ou à l'intervenant. */
+  async destiner(code: string, destination: Destination): Promise<boolean> {
+    const destine = await this.agir(
+      () =>
+        firstValueFrom(
+          this.http.put(urlApi(`/api/questionnaires/${encodeURIComponent(code)}/destination`), {
+            destination,
+          }),
+        ) as Promise<unknown>,
+      destination === 'INTERVENANT'
+        ? "Destination enregistrée : formulaire de l'intervenant à la prochaine publication."
+        : "Destination enregistrée : questionnaire de l'usager à la prochaine publication.",
+    );
+    if (destine) {
+      await this.ouvrir(code);
+    }
+    return destine;
+  }
+
+  /** DYN-07 : ajoute une question dont les options sont les valeurs actives d'un référentiel. */
+  async insererUnReferentiel(code: string, champ: ChampReferentiel): Promise<boolean> {
+    const insere = await this.agir(
+      () =>
+        firstValueFrom(
+          this.http.post(
+            urlApi(`/api/questionnaires/${encodeURIComponent(code)}/champs-referentiel`),
+            champ,
+          ),
+        ) as Promise<unknown>,
+      'Question ajoutée : ses options sont copiées du référentiel et figées à la publication.',
+    );
+    if (insere) {
+      await this.ouvrir(code);
+    }
+    return insere;
+  }
+
+  private async chargerLesReferentiels(): Promise<void> {
+    try {
+      this.referentielsOfferts.set(
+        await firstValueFrom(this.http.get<string[]>(urlApi('/api/questionnaires/referentiels'))),
+      );
+    } catch {
+      // Un intervenant n'a pas la permission : la section ne s'affiche simplement pas.
+      this.referentielsOfferts.set([]);
+    }
   }
 
   /** Provenance d'un questionnaire, si elle a été déclarée. */

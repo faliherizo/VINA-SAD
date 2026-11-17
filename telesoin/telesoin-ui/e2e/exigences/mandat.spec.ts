@@ -4,6 +4,7 @@ import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
 import contrats from './donnees/contrats.json' with { type: 'json' };
+import formulaires from './donnees/formulaires.json' with { type: 'json' };
 import modeles from './donnees/modeles.json' with { type: 'json' };
 import modules from './donnees/modules.json' with { type: 'json' };
 import referentiels from './donnees/referentiels.json' with { type: 'json' };
@@ -198,5 +199,54 @@ test.describe('Exigences MANDAT', () => {
 
     await page.getByRole('button', { name: `Appliquer ${s.libelle}` }).click();
     await expect(page.getByRole('status').filter({ hasText: s.secondResume })).toBeVisible();
+  });
+  test('DYN-07 — le pilotage destine un formulaire à l’intervenant et en tire une question d’un référentiel', async ({ page }) => {
+    const { brouillon, champ } = formulaires;
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    await page.goto('/questionnaires');
+    await page.getByRole('button', { name: new RegExp(brouillon.titre) }).click();
+
+    await page.getByText("Destination et champs tirés d'un référentiel").click();
+    await page.getByRole('radio', { name: "L'intervenant, au dossier de l'usager" }).check();
+    await page.getByRole('button', { name: 'Enregistrer la destination' }).click();
+    await expect(page.getByText(/formulaire de l'intervenant à la prochaine publication/).first()).toBeVisible();
+    await expect(page.getByRole('radio', { name: /L'intervenant/ })).toBeChecked();
+
+    const ajouter = page.getByRole('button', { name: 'Ajouter la question' });
+    await expect(ajouter).toBeDisabled();
+    await page.getByLabel('Référentiel', { exact: true }).selectOption(formulaires.referentiels[0]);
+    await page.getByLabel('Code de la question').fill(champ.codeQuestion.toLowerCase());
+    await expect(page.getByLabel('Code de la question')).toHaveValue(champ.codeQuestion);
+    await page.getByLabel('Libellé de la question').fill(champ.libelle);
+    await verifierLAccessibilite(page, 'DYN-07 — destination et champ tiré d’un référentiel');
+    await ajouter.click();
+    await expect(page.getByText(/options sont copiées du référentiel/).first()).toBeVisible();
+    await expect(page.getByRole('textbox', { name: /Libellé/ }).last()).toHaveValue(champ.libelle);
+  });
+
+  test('DYN-07 — l’intervenant remplit un formulaire publié au dossier; le parcours s’adapte et la fiche se relit', async ({ page }) => {
+    const [grille] = formulaires.offerts;
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page);
+    await page.goto(`/usagers/${formulaires.usager}`);
+
+    const section = page.getByRole('region', { name: 'Formulaires cliniques' });
+    await expect(section.getByText('Aucune fiche remplie pour cette personne.')).toBeVisible();
+    await section.getByLabel('Formulaire à remplir').selectOption(grille.code);
+    await expect(section.getByRole('group', { name: /Blessure constatée/ })).toHaveCount(0);
+    await section.getByRole('radio', { name: 'Oui' }).check();
+    await expect(section.getByRole('group', { name: /Blessure constatée/ })).toBeVisible();
+    await section.getByRole('button', { name: 'Enregistrer la fiche' }).click();
+    await expect(section.getByRole('alert')).toContainText('Blessure constatée');
+    await verifierLAccessibilite(page, 'DYN-07 — formulaire clinique, réponse manquante');
+
+    await section.getByRole('radio', { name: 'Légère' }).check();
+    await section.getByRole('button', { name: 'Enregistrer la fiche' }).click();
+    await expect(section.getByRole('status')).toContainText(grille.titre);
+    const fiche = section.getByRole('listitem').filter({ hasText: grille.titre });
+    await expect(fiche).toContainText(`version ${grille.numeroVersion}`);
+    await expect(fiche).toContainText('Légère');
+    await verifierLAccessibilite(page, 'DYN-07 — fiche relue');
   });
 });

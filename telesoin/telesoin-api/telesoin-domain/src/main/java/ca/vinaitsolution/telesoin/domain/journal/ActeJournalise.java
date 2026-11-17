@@ -34,6 +34,8 @@ public enum ActeJournalise {
     REVOQUER_CONSENTEMENT("Révocation d'un consentement", true),
     SAISIR_MESURE("Saisie manuelle d'une mesure", true),
     REPONDRE_QUESTIONNAIRE("Réponse à un questionnaire", true),
+    /** Formulaire de l'intervenant rempli au sujet d'un usager — évaluation, grille (DYN-07). */
+    REMPLIR_UN_FORMULAIRE("Saisie d'un formulaire clinique", true),
     CONFIGURER_PROTOCOLE("Configuration d'un protocole ou d'un questionnaire", true),
     EXTRAIRE_DONNEES("Extraction de données d'évaluation", false),
 

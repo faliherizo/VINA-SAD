@@ -94,7 +94,7 @@ class GardesDeRoleTest {
         GererLesUsagers usagers = new GererLesUsagers(new DepotsEnMemoire.Usagers(), null, HORLOGE);
         RedigerQuestionnaire questionnaires = new RedigerQuestionnaire(
                 new DepotsEnMemoire.RedactionQuestionnaires(),
-                new DepotsEnMemoire.Provenances(), HORLOGE);
+                new DepotsEnMemoire.Provenances(), null, HORLOGE);
         RetenirUneRecommandation recommandation = new RetenirUneRecommandation(
                 new DepotsEnMemoire.Syntheses(), new DepotsEnMemoire.Episodes(),
                 new DepotsEnMemoire.Taches(), HORLOGE);

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.questionnaire.RemplirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.identite.PlafondDesLicences;
 import ca.vinaitsolution.telesoin.application.identite.ReglesDesComptes;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesContrats;
@@ -504,8 +505,15 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public RedigerQuestionnaire redigerQuestionnaire(DepotRedactionQuestionnaires depot,
                                                      DepotProvenanceQuestionnaires depotProvenance,
+                                                     ConsulterLesReferentiels referentiels,
                                                      Clock horloge) {
-        return new RedigerQuestionnaire(depot, depotProvenance, horloge);
+        return new RedigerQuestionnaire(depot, depotProvenance, referentiels, horloge);
+    }
+
+    @Bean
+    public RemplirUnFormulaire remplirUnFormulaire(DepotQuestionnaires depot, DepotUsagers usagers,
+                                                   Clock horloge) {
+        return new RemplirUnFormulaire(depot, usagers, horloge);
     }
 
     @Bean

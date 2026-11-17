@@ -119,7 +119,7 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleQuestionnaires() {
         return DescripteurDeModule.declarer("questionnaires", VERSION, Set.of("usager"),
                 Set.of("questionnaire"), false)
-                .avecPermissions("questionnaires.configurer", "questionnaires.repondre");
+                .avecPermissions("questionnaires.configurer", "questionnaires.repondre", "formulaires.remplir");
     }
 
     @Bean

@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
 import ca.vinaitsolution.telesoin.domain.questionnaire.RegleReponse;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReponseQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
@@ -70,9 +71,10 @@ public class RepondreAuQuestionnaire {
                 .orElseThrow(() -> new RessourceIntrouvable("Aucun suivi en cours pour cet usager."));
 
         VersionQuestionnaire version = depotQuestionnaires
-                .versionEnVigueur(commande.codeQuestionnaire(), maintenant)
+                .versionEnVigueur(episode.etablissement(), commande.codeQuestionnaire(), maintenant)
                 .orElseThrow(() -> new RessourceIntrouvable(
                         "Questionnaire introuvable : " + commande.codeQuestionnaire()));
+        version.exigerDestination(Destination.USAGER);
 
         ReponseQuestionnaire reponse = ReponseQuestionnaire.soumettre(version,
                 new ReponseQuestionnaire.Soumission(

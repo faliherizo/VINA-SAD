@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -49,12 +52,13 @@ class RedigerQuestionnaireTest {
     private DepotsEnMemoire.RedactionQuestionnaires depot;
     private DepotsEnMemoire.Provenances provenances;
     private RedigerQuestionnaire rediger;
+    private final ReferentielsDEssai referentiels = new ReferentielsDEssai();
 
     @BeforeEach
     void preparer() {
         depot = new DepotsEnMemoire.RedactionQuestionnaires();
         provenances = new DepotsEnMemoire.Provenances();
-        rediger = new RedigerQuestionnaire(depot, provenances,
+        rediger = new RedigerQuestionnaire(depot, provenances, referentiels.consultation(),
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
@@ -466,6 +470,72 @@ class RedigerQuestionnaireTest {
                     contexte(CAPITALE, Role.ROLE_TS_INTERVENANT),
                     new RedigerQuestionnaire.CommandeProvenance("MPOC-J", Licence.LIBRE, null, null)))
                     .isInstanceOf(AccesRefuse.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Formulaires dynamiques (DYN-07)")
+    class FormulairesDynamiques {
+
+        @Test
+        @DisplayName("la destination choisie passe à la version publiée; la précédente garde la sienne")
+        void destination() {
+            String code = rediger.creer(pilote(), new RedigerQuestionnaire.CommandeCreation("GRILLE-CHUTE", "Grille"));
+            rediger.enregistrer(pilote(), new RedigerQuestionnaire.CommandeRedaction(code, "Grille",
+                    List.of(Question.ouiNon("CHUTE", "Chute récente?", true))));
+            rediger.publier(pilote(), code);
+
+            rediger.destiner(pilote(), code, Destination.INTERVENANT);
+            rediger.publier(pilote(), code);
+
+            assertThat(rediger.consulter(pilote(), code).destination()).isEqualTo(Destination.INTERVENANT);
+            assertThat(rediger.versions(pilote(), code)).extracting(VersionQuestionnaire::destination)
+                    .containsExactly(Destination.USAGER, Destination.INTERVENANT);
+            assertThatThrownBy(() -> rediger.destiner(contexte(CAPITALE, Role.ROLE_TS_INTERVENANT), code,
+                    Destination.USAGER)).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> rediger.destiner(pilote(), code, null)).isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("un champ tiré d'un référentiel copie ses valeurs actives, codes stables compris")
+        void champReferentiel() {
+            String code = rediger.creer(pilote(), new RedigerQuestionnaire.CommandeCreation("EVAL-1", "Évaluation"));
+            RedigerQuestionnaire.ChampReferentiel champ = new RedigerQuestionnaire.ChampReferentiel(
+                    "MODALITE", "Modalité du contact", NoteIntervention.REFERENTIEL_DU_TYPE, true);
+
+            assertThat(rediger.referentielsUtilisables(pilote())).containsExactly(NoteIntervention.REFERENTIEL_DU_TYPE);
+            assertThat(rediger.insererUnReferentiel(pilote(), code, champ)).isEqualTo(2);
+
+            Question modalite = rediger.consulter(pilote(), code).questions().getFirst();
+            assertThat(modalite.type()).isEqualTo(TypeQuestion.CHOIX_UNIQUE);
+            assertThat(modalite.obligatoire()).isTrue();
+            assertThat(modalite.choix()).containsExactly(new Choix("APPEL_TELEPHONIQUE", "Appel téléphonique"),
+                    new Choix("ENSEIGNEMENT", "Enseignement"));
+            assertThatThrownBy(() -> rediger.insererUnReferentiel(pilote(), code, champ))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("MODALITE");
+        }
+
+        @Test
+        @DisplayName("une valeur désactivée n'est plus proposée au prochain champ; la version publiée garde la sienne")
+        void publicationFigee() {
+            String code = rediger.creer(pilote(), new RedigerQuestionnaire.CommandeCreation("EVAL-2", "Évaluation"));
+            rediger.insererUnReferentiel(pilote(), code, new RedigerQuestionnaire.ChampReferentiel(
+                    "MODALITE", "Modalité", NoteIntervention.REFERENTIEL_DU_TYPE, false));
+            rediger.insererUnReferentiel(pilote(), code, new RedigerQuestionnaire.ChampReferentiel(
+                    "AUTRE", "Autre", NoteIntervention.REFERENTIEL_DU_TYPE, false));
+            rediger.publier(pilote(), code);
+
+            referentiels.desactiver(CAPITALE, referentiels.typeDIntervention(CAPITALE, "ENSEIGNEMENT"));
+
+            assertThat(rediger.versions(pilote(), code).getFirst().questions().getFirst().choix()).hasSize(2);
+            assertThatThrownBy(() -> rediger.insererUnReferentiel(pilote(), code,
+                    new RedigerQuestionnaire.ChampReferentiel("TROISIEME", "Trois",
+                            NoteIntervention.REFERENTIEL_DU_TYPE, false)))
+                    .as("une seule valeur active : un choix unique en exige deux")
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> rediger.insererUnReferentiel(contexte(CAPITALE, Role.ROLE_TS_INTERVENANT),
+                    code, new RedigerQuestionnaire.ChampReferentiel("X", "X", NoteIntervention.REFERENTIEL_DU_TYPE,
+                            false))).isInstanceOf(AccesRefuse.class);
         }
     }
 }

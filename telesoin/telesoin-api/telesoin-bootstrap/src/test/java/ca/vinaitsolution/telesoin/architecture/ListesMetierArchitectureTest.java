@@ -56,6 +56,7 @@ class ListesMetierArchitectureTest {
             Map.entry("protocole/Parametre", "paramètres physiologiques décodés et seuillés par le code"),
             Map.entry("questionnaire/TypeQuestion", "types de champ du moteur de questionnaire"),
             Map.entry("questionnaire/Licence", "droit d'usage d'un instrument validé"),
+            Map.entry("questionnaire/Destination", "aiguille le formulaire vers l'espace de l'usager ou de l'intervenant"),
             Map.entry("sante/SystemeDeCodage", "systèmes de codage normalisés"),
             Map.entry("assistance/ReponseDUsage.Issue", "issue d'un algorithme"),
             Map.entry("usager/RapprochementUsager.Issue", "issue d'un algorithme"),
