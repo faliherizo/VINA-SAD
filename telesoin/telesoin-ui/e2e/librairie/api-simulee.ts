@@ -17,6 +17,7 @@ import donneesEvenementsDeSecurite from '../exigences/donnees/evenements-de-secu
 import journal from '../exigences/donnees/journal.json' with { type: 'json' };
 import journalInalterable from '../exigences/donnees/journal-inalterable.json' with { type: 'json' };
 import exportDesDonnees from '../exigences/donnees/export-des-donnees.json' with { type: 'json' };
+import finDeContrat from '../exigences/donnees/fin-de-contrat.json' with { type: 'json' };
 import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
 import dossier from '../donnees/dossier-usager.json' with { type: 'json' };
 import espace from '../donnees/espace-usager.json' with { type: 'json' };
@@ -1459,6 +1460,69 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       // Archive ZIP vide mais valide : la fin du répertoire central, seule.
       body: Buffer.from([0x50, 0x4b, 0x05, 0x06, ...new Array<number>(18).fill(0)]),
     });
+  });
+
+  /*
+   * FONC-S05 — fin de contrat (données : e2e/exigences/donnees/fin-de-contrat.json).
+   * Déclarées après le cycle de vie, qu'elles précisent : l'engagement fixe l'échéance; la clôture
+   * est refusée tant que le paquet n'est pas remis; la production ajoute un paquet; la remise et
+   * l'accusé s'inscrivent une fois — comme le fait le serveur. L'accusé, sans session, exige
+   * l'empreinte du paquet remis.
+   */
+  const finsDeContrat = new Map<string, Record<string, unknown>>();
+  // Remise déjà faite, attendant l'accusé : l'écran public s'éprouve sans rejouer la conduite.
+  const remiseEnAttente = structuredClone(finDeContrat.remiseEnAttente) as Record<string, unknown>;
+  await page.route('**/api/exploitation/etablissements/*/engagement-de-cloture', async (route) => {
+    const [, code] = new URL(route.request().url()).pathname.match(/etablissements\/([^/]+)\//) ?? [];
+    etats.set(code ?? '', 'EN_CLOTURE');
+    finsDeContrat.set(code ?? '', { ...structuredClone(finDeContrat.engagement), code, remise: null, accuse: null, paquets: [] });
+    await route.fulfill({ status: 204, body: '' });
+  });
+  await page.route('**/api/exploitation/etablissements/*/cloture', async (route) => {
+    const [, code] = new URL(route.request().url()).pathname.match(/etablissements\/([^/]+)\//) ?? [];
+    if (!finsDeContrat.get(code ?? '')?.['remise']) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier non respectée', status: 422, detail: finDeContrat.refusDeCloture } });
+      return;
+    }
+    etats.set(code ?? '', 'CLOTURE');
+    await route.fulfill({ status: 204, body: '' });
+  });
+  await page.route('**/api/exploitation/etablissements/*/fin-de-contrat**', async (route) => {
+    const [, code, suite] = new URL(route.request().url()).pathname.match(/etablissements\/([^/]+)\/fin-de-contrat(\/[a-z]+)?$/) ?? [];
+    const fin = finsDeContrat.get(code ?? '');
+    if (!fin) {
+      await route.fulfill({ status: 404, contentType: 'application/problem+json', json: { title: 'Ressource introuvable', status: 404, detail: 'Aucune fin de contrat engagée.' } });
+      return;
+    }
+    if (suite === '/paquet') {
+      (fin['paquets'] as object[]).unshift(structuredClone(finDeContrat.paquet));
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/zip',
+        headers: { 'Content-Disposition': `attachment; filename="${finDeContrat.fichier}"` },
+        // Archive ZIP vide mais valide : la fin du répertoire central, seule.
+        body: Buffer.from([0x50, 0x4b, 0x05, 0x06, ...new Array<number>(18).fill(0)]),
+      });
+      return;
+    }
+    if (suite === '/remise') {
+      const demande = route.request().postDataJSON() as { paquet: string; moyen: string };
+      fin['remise'] = { paquet: demande.paquet, moyen: demande.moyen, empreinte: finDeContrat.paquet.empreinte, ...finDeContrat.remise };
+      fin['situation'] = 'REMISE_DANS_LE_DELAI';
+    }
+    await route.fulfill({ json: fin });
+  });
+  await page.route('**/api/fin-de-contrat/accuse-de-reception', async (route) => {
+    const demande = route.request().postDataJSON() as { etablissement: string; empreinte: string; signataire: string; fonction: string };
+    const fin = finsDeContrat.get(demande.etablissement) ?? (demande.etablissement === finDeContrat.etablissement ? remiseEnAttente : null);
+    const remise = fin?.['remise'] as { empreinte: string } | null | undefined;
+    if (!fin || !remise || fin['accuse'] || remise.empreinte !== demande.empreinte.toLowerCase()) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier non respectée', status: 422, detail: finDeContrat.refusDAccuse } });
+      return;
+    }
+    const accuse = { accuseA: finDeContrat.accuseA, signataire: demande.signataire, fonction: demande.fonction };
+    fin['accuse'] = accuse;
+    await route.fulfill({ status: 201, json: { code: demande.etablissement, ...accuse } });
   });
 
   // US-104 — modules d'un établissement, avec un état que les bascules modifient.

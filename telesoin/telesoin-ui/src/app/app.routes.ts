@@ -29,6 +29,14 @@ const declarees: Routes = [
       import('./fonctionnalites/connexion/connexion').then((module) => module.Connexion),
   },
   {
+    // FONC-S05 — public, comme la connexion : l'établissement en clôture n'ouvre plus de sessions, et
+    // c'est pourtant lui qui accuse réception de ses données. L'empreinte de l'archive en est la clé.
+    path: 'fin-de-contrat',
+    title: 'Accusé de réception de fin de contrat — VINA TÉLÉSOIN',
+    loadComponent: () =>
+      import('./fonctionnalites/fin-de-contrat/accuse-de-reception').then((module) => module.AccuseDeReception),
+  },
+  {
     // Ouvert à tout compte authentifié : chacun y trouve le mode d'emploi de son métier, et peut
     // lire celui des autres — savoir ce que le magasinier a déjà fait explique bien des attentes.
     path: 'aide',

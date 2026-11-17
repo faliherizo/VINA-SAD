@@ -1,0 +1,48 @@
+{
+  "source": "FONC-S05 — extraction de fin de contrat (Contrat 10.05, 10.06 : remise dans les 30 jours suivant l'expiration). Données d'essai : empreintes, noms et moyens fictifs, marqués ESSAI.",
+  "etablissement": "SQ-EST",
+  "fichier": "fin-de-contrat-SQ-EST-2026-11-18.zip",
+  "engagement": {
+    "engageeA": "2026-11-17T15:00:00Z",
+    "engageePar": "exploitation",
+    "expiration": "2026-11-17",
+    "echeance": "2026-12-17",
+    "delaiEnJours": 30,
+    "joursRestants": 30,
+    "situation": "EN_COURS"
+  },
+  "paquet": {
+    "identifiant": "f1c0e000-0000-4000-8000-000000000005",
+    "produitA": "2026-11-18T14:00:00Z",
+    "produitPar": "exploitation",
+    "versionDuSchema": "049-fin-de-contrat",
+    "empreinte": "e55a1f7e5b2d4c6e8a0f1b3d5e7c9a2b4d6f8e0a1c3e5b7d9f2a4c6e8b0d1f05",
+    "octets": 18874368,
+    "lignes": 412873,
+    "demande": null,
+    "fichiers": []
+  },
+  "remise": {
+    "remiseA": "2026-11-19T15:00:00Z",
+    "remisePar": "exploitation"
+  },
+  "moyen": "Dépôt sécurisé de l'organisme (ESSAI)",
+  "depassement": { "joursRestants": -3, "libelle": "Délai dépassé de 3 jour(s)" },
+  "accuseA": "2026-11-20T15:00:00Z",
+  "signataire": "Personne ESSAI",
+  "fonction": "Responsable des archives (ESSAI)",
+  "empreinteErronee": "0000000000000000000000000000000000000000000000000000000000000000",
+  "remiseEnAttente": {
+    "code": "SQ-EST",
+    "remise": {
+      "paquet": "f1c0e000-0000-4000-8000-000000000005",
+      "empreinte": "e55a1f7e5b2d4c6e8a0f1b3d5e7c9a2b4d6f8e0a1c3e5b7d9f2a4c6e8b0d1f05",
+      "remiseA": "2026-11-19T15:00:00Z",
+      "remisePar": "exploitation",
+      "moyen": "Dépôt sécurisé de l'organisme (ESSAI)"
+    },
+    "accuse": null
+  },
+  "refusDeCloture": "La clôture définitive attend la remise du paquet de fin de contrat à l'organisme (Contrat 10.06) : produisez-le, remettez-le, puis consignez la remise.",
+  "refusDAccuse": "Aucune remise en attente d'accusé ne correspond à cet établissement et à cette empreinte. Vérifiez le code de l'établissement et recalculez l'empreinte SHA-256 de l'archive reçue."
+}

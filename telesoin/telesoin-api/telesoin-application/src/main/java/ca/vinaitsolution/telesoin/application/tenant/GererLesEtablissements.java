@@ -1,9 +1,14 @@
 package ca.vinaitsolution.telesoin.application.tenant;
 
+import ca.vinaitsolution.telesoin.domain.donnees.DepotFinsDeContrat;
+import ca.vinaitsolution.telesoin.domain.donnees.FinDeContrat;
+import ca.vinaitsolution.telesoin.domain.donnees.RemiseDeFinDeContratManquante;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.tenant.ContratDeLicence;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import java.time.Clock;
@@ -26,10 +31,19 @@ import java.util.List;
 public class GererLesEtablissements {
 
     private final DepotEtablissements depot;
+    private final DepotFinsDeContrat finsDeContrat;
+    private final DepotContrats contrats;
     private final Clock horloge;
 
-    public GererLesEtablissements(DepotEtablissements depot, Clock horloge) {
+    /**
+     * @param horloge porte le fuseau des établissements : l'échéance de l'extraction est une date de
+     *                leur calendrier (FONC-S05)
+     */
+    public GererLesEtablissements(DepotEtablissements depot, DepotFinsDeContrat finsDeContrat,
+                                  DepotContrats contrats, Clock horloge) {
         this.depot = depot;
+        this.finsDeContrat = finsDeContrat;
+        this.contrats = contrats;
         this.horloge = horloge;
     }
 
@@ -82,15 +96,38 @@ public class GererLesEtablissements {
         depot.enregistrer(charger(code).mettreEnService());
     }
 
-    /** Fin du contrat : les sessions cessent; l'extraction (30 j) et la destruction (60 j) s'engagent. */
+    /**
+     * Fin du contrat : les sessions cessent; l'extraction (30 j) et la destruction (60 j) s'engagent.
+     *
+     * <p>L'échéance de l'extraction est fixée ici, au moment où la fin devient un fait, et non
+     * recalculée à chaque lecture : modifier le contrat ensuite ne déplace pas un délai déjà dû.
+     *
+     * <p>L'échéance s'inscrit avant le changement d'état : si le second échouait, un nouvel
+     * engagement reste possible et garde la première échéance (le registre n'écrase rien); dans
+     * l'ordre inverse, un établissement en clôture sans échéance ne pourrait plus jamais être clôturé.
+     */
     public void engagerLaCloture(ContexteAutorisation contexte, String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
-        depot.enregistrer(charger(code).engagerLaCloture());
+        Etablissement enCloture = charger(code).engagerLaCloture();
+        finsDeContrat.enregistrer(FinDeContrat.engager(enCloture.identifiant(), contexte.identifiantUtilisateur(),
+                contrats.de(enCloture.identifiant()).map(ContratDeLicence::finEffective), horloge));
+        depot.enregistrer(enCloture);
     }
 
+    /**
+     * Clôture définitive, refusée tant que le paquet de fin de contrat n'a pas été remis.
+     *
+     * <p>Sans dérogation : le Contrat 10.06 fait de la remise une obligation du fournisseur, et non
+     * une faculté de l'organisme; la clôture est sans retour, et la destruction qui la suit rendrait
+     * l'extraction impossible. Un organisme qui ne veut pas de ses données ne bloque rien pour
+     * autant : c'est la remise qui est exigée, non l'accusé de réception.
+     */
     public void cloturer(ContexteAutorisation contexte, String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
-        depot.enregistrer(charger(code).cloturer());
+        Etablissement cloture = charger(code).cloturer();
+        finsDeContrat.de(cloture.identifiant()).orElseThrow(RemiseDeFinDeContratManquante::new)
+                .exigerLaRemise();
+        depot.enregistrer(cloture);
     }
 
     public void renommer(ContexteAutorisation contexte, String code, String nouveauNom) {

@@ -106,3 +106,5 @@ databaseChangeLog:
       file: db/changelog/047-dictionnaire-formulaires-et-securite.sql
   - include:
       file: db/changelog/048-cycles-de-vie.sql
+  - include:
+      file: db/changelog/049-fin-de-contrat.sql

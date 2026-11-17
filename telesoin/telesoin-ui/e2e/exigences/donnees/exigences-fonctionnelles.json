@@ -95,9 +95,16 @@
     {
       "id": "FONC-S05",
       "titre": "Extraction de fin de contrat",
-      "statut": "manquante",
+      "statut": "implementee",
       "story": "US-304",
-      "critere": "Le super-administrateur produit le lot complet d'un tenant, avec manifeste, remis dans les 30 jours."
+      "critere": "Le super-administrateur produit le lot complet d'un tenant, avec manifeste, remis dans les 30 jours.",
+      "verifications": [
+        {
+          "compte": "exploitation",
+          "chemin": "/exploitation",
+          "titre": "Registre des établissements"
+        }
+      ]
     },
     {
       "id": "FONC-S06",
