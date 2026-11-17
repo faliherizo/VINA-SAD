@@ -130,6 +130,29 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
       </div>
     </section>
 
+    <section class="ts-carte" aria-labelledby="titre-historique">
+      <div class="ts-carte__entete">
+        <h2 id="titre-historique">Rapports précédents</h2>
+        <button type="button" class="ts-bouton ts-bouton--compact" (click)="chargerLesRapports()">
+          Afficher ceux de {{ cible() }}
+        </button>
+      </div>
+      @if (historique() !== null) {
+        <ul class="ts-carte__corps historique">
+          @for (precedent of historique(); track precedent.appliqueA) {
+            <li>
+              <button type="button" class="lien" (click)="rapport.set(precedent)">
+                {{ precedent.modele }} — {{ precedent.appliqueA | date: 'medium' }}{{ precedent.aligner ? ' (aligné)' : '' }}
+              </button>
+              <span class="precision"> {{ resume(precedent) }}</span>
+            </li>
+          } @empty {
+            <li class="precision">Aucun modèle appliqué à {{ cible() }}.</li>
+          }
+        </ul>
+      }
+    </section>
+
     @if (rapport(); as r) {
       <section class="ts-carte" aria-labelledby="titre-rapport">
         <div class="ts-carte__entete">
@@ -214,6 +237,22 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
     th[scope='row'] {
       text-align: left;
     }
+
+    .historique {
+      list-style: none;
+      margin: 0;
+    }
+
+    .lien {
+      min-height: 24px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--ts-accent);
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
   `,
 })
 export class Modeles implements OnInit {
@@ -228,6 +267,7 @@ export class Modeles implements OnInit {
   protected readonly source = signal('');
   protected readonly cible = signal('');
   protected readonly aligner = signal(false);
+  protected readonly historique = signal<readonly Rapport[] | null>(null);
 
   ngOnInit(): void {
     void this.charger();
@@ -274,6 +314,17 @@ export class Modeles implements OnInit {
     } catch {
       // Déjà signalé par l'intercepteur.
     }
+  }
+
+  /** Les rapports se conservent pour se relire : d'où vient cette valeur, qui l'a propagée. */
+  protected async chargerLesRapports(): Promise<void> {
+    this.historique.set(
+      await firstValueFrom(
+        this.http.get<Rapport[]>(
+          urlApi(`/api/exploitation/etablissements/${encodeURIComponent(this.cible())}/modeles-de-parametrage/rapports`),
+        ),
+      ).catch(() => []),
+    );
   }
 
   private async charger(): Promise<void> {

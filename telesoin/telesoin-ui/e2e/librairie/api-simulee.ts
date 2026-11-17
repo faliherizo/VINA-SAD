@@ -1280,6 +1280,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     }
     await route.fulfill({ json: modelesSimules });
   });
+  await page.route('**/api/exploitation/etablissements/*/modeles-de-parametrage/rapports', async (route) => {
+    await route.fulfill({ json: [] });
+  });
   await page.route('**/api/exploitation/etablissements/*/modeles-de-parametrage/*/application**', async (route) => {
     const [, code, modele] = new URL(route.request().url()).pathname.match(/etablissements\/([^/]+)\/modeles-de-parametrage\/([^/]+)\/application$/) ?? [];
     const cle = `${code}/${modele}`;

@@ -91,4 +91,22 @@ describe('Écran des modèles de paramétrage', () => {
     fixture.detectChanges();
     expect(texte()).not.toContain("Rapport d'application");
   });
+
+  it('relit les rapports conservés de l’établissement cible, et en ouvre un', async () => {
+    const lecture = ecran['chargerLesRapports']() as Promise<void>;
+    http.expectOne(urlApi('/api/exploitation/etablissements/SQ-BSL/modeles-de-parametrage/rapports')).flush([rapport]);
+    await lecture;
+    fixture.detectChanges();
+    expect(texte()).toContain('est —');
+    expect(texte()).toContain('(aligné)');
+    ((fixture.nativeElement as HTMLElement).querySelector('.lien') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(texte()).toContain("Rapport d'application — est");
+
+    const vide = ecran['chargerLesRapports']() as Promise<void>;
+    http.expectOne((r) => r.url.endsWith('/rapports')).flush('panne', { status: 500, statusText: 'Panne' });
+    await vide;
+    fixture.detectChanges();
+    expect(texte()).toContain('Aucun modèle appliqué à SQ-BSL.');
+  });
 });

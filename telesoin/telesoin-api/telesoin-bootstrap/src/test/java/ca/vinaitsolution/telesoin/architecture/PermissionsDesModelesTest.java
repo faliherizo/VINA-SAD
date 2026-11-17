@@ -40,10 +40,15 @@ class PermissionsDesModelesTest {
     private static final Pattern VERIFICATION = Pattern.compile(
             "(?:exigerPermission|possedePermission)\\(\\s*\"([a-z0-9.-]+)\"((?:\\s*,\\s*Role\\.[A-Z_]+)*)\\s*\\)");
     private static final Pattern ROLE = Pattern.compile("Role\\.([A-Z_]+)");
-    private static final Pattern ANCIENNE_VERIFICATION = Pattern.compile("exigerUnDes\\(");
+    private static final Pattern ANCIENNE_VERIFICATION = Pattern.compile("exigerUnDes\\(([^;]*?)\\);", Pattern.DOTALL);
 
-    /** 115 avant l'incrément 4a; ne fait que baisser à mesure que les cas d'utilisation migrent. */
-    private static final int PLAFOND_DES_VERIFICATIONS_PAR_ROLE = 113;
+    /**
+     * Vérifications par rôle d'établissement restantes; ne fait que baisser à mesure que les cas
+     * d'utilisation migrent. Celles qui ne citent que le super-administrateur ne comptent pas : il
+     * est hors du catalogue des rôles d'établissement (ADR-0007), et ses fonctions n'ont pas vocation
+     * à devenir des permissions.
+     */
+    private static final int PLAFOND_DES_VERIFICATIONS_PAR_ROLE = 100;
 
     private record Verification(String fichier, String permission, Set<Role> roles) {
     }
@@ -120,7 +125,9 @@ class PermissionsDesModelesTest {
     void cliquet() throws IOException {
         long restantes = 0;
         for (String source : sources()) {
-            restantes += ANCIENNE_VERIFICATION.matcher(source).results().count();
+            restantes += ANCIENNE_VERIFICATION.matcher(source).results()
+                    .filter(appel -> !appel.group(1).strip().equals("Role.ROLE_TS_SUPER_ADMIN"))
+                    .count();
         }
         assertThat(restantes).as("appels à exigerUnDes dans la couche application")
                 .isLessThanOrEqualTo(PLAFOND_DES_VERIFICATIONS_PAR_ROLE);
