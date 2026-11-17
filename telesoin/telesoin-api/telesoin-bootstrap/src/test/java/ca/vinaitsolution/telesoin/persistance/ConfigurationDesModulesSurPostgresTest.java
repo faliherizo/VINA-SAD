@@ -76,7 +76,7 @@ class ConfigurationDesModulesSurPostgresTest extends SurPostgresReel {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.cle == 'telesurveillance')].permissions[*]",
                         hasItem("telesurveillance.alertes.traiter")))
-                .andExpect(jsonPath("$[?(@.cle == 'usager')].referentiels[*]", hasItem("sexe")))
+                .andExpect(jsonPath("$[?(@.cle == 'dossier-sante')].referentiels[*]", hasItem("type-d-intervention")))
                 .andExpect(jsonPath("$[?(@.cle == 'ia-assistance')].reglages[*].cle", hasItem("moteur")));
     }
 }

@@ -178,9 +178,10 @@ class ReferentielsApplicationTest {
         ContexteAutorisation intervenante = en(Role.ROLE_TS_INTERVENANT);
         UUID aide = id("categorie", "AIDE");
 
-        assertThat(consulter.resoudre(intervenante, "categorie", aide, "en").libelle()).isEqualTo("Help");
+        assertThat(consulter.options(intervenante, "categorie", null, "en")).extracting(VueValeur::libelle)
+                .containsExactly("Soins", "Help");
         administrer.desactiver(ADMINISTRATION, "categorie", aide);
-        assertThat(consulter.resoudre(intervenante, "categorie", aide, "fr").active()).isFalse();
+        assertThat(consulter.resolveur(GIM, "categorie").apply(new IdentifiantValeur(aide)).active()).isFalse();
         assertThatThrownBy(() -> consulter.options(intervenante, "periode", null, "fr"))
                 .isInstanceOf(ModuleInactif.class);
     }

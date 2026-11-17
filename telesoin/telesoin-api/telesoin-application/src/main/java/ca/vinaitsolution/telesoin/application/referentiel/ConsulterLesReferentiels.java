@@ -36,11 +36,6 @@ public class ConsulterLesReferentiels {
                 .toList();
     }
 
-    /** Résout une valeur, même désactivée : une donnée ancienne s'affiche avec son libellé. */
-    public VueValeur resoudre(ContexteAutorisation contexte, String type, UUID id, String langue) {
-        return VueValeur.depuis(charger(contexte, type).valeur(new IdentifiantValeur(id)), langue);
-    }
-
     /**
      * Pour les cas d'utilisation : la valeur saisie doit être une valeur <em>active</em> de ce type,
      * dans l'établissement — une valeur désactivée reste lisible, elle ne se choisit plus.

@@ -123,12 +123,19 @@ class ReferentielsSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.active").value(false));
         mvc.perform(en(get(TYPE), etablissement, "ROLE_TS_INTERVENANT"))
                 .andExpect(jsonPath("$[*].code", not(hasItem("VISITE_CONJOINTE"))));
-        mvc.perform(en(get(TYPE + "/" + id), etablissement, "ROLE_TS_INTERVENANT"))
-                .andExpect(jsonPath("$.libelle").value("Visite conjointe à domicile"))
-                .andExpect(jsonPath("$.active").value(false));
+        mvc.perform(en(get(ADMINISTRATION), etablissement, "ROLE_TS_ADMINISTRATION"))
+                .andExpect(jsonPath("$[?(@.code == 'VISITE_CONJOINTE')].libelleFrancais").value("Visite conjointe à domicile"))
+                .andExpect(jsonPath("$[?(@.code == 'VISITE_CONJOINTE')].active").value(false));
+        mvc.perform(en(post(ADMINISTRATION), etablissement, "ROLE_TS_ADMINISTRATION").content(
+                        "{\"code\":\"AVEC_PARENT\",\"libelleFrancais\":\"X\",\"parent\":\"" + id + "\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("liste dépendante")));
         mvc.perform(en(get("/api/administration/referentiels"), etablissement, "ROLE_TS_ADMINISTRATION"))
                 .andExpect(jsonPath("$[?(@.cle == 'type-d-intervention')].valeurs").value(9))
                 .andExpect(jsonPath("$[?(@.cle == 'type-d-intervention')].actives").value(8));
+
+        mvc.perform(en(post(ADMINISTRATION + "/" + id + "/reactivation"), etablissement, "ROLE_TS_ADMINISTRATION"))
+                .andExpect(jsonPath("$.active").value(true));
 
         mvc.perform(en(get("/api/administration/referentiels"), etablissement, "ROLE_TS_PILOTAGE"))
                 .andExpect(status().isForbidden());

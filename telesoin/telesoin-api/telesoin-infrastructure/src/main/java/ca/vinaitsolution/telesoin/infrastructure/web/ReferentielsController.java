@@ -39,10 +39,4 @@ public class ReferentielsController {
                                    @RequestHeader(name = "Accept-Language", defaultValue = FRANCAIS) String langue) {
         return consulter.options(fournisseurContexte.depuis(requete), type, parent, langue);
     }
-
-    @GetMapping("/{id}")
-    public VueValeur valeur(HttpServletRequest requete, @PathVariable String type, @PathVariable UUID id,
-                            @RequestHeader(name = "Accept-Language", defaultValue = FRANCAIS) String langue) {
-        return consulter.resoudre(fournisseurContexte.depuis(requete), type, id, langue);
-    }
 }

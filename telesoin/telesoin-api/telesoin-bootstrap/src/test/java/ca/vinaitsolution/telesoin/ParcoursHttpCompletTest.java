@@ -813,19 +813,25 @@ class ParcoursHttpCompletTest {
     @DisplayName("Notes d'intervention")
     class Interventions {
 
+        /** DYN-03 : la note référence la valeur du référentiel par son identifiant, non par un code. */
+        private String typeDIntervention(String code) {
+            String valeurs = get("/api/referentiels/type-d-intervention", intervenant()).getBody();
+            java.util.regex.Matcher id = java.util.regex.Pattern
+                    .compile("\"id\":\"([0-9a-f-]+)\",\"code\":\"" + code + "\"").matcher(valeurs);
+            assertThat(id.find()).as("valeur « %s » du référentiel", code).isTrue();
+            return id.group(1);
+        }
+
         @Test
         @Order(30)
         @DisplayName("consigne une intervention, puis la rectifie sans effacer l'originale")
         void consignationEtRectification() {
-            assertThat(get("/api/interventions/types", intervenant()).getBody())
-                    .contains("APPEL_TELEPHONIQUE");
-
             ResponseEntity<String> note = post("/api/interventions/usagers/" + USAGER, intervenant(),
                     """
-                    {"type":"APPEL_TELEPHONIQUE",
+                    {"type":"%s",
                      "resume":"Appel de suivi : saturation stable, aucun changement de traitement.",
                      "dureeMinutes":12}
-                    """);
+                    """.formatted(typeDIntervention("APPEL_TELEPHONIQUE")));
             assertThat(note.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
             String identifiant = valeur(note.getBody(), "identifiant");
@@ -849,8 +855,8 @@ class ParcoursHttpCompletTest {
         void dureeAberrante() {
             ResponseEntity<String> reponse =
                     post("/api/interventions/usagers/" + USAGER, intervenant(), """
-                    {"type":"VISITE_A_DOMICILE","resume":"Visite","dureeMinutes":600}
-                    """);
+                    {"type":"%s","resume":"Visite","dureeMinutes":600}
+                    """.formatted(typeDIntervention("VISITE_A_DOMICILE")));
 
             assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
             assertThat(reponse.getBody()).contains("erreur de saisie");
@@ -861,7 +867,7 @@ class ParcoursHttpCompletTest {
         @DisplayName("refuse une durée nulle ou négative dès la validation de la charge utile")
         void dureeNulle() {
             assertThat(post("/api/interventions/usagers/" + USAGER, intervenant(),
-                    "{\"type\":\"AUTRE\",\"resume\":\"Rien\",\"dureeMinutes\":0}")
+                    "{\"type\":\"" + typeDIntervention("AUTRE") + "\",\"resume\":\"Rien\",\"dureeMinutes\":0}")
                     .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
 
