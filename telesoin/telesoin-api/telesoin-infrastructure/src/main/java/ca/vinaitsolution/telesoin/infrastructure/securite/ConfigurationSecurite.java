@@ -223,6 +223,8 @@ public class ConfigurationSecurite {
                         // Mon compte : ouvert à tout compte authentifié, quel que soit son rôle.
                         // C'est l'écran d'un usager ou d'un proche aidant, qui n'ont accès à
                         // presque rien d'autre — et il ne rend que ce qui concerne l'appelant.
+                        // US-105 : chacun peut savoir quels écrans il peut ouvrir.
+                        .requestMatchers("/api/navigation").authenticated()
                         .requestMatchers("/api/mon-compte").authenticated()
                         // L'inscription y figure pour la cohorte : le cas d'utilisation la lui
                         // ouvre déjà, et un filtre plus étroit que la règle métier interdit une

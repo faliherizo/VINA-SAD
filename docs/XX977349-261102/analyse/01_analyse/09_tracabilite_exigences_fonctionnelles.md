@@ -23,10 +23,10 @@
 | Famille | Total | ✅ | 🟡 | ❌ | ⚪ |
 |---|---:|---:|---:|---:|---:|
 | SOURCE (FONC-S) | 16 | 4 | 7 | 3 | 2 |
-| MANDAT (DYN) | 9 | 0 | 3 | 6 | 0 |
+| MANDAT (DYN) | 9 | 0 | 4 | 5 | 0 |
 | PROPOSITION SAD (FONC-P) | 14 | 3 | 5 | 6 | 0 |
 | Transversales (FONC-T) | 7 | 0 | 6 | 1 | 0 |
-| **Total** | **46** | **7** | **21** | **16** | **2** |
+| **Total** | **46** | **7** | **22** | **15** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -68,7 +68,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | DYN-06 | Modèles de tenant | ❌ | — | Tout | fixme | US-106 |
 | DYN-07 | Formulaires dynamiques versionnés | 🟡 | Questionnaires versionnés, immuables, adaptatifs (conditions d'affichage) — pour l'usager | Moteur général de formulaires (évaluations, notes) | `mandat.spec.ts` › DYN-07 | US-207 |
 | DYN-08 | Workflows configurables | ❌ | — (cycles de vie codés) | Tout | fixme | US-208 |
-| DYN-09 | Navigation calculée par le serveur | ❌ | Plan de navigation **côté client**, filtré par rôle | Calcul serveur selon modules et permissions | fixme | US-105 |
+| DYN-09 | Navigation calculée par le serveur | 🟡 | `GET /api/navigation?surface=WEB\|MOBILE` (`CalculerLaNavigation`) : écrans des modules **actifs** ouverts aux rôles, déclarés par module (`ConfigurationNavigation`); menu web et onglets mobiles construits sur cette réponse (2026-11-17) | Permissions dynamiques à la place des rôles (US-204); les rôles restent recopiés dans le plan de l'interface comme premier filtre | `transverses.spec.ts` › T06 / DYN-09 | US-105 |
 
 ## 3.3 PROPOSITION SAD (à confirmer par le Devis)
 
@@ -98,7 +98,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-T03 | Aucune liste métier en dur | ❌ | — | Référentiels | fixme | US-201–203 |
 | FONC-T04 | Valeur utilisée désactivée, non supprimée | 🟡 | Organisation : équipes désactivées, non supprimées | Référentiels | `transverses.spec.ts` › T04 | US-202 |
 | FONC-T05 | Configuration publiée versionnée et immuable | 🟡 | Protocoles et questionnaires versionnés; la donnée référence sa version | Généralisation | `transverses.spec.ts` › T05 | US-207 |
-| FONC-T06 | Module désactivé : API refusées, écrans masqués, données conservées | 🟡 | API refusées en 404 `erreur.module-indisponible`, données conservées (US-104) | Écrans masqués | `transverses.spec.ts` › T06 | US-105 |
+| FONC-T06 | Module désactivé : API refusées, écrans masqués, données conservées | 🟡 | API refusées en 404 `erreur.module-indisponible`, données conservées (US-104); **écrans retirés du menu web et des onglets mobiles**, adresse directe refusée avec sa raison (`gardeEcranOuvert`) (US-105, 2026-11-17) | Sous-parties d'écran d'un autre module (ex. assistant IA dans la messagerie, panneau de dossier de santé dans la fiche d'un usager) | `transverses.spec.ts` › T06 | US-105 |
 | FONC-T07 | Export structuré, dictionnaire, manifeste, empreintes | 🟡 | Dictionnaire des données, quatre formats | Manifeste et empreintes | `transverses.spec.ts` › T07 | US-303 |
 
 ## Re-validation contre les pièces de l'appel d'offres (2026-11-17)
@@ -139,6 +139,7 @@ mobile et serveur, est dans
 
 | Exigence | Ajout |
 |---|---|
+| DYN-09, FONC-T06 | Navigation calculée par le serveur selon les modules actifs : un module désactivé disparaît du menu web et des onglets de l'application mobile; son adresse directe ramène à l'accueil avec « Fonction non offerte à votre établissement » |
 | FONC-S02 | Consultation du **journal détaillé** par l'administration de l'établissement : qui, quand, quel acte, sur quel dossier, réussi ou refusé, filtrable par période et paginé — l'organisme peut désormais « démontrer date et auteur » sans demande au fournisseur |
 
 Les exigences ❌ relèvent de stories entières (référentiels, rôles, formulaires, workflows, cœur

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { gardeAuthentification } from './noyau/garde-authentification';
+import { gardeEcranOuvert } from './noyau/garde-ecran-ouvert';
 import { gardeRoles } from './noyau/garde-role';
 
 /**
@@ -10,7 +11,7 @@ import { gardeRoles } from './noyau/garde-role';
  * tableau de bord. Le socle existant déclarait tous ses composants dans un module unique, ce qui
  * alourdissait le premier affichage.
  */
-export const routes: Routes = [
+const declarees: Routes = [
   {
     // Page publique du produit : c'est la première chose qu'un visiteur voit, avant toute
     // connexion. Rediriger vers l'accueil renvoyait tout le monde à l'écran de connexion, sans
@@ -343,3 +344,13 @@ export const routes: Routes = [
     redirectTo: 'accueil',
   },
 ];
+
+/**
+ * Toute route gardée vérifie aussi que son module est offert à l'établissement (US-105).
+ *
+ * <p>Ajoutée ici, une fois, plutôt qu'à chaque déclaration : un écran ajouté demain est couvert
+ * sans qu'on ait à s'en souvenir. La garde ne fait rien pour une adresse absente du plan.
+ */
+export const routes: Routes = declarees.map((route) =>
+  route.canActivate ? { ...route, canActivate: [...route.canActivate, gardeEcranOuvert] } : route,
+);

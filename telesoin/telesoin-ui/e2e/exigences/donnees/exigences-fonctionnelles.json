@@ -329,9 +329,17 @@
     {
       "id": "DYN-09",
       "titre": "Navigation calculée par le serveur",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-105",
-      "critere": "Le menu ne propose que les écrans des modules actifs pour lesquels la personne a une permission."
+      "critere": "Le menu ne propose que les écrans des modules actifs pour lesquels la personne a une permission.",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/accueil",
+          "titre": "Bonjour",
+          "textes": []
+        }
+      ]
     },
     {
       "id": "FONC-P01",

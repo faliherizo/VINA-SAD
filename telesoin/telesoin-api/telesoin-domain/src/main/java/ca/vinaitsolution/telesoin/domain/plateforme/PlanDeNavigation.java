@@ -1,0 +1,52 @@
+package ca.vinaitsolution.telesoin.domain.plateforme;
+
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+
+/**
+ * Écrans que la version déployée sait proposer, chacun rattaché à son module (US-105).
+ *
+ * <p>Constitué au démarrage, comme le catalogue : un écran rattaché à un module inconnu, ou déclaré
+ * deux fois, empêche le démarrage — l'erreur se voit à la livraison, non devant une intervenante.
+ */
+public final class PlanDeNavigation {
+
+    private final List<EcranDeNavigation> ecrans;
+
+    private PlanDeNavigation(List<EcranDeNavigation> ecrans) {
+        this.ecrans = ecrans;
+    }
+
+    public static PlanDeNavigation constituer(CatalogueDesModules catalogue,
+                                              Collection<EcranDeNavigation> ecrans) {
+        Set<CleDeModule> connus = catalogue.modules().stream()
+                .map(DescripteurDeModule::cle)
+                .collect(Collectors.toSet());
+        Set<String> vus = new HashSet<>();
+        for (EcranDeNavigation ecran : ecrans) {
+            if (!connus.contains(ecran.module())) {
+                throw new EcranInvalide("L'écran « %s » appartient au module inconnu « %s »."
+                        .formatted(ecran.chemin(), ecran.module().valeur()));
+            }
+            if (!vus.add(ecran.surface() + ecran.chemin())) {
+                throw new EcranInvalide("L'écran « %s » est déclaré deux fois.".formatted(ecran.chemin()));
+            }
+        }
+        return new PlanDeNavigation(List.copyOf(ecrans));
+    }
+
+    /** Écrans d'une surface ouverts à ces rôles, parmi ceux dont le module est offert. */
+    public List<EcranDeNavigation> ouverts(Surface surface, Set<Role> roles,
+                                           Predicate<CleDeModule> moduleOffert) {
+        return ecrans.stream()
+                .filter(ecran -> ecran.surface() == surface)
+                .filter(ecran -> ecran.estOuvertA(roles))
+                .filter(ecran -> moduleOffert.test(ecran.module()))
+                .toList();
+    }
+}

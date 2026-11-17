@@ -6,6 +6,7 @@ import { filter } from 'rxjs';
 
 import { config } from './noyau/configuration';
 import { ContexteUtilisateur } from './noyau/contexte-utilisateur';
+import { EcransOuverts } from './noyau/ecrans-ouverts';
 import { Notifications } from './noyau/notifications';
 import { GroupeDeNavigation, PLAN_DE_NAVIGATION } from './noyau/plan-de-navigation';
 import { Session } from './noyau/session';
@@ -631,6 +632,7 @@ type Theme = 'clair' | 'sombre' | 'systeme';
 })
 export class App implements OnInit {
   protected readonly contexte = inject(ContexteUtilisateur);
+  private readonly ecransOuverts = inject(EcransOuverts);
   protected readonly notifications = inject(Notifications);
   protected readonly messagerie = inject(ServiceMessagerie);
   private readonly session = inject(Session);
@@ -709,6 +711,18 @@ export class App implements OnInit {
    * Le lancer d'emblée produirait une requête refusée à chaque affichage de la page publique, avant
    * même qu'on sache qui regarde.
    */
+  /*
+   * La liste des écrans ouverts suit l'identité : chargée à la connexion, oubliée à la
+   * déconnexion — celle d'une personne ne doit pas servir à la suivante sur le même poste.
+   */
+  private readonly suiviDesEcransOuverts = effect(() => {
+    const utilisateur = this.contexte.utilisateur();
+    this.ecransOuverts.oublier();
+    if (utilisateur) {
+      void this.ecransOuverts.charger();
+    }
+  });
+
   private readonly suiviDeLaMessagerie = effect(() => {
     if (this.contexte.utilisateur() && this.peutCorrespondre()) {
       this.messagerie.demarrer();
@@ -747,7 +761,10 @@ export class App implements OnInit {
     this.contexte.utilisateur();
     return PLAN_DE_NAVIGATION.map((groupe) => ({
       ...groupe,
-      entrees: groupe.entrees.filter((entree) => this.contexte.possedeUnDes(...entree.roles)),
+      entrees: groupe.entrees.filter(
+        (entree) =>
+          this.contexte.possedeUnDes(...entree.roles) && this.ecransOuverts.estOuvert(entree.chemin),
+      ),
     })).filter((groupe) => groupe.entrees.length > 0);
   });
 

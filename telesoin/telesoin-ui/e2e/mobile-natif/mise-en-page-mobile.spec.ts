@@ -82,7 +82,14 @@ test.describe('Application mobile — barre d’onglets', () => {
     toutEstFait: true,
   };
 
+  /** Onglets que le serveur ouvre (US-105) : tous, sauf quand un essai en ferme. */
+  let ongletsOuverts = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
+  test.afterEach(() => {
+    ongletsOuverts = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
+  });
+
   function reponsePour(url: string): unknown {
+    if (url.includes('/api/navigation')) return ongletsOuverts.map((chemin) => ({ chemin, module: 'simule' }));
     // Le fil est paginé : « elements », non une liste nue. Rendre une liste laissait la pastille
     // à zéro — et l'essai qui la vérifie ne vérifiait alors plus rien.
     if (url.includes('/messages')) return { elements: MESSAGES, page: 0, taille: 50, total: MESSAGES.length };
@@ -134,6 +141,20 @@ test.describe('Application mobile — barre d’onglets', () => {
     await page.getByRole('button', { name: 'Me connecter' }).click();
     await expect(page.getByRole('tablist')).toBeVisible({ timeout: 20_000 });
   }
+
+  test('un module non offert retire son onglet; « Compte » demeure toujours (US-105)', async ({ page }) => {
+    // Le contenu éducatif et les questionnaires sont désactivés pour l'établissement; même un
+    // serveur qui omettrait « compte » ne doit pas priver la personne de la déconnexion.
+    ongletsOuverts = ['taches', 'messages', 'sante'];
+    await ouvrirLaSession(page);
+
+    const onglets = page.getByRole('tab');
+    await expect(onglets).toHaveCount(4);
+    await expect(page.getByRole('tab', { name: /Mes fiches/ })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: /Questions/ })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: /Mon compte/ })).toBeVisible();
+    await verifierAucunDebordement(page, 'Mobile — onglets réduits par les modules');
+  });
 
   for (const format of LARGEURS_TELEPHONE) {
     test(`la barre d’onglets tient dans « ${format.nom} »`, async ({ page }) => {

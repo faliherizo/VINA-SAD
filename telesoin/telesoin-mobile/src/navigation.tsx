@@ -110,6 +110,25 @@ export function BarreDOnglets({ onglets, actif, onChanger }: Proprietes) {
   );
 }
 
+/**
+ * Onglets dont le module est offert à l'établissement (US-105, FONC-T06).
+ *
+ * <p>« Mon compte » reste toujours : il relève du socle, et c'est par lui qu'on se déconnecte — une
+ * barre qui le perdrait enfermerait la personne dans l'application. C'est aussi ce qui garantit que
+ * la barre n'est jamais vide.
+ */
+export function ongletsOfferts<T extends Onglet>(
+  onglets: readonly [T, ...T[]],
+  ouverts: ReadonlySet<string> | null,
+  toujours: string,
+): readonly [T, ...T[]] {
+  if (ouverts === null) {
+    return onglets;
+  }
+  const retenus = onglets.filter((onglet) => onglet.cle === toujours || ouverts.has(onglet.cle));
+  return retenus.length > 0 ? (retenus as unknown as readonly [T, ...T[]]) : onglets;
+}
+
 /** Enveloppe d'écran : titre, défilement, et espace pour la barre d'onglets. */
 export function Ecran({ titre, children }: { titre: string; children: ReactNode }) {
   return (

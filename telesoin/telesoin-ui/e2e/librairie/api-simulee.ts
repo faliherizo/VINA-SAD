@@ -594,9 +594,37 @@ interface Options {
    * presque aucun établissement n'aura activé.
    */
   readonly federation?: { readonly disponible: boolean; readonly libelle: string };
+  /**
+   * Écrans que le serveur déclare fermés — module inactif pour l'établissement (US-105).
+   *
+   * <p>Par défaut aucun : tous les modules sont actifs, comme dans l'établissement de démonstration,
+   * et seul le filtre par rôle de l'interface s'applique.
+   */
+  readonly ecransFermes?: readonly string[];
 }
 
+/**
+ * Écrans que le serveur déclare (ConfigurationNavigation). Le double n'a pas à refaire le filtre
+ * par rôle : l'interface l'applique déjà, et le double répond pour tout compte.
+ */
+const ECRANS_WEB: readonly string[] = [
+  '/mon-suivi', '/mes-acces', '/messagerie', '/tableau-bord', '/cohorte', '/registre-usagers',
+  '/interpretations', '/taches', '/protocoles', '/horaire-des-rappels', '/organisation',
+  '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
+  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/exploitation',
+  '/exploitation/modules',
+];
+const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
+
 export async function simulerLApi(page: Page, options: Options = {}): Promise<void> {
+  // ------------------------------------------------------------------ Navigation (US-105)
+  await page.route('**/api/navigation**', async (route) => {
+    const surface = new URL(route.request().url()).searchParams.get('surface') ?? 'WEB';
+    const fermes = new Set(options.ecransFermes ?? []);
+    const ecrans = (surface === 'MOBILE' ? ONGLETS_MOBILES : ECRANS_WEB).filter((chemin) => !fermes.has(chemin));
+    await route.fulfill({ json: ecrans.map((chemin) => ({ chemin, module: 'simule' })) });
+  });
+
   // ------------------------------------------------------------------ Mode d'emploi
   await page.route('**/api/aide', async (route) => {
     await route.fulfill({ json: aide as object });

@@ -234,6 +234,26 @@ async function ecrire<T>(chemin: string, corps: unknown, methode = 'POST'): Prom
 
 
 /**
+ * Onglets que le serveur ouvre à la personne connectée : modules actifs de son établissement, et
+ * rôle (US-105, FONC-T06).
+ *
+ * <p>`null` quand la réponse n'est pas exploitable — réseau absent, serveur plus ancien : on
+ * n'escamote alors aucun onglet. Masquer toute l'application faute de réseau priverait l'usager de
+ * la saisie hors ligne, qui est justement faite pour ce cas.
+ */
+export async function chargerLesOngletsOuverts(): Promise<ReadonlySet<string> | null> {
+  try {
+    const ecrans = await lire<unknown>('/api/navigation?surface=MOBILE');
+    if (!Array.isArray(ecrans)) {
+      return null;
+    }
+    return new Set(ecrans.map((ecran: { chemin?: unknown }) => String(ecran.chemin)));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Personnes que j'accompagne.
  *
  * <p>Interrogée avant de savoir de quel dossier il s'agit : un proche aidant ne connaît pas

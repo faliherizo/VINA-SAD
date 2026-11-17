@@ -1,0 +1,15 @@
+{
+  "source": "US-105 — DYN-09, FONC-T06 : écrans ouverts calculés par le serveur selon les modules actifs",
+  "scenarios": [
+    {
+      "titre": "questionnaires et rapports désactivés pour l'établissement du pilote",
+      "compte": "pilote",
+      "ecransFermes": ["/questionnaires", "/rapports", "/utilisation", "/extraction"],
+      "menu": [
+        { "groupe": "Configuration", "offerts": ["Protocoles", "Organisation"], "retires": ["Questionnaires"] }
+      ],
+      "groupesDisparus": ["Analyse"],
+      "adresseFermee": "/questionnaires"
+    }
+  ]
+}

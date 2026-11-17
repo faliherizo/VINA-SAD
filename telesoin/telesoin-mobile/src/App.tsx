@@ -25,12 +25,13 @@ import { MaSanteEcran } from './ecrans/MaSante';
 import { MesTaches } from './ecrans/MesTaches';
 import { Messagerie } from './ecrans/Messagerie';
 import { MonCompte } from './ecrans/MonCompte';
-import { BarreDOnglets, Onglet } from './navigation';
+import { BarreDOnglets, Onglet, ongletsOfferts } from './navigation';
 import {
   appelAAnnoncer,
   appelsOuverts,
   chargerLesFiches,
   chargerLesMessages,
+  chargerLesOngletsOuverts,
   viderLaFile,
 } from './services/api';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
@@ -80,6 +81,27 @@ function Application() {
    * de moins en moins ; l'annonce, elle, ne paraît qu'à l'arrivée, et disparaît dès qu'on y va.
    */
   const [messageArrive, setMessageArrive] = useState<string | null>(null);
+  const [ongletsOuverts, setOngletsOuverts] = useState<ReadonlySet<string> | null>(null);
+
+  /*
+   * Les onglets suivent les modules de l'établissement (US-105) : relus à chaque session, oubliés à
+   * la déconnexion — ceux d'une personne ne servent pas à la suivante sur le même téléphone.
+   */
+  useEffect(() => {
+    setOngletsOuverts(null);
+    if (!session) {
+      return;
+    }
+    let vivant = true;
+    void chargerLesOngletsOuverts().then((ouverts) => {
+      if (vivant) {
+        setOngletsOuverts(ouverts);
+      }
+    });
+    return () => {
+      vivant = false;
+    };
+  }, [session]);
 
   useEffect(() => {
     void (async () => {
@@ -238,7 +260,7 @@ function Application() {
 
   // Type non vide : la barre garde toujours un onglet affichable, ce qui évite un écran blanc
   // si `ongletActif` désignait une clé disparue.
-  const onglets: readonly [Onglet, ...Onglet[]] = [
+  const declares: readonly [Onglet, ...Onglet[]] = [
     { cle: 'taches', libelle: 'Mesures', libelleComplet: 'Mes mesures', icone: '📋', rendu: () => <MesTaches /> },
     {
       cle: 'questionnaires',
@@ -277,6 +299,7 @@ function Application() {
     },
   ];
 
+  const onglets = ongletsOfferts(declares, ongletsOuverts, 'compte');
   const courant = onglets.find((onglet) => onglet.cle === ongletActif) ?? onglets[0];
 
   return (
