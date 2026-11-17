@@ -65,6 +65,14 @@ public enum ActeJournalise {
      */
     ADMINISTRER_UN_COMPTE("Administration d'un compte d'accès", true),
 
+    /**
+     * Activation ou désactivation d'un module pour un établissement (US-104).
+     *
+     * <p>Elle ouvre ou ferme des fonctions entières à tout le personnel d'un établissement : la
+     * trace répond à « depuis quand cette fonction n'est-elle plus offerte, et qui l'a décidé ? ».
+     */
+    ADMINISTRER_LES_MODULES("Activation ou désactivation d'un module", false),
+
     /** Ouverture d'une session — réussie ou refusée. */
     OUVRIR_SESSION("Ouverture d'une session", false),
 

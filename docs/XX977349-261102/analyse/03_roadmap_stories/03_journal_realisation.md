@@ -3,6 +3,30 @@
 > Tenu au fil de l'implémentation, story par story, dans l'ordre de la [roadmap](01_roadmap.md).
 > Chaque entrée dit ce qui est fait, ce qui a été trouvé en chemin, et ce qui reste.
 
+## US-104 — Modules activables par établissement (incrément 1 fait, 2026-11-17)
+
+### Fait
+
+| Élément | Détail |
+|---|---|
+| Domaine | `ActivationDeModule` (période `[du, au)`), `ModulesDuTenant` (immuable : activer — dépendances actives à la date d'effet, RG-104-1; désactiver — refusé si un module actif ensuite le requiert, RG-104-2; socle intouchable, RG-104-8; désactivation antérieure au début = annulation), exceptions `DependanceInactive`, `ModuleRequisParUnAutre`, `ModuleSocle`, `ModuleInactif` (404, code stable `erreur.module-indisponible`) |
+| Garde unique | `GardeDesModules` (application) déduit le module du **paquet** du cas d'utilisation à partir des contextes déclarés (US-103); `AspectGardeDesModules` l'applique à toute méthode publique de la couche application dont le premier argument est un `ContexteAutorisation` — aucun cas d'utilisation modifié, tout nouveau cas d'utilisation gardé d'office. Le contexte `plateforme` (socle, porteur de la garde) est exclu |
+| Dates | Dates d'effet au **calendrier des établissements** (`telesoin.fuseau-horaire`, défaut `America/Toronto`) : l'horloge de la plateforme est en UTC, « aujourd'hui » aurait basculé à 19 h ou 20 h |
+| Gestion | `GererLesModulesDuTenant` (super-administrateur; acte journalisé `ADMINISTRER_LES_MODULES`), `GET /api/exploitation/etablissements/{code}/modules`, `POST …/{cle}/activation` et `…/{cle}/desactivation` (date d'effet facultative) |
+| Données | Liquibase `035` : `tenant_module` (clé établissement + module, contrainte de période); **continuité** : chaque établissement déjà inscrit reçoit les 11 modules non socles — avant US-104, toutes les fonctions étaient offertes à tous. Aucune donnée métier n'est touchée par une désactivation (RG-104-4) |
+| Écran SA-02 | Bouton « Modules » par établissement; panneau listant chaque module (socle, état daté, dépendances sous leur libellé), date d'effet facultative, activation directe, désactivation **confirmée** par le dialogue natif partagé (focus enfermé puis rendu); refus du serveur affichés tels quels. Intercepteur : titre « Fonction non offerte à votre établissement » pour le code `erreur.module-indisponible` |
+| Tests | Domaine 13; application 5 (dont date locale vs UTC); `ModulesDesEtablissementsSurPostgresTest` (garde réelle par HTTP : fonction disparue pour l'établissement concerné seul, **données restituées à l'identique** à la réactivation, dépendance, module requis, rétroactivité refusée, socle, 403); interface : intercepteur (Karma) et e2e (bascules, confirmation, retour du focus, axe-core panneau et dialogue, 8 largeurs) |
+
+### Constats en chemin
+
+| # | Constat | Suite |
+|---|---|---|
+| — | `CloisonnementParLocataireTest` agissait au nom de `SQ-EST`, établissement **absent du registre**, accepté jusque-là sur la seule foi d'un en-tête. Depuis US-104, un établissement inconnu n'a aucun module : l'essai utilise désormais `SQ-AT`, inscrit | Corrigé |
+| — | La garde ne s'applique qu'aux appels au nom d'une personne : l'ingestion des mesures (`EnregistrerMesureRecue`, contexte système interne) et les traitements planifiés (rappels de `NotifierLesMesuresManquees`) ignorent encore l'activation — un établissement sans « communication » recevrait des rappels | US-104 incrément 2 |
+| — | Configuration par module (JSON Schema, RG-104-6), autorisation IA préalable (RG-104-7), historique des changements avec motif | US-104 incrément 2, US-310, US-301 |
+| — | Masquage des écrans d'un module inactif (le serveur refuse déjà; l'interface affiche encore l'entrée de menu) | US-105 (navigation calculée par le serveur) |
+| — | Lecture de l'activation à chaque appel : une requête indexée par cas d'utilisation; un cache invalidé à la bascule sera nécessaire sous charge | US-104 incrément 2, budget de performance |
+
 ## US-103 — Catalogue des modules déclaré par le code (incrément 1 fait, 2026-11-17)
 
 ### Fait

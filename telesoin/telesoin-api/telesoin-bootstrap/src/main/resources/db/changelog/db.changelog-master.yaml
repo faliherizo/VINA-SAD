@@ -78,3 +78,5 @@ databaseChangeLog:
       file: db/changelog/033-registre-unique-des-etablissements.sql
   - include:
       file: db/changelog/034-catalogue-des-modules.sql
+  - include:
+      file: db/changelog/035-modules-des-etablissements.sql

@@ -1,5 +1,10 @@
 package ca.vinaitsolution.telesoin.persistance;
 
+import ca.vinaitsolution.telesoin.domain.plateforme.ActivationDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
@@ -50,6 +55,12 @@ public abstract class SurPostgresReel {
     }
 
     @Autowired
+    private CatalogueDesModules catalogue;
+
+    @Autowired
+    private DepotModulesDuTenant modulesDuTenant;
+
+    @Autowired
     private DepotEtablissements etablissements;
 
     /**
@@ -64,6 +75,13 @@ public abstract class SurPostgresReel {
                 new IdentifiantEtablissement("T-" + UUID.randomUUID().toString().substring(0, 8));
         etablissements.enregistrer(Etablissement.inscrire(code, "Établissement d'essai " + code,
                 "essai.integration", Instant.now()));
+        // Établissement d'essai complet : tous les modules, depuis toujours. Les règles
+        // d'activation (dépendances, dates) ont leurs propres essais; ici, elles ne sont pas l'objet.
+        java.util.Map<CleDeModule, ActivationDeModule> tous = new java.util.TreeMap<>();
+        catalogue.modules().stream().filter(module -> !module.socle()).forEach(module ->
+                tous.put(module.cle(), new ActivationDeModule(module.cle(),
+                        java.time.LocalDate.of(2000, 1, 1), null)));
+        modulesDuTenant.enregistrer(new ModulesDuTenant(code, tous));
         return code;
     }
 

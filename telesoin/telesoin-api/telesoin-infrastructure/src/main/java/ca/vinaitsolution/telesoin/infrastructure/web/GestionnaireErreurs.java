@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponib
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import jakarta.validation.ConstraintViolationException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -87,6 +88,20 @@ public class GestionnaireErreurs {
         ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
         probleme.setTitle("Accès refusé");
         probleme.setDetail("Vos habilitations ne permettent pas cette opération.");
+        return probleme;
+    }
+
+    /**
+     * US-104 — fonction d'un module que l'établissement n'a pas. 404 comme toute ressource absente,
+     * avec une clé stable que l'interface traduit sans analyser le message.
+     */
+    @ExceptionHandler(ModuleInactif.class)
+    public ProblemDetail moduleInactif(ModuleInactif exception) {
+        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        probleme.setTitle("Fonction non offerte à cet établissement");
+        probleme.setDetail(exception.getMessage());
+        probleme.setProperty("code", ModuleInactif.CODE);
+        probleme.setProperty("module", exception.module().valeur());
         return probleme;
     }
 

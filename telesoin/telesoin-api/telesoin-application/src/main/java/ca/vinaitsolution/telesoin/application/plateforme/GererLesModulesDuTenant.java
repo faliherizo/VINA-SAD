@@ -1,0 +1,95 @@
+package ca.vinaitsolution.telesoin.application.plateforme;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plateforme.ActivationDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * US-104 — l'exploitant choisit les modules offerts à chaque établissement.
+ *
+ * <p>Seule l'exploitation de la plateforme les active : c'est l'objet du contrat de l'établissement,
+ * pas une préférence de son administration.
+ */
+public class GererLesModulesDuTenant {
+
+    private final DepotEtablissements etablissements;
+    private final DepotModulesDuTenant depot;
+    private final CatalogueDesModules catalogue;
+    private final Clock horloge;
+
+    public GererLesModulesDuTenant(DepotEtablissements etablissements, DepotModulesDuTenant depot,
+                                   CatalogueDesModules catalogue, Clock horloge) {
+        this.etablissements = etablissements;
+        this.depot = depot;
+        this.catalogue = catalogue;
+        this.horloge = horloge;
+    }
+
+    /**
+     * @param actif  actif aujourd'hui
+     * @param du     début de la période d'activation connue, s'il y en a une
+     * @param au     fin de cette période, si elle est fermée
+     */
+    public record VueModuleDuTenant(String cle, boolean socle, boolean actif, LocalDate du,
+                                    LocalDate au, List<String> dependances) {
+    }
+
+    public List<VueModuleDuTenant> lister(ContexteAutorisation contexte, String code) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        ModulesDuTenant modules = charger(code);
+        LocalDate aujourdHui = LocalDate.now(horloge);
+        return catalogue.modules().stream()
+                .map(module -> versVue(module, modules, aujourdHui))
+                .toList();
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
+    public void activer(ContexteAutorisation contexte, String code, String cle, LocalDate du) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        depot.enregistrer(charger(code).activer(new CleDeModule(cle), dateOuAujourdhui(du), catalogue));
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
+    public void desactiver(ContexteAutorisation contexte, String code, String cle,
+                           LocalDate aPartirDu) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        depot.enregistrer(charger(code).desactiver(new CleDeModule(cle), dateOuAujourdhui(aPartirDu),
+                catalogue));
+    }
+
+    private LocalDate dateOuAujourdhui(LocalDate date) {
+        return date == null ? LocalDate.now(horloge) : date;
+    }
+
+    private ModulesDuTenant charger(String code) {
+        IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
+        if (etablissements.parIdentifiant(etablissement).isEmpty()) {
+            throw new RessourceIntrouvable(
+                    "Aucun établissement inscrit sous le code « %s ».".formatted(code));
+        }
+        return depot.de(etablissement);
+    }
+
+    private VueModuleDuTenant versVue(DescripteurDeModule module, ModulesDuTenant modules,
+                                      LocalDate aujourdHui) {
+        var activation = modules.activationDe(module.cle());
+        return new VueModuleDuTenant(module.cle().valeur(), module.socle(),
+                modules.estActif(module.cle(), aujourdHui, catalogue),
+                activation.map(ActivationDeModule::du).orElse(null),
+                activation.flatMap(ActivationDeModule::fin).orElse(null),
+                module.dependances().stream().map(CleDeModule::valeur).toList());
+    }
+}

@@ -57,7 +57,16 @@ function estUneSondeDeSession(url: string, methode: string): boolean {
   return url.endsWith('/api/session') && (methode === 'GET' || methode === 'DELETE');
 }
 
+/** Code stable d'une fonction appartenant à un module que l'établissement n'a pas (US-104). */
+const MODULE_INDISPONIBLE = 'erreur.module-indisponible';
+
 function titrePour(erreur: HttpErrorResponse): string {
+  // « Introuvable » laisserait croire à une panne ou à un lien mort : la fonction existe, mais
+  // l'établissement ne l'a pas — c'est à son administration, non au soutien technique, qu'il faut
+  // s'adresser.
+  if (erreur.error?.code === MODULE_INDISPONIBLE) {
+    return 'Fonction non offerte à votre établissement';
+  }
   switch (erreur.status) {
     case 0:
       return 'Service injoignable';

@@ -49,6 +49,30 @@ class ClesCompositesTest {
     }
 
     @Nested
+    @DisplayName("Module d'un établissement (US-104)")
+    class ModuleDuTenant {
+
+        @Test
+        void egalesSiMemeEtablissementEtMemeModule() {
+            var a = new ModuleDuTenantJpa.Cle("SQ-GAS", "education");
+            var b = new ModuleDuTenantJpa.Cle("SQ-GAS", "education");
+            assertThat(a).isEqualTo(b).hasSameHashCodeAs(b).isEqualTo(a);
+            assertThat(new ModuleDuTenantJpa.Cle()).isEqualTo(new ModuleDuTenantJpa.Cle());
+        }
+
+        @Test
+        void differentesSiAutreEtablissementOuAutreModule() {
+            // Une activation de la Gaspésie confondue avec celle du Bas-Saint-Laurent ouvrirait ou
+            // fermerait des fonctions dans le mauvais établissement.
+            var a = new ModuleDuTenantJpa.Cle("SQ-GAS", "education");
+            assertThat(a).isNotEqualTo(new ModuleDuTenantJpa.Cle("SQ-BSL", "education"))
+                    .isNotEqualTo(new ModuleDuTenantJpa.Cle("SQ-GAS", "usager"))
+                    .isNotEqualTo("SQ-GAS/education")
+                    .isNotEqualTo(null);
+        }
+    }
+
+    @Nested
     @DisplayName("Fiche éducative versionnée")
     class Fiche {
 

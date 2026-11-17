@@ -98,7 +98,13 @@ public final class CatalogueDesModules {
         return List.copyOf(resultat.values());
     }
 
-    private DescripteurDeModule descripteur(CleDeModule cle) {
+    /** Un module inconnu du catalogue n'est pas un socle; il ne s'active pas non plus. */
+    public boolean estSocle(CleDeModule cle) {
+        DescripteurDeModule descripteur = modules.get(cle);
+        return descripteur != null && descripteur.socle();
+    }
+
+    public DescripteurDeModule descripteur(CleDeModule cle) {
         DescripteurDeModule descripteur = modules.get(cle);
         if (descripteur == null) {
             throw new DependanceInvalide("Module inconnu du catalogue : « %s ».".formatted(cle));

@@ -11,6 +11,8 @@
 | Maquette | SA-02 (onglet « Modules ») |
 | Écarts couverts | G-06 |
 
+> **Statut (2026-11-17)** : incrément 1 livré — activation datée par établissement, garde unique par aspect (module déduit du paquet), continuité des établissements existants, panneau « Modules » de SA-02. Reste : configuration par JSON Schema, autorisation IA, garde des traitements système et planifiés, historique avec motif, cache. Chemins réels : `/api/exploitation/etablissements/{code}/modules`. Voir le [journal de réalisation](../03_journal_realisation.md).
+
 ## 1. Récit
 
 En tant que **super-administrateur**, je veux activer ou désactiver un module pour un tenant, avec une

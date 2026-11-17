@@ -1,0 +1,60 @@
+package ca.vinaitsolution.telesoin.application.plateforme;
+
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Garde unique des modules (ADR-0005 §6.3) : un cas d'utilisation n'agit que si le module qui le
+ * possède est actif pour l'établissement du contexte, ce jour-là.
+ *
+ * <p>Le module est déduit du <strong>paquet</strong> du cas d'utilisation, à partir des contextes
+ * que chaque module déclare : aucun cas d'utilisation n'a à se souvenir de son module, et un
+ * nouveau cas d'utilisation est gardé dès qu'il est écrit. Les modules socles passent toujours.
+ */
+public class GardeDesModules {
+
+    private static final Pattern CONTEXTE =
+            Pattern.compile("^ca\\.vinaitsolution\\.telesoin\\.application\\.(\\w+)(?:\\..*)?$");
+
+    private final CatalogueDesModules catalogue;
+    private final DepotModulesDuTenant depot;
+    private final Clock horloge;
+
+    public GardeDesModules(CatalogueDesModules catalogue, DepotModulesDuTenant depot, Clock horloge) {
+        this.catalogue = catalogue;
+        this.depot = depot;
+        this.horloge = horloge;
+    }
+
+    /** @throws ModuleInactif si le module du cas d'utilisation n'est pas offert à l'établissement */
+    public void exigerActif(ContexteAutorisation contexte, Class<?> casDUtilisation) {
+        Optional<CleDeModule> module = moduleDe(casDUtilisation);
+        if (module.isEmpty() || catalogue.estSocle(module.get())) {
+            return;
+        }
+        LocalDate aujourdHui = LocalDate.now(horloge);
+        if (!depot.de(contexte.etablissement()).estActif(module.get(), aujourdHui, catalogue)) {
+            throw new ModuleInactif(module.get());
+        }
+    }
+
+    /**
+     * Module propriétaire du paquet; vide hors de la couche application. Un contexte que nul ne
+     * revendique n'existe pas : le test d'architecture des modules l'interdit.
+     */
+    Optional<CleDeModule> moduleDe(Class<?> casDUtilisation) {
+        Matcher correspondance = CONTEXTE.matcher(casDUtilisation.getPackageName());
+        if (!correspondance.matches()) {
+            return Optional.empty();
+        }
+        return catalogue.proprietaireDe(correspondance.group(1));
+    }
+}

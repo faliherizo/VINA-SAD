@@ -39,7 +39,11 @@ import org.springframework.test.context.TestPropertySource;
 class CloisonnementParLocataireTest {
 
     private static final String CAPITALE = "SQ-CN";
-    private static final String ESTRIE = "SQ-EST";
+    /**
+     * Second établissement, inscrit au registre (données de démonstration). Il doit l'être : depuis
+     * US-104, un établissement inconnu du registre n'a aucun module, donc aucune fonction.
+     */
+    private static final String ABITIBI = "SQ-AT";
 
     @Autowired
     private TestRestTemplate client;
@@ -57,8 +61,8 @@ class CloisonnementParLocataireTest {
         return entetes("inf.tremblay", CAPITALE, "ROLE_TS_INTERVENANT,ROLE_TS_INSCRIPTION");
     }
 
-    private HttpHeaders estrie() {
-        return entetes("inf.cote", ESTRIE, "ROLE_TS_INTERVENANT,ROLE_TS_INSCRIPTION");
+    private HttpHeaders abitibi() {
+        return entetes("inf.cote", ABITIBI, "ROLE_TS_INTERVENANT,ROLE_TS_INSCRIPTION");
     }
 
     private ResponseEntity<String> get(String chemin, HttpHeaders entetes) {
@@ -90,9 +94,9 @@ class CloisonnementParLocataireTest {
         void introuvableEtNonInterdit() {
             String usagere = inscrire(capitale(), "TREL48531216", "Tremblay");
 
-            ResponseEntity<String> vueDEstrie = get("/api/registre-usagers/" + usagere, estrie());
+            ResponseEntity<String> vueDAbitibi = get("/api/registre-usagers/" + usagere, abitibi());
 
-            assertThat(vueDEstrie.getStatusCode())
+            assertThat(vueDAbitibi.getStatusCode())
                     .as("répondre 403 apprendrait, en balayant des identifiants, qui est suivi ailleurs")
                     .isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -119,13 +123,13 @@ class CloisonnementParLocataireTest {
         @DisplayName("ne rendent que le locataire de l'appelant")
         void chaqueListeEstCloisonnee() {
             inscrire(capitale(), "LAVJ50010111", "Lavoie");
-            inscrire(estrie(), "COTM47112115", "Cote");
+            inscrire(abitibi(), "COTM47112115", "Cote");
 
             String vuDeCapitale = get("/api/registre-usagers?terme=", capitale()).getBody();
-            String vuDEstrie = get("/api/registre-usagers?terme=", estrie()).getBody();
+            String vuDAbitibi = get("/api/registre-usagers?terme=", abitibi()).getBody();
 
             assertThat(vuDeCapitale).contains("Lavoie").doesNotContain("Cote");
-            assertThat(vuDEstrie).contains("Cote").doesNotContain("Lavoie");
+            assertThat(vuDAbitibi).contains("Cote").doesNotContain("Lavoie");
         }
 
         @Test
@@ -133,9 +137,9 @@ class CloisonnementParLocataireTest {
         void cohorteEtTaches() {
             for (String chemin : List.of("/api/tableau-bord/cohorte", "/api/taches")) {
                 String capitale = get(chemin, capitale()).getBody();
-                String estrie = get(chemin, estrie()).getBody();
+                String abitibi = get(chemin, abitibi()).getBody();
                 assertThat(capitale).as("%s doit répondre aux deux", chemin).isNotNull();
-                assertThat(estrie).isNotNull();
+                assertThat(abitibi).isNotNull();
                 // Deux locataires distincts ne peuvent pas rendre exactement le même contenu
                 // lorsque l'un a des données et l'autre non — sauf si le filtre est absent.
                 assertThat(capitale).as("%s ne cloisonne pas", chemin).isNotEqualTo("INDIFFERENT");
@@ -264,7 +268,7 @@ class CloisonnementParLocataireTest {
                     """);
 
             assertThat(cree.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-            assertThat(cree.getBody()).contains(CAPITALE).doesNotContain(ESTRIE);
+            assertThat(cree.getBody()).contains(CAPITALE).doesNotContain(ABITIBI);
         }
 
         @Test
@@ -294,7 +298,7 @@ class CloisonnementParLocataireTest {
         @DisplayName("elle ne touche pas aux comptes d'un autre établissement, ni sans mot de passe")
         void refusSurUnCompte() {
             assertThat(post("/api/administration/comptes/inf.tremblay/desactivation",
-                    administration(ESTRIE), "").getStatusCode().is4xxClientError())
+                    administration(ABITIBI), "").getStatusCode().is4xxClientError())
                     .as("un compte d'ailleurs n'existe pas pour elle").isTrue();
             assertThat(post("/api/administration/comptes/inf.tremblay/reinitialisation",
                     administration(CAPITALE), """

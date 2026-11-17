@@ -1120,6 +1120,34 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     });
   });
 
+  // US-104 — modules d'un établissement, avec un état que les bascules modifient.
+  const modules = new Map<string, { cle: string; socle: boolean; actif: boolean; du: string | null; au: string | null; dependances: string[] }>([
+    ['identite', { cle: 'identite', socle: true, actif: true, du: null, au: null, dependances: ['plateforme'] }],
+    ['plateforme', { cle: 'plateforme', socle: true, actif: true, du: null, au: null, dependances: [] }],
+    ['telesurveillance', { cle: 'telesurveillance', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['questionnaires', 'usager'] }],
+    ['usager', { cle: 'usager', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['organisation'] }],
+    ['education', { cle: 'education', socle: false, actif: false, du: null, au: null, dependances: ['usager'] }],
+  ]);
+  await page.route('**/api/exploitation/etablissements/*/modules', async (route) => {
+    await route.fulfill({ json: [...modules.values()] as object });
+  });
+  await page.route('**/api/exploitation/etablissements/*/modules/*/*', async (route) => {
+    const [, cle, sens] = new URL(route.request().url()).pathname.match(/modules\/([^/]+)\/([^/]+)$/) ?? [];
+    const module = modules.get(cle ?? '');
+    if (sens === 'desactivation' && cle === 'usager') {
+      await route.fulfill({
+        status: 422,
+        contentType: 'application/problem+json',
+        json: { title: 'Règle métier', status: 422, detail: '« usager » est requis par « telesurveillance », actif : désactivez « telesurveillance » d’abord.' },
+      });
+      return;
+    }
+    if (module) {
+      modules.set(module.cle, { ...module, actif: sens === 'activation', du: sens === 'activation' ? '2026-11-17' : null });
+    }
+    await route.fulfill({ status: 204, body: '' });
+  });
+
   // US-102 — déclarée après la route générique : Playwright consulte d'abord la plus récente.
   await page.route('**/api/exploitation/etablissements/*/administrateurs', async (route) => {
     if (route.request().method() === 'POST') {

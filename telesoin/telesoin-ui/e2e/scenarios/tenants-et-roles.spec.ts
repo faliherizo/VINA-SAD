@@ -110,6 +110,42 @@ test.describe('Étages d’habilitation', () => {
       await expect(page.getByRole('button', { name: 'Ouvrir le compte' })).toHaveCount(0);
     });
 
+    test('active et désactive les modules d’un établissement (US-104)', async ({ page }) => {
+      await seConnecter(page, 'exploitation');
+      await simulerLApi(page);
+      await page.goto('/exploitation');
+
+      const bouton = page.getByRole('button', { name: 'Modules — SQ-CN' });
+      await bouton.click();
+      await expect(page.getByRole('heading', { name: 'Modules — SQ-CN' })).toBeFocused();
+      const liste = page.getByRole('list', { name: 'Modules de SQ-CN' });
+      await expect(liste.getByRole('listitem').filter({ hasText: 'Identité et accès' })).toContainText('Socle');
+      await expect(liste.getByRole('listitem').filter({ hasText: 'Télésurveillance' }))
+        .toContainText('Requiert : questionnaires · usager');
+
+      // Activer : immédiat, l'état se met à jour.
+      await page.getByRole('button', { name: 'Activer — education' }).click();
+      await expect(page.getByText(/« education » activé pour SQ-CN/)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Désactiver — education' })).toBeVisible();
+
+      // Désactiver : confirmation, puis refus explicite du serveur quand un module le requiert.
+      await page.getByRole('button', { name: 'Désactiver — usager' }).click();
+      const dialogue = page.getByRole('dialog', { name: 'Désactiver un module' });
+      await expect(dialogue).toContainText('Aucune donnée n\'est supprimée');
+      await dialogue.getByRole('button', { name: 'Désactiver', exact: true }).click();
+      await expect(page.getByText(/est requis par « telesurveillance »/)).toBeVisible();
+
+      // Annuler la confirmation rend le focus au bouton d'origine.
+      const desactiverEducation = page.getByRole('button', { name: 'Désactiver — education' });
+      await desactiverEducation.click();
+      await dialogue.getByRole('button', { name: 'Annuler' }).click();
+      await expect(dialogue).toBeHidden();
+      await expect(desactiverEducation).toBeFocused();
+
+      await page.getByRole('button', { name: /Fermer le panneau des modules/ }).click();
+      await expect(bouton).toBeFocused();
+    });
+
     test("n'administre pas les comptes d'un établissement", async ({ page }) => {
       // Ouvrir un locataire n'est pas y entrer : les comptes d'un établissement sont à lui.
       await seConnecter(page, 'exploitation');
@@ -188,6 +224,15 @@ test.describe('Étages d’habilitation', () => {
     await expect(page.getByRole('heading', { name: 'Administration — SQ-CN' })).toBeVisible();
     await verifierLAccessibilite(page, 'registre — panneau des administrateurs');
 
+    // Panneau des modules, puis dialogue de confirmation ouvert (US-104).
+    await page.getByRole('button', { name: 'Modules — SQ-CN' }).click();
+    await expect(page.getByRole('heading', { name: 'Modules — SQ-CN' })).toBeVisible();
+    await verifierLAccessibilite(page, 'registre — panneau des modules');
+    await page.getByRole('button', { name: 'Désactiver — usager' }).click();
+    await expect(page.getByRole('dialog', { name: 'Désactiver un module' })).toBeVisible();
+    await verifierLAccessibilite(page, 'registre — confirmation de désactivation');
+    await page.keyboard.press('Escape');
+
     // Panneau d'un établissement suspendu : sans formulaire, avec son explication.
     await page.getByRole('button', { name: 'Administrateurs — SQ-EST' }).click();
     await expect(page.getByText(/réactivez-le avant/)).toBeVisible();
@@ -200,15 +245,17 @@ test.describe('Étages d’habilitation', () => {
   });
 
   for (const { nom, largeur, hauteur } of LARGEURS) {
-    test(`panneau des administrateurs sans débordement ni recouvrement — ${nom} (${largeur} px)`, async ({ page }) => {
+    test(`panneaux administrateurs et modules sans débordement ni recouvrement — ${nom} (${largeur} px)`, async ({ page }) => {
       await page.setViewportSize({ width: largeur, height: hauteur });
       await seConnecter(page, 'exploitation');
       await simulerLApi(page);
       await page.goto('/exploitation');
       await page.getByRole('button', { name: 'Administrateurs — SQ-CN' }).click();
       await expect(page.getByRole('heading', { name: 'Administration — SQ-CN' })).toBeVisible();
+      await page.getByRole('button', { name: 'Modules — SQ-CN' }).click();
+      await expect(page.getByRole('heading', { name: 'Modules — SQ-CN' })).toBeVisible();
 
-      const ecran = `panneau des administrateurs à ${largeur} px`;
+      const ecran = `panneaux des administrateurs et des modules à ${largeur} px`;
       await verifierAucunDebordement(page, ecran);
       await verifierAucunRecouvrementGeneral(page, ecran);
       await verifierAucunTexteRecouvert(page, ecran);

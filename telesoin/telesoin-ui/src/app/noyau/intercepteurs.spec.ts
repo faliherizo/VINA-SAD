@@ -122,6 +122,21 @@ describe('Intercepteurs HTTP', () => {
       }
     });
 
+    it('distingue une fonction non offerte à l’établissement d’une ressource introuvable', () => {
+      http.get('/api/education/fiches').subscribe({ error: () => undefined });
+
+      serveur.expectOne('/api/education/fiches').flush(
+        {
+          code: 'erreur.module-indisponible',
+          detail: 'Cette fonction relève du module « education », qui n’est pas offert à votre établissement.',
+        },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+      expect(erreurAffichee()?.titre).toBe('Fonction non offerte à votre établissement');
+      expect(erreurAffichee()?.detail).toContain('« education »');
+    });
+
     it('reste muet quand la sonde de session ne trouve pas de session', () => {
       /*
        * Au démarrage, l'absence de session est le cas normal d'un visiteur non connecté. L'annoncer
