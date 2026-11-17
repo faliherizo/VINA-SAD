@@ -24,7 +24,7 @@ import ca.vinaitsolution.telesoin.domain.interpretation.Recommandation;
 import ca.vinaitsolution.telesoin.domain.interpretation.RevueProfessionnelle;
 import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
-import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;

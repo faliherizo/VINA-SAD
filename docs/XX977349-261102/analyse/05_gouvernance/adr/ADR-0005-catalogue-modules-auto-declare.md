@@ -1,6 +1,6 @@
 # ADR-0005 — Catalogue de modules auto-déclaré et activation par tenant
 
-- **Statut** : Proposé
+- **Statut** : Accepté (catalogue réalisé par US-103 le 2026-11-17; activation par tenant : US-104)
 - **Date** : 2026-11-16
 - **Stories** : US-103, US-104, US-310
 
@@ -38,6 +38,19 @@ désactivation; schéma de configuration valide. La garde unique (§6.3) refuse 
 Option 2 écartée : un module saisi sans code correspondant serait activable. Option 3 : service tiers
 hors Canada probable (10.23.04) et nouvelle dépendance à faire autoriser (10.13). Option 4 : versions
 divergentes par tenant, incompatible TGV.
+
+### Mise en œuvre (US-103, incrément 1)
+
+- Le « registre » est l'objet de domaine `CatalogueDesModules` (pur, sans E/S) plutôt qu'un service
+  d'application : la validation du graphe et le rapprochement avec le catalogue persisté sont des
+  règles métier, testées à 100 % sans base. `SynchroniserLeCatalogue` (application) l'orchestre au
+  démarrage.
+- Un descripteur est une **valeur** (`DescripteurDeModule`), déclarée comme bean dans
+  `ConfigurationModules`, plutôt qu'une interface implémentée par module : une déclaration n'a pas de
+  comportement propre.
+- Chaque descripteur nomme les **contextes métier** qu'il possède. `ModulesDeclaresArchitectureTest`
+  en déduit deux invariantes exécutables : aucun contexte orphelin, aucune dépendance de code vers
+  un module non requis. Le graphe présenté à l'exploitant est ainsi celui du code.
 
 ## Conséquences
 

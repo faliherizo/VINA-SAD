@@ -1,0 +1,132 @@
+package ca.vinaitsolution.telesoin.domain.plateforme;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.SortedSet;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+/**
+ * Catalogue des modules que le code déployé sait offrir (US-103, ADR-0005).
+ *
+ * <p>Il se valide à sa constitution, c'est-à-dire au démarrage : une clé ou un contexte déclaré
+ * deux fois, une dépendance vers un module absent, un cycle — l'application refuse de démarrer
+ * plutôt que de laisser activer, plus tard, un module qui ne pourrait pas fonctionner.
+ */
+public final class CatalogueDesModules {
+
+    private final Map<CleDeModule, DescripteurDeModule> modules;
+    private final Map<String, CleDeModule> proprietaires;
+
+    private CatalogueDesModules(Map<CleDeModule, DescripteurDeModule> modules,
+                                Map<String, CleDeModule> proprietaires) {
+        this.modules = modules;
+        this.proprietaires = proprietaires;
+    }
+
+    public static CatalogueDesModules constituer(Collection<DescripteurDeModule> declarations) {
+        Map<CleDeModule, DescripteurDeModule> modules = new TreeMap<>();
+        Map<String, CleDeModule> proprietaires = new HashMap<>();
+        for (DescripteurDeModule declaration : declarations) {
+            if (modules.putIfAbsent(declaration.cle(), declaration) != null) {
+                throw new DeclarationEnDouble(
+                        "Le module « %s » est déclaré deux fois.".formatted(declaration.cle()));
+            }
+            for (String contexte : declaration.contextes()) {
+                CleDeModule autre = proprietaires.putIfAbsent(contexte, declaration.cle());
+                if (autre != null) {
+                    throw new DeclarationEnDouble(
+                            "Le contexte « %s » est revendiqué par « %s » et par « %s »."
+                                    .formatted(contexte, autre, declaration.cle()));
+                }
+            }
+        }
+        CatalogueDesModules catalogue = new CatalogueDesModules(modules, proprietaires);
+        catalogue.exigerUnGrapheValide();
+        return catalogue;
+    }
+
+    public List<DescripteurDeModule> modules() {
+        return List.copyOf(modules.values());
+    }
+
+    public Optional<CleDeModule> proprietaireDe(String contexte) {
+        return Optional.ofNullable(proprietaires.get(contexte));
+    }
+
+    /** Modules requis par {@code cle}, directement ou non — sans {@code cle} elle-même. */
+    public SortedSet<CleDeModule> fermetureDesDependances(CleDeModule cle) {
+        SortedSet<CleDeModule> atteints = new TreeSet<>();
+        List<CleDeModule> aVisiter = new ArrayList<>(descripteur(cle).dependances());
+        while (!aVisiter.isEmpty()) {
+            CleDeModule suivant = aVisiter.removeLast();
+            if (atteints.add(suivant)) {
+                aVisiter.addAll(modules.get(suivant).dependances());
+            }
+        }
+        return atteints;
+    }
+
+    /**
+     * Rapproche le catalogue persisté de celui du code (RG-103-4).
+     *
+     * <p>Déclaré : la ligne prend la déclaration courante et garde sa date d'apparition; un module
+     * retiré puis redéclaré redevient disponible. Absent du code : la ligne est datée de son
+     * retrait, une seule fois — jamais supprimée.
+     *
+     * @return les lignes à écrire, triées par clé
+     */
+    public List<ModuleAuCatalogue> rapprocher(Collection<ModuleAuCatalogue> persistes,
+                                              Instant maintenant) {
+        Map<CleDeModule, ModuleAuCatalogue> resultat = new TreeMap<>();
+        for (ModuleAuCatalogue persiste : persistes) {
+            if (!modules.containsKey(persiste.cle())) {
+                resultat.put(persiste.cle(),
+                        persiste.estRetire() ? persiste : persiste.retireLe(maintenant));
+            } else {
+                resultat.put(persiste.cle(),
+                        ModuleAuCatalogue.depuis(modules.get(persiste.cle()), persiste.declareA()));
+            }
+        }
+        modules.values().forEach(declaration -> resultat.putIfAbsent(declaration.cle(),
+                ModuleAuCatalogue.depuis(declaration, maintenant)));
+        return List.copyOf(resultat.values());
+    }
+
+    private DescripteurDeModule descripteur(CleDeModule cle) {
+        DescripteurDeModule descripteur = modules.get(cle);
+        if (descripteur == null) {
+            throw new DependanceInvalide("Module inconnu du catalogue : « %s ».".formatted(cle));
+        }
+        return descripteur;
+    }
+
+    private void exigerUnGrapheValide() {
+        for (DescripteurDeModule declaration : modules.values()) {
+            for (CleDeModule requis : declaration.dependances()) {
+                if (!modules.containsKey(requis)) {
+                    throw new DependanceInvalide("Le module « %s » requiert « %s », qui n'est pas déclaré."
+                            .formatted(declaration.cle(), requis));
+                }
+            }
+        }
+        for (CleDeModule cle : modules.keySet()) {
+            if (fermetureDesDependances(cle).contains(cle)) {
+                throw new DependanceInvalide(
+                        "Cycle de dépendances : « %s » se requiert lui-même par %s."
+                                .formatted(cle, cheminDuCycle(cle)));
+            }
+        }
+    }
+
+    private List<CleDeModule> cheminDuCycle(CleDeModule depart) {
+        return modules.get(depart).dependances().stream()
+                .filter(voisin -> fermetureDesDependances(voisin).contains(depart))
+                .toList();
+    }
+}

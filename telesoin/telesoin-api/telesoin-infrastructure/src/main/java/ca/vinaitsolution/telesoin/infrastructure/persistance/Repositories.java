@@ -927,6 +927,10 @@ public final class Repositories {
         List<EtablissementJpa> findAllByOrderByNomAsc();
     }
 
+    public interface ModuleCatalogueRepository extends JpaRepository<ModuleCatalogueJpa, String> {
+        List<ModuleCatalogueJpa> findAllByOrderByCleAsc();
+    }
+
     /**
      * Réglage des rappels — une ligne par établissement, dont le code est la clé.
      *

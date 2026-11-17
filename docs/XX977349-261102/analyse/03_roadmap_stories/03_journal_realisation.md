@@ -3,6 +3,35 @@
 > Tenu au fil de l'implémentation, story par story, dans l'ordre de la [roadmap](01_roadmap.md).
 > Chaque entrée dit ce qui est fait, ce qui a été trouvé en chemin, et ce qui reste.
 
+## US-103 — Catalogue des modules déclaré par le code (incrément 1 fait, 2026-11-17)
+
+### Fait
+
+| Élément | Détail |
+|---|---|
+| Domaine `plateforme` | `CleDeModule`, `DescripteurDeModule` (clé, version, clé de libellé dérivée, dépendances, **contextes métier possédés**, socle), `CatalogueDesModules` (refuse au démarrage : clé ou contexte en double — `DeclarationEnDouble`; dépendance inconnue ou cycle — `DependanceInvalide`, en nommant les modules; calcule la fermeture des dépendances; rapproche le catalogue persisté : mise à jour, retrait daté une seule fois, retour), `ModuleAuCatalogue`, port `DepotCatalogueDesModules` (aucune suppression offerte) |
+| Application | `SynchroniserLeCatalogue` (au démarrage; refuse un module sans libellé traduit — `LibelleManquant` — avant toute écriture; rend les retraits), `ConsulterLeCatalogue` (super-administrateur; un module retiré sans traduction s'affiche sous sa clé), port `TraductionDesLibelles` |
+| Infrastructure | Liquibase `034-catalogue-des-modules.sql` (schéma seul, **aucune insertion**), `DepotCatalogueDesModulesJpa`, `TraductionParRessources` (`i18n/libelles.properties`, fr-CA), `GET /api/exploitation/modules` |
+| Déclarations | `ConfigurationModules` : 13 modules (`plateforme` et `identite` socles; `organisation`, `usager`, `questionnaires`, `telesurveillance`, `dossier-sante`, `education`, `espace-usager`, `objets-connectes`, `communication`, `rapports`, `ia-assistance`), graphe **dérivé des imports réels** du code |
+| Écran SA-03 | `/exploitation/modules`, entrée de navigation « Catalogue des modules » (super-administrateur); tableau à en-têtes de ligne, dépendances affichées sous leur libellé, retraits datés, lecture seule, état « indisponible » explicite |
+| Tests | Domaine 14; application 5; `ModulesDeclaresArchitectureTest` (5 : catalogue valide, **aucun contexte orphelin**, **aucune dépendance vers un module non requis** — éprouvé par mutation : retirer `questionnaires` des dépendances de `telesurveillance` fait échouer le test en nommant 18 classes —, aucune migration n'écrit dans le catalogue, chaque libellé traduit); `CatalogueDesModulesSurPostgresTest` (4 : écrit au démarrage, idempotent, retrait daté sans effacement, HTTP 200/403); e2e `catalogue-modules.spec.ts` (16 : contenu, lecture seule, navigation, refus à 3 rôles, état d'erreur, axe-core, 8 largeurs) |
+
+### Défaut d'architecture trouvé et corrigé
+
+| # | Constat | Correction |
+|---|---|---|
+| D-6 | `domain.questionnaire.ReponseQuestionnaire` importait `domain.mesure.ModeCollecte` : les questionnaires dépendaient de la télésurveillance, qui dépend elle-même des questionnaires (règles d'alerte sur réponse). Aucun découpage en modules n'était possible sans cycle | `ModeCollecte` déplacé dans le noyau partagé (`domain.partage`), 29 imports ajustés; aucun effet en base (valeur d'énumération inchangée) |
+
+### Écarts constatés, reportés
+
+| Constat | Story |
+|---|---|
+| `sante` (dossier de santé) et `interpretation` (aide à l'interprétation par IA) se référencent mutuellement : l'aide ne peut pas encore être désactivée sans le dossier — elles forment un seul module `dossier-sante` | US-310 |
+| `espaceusager` emprunte directement les cas d'utilisation de la télésurveillance et des questionnaires (`application.mesure`) | à examiner en US-104 (activation : l'espace usager exigera les deux) |
+| Permissions, types de référentiels et types de paramètres par module (`permission_catalogue`, `type_referentiel`, `type_parametre`) non encore déclarés : ils n'ont pas encore de consommateur | US-105, US-203, US-204 |
+| Alerte d'exploitation quand un module retiré est **activé par un tenant** (RG-103-5) : seul un avertissement au journal technique est émis | US-104 |
+| Version des modules fixée à `1.0` dans `ConfigurationModules` : à rattacher à la version de livraison | US-308 |
+
 ## US-102 — Premier compte d'administration d'un tenant (incrément 1 fait, 2026-11-16)
 
 ### Constat de départ

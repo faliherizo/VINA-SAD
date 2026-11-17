@@ -2,7 +2,7 @@ package ca.vinaitsolution.telesoin.persistance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;

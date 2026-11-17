@@ -11,6 +11,8 @@
 | Maquette | SA-03 (catalogue des modules) |
 | Écarts couverts | G-05 |
 
+> **Statut (2026-11-17)** : incrément 1 livré — 13 modules déclarés par le code, catalogue synchronisé au démarrage, graphe vérifié contre les imports réels (ArchUnit), écran SA-03 sous `/exploitation/modules` (le préfixe `/api/plateforme` du récit est remplacé par `/api/exploitation`, seul préfixe réservé au super-administrateur). Reste : permissions, types de référentiels et de paramètres par module. Voir le [journal de réalisation](../03_journal_realisation.md).
+
 ## 1. Récit
 
 En tant que **super-administrateur**, je veux consulter la liste des modules que la version déployée

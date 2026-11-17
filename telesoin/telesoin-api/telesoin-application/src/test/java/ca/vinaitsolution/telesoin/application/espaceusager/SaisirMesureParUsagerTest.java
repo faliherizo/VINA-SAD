@@ -8,7 +8,7 @@ import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
-import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;

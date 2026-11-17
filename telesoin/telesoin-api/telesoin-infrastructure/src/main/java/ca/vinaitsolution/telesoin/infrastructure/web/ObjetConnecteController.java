@@ -2,7 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.objetconnecte.ConnecterUnAppareil;
 import ca.vinaitsolution.telesoin.application.objetconnecte.RecevoirUneTrame;
-import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.CatalogueDesModeles;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.DecodeurDeTrames;

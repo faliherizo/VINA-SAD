@@ -1,7 +1,7 @@
 package ca.vinaitsolution.telesoin.application.objetconnecte;
 
 import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
-import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.AppairageAppareil;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.CatalogueDesModeles;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.DecodeurDeTrames;

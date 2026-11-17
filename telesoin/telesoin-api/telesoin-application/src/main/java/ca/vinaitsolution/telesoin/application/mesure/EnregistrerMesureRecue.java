@@ -7,7 +7,7 @@ import ca.vinaitsolution.telesoin.domain.mesure.DepotMesures;
 import ca.vinaitsolution.telesoin.domain.mesure.DepotMesuresAttendues;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
-import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.mesure.StatutMesureAttendue;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;

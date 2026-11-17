@@ -12,7 +12,7 @@ import ca.vinaitsolution.telesoin.domain.evaluation.Pseudonyme;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.journal.EntreeJournal;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
-import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.parc.Appareil;
 import ca.vinaitsolution.telesoin.domain.parc.EtatAppareil;
 import ca.vinaitsolution.telesoin.domain.parc.FamilleAppareil;

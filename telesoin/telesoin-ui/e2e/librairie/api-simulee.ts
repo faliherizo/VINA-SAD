@@ -1109,6 +1109,17 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     await route.fulfill({ status: 204, body: '' });
   });
 
+  await page.route('**/api/exploitation/modules', async (route) => {
+    await route.fulfill({
+      json: [
+        { cle: 'identite', libelle: 'Identité et accès', version: '1.0', dependances: ['plateforme'], socle: true, declareA: '2026-11-16T12:00:00Z', retireA: null },
+        { cle: 'plateforme', libelle: 'Socle de la plateforme', version: '1.0', dependances: [], socle: true, declareA: '2026-11-16T12:00:00Z', retireA: null },
+        { cle: 'telesurveillance', libelle: 'Télésurveillance : mesures, protocoles, alertes et suivi', version: '1.0', dependances: ['questionnaires', 'usager'], socle: false, declareA: '2026-11-16T12:00:00Z', retireA: null },
+        { cle: 'ancien-module', libelle: 'ancien-module', version: '0.9', dependances: ['usager'], socle: false, declareA: '2026-10-01T12:00:00Z', retireA: '2026-11-16T12:00:00Z' },
+      ] as object,
+    });
+  });
+
   // US-102 — déclarée après la route générique : Playwright consulte d'abord la plus récente.
   await page.route('**/api/exploitation/etablissements/*/administrateurs', async (route) => {
     if (route.request().method() === 'POST') {

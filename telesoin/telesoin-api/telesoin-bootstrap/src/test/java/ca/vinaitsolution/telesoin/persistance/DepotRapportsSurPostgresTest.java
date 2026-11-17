@@ -10,7 +10,7 @@ import ca.vinaitsolution.telesoin.application.suivi.InscrireUsagerAuSuivi;
 import ca.vinaitsolution.telesoin.application.tableaubord.ConsulterFileAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.intervention.TypeIntervention;
-import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.parc.FamilleAppareil;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;

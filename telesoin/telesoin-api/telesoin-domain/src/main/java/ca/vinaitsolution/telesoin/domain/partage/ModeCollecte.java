@@ -1,7 +1,10 @@
-package ca.vinaitsolution.telesoin.domain.mesure;
+package ca.vinaitsolution.telesoin.domain.partage;
 
 /**
- * Manière dont une mesure est parvenue à la plateforme.
+ * Manière dont une donnée — mesure ou réponse à un questionnaire — est parvenue à la plateforme.
+ *
+ * <p>Noyau partagé : la télésurveillance et les questionnaires l'emploient tous deux, et aucun des
+ * deux modules ne doit dépendre de l'autre pour le nommer (US-103).
  *
  * <p>Porté par chaque mesure, ce mode est une donnée d'évaluation de premier plan : il distingue une
  * mesure instrumentale d'une valeur autodéclarée, et documente les barrières de connectivité du

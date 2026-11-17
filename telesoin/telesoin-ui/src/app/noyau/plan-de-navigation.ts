@@ -211,6 +211,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_SUPER_ADMIN'],
         precision: 'Inscrire, suspendre et réactiver les locataires',
       },
+      {
+        libelle: 'Catalogue des modules',
+        chemin: '/exploitation/modules',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Ce que la version déployée sait offrir',
+      },
     ],
   },
 ];

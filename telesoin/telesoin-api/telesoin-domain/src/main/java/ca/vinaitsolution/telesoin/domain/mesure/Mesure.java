@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.mesure;
 
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
+
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;

@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.EtatPersisteAlerte;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.CatalogueDesModeles;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.DecodeurCayenneLpp;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.DecodeurDeTrames;

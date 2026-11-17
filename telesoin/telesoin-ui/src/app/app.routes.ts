@@ -191,6 +191,16 @@ export const routes: Routes = [
       ),
   },
   {
+    // US-103 — ce que la version déployée sait offrir; en lecture seule.
+    path: 'exploitation/modules',
+    title: 'Catalogue des modules — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
+    loadComponent: () =>
+      import('./fonctionnalites/catalogue-modules/catalogue-modules').then(
+        (module) => module.CatalogueModules,
+      ),
+  },
+  {
     // Le seul écran qui traverse les locataires — et il n'entre dans aucun.
     path: 'exploitation',
     title: 'Registre des établissements — VINA TÉLÉSOIN',

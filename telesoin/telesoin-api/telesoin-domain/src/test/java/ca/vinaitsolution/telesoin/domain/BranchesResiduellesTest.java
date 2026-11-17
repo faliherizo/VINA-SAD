@@ -9,7 +9,7 @@ import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.mesure.EtatPersisteOccurrence;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
-import ca.vinaitsolution.telesoin.domain.mesure.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.mesure.PlanificationMesure;
 import ca.vinaitsolution.telesoin.domain.mesure.StatutMesureAttendue;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.CatalogueDesModeles;
