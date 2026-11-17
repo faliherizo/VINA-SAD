@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnInit,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { GuideDUsage } from './guide-d-usage';
@@ -15,6 +25,11 @@ import { ServiceAide } from './service-aide';
  * <p>Le guide de son propre métier vient en premier ; les autres restent lisibles — c'est ainsi
  * qu'une intervenante comprend ce que le magasinier a déjà fait, et pourquoi l'appareil n'est pas
  * encore apparié.
+ *
+ * <p>Chaque écran a aussi sa section (FONC-S10), rangée à part sous « Les écrans » : c'est
+ * l'aide contextuelle. Le bouton « Mode d'emploi » de l'en-tête ouvre cet écran avec
+ * {@code ?ecran=<chemin>}, et la section de l'écran d'où l'on vient s'affiche alors en tête, le
+ * focus posé sur son titre.
  *
  * <p>La mise en service d'un appareil <em>précis</em> n'est pas ici : elle est sur la fiche du
  * modèle, à l'écran des objets connectés, où elle est déduite de ce que le modèle déclare. La
@@ -37,6 +52,19 @@ import { ServiceAide } from './service-aide';
         </p>
       </div>
     </header>
+
+    @if (sectionCourante(); as section) {
+      <section class="ts-panneau ecran-courant" aria-labelledby="aide-ecran-courant">
+        <h2 id="aide-ecran-courant" class="section__titre" tabindex="-1" #titreEcranCourant>
+          Sur l'écran « {{ section.titre }} »
+        </h2>
+        <p class="guide__pour-qui">{{ section.pourQui }}</p>
+        <p class="guide__contenu">{{ section.contenu }}</p>
+        <p class="retour">
+          <a [routerLink]="section.ecran">Revenir à l'écran « {{ section.titre }} »</a>
+        </p>
+      </section>
+    }
 
     <!--
       Le guide en tête, le mode d'emploi dessous.
@@ -78,6 +106,25 @@ import { ServiceAide } from './service-aide';
       }
     </section>
 
+    @if (service.ecransWeb().length > 0) {
+      <section class="ts-panneau" aria-label="Les écrans">
+        <h2 class="section__titre">Les écrans</h2>
+        <p class="precision">
+          Un écran à la fois : à quoi il sert, ce qu'on y fait, les règles à connaître et que faire
+          en cas de difficulté. Seuls les écrans que vous pouvez ouvrir sont décrits.
+        </p>
+        @for (ecran of service.ecransWeb(); track ecran.ecran) {
+          <details class="guide" [open]="ecran.ecran === ecranDemande()">
+            <summary>
+              <strong>{{ ecran.titre }}</strong>
+              <span class="guide__pour-qui">{{ ecran.pourQui }}</span>
+            </summary>
+            <p class="guide__contenu">{{ ecran.contenu }}</p>
+          </details>
+        }
+      </section>
+    }
+
     <section class="ts-panneau" aria-label="Questions fréquentes">
       <h2 class="section__titre">Ce qu'on demande souvent</h2>
       <dl class="questions">
@@ -94,6 +141,26 @@ import { ServiceAide } from './service-aide';
 })
 export class Aide implements OnInit {
   protected readonly service = inject(ServiceAide);
+
+  /** Écran d'où l'on vient, lu du paramètre « ecran » de l'adresse (aide contextuelle). */
+  readonly ecran = input<string>();
+
+  protected readonly ecranDemande = computed(() => this.ecran() ?? null);
+
+  protected readonly sectionCourante = computed(() =>
+    this.service.sectionDeLEcran(this.ecran()),
+  );
+
+  private readonly titreEcranCourant =
+    viewChild<ElementRef<HTMLElement>>('titreEcranCourant');
+
+  /*
+   * Le focus va au titre de la section de l'écran, une fois chargée : une personne au clavier ou au
+   * lecteur d'écran arrive ainsi sur ce qu'elle est venue chercher, au lieu de repartir de l'en-tête.
+   */
+  private readonly focusSurLEcranCourant = afterRenderEffect(() => {
+    this.titreEcranCourant()?.nativeElement.focus();
+  });
 
   ngOnInit(): void {
     void this.service.charger();

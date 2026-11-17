@@ -1,0 +1,29 @@
+{
+  "aideContextuelle": [
+    { "compte": "intervenant", "chemin": "/tableau-bord" },
+    { "compte": "intervenant", "chemin": "/cohorte" },
+    { "compte": "magasinier", "chemin": "/parc" },
+    { "compte": "administration", "chemin": "/journal" },
+    { "compte": "exploitation", "chemin": "/exploitation/modules" }
+  ],
+  "ongletMobile": "taches",
+  "ecranFerme": { "compte": "pilote", "chemin": "/rapports", "resteOuvert": "/utilisation" },
+  "compteMobile": {
+    "identifiant": "11111111-1111-4111-8111-111111111111",
+    "etablissement": "SQ-CN",
+    "roles": [],
+    "equipes": [],
+    "accesAccordes": [],
+    "estUnUsager": true,
+    "estUnProfessionnel": false
+  },
+  "sessionMobile": {
+    "identifiant": "11111111-1111-4111-8111-111111111111",
+    "nomAffichage": "Madame Tremblay",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Capitale-Nationale",
+    "roles": ["ROLE_TS_USAGER"],
+    "motDePasseAChanger": false,
+    "jetonAntiRejeu": "jeton-d-essai"
+  }
+}

@@ -75,6 +75,27 @@ class AideParHttpTest {
     }
 
     @Test
+    @DisplayName("FONC-S10 — ne décrit que les écrans que la personne peut ouvrir, et dit lesquels")
+    void ne_decrit_que_les_ecrans_ouverts() {
+        List<Map<String, Object>> magasin = modeDEmploi("ROLE_TS_PARC").getBody();
+
+        assertThat(magasin).extracting(section -> section.get("ecran"))
+                .contains("/parc", "/console-objets")
+                .doesNotContain("/protocoles", "/administration", "/mon-suivi");
+        assertThat(magasin).filteredOn(section -> "/parc".equals(section.get("ecran")))
+                .singleElement()
+                .satisfies(section -> {
+                    assertThat(section.get("module")).isEqualTo("objets-connectes");
+                    assertThat(section.get("surface")).isEqualTo("WEB");
+                    assertThat(section.get("titre")).isEqualTo("Parc d'appareils");
+                });
+        // Les questions courantes ne désignent aucun écran : elles restent servies à tous.
+        assertThat(magasin).filteredOn(section -> section.get("ecran") == null)
+                .extracting(section -> section.get("titre"))
+                .contains("Pourquoi un écran m'est-il refusé ?");
+    }
+
+    @Test
     @DisplayName("le guide explique, en citant une section du mode d'emploi")
     void le_guide_explique_en_citant_sa_source() {
         ResponseEntity<Map<String, Object>> reponse =

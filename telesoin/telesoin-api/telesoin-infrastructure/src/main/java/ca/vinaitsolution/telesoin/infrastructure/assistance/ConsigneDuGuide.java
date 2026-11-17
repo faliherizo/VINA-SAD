@@ -2,7 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.assistance;
 
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDUsage;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseDUsage;
-import ca.vinaitsolution.telesoin.domain.assistance.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideIndisponible;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.List;

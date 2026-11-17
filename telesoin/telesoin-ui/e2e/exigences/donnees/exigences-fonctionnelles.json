@@ -147,7 +147,7 @@
     {
       "id": "FONC-S10",
       "titre": "Documentation d'utilisateur",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-309",
       "critere": "Un guide d'utilisation est accessible depuis l'application.",
       "verifications": [

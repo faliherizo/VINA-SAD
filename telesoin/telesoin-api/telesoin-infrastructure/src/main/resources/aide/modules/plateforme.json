@@ -1,0 +1,302 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/journal",
+      "titre": "Journal des accès",
+      "pourQui": "Administration des comptes, pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Chaque acte journalisé de l'établissement : sa date, son auteur, le dossier visé et son issue (« Accordé » ou « Refusé »). Consulter ce journal y laisse aussi une trace."
+        },
+        {
+          "titre": "Choisir la période",
+          "texte": "Champs « Du » et « Au (inclus) », puis « Afficher ». Sans date : les sept derniers jours. Au plus 400 jours par consultation. « Page précédente » et « Page suivante » parcourent les résultats."
+        },
+        {
+          "titre": "Exporter",
+          "texte": "« Exporter la période (CSV) » reprend exactement la période affichée, à remettre à l'organisme sur demande ; l'export est lui-même journalisé."
+        },
+        {
+          "titre": "Vérifier l'intégrité",
+          "texte": "« Vérifier de nouveau » recalcule la chaîne d'empreintes. Notez l'empreinte de tête hors de la plateforme. Si la chaîne est rompue, l'écran indique l'entrée en cause : signalez-le au responsable de la sécurité."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucun acte sur cette période » : élargissez la période. « La vérification n'a pas pu être faite » : réessayez dans un moment. Les entrées antérieures au scellement restent exportables, mais ne sont pas vérifiables."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/parametres",
+      "titre": "Paramètres",
+      "pourQui": "Administration des comptes",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Les réglages datés de l'établissement, présentés par module."
+        },
+        {
+          "titre": "Fixer une valeur",
+          "texte": "Saisissez la valeur, la date « À partir du », puis « Fixer ». La valeur en vigueur est rappelée à côté du champ, et « Historique » déplie les valeurs passées."
+        },
+        {
+          "titre": "Règles",
+          "texte": "Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir »."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucun paramètre pour vos modules » : aucun module actif de l'établissement ne déclare de paramètre."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/gouvernance-ia",
+      "titre": "Gouvernance de l'IA",
+      "pourQui": "Administration des comptes",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Consulter, en lecture seule, les autorisations écrites de l'organisme d'utiliser l'IA et les systèmes d'IA en service."
+        },
+        {
+          "titre": "Règle",
+          "texte": "L'établissement ne modifie rien ici : pour changer une autorisation, adressez l'écrit de l'organisme à l'exploitation."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucune autorisation en vigueur, et aucun module d'IA n'est activé » décrit la situation normale d'un établissement sans IA. « Le registre est indisponible pour le moment » : réessayez plus tard."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/evenements-de-securite",
+      "titre": "Événements de sécurité",
+      "pourQui": "Administration des comptes",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Lire les événements de sécurité de l'établissement tels que le fournisseur les a signalés (Contrat 10.23.05), avec leurs mesures et leurs rapports."
+        },
+        {
+          "titre": "Ajouter une observation",
+          "texte": "« Ajouter une observation » sur un événement : le champ « Observation » est obligatoire. Elle s'ajoute au registre, datée et signée ; rien n'y est modifié."
+        },
+        {
+          "titre": "À surveiller",
+          "texte": "Un événement non signalé à l'organisme est mis en évidence avec le temps écoulé depuis la prise de connaissance : le contrat exige un signalement immédiat."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucun événement de sécurité inscrit » : le registre est vide pour votre établissement."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/donnees",
+      "titre": "Données de l'établissement",
+      "pourQui": "Administration des comptes",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Exporter toutes les données de l'établissement dans un format ouvert, et suivre les demandes de transmission de l'organisme."
+        },
+        {
+          "titre": "Exporter",
+          "texte": "« Exporter toutes les données (ZIP) » produit une archive : un fichier CSV UTF-8 par table, le dictionnaire des données et un manifeste d'empreintes SHA-256. Les secrets d'authentification n'en font pas partie. L'export est journalisé, et la plateforme ne conserve pas les paquets : enregistrez l'archive."
+        },
+        {
+          "titre": "Consigner une demande",
+          "texte": "« Objet de la demande », « Reçue le » et « Délai fixé par l'organisme » sont obligatoires, puis « Consigner la demande ». Le délai restant ou le dépassement s'affiche pour chaque demande."
+        },
+        {
+          "titre": "Répondre à une demande",
+          "texte": "Choisissez la demande dans « En réponse à une demande » avant d'exporter : la remise s'inscrit d'elle-même."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation",
+      "titre": "Registre des établissements",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Inscrire, mettre en service, suspendre, réactiver et clôturer les établissements. Ce registre ouvre et ferme des locataires ; il n'entre dans aucun."
+        },
+        {
+          "titre": "Inscrire",
+          "texte": "« Code » (définitif) et « Nom », éventuellement « Inscrire en préparation » — fermé aux sessions jusqu'à la mise en service —, puis « Inscrire »."
+        },
+        {
+          "titre": "Pour chaque établissement",
+          "texte": "« Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options."
+        },
+        {
+          "titre": "Règles",
+          "texte": "Suspendre n'efface rien. « Engager la clôture » et « Clôturer » demandent une confirmation : la clôture est définitive. Désactiver un module ne supprime aucune donnée : elles reviennent à l'identique s'il est réactivé."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Établissement suspendu : réactivez-le avant d'y ouvrir un compte d'administration. » Un module d'IA activé reste non offert tant qu'aucune autorisation d'IA n'est en vigueur."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/modules",
+      "titre": "Catalogue des modules",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Lister, en lecture seule, les modules que la version déployée sait offrir : version, dépendances, nature, permissions et état."
+        },
+        {
+          "titre": "Règle",
+          "texte": "Le catalogue est déclaré par le code déployé : il ne se modifie pas ici. Un module « Socle, toujours actif » ne se désactive pas ; les autres s'activent par établissement, depuis le registre des établissements."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/evenements-de-securite",
+      "titre": "Événements de sécurité (exploitation)",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Détecter, qualifier et signaler les événements de sécurité, documenter les mesures et les preuves, puis produire le rapport post-événement."
+        },
+        {
+          "titre": "Détecter et qualifier",
+          "texte": "« Lancer la détection », puis « Qualifier » chaque détection : l'ouvrir en événement ou l'écarter, avec un motif obligatoire. Une détection n'est qu'une proposition."
+        },
+        {
+          "titre": "Suivre un événement",
+          "texte": "« Ouvrir un événement » (établissement concerné, intitulé, prise de connaissance), puis « Signaler à l'organisme », « Consigner une mesure », « Consigner une preuve », « Ajouter un complément » et « Produire le rapport »."
+        },
+        {
+          "titre": "Règles",
+          "texte": "La prise de connaissance fait courir le délai de signalement : laissée vide, c'est maintenant. Rien ne s'efface : chaque ajout est daté et signé."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/cycles-de-vie",
+      "titre": "Cycles de vie",
+      "pourQui": "Administration de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Il définit les états d'une tâche et les actions qui la font avancer, propres à votre établissement. Chaque publication crée une version; une tâche déjà ouverte garde les règles de la version sous laquelle elle a été créée."
+        },
+        {
+          "titre": "Lire la version en vigueur",
+          "texte": "La carte « Version N en vigueur » liste chaque action sous la forme « Action : état de départ → état d'arrivée », avec la permission requise et, le cas échéant, « motif exigé »."
+        },
+        {
+          "titre": "Composer la version suivante",
+          "texte": "Dans « Composer la version suivante », « Ajouter un état » puis saisissez son code, son libellé et sa nature (À faire, En cours, Faite, Annulée) : la nature est ce que lisent la file et les compteurs. Cochez l'état initial. « Ajouter une transition » : code, action, état de départ, état d'arrivée, permission et, au besoin, « Motif exigé »."
+        },
+        {
+          "titre": "Publier",
+          "texte": "« Publier la version N » envoie la version entière au serveur, qui la vérifie. « Repartir de la version en vigueur » abandonne les modifications."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Publication refusée : … » donne la raison, par exemple un état inatteignable, un état qui n'a aucune sortie sans clore la tâche, ou une permission qu'aucun module ne déclare. Corrigez la ligne en cause et publiez de nouveau."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/nouveautes",
+      "titre": "Nouveautés",
+      "pourQui": "Tout compte",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Il dit quelle version de la plateforme est en service et ce qui a été livré."
+        },
+        {
+          "titre": "Version en service",
+          "texte": "La carte « Version en service » donne la version, le commit et la date de construction. « Inconnu : construite hors du dépôt git » signifie que la version a été construite sans historique : donnez alors la version et la date."
+        },
+        {
+          "titre": "Notes de livraison",
+          "texte": "La carte « Notes de livraison » liste les livraisons, la plus récente d'abord, avec leur commit et les exigences livrées."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Les nouveautés sont indisponibles pour le moment » : réessayez plus tard; la version reste aussi indiquée dans l'application mobile, onglet Compte."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/destructions",
+      "titre": "Destruction des renseignements",
+      "pourQui": "Administration de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "En lecture seule : les instructions de destruction données par votre organisme et les documents qui en font foi (Contrat 10.23.06). La destruction elle-même est exécutée par l'exploitation."
+        },
+        {
+          "titre": "Lire une instruction",
+          "texte": "La carte « Instructions de l'organisme » montre chaque instruction : sa portée (un usager ou tout l'établissement), qui l'a donnée, son échéance et sa situation. Une fois exécutée, « Journal d'effacement » déplie, table par table, les lignes effacées, l'empreinte SHA-256 et les tables conservées avec leur motif."
+        },
+        {
+          "titre": "Télécharger le document",
+          "texte": "« Télécharger le document (PDF) » produit le compte rendu (un usager) ou l'attestation (fin de contrat). Elle dit ce qui a été fait, et ce qui ne l'a pas été."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucune instruction de destruction » : aucune instruction n'a été consignée pour votre établissement. Une demande de destruction se transmet à l'exploitation par les voies prévues au contrat."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/destructions",
+      "titre": "Destruction des renseignements (exploitation)",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Consigner l'instruction de destruction d'un organisme, l'exécuter, conserver le journal d'effacement 3 ans et produire l'attestation (annexe 10.23.06 C)."
+        },
+        {
+          "titre": "Consigner une instruction",
+          "texte": "Dans « Consigner une instruction », choisissez l'établissement et la portée : un usager (son identifiant et le délai fixé par l'organisme) ou tout l'établissement, possible seulement s'il est clôturé. Indiquez qui l'a donnée pour l'organisme (nom et fonction) et la date de l'instruction, puis « Consigner l'instruction »."
+        },
+        {
+          "titre": "Exécuter",
+          "texte": "« Exécuter la destruction » ouvre une confirmation : la destruction est définitive. Le serveur efface en une seule transaction, recompte chaque table et annule tout s'il reste une ligne. « Le journal d'effacement est inscrit » confirme l'exécution."
+        },
+        {
+          "titre": "Attestation",
+          "texte": "« Télécharger l'attestation (PDF) » produit le document fidèle au journal; les champs de signature restent à remplir par la personne autorisée."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "Une destruction de tout l'établissement est refusée tant qu'il n'est pas clôturé, et la clôture attend la remise du paquet de fin de contrat (écran Registre des établissements, « Fin de contrat »)."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "Pourquoi un écran m'est-il refusé ?",
+      "reponse": "Deux messages, deux causes. « Écran non accessible » : votre habilitation ne l'ouvre pas. « Fonction non offerte à votre établissement » : le module de cet écran n'est pas activé pour votre établissement. Dans les deux cas, adressez-vous à la personne qui gère les accès de votre établissement. Un écran absent de votre barre de navigation ne vous est pas caché par erreur, et son mode d'emploi n'est pas affiché non plus."
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.assistance;
 
+import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.List;

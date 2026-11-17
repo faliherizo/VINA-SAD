@@ -1,0 +1,95 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/administration",
+      "titre": "Comptes de l'établissement",
+      "pourQui": "Administration des comptes",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Ouvrir, fermer et dépanner les comptes de votre établissement, et de lui seul. Ce rôle ne donne accès à aucune donnée de santé."
+        },
+        {
+          "titre": "Ouvrir un compte",
+          "texte": "« Identifiant de connexion », « Nom affiché », « Mot de passe initial » (12 caractères au moins) et au moins une habilitation, puis « Ouvrir le compte ». Le mot de passe initial est connu de deux personnes : la plateforme exige qu'il soit changé à la première connexion."
+        },
+        {
+          "titre": "Dépanner",
+          "texte": "« Fermer » et « Rouvrir » un compte. « Réinitialiser… » attribue un mot de passe provisoire que la personne devra changer à sa prochaine connexion. « Vérifier l'identité… » compare ses réponses aux questions de récupération ; la vérification est consignée au journal. « Désarmer le second facteur » le retire."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Les réponses ne concordent pas » : n'ouvrez pas l'accès sur cette base. Une personne qui n'a pas rédigé de questions de récupération doit être identifiée autrement."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/roles",
+      "titre": "Rôles",
+      "pourQui": "Administration des comptes",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Composer des rôles à partir des permissions des modules, puis les attribuer aux comptes."
+        },
+        {
+          "titre": "Composer et attribuer",
+          "texte": "« Créer un rôle » : libellé, code (majuscules, chiffres ou soulignement) et permissions par module, puis « Enregistrer ». « Attribuer » demande l'identifiant du compte ; « Retirer » enlève le rôle à un titulaire ; « Désactiver » et « Réactiver » le mettent hors d'usage ou l'y remettent."
+        },
+        {
+          "titre": "Règle",
+          "texte": "Les rôles de départ reprennent les accès d'origine et ne se modifient pas : composez un rôle personnalisé pour un besoin particulier."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "compte",
+      "titre": "Mon compte",
+      "pourQui": "Personne suivie, proche aidant, personnel de milieu de vie",
+      "etapes": [
+        {
+          "titre": "Qui je suis",
+          "texte": "Votre photo, votre nom et votre établissement. « Modifier mon nom et mon métier » change ce que votre équipe voit."
+        },
+        {
+          "titre": "Qui a accès à mes données",
+          "texte": "La liste des personnes que vous avez autorisées. « Retirer cet accès » vous demande pourquoi, puis le retire ; un accès retiré reste affiché avec sa date."
+        },
+        {
+          "titre": "Mot de passe",
+          "texte": "« Si j'oublie mon mot de passe » : rédigez vos questions de récupération. « Changer mon mot de passe » le remplace."
+        },
+        {
+          "titre": "Mode d'emploi",
+          "texte": "Le mode d'emploi de l'application s'ouvre depuis cet onglet."
+        },
+        {
+          "titre": "Fermer la session",
+          "texte": "« Me déconnecter ». Les mesures prises sans réseau restent conservées sur l'appareil et partiront à votre prochaine ouverture."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Ouvrir et fermer les accès",
+      "pourQui": "Administration des comptes",
+      "roles": [
+        "ROLE_TS_ADMINISTRATION"
+      ],
+      "etapes": [
+        {
+          "titre": "Créer un compte",
+          "texte": "L'établissement est le vôtre, il ne se choisit pas. Le mot de passe initial est provisoire : la personne devra le changer à sa première connexion."
+        },
+        {
+          "titre": "Désactiver plutôt que supprimer",
+          "texte": "Un compte supprimé rendrait illisible le journal d'utilisation, qui désigne ses actes. Il se désactive, et ses actes restent attribuables."
+        }
+      ]
+    }
+  ]
+}

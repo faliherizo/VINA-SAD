@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test';
 
 import { identiteDuScenario } from './connexion';
+import { modeDEmploiLivre } from './mode-d-emploi-livre';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
 import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
@@ -1421,6 +1422,22 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       contentType: 'text/csv;charset=UTF-8',
       headers: { 'Content-Disposition': `attachment; filename="${journalInalterable.export.fichier}"` },
       body: journalInalterable.export.contenu,
+    });
+  });
+
+  /*
+   * FONC-S10 — documentation (données : e2e/exigences/donnees/documentation.json).
+   * Le mode d'emploi livré — les fichiers mêmes du serveur, non une copie —, filtré comme le
+   * serveur le filtre : un écran déclaré fermé (module inactif) emporte sa section. Comme pour la
+   * navigation, le filtre par rôle n'est pas refait ici; il est prouvé sur PostgreSQL
+   * (ModeDEmploiSurPostgresTest). Déclarée après la doublure générale de « /api/aide », elle la
+   * remplace.
+   */
+  const modeDEmploi = modeDEmploiLivre();
+  await page.route('**/api/aide', async (route) => {
+    const fermes = new Set(options.ecransFermes ?? []);
+    await route.fulfill({
+      json: modeDEmploi.filter((section) => section.ecran === null || !fermes.has(section.ecran)),
     });
   });
 

@@ -102,3 +102,12 @@
   max-width: 78ch;
   color: var(--ts-texte-attenue);
 }
+
+/* La section de l'écran d'où l'on vient : même liseré que le guide de son métier. */
+.ecran-courant {
+  border-left: 3px solid var(--ts-accent);
+}
+
+.retour {
+  margin: var(--ts-espace-3) 0 0;
+}

@@ -1,0 +1,10 @@
+{
+  "ecrans": [
+    {
+      "surface": "TELECOPIEUR",
+      "chemin": "/essai",
+      "titre": "Écran d'essai",
+      "etapes": [{ "titre": "Essayer", "texte": "Essayer." }]
+    }
+  ]
+}

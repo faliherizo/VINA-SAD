@@ -9,7 +9,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import ca.vinaitsolution.telesoin.domain.assistance.GuideIndisponible;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDUsage;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseDUsage;
-import ca.vinaitsolution.telesoin.domain.assistance.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -1,8 +1,10 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.assistance.PoserUneQuestionDUsage;
-import ca.vinaitsolution.telesoin.domain.assistance.DepotAide;
-import ca.vinaitsolution.telesoin.domain.assistance.SectionDAide;
+import ca.vinaitsolution.telesoin.application.documentation.ConsulterLeModeDEmploi;
+import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.RattachementDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,19 +33,27 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/aide")
 public class AideController {
 
-    private final DepotAide depotAide;
+    private final ConsulterLeModeDEmploi consulterLeModeDEmploi;
     private final PoserUneQuestionDUsage poserUneQuestionDUsage;
     private final FournisseurContexte fournisseurContexte;
 
-    public AideController(DepotAide depotAide, PoserUneQuestionDUsage poserUneQuestionDUsage,
+    public AideController(ConsulterLeModeDEmploi consulterLeModeDEmploi,
+                          PoserUneQuestionDUsage poserUneQuestionDUsage,
                           FournisseurContexte fournisseurContexte) {
-        this.depotAide = depotAide;
+        this.consulterLeModeDEmploi = consulterLeModeDEmploi;
         this.poserUneQuestionDUsage = poserUneQuestionDUsage;
         this.fournisseurContexte = fournisseurContexte;
     }
 
-    /** Ce que l'écran d'aide affiche. Les rôles voyagent : l'écran met en tête ceux de son métier. */
-    public record VueSection(String titre, String pourQui, List<String> roles, String contenu) {
+    /**
+     * Ce que l'écran d'aide affiche. Les rôles voyagent : l'écran met en tête ceux de son métier.
+     *
+     * @param module  module documenté (FONC-S10)
+     * @param surface {@code WEB} ou {@code MOBILE} pour la section d'un écran; absent sinon
+     * @param ecran   chemin web ou onglet mobile documenté; absent pour un parcours ou une question
+     */
+    public record VueSection(String titre, String pourQui, List<String> roles, String contenu,
+                             String module, String surface, String ecran) {
     }
 
     /**
@@ -56,9 +66,15 @@ public class AideController {
     public record Demande(@NotBlank @Size(max = 500) String question) {
     }
 
+    /**
+     * Le mode d'emploi de la personne : modules actifs de son établissement, écrans qu'elle peut
+     * ouvrir (FONC-S10).
+     */
     @GetMapping
-    public List<VueSection> modeDEmploi() {
-        return depotAide.sections().stream().map(AideController::exposer).toList();
+    public List<VueSection> modeDEmploi(HttpServletRequest requete) {
+        return consulterLeModeDEmploi.executer(fournisseurContexte.depuis(requete)).stream()
+                .map(AideController::exposer)
+                .toList();
     }
 
     @PostMapping("/questions")
@@ -68,8 +84,13 @@ public class AideController {
         return poserUneQuestionDUsage.executer(contexte, demande.question());
     }
 
-    private static VueSection exposer(SectionDAide section) {
+    private static VueSection exposer(ArticleDAide article) {
+        SectionDAide section = article.section();
+        RattachementDAide rattachement = article.rattachement();
         return new VueSection(section.titre(), section.pourQui(),
-                section.roles().stream().map(Enum::name).toList(), section.contenu());
+                section.roles().stream().map(Enum::name).toList(), section.contenu(),
+                rattachement.module().valeur(),
+                rattachement.porteSurUnEcran() ? rattachement.surface().name() : null,
+                rattachement.ecran());
     }
 }

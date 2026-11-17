@@ -1,0 +1,454 @@
+# Guide du formateur — VINA TÉLÉSOIN
+
+> **Fichier produit, ne pas modifier à la main.** Il est tiré du mode d'emploi livré avec l'application (`telesoin/telesoin-api/telesoin-infrastructure/src/main/resources/aide/modules/`, un fichier par module) et du plan de navigation (`ConfigurationNavigation`). L'essai `GuideDuFormateurTest` échoue dès qu'il ne leur correspond plus ; sa documentation donne la commande qui le régénère.
+
+## À qui s'adresse ce guide
+
+Au technicien de l'organisme public qui assure le soutien des utilisateurs et les forme à l'utilisation de la Solution (Contrat, 0.01.08 a). Il reprend, écran par écran et module par module, le mode d'emploi que chaque utilisateur consulte dans l'application (0.01.08 b), avec en plus les rôles qui ouvrent chaque écran. Il est rédigé en français (Contrat, 10.03).
+
+## Ce que l'utilisateur trouve dans l'application
+
+- **Web** : le bouton « Mode d'emploi » de l'en-tête ouvre l'écran d'aide sur la section de l'écran où l'on se trouve. L'écran d'aide présente aussi le guide de son métier, les parcours des autres métiers et les questions courantes.
+- **Mobile** : l'onglet « Compte » donne accès au mode d'emploi de l'application.
+- **Ce qui est montré** : seules les sections des modules activés pour l'établissement, et celles des écrans que la personne peut ouvrir. Un établissement qui n'a pas activé un module ne voit ni ses écrans ni leur documentation ; une formation se prépare donc avec la liste des modules activés de l'établissement, que l'exploitation de la plateforme tient au registre des établissements.
+- **Mise à jour** : le mode d'emploi est livré avec chaque version de l'application ; ce guide est régénéré dans le même changement.
+
+## Comment lire la suite
+
+Une partie par module. Pour chaque **écran** : où il se trouve, les rôles qui l'ouvrent, puis ce qu'on y fait, les règles à connaître et les difficultés courantes. Les **parcours** décrivent l'enchaînement des écrans pour un métier ; les rubriques **Dépannage** répondent aux questions les plus fréquentes.
+
+## Espace usager (module `espace-usager`)
+
+### Écran « Mon suivi » — web, `/mon-suivi`
+
+- **Ouvert à** : Personne suivie
+- **À quoi sert l'écran** — Ce que vous avez à faire aujourd'hui — mesures et questionnaires —, ce que vous avez déjà transmis, et vos échanges avec votre équipe de soins.
+- **Transmettre une mesure** — « Saisir ma mesure », inscrivez la valeur, puis « Envoyer » ; « Annuler » referme. « Envoyer » reste inactif tant que la valeur n'est pas supérieure à zéro. Le point ou la virgule servent pour les décimales.
+- **Répondre aux questions** — « Répondre aux questions », puis « Envoyer mes réponses ». Les questions facultatives sont marquées « (facultatif) ».
+- **En cas de difficulté** — « Cette mesure était attendue » : vous pouvez la prendre maintenant. Si votre suivi ne s'affiche pas, « Réessayer ». « Aucun suivi rattaché à votre compte » : votre équipe de soins peut vérifier votre inscription.
+- **En cas d'urgence** — Composez le 911 : l'application ne remplace pas un appel à votre équipe de soins.
+
+### Écran « Les personnes que j'accompagne » — web, `/mes-acces`
+
+- **Ouvert à** : Personnel de milieu de vie, Proche aidant
+- **À quoi sert l'écran** — Chaque personne qui vous a autorisé, et ce qu'elle vous permet de voir et de faire. Ce qui n'est pas autorisé est affiché aussi, par exemple « Transmettre une mesure — non autorisé ».
+- **Ouvrir un suivi** — « Ouvrir son suivi » mène à l'espace de la personne, tant que son suivi est en cours. Un suivi terminé reste consultable pour ce qui a été transmis, mais il n'y a plus rien à faire.
+- **Règle** — La personne peut retirer un accès à tout moment, et le changement s'applique aussitôt.
+- **En cas de difficulté** — « Aucun accès pour l'instant » : personne ne vous a encore autorisé. C'est l'équipe clinique qui recueille cette autorisation.
+
+### Parcours : Transmettre ses mesures
+
+- **Pour** : Personne suivie
+- **Faire ce qui est demandé aujourd'hui** — Votre espace montre une chose à la fois. Si un appareil transmet seul, vous n'avez rien à saisir.
+- **Répondre aux questions** — Quelques questions, parfois une de plus selon vos réponses. Vous pouvez revenir en arrière avant d’envoyer.
+- **Écrire à votre équipe** — Vos messages restent dans l'application et sont partagés avec votre équipe de soins. En cas d'urgence, composez le 911 : la messagerie ne remplace pas un appel.
+- **Décider qui voit votre suivi** — Écran Mon compte. Vous y voyez qui a accès à votre dossier, et vous pouvez retirer cet accès vous-même. Le retrait prend effet immédiatement.
+
+### Parcours : Accompagner une personne
+
+- **Pour** : Proche aidant, personnel de milieu de vie
+- **Voir qui vous a autorisé** — Écran Les personnes que j'accompagne. C'est la personne suivie qui ouvre cet accès, depuis son propre compte — personne ne peut le faire à sa place.
+- **Dans la limite de ce qui est consenti** — Consulter ses mesures, en saisir pour elle, recevoir ses alertes : chacune de ces portées est accordée séparément, et peut être retirée séparément.
+
+## Communication et rappels (module `communication`)
+
+### Écran « Messagerie et appels » — web, `/messagerie`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique, Personnel de milieu de vie, Proche aidant, Personne suivie
+- **À quoi sert l'écran** — Les conversations à gauche, le fil choisi à droite : messages écrits et appels audio ou vidéo.
+- **Écrire** — Choisissez une conversation, rédigez, puis « Envoyer le message ». « Marquer comme lu » signale que le fil a été lu ; « Actualiser » recharge la liste.
+- **Règles** — Rien ne part par courriel : un renseignement de santé ne quitte pas la plateforme. Un message envoyé ne peut être ni modifié ni supprimé — il fait partie du dossier.
+- **En cas de difficulté** — « Aucune conversation pour l'instant » : un fil apparaît dès qu'un message est échangé. Si la liaison instantanée ne s'établit pas, votre réseau la bloque peut-être. Certaines habilitations permettent de lire les échanges, non d'y écrire.
+
+### Écran « Horaire des rappels » — web, `/horaire-des-rappels`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Fixer quand les rappels peuvent être présentés aux personnes suivies, et avec quelle avance. Ce réglage s'applique à tous les protocoles de l'établissement.
+- **Régler** — Début et fin de la journée, fuseau, avance et délai de grâce — en minutes, de 1 à 1440 —, puis « Enregistrer l'horaire ». Tous les champs sont obligatoires.
+- **Règle** — Hors de cette plage, aucun rappel n'est présenté, même si l'échéance est proche.
+- **Tant que rien n'est fixé** — L'écran l'indique et présente les valeurs appliquées par défaut, de 8 h à 20 h.
+
+### Écran « Messages » — mobile, onglet `messages`
+
+- **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
+- **Écrire à son équipe** — Champ « Écrire à mon équipe », puis « Envoyer ». « Marquer comme lu » signale que vous avez lu.
+- **Une question ?** — « Une question ? Demander à l'aide automatisée » ouvre l'aide automatisée, si vous l'avez autorisée dans l'onglet Santé.
+- **Règles** — Vos messages sont partagés avec votre équipe de soins ; un message envoyé ne peut être ni modifié ni supprimé. En cas d'urgence, composez le 911 : la messagerie ne remplace pas un appel.
+- **Sans réseau** — Vos anciens messages restent lisibles ; un nouveau message ne partira qu'au retour de la connexion.
+
+### Dépannage : Les appels sont-ils enregistrés ?
+
+Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au serveur média n'accorde pas cette autorisation, et aucun composant d'enregistrement n'est déployé.
+
+## Télésurveillance : mesures, protocoles, alertes et suivi (module `telesurveillance`)
+
+### Écran « Tableau de bord populationnel » — web, `/tableau-bord`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique
+- **À quoi sert l'écran** — Les alertes ouvertes de l'établissement, les plus prioritaires d'abord, avec quatre indicateurs : alertes ouvertes, urgentes ou critiques, délai dépassé, alerte la plus ancienne.
+- **Trier la file** — Filtres par niveau : « Toutes », « Critiques », « Urgentes », « Vigilance », « Information ». « Actualiser » recharge la file.
+- **Traiter une alerte** — Le motif de l'alerte ouvre le dossier de la personne. « Prendre en charge » (intervenante) ; « Escalader… » demande pourquoi l'alerte appelle quelqu'un d'autre, en cinq caractères au moins ; « Fermer… » demande la disposition à documenter, par exemple « Faux positif documenté » ou « Aucune action requise ».
+- **En cas de difficulté** — « Aucune alerte à traiter » : aucun filtre ne correspond, ou la file de l'établissement est vide.
+
+### Écran « Cohorte suivie » — web, `/cohorte`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Les usagers de l'établissement, quel que soit l'état de leur suivi.
+- **Chercher** — Filtres « Suivis en cours », « Actifs », « Suspendus », « Tous », et recherche par usager ou protocole. « Ouvrir » mène au dossier de télésuivi.
+- **Au dossier de télésuivi** — Jours de suivi, taux de transmission, version des seuils, alertes récentes et tendances. « Ouvrir le dossier de santé » ; « Suspendre le suivi » demande un motif ; « Clore le suivi » demande un motif de clôture choisi dans une liste.
+- **À surveiller** — La personne la plus préoccupante est parfois celle qui ne déclenche rien — précisément parce qu'elle ne transmet plus.
+
+### Écran « Tâches de suivi » — web, `/taches`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Gestion du parc
+- **À quoi sert l'écran** — Ce qui reste à faire pour la cohorte, du plus urgent au moins pressant.
+- **Ouvrir une tâche** — « Ouvrir une tâche » : l'usager, ce qu'il y a à faire et l'échéance, puis « Ouvrir la tâche ». La tâche revient à l'équipe responsable de l'épisode de cet usager.
+- **Faire avancer** — Les actions de la ligne sont celles du cycle de vie de votre établissement, et seulement celles que vous avez la permission d'emprunter (par défaut « Démarrer », « Terminer », « Annuler… »). Une action marquée « … » demande d'abord un motif. « Réassigner… » confie la tâche à une autre personne.
+- **En cas de difficulté** — « Aucune tâche » : rien ne correspond aux critères. Le filtre d'état est sur « À faire » par défaut ; « Toutes » et « En retard seulement » élargissent ou restreignent la liste.
+
+### Écran « Protocoles de télésuivi » — web, `/protocoles`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Paramètres surveillés, fréquences et règles d'alerte. Le brouillon se modifie librement ; la publication engage les prochains suivis.
+- **Rédiger** — « Nouveau protocole » (code et intitulé), puis « Créer le brouillon ». Ajoutez les paramètres (fréquence, tolérance, seuils) et les règles d'alerte ; « Enregistrer le brouillon ».
+- **Publier** — « Simuler sur N jours » rejoue le brouillon sur l'historique réel ; « Publier » reste fermé tant que le brouillon n'a pas été simulé. Un suivi ouvert conserve la version sous laquelle il a commencé : publier ne rattrape jamais un usager en cours de route.
+- **En cas de difficulté** — Un protocole sans paramètre ne collecte rien ; sans règle, il collecte sans jamais rien signaler. Le code doit rester court et stable : il figurera dans les dossiers.
+
+### Écran « Mes mesures » — mobile, onglet `taches`
+
+- **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
+- **À quoi sert l'onglet** — Les mesures attendues aujourd'hui, et ce que vous avez déjà transmis. Les rappels s'affichent en premier.
+- **Saisir une mesure** — « Saisir ma mesure », inscrivez la valeur, puis « Envoyer ». « Annuler » referme sans rien envoyer. « Cette mesure était attendue » : vous pouvez la prendre maintenant.
+- **Sans réseau** — Vous pouvez tout de même inscrire vos mesures : elles sont enregistrées sur l'appareil et partiront dès que le réseau reviendra. Le nombre de mesures en attente est affiché.
+- **En cas d'urgence** — Composez le 911 : l'application ne remplace pas un appel à votre équipe de soins.
+
+### Parcours : Suivre sa cohorte au quotidien
+
+- **Pour** : Intervenante, intervenant
+- **Commencer par le tableau de bord** — La file d'alertes, la plus prioritaire d'abord. Chaque alerte affiche la valeur qui l'a déclenchée et le seuil qui s'appliquait ce jour-là.
+- **Regarder aussi qui ne dit rien** — Écran Cohorte. La personne la plus préoccupante est parfois celle qui ne déclenche rien — précisément parce qu’elle ne transmet plus.
+- **Ouvrir le dossier, documenter sur place** — Mesures, tendance, seuils appliqués, appareils connectés. L'intervention se consigne au bas du dossier : une note ne s'efface pas, une correction est une nouvelle ligne qui désigne la précédente.
+- **Appeler, écrire, enseigner** — Message, appel audio ou vidéo, remise d'une fiche d'enseignement — tout depuis le dossier. Aucun appel n'est enregistré, jamais.
+
+### Parcours : Régler les protocoles et les questionnaires
+
+- **Pour** : Pilote clinique
+- **Rédiger un protocole** — Paramètres suivis, fréquence attendue, seuils de référence, règles d’alerte. Une version publiée ne se modifie plus : on en publie une nouvelle, et les suivis en cours gardent la leur.
+- **Composer un questionnaire** — Les questions de relance ne se posent que si la réponse les appelle. Le serveur recalcule le même parcours à la soumission et refuse toute réponse à une question qu'il n'a pas posée.
+- **Publier du contenu éducatif** — Une fiche remise reste dans la version où elle a été remise : une correction ultérieure ne change pas ce que la personne a déclaré avoir lu.
+- **Lire ce que la plateforme sert à faire** — Écrans Rapports, Utilisation et Extraction. Les jeux d'évaluation sont pseudonymisés : aucun nom d'usager n'en sort.
+
+### Dépannage : Une mesure a été prise sans réseau. Est-elle perdue ?
+
+Non. L'application du domicile la garde sur l'appareil et la transmet au retour du réseau, en conservant son heure réelle de prise — une mesure du mardi reste une mesure du mardi.
+
+## Usagers, comptes et consentements (module `usager`)
+
+### Écran « Usagers » — web, `/registre-usagers`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Rechercher une personne suivie, en inscrire une, ou en importer plusieurs — depuis le dossier clinique ou depuis un fichier. Trois onglets : « Registre », « Dossier clinique », « Fichier ».
+- **Inscrire une personne** — « Nouvelle fiche » : numéro d'assurance maladie, nom de famille, prénom, date de naissance ; téléphone et courriel sont facultatifs. Puis « Créer la fiche ». Le numéro est contrôlé à la saisie : quatre lettres puis huit chiffres, et sa clé de contrôle.
+- **Rapatrier du dossier clinique** — « Chercher », puis « Examiner » ou « Comparer » : les écarts avec la fiche locale sont montrés champ par champ. « Rapatrier et écraser les écarts » remplace la valeur locale ; « Renoncer » abandonne.
+- **Importer un fichier** — Fichier .csv, .txt ou .tsv. Le numéro d'assurance maladie sert de clé : relancer le même fichier ne crée pas de doublon. Le compte rendu énumère chaque ligne refusée avec son motif.
+- **Règle** — L'inscription et l'import sont réservés aux agents d'inscription ; les autres métiers consultent le registre et y recherchent une personne.
+
+### Parcours : Inscrire une personne au suivi
+
+- **Pour** : Agent d'inscription
+- **Créer sa fiche** — Écran Usagers. Trois voies au choix : à la main, en rapatriant son identité du dossier clinique, ou en important un fichier. Le numéro d'assurance maladie sert de clé — relancer le même fichier ne crée pas de doublon.
+- **Arbitrer les écarts avant de rapatrier** — Si la fiche existe déjà, les différences avec le dossier clinique sont montrées champ par champ. Votre équipe a pu corriger un téléphone que le dossier n'a pas encore : rapatrier l'écraserait.
+- **Ouvrir son épisode de suivi** — Écran Cohorte. Choisissez le protocole : c'est lui qui décide des paramètres suivis, de leur fréquence et des seuils qui déclencheront une alerte.
+- **Recueillir les consentements** — Un proche aidant ne voit rien tant que la personne ne l'y a pas autorisé. Elle peut retirer cet accès elle-même, à tout moment, depuis son espace.
+
+## Dossier de santé, interventions et aide à l'interprétation (module `dossier-sante`)
+
+### Écran « Lectures en attente de revue » — web, `/interpretations`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique
+- **À quoi sert l'écran** — Les lectures produites par l'aide à l'interprétation, en attente de revue. Tant qu'une lecture n'est pas relue, elle ne fonde aucune décision et n'ouvre aucune tâche.
+- **Relire** — « Ouvrir le dossier pour relire » mène au dossier de santé de la personne. « Valider sans commentaire » (intervenante) retire la lecture de la file. Au dossier : « Valider », « Corriger » ou « Écarter » — ces deux derniers demandent un motif —, ou « Retenir et ouvrir une tâche ».
+- **Règle** — Le pilotage clinique lit la file, mais ne statue pas.
+- **En cas de difficulté** — « Aucune lecture en attente » : tout a été relu. « Lecture introuvable » : elle n'existe pas, ou elle appartient au dossier d'un autre établissement.
+
+### Écran « Ma santé » — mobile, onglet `sante`
+
+- **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
+- **À quoi sert l'onglet** — Vos allergies, vos problèmes de santé suivis, vos médicaments et vos dernières consultations.
+- **Rapport de santé** — « Demander un rapport de santé ». Votre équipe de soins le relit avant qu'il ne s'affiche ici.
+- **Aide automatisée** — « J'accepte qu'une aide automatisée relise mon dossier », puis, si vous le souhaitez, que vos données sans nom ni numéro d'assurance maladie soient relues hors de votre établissement. C'est vous qui décidez, et vous pouvez changer d'avis quand vous voulez.
+- **Sans réseau** — Vos informations de santé ne sont pas accessibles hors connexion ; elles réapparaissent dès que la connexion est rétablie.
+
+## Organisation : territoires, points de service, équipes (module `organisation`)
+
+### Écran « Organisation du réseau » — web, `/organisation`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Territoires, points de service et équipes. C'est l'équipe responsable d'un épisode qui reçoit ses tâches ; sans elle, elles retombent sur la personne qui a inscrit l'usager.
+- **Constituer le réseau** — Réservé au pilotage clinique : « Ajouter » un territoire ou un point de service, puis « Constituer une équipe » — point de service, nom et membres (identifiants de connexion séparés par des virgules).
+- **Tenir les équipes à jour** — « Ajouter un membre », « Retirer » un membre, « Désactiver » une équipe : elle cesse de recevoir des tâches, et les épisodes qu'elle a suivis la mentionnent toujours.
+- **En cas de difficulté** — Une équipe sans membre ne reçoit rien. « Vous n'appartenez à aucune équipe » : demandez au pilotage clinique de vous y ajouter.
+
+## Questionnaires (module `questionnaires`)
+
+### Écran « Questionnaires » — web, `/questionnaires`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Créer et modifier des questionnaires sans programmation.
+- **Rédiger** — « Nouveau questionnaire » (code et titre), puis « Créer le brouillon ». « Ajouter une question », ou « Partir d'une série clinique » pour insérer des questions toutes faites ; « Enregistrer le brouillon ». L'aperçu montre ce que l'usager verra.
+- **Destination** — Le questionnaire s'adresse à l'usager, dans son espace, ou à l'intervenant, au dossier de l'usager. Les options d'un champ tiré d'un référentiel sont figées à la publication.
+- **Publier** — « Publier une version » fige une version : les réponses déjà recueillies restent attachées à la leur. Un questionnaire sans question ne peut pas être publié ; pour un instrument sous licence, la publication est refusée tant que le droit d'usage n'est pas confirmé.
+- **En cas de difficulté** — « Ce code est déjà pris par un brouillon existant » : ouvrez ce brouillon, ou choisissez un autre code.
+
+### Écran « Questionnaires » — mobile, onglet `questionnaires`
+
+- **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
+- **Répondre** — « Répondre » ouvre un questionnaire. « Envoyer mes réponses » reste inactif tant qu'une question attend sa réponse ; « Revenir » referme.
+- **En cas de difficulté** — « Aucun questionnaire à remplir aujourd'hui » : il n'y a rien à faire. Les questionnaires ne sont pas disponibles hors connexion ; si l'envoi échoue, réessayez quand le réseau sera revenu.
+
+## Objets connectés et parc d'appareils (module `objets-connectes`)
+
+### Écran « Parc d'appareils » — web, `/parc`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique, Gestion du parc
+- **À quoi sert l'écran** — Quel appareil est chez qui, depuis quand, et ce qui doit être récupéré. Filtres par état et par famille.
+- **Entrer un appareil** — « Entrer un appareil » : numéro de série (unique dans l'établissement) et modèle ; la famille est imposée par le modèle. Un modèle hors catalogue s'inventorie, mais la plateforme ne saura pas décoder ses trames : ses mesures devront être saisies à la main.
+- **Faire circuler un appareil** — Selon l'état, un seul geste est proposé : « Attribuer… » (en réserve), « Activer » (attribué), « Récupérer » (actif au domicile), « Désinfecter » (récupération demandée), « Remettre en réserve » (en désinfection). « Signaler un défaut » est offert tant que l'appareil est en réserve, attribué ou actif.
+- **En cas de difficulté** — « Aucun appareil ne correspond aux critères appliqués » : élargissez les filtres. « Comment connecter un appareil » mène à la documentation technique.
+
+### Écran « Objets connectés » — web, `/objets-connectes`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Gestion du parc
+- **À quoi sert l'écran** — Le catalogue des modèles pris en charge et leur fiche, les appareils connectés aux dossiers, et les trames reçues.
+- **Fiche du modèle** — La mise en service y est détaillée pas à pas. Le statut d'homologation est déclaratif et doit être confirmé auprès du fabricant avant tout déploiement clinique.
+- **Connecter un appareil** — Numéro de série, modèle et usager, puis « Connecter ». « Simuler une trame » puis « Déposer cette trame » permet d'essayer la chaîne.
+- **Suivre et retirer** — « Trames » montre ce que l'appareil a transmis, décodé ou refusé avec le motif ; toute trame est conservée telle quelle. « Clore » clôture l'appairage au retrait de l'appareil.
+
+### Écran « Connecter un appareil » — web, `/integration`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Gestion du parc
+- **À quoi sert l'écran** — La documentation technique du chemin d'une mesure : protocole, format, adresse et authentification. Les tables de référence y sont lues depuis le serveur.
+- **Règles du raccordement** — HTTPS sur le port 443 seulement. Sans appairage, une trame est reçue puis écartée. Cinq cents mesures au plus par lot. L'adresse du serveur se configure par son nom, jamais par une adresse IP. Le serveur refuse une heure située dans le futur.
+- **Vérifier** — Depuis la passerelle, une réponse « 401 » est un bon signe : le réseau et le certificat fonctionnent, seule manque l'authentification. La description OpenAPI est réservée aux habilitations pilotage et parc.
+- **En cas de difficulté** — « Contrat d'intégration indisponible pour l'instant » : réessayez plus tard.
+
+### Écran « Console d'essai » — web, `/console-objets`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique, Gestion du parc, Administration des comptes
+- **À quoi sert l'écran** — Éprouver les trames d'un modèle avec le décodeur de production, sans rien enregistrer, avant de confier l'appareil à quelqu'un.
+- **Essayer** — Choisissez le modèle, puis « Émettre une trame simulée », ou « Décoder cette charge » pour une charge hexadécimale relevée sur le terrain.
+- **Mettre en service** — Après un essai réussi, le magasinier saisit le numéro de série et choisit « Entrer au parc ». Les autres habilitations ouvrent le banc d'essai, non le parc.
+- **En cas de difficulté** — « Trame non comprise » : rien n'a été enregistré ; vérifiez que le modèle choisi correspond à l'appareil.
+
+### Parcours : Mettre un appareil en service
+
+- **Pour** : Magasinier
+- **Entrer l'appareil au parc** — Écran Parc. Le modèle se choisit dans le catalogue : c'est son code qui dit à la plateforme comment lire ses trames. Un modèle hors catalogue s'inventorie, mais ses mesures devront être saisies à la main.
+- **Suivre la marche à suivre du modèle** — Écran Objets connectés, fiche du modèle : la mise en service y est détaillée pas à pas — préparation, passerelle si nécessaire, appairage, vérification.
+- **Vérifier avant de quitter le domicile** — Faire une mesure devant la personne, puis la retrouver à son dossier. Sans cela, on repart sans savoir si l'appareil transmet, et le silence se confond avec l'absence de mesure.
+- **Au retrait : clôturer l'appairage** — Sans quoi les mesures suivantes iraient au dossier de la personne précédente. Puis désinfection avant remise en circulation.
+- **Quand rien n'arrive : remonter le chemin de la mesure** — Écran « Connecter un appareil ». Il dit par où passe une mesure — protocole, format, adresse d'envoi — et permet de situer où la chaîne s'interrompt : appareil muet, passerelle qui n'émet plus, ou appairage clôturé par mégarde. C'est aussi la page à transmettre à un fabricant qui veut brancher un modèle non catalogué.
+
+### Parcours : Raccorder un appareil — contrat technique
+
+- **Pour** : Magasinier, pilotage clinique, fabricant ou intégrateur
+- **Une seule porte : HTTPS sur le port 443** — Aucun autre port n'est ouvert vers la plateforme — ni MQTT direct, ni port propriétaire. Une passerelle ou un relais de fabricant traduit le protocole radio de l'appareil (Bluetooth, LoRaWAN, Zigbee, cellulaire) en un appel HTTPS. C'est ce qui permet de n'exposer qu'une seule surface, et de la protéger une fois.
+- **Deux chemins d'entrée, et ce qui les distingue** — « POST /api/objets-connectes/trames » est le chemin des appareils : la personne mesurée est déduite de l'appairage, à partir du numéro de série. « POST /api/ingestion/mesures » est celui des systèmes déjà autorisés — application de l'usager, saisie assistée en RI ou RPA, relais téléphonique, report de carnet — et c'est alors l'appelant qui désigne la personne, et qui en répond.
+- **Pourquoi un appareil ne nomme jamais la personne** — Parce qu'il suffirait de changer un identifiant dans une trame pour écrire une saturation au dossier de quelqu'un d'autre. Le numéro de série ne vaut que ce que l'appairage en dit — et l'appairage est un geste tracé, posé par une personne habilitée. Clôturer l'appairage au retrait relève de la même règle.
+- **L'heure qui fait foi est celle de la prise** — Jamais celle de la réception. Une passerelle qui revient en ligne après trois jours de coupure retransmet tout son tampon d'un coup : ses mesures s'inscrivent aux heures où elles ont réellement été prises, et les seuils sont évalués sur ces heures-là. C'est ce qui rend une transmission tardive lisible plutôt que trompeuse.
+- **La charge binaire se transmet en hexadécimal** — Et non en base64 : l'hexadécimal se relit octet par octet quand on cherche pourquoi une trame n'a pas été décodée. Les formats reconnus sont le binaire GATT (IEEE-11073), Cayenne LPP, Zigbee ZCL IAS Zone, le JSON normalisé de la plateforme et le JSON d'un fabricant accompagné de sa table de correspondance.
+- **Chaque paramètre porte son code LOINC** — Saturation 59408-5, poids 29463-7, glycémie 2339-0, température 8310-5. C'est ce code qui fait foi hors de la plateforme, et qui permet à une mesure de voyager vers un dossier clinique sans perdre son sens.
+- **Configurer le réseau : un nom, jamais une adresse IP** — Ce sont les passerelles qu'on configure, non les capteurs. On y inscrit l'adresse de dépôt sous forme de nom (le certificat est délivré au nom : une adresse IP fait échouer la validation, et elle change à chaque redéploiement), on autorise la sortie sur le port 443, et on vérifie la résolution de noms. Aucune entrée n'est requise : la passerelle appelle, elle n'est jamais appelée — donc ni redirection de port, ni adresse publique.
+- **L'horloge de la passerelle, ce qu'on oublie toujours** — Une mesure porte son heure de prise, et le serveur refuse une heure située dans le futur : une passerelle dont l'horloge avance voit ses mesures rejetées, sans que rien à l'écran n'explique pourquoi. Une horloge en retard les inscrit au mauvais moment, et les seuils sont évalués sur ces heures-là. Synchroniser l'heure (NTP) fait partie de la mise en service, au même titre que l'appairage.
+- **Vérifier avant de quitter les lieux** — Depuis la passerelle, appeler l'adresse de dépôt : une réponse « 401 » est un bon signe — le nom se résout, le certificat est accepté, le serveur répond, il ne manque que l'authentification. C'est ce qui distingue un problème de réseau d'un problème d'identifiant, et cela s'établit en une commande.
+- **Les tables complètes sont à jour dans l’application** — Écran « Connecter un appareil » : protocoles, formats, familles d'appareils, paramètres et modes de collecte y sont lus depuis le serveur, jamais recopiés — une documentation recopiée devient fausse à la première évolution, et personne ne s'en aperçoit avant d'avoir perdu des heures. La description OpenAPI complète y est offerte à qui a l'habilitation d'intégration.
+
+### Dépannage : L'appareil ne transmet pas. Que vérifier ?
+
+Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est branchée si le modèle en exige une, et que sa date est à l'heure : une date fausse de plus de cinq minutes fait refuser ses mesures.
+
+## Rapports, volumétrie et évaluation (module `rapports`)
+
+### Écran « Utilisation de la plateforme » — web, `/utilisation`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données
+- **À quoi sert l'écran** — Ce que la plateforme sert réellement à faire, mesuré depuis le journal des actes : intervenants actifs, actes, notes et temps d'intervention, appels, et postes ouverts, occupés ou inutilisés.
+- **Choisir la période** — « 7 jours », « 30 jours » ou « 90 jours ».
+- **En cas de difficulté** — « Aucun acte journalisé sur la période » : choisissez une période plus longue.
+
+### Écran « Rapports » — web, `/rapports`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données
+- **À quoi sert l'écran** — Des agrégations des mêmes faits que l'extraction d'évaluation : les chiffres ne peuvent pas diverger.
+- **Produire un rapport** — Choisissez la période (de 7 jours à 1 an), puis le rapport. « Exporter en CSV » l'enregistre ; « Que compte chaque colonne ? » explique chaque colonne.
+- **En cas de difficulté** — « Aucune donnée sur cette période » n'est pas un résultat nul : c'est l'absence de résultat.
+
+### Écran « Extraction des données d'évaluation » — web, `/extraction`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données
+- **À quoi sert l'écran** — Télécharger les jeux de données d'évaluation, en format ouvert, colonnes documentées, identifiants pseudonymisés de façon stable d'une extraction à l'autre.
+- **Extraire** — « Début » et « Fin » de la période, le format de chaque jeu — CSV, classeur, JSON ou PDF —, puis « Extraire ».
+- **Règle** — La période doit être renseignée, ordonnée, et ne pas dépasser quinze mois.
+
+## Identité et accès (module `identite`)
+
+### Écran « Comptes de l'établissement » — web, `/administration`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Ouvrir, fermer et dépanner les comptes de votre établissement, et de lui seul. Ce rôle ne donne accès à aucune donnée de santé.
+- **Ouvrir un compte** — « Identifiant de connexion », « Nom affiché », « Mot de passe initial » (12 caractères au moins) et au moins une habilitation, puis « Ouvrir le compte ». Le mot de passe initial est connu de deux personnes : la plateforme exige qu'il soit changé à la première connexion.
+- **Dépanner** — « Fermer » et « Rouvrir » un compte. « Réinitialiser… » attribue un mot de passe provisoire que la personne devra changer à sa prochaine connexion. « Vérifier l'identité… » compare ses réponses aux questions de récupération ; la vérification est consignée au journal. « Désarmer le second facteur » le retire.
+- **En cas de difficulté** — « Les réponses ne concordent pas » : n'ouvrez pas l'accès sur cette base. Une personne qui n'a pas rédigé de questions de récupération doit être identifiée autrement.
+
+### Écran « Rôles » — web, `/roles`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Composer des rôles à partir des permissions des modules, puis les attribuer aux comptes.
+- **Composer et attribuer** — « Créer un rôle » : libellé, code (majuscules, chiffres ou soulignement) et permissions par module, puis « Enregistrer ». « Attribuer » demande l'identifiant du compte ; « Retirer » enlève le rôle à un titulaire ; « Désactiver » et « Réactiver » le mettent hors d'usage ou l'y remettent.
+- **Règle** — Les rôles de départ reprennent les accès d'origine et ne se modifient pas : composez un rôle personnalisé pour un besoin particulier.
+
+### Écran « Mon compte » — mobile, onglet `compte`
+
+- **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
+- **Qui je suis** — Votre photo, votre nom et votre établissement. « Modifier mon nom et mon métier » change ce que votre équipe voit.
+- **Qui a accès à mes données** — La liste des personnes que vous avez autorisées. « Retirer cet accès » vous demande pourquoi, puis le retire ; un accès retiré reste affiché avec sa date.
+- **Mot de passe** — « Si j'oublie mon mot de passe » : rédigez vos questions de récupération. « Changer mon mot de passe » le remplace.
+- **Mode d'emploi** — Le mode d'emploi de l'application s'ouvre depuis cet onglet.
+- **Fermer la session** — « Me déconnecter ». Les mesures prises sans réseau restent conservées sur l'appareil et partiront à votre prochaine ouverture.
+
+### Parcours : Ouvrir et fermer les accès
+
+- **Pour** : Administration des comptes
+- **Créer un compte** — L'établissement est le vôtre, il ne se choisit pas. Le mot de passe initial est provisoire : la personne devra le changer à sa première connexion.
+- **Désactiver plutôt que supprimer** — Un compte supprimé rendrait illisible le journal d'utilisation, qui désigne ses actes. Il se désactive, et ses actes restent attribuables.
+
+## Socle de la plateforme (module `plateforme`)
+
+### Écran « Journal des accès » — web, `/journal`
+
+- **Ouvert à** : Pilotage clinique, Administration des comptes
+- **À quoi sert l'écran** — Chaque acte journalisé de l'établissement : sa date, son auteur, le dossier visé et son issue (« Accordé » ou « Refusé »). Consulter ce journal y laisse aussi une trace.
+- **Choisir la période** — Champs « Du » et « Au (inclus) », puis « Afficher ». Sans date : les sept derniers jours. Au plus 400 jours par consultation. « Page précédente » et « Page suivante » parcourent les résultats.
+- **Exporter** — « Exporter la période (CSV) » reprend exactement la période affichée, à remettre à l'organisme sur demande ; l'export est lui-même journalisé.
+- **Vérifier l'intégrité** — « Vérifier de nouveau » recalcule la chaîne d'empreintes. Notez l'empreinte de tête hors de la plateforme. Si la chaîne est rompue, l'écran indique l'entrée en cause : signalez-le au responsable de la sécurité.
+- **En cas de difficulté** — « Aucun acte sur cette période » : élargissez la période. « La vérification n'a pas pu être faite » : réessayez dans un moment. Les entrées antérieures au scellement restent exportables, mais ne sont pas vérifiables.
+
+### Écran « Paramètres » — web, `/parametres`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Les réglages datés de l'établissement, présentés par module.
+- **Fixer une valeur** — Saisissez la valeur, la date « À partir du », puis « Fixer ». La valeur en vigueur est rappelée à côté du champ, et « Historique » déplie les valeurs passées.
+- **Règles** — Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir ».
+- **En cas de difficulté** — « Aucun paramètre pour vos modules » : aucun module actif de l'établissement ne déclare de paramètre.
+
+### Écran « Gouvernance de l'IA » — web, `/gouvernance-ia`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Consulter, en lecture seule, les autorisations écrites de l'organisme d'utiliser l'IA et les systèmes d'IA en service.
+- **Règle** — L'établissement ne modifie rien ici : pour changer une autorisation, adressez l'écrit de l'organisme à l'exploitation.
+- **En cas de difficulté** — « Aucune autorisation en vigueur, et aucun module d'IA n'est activé » décrit la situation normale d'un établissement sans IA. « Le registre est indisponible pour le moment » : réessayez plus tard.
+
+### Écran « Événements de sécurité » — web, `/evenements-de-securite`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Lire les événements de sécurité de l'établissement tels que le fournisseur les a signalés (Contrat 10.23.05), avec leurs mesures et leurs rapports.
+- **Ajouter une observation** — « Ajouter une observation » sur un événement : le champ « Observation » est obligatoire. Elle s'ajoute au registre, datée et signée ; rien n'y est modifié.
+- **À surveiller** — Un événement non signalé à l'organisme est mis en évidence avec le temps écoulé depuis la prise de connaissance : le contrat exige un signalement immédiat.
+- **En cas de difficulté** — « Aucun événement de sécurité inscrit » : le registre est vide pour votre établissement.
+
+### Écran « Données de l'établissement » — web, `/donnees`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Exporter toutes les données de l'établissement dans un format ouvert, et suivre les demandes de transmission de l'organisme.
+- **Exporter** — « Exporter toutes les données (ZIP) » produit une archive : un fichier CSV UTF-8 par table, le dictionnaire des données et un manifeste d'empreintes SHA-256. Les secrets d'authentification n'en font pas partie. L'export est journalisé, et la plateforme ne conserve pas les paquets : enregistrez l'archive.
+- **Consigner une demande** — « Objet de la demande », « Reçue le » et « Délai fixé par l'organisme » sont obligatoires, puis « Consigner la demande ». Le délai restant ou le dépassement s'affiche pour chaque demande.
+- **Répondre à une demande** — Choisissez la demande dans « En réponse à une demande » avant d'exporter : la remise s'inscrit d'elle-même.
+
+### Écran « Registre des établissements » — web, `/exploitation`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Inscrire, mettre en service, suspendre, réactiver et clôturer les établissements. Ce registre ouvre et ferme des locataires ; il n'entre dans aucun.
+- **Inscrire** — « Code » (définitif) et « Nom », éventuellement « Inscrire en préparation » — fermé aux sessions jusqu'à la mise en service —, puis « Inscrire ».
+- **Pour chaque établissement** — « Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options.
+- **Règles** — Suspendre n'efface rien. « Engager la clôture » et « Clôturer » demandent une confirmation : la clôture est définitive. Désactiver un module ne supprime aucune donnée : elles reviennent à l'identique s'il est réactivé.
+- **En cas de difficulté** — « Établissement suspendu : réactivez-le avant d'y ouvrir un compte d'administration. » Un module d'IA activé reste non offert tant qu'aucune autorisation d'IA n'est en vigueur.
+
+### Écran « Catalogue des modules » — web, `/exploitation/modules`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Lister, en lecture seule, les modules que la version déployée sait offrir : version, dépendances, nature, permissions et état.
+- **Règle** — Le catalogue est déclaré par le code déployé : il ne se modifie pas ici. Un module « Socle, toujours actif » ne se désactive pas ; les autres s'activent par établissement, depuis le registre des établissements.
+
+### Écran « Événements de sécurité (exploitation) » — web, `/exploitation/evenements-de-securite`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Détecter, qualifier et signaler les événements de sécurité, documenter les mesures et les preuves, puis produire le rapport post-événement.
+- **Détecter et qualifier** — « Lancer la détection », puis « Qualifier » chaque détection : l'ouvrir en événement ou l'écarter, avec un motif obligatoire. Une détection n'est qu'une proposition.
+- **Suivre un événement** — « Ouvrir un événement » (établissement concerné, intitulé, prise de connaissance), puis « Signaler à l'organisme », « Consigner une mesure », « Consigner une preuve », « Ajouter un complément » et « Produire le rapport ».
+- **Règles** — La prise de connaissance fait courir le délai de signalement : laissée vide, c'est maintenant. Rien ne s'efface : chaque ajout est daté et signé.
+
+### Écran « Cycles de vie » — web, `/cycles-de-vie`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Il définit les états d'une tâche et les actions qui la font avancer, propres à votre établissement. Chaque publication crée une version; une tâche déjà ouverte garde les règles de la version sous laquelle elle a été créée.
+- **Lire la version en vigueur** — La carte « Version N en vigueur » liste chaque action sous la forme « Action : état de départ → état d'arrivée », avec la permission requise et, le cas échéant, « motif exigé ».
+- **Composer la version suivante** — Dans « Composer la version suivante », « Ajouter un état » puis saisissez son code, son libellé et sa nature (À faire, En cours, Faite, Annulée) : la nature est ce que lisent la file et les compteurs. Cochez l'état initial. « Ajouter une transition » : code, action, état de départ, état d'arrivée, permission et, au besoin, « Motif exigé ».
+- **Publier** — « Publier la version N » envoie la version entière au serveur, qui la vérifie. « Repartir de la version en vigueur » abandonne les modifications.
+- **En cas de difficulté** — « Publication refusée : … » donne la raison, par exemple un état inatteignable, un état qui n'a aucune sortie sans clore la tâche, ou une permission qu'aucun module ne déclare. Corrigez la ligne en cause et publiez de nouveau.
+
+### Écran « Nouveautés » — web, `/nouveautes`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Gestion du parc, Extraction des données, Personnel de milieu de vie, Proche aidant, Personne suivie, Administration des comptes, Exploitation de la plateforme
+- **À quoi sert l'écran** — Il dit quelle version de la plateforme est en service et ce qui a été livré.
+- **Version en service** — La carte « Version en service » donne la version, le commit et la date de construction. « Inconnu : construite hors du dépôt git » signifie que la version a été construite sans historique : donnez alors la version et la date.
+- **Notes de livraison** — La carte « Notes de livraison » liste les livraisons, la plus récente d'abord, avec leur commit et les exigences livrées.
+- **En cas de difficulté** — « Les nouveautés sont indisponibles pour le moment » : réessayez plus tard; la version reste aussi indiquée dans l'application mobile, onglet Compte.
+
+### Écran « Destruction des renseignements » — web, `/destructions`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — En lecture seule : les instructions de destruction données par votre organisme et les documents qui en font foi (Contrat 10.23.06). La destruction elle-même est exécutée par l'exploitation.
+- **Lire une instruction** — La carte « Instructions de l'organisme » montre chaque instruction : sa portée (un usager ou tout l'établissement), qui l'a donnée, son échéance et sa situation. Une fois exécutée, « Journal d'effacement » déplie, table par table, les lignes effacées, l'empreinte SHA-256 et les tables conservées avec leur motif.
+- **Télécharger le document** — « Télécharger le document (PDF) » produit le compte rendu (un usager) ou l'attestation (fin de contrat). Elle dit ce qui a été fait, et ce qui ne l'a pas été.
+- **En cas de difficulté** — « Aucune instruction de destruction » : aucune instruction n'a été consignée pour votre établissement. Une demande de destruction se transmet à l'exploitation par les voies prévues au contrat.
+
+### Écran « Destruction des renseignements (exploitation) » — web, `/exploitation/destructions`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Consigner l'instruction de destruction d'un organisme, l'exécuter, conserver le journal d'effacement 3 ans et produire l'attestation (annexe 10.23.06 C).
+- **Consigner une instruction** — Dans « Consigner une instruction », choisissez l'établissement et la portée : un usager (son identifiant et le délai fixé par l'organisme) ou tout l'établissement, possible seulement s'il est clôturé. Indiquez qui l'a donnée pour l'organisme (nom et fonction) et la date de l'instruction, puis « Consigner l'instruction ».
+- **Exécuter** — « Exécuter la destruction » ouvre une confirmation : la destruction est définitive. Le serveur efface en une seule transaction, recompte chaque table et annule tout s'il reste une ligne. « Le journal d'effacement est inscrit » confirme l'exécution.
+- **Attestation** — « Télécharger l'attestation (PDF) » produit le document fidèle au journal; les champs de signature restent à remplir par la personne autorisée.
+- **En cas de difficulté** — Une destruction de tout l'établissement est refusée tant qu'il n'est pas clôturé, et la clôture attend la remise du paquet de fin de contrat (écran Registre des établissements, « Fin de contrat »).
+
+### Dépannage : Pourquoi un écran m'est-il refusé ?
+
+Deux messages, deux causes. « Écran non accessible » : votre habilitation ne l'ouvre pas. « Fonction non offerte à votre établissement » : le module de cet écran n'est pas activé pour votre établissement. Dans les deux cas, adressez-vous à la personne qui gère les accès de votre établissement. Un écran absent de votre barre de navigation ne vous est pas caché par erreur, et son mode d'emploi n'est pas affiché non plus.
+
+## Référentiels (listes de valeurs de l'établissement) (module `referentiel`)
+
+### Écran « Référentiels » — web, `/referentiels`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Administrer les listes de valeurs proposées dans les écrans de l'établissement. Choisissez une liste à gauche : le nombre de valeurs actives y est indiqué.
+- **Ajouter ou modifier** — « Ajouter une valeur » : libellé français (obligatoire), libellé anglais (facultatif), code, et au besoin un code externe. « Modifier », « Monter » et « Descendre » ajustent une valeur existante et son ordre.
+- **Règles** — Une valeur ne se supprime pas : désactivée, elle n'est plus proposée, et les données qui la portent restent lisibles. « Réactiver » la propose de nouveau. Le code — majuscules, chiffres, tiret ou soulignement — ne changera plus : il sert aux imports, exports et correspondances.
+- **En cas de difficulté** — « Aucun référentiel pour vos modules » : aucun module actif de l'établissement ne déclare de liste de valeurs.
+
+## Modèles de paramétrage (module `modele`)
+
+### Écran « Modèles de paramétrage » — web, `/exploitation/modeles-de-parametrage`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Capturer le paramétrage d'un établissement pilote — listes de valeurs, rôles, paramètres — et l'appliquer à d'autres établissements.
+- **Capturer** — « Code » (minuscules, chiffres et tirets), « Libellé » et « Depuis l'établissement », puis « Capturer ».
+- **Appliquer** — « Appliquer à » un établissement, puis « Appliquer ». Une application ajoute ce qui manque et ne défait rien, sauf si « Aligner ce qui existe déjà sur le modèle » est coché. Le rapport d'application détaille chaque élément, son issue et le motif d'un refus.
+
+## Contenu éducatif (module `education`)
+
+### Écran « Mes fiches » — mobile, onglet `fiches`
+
+- **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
+- **À quoi sert l'onglet** — Les fiches d'information que votre équipe vous a remises, nouvelles ou déjà lues.
+- **Lire une fiche** — « Lire », puis « J'ai lu cette fiche » : l'indiquer évite qu'on vous la réexplique au téléphone. « Revenir » ramène à la liste.
+- **En cas de difficulté** — Les fiches ne sont pas disponibles hors connexion : elles reviennent avec le réseau. « Votre équipe ne vous a pas encore remis de fiche » : il n'y a rien à lire pour l'instant.

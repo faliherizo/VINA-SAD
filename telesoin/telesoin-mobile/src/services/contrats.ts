@@ -429,3 +429,19 @@ export interface RedactionDeQuestion {
   readonly enonce: string;
   readonly reponse: string;
 }
+
+/**
+ * Une section du mode d'emploi (FONC-S10), telle que le serveur la publie : seulement celles des
+ * modules actifs de l'établissement et des écrans que la personne peut ouvrir.
+ */
+export interface SectionDAide {
+  readonly titre: string;
+  readonly pourQui: string;
+  readonly roles: readonly string[];
+  readonly contenu: string;
+  readonly module: string;
+  /** Surface de l'écran documenté ; absente pour un parcours ou une question courante. */
+  readonly surface: 'WEB' | 'MOBILE' | null;
+  /** Onglet mobile ou chemin web documenté ; absent pour un parcours ou une question courante. */
+  readonly ecran: string | null;
+}

@@ -5,12 +5,23 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { ContexteUtilisateur, Role } from '../../noyau/contexte-utilisateur';
 
-/** Une section du mode d'emploi, telle que le serveur la publie. */
+/**
+ * Une section du mode d'emploi, telle que le serveur la publie (FONC-S10).
+ *
+ * <p>Le serveur ne sert que les sections des modules actifs de l'établissement et des écrans que la
+ * personne peut ouvrir : l'interface n'a pas à refaire ce filtre, seulement à classer.
+ */
 export interface SectionDAide {
   readonly titre: string;
   readonly pourQui: string;
   readonly roles: readonly Role[];
   readonly contenu: string;
+  /** Module documenté. */
+  readonly module: string;
+  /** Surface de l'écran documenté ; absente pour un parcours ou une question courante. */
+  readonly surface: 'WEB' | 'MOBILE' | null;
+  /** Chemin web ou onglet mobile documenté ; absent pour un parcours ou une question courante. */
+  readonly ecran: string | null;
 }
 
 /** Ce que le guide rend. Trois issues, dont une qui refuse. */
@@ -44,23 +55,38 @@ export class ServiceAide {
   readonly enCours = this.interrogationEnCours.asReadonly();
   readonly echec = this.echecCourant.asReadonly();
 
+  /** Parcours et questions courantes : ce qui ne documente pas un écran précis. */
+  private readonly horsEcrans = computed(() =>
+    this.sectionsLues().filter((section) => section.ecran === null),
+  );
+
   /** Le guide de son propre métier, en premier — c'est celui qu'on est venu chercher. */
   readonly sectionsDuMetier = computed(() =>
-    this.sectionsLues().filter(
+    this.horsEcrans().filter(
       (section) => section.roles.length > 0 && this.contexte.possedeUnDes(...section.roles),
     ),
   );
 
   readonly autresSections = computed(() =>
-    this.sectionsLues().filter(
+    this.horsEcrans().filter(
       (section) => section.roles.length > 0 && !this.contexte.possedeUnDes(...section.roles),
     ),
   );
 
   /** Les questions courantes ne portent aucun rôle : elles valent pour tout le monde. */
   readonly questionsCourantes = computed(() =>
-    this.sectionsLues().filter((section) => section.roles.length === 0),
+    this.horsEcrans().filter((section) => section.roles.length === 0),
   );
+
+  /** Une section par écran web ouvert à la personne, dans l'ordre du plan de navigation. */
+  readonly ecransWeb = computed(() =>
+    this.sectionsLues().filter((section) => section.surface === 'WEB'),
+  );
+
+  /** La section d'un écran web, pour l'aide contextuelle ; absente s'il n'est pas documenté. */
+  sectionDeLEcran(chemin: string | undefined): SectionDAide | undefined {
+    return this.ecransWeb().find((section) => section.ecran === chemin);
+  }
 
   async charger(): Promise<void> {
     this.sectionsLues.set(

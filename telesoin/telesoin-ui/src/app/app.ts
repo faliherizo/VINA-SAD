@@ -6,7 +6,7 @@ import { filter } from 'rxjs';
 
 import { config } from './noyau/configuration';
 import { ContexteUtilisateur } from './noyau/contexte-utilisateur';
-import { EcransOuverts } from './noyau/ecrans-ouverts';
+import { EcransOuverts, entreeDuPlan } from './noyau/ecrans-ouverts';
 import { Notifications } from './noyau/notifications';
 import { GroupeDeNavigation, PLAN_DE_NAVIGATION } from './noyau/plan-de-navigation';
 import { Session } from './noyau/session';
@@ -116,7 +116,16 @@ type Theme = 'clair' | 'sombre' | 'systeme';
           {{ libelleTheme() }}
         </button>
 
-        <a class="ts-bouton ts-bouton--discret ts-bouton--compact" routerLink="/aide">
+        <!--
+          Aide contextuelle (FONC-S10) : le même bouton ouvre la section de l'écran où l'on se
+          trouve. Le nom accessible commence par le libellé visible (WCAG 2.5.3).
+        -->
+        <a
+          class="ts-bouton ts-bouton--discret ts-bouton--compact"
+          routerLink="/aide"
+          [queryParams]="parametresDeLAide()"
+          [attr.aria-label]="libelleDeLAide()"
+        >
           Mode d'emploi
         </a>
 
@@ -657,6 +666,16 @@ export class App implements OnInit {
   private readonly cheminCourant = signal(this.routeur.url);
 
   protected readonly groupeOuvert = this.ouvert.asReadonly();
+
+  /** L'écran du plan où l'on se trouve, transmis à l'aide pour ouvrir sa section (FONC-S10). */
+  protected readonly parametresDeLAide = computed<{ ecran?: string }>(() => {
+    const ecran = entreeDuPlan(this.cheminCourant());
+    return ecran === null ? {} : { ecran };
+  });
+
+  protected readonly libelleDeLAide = computed(() =>
+    this.parametresDeLAide().ecran ? "Mode d'emploi de cet écran" : null,
+  );
 
   /**
    * La coquille de l'application entoure-t-elle l'écran courant ?

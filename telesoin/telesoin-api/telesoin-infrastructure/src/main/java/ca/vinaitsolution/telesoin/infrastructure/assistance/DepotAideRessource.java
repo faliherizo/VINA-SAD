@@ -1,91 +1,115 @@
 package ca.vinaitsolution.telesoin.infrastructure.assistance;
 
-import ca.vinaitsolution.telesoin.domain.assistance.DepotAide;
-import ca.vinaitsolution.telesoin.domain.assistance.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.DepotAide;
+import ca.vinaitsolution.telesoin.domain.documentation.RattachementDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.Surface;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.StreamSupport;
 
 /**
- * Mode d'emploi lu depuis une ressource, au démarrage.
+ * Mode d'emploi lu depuis les ressources, un fichier par module, au démarrage (FONC-S10).
  *
  * <p>Le corpus est une donnée, non du code : il se relit, se corrige et se traduit sans
  * recompilation, et une équipe clinique peut en proposer une correction sans ouvrir un fichier
- * Java. Il vivait auparavant dans le composant qui l'affiche — ce qui allait tant que rien d'autre
- * ne le lisait.
+ * Java. Il est découpé <strong>par module</strong> — {@code aide/modules/<module>.json} — parce
+ * que c'est l'unité que l'établissement active : un module retiré emporte sa documentation avec
+ * lui, et deux équipes qui documentent deux modules n'écrivent pas dans le même fichier.
  *
- * <p>Chargé une fois : le fichier ne change pas en cours d'exécution, et le relire à chaque question
- * ferait payer une lecture disque pour rien.
+ * <p>Chaque fichier porte trois rubriques : les <em>écrans</em> du module (une section par écran
+ * du plan de navigation), les <em>parcours</em> d'un métier, et les <em>questions</em> courantes,
+ * qui tiennent lieu de dépannage (Contrat 0.01.08 b).
  *
- * <p><strong>Un corpus illisible fait échouer le démarrage.</strong> Le repli sur un mode d'emploi
- * vide serait pire : l'écran d'aide s'ouvrirait sur rien, et le guide répondrait « je ne trouve pas »
- * à tout — deux symptômes que l'on mettrait des jours à rattacher à leur cause.
+ * <p><strong>Un corpus illisible ou vide fait échouer le démarrage.</strong> Le repli sur un mode
+ * d'emploi vide serait pire : l'écran d'aide s'ouvrirait sur rien, et le guide répondrait « je ne
+ * trouve pas » à tout — deux symptômes que l'on mettrait des jours à rattacher à leur cause. Un
+ * module sans fichier, lui, est admis : l'essai de couverture de la navigation refuse qu'un écran
+ * reste sans section, ce qui suffit à empêcher l'oubli.
  */
 public class DepotAideRessource implements DepotAide {
 
-    private static final String CHEMIN = "/aide/corpus.json";
+    private static final String RACINE = "/aide/modules/";
 
-    private final List<SectionDAide> sections;
+    private final List<ArticleDAide> articles;
 
-    public DepotAideRessource(ObjectMapper lecteur) {
-        this.sections = List.copyOf(lire(lecteur));
+    public DepotAideRessource(ObjectMapper lecteur, Collection<CleDeModule> modules) {
+        this(lecteur, modules, RACINE);
+    }
+
+    DepotAideRessource(ObjectMapper lecteur, Collection<CleDeModule> modules, String racine) {
+        List<ArticleDAide> lus = new ArrayList<>();
+        for (CleDeModule module : modules) {
+            lus.addAll(lire(lecteur, module, racine + module.valeur() + ".json"));
+        }
+        if (lus.isEmpty()) {
+            throw new IllegalStateException("Mode d'emploi vide : " + racine);
+        }
+        this.articles = List.copyOf(lus);
     }
 
     @Override
-    public List<SectionDAide> sections() {
-        return sections;
+    public List<ArticleDAide> articles() {
+        return articles;
     }
 
-    private static List<SectionDAide> lire(ObjectMapper lecteur) {
-        try (InputStream flux = DepotAideRessource.class.getResourceAsStream(CHEMIN)) {
+    private static List<ArticleDAide> lire(ObjectMapper lecteur, CleDeModule module,
+                                           String chemin) {
+        try (InputStream flux = DepotAideRessource.class.getResourceAsStream(chemin)) {
             if (flux == null) {
-                throw new IllegalStateException("Mode d'emploi introuvable : " + CHEMIN);
+                return List.of();
             }
-            JsonNode corpus = lecteur.readTree(flux);
-            List<SectionDAide> lues = new ArrayList<>();
-
-            for (JsonNode guide : corpus.path("guides")) {
-                /*
-                 * Une section par guide, non une par étape.
-                 *
-                 * Découper à l'étape produirait des fragments qui ne se comprennent pas seuls —
-                 * « Ouvrir son épisode de suivi » ne veut rien dire sans ce qui précède — et un
-                 * guide automatisé citerait alors une étape sans son contexte, ce qui est la
-                 * manière la plus discrète de faire dire au mode d'emploi le contraire de ce qu'il
-                 * dit.
-                 */
-                StringBuilder contenu = new StringBuilder();
-                for (JsonNode etape : guide.path("etapes")) {
-                    contenu.append(etape.path("titre").asText())
-                            .append(" — ")
-                            .append(etape.path("texte").asText())
-                            .append('\n');
-                }
-                lues.add(new SectionDAide(
-                        guide.path("titre").asText(),
-                        guide.path("pourQui").asText(""),
-                        roles(guide.path("roles")),
-                        contenu.toString().strip()));
-            }
-
-            for (JsonNode question : corpus.path("questions")) {
-                // Les questions courantes ne portent aucun rôle : elles valent pour tout le monde.
-                lues.add(new SectionDAide(question.path("question").asText(), "Tout le monde",
-                        List.of(), question.path("reponse").asText()));
-            }
-
-            if (lues.isEmpty()) {
-                throw new IllegalStateException("Mode d'emploi vide : " + CHEMIN);
-            }
-            return lues;
-        } catch (IOException erreur) {
-            throw new IllegalStateException("Mode d'emploi illisible : " + CHEMIN, erreur);
+            return articlesDu(lecteur.readTree(flux), module);
+        } catch (IOException | RuntimeException erreur) {
+            throw new IllegalStateException("Mode d'emploi illisible : " + chemin, erreur);
         }
+    }
+
+    private static List<ArticleDAide> articlesDu(JsonNode fichier, CleDeModule module) {
+        List<ArticleDAide> lus = new ArrayList<>();
+        for (JsonNode ecran : fichier.path("ecrans")) {
+            RattachementDAide rattachement = RattachementDAide.aLEcran(module,
+                    Surface.valueOf(ecran.path("surface").asText()), ecran.path("chemin").asText());
+            lus.add(new ArticleDAide(rattachement, section(ecran)));
+        }
+        for (JsonNode parcours : fichier.path("parcours")) {
+            lus.add(new ArticleDAide(RattachementDAide.auModule(module), section(parcours)));
+        }
+        for (JsonNode question : fichier.path("questions")) {
+            // Les questions courantes ne portent aucun rôle : elles valent pour tout le monde.
+            lus.add(new ArticleDAide(RattachementDAide.auModule(module), new SectionDAide(
+                    question.path("question").asText(), "Tout le monde", List.of(),
+                    question.path("reponse").asText())));
+        }
+        return lus;
+    }
+
+    /**
+     * Une section par écran ou par parcours, non une par étape.
+     *
+     * <p>Découper à l'étape produirait des fragments qui ne se comprennent pas seuls — « Ouvrir son
+     * épisode de suivi » ne veut rien dire sans ce qui précède — et un guide automatisé citerait
+     * alors une étape sans son contexte, ce qui est la manière la plus discrète de faire dire au
+     * mode d'emploi le contraire de ce qu'il dit.
+     */
+    private static SectionDAide section(JsonNode noeud) {
+        StringBuilder contenu = new StringBuilder();
+        for (JsonNode etape : noeud.path("etapes")) {
+            contenu.append(etape.path("titre").asText())
+                    .append(" — ")
+                    .append(etape.path("texte").asText())
+                    .append('\n');
+        }
+        return new SectionDAide(noeud.path("titre").asText(), noeud.path("pourQui").asText(""),
+                roles(noeud.path("roles")), contenu.toString().strip());
     }
 
     private static List<Role> roles(JsonNode noeud) {

@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
 import { ChangerMotDePasse } from './ChangerMotDePasse';
+import { ModeDEmploi } from './ModeDEmploi';
 import { Ecran } from '../navigation';
 import * as SelecteurDImage from 'expo-image-picker';
 
@@ -64,6 +65,7 @@ export function MonCompte({ session, onDeconnexion }: Proprietes) {
   const [metierChoisi, setMetierChoisi] = useState('');
   const [echecDescription, setEchecDescription] = useState(false);
   const [enChangementDeMotDePasse, setEnChangementDeMotDePasse] = useState(false);
+  const [modeDEmploiOuvert, setModeDEmploiOuvert] = useState(false);
   /*
    * Compteur de version de la photo.
    *
@@ -482,6 +484,25 @@ export function MonCompte({ session, onDeconnexion }: Proprietes) {
           <Text style={styles.precision}>
             La version vient du serveur et n'est pas disponible hors connexion.
           </Text>
+        )}
+      </View>
+
+      {/*
+        * Le mode d'emploi (FONC-S10) : ici, parce que cet onglet est le seul toujours présent, et
+        * que la barre ne peut pas recevoir un septième onglet.
+        */}
+      <View style={styles.bloc}>
+        <Text style={styles.sousTitre} accessibilityRole="header">
+          Mode d'emploi
+        </Text>
+        {modeDEmploiOuvert ? (
+          <ModeDEmploi onFermer={() => setModeDEmploiOuvert(false)} />
+        ) : (
+          <GrosBouton
+            libelle="Lire le mode d'emploi"
+            variante="efface"
+            onPress={() => setModeDEmploiOuvert(true)}
+          />
         )}
       </View>
 

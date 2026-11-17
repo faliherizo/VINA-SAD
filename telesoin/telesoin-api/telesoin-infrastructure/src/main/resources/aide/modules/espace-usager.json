@@ -1,0 +1,101 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/mon-suivi",
+      "titre": "Mon suivi",
+      "pourQui": "Personne suivie",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Ce que vous avez à faire aujourd'hui — mesures et questionnaires —, ce que vous avez déjà transmis, et vos échanges avec votre équipe de soins."
+        },
+        {
+          "titre": "Transmettre une mesure",
+          "texte": "« Saisir ma mesure », inscrivez la valeur, puis « Envoyer » ; « Annuler » referme. « Envoyer » reste inactif tant que la valeur n'est pas supérieure à zéro. Le point ou la virgule servent pour les décimales."
+        },
+        {
+          "titre": "Répondre aux questions",
+          "texte": "« Répondre aux questions », puis « Envoyer mes réponses ». Les questions facultatives sont marquées « (facultatif) »."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Cette mesure était attendue » : vous pouvez la prendre maintenant. Si votre suivi ne s'affiche pas, « Réessayer ». « Aucun suivi rattaché à votre compte » : votre équipe de soins peut vérifier votre inscription."
+        },
+        {
+          "titre": "En cas d'urgence",
+          "texte": "Composez le 911 : l'application ne remplace pas un appel à votre équipe de soins."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/mes-acces",
+      "titre": "Les personnes que j'accompagne",
+      "pourQui": "Proche aidant, personnel de milieu de vie",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Chaque personne qui vous a autorisé, et ce qu'elle vous permet de voir et de faire. Ce qui n'est pas autorisé est affiché aussi, par exemple « Transmettre une mesure — non autorisé »."
+        },
+        {
+          "titre": "Ouvrir un suivi",
+          "texte": "« Ouvrir son suivi » mène à l'espace de la personne, tant que son suivi est en cours. Un suivi terminé reste consultable pour ce qui a été transmis, mais il n'y a plus rien à faire."
+        },
+        {
+          "titre": "Règle",
+          "texte": "La personne peut retirer un accès à tout moment, et le changement s'applique aussitôt."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucun accès pour l'instant » : personne ne vous a encore autorisé. C'est l'équipe clinique qui recueille cette autorisation."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Transmettre ses mesures",
+      "pourQui": "Personne suivie",
+      "roles": [
+        "ROLE_TS_USAGER"
+      ],
+      "etapes": [
+        {
+          "titre": "Faire ce qui est demandé aujourd'hui",
+          "texte": "Votre espace montre une chose à la fois. Si un appareil transmet seul, vous n'avez rien à saisir."
+        },
+        {
+          "titre": "Répondre aux questions",
+          "texte": "Quelques questions, parfois une de plus selon vos réponses. Vous pouvez revenir en arrière avant d’envoyer."
+        },
+        {
+          "titre": "Écrire à votre équipe",
+          "texte": "Vos messages restent dans l'application et sont partagés avec votre équipe de soins. En cas d'urgence, composez le 911 : la messagerie ne remplace pas un appel."
+        },
+        {
+          "titre": "Décider qui voit votre suivi",
+          "texte": "Écran Mon compte. Vous y voyez qui a accès à votre dossier, et vous pouvez retirer cet accès vous-même. Le retrait prend effet immédiatement."
+        }
+      ]
+    },
+    {
+      "titre": "Accompagner une personne",
+      "pourQui": "Proche aidant, personnel de milieu de vie",
+      "roles": [
+        "ROLE_TS_PROCHE",
+        "ROLE_TS_MILIEU_VIE"
+      ],
+      "etapes": [
+        {
+          "titre": "Voir qui vous a autorisé",
+          "texte": "Écran Les personnes que j'accompagne. C'est la personne suivie qui ouvre cet accès, depuis son propre compte — personne ne peut le faire à sa place."
+        },
+        {
+          "titre": "Dans la limite de ce qui est consenti",
+          "texte": "Consulter ses mesures, en saisir pour elle, recevoir ses alertes : chacune de ces portées est accordée séparément, et peut être retirée séparément."
+        }
+      ]
+    }
+  ]
+}

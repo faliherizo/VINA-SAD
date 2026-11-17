@@ -1,11 +1,12 @@
 package ca.vinaitsolution.telesoin.application.assistance;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
-import ca.vinaitsolution.telesoin.domain.assistance.DepotAide;
+import ca.vinaitsolution.telesoin.application.documentation.ConsulterLeModeDEmploi;
+import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDUsage;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseDUsage;
-import ca.vinaitsolution.telesoin.domain.assistance.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -31,12 +32,13 @@ import java.util.List;
 public class PoserUneQuestionDUsage {
 
     private final GuideDeLApplication guide;
-    private final DepotAide depotAide;
+    private final ConsulterLeModeDEmploi modeDEmploi;
     private final Clock horloge;
 
-    public PoserUneQuestionDUsage(GuideDeLApplication guide, DepotAide depotAide, Clock horloge) {
+    public PoserUneQuestionDUsage(GuideDeLApplication guide, ConsulterLeModeDEmploi modeDEmploi,
+                                  Clock horloge) {
         this.guide = guide;
-        this.depotAide = depotAide;
+        this.modeDEmploi = modeDEmploi;
         this.horloge = horloge;
     }
 
@@ -61,9 +63,13 @@ public class PoserUneQuestionDUsage {
      * protocole lui ferait chercher un écran qu'elle n'a pas — et conclure à une panne, puisque
      * l'aide affirme qu'il existe. Un mode d'emploi qui décrit ce qu'on ne peut pas faire est pire
      * qu'un mode d'emploi incomplet.
+     *
+     * <p>Le mode d'emploi servi écarte déjà les modules inactifs et les écrans fermés (FONC-S10) ;
+     * les parcours d'un autre métier, lisibles à l'écran, sont écartés ici en plus.
      */
     private List<SectionDAide> modeDEmploiDe(ContexteAutorisation contexte) {
-        return depotAide.sections().stream()
+        return modeDEmploi.executer(contexte).stream()
+                .map(ArticleDAide::section)
                 .filter(section -> section.roles().isEmpty()
                         || section.roles().stream().anyMatch(contexte::possede))
                 .toList();

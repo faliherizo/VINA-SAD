@@ -1,0 +1,28 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/referentiels",
+      "titre": "Référentiels",
+      "pourQui": "Administration des comptes",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Administrer les listes de valeurs proposées dans les écrans de l'établissement. Choisissez une liste à gauche : le nombre de valeurs actives y est indiqué."
+        },
+        {
+          "titre": "Ajouter ou modifier",
+          "texte": "« Ajouter une valeur » : libellé français (obligatoire), libellé anglais (facultatif), code, et au besoin un code externe. « Modifier », « Monter » et « Descendre » ajustent une valeur existante et son ordre."
+        },
+        {
+          "titre": "Règles",
+          "texte": "Une valeur ne se supprime pas : désactivée, elle n'est plus proposée, et les données qui la portent restent lisibles. « Réactiver » la propose de nouveau. Le code — majuscules, chiffres, tiret ou soulignement — ne changera plus : il sert aux imports, exports et correspondances."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucun référentiel pour vos modules » : aucun module actif de l'établissement ne déclare de liste de valeurs."
+        }
+      ]
+    }
+  ]
+}

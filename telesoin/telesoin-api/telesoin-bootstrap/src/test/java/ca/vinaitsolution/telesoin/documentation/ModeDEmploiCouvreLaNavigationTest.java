@@ -1,0 +1,83 @@
+package ca.vinaitsolution.telesoin.documentation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.RattachementDAide;
+import ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation;
+import java.util.List;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * FONC-S10 (Contrat 10.15, 0.01.08) — le mode d'emploi couvre <strong>chaque</strong> écran du
+ * plan de navigation, et ne décrit aucun écran qui n'y figure pas.
+ *
+ * <p>C'est ce qui empêche la documentation de dériver : un écran ajouté à
+ * {@code ConfigurationNavigation} sans sa section fait échouer la construction, et l'écart est
+ * nommé. Le contrat exige une documentation remise avec la Solution (10.15) et permettant de
+ * l'utiliser adéquatement (0.01.08 b) : un écran non documenté y manque, quelle que soit la
+ * qualité du reste.
+ */
+@DisplayName("FONC-S10 — le mode d'emploi couvre la navigation")
+class ModeDEmploiCouvreLaNavigationTest {
+
+    private static ModeDEmploiLivre livre;
+
+    @BeforeAll
+    static void charger() throws Exception {
+        livre = ModeDEmploiLivre.charger();
+    }
+
+    private static List<RattachementDAide> sectionsDEcran() {
+        return livre.articles.stream()
+                .map(ArticleDAide::rattachement)
+                .filter(RattachementDAide::porteSurUnEcran)
+                .toList();
+    }
+
+    @Test
+    @DisplayName("chaque écran du plan, web et mobile, a sa section — une seule")
+    void chaqueEcranASaSection() {
+        List<String> sansSection = livre.ecrans().stream()
+                .filter(ecran -> sectionsDEcran().stream().noneMatch(s -> s.designe(ecran)))
+                .map(ecran -> ecran.surface() + " " + ecran.chemin())
+                .toList();
+        List<String> enDouble = livre.ecrans().stream()
+                .filter(ecran -> sectionsDEcran().stream().filter(s -> s.designe(ecran)).count() > 1)
+                .map(ecran -> ecran.surface() + " " + ecran.chemin())
+                .toList();
+
+        assertThat(sansSection)
+                .as("écrans sans section dans aide/modules/<module>.json (rubrique « ecrans »)")
+                .isEmpty();
+        assertThat(enDouble).as("écrans documentés deux fois").isEmpty();
+    }
+
+    @Test
+    @DisplayName("aucune section ne décrit un écran absent du plan")
+    void aucuneSectionOrpheline() {
+        List<EcranDeNavigation> ecrans = livre.ecrans();
+        List<String> orphelines = sectionsDEcran().stream()
+                .filter(section -> ecrans.stream().noneMatch(section::designe))
+                .map(section -> section.surface() + " " + section.ecran())
+                .toList();
+
+        assertThat(orphelines).as("sections d'écrans que le plan ne déclare pas").isEmpty();
+    }
+
+    @Test
+    @DisplayName("la section d'un écran est rangée dans le fichier du module qui le fournit")
+    void rangeeDansSonModule() {
+        List<String> malRangees = livre.ecrans().stream()
+                .flatMap(ecran -> sectionsDEcran().stream()
+                        .filter(section -> section.designe(ecran))
+                        .filter(section -> !section.module().equals(ecran.module()))
+                        .map(section -> ecran.chemin() + " : " + section.module() + " au lieu de "
+                                + ecran.module()))
+                .toList();
+
+        assertThat(malRangees).isEmpty();
+    }
+}

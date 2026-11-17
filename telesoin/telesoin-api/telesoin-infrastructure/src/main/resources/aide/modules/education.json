@@ -1,0 +1,24 @@
+{
+  "ecrans": [
+    {
+      "surface": "MOBILE",
+      "chemin": "fiches",
+      "titre": "Mes fiches",
+      "pourQui": "Personne suivie, proche aidant, personnel de milieu de vie",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'onglet",
+          "texte": "Les fiches d'information que votre équipe vous a remises, nouvelles ou déjà lues."
+        },
+        {
+          "titre": "Lire une fiche",
+          "texte": "« Lire », puis « J'ai lu cette fiche » : l'indiquer évite qu'on vous la réexplique au téléphone. « Revenir » ramène à la liste."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "Les fiches ne sont pas disponibles hors connexion : elles reviennent avec le réseau. « Votre équipe ne vous a pas encore remis de fiche » : il n'y a rien à lire pour l'instant."
+        }
+      ]
+    }
+  ]
+}
