@@ -93,6 +93,9 @@ public enum ActeJournalise {
      */
     ADMINISTRER_UN_ROLE("Composition ou attribution d'un rôle", false),
 
+    /** Valeur d'un paramètre de l'établissement fixée, avec sa date d'effet (DYN-05). */
+    FIXER_UN_PARAMETRE("Paramètre de l'établissement fixé", false),
+
     /** Ouverture d'une session — réussie ou refusée. */
     OUVRIR_SESSION("Ouverture d'une session", false),
 

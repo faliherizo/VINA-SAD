@@ -22,13 +22,15 @@ import java.util.TreeSet;
  * @param permissions  permissions que le module offre, préfixées de sa clé (DYN-SA-04); les rôles
  *                     dynamiques (US-204) se composent de celles-ci
  * @param referentiels types de référentiels que le module fournit (DYN-SA-04, US-201)
- * @param configuration schéma de ses réglages par établissement (DYN-SA-05)
+ * @param configuration schéma de ses réglages par établissement, fixés par l'exploitation (DYN-SA-05)
+ * @param parametres    schéma de ses paramètres, fixés par l'établissement lui-même, datés (DYN-05)
  */
 public record DescripteurDeModule(CleDeModule cle, String version, String cleLibelle,
                                   SortedSet<CleDeModule> dependances, SortedSet<String> contextes,
                                   boolean socle, SortedSet<String> permissions,
                                   SortedSet<String> referentiels,
-                                  SchemaDeConfiguration configuration) {
+                                  SchemaDeConfiguration configuration,
+                                  SchemaDeConfiguration parametres) {
 
     public DescripteurDeModule {
         if (cle == null) {
@@ -44,6 +46,7 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
         permissions = permissions == null ? new TreeSet<>() : new TreeSet<>(permissions);
         referentiels = referentiels == null ? new TreeSet<>() : new TreeSet<>(referentiels);
         configuration = configuration == null ? SchemaDeConfiguration.vide() : configuration;
+        parametres = parametres == null ? SchemaDeConfiguration.vide() : parametres;
         for (String permission : permissions) {
             if (!permission.startsWith(cle.valeur() + ".") || permission.length() <= cle.valeur().length() + 1) {
                 throw new RegleMetierViolee("La permission « %s » doit être préfixée de « %s. »."
@@ -61,7 +64,7 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
     public DescripteurDeModule(CleDeModule cle, String version, String cleLibelle,
                                SortedSet<CleDeModule> dependances, SortedSet<String> contextes,
                                boolean socle) {
-        this(cle, version, cleLibelle, dependances, contextes, socle, null, null, null);
+        this(cle, version, cleLibelle, dependances, contextes, socle, null, null, null, null);
     }
 
     /** Ajoute des permissions, nommées sans le préfixe du module : « alertes.traiter ». */
@@ -71,19 +74,25 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
             toutes.add(cle.valeur() + "." + action);
         }
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle, toutes,
-                referentiels, configuration);
+                referentiels, configuration, parametres);
     }
 
     public DescripteurDeModule avecReferentiels(String... types) {
         TreeSet<String> tous = new TreeSet<>(referentiels);
         tous.addAll(java.util.List.of(types));
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
-                permissions, tous, configuration);
+                permissions, tous, configuration, parametres);
     }
 
     public DescripteurDeModule avecConfiguration(ChampDeConfiguration... champs) {
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
-                permissions, referentiels, new SchemaDeConfiguration(java.util.List.of(champs)));
+                permissions, referentiels, new SchemaDeConfiguration(java.util.List.of(champs)), parametres);
+    }
+
+    /** Paramètres que l'établissement fixe lui-même, avec une date d'effet (DYN-05). */
+    public DescripteurDeModule avecParametres(ChampDeConfiguration... champs) {
+        return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
+                permissions, referentiels, configuration, new SchemaDeConfiguration(java.util.List.of(champs)));
     }
 
     /** Construction lisible pour les déclarations de modules. */

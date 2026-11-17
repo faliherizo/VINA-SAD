@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.identite;
 
+import ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -53,8 +55,13 @@ class AdministrateursDesEtablissementsTest {
 
     private final DepotsEnMemoire.Etablissements etablissements = new DepotsEnMemoire.Etablissements();
     private final DepotsEnMemoire.Comptes comptes = new DepotsEnMemoire.Comptes();
+    /** Le Bas-Saint-Laurent exige 16 caractères; la Gaspésie garde le plancher de 12. */
+    private static final ParametresDEssai PARAMETRES = new ParametresDEssai()
+            .avec(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("SQ-BSL"), "identite",
+                    "motDePasseLongueurMinimale", "16");
     private final OuvrirUnAdministrateurDEtablissement ouvrir = new OuvrirUnAdministrateurDEtablissement(
-            etablissements, comptes, EMPREINTE, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+            etablissements, comptes, new PolitiqueDesMotsDePasse(PARAMETRES.lecture(), EMPREINTE),
+            Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     private final ListerLesAdministrateursDUnEtablissement lister =
             new ListerLesAdministrateursDUnEtablissement(etablissements, comptes);
 
@@ -145,7 +152,7 @@ class AdministrateursDesEtablissementsTest {
 
             assertThatThrownBy(() -> ouvrir.executer(exploitant, "SQ-GIM", courte))
                     .isInstanceOf(RegleMetierViolee.class)
-                    .hasMessageContaining(String.valueOf(GererLesComptes.LONGUEUR_MINIMALE));
+                    .hasMessageContaining("12 caractères");
         }
 
         @Test

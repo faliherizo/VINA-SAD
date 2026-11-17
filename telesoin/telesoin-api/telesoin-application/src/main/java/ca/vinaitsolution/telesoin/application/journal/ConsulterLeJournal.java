@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.journal;
 
+import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
 import ca.vinaitsolution.telesoin.domain.journal.EntreeJournal;
@@ -29,13 +31,14 @@ public class ConsulterLeJournal {
 
     /** Au-delà, la consultation devient une extraction, qui a son propre chemin. */
     static final Duration PERIODE_MAXIMALE = Duration.ofDays(400);
-    static final Duration PERIODE_PAR_DEFAUT = Duration.ofDays(7);
 
     private final DepotJournal depot;
+    private final ParametresDEtablissement parametres;
     private final Clock horloge;
 
-    public ConsulterLeJournal(DepotJournal depot, Clock horloge) {
+    public ConsulterLeJournal(DepotJournal depot, ParametresDEtablissement parametres, Clock horloge) {
         this.depot = depot;
+        this.parametres = parametres;
         this.horloge = horloge;
     }
 
@@ -50,7 +53,11 @@ public class ConsulterLeJournal {
         contexte.exigerPermission("plateforme.journal.consulter", Role.ROLE_TS_ADMINISTRATION,
                 Role.ROLE_TS_PILOTAGE);
         Instant fin = jusqua == null ? horloge.instant() : jusqua;
-        Instant debut = depuis == null ? fin.minus(PERIODE_PAR_DEFAUT) : depuis;
+        // DYN-05 : la période proposée par défaut est un paramètre de l'établissement.
+        Instant debut = depuis == null
+                ? fin.minus(Duration.ofDays(parametres.enVigueur(contexte.etablissement(), "plateforme")
+                        .entier("journalPeriodeParDefautJours")))
+                : depuis;
         if (!debut.isBefore(fin)) {
             throw new RegleMetierViolee("Le début de la période précède sa fin.");
         }

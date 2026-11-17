@@ -69,7 +69,7 @@ public class ConfigurationRoles {
                         "rapports.donnees.extraire"),
                 de(ROLE_TS_ADMINISTRATION, "Administration de l'établissement", true, PROFIL,
                         "identite.comptes.gerer", "identite.roles.administrer", "referentiel.referentiels.administrer",
-                        "plateforme.journal.consulter"),
+                        "plateforme.journal.consulter", "plateforme.parametres.administrer"),
                 de(ROLE_TS_USAGER, "Usager", false, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger"),

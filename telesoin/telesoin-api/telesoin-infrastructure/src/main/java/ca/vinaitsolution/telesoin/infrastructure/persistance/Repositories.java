@@ -917,6 +917,11 @@ public final class Repositories {
         List<EtablissementJpa> findAllByOrderByNomAsc();
     }
 
+    public interface ParametreEtablissementRepository
+            extends JpaRepository<ParametreEtablissementJpa, ParametreEtablissementJpa.Cle> {
+        List<ParametreEtablissementJpa> findByEtablissementAndModuleCle(String etablissement, String moduleCle);
+    }
+
     public interface RoleEtablissementRepository extends JpaRepository<RoleEtablissementJpa, UUID> {
         List<RoleEtablissementJpa> findByEtablissement(String etablissement);
     }

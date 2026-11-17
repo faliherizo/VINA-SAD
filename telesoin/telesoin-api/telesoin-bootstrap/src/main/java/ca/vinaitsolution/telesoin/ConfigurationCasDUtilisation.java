@@ -1,5 +1,8 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
+import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 
 import ca.vinaitsolution.telesoin.application.education.GererLeContenuEducatif;
@@ -375,8 +378,9 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public ConsulterLeJournal consulterLeJournal(DepotJournal depotJournal, Clock horloge) {
-        return new ConsulterLeJournal(depotJournal, horloge);
+    public ConsulterLeJournal consulterLeJournal(DepotJournal depotJournal, ParametresDEtablissement parametres,
+                                                 Clock horloge) {
+        return new ConsulterLeJournal(depotJournal, parametres, horloge);
     }
 
     @Bean
@@ -546,17 +550,16 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public GererLesComptes gererLesComptes(DepotComptes depotComptes,
-                                           EmpreinteMotDePasse empreintes, Clock horloge) {
-        return new GererLesComptes(depotComptes, empreintes, horloge);
+    public GererLesComptes gererLesComptes(DepotComptes depotComptes, EmpreinteMotDePasse empreintes,
+                                           PolitiqueDesMotsDePasse politique, Clock horloge) {
+        return new GererLesComptes(depotComptes, empreintes, politique, horloge);
     }
 
     @Bean
     public OuvrirUnAdministrateurDEtablissement ouvrirUnAdministrateurDEtablissement(
             DepotEtablissements etablissements, DepotComptes depotComptes,
-            EmpreinteMotDePasse empreintes, Clock horloge) {
-        return new OuvrirUnAdministrateurDEtablissement(etablissements, depotComptes, empreintes,
-                horloge);
+            PolitiqueDesMotsDePasse politique, Clock horloge) {
+        return new OuvrirUnAdministrateurDEtablissement(etablissements, depotComptes, politique, horloge);
     }
 
     @Bean

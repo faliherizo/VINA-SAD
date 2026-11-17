@@ -5,6 +5,7 @@ import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
 import modules from './donnees/modules.json' with { type: 'json' };
 import referentiels from './donnees/referentiels.json' with { type: 'json' };
+import parametres from './donnees/parametres.json' with { type: 'json' };
 import roles from './donnees/roles.json' with { type: 'json' };
 import { declarerLesTests } from './verifier-exigences';
 
@@ -123,5 +124,27 @@ test.describe('Exigences MANDAT', () => {
     await attribution.getByLabel('Identifiant du compte').fill(compte);
     await attribution.getByRole('button', { name: 'Attribuer' }).click();
     await expect(page.getByRole('button', { name: `Retirer ${libelle} à ${compte}` })).toBeVisible();
+  });
+
+  test('DYN-05 — l’administration fixe un paramètre, maintenant ou à une date future; l’historique le garde', async ({ page }) => {
+    const { parametre, valeurRetenue, valeurFuture, dateFuture } = parametres.scenario;
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/parametres');
+
+    const valeur = page.getByRole('spinbutton', { name: new RegExp(`^${parametre}`) });
+    await expect(page.getByText('De 12 à 64. Par défaut : 12.')).toBeVisible();
+    await verifierLAccessibilite(page, 'DYN-05 — paramètres');
+
+    await valeur.fill(valeurRetenue);
+    await page.getByRole('button', { name: `Fixer ${parametre}` }).click();
+    await expect(page.getByText('Paramètre fixé').first()).toBeVisible();
+    await expect(page.getByRole('spinbutton', { name: `${parametre} — en vigueur : ${valeurRetenue}` })).toBeVisible();
+
+    await valeur.fill(valeurFuture);
+    await page.getByLabel('À partir du').first().fill(dateFuture);
+    await page.getByRole('button', { name: `Fixer ${parametre}` }).click();
+    await expect(page.getByText(new RegExp(`À venir.*${parametre} = ${valeurFuture}`))).toBeVisible();
+    await expect(page.getByText('Historique (2)')).toBeVisible();
   });
 });

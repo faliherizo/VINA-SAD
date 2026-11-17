@@ -4,6 +4,7 @@ import { identiteDuScenario } from './connexion';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
 import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
+import donneesParametres from '../exigences/donnees/parametres.json' with { type: 'json' };
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
@@ -614,7 +615,7 @@ const ECRANS_WEB: readonly string[] = [
   '/mon-suivi', '/mes-acces', '/messagerie', '/tableau-bord', '/cohorte', '/registre-usagers',
   '/interpretations', '/taches', '/protocoles', '/horaire-des-rappels', '/organisation',
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
-  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/roles', '/referentiels', '/exploitation',
+  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -963,6 +964,32 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // Lot G : les écrans en dépendent, sans que ce soit l'objet des scénarios ci-dessous. Une
   // réponse vide vaut mieux qu'une absence de route — une requête non interceptée atteindrait le
   // vrai serveur et rendrait le scénario dépendant de son état.
+  // DYN-05 — paramètres (données : e2e/exigences/donnees/parametres.json); passé et hors-bornes refusés.
+  const parametres = donneesParametres.modules.map((module) => ({ ...module, enVigueur: { ...module.enVigueur } as Record<string, string>, aVenir: [] as object[], historique: [] as object[] }));
+  await page.route('**/api/administration/parametres**', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: parametres });
+      return;
+    }
+    const [, module, cle] = new URL(route.request().url()).pathname.match(/parametres\/([^/]+)\/([^/]+)$/) ?? [];
+    const corps = route.request().postDataJSON() as { valeur: string; effectifDu: string | null };
+    const cible = parametres.find((candidat) => candidat.module === module);
+    const champ = cible?.champs.find((candidat) => candidat.cle === cle);
+    const nombre = Number(corps.valeur);
+    if (!cible || !champ || (champ.minimum !== null && (nombre < champ.minimum || nombre > (champ.maximum ?? nombre)))) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier', status: 422, detail: `« ${cle} » doit être compris entre ${champ?.minimum} et ${champ?.maximum}.` } });
+      return;
+    }
+    const valeur = { cle, valeur: String(nombre), effectifDu: corps.effectifDu ?? donneesParametres.scenario.aujourdHui, auteur: 'admin.capitale', saisieA: new Date().toISOString() };
+    if (corps.effectifDu) {
+      cible.aVenir.push(valeur);
+    } else {
+      cible.enVigueur[cle ?? ''] = valeur.valeur;
+    }
+    cible.historique.unshift(valeur);
+    await route.fulfill({ json: valeur });
+  });
+
   // DYN-04 — rôles (données : e2e/exigences/donnees/roles.json); l'auto-attribution est refusée
   // comme le ferait le serveur.
   const roles = donneesRoles.roles.map((role) => ({ ...role, comptes: [...role.comptes] as string[], permissions: [...role.permissions] }));

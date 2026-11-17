@@ -1,0 +1,26 @@
+{
+  "source": "DYN-05 — paramètres typés de l'établissement, datés",
+  "modules": [
+    {
+      "module": "identite",
+      "champs": [
+        { "cle": "motDePasseLongueurMinimale", "type": "integer", "obligatoire": true, "defaut": "12", "minimum": 12, "maximum": 64, "choix": [] }
+      ],
+      "enVigueur": { "motDePasseLongueurMinimale": "12" }
+    },
+    {
+      "module": "plateforme",
+      "champs": [
+        { "cle": "journalPeriodeParDefautJours", "type": "integer", "obligatoire": true, "defaut": "7", "minimum": 1, "maximum": 90, "choix": [] }
+      ],
+      "enVigueur": { "journalPeriodeParDefautJours": "7" }
+    }
+  ],
+  "scenario": {
+    "aujourdHui": "2026-11-17",
+    "parametre": "motDePasseLongueurMinimale",
+    "valeurRetenue": "16",
+    "valeurFuture": "20",
+    "dateFuture": "2027-01-01"
+  }
+}

@@ -199,6 +199,14 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/journal/journal').then((module) => module.Journal),
   },
   {
+    // DYN-05 — paramètres de l'établissement, datés.
+    path: 'parametres',
+    title: 'Paramètres — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    loadComponent: () =>
+      import('./fonctionnalites/parametres/parametres').then((module) => module.Parametres),
+  },
+  {
     // DYN-04 — rôles composés de permissions, attribués aux comptes.
     path: 'roles',
     title: 'Rôles — VINA TÉLÉSOIN',

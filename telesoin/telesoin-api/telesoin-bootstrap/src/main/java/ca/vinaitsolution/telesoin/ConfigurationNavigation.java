@@ -74,6 +74,7 @@ public class ConfigurationNavigation {
                 web("/journal", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE),
                 web("/referentiels", "referentiel", ROLE_TS_ADMINISTRATION),
                 web("/roles", "identite", ROLE_TS_ADMINISTRATION),
+                web("/parametres", PLATEFORME, ROLE_TS_ADMINISTRATION),
                 web("/exploitation", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modules", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 mobile("taches", TELESURVEILLANCE, ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE),

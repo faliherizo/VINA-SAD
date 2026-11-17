@@ -333,9 +333,25 @@
     {
       "id": "DYN-05",
       "titre": "Paramètres typés",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-205",
-      "critere": "Délais, seuils, fuseau et numérotation se règlent par établissement, dans leurs bornes."
+      "critere": "Délais, seuils, fuseau et numérotation se règlent par établissement, dans leurs bornes.",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/parametres",
+          "titre": "Paramètres",
+          "textes": [
+            "motDePasseLongueurMinimale"
+          ]
+        }
+      ],
+      "refus": [
+        {
+          "compte": "pilote",
+          "chemin": "/parametres"
+        }
+      ]
     },
     {
       "id": "DYN-06",

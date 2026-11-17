@@ -39,15 +39,17 @@ public class GererLesComptes {
      * recommandation du NIST depuis 2017, et les règles de composition produisent surtout des
      * mots de passe notés sur un papier collé à l'écran.
      */
-    public static final int LONGUEUR_MINIMALE = 12;
 
     private final DepotComptes depot;
     private final EmpreinteMotDePasse empreintes;
+    private final PolitiqueDesMotsDePasse politique;
     private final Clock horloge;
 
-    public GererLesComptes(DepotComptes depot, EmpreinteMotDePasse empreintes, Clock horloge) {
+    public GererLesComptes(DepotComptes depot, EmpreinteMotDePasse empreintes, PolitiqueDesMotsDePasse politique,
+                           Clock horloge) {
         this.depot = depot;
         this.empreintes = empreintes;
+        this.politique = politique;
         this.horloge = horloge;
     }
 
@@ -71,7 +73,7 @@ public class GererLesComptes {
     @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
     public VueCompte creer(ContexteAutorisation contexte, Creation creation) {
         contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
-        exigerUnMotDePasseAcceptable(creation.motDePasseInitial());
+        politique.exigerAcceptable(contexte.etablissement(), creation.motDePasseInitial());
 
         depot.parIdentifiantDeConnexion(creation.identifiant()).ifPresent(existant -> {
             throw new RegleMetierViolee(
@@ -103,7 +105,7 @@ public class GererLesComptes {
         if (!empreintes.correspond(ancien, compte.empreinteMotDePasse())) {
             throw new AccesRefuse("L'ancien mot de passe ne correspond pas.");
         }
-        exigerUnMotDePasseAcceptable(nouveau);
+        politique.exigerAcceptable(contexte.etablissement(), nouveau);
         if (empreintes.correspond(nouveau, compte.empreinteMotDePasse())) {
             throw new RegleMetierViolee(
                     "Le nouveau mot de passe est identique à l'ancien : le changer n'aurait aucun "
@@ -118,7 +120,7 @@ public class GererLesComptes {
     public void reinitialiserLeMotDePasse(ContexteAutorisation contexte, String identifiant,
                                           String motDePasseProvisoire) {
         contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
-        exigerUnMotDePasseAcceptable(motDePasseProvisoire);
+        politique.exigerAcceptable(contexte.etablissement(), motDePasseProvisoire);
 
         CompteUtilisateur compte = charger(identifiant);
         exigerLeMemeEtablissement(contexte, compte);
@@ -174,13 +176,6 @@ public class GererLesComptes {
                 compte.etablissement(), compte.nomAffichage(), compte.roles(), compte.creeA(),
                 new CompteUtilisateur.EtatPersiste(compte.empreinteMotDePasse(), compte.estActif(),
                         0, null, compte.derniereConnexion().orElse(null), true));
-    }
-
-    static void exigerUnMotDePasseAcceptable(String motDePasse) {
-        if (motDePasse == null || motDePasse.length() < LONGUEUR_MINIMALE) {
-            throw new RegleMetierViolee(
-                    "Le mot de passe compte au moins %d caractères.".formatted(LONGUEUR_MINIMALE));
-        }
     }
 
     /**

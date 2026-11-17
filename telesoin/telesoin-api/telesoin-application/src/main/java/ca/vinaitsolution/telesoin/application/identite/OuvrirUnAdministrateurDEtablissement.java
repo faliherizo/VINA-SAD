@@ -3,7 +3,6 @@ package ca.vinaitsolution.telesoin.application.identite;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
-import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -36,15 +35,15 @@ public class OuvrirUnAdministrateurDEtablissement {
 
     private final DepotEtablissements etablissements;
     private final DepotComptes comptes;
-    private final EmpreinteMotDePasse empreintes;
+    private final PolitiqueDesMotsDePasse politique;
     private final Clock horloge;
 
     public OuvrirUnAdministrateurDEtablissement(DepotEtablissements etablissements,
                                                 DepotComptes comptes,
-                                                EmpreinteMotDePasse empreintes, Clock horloge) {
+                                                PolitiqueDesMotsDePasse politique, Clock horloge) {
         this.etablissements = etablissements;
         this.comptes = comptes;
-        this.empreintes = empreintes;
+        this.politique = politique;
         this.horloge = horloge;
     }
 
@@ -56,7 +55,8 @@ public class OuvrirUnAdministrateurDEtablissement {
             ContexteAutorisation contexte, String code, Ouverture ouverture) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         Etablissement etablissement = ouvert(code);
-        GererLesComptes.exigerUnMotDePasseAcceptable(ouverture.motDePasseProvisoire());
+        // La politique est celle de l'établissement ouvert, non celle de l'exploitation.
+        politique.exigerAcceptable(etablissement.identifiant(), ouverture.motDePasseProvisoire());
         String identifiant = ouverture.identifiant() == null ? ""
                 : ouverture.identifiant().trim().toLowerCase();
         exigerLibre(identifiant);
@@ -64,7 +64,8 @@ public class OuvrirUnAdministrateurDEtablissement {
         CompteUtilisateur compte = CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
                 identifiant, identifiant, etablissement.identifiant(), ouverture.nomAffichage(),
                 EnumSet.of(Role.ROLE_TS_ADMINISTRATION),
-                empreintes.calculer(ouverture.motDePasseProvisoire()), true), horloge.instant());
+                politique.empreinteAcceptable(etablissement.identifiant(), ouverture.motDePasseProvisoire()), true),
+                horloge.instant());
         comptes.enregistrer(compte);
         return new ListerLesAdministrateursDUnEtablissement.VueAdministrateur(compte.identifiant(),
                 compte.nomAffichage(), compte.estActif(), compte.motDePasseAChanger());

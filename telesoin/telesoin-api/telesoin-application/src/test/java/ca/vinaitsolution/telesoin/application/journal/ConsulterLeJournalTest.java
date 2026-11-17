@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.journal;
 
+import ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,7 +38,7 @@ class ConsulterLeJournalTest {
 
     private final DepotsEnMemoire.Journal journal = new DepotsEnMemoire.Journal();
     private final ConsulterLeJournal consulter =
-            new ConsulterLeJournal(journal, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+            new ConsulterLeJournal(journal, new ParametresDEssai().lecture(), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
 
     private static ContexteAutorisation avec(Role role) {
         return new ContexteAutorisation("admin.capitale", CAPITALE, Set.of(), EnumSet.of(role));
@@ -78,6 +80,21 @@ class ConsulterLeJournalTest {
 
         assertThat(page.elements()).singleElement()
                 .satisfies(ligne -> assertThat(ligne.usager()).isNull());
+    }
+
+    @Test
+    @DisplayName("la période par défaut est un paramètre de l'établissement (DYN-05)")
+    void periodeParametree() {
+        ConsulterLeJournal surTrenteJours = new ConsulterLeJournal(journal,
+                new ParametresDEssai().avec(CAPITALE, "plateforme", "journalPeriodeParDefautJours", "30").lecture(),
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        journal.consigner(entree(MAINTENANT.minus(Duration.ofDays(20)), LOUISE, true));
+        journal.consigner(entree(MAINTENANT.minus(Duration.ofDays(40)), LOUISE, true));
+
+        assertThat(surTrenteJours.executer(avec(Role.ROLE_TS_PILOTAGE), null, null, Pagination.premiere()).elements())
+                .hasSize(1);
+        assertThat(consulter.executer(avec(Role.ROLE_TS_PILOTAGE), null, null, Pagination.premiere()).elements())
+                .as("sept jours par défaut ailleurs").isEmpty();
     }
 
     @Test

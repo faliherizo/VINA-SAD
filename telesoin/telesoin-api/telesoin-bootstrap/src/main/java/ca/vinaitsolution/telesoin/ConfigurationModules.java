@@ -1,5 +1,11 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
+import ca.vinaitsolution.telesoin.application.plateforme.GererLesParametres;
+import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotParametres;
+
 import ca.vinaitsolution.telesoin.application.plateforme.ConfigurerUnModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotConfigurationsDesModules;
@@ -45,7 +51,8 @@ public class ConfigurationModules {
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
                 Set.of("tenant", "journal", "plateforme"), true)
-                .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter");
+                .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer")
+                .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7));
     }
 
     /**
@@ -63,7 +70,9 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleIdentite() {
         return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme", "referentiel"),
                 Set.of("identite", "profil"), true)
-                .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier");
+                .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier")
+                // Plancher de la plateforme : 12. Un établissement peut exiger plus, jamais moins.
+                .avecParametres(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12));
     }
 
     @Bean
@@ -183,6 +192,27 @@ public class ConfigurationModules {
                                                      TraductionDesLibelles traduction,
                                                      CatalogueDesModules catalogue) {
         return new ConsulterLeCatalogue(depot, traduction, catalogue);
+    }
+
+    /* Même fuseau que la garde : une valeur « à partir du 1er avril » s'applique à minuit à Québec. */
+    @Bean
+    public ParametresDEtablissement parametresDEtablissement(CatalogueDesModules catalogue, DepotParametres depot,
+                                                             Clock horloge,
+                                                             @Value("${telesoin.fuseau-horaire:America/Toronto}")
+                                                             ZoneId fuseau) {
+        return new ParametresDEtablissement(catalogue, depot, horloge.withZone(fuseau));
+    }
+
+    @Bean
+    public GererLesParametres gererLesParametres(ParametresDEtablissement parametres, DepotParametres depot,
+                                                 CatalogueDesModules catalogue, GardeDesModules garde) {
+        return new GererLesParametres(parametres, depot, catalogue, garde);
+    }
+
+    @Bean
+    public PolitiqueDesMotsDePasse politiqueDesMotsDePasse(ParametresDEtablissement parametres,
+                                                           EmpreinteMotDePasse empreintes) {
+        return new PolitiqueDesMotsDePasse(parametres, empreintes);
     }
 
     @Bean

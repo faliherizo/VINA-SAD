@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.identite;
 
+import ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -114,7 +116,8 @@ class IdentiteTest {
 
         ouvrirUneSession = new OuvrirUneSession(facteurs, CALCUL, comptes, etablissements,
                 EMPREINTES, horloge);
-        gererLesComptes = new GererLesComptes(comptes, EMPREINTES, horloge);
+        gererLesComptes = new GererLesComptes(comptes, EMPREINTES,
+                new PolitiqueDesMotsDePasse(new ParametresDEssai().lecture(), EMPREINTES), horloge);
 
         comptes.enregistrer(CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
                 "inf.tremblay", null, SQ_CN, "Julie Tremblay",
