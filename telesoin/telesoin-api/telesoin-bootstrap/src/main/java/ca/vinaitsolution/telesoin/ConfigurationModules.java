@@ -57,9 +57,9 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
-                Set.of("tenant", "journal", "plateforme"), true)
+                Set.of("tenant", "journal", "plateforme", "donnees"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
-                        "gouvernance-ia.consulter")
+                        "gouvernance-ia.consulter", "donnees.exporter")
                 .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7));
     }
 

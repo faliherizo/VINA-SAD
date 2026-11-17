@@ -207,6 +207,13 @@ const declarees: Routes = [
       import('./fonctionnalites/parametres/parametres').then((module) => module.Parametres),
   },
   {
+    // FONC-S03, FONC-S04, FONC-T07 — export complet, manifeste et demandes de transmission.
+    path: 'donnees',
+    title: 'Données de l’établissement — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    loadComponent: () => import('./fonctionnalites/donnees/donnees').then((module) => module.Donnees),
+  },
+  {
     // FONC-S13 — autorisations d'utiliser l'IA et systèmes en service, en lecture (Contrat 10.26).
     path: 'gouvernance-ia',
     title: 'Gouvernance de l’IA — VINA TÉLÉSOIN',

@@ -79,6 +79,16 @@ public enum ActeJournalise {
      */
     EXPORTER_LE_JOURNAL("Export du journal détaillé", false),
 
+    /*
+     * Export complet des données de l'établissement (FONC-S03, Contrat 10.09) : identités et
+     * renseignements de santé compris. C'est la sortie la plus large que permette la plateforme;
+     * qui l'a faite, et quand, doit pouvoir se dire sans recoupement.
+     */
+    EXPORTER_LES_DONNEES("Export complet des données de l'établissement", false),
+
+    /* Demande de transmission de l'organisme inscrite au registre (FONC-S04, Contrat 10.23.03 d) vi)). */
+    CONSIGNER_UNE_DEMANDE_DE_TRANSMISSION("Demande de transmission consignée", false),
+
     /**
      * Activation ou désactivation d'un module pour un établissement (US-104).
      *

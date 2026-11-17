@@ -218,6 +218,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Délais, seuils et politiques de l’établissement',
       },
       {
+        libelle: 'Données de l’établissement',
+        chemin: '/donnees',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Export complet, manifeste et demandes de transmission',
+      },
+      {
         libelle: 'Gouvernance de l’IA',
         chemin: '/gouvernance-ia',
         roles: ['ROLE_TS_ADMINISTRATION'],
