@@ -67,6 +67,38 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+        <executions>
+          <!--
+            FONC-S12 : la version servie par l'API (« Nouveautés ») est celle de la construction,
+            lue dans META-INF/build-info.properties, jamais écrite à la main dans le code.
+          -->
+          <execution>
+            <id>build-info</id>
+            <goals>
+              <goal>build-info</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <!--
+        FONC-S12 : commit de la construction, dans git.properties. Git natif plutôt que JGit : il
+        lit aussi les arbres de travail secondaires (git worktree). Sans dépôt (construction de
+        l'image Docker, qui ne copie pas .git), le fichier n'est pas produit et l'API dit que le
+        commit est inconnu, au lieu d'échouer ou d'en inventer un.
+      -->
+      <plugin>
+        <groupId>io.github.git-commit-id</groupId>
+        <artifactId>git-commit-id-maven-plugin</artifactId>
+        <configuration>
+          <useNativeGit>true</useNativeGit>
+          <failOnNoGitDirectory>false</failOnNoGitDirectory>
+          <failOnUnableToExtractRepoInfo>false</failOnUnableToExtractRepoInfo>
+          <includeOnlyProperties>
+            <includeOnlyProperty>^git.commit.id.abbrev$</includeOnlyProperty>
+            <includeOnlyProperty>^git.commit.time$</includeOnlyProperty>
+          </includeOnlyProperties>
+          <dateFormat>yyyy-MM-dd'T'HH:mm:ssXXX</dateFormat>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.jacoco</groupId>

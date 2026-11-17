@@ -168,7 +168,7 @@
     {
       "id": "FONC-S12",
       "titre": "Mises à jour sans retrait de fonction",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-308",
       "critere": "Un module retiré par une version reste visible au catalogue, daté de son retrait.",
       "verifications": [

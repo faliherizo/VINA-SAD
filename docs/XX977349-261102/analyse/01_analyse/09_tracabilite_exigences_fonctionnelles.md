@@ -22,11 +22,11 @@
 
 | Famille | Total | ✅ | 🟡 | ❌ | ⚪ |
 |---|---:|---:|---:|---:|---:|
-| SOURCE (FONC-S) | 16 | 9 | 3 | 2 | 2 |
+| SOURCE (FONC-S) | 16 | 10 | 2 | 2 | 2 |
 | MANDAT (DYN) | 9 | 3 | 6 | 0 | 0 |
 | PROPOSITION SAD (FONC-P) | 14 | 3 | 5 | 6 | 0 |
 | Transversales (FONC-T) | 7 | 2 | 5 | 0 | 0 |
-| **Total** | **46** | **17** | **19** | **8** | **2** |
+| **Total** | **46** | **18** | **18** | **8** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -50,7 +50,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-S09 | Soutien technique priorisé | ⚪ | — | Processus de soutien, outil de billetterie | — | US-307 |
 | FONC-S10 | Documentation d'utilisateur | 🟡 | Guide intégré `GET /api/aide`, écran `/aide` | Documentation du formateur | `source.spec.ts` › S10 | US-309 |
 | FONC-S11 | Formation | ⚪ | — | Plan et matériel de formation | — | US-309 |
-| FONC-S12 | Mises à jour sans retrait de fonction | 🟡 | Catalogue : un module retiré est daté, jamais effacé, et signalé au démarrage (US-103) | Registre des versions et notes de livraison | `source.spec.ts` › S12 | US-308 |
+| FONC-S12 | Mises à jour sans retrait de fonction | ✅ | Version servie par l'API depuis la construction (build-info, commit git), notes de livraison tirées de l'historique git et vérifiées contre lui (`NotesDeLivraisonFidelesALHistoriqueTest`); inventaire de référence `fonctions-offertes.txt` (modules, écrans, adresses HTTP) : tout retrait fait échouer la construction sans décision consignée (`FonctionsOffertesArchitectureTest`, premier usage : retrait des anciennes adresses des tâches, décision DYN-08); écran « Nouveautés », version dans Mon compte mobile (2026-11-17) | Version de l'application mobile elle-même; canaux STOMP et routes hors plan de navigation hors inventaire; notes non consultables sur mobile | `nouveautes.spec.ts` | US-308 |
 | FONC-S13 | Gouvernance de l'IA | 🟡 | **Registre des autorisations écrites** par établissement (10.26.02 a-e, conditions; restriction et retrait datés, en ajout seul — Liquibase 042), tenu par l'exploitation et consultable par l'établissement (`/gouvernance-ia`); activation d'`ia-assistance` **refusée sans autorisation en vigueur**, retrait ou expiration → module non offert; **registre des usages** décrit depuis les systèmes en service (10.26.04 c); validation humaine des synthèses (`StatuerUneSynthese`) (2026-11-17, agent) | Aide à l'interprétation (module `dossier-sante`) non soumise à l'autorisation (séparation US-310); établissements actifs avant le registre maintenus et signalés « actif sans autorisation enregistrée » jusqu'à inscription; bouton de l'assistant mobile non masqué (refus serveur) | `source.spec.ts` › S13, `gouvernance-ia.spec.ts` | US-310 |
 | FONC-S14 | Interface en français | ✅ | Interface et messages d'erreur en français; libellés de modules traduits (`i18n/libelles.properties`) | — | `source.spec.ts` › S14 | Transverse |
 | FONC-S15 | Minimisation, pseudonymisation | ✅ | Jeu d'évaluation pseudonymisé (`Pseudonyme`, `JeuDeDonnees`); consentements par usage | — | `source.spec.ts` › S15 | US-302 |

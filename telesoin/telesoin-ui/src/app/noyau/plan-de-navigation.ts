@@ -279,4 +279,33 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
       },
     ],
   },
+  {
+    /*
+     * FONC-S12 — ce qui a changé dans l'outil, pour tout compte.
+     *
+     * En dernier : on vient y lire, non y travailler. Tous les rôles y figurent, comme côté serveur
+     * (ConfigurationNavigation) : un écran que seuls certains verraient ferait croire aux autres
+     * que rien n'a changé.
+     */
+    libelle: 'À propos',
+    entrees: [
+      {
+        libelle: 'Nouveautés',
+        chemin: '/nouveautes',
+        roles: [
+          'ROLE_TS_INTERVENANT',
+          'ROLE_TS_INSCRIPTION',
+          'ROLE_TS_PILOTAGE',
+          'ROLE_TS_PARC',
+          'ROLE_TS_EXTRACTION',
+          'ROLE_TS_MILIEU_VIE',
+          'ROLE_TS_PROCHE',
+          'ROLE_TS_USAGER',
+          'ROLE_TS_ADMINISTRATION',
+          'ROLE_TS_SUPER_ADMIN',
+        ],
+        precision: 'Version en service et notes de livraison',
+      },
+    ],
+  },
 ];

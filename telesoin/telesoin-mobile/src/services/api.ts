@@ -18,6 +18,7 @@ import {
   EtatDesQuestions,
   RedactionDeQuestion,
   UsagerAccessible,
+  VersionDeLaPlateforme,
   VueSession,
 } from './contrats';
 import { lireLaFile, marquerUnEchec, mettreEnAttente, retirer } from './file-envoi';
@@ -707,6 +708,11 @@ export async function deciderDeLAide(
 
 export async function chargerMonCompte(): Promise<MonCompte> {
   return lire<MonCompte>('/api/mon-compte');
+}
+
+/** FONC-S12 — version en service; les notes de livraison se lisent sur l'écran « Nouveautés » du web. */
+export async function chargerLaVersion(): Promise<VersionDeLaPlateforme> {
+  return (await lire<{ readonly version: VersionDeLaPlateforme }>('/api/nouveautes')).version;
 }
 
 export async function chargerMonProfil(): Promise<Profil> {

@@ -60,6 +60,17 @@ class ContratsSurPostgresTest extends SurPostgresReel {
                 .andExpect(status().isUnprocessableEntity());
         mvc.perform(exploitation(post("/api/exploitation/etablissements/" + code + "/engagement-de-cloture")))
                 .andExpect(status().isNoContent());
+        // FONC-S05 : la clôture définitive attend la remise du paquet de fin de contrat.
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/" + code + "/cloture")))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(exploitation(get("/api/exploitation/etablissements/" + code + "/fin-de-contrat/paquet")))
+                .andExpect(status().isOk());
+        String paquet = base.queryForObject(
+                "select id from paquet_de_donnees where etablissement = ? order by produit_a desc limit 1",
+                String.class, code);
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/" + code + "/fin-de-contrat/remise"))
+                        .content("{\"paquet\":\"" + paquet + "\",\"moyen\":\"Dépôt sécurisé\"}"))
+                .andExpect(status().isOk());
         mvc.perform(exploitation(post("/api/exploitation/etablissements/" + code + "/cloture")))
                 .andExpect(status().isNoContent());
         mvc.perform(exploitation(get("/api/exploitation/etablissements")))

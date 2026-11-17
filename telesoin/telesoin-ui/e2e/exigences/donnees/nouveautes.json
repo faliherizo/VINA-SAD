@@ -1,0 +1,26 @@
+{
+  "nouveautes": {
+    "version": { "numero": "0.1.0-SNAPSHOT", "commit": "5354a8b", "construiteLe": "2026-11-17T19:48:43.108Z" },
+    "notes": [
+      {
+        "date": "2026-11-17",
+        "commit": "cd2ac48",
+        "titre": "FONC-S08 : événements de sécurité — registre, signalement, détection et rapport (Contrat 10.23.05)",
+        "references": ["FONC-S08"]
+      },
+      {
+        "date": "2026-11-17",
+        "commit": "85099dc",
+        "titre": "FONC-S13 : gouvernance de l'IA — registre des autorisations, garde et registre des usages",
+        "references": ["FONC-S13"]
+      },
+      {
+        "date": "2026-11-16",
+        "commit": "1f50b5d",
+        "titre": "US-101 (incrément 1) : registre unique des établissements",
+        "references": ["US-101"]
+      }
+    ]
+  },
+  "versionSansDepot": { "numero": "0.1.0-SNAPSHOT", "commit": null, "construiteLe": null }
+}

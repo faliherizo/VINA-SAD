@@ -14,6 +14,7 @@ import static ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation.mob
 import static ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation.web;
 
 import ca.vinaitsolution.telesoin.application.plateforme.CalculerLaNavigation;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.PlanDeNavigation;
@@ -79,6 +80,8 @@ public class ConfigurationNavigation {
                 web("/gouvernance-ia", PLATEFORME, ROLE_TS_ADMINISTRATION),
                 web("/evenements-de-securite", PLATEFORME, ROLE_TS_ADMINISTRATION),
                 web("/donnees", PLATEFORME, ROLE_TS_ADMINISTRATION),
+                // FONC-S12 : la version servie et les notes de livraison, pour tout compte.
+                web("/nouveautes", PLATEFORME, Role.values()),
                 web("/exploitation", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modules", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/evenements-de-securite", PLATEFORME, ROLE_TS_SUPER_ADMIN),

@@ -18,6 +18,7 @@ import journal from '../exigences/donnees/journal.json' with { type: 'json' };
 import journalInalterable from '../exigences/donnees/journal-inalterable.json' with { type: 'json' };
 import exportDesDonnees from '../exigences/donnees/export-des-donnees.json' with { type: 'json' };
 import finDeContrat from '../exigences/donnees/fin-de-contrat.json' with { type: 'json' };
+import donneesNouveautes from '../exigences/donnees/nouveautes.json' with { type: 'json' };
 import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
 import dossier from '../donnees/dossier-usager.json' with { type: 'json' };
 import espace from '../donnees/espace-usager.json' with { type: 'json' };
@@ -626,6 +627,7 @@ const ECRANS_WEB: readonly string[] = [
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
+  '/nouveautes',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -1681,6 +1683,16 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   });
   await page.route('**/api/gouvernance-ia', async (route) => {
     await route.fulfill({ json: { ...donneesGouvernanceIa.etablissement, usages: donneesGouvernanceIa.usages } });
+  });
+
+  // ------------------------------------------------ FONC-S12 — nouveautés
+  /*
+   * Version en service et notes de livraison (données : e2e/exigences/donnees/nouveautes.json, notes
+   * reprises du fichier livré, telesoin-infrastructure/src/main/resources/livraison). Ouvert à tout
+   * compte, comme le serveur; en lecture seule.
+   */
+  await page.route('**/api/nouveautes', async (route) => {
+    await route.fulfill({ json: donneesNouveautes.nouveautes });
   });
 
   // ------------------------------------------------ FONC-S08 — événements de sécurité

@@ -226,6 +226,16 @@ export interface EquipeVue {
   readonly pointDeService: string;
 }
 
+/**
+ * FONC-S12 — version de la plateforme en service, telle que sa construction l'a écrite. Le commit
+ * vaut « null » quand la construction s'est faite hors du dépôt git : il est alors dit inconnu.
+ */
+export interface VersionDeLaPlateforme {
+  readonly numero: string;
+  readonly commit: string | null;
+  readonly construiteLe: string | null;
+}
+
 export interface MonCompte {
   readonly identifiant: string;
   readonly etablissement: string;

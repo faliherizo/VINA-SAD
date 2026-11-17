@@ -247,6 +247,8 @@ public class ConfigurationSecurite {
                         // presque rien d'autre — et il ne rend que ce qui concerne l'appelant.
                         // US-105 : chacun peut savoir quels écrans il peut ouvrir.
                         .requestMatchers("/api/navigation").authenticated()
+                        // FONC-S12 : la version servie et les notes de livraison, pour tous.
+                        .requestMatchers("/api/nouveautes").authenticated()
                         // DYN-07 : la saisie d'un formulaire décide par permission dans le cas
                         // d'utilisation, comme l'administration des rôles.
                         .requestMatchers("/api/formulaires/**").authenticated()

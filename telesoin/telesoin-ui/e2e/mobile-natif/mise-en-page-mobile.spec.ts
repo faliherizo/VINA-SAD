@@ -384,6 +384,8 @@ test.describe('Application mobile — mon compte', () => {
     accesAccordes: [],
   };
 
+  const VERSION = { numero: '0.1.0-SNAPSHOT', commit: '5354a8b', construiteLe: '2026-11-17T19:48:43.108Z' };
+
   async function ouvrirMonCompte(page: import('@playwright/test').Page) {
     await page.route('**/api/**', async (route) => {
       const url = route.request().url();
@@ -392,6 +394,9 @@ test.describe('Application mobile — mon compte', () => {
         // Aucune question rédigée : c'est l'état de la très grande majorité des comptes, et celui
         // où le bloc est le plus haut — donc celui qui déborderait s'il devait déborder.
         corps = { definies: false, nombre: 0 };
+      } else if (url.includes('/nouveautes')) {
+        // FONC-S12 — la version en service, telle que la construction l'écrit.
+        corps = { version: VERSION, notes: [] };
       } else if (url.includes('/mon-compte')) {
         corps = COMPTE;
       } else if (url.includes('/api/session')) {
@@ -421,6 +426,15 @@ test.describe('Application mobile — mon compte', () => {
       timeout: 20_000,
     });
   }
+
+  test('la version de la plateforme en service se lit dans « Mon compte » (FONC-S12)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await ouvrirMonCompte(page);
+
+    await expect(page.getByRole('heading', { name: 'Version de la plateforme' })).toBeVisible();
+    await expect(page.getByText(`Version ${VERSION.numero}`)).toBeVisible();
+    await expect(page.getByText(`Commit ${VERSION.commit}`)).toBeVisible();
+  });
 
   test('les questions de récupération disent d’abord ce qu’elles ne font pas', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

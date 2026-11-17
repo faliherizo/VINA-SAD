@@ -1,0 +1,334 @@
+# Inventaire de référence des fonctions offertes — FONC-S12 (Contrat 10.17, 10.21, 13.03 d)
+#
+# Vérifié par FonctionsOffertesArchitectureTest à chaque construction.
+# - Ajout : lancer depuis telesoin-api
+#     mvn -o install -Djacoco.skip=true -Dtest=FonctionsOffertesArchitectureTest \
+#         -Dsurefire.failIfNoSpecifiedTests=false -Dinventaire.consigner=true
+#   puis relire et committer ce fichier.
+# - Retrait : remplacer la ligne de l'entrée par
+#     retrait <entrée> | décision : <référence de la décision écrite (ADR, procès-verbal, avis)>
+#   Sans décision consignée, la construction échoue.
+
+ecran MOBILE compte
+ecran MOBILE fiches
+ecran MOBILE messages
+ecran MOBILE questionnaires
+ecran MOBILE sante
+ecran MOBILE taches
+ecran WEB /administration
+ecran WEB /cohorte
+ecran WEB /console-objets
+ecran WEB /cycles-de-vie
+ecran WEB /donnees
+ecran WEB /evenements-de-securite
+ecran WEB /exploitation
+ecran WEB /exploitation/evenements-de-securite
+ecran WEB /exploitation/modeles-de-parametrage
+ecran WEB /exploitation/modules
+ecran WEB /extraction
+ecran WEB /gouvernance-ia
+ecran WEB /horaire-des-rappels
+ecran WEB /integration
+ecran WEB /interpretations
+ecran WEB /journal
+ecran WEB /mes-acces
+ecran WEB /messagerie
+ecran WEB /mon-suivi
+ecran WEB /nouveautes
+ecran WEB /objets-connectes
+ecran WEB /organisation
+ecran WEB /parametres
+ecran WEB /parc
+ecran WEB /protocoles
+ecran WEB /questionnaires
+ecran WEB /rapports
+ecran WEB /referentiels
+ecran WEB /registre-usagers
+ecran WEB /roles
+ecran WEB /tableau-bord
+ecran WEB /taches
+ecran WEB /utilisation
+
+http DELETE /api/administration/roles/{id}/comptes/{compte}
+http DELETE /api/organisation/equipes/{identifiant}/membres/{membre}
+http DELETE /api/profils/moi/photo
+http DELETE /api/questionnaires/{code}/provenance/droit-d-usage
+http DELETE /api/questions-de-recuperation
+http DELETE /api/second-facteur
+http DELETE /api/second-facteur/comptes/{identifiantCompte}
+http DELETE /api/session
+http DELETE /api/suivis/consentements/{identifiantConsentement}
+http GET /api/administration/comptes
+http GET /api/administration/cycles-de-vie
+http GET /api/administration/cycles-de-vie/{objet}
+http GET /api/administration/donnees/demandes
+http GET /api/administration/donnees/export
+http GET /api/administration/donnees/paquets
+http GET /api/administration/parametres
+http GET /api/administration/referentiels
+http GET /api/administration/referentiels/{type}/valeurs
+http GET /api/administration/roles
+http GET /api/administration/roles/permissions
+http GET /api/aide
+http GET /api/appels/compteurs
+http GET /api/appels/usagers/{identifiantUsager}
+http GET /api/appels/usagers/{identifiantUsager}/correspondants
+http GET /api/appels/usagers/{identifiantUsager}/ouverts
+http GET /api/communication/mes-conversations
+http GET /api/communication/reglage-des-rappels
+http GET /api/communication/usagers/{identifiantUsager}/messages
+http GET /api/communication/usagers/{identifiantUsager}/rappels
+http GET /api/education/fiches
+http GET /api/education/usagers/{identifiantUsager}/remises
+http GET /api/espace-usager/mes-acces
+http GET /api/espace-usager/{identifiantUsager}
+http GET /api/espace-usager/{identifiantUsager}/consentement-aide
+http GET /api/espace-usager/{identifiantUsager}/rapport-de-sante
+http GET /api/espace-usager/{identifiantUsager}/sante
+http GET /api/evenements-de-securite
+http GET /api/exploitation/detections-de-securite
+http GET /api/exploitation/etablissements
+http GET /api/exploitation/etablissements/{code}/administrateurs
+http GET /api/exploitation/etablissements/{code}/autorisations-ia
+http GET /api/exploitation/etablissements/{code}/contrat
+http GET /api/exploitation/etablissements/{code}/fin-de-contrat
+http GET /api/exploitation/etablissements/{code}/fin-de-contrat/paquet
+http GET /api/exploitation/etablissements/{code}/modeles-de-parametrage/rapports
+http GET /api/exploitation/etablissements/{code}/modules
+http GET /api/exploitation/etablissements/{code}/modules/{cle}/configuration
+http GET /api/exploitation/evenements-de-securite
+http GET /api/exploitation/modeles-de-parametrage
+http GET /api/exploitation/modules
+http GET /api/extraction/dictionnaire
+http GET /api/extraction/{nomDuJeu}.csv
+http GET /api/extraction/{nomDuJeu}.json
+http GET /api/extraction/{nomDuJeu}.pdf
+http GET /api/extraction/{nomDuJeu}.xlsx
+http GET /api/formulaires
+http GET /api/formulaires/usagers/{usager}/fiches
+http GET /api/gouvernance-ia
+http GET /api/interpretations/en-attente
+http GET /api/interpretations/{identifiant}
+http GET /api/interventions/charge
+http GET /api/interventions/usagers/{identifiantUsager}
+http GET /api/mon-compte
+http GET /api/navigation
+http GET /api/nouveautes
+http GET /api/objets-connectes/appairages
+http GET /api/objets-connectes/contrat-d-integration
+http GET /api/objets-connectes/modeles
+http GET /api/objets-connectes/modeles/{code}
+http GET /api/objets-connectes/trames
+http GET /api/objets-connectes/usagers/{identifiantUsager}/appairages
+http GET /api/organisation/equipes
+http GET /api/organisation/mes-equipes
+http GET /api/organisation/points-de-service
+http GET /api/organisation/territoires
+http GET /api/parc
+http GET /api/parc/compteurs
+http GET /api/parc/usagers/{identifiantUsager}
+http GET /api/profils/moi
+http GET /api/profils/professions
+http GET /api/profils/{identifiant}
+http GET /api/profils/{identifiant}/photo
+http GET /api/protocoles
+http GET /api/protocoles/{code}
+http GET /api/protocoles/{code}/simulation
+http GET /api/protocoles/{code}/versions
+http GET /api/questionnaires
+http GET /api/questionnaires/provenances
+http GET /api/questionnaires/referentiels
+http GET /api/questionnaires/series
+http GET /api/questionnaires/types-de-question
+http GET /api/questionnaires/{code}
+http GET /api/questionnaires/{code}/versions
+http GET /api/questions-de-recuperation
+http GET /api/questions-de-recuperation/comptes/{identifiantCompte}
+http GET /api/rapports
+http GET /api/rapports/{code}
+http GET /api/rapports/{code}/csv
+http GET /api/referentiels/{type}
+http GET /api/registre-usagers
+http GET /api/registre-usagers/dossier-clinique
+http GET /api/registre-usagers/dossier-clinique/{nam}/comparaison
+http GET /api/registre-usagers/import/format
+http GET /api/registre-usagers/{identifiant}
+http GET /api/second-facteur
+http GET /api/session
+http GET /api/session/federation
+http GET /api/session/federation/depart
+http GET /api/session/federation/retour
+http GET /api/suivis/{identifiantUsager}/consentements
+http GET /api/tableau-bord/alertes
+http GET /api/tableau-bord/cohorte
+http GET /api/tableau-bord/usagers/{identifiantUsager}/alertes
+http GET /api/tableau-bord/volumetrie
+http GET /api/taches
+http GET /api/taches/compteurs
+http GET /api/usagers/{identifiantUsager}/consentement-aide
+http GET /api/usagers/{identifiantUsager}/interpretations
+http GET /api/usagers/{identifiantUsager}/sante
+http GET /api/usagers/{identifiantUsager}/sante/chronologie
+http GET /api/usagers/{identifiantUsager}/sante/produits
+http GET /api/usagers/{identifiant}/dossier
+http GET /api/utilisation
+http GET /api/utilisation/journal
+http GET /api/utilisation/journal/export
+http GET /api/utilisation/journal/integrite
+http GET /api/utilisation/licences
+http POST /api/administration/comptes
+http POST /api/administration/comptes/{identifiant}/desactivation
+http POST /api/administration/comptes/{identifiant}/reactivation
+http POST /api/administration/comptes/{identifiant}/reinitialisation
+http POST /api/administration/cycles-de-vie/{objet}/versions
+http POST /api/administration/donnees/demandes
+http POST /api/administration/referentiels/{type}/valeurs
+http POST /api/administration/referentiels/{type}/valeurs/{id}/desactivation
+http POST /api/administration/referentiels/{type}/valeurs/{id}/rang
+http POST /api/administration/referentiels/{type}/valeurs/{id}/reactivation
+http POST /api/administration/roles
+http POST /api/administration/roles/{id}/desactivation
+http POST /api/administration/roles/{id}/reactivation
+http POST /api/aide/questions
+http POST /api/alertes/{identifiant}/consultation
+http POST /api/alertes/{identifiant}/escalade
+http POST /api/alertes/{identifiant}/fermeture
+http POST /api/alertes/{identifiant}/prise-en-charge
+http POST /api/appels
+http POST /api/appels/{identifiant}/annulation
+http POST /api/appels/{identifiant}/entree
+http POST /api/appels/{identifiant}/fin
+http POST /api/appels/{identifiant}/sans-reponse
+http POST /api/appels/{identifiant}/sortie
+http POST /api/assistant/usagers/{identifiantUsager}/questions
+http POST /api/communication/messages/{identifiantMessage}/lecture
+http POST /api/communication/usagers/{identifiantUsager}/messages
+http POST /api/education/fiches
+http POST /api/education/remises/{identifiant}/lecture
+http POST /api/education/usagers/{identifiantUsager}/remises
+http POST /api/espace-usager/{identifiantUsager}/consentement-aide
+http POST /api/espace-usager/{identifiantUsager}/mesures
+http POST /api/espace-usager/{identifiantUsager}/questionnaires/{codeQuestionnaire}
+http POST /api/espace-usager/{identifiantUsager}/rapport-de-sante
+http POST /api/evenements-de-securite/{evenement}/observations
+http POST /api/exploitation/detections-de-securite/passage
+http POST /api/exploitation/etablissements
+http POST /api/exploitation/etablissements/{code}/administrateurs
+http POST /api/exploitation/etablissements/{code}/autorisations-ia
+http POST /api/exploitation/etablissements/{code}/autorisations-ia/{autorisation}/decisions
+http POST /api/exploitation/etablissements/{code}/cloture
+http POST /api/exploitation/etablissements/{code}/contrat/option
+http POST /api/exploitation/etablissements/{code}/detections-de-securite/{detection}/qualification
+http POST /api/exploitation/etablissements/{code}/engagement-de-cloture
+http POST /api/exploitation/etablissements/{code}/evenements-de-securite
+http POST /api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/complements
+http POST /api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/comptes-rendus
+http POST /api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/mesures
+http POST /api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/preuves
+http POST /api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/rapport
+http POST /api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/signalement
+http POST /api/exploitation/etablissements/{code}/fin-de-contrat/remise
+http POST /api/exploitation/etablissements/{code}/mise-en-service
+http POST /api/exploitation/etablissements/{code}/modeles-de-parametrage/{modele}/application
+http POST /api/exploitation/etablissements/{code}/modules/{cle}/activation
+http POST /api/exploitation/etablissements/{code}/modules/{cle}/desactivation
+http POST /api/exploitation/etablissements/{code}/nom
+http POST /api/exploitation/etablissements/{code}/reactivation
+http POST /api/exploitation/etablissements/{code}/suspension
+http POST /api/exploitation/modeles-de-parametrage
+http POST /api/fin-de-contrat/accuse-de-reception
+http POST /api/formulaires/{code}/usagers/{usager}
+http POST /api/ingestion/mesures
+http POST /api/interpretations/{identifiant}/recommandations/{rang}/retenir
+http POST /api/interpretations/{identifiant}/revue
+http POST /api/interventions/usagers/{identifiantUsager}
+http POST /api/interventions/{identifiant}/rectification
+http POST /api/objets-connectes/appairages
+http POST /api/objets-connectes/appairages/{numeroDeSerie}/cloture
+http POST /api/objets-connectes/banc-essai
+http POST /api/objets-connectes/simulation
+http POST /api/objets-connectes/trames
+http POST /api/organisation/equipes
+http POST /api/organisation/equipes/{identifiant}/desactivation
+http POST /api/organisation/equipes/{identifiant}/membres
+http POST /api/organisation/points-de-service
+http POST /api/organisation/territoires
+http POST /api/parc
+http POST /api/parc/{numeroDeSerie}/activation
+http POST /api/parc/{numeroDeSerie}/attribution
+http POST /api/parc/{numeroDeSerie}/defaut
+http POST /api/parc/{numeroDeSerie}/desinfection
+http POST /api/parc/{numeroDeSerie}/recuperation
+http POST /api/parc/{numeroDeSerie}/remise-en-stock
+http POST /api/profils/moi/photo
+http POST /api/protocoles
+http POST /api/protocoles/{code}/publication
+http POST /api/questionnaires
+http POST /api/questionnaires/{code}/champs-referentiel
+http POST /api/questionnaires/{code}/provenance/droit-d-usage
+http POST /api/questionnaires/{code}/publication
+http POST /api/questionnaires/{code}/series/{codeSerie}
+http POST /api/questions-de-recuperation/comptes/{identifiantCompte}/verification
+http POST /api/registre-usagers
+http POST /api/registre-usagers/dossier-clinique/rapatriement
+http POST /api/registre-usagers/import
+http POST /api/second-facteur
+http POST /api/second-facteur/codes-de-secours
+http POST /api/second-facteur/confirmation
+http POST /api/session
+http POST /api/session/mot-de-passe
+http POST /api/session/second-facteur
+http POST /api/suivis/consentements/{identifiantConsentement}/revocation
+http POST /api/suivis/{identifiantUsager}/cloture
+http POST /api/suivis/{identifiantUsager}/consentements
+http POST /api/suivis/{identifiantUsager}/reactivation
+http POST /api/suivis/{identifiantUsager}/suspension
+http POST /api/taches
+http POST /api/taches/{identifiant}/reassignation
+http POST /api/taches/{identifiant}/transitions/{transition}
+http POST /api/usagers/{identifiantUsager}/consentement-aide
+http POST /api/usagers/{identifiantUsager}/interpretation
+http POST /api/usagers/{identifiantUsager}/sante/allergies
+http POST /api/usagers/{identifiantUsager}/sante/allergies/aucune-connue
+http POST /api/usagers/{identifiantUsager}/sante/allergies/{identifiant}/revision
+http POST /api/usagers/{identifiantUsager}/sante/consultations
+http POST /api/usagers/{identifiantUsager}/sante/consultations/{identifiant}/cloture
+http POST /api/usagers/{identifiantUsager}/sante/medication
+http POST /api/usagers/{identifiantUsager}/sante/medication/{identifiant}/arret
+http POST /api/usagers/{identifiantUsager}/sante/problemes
+http POST /api/usagers/{identifiantUsager}/sante/problemes/{identifiant}/erreur
+http POST /api/usagers/{identifiantUsager}/sante/problemes/{identifiant}/resolution
+http PUT /api/administration/parametres/{module}/{cle}
+http PUT /api/administration/referentiels/{type}/valeurs/{id}
+http PUT /api/administration/roles/{id}
+http PUT /api/administration/roles/{id}/comptes/{compte}
+http PUT /api/communication/reglage-des-rappels
+http PUT /api/exploitation/etablissements/{code}/contrat
+http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration
+http PUT /api/profils/moi
+http PUT /api/protocoles/{code}
+http PUT /api/questionnaires/{code}
+http PUT /api/questionnaires/{code}/destination
+http PUT /api/questionnaires/{code}/provenance
+http PUT /api/questions-de-recuperation
+
+module communication
+module dossier-sante
+module education
+module espace-usager
+module ia-assistance
+module identite
+module modele
+module objets-connectes
+module organisation
+module plateforme
+module questionnaires
+module rapports
+module referentiel
+module telesurveillance
+module usager
+
+# Retraits décidés : « retrait <entrée> | décision : <référence de la décision> ».
+retrait http POST /api/taches/{identifiant}/achevement | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
+retrait http POST /api/taches/{identifiant}/annulation | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
+retrait http POST /api/taches/{identifiant}/demarrage | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
