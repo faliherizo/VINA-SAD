@@ -96,3 +96,5 @@ databaseChangeLog:
       file: db/changelog/042-autorisations-ia.sql
   - include:
       file: db/changelog/043-modeles-de-parametrage.sql
+  - include:
+      file: db/changelog/046-evenements-de-securite.sql

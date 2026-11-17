@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.application.communication.NotifierLesMesuresManquees;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.application.mesure.EchoirOccurrencesAttendues;
+import ca.vinaitsolution.telesoin.application.securite.DetecterLesEvenementsDeSecurite;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -23,13 +24,30 @@ public class OrdonnanceurEcheances {
     private final EchoirOccurrencesAttendues echoirOccurrencesAttendues;
     private final PasserUnAppel passerUnAppel;
     private final NotifierLesMesuresManquees notifierLesMesuresManquees;
+    private final DetecterLesEvenementsDeSecurite detecterLesEvenementsDeSecurite;
 
     public OrdonnanceurEcheances(EchoirOccurrencesAttendues echoirOccurrencesAttendues,
                                  PasserUnAppel passerUnAppel,
-                                 NotifierLesMesuresManquees notifierLesMesuresManquees) {
+                                 NotifierLesMesuresManquees notifierLesMesuresManquees,
+                                 DetecterLesEvenementsDeSecurite detecterLesEvenementsDeSecurite) {
         this.echoirOccurrencesAttendues = echoirOccurrencesAttendues;
         this.passerUnAppel = passerUnAppel;
         this.notifierLesMesuresManquees = notifierLesMesuresManquees;
+        this.detecterLesEvenementsDeSecurite = detecterLesEvenementsDeSecurite;
+    }
+
+    /**
+     * FONC-S08 — relit les traces et propose les événements de sécurité à qualifier.
+     *
+     * <p>Cinq minutes, et non le quart d'heure des rappels : le verrou d'un compte dure quinze minutes et
+     * s'efface à la connexion suivante; un passage plus espacé que lui laisserait filer des verrouillages.
+     */
+    @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.securite-ms:300000}")
+    public void detecterLesEvenementsDeSecurite() {
+        int proposees = detecterLesEvenementsDeSecurite.executer();
+        if (proposees > 0) {
+            JOURNAL.warn("{} détection(s) de sécurité proposée(s) : à qualifier par l'exploitation.", proposees);
+        }
     }
 
     @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.echeances-ms:300000}")

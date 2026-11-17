@@ -57,10 +57,17 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
-                Set.of("tenant", "journal", "plateforme"), true)
+                Set.of("tenant", "journal", "plateforme", "securite"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
-                        "gouvernance-ia.consulter")
-                .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7));
+                        "gouvernance-ia.consulter", "evenements-securite.consulter", "evenements-securite.observer")
+                .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
+                        // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
+                        // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une
+                        // trace pourrait glisser entre deux passages sans jamais être comptée.
+                        ChampDeConfiguration.entier("securiteFenetreDeDetectionMinutes", 15, 1440, 60),
+                        ChampDeConfiguration.entier("securiteSeuilRefusRepetes", 2, 1000, 5),
+                        ChampDeConfiguration.entier("securiteSeuilVerrouillages", 1, 100, 1),
+                        ChampDeConfiguration.entier("securiteSeuilTramesInconnues", 1, 1000, 3));
     }
 
     /**

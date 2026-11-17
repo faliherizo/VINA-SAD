@@ -1,0 +1,101 @@
+{
+  "source": "FONC-S08 — événements de sécurité (Contrat 10.23.05). Données d'essai : intitulés et références fictifs, préfixés ESSAI; aucun incident réel.",
+  "evenements": [
+    {
+      "identifiant": "00000000-0000-0000-0000-0000000000e1",
+      "etablissement": "SQ-CN",
+      "titre": "ESSAI — refus d'accès répétés d'un compte",
+      "origine": "DETECTION",
+      "priseDeConnaissance": "2026-11-17T13:00:00Z",
+      "ouvertPar": "exploitation",
+      "ouvertA": "2026-11-17T13:10:00Z",
+      "etape": "A_SIGNALER",
+      "signale": false,
+      "ecartDeSignalementSecondes": 7500,
+      "signalement": null,
+      "inscriptions": [],
+      "rapport": null
+    },
+    {
+      "identifiant": "00000000-0000-0000-0000-0000000000e2",
+      "etablissement": "SQ-CN",
+      "titre": "ESSAI — courriel adressé au mauvais destinataire",
+      "origine": "SAISIE",
+      "priseDeConnaissance": "2026-11-16T14:00:00Z",
+      "ouvertPar": "exploitation",
+      "ouvertA": "2026-11-16T14:05:00Z",
+      "etape": "RAPPORT_PRODUIT",
+      "signale": true,
+      "ecartDeSignalementSecondes": 2700,
+      "signalement": {
+        "renseignementsVises": "Nom et prochain rendez-vous d'un usager d'essai",
+        "raisonSiInconnus": null,
+        "circonstances": "Courriel de rappel transmis à une adresse mal saisie",
+        "cause": "Adresse saisie à la main",
+        "survenuDu": "2026-11-16",
+        "survenuAu": null,
+        "periodeApproximative": false,
+        "personnes": 1,
+        "personnesAuQuebec": 1,
+        "nombresApproximatifs": false,
+        "signalePar": "exploitation",
+        "signaleA": "2026-11-16T14:45:00Z"
+      },
+      "inscriptions": [
+        {
+          "identifiant": "00000000-0000-0000-0000-0000000000a1",
+          "nature": "MESURE",
+          "texte": "Demande de suppression adressée au destinataire",
+          "precision": "PRISE",
+          "date": "2026-11-16",
+          "mesure": null,
+          "auteur": "exploitation",
+          "a": "2026-11-16T14:45:00Z"
+        },
+        {
+          "identifiant": "00000000-0000-0000-0000-0000000000a2",
+          "nature": "PREUVE",
+          "texte": "Copie de l'envoi et accusé de suppression",
+          "precision": "Coffre de preuves ESSAI, empreinte 9f2c",
+          "date": null,
+          "mesure": null,
+          "auteur": "exploitation",
+          "a": "2026-11-16T15:00:00Z"
+        }
+      ],
+      "rapport": {
+        "causes": "Adresse saisie à la main, sans vérification",
+        "actions": "Suppression confirmée par le destinataire",
+        "mesuresDePrevention": "Adresse vérifiée par un second envoi de confirmation",
+        "produitPar": "exploitation",
+        "produitA": "2026-11-17T10:00:00Z"
+      }
+    }
+  ],
+  "detections": [
+    {
+      "identifiant": "00000000-0000-0000-0000-0000000000d1",
+      "etablissement": "SQ-CN",
+      "regle": "VERROUILLAGE_DE_COMPTE",
+      "sujet": "essai.verrouille",
+      "occurrences": 1,
+      "premiere": "2026-11-17T14:20:00Z",
+      "derniere": "2026-11-17T14:20:00Z",
+      "seuil": 1,
+      "fenetreMinutes": 60,
+      "releveA": "2026-11-17T14:25:00Z",
+      "decision": null,
+      "motif": null,
+      "evenement": null,
+      "qualifieePar": null
+    }
+  ],
+  "scenario": {
+    "nouveau": "ESSAI — accès inhabituel signalé par une usagère",
+    "circonstances": "Une usagère d'essai signale un appel se réclamant de l'équipe",
+    "raison": "Analyse du journal en cours",
+    "refusRubrique": "Rubrique i) : décrivez les renseignements visés, ou la raison pour laquelle ils ne sont pas connus — l'un ou l'autre.",
+    "motifEcarte": "Usager d'essai en formation : mot de passe oublié",
+    "observation": "ESSAI — qui a été avisé à l'interne ?"
+  }
+}
