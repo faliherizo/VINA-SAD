@@ -74,8 +74,7 @@ test.describe('FONC-S02 — journal inaltérable, exportable, plateforme compris
     expect(url.searchParams.get('du')).toBe('2026-11-01');
     expect(url.searchParams.get('au')).toBe('2026-11-17');
     const fichier = await telechargement;
-    // L'annonce est passagère : elle se vérifie avant la lecture du fichier, qui peut être lente.
-    await expect(page.getByText('Journal exporté.')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: `Journal exporté : ${donnees.export.fichier}.` })).toBeVisible();
     await verifierLAccessibilite(page, 'FONC-S02 — journal, export confirmé');
     expect(fichier.suggestedFilename()).toBe(donnees.export.fichier);
     const contenu = await readFile((await fichier.path())!, 'utf8');

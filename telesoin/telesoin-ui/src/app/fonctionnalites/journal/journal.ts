@@ -83,6 +83,9 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
               {{ exportEnCours() ? 'Export en cours…' : 'Exporter la période (CSV)' }}
             </button>
           </div>
+          <!-- Durable, non passagère : une confirmation qui s'efface d'elle-même peut disparaître
+               avant d'être lue (WCAG 2.2.1). -->
+          <p class="precision" role="status">{{ dernierExport() }}</p>
         </form>
         <p class="precision">
           Sans date : les sept derniers jours. Au plus 400 jours par consultation. L'export reprend
@@ -304,6 +307,8 @@ export class Journal implements OnInit {
     }
   }
 
+  protected readonly dernierExport = signal('');
+
   protected async exporter(): Promise<void> {
     this.exportEnCours.set(true);
     try {
@@ -311,6 +316,7 @@ export class Journal implements OnInit {
         this.http.get(urlApi('/api/utilisation/journal/export'), { params: this.periode(), responseType: 'blob' }),
       );
       this.enregistrer(contenu, this.nomDuFichier());
+      this.dernierExport.set(`Journal exporté : ${this.nomDuFichier()}.`);
       this.notifications.succes('Journal exporté.', 'Le fichier reprend la période choisie; l\'export figure lui-même au journal.');
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
