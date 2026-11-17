@@ -4,6 +4,7 @@ import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
 import modules from './donnees/modules.json' with { type: 'json' };
+import referentiels from './donnees/referentiels.json' with { type: 'json' };
 import { declarerLesTests } from './verifier-exigences';
 
 /**
@@ -63,5 +64,35 @@ test.describe('Exigences MANDAT', () => {
     await page.getByRole('button', { name: `Régler — ${scenario.module}` }).click();
     await expect(page.getByRole('dialog', { name: 'Régler un module' }).getByLabel(scenario.reglage))
       .toHaveValue(scenario.valeurAcceptee);
+  });
+
+  test('DYN-03 — l’administration ajoute et réordonne une valeur sans livraison; un code en double est refusé', async ({ page }) => {
+    const { ajout, type } = referentiels.scenario;
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/referentiels');
+
+    await expect(page.getByRole('button', { name: new RegExp(type) })).toHaveAttribute('aria-current', 'true');
+    await page.getByRole('button', { name: 'Ajouter une valeur' }).click();
+    const dialogue = page.getByRole('dialog', { name: 'Ajouter une valeur' });
+    await dialogue.getByLabel('Libellé français (obligatoire)').fill(ajout.libelleFrancais);
+    await dialogue.getByLabel('Libellé anglais (facultatif)').fill(ajout.libelleAnglais);
+    await dialogue.getByLabel('Code', { exact: true }).fill(ajout.code.toLowerCase());
+    await expect(dialogue.getByLabel('Code', { exact: true })).toHaveValue(ajout.code);
+    await verifierLAccessibilite(page, 'DYN-03 — ajout d’une valeur');
+    await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
+
+    const ligne = page.getByRole('row', { name: new RegExp(ajout.libelleFrancais) });
+    await expect(ligne).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`${type}.*4 actives sur 4`) })).toBeVisible();
+
+    await ligne.getByRole('button', { name: /^Monter/ }).click();
+    await expect(page.getByRole('row').nth(3)).toContainText(ajout.libelleFrancais);
+
+    await page.getByRole('button', { name: 'Ajouter une valeur' }).click();
+    await dialogue.getByLabel('Libellé français (obligatoire)').fill('Doublon');
+    await dialogue.getByLabel('Code', { exact: true }).fill(ajout.code);
+    await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText(/existe déjà/).first()).toBeVisible();
   });
 });

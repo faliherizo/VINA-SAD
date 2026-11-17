@@ -626,17 +626,6 @@ public final class Repositories {
                 """)
         List<Object[]> charge(@Param("etablissement") String etablissement,
                               @Param("debut") Instant debut, @Param("fin") Instant fin);
-
-        @Query("""
-                select n.type, count(n), coalesce(sum(n.dureeMinutes), 0), count(distinct n.usagerId)
-                from NoteInterventionJpa n
-                where n.etablissement = :etablissement
-                  and n.realiseeA >= :debut and n.realiseeA < :fin
-                group by n.type
-                order by count(n) desc
-                """)
-        List<Object[]> chargeParType(@Param("etablissement") String etablissement,
-                                     @Param("debut") Instant debut, @Param("fin") Instant fin);
     }
 
     public interface TacheRepository extends JpaRepository<TacheJpa, UUID> {
@@ -704,13 +693,14 @@ public final class Repositories {
     public interface RapportRepository extends JpaRepository<NoteInterventionJpa, UUID> {
 
         @Query("""
-                select coalesce(cast(e.equipeId as string), 'SANS_EQUIPE'), n.type, count(n),
+                select coalesce(cast(e.equipeId as string), 'SANS_EQUIPE'), v.code, count(n),
                        coalesce(sum(n.dureeMinutes), 0), count(distinct n.usagerId)
-                from NoteInterventionJpa n, EpisodeSuiviJpa e
+                from NoteInterventionJpa n, EpisodeSuiviJpa e, ValeurReferentielJpa v
                 where n.usagerId = e.usagerId and n.etablissement = e.etablissement
+                  and v.id = n.typeValeurId
                   and n.etablissement = :etablissement
                   and n.realiseeA >= :debut and n.realiseeA < :fin
-                group by e.equipeId, n.type
+                group by e.equipeId, v.code
                 order by count(n) desc
                 """)
         List<Object[]> activiteClinique(@Param("etablissement") String etablissement,
@@ -925,6 +915,10 @@ public final class Repositories {
     /** Registre des établissements : aucune requête n'y filtre par locataire — c'est le registre. */
     public interface EtablissementRepository extends JpaRepository<EtablissementJpa, String> {
         List<EtablissementJpa> findAllByOrderByNomAsc();
+    }
+
+    public interface ValeurReferentielRepository extends JpaRepository<ValeurReferentielJpa, UUID> {
+        List<ValeurReferentielJpa> findByEtablissementAndTypeCle(String etablissement, String typeCle);
     }
 
     public interface ReglageDeModuleRepository

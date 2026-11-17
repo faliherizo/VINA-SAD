@@ -10,7 +10,6 @@ import ca.vinaitsolution.telesoin.domain.evaluation.PeriodeExtraction;
 import ca.vinaitsolution.telesoin.domain.evaluation.Pseudonyme;
 import ca.vinaitsolution.telesoin.domain.interpretation.DonneesAInterpreter;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
-import ca.vinaitsolution.telesoin.domain.intervention.TypeIntervention;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.journal.EntreeJournal;
 import ca.vinaitsolution.telesoin.domain.parc.EtatAppareil;
@@ -50,6 +49,11 @@ import org.junit.jupiter.api.Test;
  */
 @DisplayName("Derniers chemins non éprouvés")
 class DerniersCheminsNonEprouvesTest {
+    /** Valeur du référentiel des types d'intervention : la note n'en retient que l'identifiant. */
+    private static final ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur TYPE_D_INTERVENTION =
+            new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(
+                    java.util.UUID.fromString("0000000a-0000-4000-8000-000000000001"));
+
 
     private static final IdentifiantUsager USAGER = new IdentifiantUsager(UUID.randomUUID());
     private static final IdentifiantEtablissement CIUSSS = new IdentifiantEtablissement("SQ-CN");
@@ -130,7 +134,7 @@ class DerniersCheminsNonEprouvesTest {
 
         private NoteIntervention note(String auteur, Instant realiseeA, Instant consigneeA) {
             return new NoteIntervention(UUID.randomUUID(), USAGER, CIUSSS,
-                    TypeIntervention.APPEL_TELEPHONIQUE, "Appel de suivi", Duration.ofMinutes(10),
+                    TYPE_D_INTERVENTION, "Appel de suivi", Duration.ofMinutes(10),
                     null, null, auteur, realiseeA, consigneeA);
         }
 

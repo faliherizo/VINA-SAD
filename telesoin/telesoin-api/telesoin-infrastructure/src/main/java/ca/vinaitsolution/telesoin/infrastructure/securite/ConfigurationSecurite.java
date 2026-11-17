@@ -225,6 +225,9 @@ public class ConfigurationSecurite {
                         // presque rien d'autre — et il ne rend que ce qui concerne l'appelant.
                         // US-105 : chacun peut savoir quels écrans il peut ouvrir.
                         .requestMatchers("/api/navigation").authenticated()
+                        // US-203 : une liste de choix se lit par toute personne authentifiée; le
+                        // cas d'utilisation vérifie que le module du référentiel est offert.
+                        .requestMatchers("/api/referentiels/**").authenticated()
                         .requestMatchers("/api/mon-compte").authenticated()
                         // L'inscription y figure pour la cohorte : le cas d'utilisation la lui
                         // ouvre déjà, et un filtre plus étroit que la règle métier interdit une

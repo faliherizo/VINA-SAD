@@ -280,7 +280,9 @@ test.describe("Ce que l'intervenante peut, et que le pilote ne peut pas", () => 
     await bloc.getByRole('button', { name: 'Consigner' }).click();
 
     await expect.poll(() => ecritures.length).toBeGreaterThan(0);
+    // DYN-03 : la note référence la valeur du référentiel par son identifiant, jamais par un code.
     expect(JSON.parse(ecritures[0])).toMatchObject({
+      type: '0000000a-0000-4000-8000-000000000001',
       resume: 'Appel de suivi, tout va bien',
     });
   });

@@ -12,11 +12,6 @@ import {
   pageVide,
 } from './modeles-pagination';
 
-export interface VueTypeIntervention {
-  readonly code: string;
-  readonly libelle: string;
-}
-
 export interface VueNote {
   readonly identifiant: string;
   readonly type: string;
@@ -72,13 +67,11 @@ export class ServiceDossierClinique {
   private readonly lignes = signal<readonly VueNote[]>([]);
   private readonly dernierePage = signal<Page<VueNote>>(pageVide<VueNote>());
   private readonly chargementEnCours = signal(false);
-  private readonly typesDisponibles = signal<readonly VueTypeIntervention[]>([]);
   private readonly remisesCourantes = signal<readonly VueRemise[]>([]);
   private readonly bibliothequeCourante = signal<readonly VueFiche[]>([]);
 
   readonly notes = this.lignes.asReadonly();
   readonly enChargement = this.chargementEnCours.asReadonly();
-  readonly types = this.typesDisponibles.asReadonly();
   readonly remises = this.remisesCourantes.asReadonly();
   readonly bibliotheque = this.bibliothequeCourante.asReadonly();
 
@@ -107,7 +100,6 @@ export class ServiceDossierClinique {
     this.lignes.set([]);
     await Promise.all([
       vueProfessionnelle ? this.chargerLesNotes(0) : Promise.resolve(),
-      vueProfessionnelle ? this.chargerLesTypes() : Promise.resolve(),
       this.chargerLesRemises(),
       vueProfessionnelle ? this.chargerLaBibliotheque() : Promise.resolve(),
     ]);
@@ -220,18 +212,6 @@ export class ServiceDossierClinique {
       // Déjà signalé.
     } finally {
       this.chargementEnCours.set(false);
-    }
-  }
-
-  private async chargerLesTypes(): Promise<void> {
-    try {
-      this.typesDisponibles.set(
-        await firstValueFrom(
-          this.http.get<VueTypeIntervention[]>(urlApi('/api/interventions/types')),
-        ),
-      );
-    } catch {
-      this.typesDisponibles.set([]);
     }
   }
 

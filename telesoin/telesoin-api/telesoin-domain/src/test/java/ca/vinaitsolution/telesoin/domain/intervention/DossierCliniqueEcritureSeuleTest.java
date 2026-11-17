@@ -25,6 +25,11 @@ import org.junit.jupiter.api.Test;
  */
 @DisplayName("Faits cliniques en écriture seule")
 class DossierCliniqueEcritureSeuleTest {
+    /** Valeur du référentiel des types d'intervention : la note n'en retient que l'identifiant. */
+    private static final ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur TYPE_D_INTERVENTION =
+            new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(
+                    java.util.UUID.fromString("0000000a-0000-4000-8000-000000000001"));
+
 
     private static final IdentifiantUsager USAGER =
             IdentifiantUsager.de("11111111-1111-4111-8111-111111111111");
@@ -33,7 +38,7 @@ class DossierCliniqueEcritureSeuleTest {
     private static final Instant MAINTENANT = Instant.parse("2026-08-18T12:00:00Z");
 
     private static NoteIntervention note(String resume, int minutes) {
-        return NoteIntervention.consigner(USAGER, SQ_CN, TypeIntervention.APPEL_TELEPHONIQUE,
+        return NoteIntervention.consigner(USAGER, SQ_CN, TYPE_D_INTERVENTION,
                 resume, Duration.ofMinutes(minutes), null, "inf.tremblay", MAINTENANT, MAINTENANT);
     }
 
@@ -46,8 +51,7 @@ class DossierCliniqueEcritureSeuleTest {
         void consignationNominale() {
             NoteIntervention note = note("Appel de suivi : saturation stable.", 12);
 
-            assertThat(note.type()).isEqualTo(TypeIntervention.APPEL_TELEPHONIQUE);
-            assertThat(note.type().libelle()).isEqualTo("Appel téléphonique");
+            assertThat(note.type()).isEqualTo(TYPE_D_INTERVENTION);
             assertThat(note.duree()).isEqualTo(Duration.ofMinutes(12));
             assertThat(note.auteur()).isEqualTo("inf.tremblay");
             assertThat(note.estRectification()).isFalse();
@@ -59,7 +63,7 @@ class DossierCliniqueEcritureSeuleTest {
         @DisplayName("prend l'heure de consignation lorsque l'heure de réalisation est absente")
         void realisationImplicite() {
             NoteIntervention note = NoteIntervention.consigner(USAGER, SQ_CN,
-                    TypeIntervention.ENSEIGNEMENT, "Enseignement sur l'oxymètre",
+                    TYPE_D_INTERVENTION, "Enseignement sur l'oxymètre",
                     Duration.ofMinutes(20), null, "inf.tremblay", null, MAINTENANT);
 
             assertThat(note.realiseeA()).isEqualTo(MAINTENANT);
@@ -71,7 +75,7 @@ class DossierCliniqueEcritureSeuleTest {
             UUID alerte = UUID.randomUUID();
 
             NoteIntervention note = NoteIntervention.consigner(USAGER, SQ_CN,
-                    TypeIntervention.COORDINATION, "Orientation", Duration.ofMinutes(5),
+                    TYPE_D_INTERVENTION, "Orientation", Duration.ofMinutes(5),
                     alerte, "inf.tremblay", MAINTENANT, MAINTENANT);
 
             assertThat(note.alerte()).contains(alerte);
@@ -119,7 +123,7 @@ class DossierCliniqueEcritureSeuleTest {
             assertThatThrownBy(() -> note("Appel", 481))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("erreur de saisie");
             assertThatThrownBy(() -> NoteIntervention.consigner(USAGER, SQ_CN,
-                    TypeIntervention.AUTRE, "Appel", null, null, "a", MAINTENANT, MAINTENANT))
+                    TYPE_D_INTERVENTION, "Appel", null, null, "a", MAINTENANT, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
         }
 
@@ -127,7 +131,7 @@ class DossierCliniqueEcritureSeuleTest {
         @DisplayName("refuse une intervention réalisée après avoir été consignée")
         void chronologieCoherente() {
             assertThatThrownBy(() -> NoteIntervention.consigner(USAGER, SQ_CN,
-                    TypeIntervention.AUTRE, "Depuis le futur", Duration.ofMinutes(5), null,
+                    TYPE_D_INTERVENTION, "Depuis le futur", Duration.ofMinutes(5), null,
                     "inf.tremblay", MAINTENANT.plus(Duration.ofDays(1)), MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("réalisée après avoir été consignée");
@@ -137,29 +141,21 @@ class DossierCliniqueEcritureSeuleTest {
         @DisplayName("refuse les champs d'identité manquants")
         void identiteObligatoire() {
             assertThatThrownBy(() -> NoteIntervention.consigner(null, SQ_CN,
-                    TypeIntervention.AUTRE, "X", Duration.ofMinutes(5), null, "a", MAINTENANT,
+                    TYPE_D_INTERVENTION, "X", Duration.ofMinutes(5), null, "a", MAINTENANT,
                     MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> NoteIntervention.consigner(USAGER, null,
-                    TypeIntervention.AUTRE, "X", Duration.ofMinutes(5), null, "a", MAINTENANT,
+                    TYPE_D_INTERVENTION, "X", Duration.ofMinutes(5), null, "a", MAINTENANT,
                     MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> NoteIntervention.consigner(USAGER, SQ_CN, null, "X",
                     Duration.ofMinutes(5), null, "a", MAINTENANT, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("type");
             assertThatThrownBy(() -> NoteIntervention.consigner(USAGER, SQ_CN,
-                    TypeIntervention.AUTRE, "X", Duration.ofMinutes(5), null, " ", MAINTENANT,
+                    TYPE_D_INTERVENTION, "X", Duration.ofMinutes(5), null, " ", MAINTENANT,
                     MAINTENANT)).isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("imputable");
             assertThatThrownBy(() -> NoteIntervention.consigner(USAGER, SQ_CN,
-                    TypeIntervention.AUTRE, "X", Duration.ofMinutes(5), null, "a", MAINTENANT, null))
+                    TYPE_D_INTERVENTION, "X", Duration.ofMinutes(5), null, "a", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
-        }
-
-        @Test
-        @DisplayName("offre un libellé lisible pour chaque type d'intervention")
-        void typesLisibles() {
-            for (TypeIntervention type : TypeIntervention.values()) {
-                assertThat(type.libelle()).isNotBlank();
-            }
         }
     }
 

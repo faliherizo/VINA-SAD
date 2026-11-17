@@ -1,9 +1,13 @@
 package ca.vinaitsolution.telesoin.application.intervention;
 
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import java.util.function.Function;
+
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
-import ca.vinaitsolution.telesoin.domain.intervention.TypeIntervention;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -33,19 +37,26 @@ public class DocumenterUneIntervention {
 
     private final DepotInterventions depot;
     private final DepotEpisodesSuivi depotEpisodes;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
     public DocumenterUneIntervention(DepotInterventions depot, DepotEpisodesSuivi depotEpisodes,
-                                     Clock horloge) {
+                                     ConsulterLesReferentiels referentiels, Clock horloge) {
         this.depot = depot;
         this.depotEpisodes = depotEpisodes;
+        this.referentiels = referentiels;
         this.horloge = horloge;
     }
 
-    public record CommandeNote(IdentifiantUsager usager, TypeIntervention type, String resume,
+    /** @param type identifiant d'une valeur active du référentiel des types d'intervention */
+    public record CommandeNote(IdentifiantUsager usager, UUID type, String resume,
                                int dureeMinutes, UUID alerteLiee, Instant realiseeA) {
     }
 
+    /**
+     * @param type        identifiant de la valeur du référentiel
+     * @param libelleType son libellé aujourd'hui — même désactivée, la valeur se relit
+     */
     public record VueNote(String identifiant, String type, String libelleType, String resume,
                           int dureeMinutes, String alerteLiee, String noteRectifiee, String auteur,
                           Instant realiseeA, Instant consigneeA) {
@@ -62,8 +73,11 @@ public class DocumenterUneIntervention {
                         "Cet usager n'a aucun suivi ouvert : la note ne serait rattachée à aucun "
                                 + "épisode."));
 
+        ValeurDeReferentiel type = referentiels.exigerActive(contexte.etablissement(),
+                NoteIntervention.REFERENTIEL_DU_TYPE, commande.type());
+
         NoteIntervention note = NoteIntervention.consigner(commande.usager(),
-                contexte.etablissement(), commande.type(), commande.resume(),
+                contexte.etablissement(), type.id(), commande.resume(),
                 Duration.ofMinutes(commande.dureeMinutes()), commande.alerteLiee(),
                 contexte.identifiantUtilisateur(), commande.realiseeA(), horloge.instant());
 
@@ -90,8 +104,10 @@ public class DocumenterUneIntervention {
     public Page<VueNote> notesDe(ContexteAutorisation contexte, IdentifiantUsager usager,
                                  Pagination pagination) {
         contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        Function<IdentifiantValeur, ValeurDeReferentiel> types = referentiels.resolveur(
+                contexte.etablissement(), NoteIntervention.REFERENTIEL_DU_TYPE);
         return depot.notesDe(contexte, usager, pagination)
-                .transformer(DocumenterUneIntervention::versVue);
+                .transformer(note -> versVue(note, types.apply(note.type())));
     }
 
     /** Charge d'intervention de l'établissement sur une période — alimente la section 12. */
@@ -101,8 +117,9 @@ public class DocumenterUneIntervention {
         return depot.charge(contexte, fin.minus(Duration.ofDays(jours)), fin);
     }
 
-    private static VueNote versVue(NoteIntervention note) {
-        return new VueNote(note.identifiant().toString(), note.type().name(), note.type().libelle(),
+    private static VueNote versVue(NoteIntervention note, ValeurDeReferentiel type) {
+        return new VueNote(note.identifiant().toString(), note.type().valeur().toString(),
+                type.libelles().francais(),
                 note.resume(), (int) note.duree().toMinutes(),
                 note.alerte().map(UUID::toString).orElse(null),
                 note.noteRectifiee() == null ? null : note.noteRectifiee().toString(),

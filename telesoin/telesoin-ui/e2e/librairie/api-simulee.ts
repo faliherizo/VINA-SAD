@@ -4,6 +4,7 @@ import { identiteDuScenario } from './connexion';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
 import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
+import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
 import journal from '../exigences/donnees/journal.json' with { type: 'json' };
 import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
@@ -612,7 +613,7 @@ const ECRANS_WEB: readonly string[] = [
   '/mon-suivi', '/mes-acces', '/messagerie', '/tableau-bord', '/cohorte', '/registre-usagers',
   '/interpretations', '/taches', '/protocoles', '/horaire-des-rappels', '/organisation',
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
-  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/exploitation',
+  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/referentiels', '/exploitation',
   '/exploitation/modules',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -961,8 +962,56 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // Lot G : les écrans en dépendent, sans que ce soit l'objet des scénarios ci-dessous. Une
   // réponse vide vaut mieux qu'une absence de route — une requête non interceptée atteindrait le
   // vrai serveur et rendrait le scénario dépendant de son état.
-  await page.route('**/api/interventions/types', async (route) => {
-    await route.fulfill({ json: [{ code: 'APPEL_TELEPHONIQUE', libelle: 'Appel téléphonique' }] });
+  // DYN-03 — référentiels (données : e2e/exigences/donnees/referentiels.json), avec un état que
+  // l'écran d'administration modifie et que les listes de saisie relisent.
+  const referentiels = new Map<string, Record<string, unknown>[]>(
+    Object.entries(donneesReferentiels.valeurs).map(([type, valeurs]) => [type, valeurs.map((valeur) => ({ ...valeur }))]),
+  );
+  const vueDuType = (type: (typeof donneesReferentiels.types)[number]) => {
+    const valeurs = referentiels.get(type.cle) ?? [];
+    return { ...type, valeurs: valeurs.length, actives: valeurs.filter((valeur) => valeur['active']).length };
+  };
+  await page.route('**/api/administration/referentiels', async (route) => {
+    await route.fulfill({ json: donneesReferentiels.types.map(vueDuType) });
+  });
+  await page.route('**/api/administration/referentiels/*/valeurs**', async (route) => {
+    const chemin = new URL(route.request().url()).pathname;
+    const [, type, id, action] = chemin.match(/referentiels\/([^/]+)\/valeurs(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? [];
+    const valeurs = referentiels.get(type ?? '') ?? [];
+    const methode = route.request().method();
+    if (methode === 'GET') {
+      await route.fulfill({ json: [...valeurs].sort((a, b) => Number(a['ordre']) - Number(b['ordre'])) });
+      return;
+    }
+    const corps = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+    if (methode === 'POST' && !id) {
+      if (valeurs.some((valeur) => valeur['code'] === corps['code'])) {
+        await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier', status: 422, detail: `Le code « ${String(corps['code'])} » existe déjà dans « ${type} ».` } });
+        return;
+      }
+      const nouvelle = { ...corps, id: `0000000a-0000-4000-8000-00000000${String(valeurs.length + 10).padStart(4, '0')}`, ordre: valeurs.length, active: true, attributs: {} };
+      valeurs.push(nouvelle);
+      await route.fulfill({ status: 201, json: nouvelle });
+      return;
+    }
+    const valeur = valeurs.find((candidate) => candidate['id'] === id);
+    if (valeur && action === 'desactivation') valeur['active'] = false;
+    if (valeur && action === 'reactivation') valeur['active'] = true;
+    if (valeur && methode === 'PUT') Object.assign(valeur, { libelleFrancais: corps['libelleFrancais'], libelleAnglais: corps['libelleAnglais'] });
+    if (valeur && action === 'rang') {
+      const triees = [...valeurs].sort((a, b) => Number(a['ordre']) - Number(b['ordre'])).filter((v) => v !== valeur);
+      triees.splice(Math.max(0, Math.min(Number(corps['rang']), triees.length)), 0, valeur);
+      triees.forEach((v, position) => (v['ordre'] = position));
+    }
+    await route.fulfill({ json: action === 'rang' ? valeurs : valeur ?? {} });
+  });
+  await page.route('**/api/referentiels/*', async (route) => {
+    const type = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+    const valeurs = (referentiels.get(type) ?? [])
+      .filter((valeur) => valeur['active'])
+      .sort((a, b) => Number(a['ordre']) - Number(b['ordre']))
+      .map((valeur) => ({ ...valeur, libelle: valeur['libelleFrancais'] }));
+    await route.fulfill({ json: valeurs });
   });
 
   await page.route('**/api/interventions/usagers/*', async (route) => {

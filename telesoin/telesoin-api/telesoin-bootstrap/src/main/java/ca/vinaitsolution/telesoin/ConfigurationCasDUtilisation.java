@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+
 import ca.vinaitsolution.telesoin.application.education.GererLeContenuEducatif;
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
 import ca.vinaitsolution.telesoin.application.organisation.GererLOrganisation;
@@ -489,8 +491,9 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public DocumenterUneIntervention documenterUneIntervention(DepotInterventions depot,
                                                                DepotEpisodesSuivi depotEpisodes,
+                                                               ConsulterLesReferentiels referentiels,
                                                                Clock horloge) {
-        return new DocumenterUneIntervention(depot, depotEpisodes, horloge);
+        return new DocumenterUneIntervention(depot, depotEpisodes, referentiels, horloge);
     }
 
     @Bean

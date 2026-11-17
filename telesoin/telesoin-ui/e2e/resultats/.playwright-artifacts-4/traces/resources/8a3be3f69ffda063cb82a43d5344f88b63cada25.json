@@ -1,0 +1,1 @@
+[{"code":"OUI_NON","libelle":"Oui ou non","exigeDesChoix":false},{"code":"ECHELLE","libelle":"Échelle graduée","exigeDesChoix":true},{"code":"TEXTE","libelle":"Texte libre","exigeDesChoix":false}]

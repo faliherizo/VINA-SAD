@@ -1,0 +1,74 @@
+package ca.vinaitsolution.telesoin.application.referentiel;
+
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Lecture des référentiels par les écrans de saisie et par les cas d'utilisation (US-203).
+ *
+ * <p>Ouverte à toute personne authentifiée de l'établissement : une liste de choix n'est pas une
+ * donnée sensible. Elle suit en revanche les modules : le référentiel d'un module que
+ * l'établissement n'a pas ne se lit pas.
+ */
+public class ConsulterLesReferentiels {
+
+    private final ChargementDesReferentiels chargement;
+    private final GardeDesModules garde;
+
+    public ConsulterLesReferentiels(ChargementDesReferentiels chargement, GardeDesModules garde) {
+        this.chargement = chargement;
+        this.garde = garde;
+    }
+
+    /** Les valeurs qu'une liste de saisie propose : actives, du parent choisi s'il y a lieu. */
+    public List<VueValeur> options(ContexteAutorisation contexte, String type, UUID parent, String langue) {
+        Referentiel referentiel = charger(contexte, type);
+        return referentiel.proposees(Optional.ofNullable(parent).map(IdentifiantValeur::new)).stream()
+                .map(valeur -> VueValeur.depuis(valeur, langue))
+                .toList();
+    }
+
+    /** Résout une valeur, même désactivée : une donnée ancienne s'affiche avec son libellé. */
+    public VueValeur resoudre(ContexteAutorisation contexte, String type, UUID id, String langue) {
+        return VueValeur.depuis(charger(contexte, type).valeur(new IdentifiantValeur(id)), langue);
+    }
+
+    /**
+     * Pour les cas d'utilisation : la valeur saisie doit être une valeur <em>active</em> de ce type,
+     * dans l'établissement — une valeur désactivée reste lisible, elle ne se choisit plus.
+     */
+    public ValeurDeReferentiel exigerActive(IdentifiantEtablissement etablissement, String type, UUID id) {
+        if (id == null) {
+            throw new RegleMetierViolee("Une valeur de « %s » est obligatoire.".formatted(type));
+        }
+        ValeurDeReferentiel valeur = chargement.charger(etablissement, type).valeur(new IdentifiantValeur(id));
+        if (!valeur.active()) {
+            throw new RegleMetierViolee("« %s » est désactivée et ne peut plus être choisie."
+                    .formatted(valeur.libelles().francais()));
+        }
+        return valeur;
+    }
+
+    /**
+     * Résolution en lot, pour une page de données : le référentiel est chargé une fois, non une
+     * fois par ligne.
+     */
+    public java.util.function.Function<IdentifiantValeur, ValeurDeReferentiel> resolveur(
+            IdentifiantEtablissement etablissement, String type) {
+        Referentiel referentiel = chargement.charger(etablissement, type);
+        return referentiel::valeur;
+    }
+
+    private Referentiel charger(ContexteAutorisation contexte, String type) {
+        garde.exigerActif(contexte, chargement.catalogue().type(type).module());
+        return chargement.charger(contexte.etablissement(), type);
+    }
+}

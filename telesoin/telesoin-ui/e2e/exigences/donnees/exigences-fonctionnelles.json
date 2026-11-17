@@ -281,9 +281,30 @@
     {
       "id": "DYN-03",
       "titre": "Référentiels gérés par le tenant",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-201–203",
-      "critere": "L'administration du tenant crée, ordonne et désactive les valeurs de ses listes; aucune liste métier en dur."
+      "critere": "L'administration du tenant crée, ordonne et désactive les valeurs de ses listes; aucune liste métier en dur.",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/referentiels",
+          "titre": "Référentiels",
+          "textes": [
+            "Types d'intervention",
+            "Appel téléphonique"
+          ]
+        }
+      ],
+      "refus": [
+        {
+          "compte": "pilote",
+          "chemin": "/referentiels"
+        },
+        {
+          "compte": "intervenant",
+          "chemin": "/referentiels"
+        }
+      ]
     },
     {
       "id": "DYN-04",
@@ -561,14 +582,24 @@
     {
       "id": "FONC-T03",
       "titre": "Aucune liste métier en dur",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-201–203",
-      "critere": "Toute liste de sélection est alimentée par un référentiel du tenant."
+      "critere": "Toute liste de sélection est alimentée par un référentiel du tenant.",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/referentiels",
+          "titre": "Référentiels",
+          "textes": [
+            "Types d'intervention"
+          ]
+        }
+      ]
     },
     {
       "id": "FONC-T04",
       "titre": "Désactiver plutôt que supprimer",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-202",
       "critere": "Une valeur utilisée se désactive et reste lisible.",
       "verifications": [
@@ -576,6 +607,14 @@
           "compte": "pilote",
           "chemin": "/organisation",
           "titre": "Organisation du réseau"
+        },
+        {
+          "compte": "administration",
+          "chemin": "/referentiels",
+          "titre": "Référentiels",
+          "textes": [
+            "Une valeur ne se supprime pas"
+          ]
         }
       ]
     },

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
-import ca.vinaitsolution.telesoin.domain.intervention.TypeIntervention;
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -52,13 +52,15 @@ class DocumenterUneInterventionTest {
     private DepotsEnMemoire.Interventions interventions;
     private DepotsEnMemoire.Episodes episodes;
     private DocumenterUneIntervention documenter;
+    private ReferentielsDEssai referentiels;
 
     @BeforeEach
     void preparer() {
         interventions = new DepotsEnMemoire.Interventions();
         episodes = new DepotsEnMemoire.Episodes();
+        referentiels = new ReferentielsDEssai();
         documenter = new DocumenterUneIntervention(interventions, episodes,
-                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+                referentiels.consultation(), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
     private ContexteAutorisation contexte(IdentifiantEtablissement etablissement, Role... roles) {
@@ -78,7 +80,11 @@ class DocumenterUneInterventionTest {
 
     private String consigner(String resume, int minutes) {
         return documenter.consigner(intervenante(), new DocumenterUneIntervention.CommandeNote(
-                USAGER, TypeIntervention.APPEL_TELEPHONIQUE, resume, minutes, null, null));
+                USAGER, appel(), resume, minutes, null, null));
+    }
+
+    private UUID appel() {
+        return referentiels.typeDIntervention(CAPITALE, "APPEL_TELEPHONIQUE");
     }
 
     private List<DocumenterUneIntervention.VueNote> notes() {
@@ -94,8 +100,8 @@ class DocumenterUneInterventionTest {
 
         assertThat(notes()).singleElement().satisfies(vue -> {
             assertThat(vue.identifiant()).isEqualTo(identifiant);
-            assertThat(vue.type()).isEqualTo(TypeIntervention.APPEL_TELEPHONIQUE.name());
-            assertThat(vue.libelleType()).isNotBlank();
+            assertThat(vue.type()).isEqualTo(appel().toString());
+            assertThat(vue.libelleType()).isEqualTo("Appel téléphonique");
             assertThat(vue.resume()).isEqualTo("Appel de suivi ; usager rassuré.");
             assertThat(vue.dureeMinutes()).isEqualTo(12);
             assertThat(vue.auteur()).isEqualTo("inf.tremblay");
@@ -179,6 +185,36 @@ class DocumenterUneInterventionTest {
     }
 
     @Test
+    @DisplayName("un type désactivé ne se choisit plus, mais les notes qui le portent se relisent avec leur libellé")
+    void typeDesactive() {
+        ouvrirUnEpisode();
+        consigner("Appel de suivi.", 12);
+
+        referentiels.desactiver(CAPITALE, appel());
+
+        assertThatThrownBy(() -> consigner("Nouvel appel.", 5))
+                .isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining("désactivée");
+        assertThat(notes()).singleElement()
+                .extracting(DocumenterUneIntervention.VueNote::libelleType)
+                .isEqualTo("Appel téléphonique");
+    }
+
+    @Test
+    @DisplayName("un type absent ou étranger au référentiel est refusé")
+    void typeInconnu() {
+        ouvrirUnEpisode();
+
+        assertThatThrownBy(() -> documenter.consigner(intervenante(),
+                new DocumenterUneIntervention.CommandeNote(USAGER, null, "Note", 5, null, null)))
+                .isInstanceOf(RegleMetierViolee.class);
+        assertThatThrownBy(() -> documenter.consigner(intervenante(),
+                new DocumenterUneIntervention.CommandeNote(USAGER, UUID.randomUUID(), "Note", 5, null, null)))
+                .isInstanceOf(RessourceIntrouvable.class);
+        assertThat(interventions.contenu).isEmpty();
+    }
+
+    @Test
     @DisplayName("consigner appartient à qui intervient ; lire s'ouvre aussi au pilotage")
     void habilitations() {
         ouvrirUnEpisode();
@@ -186,7 +222,7 @@ class DocumenterUneInterventionTest {
 
         assertThatThrownBy(() -> documenter.consigner(pilote,
                 new DocumenterUneIntervention.CommandeNote(USAGER,
-                        TypeIntervention.APPEL_TELEPHONIQUE, "Note", 5, null, null)))
+                        appel(), "Note", 5, null, null)))
                 .as("le pilotage règle les protocoles, il ne documente pas les soins")
                 .isInstanceOf(AccesRefuse.class);
 

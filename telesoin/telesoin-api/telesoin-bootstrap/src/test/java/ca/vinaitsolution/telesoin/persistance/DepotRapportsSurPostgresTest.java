@@ -9,7 +9,8 @@ import ca.vinaitsolution.telesoin.application.parc.GererLeParc;
 import ca.vinaitsolution.telesoin.application.suivi.InscrireUsagerAuSuivi;
 import ca.vinaitsolution.telesoin.application.tableaubord.ConsulterFileAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
-import ca.vinaitsolution.telesoin.domain.intervention.TypeIntervention;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.parc.FamilleAppareil;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -121,6 +122,7 @@ class DepotRapportsSurPostgresTest extends SurPostgresReel {
     @Autowired private ConsulterFileAlertes file;
     @Autowired private TraiterAlerte traiter;
     @Autowired private DocumenterUneIntervention documenter;
+    @Autowired private ConsulterLesReferentiels referentiels;
     @Autowired private GererLeParc parc;
     @Autowired private Repositories.RegleAlerteRepository regles;
 
@@ -132,8 +134,10 @@ class DepotRapportsSurPostgresTest extends SurPostgresReel {
                 Map.of(Parametre.SATURATION_OXYGENE, Duration.ofHours(6)), Duration.ofHours(1)));
         mesures.executer(new EnregistrerMesureRecue.Commande(usager, Parametre.SATURATION_OXYGENE,
                 new BigDecimal("86"), Instant.now(), "OXY-" + usager.valeur(), ModeCollecte.AUTOMATIQUE));
+        UUID appel = UUID.fromString(referentiels.options(contexte, NoteIntervention.REFERENTIEL_DU_TYPE, null, "fr")
+                .stream().filter(valeur -> valeur.code().equals("APPEL_TELEPHONIQUE")).findFirst().orElseThrow().id());
         documenter.consigner(contexte, new DocumenterUneIntervention.CommandeNote(usager,
-                TypeIntervention.APPEL_TELEPHONIQUE, "Appel de suivi", 15, null, Instant.now()));
+                appel, "Appel de suivi", 15, null, Instant.now()));
         return file.parUsager(contexte, usager, 1).getFirst().identifiant();
     }
 
@@ -177,7 +181,7 @@ class DepotRapportsSurPostgresTest extends SurPostgresReel {
                 derniersSoixanteJours()).lignes().getFirst();
         // Équipe (aucune : « SANS_EQUIPE »), type, nombre de notes, minutes, usagers distincts.
         assertThat(activite).containsExactly("SANS_EQUIPE",
-                TypeIntervention.APPEL_TELEPHONIQUE.name(), "3", "45", "3");
+                "APPEL_TELEPHONIQUE", "3", "45", "3");
 
         List<String> appareils = depot.produire(contexte, TypeRapport.PARC,
                 derniersSoixanteJours()).lignes().getFirst();

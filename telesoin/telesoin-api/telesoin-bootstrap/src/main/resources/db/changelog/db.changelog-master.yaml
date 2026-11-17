@@ -82,3 +82,5 @@ databaseChangeLog:
       file: db/changelog/035-modules-des-etablissements.sql
   - include:
       file: db/changelog/036-configuration-des-modules.sql
+  - include:
+      file: db/changelog/037-referentiels.sql

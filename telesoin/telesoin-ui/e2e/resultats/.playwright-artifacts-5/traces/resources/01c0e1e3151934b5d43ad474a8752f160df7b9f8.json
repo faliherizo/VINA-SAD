@@ -1,0 +1,1 @@
+[{"identifiant":"inf.tremblay","nomAffichage":"Tremblay, Julie","etablissement":"SQ-CN","roles":["ROLE_TS_INTERVENANT"],"actif":true,"verrouille":false,"motDePasseAChanger":false},{"identifiant":"magasin.capitale","nomAffichage":"Magasin","etablissement":"SQ-CN","roles":["ROLE_TS_PARC"],"actif":false,"verrouille":false,"motDePasseAChanger":false}]

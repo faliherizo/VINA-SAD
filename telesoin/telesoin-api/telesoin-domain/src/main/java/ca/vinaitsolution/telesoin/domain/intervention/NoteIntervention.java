@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.intervention;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -22,10 +24,16 @@ import java.util.UUID;
  * passer une note de 400 heures fausserait toute moyenne d'activité sans que personne ne le voie.
  */
 public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
-                               IdentifiantEtablissement etablissement, TypeIntervention type,
+                               IdentifiantEtablissement etablissement, IdentifiantValeur type,
                                String resume, Duration duree, UUID alerteLiee,
                                UUID noteRectifiee, String auteur, Instant realiseeA,
                                Instant consigneeA) {
+
+    /**
+     * Référentiel des types d'intervention (DYN-03) : la note référence une valeur par son
+     * identifiant, que l'établissement peut renommer ou désactiver sans altérer la note.
+     */
+    public static final String REFERENTIEL_DU_TYPE = "type-d-intervention";
 
     private static final int RESUME_MAXIMAL = 4_000;
     private static final Duration DUREE_MAXIMALE = Duration.ofHours(8);
@@ -66,7 +74,7 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
 
     public static NoteIntervention consigner(IdentifiantUsager usager,
                                              IdentifiantEtablissement etablissement,
-                                             TypeIntervention type, String resume, Duration duree,
+                                             IdentifiantValeur type, String resume, Duration duree,
                                              UUID alerteLiee, String auteur, Instant realiseeA,
                                              Instant maintenant) {
         return new NoteIntervention(UUID.randomUUID(), usager, etablissement, type, resume, duree,

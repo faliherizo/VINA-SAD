@@ -1,0 +1,91 @@
+package ca.vinaitsolution.telesoin.application.doubles;
+
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.referentiel.CatalogueDesReferentiels;
+import ca.vinaitsolution.telesoin.domain.referentiel.DepotReferentiels;
+import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.SemenceDeValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.TypeDeReferentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Référentiels d'essai pour les cas d'utilisation qui en consomment (DYN-03) : le type des
+ * interventions, semé comme en production, dans un dépôt en mémoire fidèle au contrat — il ne
+ * retire jamais rien.
+ */
+public final class ReferentielsDEssai implements DepotReferentiels {
+
+    private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
+    private final ChargementDesReferentiels chargement;
+    private final ConsulterLesReferentiels consultation;
+
+    public ReferentielsDEssai() {
+        CatalogueDesModules modules = CatalogueDesModules.constituer(List.of(
+                DescripteurDeModule.declarer("dossier-sante", "1", Set.of(), Set.of("intervention"), true)
+                        .avecReferentiels(NoteIntervention.REFERENTIEL_DU_TYPE)));
+        TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
+                .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
+                        SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
+        AtomicLong compteur = new AtomicLong();
+        chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules, List.of(types)),
+                this, () -> new UUID(0xA, compteur.incrementAndGet()));
+        DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {
+            @Override
+            public ModulesDuTenant de(IdentifiantEtablissement etablissement) {
+                return ModulesDuTenant.aucun(etablissement);
+            }
+
+            @Override
+            public void enregistrer(ModulesDuTenant modulesDuTenant) {
+                throw new UnsupportedOperationException();
+            }
+        };
+        consultation = new ConsulterLesReferentiels(chargement,
+                new GardeDesModules(modules, aucunModule, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)));
+    }
+
+    public ConsulterLesReferentiels consultation() {
+        return consultation;
+    }
+
+    /** Identifiant de la valeur de ce code, semée à la première lecture. */
+    public UUID typeDIntervention(IdentifiantEtablissement etablissement, String code) {
+        return chargement.charger(etablissement, NoteIntervention.REFERENTIEL_DU_TYPE).parCode(code)
+                .orElseThrow().id().valeur();
+    }
+
+    /** Désactive une valeur, comme le ferait l'administration de l'établissement. */
+    public void desactiver(IdentifiantEtablissement etablissement, UUID id) {
+        Referentiel referentiel = chargement.charger(etablissement, NoteIntervention.REFERENTIEL_DU_TYPE);
+        enregistrer(referentiel.desactiver(new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(id)));
+    }
+
+    @Override
+    public List<ValeurDeReferentiel> valeurs(IdentifiantEtablissement etablissement, String type) {
+        return List.copyOf(lignes.getOrDefault(etablissement.code() + "/" + type, Map.of()).values());
+    }
+
+    @Override
+    public void enregistrer(Referentiel referentiel) {
+        Map<UUID, ValeurDeReferentiel> parId = lignes.computeIfAbsent(
+                referentiel.etablissement().code() + "/" + referentiel.type().cle(), cle -> new HashMap<>());
+        referentiel.valeurs().forEach(valeur -> parId.put(valeur.id().valeur(), valeur));
+    }
+}

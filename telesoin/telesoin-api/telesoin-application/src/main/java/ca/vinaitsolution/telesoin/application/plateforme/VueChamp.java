@@ -24,7 +24,7 @@ public record VueChamp(String cle, String type, boolean obligatoire, String defa
                 champ.maximum(), champ.choix());
     }
 
-    static List<VueChamp> de(SchemaDeConfiguration schema) {
+    public static List<VueChamp> de(SchemaDeConfiguration schema) {
         return schema.champs().stream().map(VueChamp::depuis).toList();
     }
 }

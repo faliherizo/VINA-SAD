@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
+import { SelectionReferentiel } from './selection-referentiel';
 import { ChargeurProgressif } from './chargeur-progressif';
 import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
 
@@ -19,7 +20,7 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
   selector: 'ts-suivi-clinique',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ServiceDossierClinique],
-  imports: [ChargeurProgressif, DatePipe],
+  imports: [ChargeurProgressif, DatePipe, SelectionReferentiel],
   template: `
     @if (vueProfessionnelle()) {
       <section class="ts-carte bloc" aria-label="Interventions réalisées">
@@ -45,14 +46,12 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
           </p>
         } @else {
         <div class="saisie">
-          <label class="ts-champ">
-            <span class="ts-champ__intitule">Nature</span>
-            <select #type class="ts-champ__controle">
-              @for (option of service.types(); track option.code) {
-                <option [value]="option.code">{{ option.libelle }}</option>
-              }
-            </select>
-          </label>
+          <ts-selection-referentiel
+            class="ts-champ"
+            type="type-d-intervention"
+            libelle="Nature"
+            [(valeur)]="typeChoisi"
+          />
 
           <label class="ts-champ large">
             <span class="ts-champ__intitule">Ce qui a été fait</span>
@@ -67,7 +66,7 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
           <button
             type="button"
             class="ts-bouton ts-bouton--principal"
-            (click)="consigner(type, resume, duree)"
+            (click)="consigner(resume, duree)"
           >
             Consigner
           </button>
@@ -376,16 +375,19 @@ export class SuiviClinique {
     });
   }
 
+  /** Identifiant de la valeur choisie dans le référentiel des types d'intervention. */
+  protected readonly typeChoisi = signal<string | null>(null);
+
   protected async consigner(
-    type: HTMLSelectElement,
     resume: HTMLInputElement,
     duree: HTMLInputElement,
   ): Promise<void> {
     const minutes = Number.parseInt(duree.value, 10);
-    if (!resume.value.trim() || !Number.isFinite(minutes) || minutes < 1) {
+    const type = this.typeChoisi();
+    if (!type || !resume.value.trim() || !Number.isFinite(minutes) || minutes < 1) {
       return;
     }
-    if (await this.service.consigner(type.value, resume.value.trim(), minutes)) {
+    if (await this.service.consigner(type, resume.value.trim(), minutes)) {
       resume.value = '';
       duree.value = '10';
     }

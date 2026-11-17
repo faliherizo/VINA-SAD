@@ -1,0 +1,1 @@
+{"decodee":false,"codeModele":"BLE-OXYMETRE-GENERIQUE","format":"GATT_BINAIRE","libelleFormat":"Trame binaire GATT (IEEE-11073 SFLOAT/FLOAT)","protocole":"BLE_GATT","lectures":[],"motifDEchec":"Charge hexadécimale illisible : not a hexadecimal digit: \"Z\" = 90"}

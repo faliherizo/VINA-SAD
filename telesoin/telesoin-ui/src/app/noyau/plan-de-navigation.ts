@@ -212,6 +212,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Qui a fait quoi, quand, sur quel dossier',
       },
       {
+        libelle: 'Référentiels',
+        chemin: '/referentiels',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Listes de valeurs proposées dans les écrans',
+      },
+      {
         libelle: 'Registre des établissements',
         chemin: '/exploitation',
         roles: ['ROLE_TS_SUPER_ADMIN'],

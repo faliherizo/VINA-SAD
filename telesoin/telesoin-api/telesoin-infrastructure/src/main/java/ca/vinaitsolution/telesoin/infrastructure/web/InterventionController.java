@@ -2,7 +2,6 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
-import ca.vinaitsolution.telesoin.domain.intervention.TypeIntervention;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
@@ -14,8 +13,6 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,23 +44,15 @@ public class InterventionController {
         this.fournisseurContexte = fournisseurContexte;
     }
 
-    public record DemandeNote(@NotNull TypeIntervention type, @NotBlank String resume,
+    /** @param type identifiant d'une valeur de {@code /api/referentiels/type-d-intervention} */
+    public record DemandeNote(@NotNull UUID type, @NotBlank String resume,
                               @Min(1) int dureeMinutes, UUID alerteLiee, Instant realiseeA) {
     }
 
     public record DemandeRectification(@NotBlank String resume) {
     }
 
-    public record VueTypeIntervention(String code, String libelle) {
-    }
-
     public record VueCharge(long nombreDeNotes, long dureeTotaleMinutes, long usagersRejoints) {
-    }
-
-    @GetMapping("/types")
-    public List<VueTypeIntervention> types() {
-        return Arrays.stream(TypeIntervention.values())
-                .map(type -> new VueTypeIntervention(type.name(), type.libelle())).toList();
     }
 
     @GetMapping("/usagers/{identifiantUsager}")

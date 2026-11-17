@@ -4,6 +4,7 @@ import { simulerLApi } from '../librairie/api-simulee';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { NomDeCompte, seConnecter } from '../librairie/connexion';
 import navigation from './donnees/navigation.json' with { type: 'json' };
+import referentiels from './donnees/referentiels.json' with { type: 'json' };
 import { declarerLesTests } from './verifier-exigences';
 
 /** Règles transversales (FONC-T01 à T07). */
@@ -63,4 +64,31 @@ test.describe('Exigences transversales', () => {
       await expect(page.getByText('Fonction non offerte à votre établissement').first()).toBeVisible();
     });
   }
+
+  test('FONC-T04 — une valeur se désactive, reste lisible, et ne peut être supprimée', async ({ page }) => {
+    const { aDesactiver } = referentiels.scenario;
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/referentiels');
+
+    const ligne = page.getByRole('row', { name: new RegExp(aDesactiver) });
+    await expect(ligne.getByRole('button', { name: /Supprimer/ })).toHaveCount(0);
+    await ligne.getByRole('button', { name: /^Désactiver/ }).click();
+
+    await expect(page.getByText(`« ${aDesactiver} » n'est plus proposée`).first()).toBeVisible();
+    await expect(ligne.getByText('Désactivée')).toBeVisible();
+    await verifierLAccessibilite(page, 'FONC-T04 — valeur désactivée');
+    await ligne.getByRole('button', { name: /^Réactiver/ }).click();
+    await expect(ligne.getByText('Active', { exact: true })).toBeVisible();
+  });
+
+  test('FONC-T03 — la liste « Nature » d’une note est celle du référentiel de l’établissement', async ({ page }) => {
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page);
+    await page.goto('/usagers/44444444-4444-4444-8444-444444444444');
+
+    const nature = page.getByRole('region', { name: 'Interventions réalisées' }).getByLabel('Nature');
+    const attendus = referentiels.valeurs['type-d-intervention'].filter((v) => v.active).map((v) => v.libelleFrancais);
+    await expect(nature.locator('option')).toHaveText(attendus);
+  });
 });

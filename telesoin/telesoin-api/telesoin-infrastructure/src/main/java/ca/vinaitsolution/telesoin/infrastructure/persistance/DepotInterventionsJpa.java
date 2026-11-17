@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -33,7 +35,7 @@ public class DepotInterventionsJpa implements DepotInterventions {
         entite.setIdentifiant(note.identifiant());
         entite.setUsagerId(note.usager().valeur());
         entite.setEtablissement(note.etablissement().code());
-        entite.setType(note.type());
+        entite.setTypeValeurId(note.type().valeur());
         entite.setResume(note.resume());
         entite.setDureeMinutes((int) note.duree().toMinutes());
         entite.setAlerteLiee(note.alerteLiee());
@@ -78,7 +80,8 @@ public class DepotInterventionsJpa implements DepotInterventions {
     private static NoteIntervention versDomaine(NoteInterventionJpa entite) {
         return new NoteIntervention(entite.getIdentifiant(),
                 new IdentifiantUsager(entite.getUsagerId()),
-                new IdentifiantEtablissement(entite.getEtablissement()), entite.getType(),
+                new IdentifiantEtablissement(entite.getEtablissement()),
+                new IdentifiantValeur(entite.getTypeValeurId()),
                 entite.getResume(), Duration.ofMinutes(entite.getDureeMinutes()),
                 entite.getAlerteLiee(), entite.getNoteRectifiee(), entite.getAuteur(),
                 entite.getRealiseeA(), entite.getConsigneeA());

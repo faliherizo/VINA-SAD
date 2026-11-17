@@ -1,10 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
-import ca.vinaitsolution.telesoin.domain.intervention.TypeIntervention;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -28,9 +25,9 @@ public class NoteInterventionJpa {
     @Column(name = "etablissement", nullable = false, updatable = false, length = 32)
     private String etablissement;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "type", nullable = false, updatable = false, length = 40)
-    private TypeIntervention type;
+    /** Valeur du référentiel « type-d-intervention » (DYN-03), jamais un code. */
+    @Column(name = "type_valeur_id", nullable = false, updatable = false)
+    private UUID typeValeurId;
 
     @Column(name = "resume", nullable = false, updatable = false, length = 4000)
     private String resume;
@@ -59,8 +56,8 @@ public class NoteInterventionJpa {
     public void setUsagerId(UUID usagerId) { this.usagerId = usagerId; }
     public String getEtablissement() { return etablissement; }
     public void setEtablissement(String etablissement) { this.etablissement = etablissement; }
-    public TypeIntervention getType() { return type; }
-    public void setType(TypeIntervention type) { this.type = type; }
+    public UUID getTypeValeurId() { return typeValeurId; }
+    public void setTypeValeurId(UUID typeValeurId) { this.typeValeurId = typeValeurId; }
     public String getResume() { return resume; }
     public void setResume(String resume) { this.resume = resume; }
     public int getDureeMinutes() { return dureeMinutes; }

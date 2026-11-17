@@ -199,6 +199,14 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/journal/journal').then((module) => module.Journal),
   },
   {
+    // DYN-03 — listes de valeurs de l'établissement, administrées sans livraison.
+    path: 'referentiels',
+    title: 'Référentiels — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    loadComponent: () =>
+      import('./fonctionnalites/referentiels/referentiels').then((module) => module.Referentiels),
+  },
+  {
     // US-103 — ce que la version déployée sait offrir; en lecture seule.
     path: 'exploitation/modules',
     title: 'Catalogue des modules — VINA TÉLÉSOIN',

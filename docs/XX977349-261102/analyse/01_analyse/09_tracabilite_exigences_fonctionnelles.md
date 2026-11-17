@@ -23,10 +23,10 @@
 | Famille | Total | ✅ | 🟡 | ❌ | ⚪ |
 |---|---:|---:|---:|---:|---:|
 | SOURCE (FONC-S) | 16 | 4 | 7 | 3 | 2 |
-| MANDAT (DYN) | 9 | 1 | 3 | 5 | 0 |
+| MANDAT (DYN) | 9 | 1 | 4 | 4 | 0 |
 | PROPOSITION SAD (FONC-P) | 14 | 3 | 5 | 6 | 0 |
-| Transversales (FONC-T) | 7 | 0 | 6 | 1 | 0 |
-| **Total** | **46** | **8** | **21** | **15** | **2** |
+| Transversales (FONC-T) | 7 | 1 | 6 | 0 | 0 |
+| **Total** | **46** | **9** | **22** | **13** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -62,7 +62,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 |---|---|---|---|---|---|---|
 | DYN-01 | Espace super-administrateur | 🟡 | Inscrire, suspendre, réactiver, renommer; premier administrateur | Clôture, contrat, région | `mandat.spec.ts` › DYN-01 | US-101, US-102 |
 | DYN-02 | Catalogue et activation par tenant | ✅ | `/exploitation/modules` : version, dépendances, **permissions, référentiels, réglages** de chaque module (DYN-SA-04); activation datée par établissement, garde unique; **réglages validés par le schéma que le module déclare** (`SchemaDeConfiguration`, `ConfigurerUnModule`, `PUT …/modules/{cle}/configuration`, formulaire généré) (DYN-SA-05, 2026-11-17) | — (la lecture des réglages par les cas d'utilisation relève de DYN-05) | `mandat.spec.ts` › DYN-02 | US-103, US-104 |
-| DYN-03 | Référentiels gérés par le tenant | ❌ | — (énumérations Java : `Role`, `Parametre`, `NiveauAlerte`…) | Tout | `mandat.spec.ts` › DYN-03 (fixme) | US-201–203 |
+| DYN-03 | Référentiels gérés par le tenant | 🟡 | Moteur livré (2026-11-17) : types déclarés par les modules (`TypeDeReferentiel`, attributs sémantiques, listes dépendantes, semence), valeurs par établissement (fr obligatoire, en facultatif, ordre, code externe), écran `/referentiels`, API `/api/referentiels/{type}` et `/api/administration/referentiels`, composant `ts-selection-referentiel`; **type d'intervention migré** (les notes référencent la valeur par identifiant, clé étrangère sans cascade) | 20 énumérations métier restent à migrer (liste-cliquet) ; import et export CSV (DYN-TA-01) | `mandat.spec.ts` › DYN-03 | US-201–203 |
 | DYN-04 | Rôles dynamiques | ❌ | — (rôles codés `Role`) | Tout | fixme | US-204 |
 | DYN-05 | Paramètres typés par tenant | ❌ | — | Tout | fixme | US-205 |
 | DYN-06 | Modèles de tenant | ❌ | — | Tout | fixme | US-106 |
@@ -95,8 +95,8 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 |---|---|---|---|---|---|---|
 | FONC-T01 | Autorisation serveur : permission + tenant + module + portée | 🟡 | Rôle, établissement (cloisonnement), **module actif** (US-104), équipe (`estMembreDe`) | Permissions dynamiques | `transverses.spec.ts` › T01 | US-204 |
 | FONC-T02 | Auteur, horodatage, provenance, historique; pas de suppression | 🟡 | Auteur et horodatage sur les faits cliniques; provenance des questionnaires; mode de collecte des mesures; notes corrigées par ajout | Généralisation, preuve d'absence de suppression | `transverses.spec.ts` › T02 | US-301 |
-| FONC-T03 | Aucune liste métier en dur | ❌ | — | Référentiels | fixme | US-201–203 |
-| FONC-T04 | Valeur utilisée désactivée, non supprimée | 🟡 | Organisation : équipes désactivées, non supprimées | Référentiels | `transverses.spec.ts` › T04 | US-202 |
+| FONC-T03 | Aucune liste métier en dur | 🟡 | `ListesMetierArchitectureTest` : chaque énumération du domaine est classée (technique, cycle de vie, à migrer) et la liste « à migrer » a un plafond qui ne fait que baisser (20); la liste « Nature » d'une note vient du référentiel | 20 énumérations à migrer (US-203), dont `Role` (US-204); cycles de vie (US-208) | `transverses.spec.ts` › T03 | US-201–203 |
+| FONC-T04 | Valeur utilisée désactivée, non supprimée | ✅ | Référentiels : aucune opération ni adresse de suppression, désactivation et réactivation, valeur désactivée toujours résolue à l'affichage; la base refuse la suppression d'une valeur référencée (clé étrangère, éprouvé sur PostgreSQL); organisation : équipes désactivées | — | `transverses.spec.ts` › T04 | US-202 |
 | FONC-T05 | Configuration publiée versionnée et immuable | 🟡 | Protocoles et questionnaires versionnés; la donnée référence sa version | Généralisation | `transverses.spec.ts` › T05 | US-207 |
 | FONC-T06 | Module désactivé : API refusées, écrans masqués, données conservées | 🟡 | API refusées en 404 `erreur.module-indisponible`, données conservées (US-104); **écrans retirés du menu web et des onglets mobiles**, adresse directe refusée avec sa raison (`gardeEcranOuvert`) (US-105, 2026-11-17) | Sous-parties d'écran d'un autre module (ex. assistant IA dans la messagerie, panneau de dossier de santé dans la fiche d'un usager) | `transverses.spec.ts` › T06 | US-105 |
 | FONC-T07 | Export structuré, dictionnaire, manifeste, empreintes | 🟡 | Dictionnaire des données, quatre formats | Manifeste et empreintes | `transverses.spec.ts` › T07 | US-303 |
@@ -139,6 +139,7 @@ mobile et serveur, est dans
 
 | Exigence | Ajout |
 |---|---|
+| DYN-03, FONC-T03, FONC-T04 | Référentiels administrés par l'établissement (ajout, renommage, ordre, désactivation, libellés fr/en, listes dépendantes) ; type d'intervention migré de l'énumération vers le référentiel ; liste-cliquet des énumérations restantes |
 | DYN-02 | Réglages de module par établissement, validés par le schéma que le module déclare (formulaire généré, refus expliqué); le catalogue montre les permissions et référentiels de chaque module |
 | DYN-09, FONC-T06 | Navigation calculée par le serveur selon les modules actifs : un module désactivé disparaît du menu web et des onglets de l'application mobile; son adresse directe ramène à l'accueil avec « Fonction non offerte à votre établissement » |
 | FONC-S02 | Consultation du **journal détaillé** par l'administration de l'établissement : qui, quand, quel acte, sur quel dossier, réussi ou refusé, filtrable par période et paginé — l'organisme peut désormais « démontrer date et auteur » sans demande au fournisseur |

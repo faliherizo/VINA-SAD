@@ -48,28 +48,36 @@ public class ConfigurationModules {
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter");
     }
 
+    /**
+     * Référentiels (DYN-03) : socle, puisque tout module peut en déclarer. Il en administre les
+     * valeurs; chaque type appartient au module qui le déclare et en suit l'activation.
+     */
+    @Bean
+    public DescripteurDeModule moduleReferentiel() {
+        return DescripteurDeModule.declarer("referentiel", VERSION, Set.of("plateforme"),
+                Set.of("referentiel"), true)
+                .avecPermissions("referentiels.administrer");
+    }
+
     @Bean
     public DescripteurDeModule moduleIdentite() {
-        return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme"),
+        return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme", "referentiel"),
                 Set.of("identite", "profil"), true)
-                .avecPermissions("comptes.gerer", "profil.modifier")
-                .avecReferentiels("profession");
+                .avecPermissions("comptes.gerer", "profil.modifier");
     }
 
     @Bean
     public DescripteurDeModule moduleOrganisation() {
         return DescripteurDeModule.declarer("organisation", VERSION, Set.of("identite"),
                 Set.of("organisation"), false)
-                .avecPermissions("organisation.consulter", "organisation.gerer")
-                .avecReferentiels("type-point-de-service");
+                .avecPermissions("organisation.consulter", "organisation.gerer");
     }
 
     @Bean
     public DescripteurDeModule moduleUsager() {
         return DescripteurDeModule.declarer("usager", VERSION, Set.of("organisation"),
                 Set.of("usager", "consentement", "compte"), false)
-                .avecPermissions("usagers.consulter", "usagers.inscrire", "consentements.gerer")
-                .avecReferentiels("sexe", "lien-avec-l-usager", "type-milieu-de-vie");
+                .avecPermissions("usagers.consulter", "usagers.inscrire", "consentements.gerer");
     }
 
     @Bean
@@ -85,8 +93,7 @@ public class ConfigurationModules {
                 Set.of("usager", "questionnaires"),
                 Set.of("suivi", "mesure", "protocole", "alerte", "cohorte", "tache", "tableaubord"),
                 false)
-                .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer", "taches.gerer", "mesures.saisir")
-                .avecReferentiels("niveau-d-alerte", "motif-de-fermeture-d-alerte", "motif-de-suspension-du-suivi");
+                .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer", "taches.gerer", "mesures.saisir");
     }
 
     /**
@@ -99,15 +106,14 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("dossier-sante", VERSION, Set.of("telesurveillance"),
                 Set.of("sante", "dossier", "intervention", "interpretation"), false)
                 .avecPermissions("dossier.consulter", "dossier.consigner", "interpretations.statuer")
-                .avecReferentiels("type-d-allergie", "severite", "motif-de-consultation");
+                .avecReferentiels("type-d-intervention");
     }
 
     @Bean
     public DescripteurDeModule moduleEducation() {
         return DescripteurDeModule.declarer("education", VERSION, Set.of("usager"),
                 Set.of("education"), false)
-                .avecPermissions("fiches.publier", "fiches.remettre")
-                .avecReferentiels("theme-educatif");
+                .avecPermissions("fiches.publier", "fiches.remettre");
     }
 
     @Bean
@@ -121,8 +127,7 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleObjetsConnectes() {
         return DescripteurDeModule.declarer("objets-connectes", VERSION, Set.of("telesurveillance"),
                 Set.of("objetconnecte", "parc"), false)
-                .avecPermissions("parc.gerer", "appareils.appairer")
-                .avecReferentiels("etat-d-appareil");
+                .avecPermissions("parc.gerer", "appareils.appairer");
     }
 
     @Bean

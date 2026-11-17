@@ -1,0 +1,73 @@
+package ca.vinaitsolution.telesoin;
+
+import static ca.vinaitsolution.telesoin.domain.referentiel.SemenceDeValeur.de;
+
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
+import ca.vinaitsolution.telesoin.application.referentiel.AdministrerLesReferentiels;
+import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.referentiel.CatalogueDesReferentiels;
+import ca.vinaitsolution.telesoin.domain.referentiel.DepotReferentiels;
+import ca.vinaitsolution.telesoin.domain.referentiel.TypeDeReferentiel;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Types de référentiels de la version déployée (DYN-03, ADR-0006).
+ *
+ * <p>Un type n'est déclaré que lorsque le code en consomme les valeurs : un référentiel que rien ne
+ * lit laisserait l'administration renommer des valeurs sans effet. Les énumérations métier qui
+ * restent à migrer sont tenues par {@code ListesMetierArchitectureTest}, une liste qui ne fait que
+ * raccourcir.
+ */
+@Configuration
+public class ConfigurationReferentiels {
+
+    /**
+     * Ex-énumération {@code TypeIntervention}; les mêmes codes, pour que la migration 037 rattache
+     * chaque note existante à sa valeur.
+     */
+    @Bean
+    public TypeDeReferentiel typeDIntervention() {
+        return TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante").valeurs(
+                de("APPEL_TELEPHONIQUE", "Appel téléphonique").enAnglais("Phone call"),
+                de("MESSAGE_SECURISE", "Message sécurisé").enAnglais("Secure message"),
+                de("VISITE_A_DOMICILE", "Visite à domicile").enAnglais("Home visit"),
+                de("AJUSTEMENT_DE_PROTOCOLE", "Ajustement du protocole ou des seuils"),
+                de("ENSEIGNEMENT", "Enseignement à l'usager ou au proche"),
+                de("COORDINATION", "Coordination avec un autre service"),
+                de("SOUTIEN_TECHNIQUE", "Soutien technique sur un appareil"),
+                de("AUTRE", "Autre").enAnglais("Other"));
+    }
+
+    /** Un type annoncé par un module sans définition, ou l'inverse, empêche le démarrage. */
+    @Bean
+    public CatalogueDesReferentiels catalogueDesReferentiels(CatalogueDesModules modules,
+                                                             List<TypeDeReferentiel> types) {
+        return CatalogueDesReferentiels.constituer(modules, types);
+    }
+
+    @Bean
+    public ChargementDesReferentiels chargementDesReferentiels(CatalogueDesReferentiels catalogue,
+                                                               DepotReferentiels depot) {
+        return new ChargementDesReferentiels(catalogue, depot, UUID::randomUUID);
+    }
+
+    @Bean
+    public ConsulterLesReferentiels consulterLesReferentiels(ChargementDesReferentiels chargement,
+                                                             GardeDesModules garde) {
+        return new ConsulterLesReferentiels(chargement, garde);
+    }
+
+    @Bean
+    public AdministrerLesReferentiels administrerLesReferentiels(ChargementDesReferentiels chargement,
+                                                                 GardeDesModules garde,
+                                                                 TraductionDesLibelles traduction) {
+        return new AdministrerLesReferentiels(chargement, garde, traduction);
+    }
+}

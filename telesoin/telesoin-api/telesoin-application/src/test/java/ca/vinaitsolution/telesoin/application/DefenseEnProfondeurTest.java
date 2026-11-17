@@ -54,7 +54,7 @@ import ca.vinaitsolution.telesoin.domain.education.DepotEducation;
 import ca.vinaitsolution.telesoin.domain.education.FicheEducative;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
-import ca.vinaitsolution.telesoin.domain.intervention.TypeIntervention;
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.AppairageAppareil;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.CatalogueDesModeles;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.DepotObjetsConnectes;
@@ -242,7 +242,8 @@ class DefenseEnProfondeurTest {
     @DisplayName("une note d'un autre établissement est refusée, même si le dépôt la rend")
     void noteEtrangere() {
         NoteIntervention etrangere = NoteIntervention.consigner(USAGER, ABITIBI,
-                TypeIntervention.APPEL_TELEPHONIQUE, "Appel", Duration.ofMinutes(5), null,
+                new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(UUID.randomUUID()),
+                "Appel", Duration.ofMinutes(5), null,
                 "inf.abitibi", MAINTENANT, MAINTENANT);
         DepotInterventions quiFuit = new DepotsEnMemoire.Interventions() {
             @Override
@@ -252,7 +253,8 @@ class DefenseEnProfondeurTest {
             }
         };
         DocumenterUneIntervention documenter =
-                new DocumenterUneIntervention(quiFuit, new DepotsEnMemoire.Episodes(), HORLOGE);
+                new DocumenterUneIntervention(quiFuit, new DepotsEnMemoire.Episodes(),
+                        new ReferentielsDEssai().consultation(), HORLOGE);
 
         assertThatThrownBy(() -> documenter.rectifier(capitale(),
                 etrangere.identifiant().toString(), "Résumé corrigé"))

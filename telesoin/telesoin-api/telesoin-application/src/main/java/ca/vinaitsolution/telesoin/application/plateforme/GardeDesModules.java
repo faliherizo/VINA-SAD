@@ -47,6 +47,20 @@ public class GardeDesModules {
     }
 
     /**
+     * Garde explicite, quand le module ne se déduit pas du paquet : un référentiel appartient au
+     * module qui le déclare, non au module socle qui l'administre.
+     */
+    public void exigerActif(ContexteAutorisation contexte, CleDeModule module) {
+        if (!estActif(contexte, module)) {
+            throw new ModuleInactif(module);
+        }
+    }
+
+    public boolean estActif(ContexteAutorisation contexte, CleDeModule module) {
+        return depot.de(contexte.etablissement()).estActif(module, LocalDate.now(horloge), catalogue);
+    }
+
+    /**
      * Module propriétaire du paquet; vide hors de la couche application. Un contexte que nul ne
      * revendique n'existe pas : le test d'architecture des modules l'interdit.
      */

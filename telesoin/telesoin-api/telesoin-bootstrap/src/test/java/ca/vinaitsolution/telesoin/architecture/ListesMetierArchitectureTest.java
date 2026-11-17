@@ -1,0 +1,144 @@
+package ca.vinaitsolution.telesoin.architecture;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * FONC-T03 (ADR-0004) — aucune liste métier en dur : chaque énumération du domaine est classée, et
+ * la liste de celles qui restent à migrer vers un référentiel ne peut que raccourcir.
+ *
+ * <p>Trois classes, chacune motivée :
+ * <ul>
+ *   <li><strong>technique</strong> — l'ensemble des valeurs est défini par le code ou par une norme
+ *       (protocole, unité, acte journalisé) : un établissement n'a rien à y ajouter;</li>
+ *   <li><strong>cycle de vie</strong> — des états dont les transitions sont codées; ils relèvent des
+ *       workflows configurables (US-208, DYN-08);</li>
+ *   <li><strong>à migrer</strong> — une liste qu'un établissement devrait pouvoir administrer; elle
+ *       deviendra un référentiel (US-203), ou des rôles dynamiques pour {@code Role} (US-204).</li>
+ * </ul>
+ *
+ * <p>Une énumération nouvelle et non classée fait échouer la construction : c'est à son auteur de
+ * dire pourquoi elle n'est pas un référentiel. Une énumération migrée doit quitter la liste — le
+ * plafond l'empêche d'y revenir.
+ */
+@DisplayName("Listes métier en dur (FONC-T03)")
+class ListesMetierArchitectureTest {
+
+    private static final Path DOMAINE = Path.of("..", "telesoin-domain", "src", "main", "java",
+            "ca", "vinaitsolution", "telesoin", "domain");
+    private static final Pattern ENUMERATION = Pattern.compile("\\benum ([A-Z][A-Za-z]+)");
+
+    private static final Map<String, String> TECHNIQUES = Map.ofEntries(
+            Map.entry("journal/ActeJournalise", "actes rattachés au code par @Journalise"),
+            Map.entry("plateforme/Surface", "mécanique de la navigation"),
+            Map.entry("plateforme/TypeDeChamp", "types du schéma de configuration"),
+            Map.entry("objetconnecte/ProtocoleTransport", "protocoles de transport normalisés"),
+            Map.entry("objetconnecte/FormatMessage", "formats de trame décodés par le code"),
+            Map.entry("objetconnecte/DecodeurZclIasZone.TypeDeZone", "norme Zigbee ZCL IAS Zone"),
+            Map.entry("objetconnecte/ModeleAppareil.StatutCommercial", "état du catalogue fabricant"),
+            Map.entry("rapport/TypeRapport", "chaque rapport est une requête codée"),
+            Map.entry("evaluation/JeuDeDonnees", "chaque jeu d'extraction est une requête codée"),
+            Map.entry("identite/SecondFacteur.Etat", "sécurité de l'authentification"),
+            Map.entry("partage/ModeCollecte", "provenance d'une mesure, lue par le code"),
+            Map.entry("protocole/Unite", "unités normalisées et leurs conversions"),
+            Map.entry("protocole/Parametre", "paramètres physiologiques décodés et seuillés par le code"),
+            Map.entry("questionnaire/TypeQuestion", "types de champ du moteur de questionnaire"),
+            Map.entry("questionnaire/Licence", "droit d'usage d'un instrument validé"),
+            Map.entry("sante/SystemeDeCodage", "systèmes de codage normalisés"),
+            Map.entry("assistance/ReponseDUsage.Issue", "issue d'un algorithme"),
+            Map.entry("usager/RapprochementUsager.Issue", "issue d'un algorithme"),
+            Map.entry("interpretation/SyntheseClinique.Declencheur", "sortie de l'aide à l'interprétation"),
+            Map.entry("interpretation/PisteClinique.Certitude", "sortie de l'aide à l'interprétation"),
+            Map.entry("communication/Message.RoleAuteur", "structure d'une conversation"),
+            Map.entry("communication/PolitiqueEnregistrement", "règle de sécurité des appels"),
+            Map.entry("consentement/AccesAuDossier.Action", "actions d'accès contrôlées par le code"));
+
+    private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
+            Map.entry("alerte/EtatAlerte", "US-208"),
+            Map.entry("suivi/EtatSuivi", "US-208"),
+            Map.entry("tache/EtatTache", "US-208"),
+            Map.entry("mesure/StatutMesureAttendue", "US-208"),
+            Map.entry("sante/StatutConsultation", "US-208"),
+            Map.entry("sante/StatutProbleme", "US-208"),
+            Map.entry("sante/StatutAllergie", "US-208"),
+            Map.entry("sante/StatutAllergiqueDuDossier.Etat", "US-208"),
+            Map.entry("parc/EtatAppareil", "US-208"),
+            Map.entry("communication/EtatAppel", "US-208"),
+            Map.entry("interpretation/RevueProfessionnelle.Statut", "US-208"));
+
+    /** Ne fait que raccourcir : migrer une liste, c'est la retirer d'ici et baisser le plafond. */
+    private static final Map<String, String> A_MIGRER = Map.ofEntries(
+            Map.entry("partage/Role", "US-204 — rôles dynamiques"),
+            Map.entry("profil/Profession", "US-203 — attribut estSoignante"),
+            Map.entry("alerte/NiveauAlerte", "US-203 — attribut rangDeGravite"),
+            Map.entry("alerte/Disposition", "US-203"),
+            Map.entry("communication/CanalCommunication", "US-203"),
+            Map.entry("communication/NatureAppel", "US-203"),
+            Map.entry("communication/RoleCorrespondant", "US-203"),
+            Map.entry("consentement/TypeBeneficiaire", "US-203"),
+            Map.entry("interpretation/NiveauDePreoccupation", "US-203"),
+            Map.entry("parc/FamilleAppareil", "US-203 — paramètres mesurés en attribut"),
+            Map.entry("questionnaire/SerieDeQuestions", "US-203"),
+            Map.entry("sante/CategorieAllergie", "US-203"),
+            Map.entry("sante/Criticite", "US-203 — attribut rang"),
+            Map.entry("sante/NiveauDUrgence", "US-203"),
+            Map.entry("sante/SourceDeLaMedication", "US-203"),
+            Map.entry("sante/TypeDeConsultation", "US-203"),
+            Map.entry("sante/VoieDAdministration", "US-203"),
+            Map.entry("sante/VoieDeTemperature", "US-203"),
+            Map.entry("tache/OrigineTache", "US-203"),
+            Map.entry("usager/SourceUsager", "US-203"));
+
+    /** 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention ». */
+    private static final int PLAFOND_A_MIGRER = 20;
+
+    private static Set<String> enumerationsDuDomaine() throws IOException {
+        Set<String> trouvees = new TreeSet<>();
+        try (Stream<Path> fichiers = Files.walk(DOMAINE)) {
+            for (Path fichier : fichiers.filter(chemin -> chemin.toString().endsWith(".java")).toList()) {
+                String relatif = DOMAINE.relativize(fichier).toString().replace('\\', '/').replace(".java", "");
+                String classe = relatif.substring(relatif.lastIndexOf('/') + 1);
+                Matcher correspondance = ENUMERATION.matcher(Files.readString(fichier));
+                while (correspondance.find()) {
+                    String nom = correspondance.group(1);
+                    trouvees.add(nom.equals(classe) ? relatif : relatif + "." + nom);
+                }
+            }
+        }
+        return trouvees;
+    }
+
+    @Test
+    @DisplayName("chaque énumération du domaine est classée, et chaque classement désigne une énumération qui existe")
+    void toutesClassees() throws IOException {
+        Set<String> trouvees = enumerationsDuDomaine();
+        Set<String> classees = new TreeSet<>(TECHNIQUES.keySet());
+        classees.addAll(CYCLES_DE_VIE.keySet());
+        classees.addAll(A_MIGRER.keySet());
+
+        assertThat(trouvees).as("énumérations du domaine lues").hasSizeGreaterThan(40);
+        assertThat(trouvees).as("énumérations non classées : un référentiel, ou une raison de ne pas l'être")
+                .isSubsetOf(classees);
+        assertThat(classees).as("classements orphelins : l'énumération a disparu, retirez-la de la liste")
+                .isSubsetOf(trouvees);
+    }
+
+    @Test
+    @DisplayName("la liste des énumérations à migrer ne s'allonge pas")
+    void cliquet() {
+        assertThat(A_MIGRER).as("plafond des listes métier encore en dur").hasSizeLessThanOrEqualTo(PLAFOND_A_MIGRER);
+        assertThat(TECHNIQUES.keySet()).doesNotContainAnyElementsOf(A_MIGRER.keySet());
+        assertThat(CYCLES_DE_VIE.keySet()).doesNotContainAnyElementsOf(A_MIGRER.keySet());
+    }
+}

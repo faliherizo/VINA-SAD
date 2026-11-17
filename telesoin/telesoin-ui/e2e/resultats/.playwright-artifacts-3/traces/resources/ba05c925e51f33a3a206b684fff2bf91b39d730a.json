@@ -1,0 +1,1 @@
+[{"code":"adhesion","titre":"Adhésion au protocole","description":"Occurrences attendues et leur devenir, par protocole.","colonnes":[{"nom":"code_protocole","description":"Protocole appliqué","type":"texte"},{"nom":"attendues","description":"Occurrences échues sur la période","type":"entier"}]}]
