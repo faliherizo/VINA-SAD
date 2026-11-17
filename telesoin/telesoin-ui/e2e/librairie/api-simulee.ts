@@ -11,6 +11,7 @@ import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' }
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
 import journal from '../exigences/donnees/journal.json' with { type: 'json' };
+import journalInalterable from '../exigences/donnees/journal-inalterable.json' with { type: 'json' };
 import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
 import dossier from '../donnees/dossier-usager.json' with { type: 'json' };
 import espace from '../donnees/espace-usager.json' with { type: 'json' };
@@ -1328,6 +1329,23 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // FONC-S02 — journal détaillé (données : e2e/exigences/donnees/journal.json).
   await page.route('**/api/utilisation/journal**', async (route) => {
     await route.fulfill({ json: journal as object });
+  });
+
+  /*
+   * FONC-S02 — intégrité et export (données : e2e/exigences/donnees/journal-inalterable.json).
+   * Déclarées après la route du journal, qu'elles précisent : Playwright essaie d'abord la route
+   * la plus récente, et la consultation du journal garde sa réponse.
+   */
+  await page.route('**/api/utilisation/journal/integrite', async (route) => {
+    await route.fulfill({ json: journalInalterable.integre as object });
+  });
+  await page.route('**/api/utilisation/journal/export**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/csv;charset=UTF-8',
+      headers: { 'Content-Disposition': `attachment; filename="${journalInalterable.export.fichier}"` },
+      body: journalInalterable.export.contenu,
+    });
   });
 
   // US-104 — modules d'un établissement, avec un état que les bascules modifient.

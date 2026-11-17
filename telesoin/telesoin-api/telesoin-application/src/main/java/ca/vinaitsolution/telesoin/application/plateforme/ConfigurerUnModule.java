@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.plateforme;
 
+import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -47,8 +48,8 @@ public class ConfigurerUnModule {
     }
 
     @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
-    public VueConfiguration configurer(ContexteAutorisation contexte, String code, String cle,
-                                       Map<String, String> saisie) {
+    public VueConfiguration configurer(ContexteAutorisation contexte, @EtablissementVise String code,
+                                       String cle, Map<String, String> saisie) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement etablissement = etablissement(code);
         DescripteurDeModule module = module(cle);

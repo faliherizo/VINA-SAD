@@ -22,11 +22,11 @@
 
 | Famille | Total | ✅ | 🟡 | ❌ | ⚪ |
 |---|---:|---:|---:|---:|---:|
-| SOURCE (FONC-S) | 16 | 4 | 7 | 3 | 2 |
+| SOURCE (FONC-S) | 16 | 5 | 6 | 3 | 2 |
 | MANDAT (DYN) | 9 | 2 | 6 | 1 | 0 |
 | PROPOSITION SAD (FONC-P) | 14 | 3 | 5 | 6 | 0 |
 | Transversales (FONC-T) | 7 | 1 | 6 | 0 | 0 |
-| **Total** | **46** | **10** | **24** | **10** | **2** |
+| **Total** | **46** | **11** | **23** | **10** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -40,7 +40,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | ID | Exigence | Statut | Preuve dans le code | Manque | Test e2e | Story |
 |---|---|---|---|---|---|---|
 | FONC-S01 | Licence multi-établissement | ✅ | Registre unique `GererLesEtablissements`; cloisonnement de chaque lecture (`exigerMemeEtablissement`); postes `GET /api/utilisation/licences`; plafond par bon de commande appliqué à l'ouverture des comptes (DYN-01) | — | `source.spec.ts` › S01 | US-101 |
-| FONC-S02 | Journalisation (date, auteur, ≥ 12 mois, accès de l'organisme) | 🟡 | `@Journalise` + `AspectJournalisation` (auteur, établissement, acte, horodatage, réussite); aucune purge; **journal détaillé consultable** `GET /api/utilisation/journal` (ajouté le 2026-11-17) | Inaltérabilité (chaînage d'empreintes, ADR-0013) | `source.spec.ts` › S02 | US-301 |
+| FONC-S02 | Journalisation (date, auteur, ≥ 12 mois, accès de l'organisme) | ✅ | `@Journalise` + `AspectJournalisation` (auteur, établissement, acte, horodatage, issue); journal détaillé `GET /api/utilisation/journal`; **chaînage SHA-256 par établissement** (ADR-0013, Liquibase 041) et vérification `GET /api/utilisation/journal/integrite` qui situe la première rupture; ajout seul imposé par déclencheur PostgreSQL; **export CSV** `GET /api/utilisation/journal/export` (10.12.02, journalisé); **journal plateforme** : les actes de l'exploitation versés au journal de l'établissement visé (DYN-SA-09); aucune purge — conservation au-delà de 12 mois (2026-11-17) | Ancrage de l'empreinte de tête hors plateforme (affichée, à noter); rétention paramétrable et purge tracée; actes du cycle de vie des établissements à verser au journal plateforme | `source.spec.ts` › S02, `journal-inalterable.spec.ts` | US-301 |
 | FONC-S03 | Accès libre aux données, format exploitable | 🟡 | `GET /api/extraction/{jeu}.json/.csv/.xlsx/.pdf` + dictionnaire | Export **complet** du tenant (données identifiantes, toutes tables) | `source.spec.ts` › S03 | US-303 |
 | FONC-S04 | Transmission sur demande, format structuré | 🟡 | Même extraction | Demande tracée avec délai | `source.spec.ts` › S04 | US-303 |
 | FONC-S05 | Extraction de fin de contrat (≤ 30 j) | ❌ | — | Lot complet, manifeste, remise | `source.spec.ts` › S05 (fixme) | US-304 |
@@ -94,7 +94,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | ID | Règle | Statut | Preuve | Manque | Test e2e | Story |
 |---|---|---|---|---|---|---|
 | FONC-T01 | Autorisation serveur : permission + tenant + module + portée | 🟡 | **Permission** (DYN-04 : 3 fonctions décident déjà par permission, l'équivalence avec les rôles codés est vérifiée par test), établissement (cloisonnement), **module actif** (US-104), équipe (`estMembreDe`) | Migration des 113 vérifications restantes; portée (équipe, territoire) portée par l'attribution | `transverses.spec.ts` › T01 | US-204 |
-| FONC-T02 | Auteur, horodatage, provenance, historique; pas de suppression | 🟡 | Auteur et horodatage sur les faits cliniques; provenance des questionnaires; mode de collecte des mesures; notes corrigées par ajout | Généralisation, preuve d'absence de suppression | `transverses.spec.ts` › T02 | US-301 |
+| FONC-T02 | Auteur, horodatage, provenance, historique; pas de suppression | 🟡 | Auteur et horodatage sur les faits cliniques et le journal (provenance plateforme); notes corrigées par ajout; journal en ajout seul (déclencheur); **`AucuneSuppressionPhysiqueArchitectureTest`** : aucune suppression physique hors liste blanche motivée et non clinique, requêtes `delete` nommées, `orphanRemoval` énumérés (2026-11-17) | Transitions d'alerte et de suivi, éléments de synthèse réécrits à chaque enregistrement (`orphanRemoval`) : à convertir en ajout seul | `transverses.spec.ts` › T02 | US-301 |
 | FONC-T03 | Aucune liste métier en dur | 🟡 | `ListesMetierArchitectureTest` : chaque énumération du domaine est classée (technique, cycle de vie, à migrer) et la liste « à migrer » a un plafond qui ne fait que baisser (20); la liste « Nature » d'une note vient du référentiel | 20 énumérations à migrer (US-203), dont `Role` (US-204); cycles de vie (US-208) | `transverses.spec.ts` › T03 | US-201–203 |
 | FONC-T04 | Valeur utilisée désactivée, non supprimée | ✅ | Référentiels : aucune opération ni adresse de suppression, désactivation et réactivation, valeur désactivée toujours résolue à l'affichage; la base refuse la suppression d'une valeur référencée (clé étrangère, éprouvé sur PostgreSQL); organisation : équipes désactivées | — | `transverses.spec.ts` › T04 | US-202 |
 | FONC-T05 | Configuration publiée versionnée et immuable | 🟡 | Protocoles et questionnaires versionnés; la donnée référence sa version | Généralisation | `transverses.spec.ts` › T05 | US-207 |
@@ -139,6 +139,7 @@ mobile et serveur, est dans
 
 | Exigence | Ajout |
 |---|---|
+| FONC-S02, FONC-T02 | Journal scellé par chaînage d'empreintes, vérifiable, exportable en CSV, en ajout seul imposé par la base; actes de l'exploitation versés au journal de l'établissement visé; test d'absence de suppression physique |
 | DYN-06 | Modèles de paramétrage : le paramétrage d'un établissement pilote se capture et se propage aux suivants, sans défaire leurs choix |
 | DYN-01 | Cycle de vie complet du tenant jusqu'à la clôture ; contrat (lot, durée, options, région au Canada) ; plafond de licences avec alerte, appliqué à l'ouverture des comptes |
 | DYN-05 | Paramètres de l'établissement datés et historisés ; la politique des mots de passe et la période du journal sont désormais propres à chaque établissement |

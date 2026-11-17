@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.identite;
 
+import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
@@ -52,7 +53,7 @@ public class OuvrirUnAdministrateurDEtablissement {
 
     @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
     public ListerLesAdministrateursDUnEtablissement.VueAdministrateur executer(
-            ContexteAutorisation contexte, String code, Ouverture ouverture) {
+            ContexteAutorisation contexte, @EtablissementVise String code, Ouverture ouverture) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         Etablissement etablissement = ouvert(code);
         // La politique est celle de l'établissement ouvert, non celle de l'exploitation.

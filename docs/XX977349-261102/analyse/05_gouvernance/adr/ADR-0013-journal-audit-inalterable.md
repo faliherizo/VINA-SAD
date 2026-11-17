@@ -47,6 +47,26 @@ Option 4 : complexité sans bénéfice probant.
 - Test : modifier une ligne rompt la vérification de chaîne.
 - Test : `audit.retention` < 12 mois refusé.
 
+## Mise en œuvre (2026-11-17, FONC-S02 / FONC-T02)
+
+- **Chaînage** : `journal_utilisation` reçoit `rang`, `empreinte_precedente`, `empreinte` (changelog
+  041). Scellement à l'écriture dans `DepotJournalJpa.consigner`, sous verrou exclusif de la ligne
+  `journal_tete_de_chaine` de l'établissement (un verrou par établissement). Règle et forme canonique
+  dans le domaine (`TeteDeChaine`, `MaillonDuJournal`, `VerificationDeLaChaine`); SHA-256 injecté
+  (`FonctionDEmpreinte`, `EmpreinteSha256`).
+- **Point de départ** : la migration 041. Les entrées antérieures restent non scellées, comptées à part
+  par la vérification — les sceller après coup n'attesterait que leur état du jour.
+- **Vérification** : `GET /api/utilisation/journal/integrite` (permission `plateforme.journal.consulter`)
+  rend la première rupture (contenu altéré, chaînage rompu, entrée manquante, fin tronquée) et
+  l'empreinte de tête, affichée pour être notée hors de la plateforme.
+- **Ajout seul** : déclencheur PostgreSQL refusant `UPDATE`, `DELETE`, `TRUNCATE` — en lieu et place
+  du retrait des droits du rôle applicatif, propriétaire du schéma dans le déploiement actuel.
+- **Export** : `GET /api/utilisation/journal/export` (CSV, même permission, acte `EXPORTER_LE_JOURNAL`).
+- **Journal plateforme (DYN-SA-09)** : un acte réussi de l'exploitation portant `@EtablissementVise`
+  est versé aussi au journal de l'établissement visé, avec sa provenance.
+- **Reste à faire** : ancrage quotidien automatique de l'empreinte de tête dans un stockage immuable;
+  `audit.retention` et purge tracée; types d'actes déclarés par les modules (l'énumération demeure).
+
 ## Liens
 
 US-301, US-306 · Contrat 10.12, 10.23.05.

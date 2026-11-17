@@ -83,6 +83,8 @@ import ca.vinaitsolution.telesoin.application.communication.NotifierLesMesuresMa
 import ca.vinaitsolution.telesoin.application.identite.ConsulterLesLicences;
 import ca.vinaitsolution.telesoin.application.journal.ConsulterLeJournal;
 import ca.vinaitsolution.telesoin.application.journal.ConsulterUtilisation;
+import ca.vinaitsolution.telesoin.application.journal.ExporterLeJournal;
+import ca.vinaitsolution.telesoin.application.journal.VerifierLIntegriteDuJournal;
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
 import ca.vinaitsolution.telesoin.application.communication.ReglerLesRappels;
 import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
@@ -110,7 +112,9 @@ import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.evaluation.DepotExtraction;
 import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
 import ca.vinaitsolution.telesoin.domain.parc.DepotParc;
+import ca.vinaitsolution.telesoin.domain.journal.ChaineDuJournal;
 import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
+import ca.vinaitsolution.telesoin.domain.journal.FonctionDEmpreinte;
 import ca.vinaitsolution.telesoin.domain.mesure.DepotMesures;
 import ca.vinaitsolution.telesoin.domain.mesure.DepotMesuresAttendues;
 import ca.vinaitsolution.telesoin.domain.protocole.DepotProtocoles;
@@ -388,6 +392,18 @@ public class ConfigurationCasDUtilisation {
     public ConsulterLeJournal consulterLeJournal(DepotJournal depotJournal, ParametresDEtablissement parametres,
                                                  Clock horloge) {
         return new ConsulterLeJournal(depotJournal, parametres, horloge);
+    }
+
+    @Bean
+    public ExporterLeJournal exporterLeJournal(DepotJournal depotJournal, ParametresDEtablissement parametres,
+                                               Clock horloge) {
+        return new ExporterLeJournal(depotJournal, parametres, horloge);
+    }
+
+    @Bean
+    public VerifierLIntegriteDuJournal verifierLIntegriteDuJournal(ChaineDuJournal chaine,
+                                                                   FonctionDEmpreinte fonction) {
+        return new VerifierLIntegriteDuJournal(chaine, fonction);
     }
 
     @Bean

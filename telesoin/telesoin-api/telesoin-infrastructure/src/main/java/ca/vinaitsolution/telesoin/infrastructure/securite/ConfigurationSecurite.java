@@ -343,7 +343,9 @@ public class ConfigurationSecurite {
                         // ouvre, le pilotage des actes qui s'y font. L'extraction n'y a pas besoin :
                         // elle produit des jeux pseudonymisés, non la trace nominative des auteurs.
                         // FONC-S02 : décidé par la permission « plateforme.journal.consulter ».
-                        .requestMatchers("/api/utilisation/journal").authenticated()
+                        // L'export et la vérification d'intégrité relèvent de la même permission.
+                        .requestMatchers("/api/utilisation/journal", "/api/utilisation/journal/**")
+                            .authenticated()
                         .requestMatchers("/api/utilisation/**")
                             .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
                         // Retrait d'un accès : l'usager doit pouvoir retirer le sien. Le domaine

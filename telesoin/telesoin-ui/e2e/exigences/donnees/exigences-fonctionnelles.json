@@ -32,7 +32,7 @@
     {
       "id": "FONC-S02",
       "titre": "Journalisation consultable",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-301",
       "critere": "La date, l'auteur, l'acte, le dossier et l'issue de chaque opération sont consultables par l'établissement.",
       "verifications": [

@@ -16,7 +16,10 @@ import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -448,10 +451,13 @@ public final class Repositories {
 
         // Agrégations exécutées en base : ramener un million de lignes pour les compter en mémoire
         // ferait tomber le serveur au moment précis où l'équipe d'évaluation en a besoin.
+        // Les actes versés par la plateforme (provenance renseignée, DYN-SA-09) n'y entrent pas :
+        // ils disent ce que l'exploitation a fait, non comment l'établissement utilise l'outil.
         @Query("""
                 select count(distinct j.auteur) from EntreeJournalJpa j
                 where j.etablissement = :etablissement and j.acte in :actesCliniques
                   and j.reussi = true and j.survenuA between :depuis and :jusqua
+                  and j.provenance is null
                 """)
         long compterAuteursActifs(@Param("etablissement") String etablissement,
                                   @Param("actesCliniques") Collection<ActeJournalise> actesCliniques,
@@ -460,6 +466,7 @@ public final class Repositories {
         @Query("""
                 select j.acte, count(j) from EntreeJournalJpa j
                 where j.etablissement = :etablissement and j.survenuA between :depuis and :jusqua
+                  and j.provenance is null
                 group by j.acte
                 """)
         List<Object[]> repartitionParActe(@Param("etablissement") String etablissement,
@@ -472,6 +479,7 @@ public final class Repositories {
                        count(j)
                 from EntreeJournalJpa j
                 where j.etablissement = :etablissement and j.survenuA between :depuis and :jusqua
+                  and j.provenance is null
                 group by j.auteur
                 order by 2 desc, 3 desc
                 """)
@@ -488,6 +496,38 @@ public final class Repositories {
         Page<EntreeJournalJpa> consulter(@Param("etablissement") String etablissement,
                                          @Param("depuis") Instant depuis,
                                          @Param("jusqua") Instant jusqua, Pageable pagination);
+
+        // ADR-0013 : la chaîne se relit par rang croissant, par lots (index unique etablissement, rang).
+        @Query("""
+                select j from EntreeJournalJpa j
+                where j.etablissement = :etablissement and j.rang > :apres
+                order by j.rang
+                """)
+        List<EntreeJournalJpa> maillons(@Param("etablissement") String etablissement,
+                                        @Param("apres") long apres, Pageable limite);
+
+        @Query("select count(j) from EntreeJournalJpa j where j.etablissement = :etablissement and j.rang is null")
+        long compterNonScellees(@Param("etablissement") String etablissement);
+    }
+
+    /** ADR-0013 — tête de la chaîne d'empreintes, une ligne par établissement. */
+    public interface TeteDeChaineRepository extends JpaRepository<TeteDeChaineJpa, String> {
+
+        /*
+         * Amorce la tête si elle manque, sans jamais l'écraser : deux premiers actes simultanés
+         * d'un établissement ne doivent ni échouer sur la clé ni repartir de l'origine.
+         */
+        @Modifying
+        @Query(value = """
+                insert into journal_tete_de_chaine (etablissement, rang, empreinte)
+                values (:etablissement, 0, :origine) on conflict do nothing
+                """, nativeQuery = true)
+        void amorcer(@Param("etablissement") String etablissement, @Param("origine") String origine);
+
+        // Verrou exclusif : les actes d'un même établissement se scellent l'un après l'autre.
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("select t from TeteDeChaineJpa t where t.etablissement = :etablissement")
+        Optional<TeteDeChaineJpa> verrouiller(@Param("etablissement") String etablissement);
     }
 
     public interface ConsentementRepository extends JpaRepository<ConsentementJpa, UUID> {

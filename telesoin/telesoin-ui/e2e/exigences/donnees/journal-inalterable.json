@@ -1,0 +1,54 @@
+{
+  "integre": {
+    "integre": true,
+    "entreesVerifiees": 1284,
+    "entreesAnterieures": 312,
+    "empreinteDeTete": "9f2c4be07a1d35c8e6b0f47a2d9e1c3b5a7f8e0d2c4b6a8f1e3d5c7b9a0f2e4d",
+    "rupture": null
+  },
+  "rompu": {
+    "integre": false,
+    "entreesVerifiees": 41,
+    "entreesAnterieures": 0,
+    "empreinteDeTete": "4b1e7d2c9a0f3e6b8d5c2a7f1e4d9b0c3a6f8e2d5b7c1a4e9f0d3b6c8a2e5f7d",
+    "rupture": {
+      "rang": 42,
+      "motif": "CONTENU_ALTERE",
+      "libelleMotif": "Le contenu de l'entrée ne correspond plus à son empreinte : elle a été modifiée.",
+      "survenuA": "2026-11-17T14:02:11Z"
+    }
+  },
+  "export": {
+    "fichier": "journal-du-2026-11-01-au-2026-11-17.csv",
+    "contenu": "﻿survenu_a;auteur;roles;acte;libelle_acte;dossier;issue;duree_ms;par_la_plateforme\r\n2026-11-17T09:02:11-05:00;inf.tremblay;ROLE_TS_INTERVENANT;CONSULTER_DOSSIER;Consultation d'un dossier;44444444-4444-4444-8444-444444444444;accordé;18;non\r\n"
+  },
+  "plateforme": {
+    "elements": [
+      {
+        "survenuA": "2026-11-17T13:30:00Z",
+        "auteur": "exploitation",
+        "roles": ["ROLE_TS_SUPER_ADMIN"],
+        "acte": "ADMINISTRER_LES_MODULES",
+        "libelleActe": "Activation ou désactivation d'un module",
+        "usager": null,
+        "reussi": true,
+        "dureeMillisecondes": 9,
+        "parLaPlateforme": true
+      },
+      {
+        "survenuA": "2026-11-17T14:02:11Z",
+        "auteur": "inf.tremblay",
+        "roles": ["ROLE_TS_INTERVENANT"],
+        "acte": "CONSULTER_DOSSIER",
+        "libelleActe": "Consultation d'un dossier",
+        "usager": "44444444-4444-4444-8444-444444444444",
+        "reussi": true,
+        "dureeMillisecondes": 18,
+        "parLaPlateforme": false
+      }
+    ],
+    "numeroPage": 0,
+    "taillePage": 25,
+    "total": 2
+  }
+}
