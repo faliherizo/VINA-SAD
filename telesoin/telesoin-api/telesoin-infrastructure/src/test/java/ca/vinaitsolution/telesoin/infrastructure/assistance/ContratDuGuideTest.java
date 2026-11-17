@@ -182,4 +182,15 @@ class ContratDuGuideTest {
                 .allMatch(nom -> soumises.contains(nom) || HORS_CONTRAT.contains(nom));
         assertThat(presentes).isNotEmpty();
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("sans section permise, la consigne le dit au lieu de laisser un vide")
+    void consigneSansSection() {
+        String exposee = ConsigneDuGuide.exposer(new ca.vinaitsolution.telesoin.domain.assistance
+                .QuestionDUsage("Comment fait-on ?", "une personne autorisée", java.util.List.of(),
+                        java.time.Instant.parse("2026-11-16T12:00:00Z")));
+
+        org.assertj.core.api.Assertions.assertThat(exposee)
+                .contains("(aucune section d'aide disponible)");
+    }
 }

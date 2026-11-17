@@ -135,6 +135,19 @@ class AnnuaireFhirDossierCliniqueTest {
         }
 
         @Test
+        @DisplayName("un patient sans nom est écarté : une identité sans nom ne se rapproche de rien")
+        void patientSansNom() throws IOException {
+            String adresse = demarrer("""
+                    {"resourceType":"Bundle","type":"searchset","entry":[
+                      {"resource":{"resourceType":"Patient",
+                        "identifier":[{"type":{"coding":[{"code":"JHN"}]},"value":"TREL48031212"}],
+                        "birthDate":"1948-03-12"}}
+                    ]}""");
+
+            assertThat(new AnnuaireFhirDossierClinique(JSON, adresse).rechercher("Tremblay")).isEmpty();
+        }
+
+        @Test
         @DisplayName("écarte les ressources inexploitables sans perdre les autres")
         void ressourcesInexploitables() throws IOException {
             String adresse = demarrer("""

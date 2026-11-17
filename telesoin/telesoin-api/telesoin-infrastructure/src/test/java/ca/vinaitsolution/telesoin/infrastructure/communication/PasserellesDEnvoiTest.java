@@ -76,6 +76,9 @@ class PasserellesDEnvoiTest {
     void disponibiliteDuCourriel() {
         // Sans l'un des deux, l'envoi échouerait au premier message. Le dire avant la série évite
         // de traiter comme une anomalie de terrain ce qui est une configuration incomplète.
+        assertThat(new PasserelleCourrielSmtp(null, "telesoin@sq-cn.ca").canal())
+                .as("la trace d'envoi dit par quel canal le message est parti")
+                .isEqualTo(ca.vinaitsolution.telesoin.domain.communication.CanalCommunication.COURRIEL);
         assertThat(new PasserelleCourrielSmtp(null, "telesoin@sq-cn.ca").estDisponible()).isFalse();
         assertThat(new PasserelleCourrielSmtp(new RelaisEspion(), "  ").estDisponible()).isFalse();
         assertThat(new PasserelleCourrielSmtp(new RelaisEspion(), "telesoin@sq-cn.ca")
