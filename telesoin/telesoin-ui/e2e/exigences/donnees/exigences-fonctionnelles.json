@@ -309,9 +309,26 @@
     {
       "id": "DYN-04",
       "titre": "Rôles dynamiques",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-204",
-      "critere": "L'administration compose ses rôles à partir des permissions déclarées par les modules."
+      "critere": "L'administration compose ses rôles à partir des permissions déclarées par les modules.",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/roles",
+          "titre": "Rôles",
+          "textes": [
+            "Rôle de départ",
+            "Intervenant"
+          ]
+        }
+      ],
+      "refus": [
+        {
+          "compte": "pilote",
+          "chemin": "/roles"
+        }
+      ]
     },
     {
       "id": "DYN-05",

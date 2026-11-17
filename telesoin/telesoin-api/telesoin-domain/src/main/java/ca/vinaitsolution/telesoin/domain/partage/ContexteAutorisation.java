@@ -12,12 +12,21 @@ import java.util.Set;
  * deux autres barrières sont la sécurité au niveau des lignes en base et les tests d'architecture.
  *
  * <p>Le principe est le refus par défaut : l'absence de rôle n'accorde aucun accès.
+ *
+ * <p><strong>Permissions</strong> (DYN-04, ADR-0007). Une identité authentifiée porte les
+ * permissions de ses rôles d'établissement, résolues à chaque requête. Un contexte construit sans
+ * elles — essais, traitements système — a des permissions <em>non résolues</em> : une vérification
+ * par permission retombe alors sur les rôles de départ qu'elle cite, ce qui garde le comportement
+ * constant pendant la migration des rôles codés vers les permissions.
+ *
+ * @param permissions permissions résolues, ou {@code null} si elles ne l'ont pas été
  */
 public record ContexteAutorisation(
         String identifiantUtilisateur,
         IdentifiantEtablissement etablissement,
         Set<IdentifiantEquipe> equipes,
-        Set<Role> roles) {
+        Set<Role> roles,
+        Set<String> permissions) {
 
     public ContexteAutorisation {
         if (identifiantUtilisateur == null || identifiantUtilisateur.isBlank()) {
@@ -28,6 +37,41 @@ public record ContexteAutorisation(
         }
         equipes = equipes == null ? Set.of() : Set.copyOf(equipes);
         roles = roles == null || roles.isEmpty() ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(roles);
+        permissions = permissions == null ? null : Set.copyOf(permissions);
+    }
+
+    /** Contexte aux permissions non résolues : elles se déduisent des rôles de départ cités. */
+    public ContexteAutorisation(String identifiantUtilisateur, IdentifiantEtablissement etablissement,
+                                Set<IdentifiantEquipe> equipes, Set<Role> roles) {
+        this(identifiantUtilisateur, etablissement, equipes, roles, null);
+    }
+
+    /** Le même contexte, avec les permissions résolues de ses rôles d'établissement. */
+    public ContexteAutorisation avecPermissions(Set<String> resolues) {
+        return new ContexteAutorisation(identifiantUtilisateur, etablissement, equipes, roles,
+                resolues == null ? Set.of() : resolues);
+    }
+
+    public boolean permissionsResolues() {
+        return permissions != null;
+    }
+
+    /**
+     * Décision par permission (ADR-0007).
+     *
+     * @param rolesDeDepart rôles codés dont le modèle de rôle contient cette permission; ils ne
+     *                      décident que si les permissions n'ont pas été résolues. Un test
+     *                      d'architecture vérifie qu'ils correspondent exactement aux modèles.
+     */
+    public boolean possedePermission(String permission, Role... rolesDeDepart) {
+        return permissionsResolues() ? permissions.contains(permission) : possedeUnDes(rolesDeDepart);
+    }
+
+    /** Vérifie la permission, ou refuse l'accès. */
+    public void exigerPermission(String permission, Role... rolesDeDepart) {
+        if (!possedePermission(permission, rolesDeDepart)) {
+            throw new AccesRefuse("Permission requise absente : " + permission);
+        }
     }
 
     /**

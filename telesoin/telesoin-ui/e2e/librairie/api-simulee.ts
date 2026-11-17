@@ -4,6 +4,7 @@ import { identiteDuScenario } from './connexion';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
 import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
+import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
 import journal from '../exigences/donnees/journal.json' with { type: 'json' };
@@ -613,7 +614,7 @@ const ECRANS_WEB: readonly string[] = [
   '/mon-suivi', '/mes-acces', '/messagerie', '/tableau-bord', '/cohorte', '/registre-usagers',
   '/interpretations', '/taches', '/protocoles', '/horaire-des-rappels', '/organisation',
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
-  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/referentiels', '/exploitation',
+  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -962,6 +963,41 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // Lot G : les écrans en dépendent, sans que ce soit l'objet des scénarios ci-dessous. Une
   // réponse vide vaut mieux qu'une absence de route — une requête non interceptée atteindrait le
   // vrai serveur et rendrait le scénario dépendant de son état.
+  // DYN-04 — rôles (données : e2e/exigences/donnees/roles.json); l'auto-attribution est refusée
+  // comme le ferait le serveur.
+  const roles = donneesRoles.roles.map((role) => ({ ...role, comptes: [...role.comptes] as string[], permissions: [...role.permissions] }));
+  await page.route('**/api/administration/roles**', async (route) => {
+    const chemin = new URL(route.request().url()).pathname;
+    const methode = route.request().method();
+    const [, id, action, compte] = chemin.match(/roles(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? [];
+    if (methode === 'GET') {
+      await route.fulfill({ json: id === 'permissions' ? donneesRoles.permissions : roles });
+      return;
+    }
+    const corps = (route.request().postDataJSON() ?? {}) as { code?: string; libelle?: string; permissions?: string[] };
+    if (methode === 'POST' && !id) {
+      const nouveau = { id: `0000000b-0000-4000-8000-00000000${String(roles.length + 10).padStart(4, '0')}`, code: corps.code ?? '', libelle: corps.libelle ?? '', permissions: corps.permissions ?? [], actif: true, deDepart: false, comptes: [] as string[] };
+      roles.push(nouveau);
+      await route.fulfill({ status: 201, json: nouveau });
+      return;
+    }
+    const role = roles.find((candidat) => candidat.id === id);
+    if (role && action === 'comptes' && compte) {
+      if (decodeURIComponent(compte) === donneesRoles.scenario.soiMeme) {
+        await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier', status: 422, detail: "On ne s'attribue ni ne se retire un rôle à soi-même : demandez-le à une autre personne de l'administration." } });
+        return;
+      }
+      role.comptes = methode === 'DELETE' ? role.comptes.filter((c) => c !== decodeURIComponent(compte)) : [...role.comptes, decodeURIComponent(compte)];
+    } else if (role && action === 'desactivation') {
+      role.actif = false;
+    } else if (role && action === 'reactivation') {
+      role.actif = true;
+    } else if (role && methode === 'PUT') {
+      Object.assign(role, { libelle: corps.libelle, permissions: corps.permissions ?? [] });
+    }
+    await route.fulfill({ json: role ?? {} });
+  });
+
   // DYN-03 — référentiels (données : e2e/exigences/donnees/referentiels.json), avec un état que
   // l'écran d'administration modifie et que les listes de saisie relisent.
   const referentiels = new Map<string, Record<string, unknown>[]>(

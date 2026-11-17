@@ -1,0 +1,64 @@
+package ca.vinaitsolution.telesoin.domain.identite;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.util.Collections;
+import java.util.Optional;
+import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+
+/**
+ * Un rôle d'un établissement : un nom et un ensemble de permissions (DYN-04).
+ *
+ * <p>Deux sortes. Un rôle <strong>de départ</strong> reprend un rôle codé ({@code roleDeDepart});
+ * ses permissions sont celles du modèle et ne se modifient pas tant que des cas d'utilisation
+ * décident encore par rôle codé — les changer romprait l'équivalence. Un rôle
+ * <strong>personnalisé</strong> se compose librement des permissions offertes.
+ *
+ * @param roleDeDepart rôle codé repris, ou {@code null} pour un rôle personnalisé
+ */
+public record RoleDEtablissement(IdentifiantRole id, IdentifiantEtablissement etablissement, String code,
+                                 String libelle, SortedSet<String> permissions, boolean actif,
+                                 Role roleDeDepart, boolean consommeLicence) {
+
+    private static final Pattern CODE = Pattern.compile("[A-Z][A-Z0-9_]{1,39}");
+
+    public RoleDEtablissement {
+        if (id == null || etablissement == null) {
+            throw new RoleInvalide("Un rôle porte son identifiant et son établissement.");
+        }
+        exigerCode(code);
+        if (libelle == null || libelle.isBlank()) {
+            throw new RoleInvalide("Un rôle porte un libellé.");
+        }
+        libelle = libelle.strip();
+        permissions = Collections.unmodifiableSortedSet(new TreeSet<>(permissions == null ? Set.of() : permissions));
+    }
+
+    static void exigerCode(String code) {
+        if (code == null || !CODE.matcher(code).matches()) {
+            throw new RoleInvalide(("Code de rôle invalide : « %s » — majuscules, chiffres ou "
+                    + "soulignement, 2 à 40 caractères.").formatted(code));
+        }
+    }
+
+    public boolean estDeDepart() {
+        return roleDeDepart != null;
+    }
+
+    public Optional<Role> depart() {
+        return Optional.ofNullable(roleDeDepart);
+    }
+
+    RoleDEtablissement redefinir(String nouveauLibelle, Set<String> nouvellesPermissions) {
+        return new RoleDEtablissement(id, etablissement, code, nouveauLibelle, new TreeSet<>(nouvellesPermissions),
+                actif, roleDeDepart, consommeLicence);
+    }
+
+    RoleDEtablissement activer(boolean etat) {
+        return new RoleDEtablissement(id, etablissement, code, libelle, permissions, etat, roleDeDepart,
+                consommeLicence);
+    }
+}

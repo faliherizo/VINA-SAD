@@ -1,0 +1,86 @@
+package ca.vinaitsolution.telesoin.infrastructure.persistance;
+
+import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
+import ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
+import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Adaptateur JPA des rôles d'établissement et de leurs attributions (DYN-04). */
+@Repository
+public class DepotRolesDEtablissementJpa implements DepotRolesDEtablissement, DepotAttributionsDeRoles {
+
+    private final Repositories.RoleEtablissementRepository roles;
+    private final Repositories.AttributionRoleRepository attributions;
+
+    public DepotRolesDEtablissementJpa(Repositories.RoleEtablissementRepository roles,
+                                       Repositories.AttributionRoleRepository attributions) {
+        this.roles = roles;
+        this.attributions = attributions;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RoleDEtablissement> roles(IdentifiantEtablissement etablissement) {
+        return roles.findByEtablissement(etablissement.code()).stream()
+                .map(ligne -> new RoleDEtablissement(new IdentifiantRole(ligne.id()), etablissement, ligne.code(),
+                        ligne.libelle(), new TreeSet<>(ligne.permissions()), ligne.actif(),
+                        ligne.roleDeDepart() == null ? null : Role.valueOf(ligne.roleDeDepart()),
+                        ligne.consommeLicence()))
+                .toList();
+    }
+
+    /** Insère ou met à jour chaque rôle; n'en retire aucun. */
+    @Override
+    @Transactional
+    public void enregistrer(RolesDEtablissement aEnregistrer) {
+        String etablissement = aEnregistrer.etablissement().code();
+        Map<UUID, RoleEtablissementJpa> existants = roles.findByEtablissement(etablissement).stream()
+                .collect(Collectors.toMap(RoleEtablissementJpa::id, Function.identity()));
+        for (RoleDEtablissement role : aEnregistrer.roles()) {
+            RoleEtablissementJpa ligne = existants.computeIfAbsent(role.id().valeur(), id -> new RoleEtablissementJpa(
+                    id, etablissement, role.code(), role.depart().map(Role::name).orElse(null), role.consommeLicence()));
+            ligne.actualiser(role.libelle(), role.actif(), role.permissions());
+            roles.save(ligne);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<IdentifiantRole> rolesDe(IdentifiantEtablissement etablissement, String compte) {
+        return attributions.findByEtablissementAndCompte(etablissement.code(), compte).stream()
+                .map(ligne -> new IdentifiantRole(ligne.roleId()))
+                .collect(Collectors.toSet());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<String> comptesAyant(IdentifiantEtablissement etablissement, IdentifiantRole role) {
+        return attributions.findByEtablissementAndRoleId(etablissement.code(), role.valeur()).stream()
+                .map(AttributionRoleJpa::compte)
+                .collect(Collectors.toSet());
+    }
+
+    @Override
+    @Transactional
+    public void attribuer(IdentifiantEtablissement etablissement, String compte, IdentifiantRole role) {
+        attributions.save(new AttributionRoleJpa(etablissement.code(), compte, role.valeur()));
+    }
+
+    @Override
+    @Transactional
+    public void retirer(IdentifiantEtablissement etablissement, String compte, IdentifiantRole role) {
+        attributions.deleteById(new AttributionRoleJpa.Cle(etablissement.code(), compte, role.valeur()));
+    }
+}

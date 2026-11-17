@@ -63,7 +63,7 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleIdentite() {
         return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme", "referentiel"),
                 Set.of("identite", "profil"), true)
-                .avecPermissions("comptes.gerer", "profil.modifier");
+                .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier");
     }
 
     @Bean

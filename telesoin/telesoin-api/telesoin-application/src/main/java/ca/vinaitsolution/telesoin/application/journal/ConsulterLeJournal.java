@@ -47,7 +47,8 @@ public class ConsulterLeJournal {
     @Journalise(ActeJournalise.CONSULTER_LE_JOURNAL)
     public Page<VueEntree> executer(ContexteAutorisation contexte, Instant depuis, Instant jusqua,
                                     Pagination pagination) {
-        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("plateforme.journal.consulter", Role.ROLE_TS_ADMINISTRATION,
+                Role.ROLE_TS_PILOTAGE);
         Instant fin = jusqua == null ? horloge.instant() : jusqua;
         Instant debut = depuis == null ? fin.minus(PERIODE_PAR_DEFAUT) : depuis;
         if (!debut.isBefore(fin)) {

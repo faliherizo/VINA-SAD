@@ -118,6 +118,6 @@ public class AdministrerLesReferentiels {
     }
 
     private static void exigerAdministration(ContexteAutorisation contexte) {
-        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        contexte.exigerPermission("referentiel.referentiels.administrer", Role.ROLE_TS_ADMINISTRATION);
     }
 }

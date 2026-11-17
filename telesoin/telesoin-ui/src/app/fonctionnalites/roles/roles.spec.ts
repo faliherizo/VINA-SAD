@@ -1,0 +1,146 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { urlApi } from '../../noyau/configuration';
+import { Notifications } from '../../noyau/notifications';
+import { Roles } from './roles';
+
+/**
+ * Écran des rôles (US-204) : les rôles de départ s'affichent sans action; un rôle personnalisé se
+ * compose de permissions groupées par module, s'attribue, se retire, se désactive.
+ */
+describe('Écran des rôles', () => {
+  let fixture: ComponentFixture<Roles>;
+  let http: HttpTestingController;
+  let ecran: Record<string, (...args: never[]) => unknown>;
+
+  const racine = urlApi('/api/administration/roles');
+  const permissions = ['identite.roles.administrer', 'referentiel.referentiels.administrer'];
+  const depart = { id: 'r1', code: 'INTERVENANT', libelle: 'Intervenant', permissions: [], actif: true, deDepart: true, comptes: [] };
+  const liaison = {
+    id: 'r2',
+    code: 'LIAISON',
+    libelle: 'Liaison',
+    permissions: ['referentiel.referentiels.administrer'],
+    actif: true,
+    deDepart: false,
+    comptes: ['inf.tremblay'],
+  };
+
+  async function repondre(roles: object[] = [depart, liaison]): Promise<void> {
+    await fixture.whenStable();
+    http.match(racine).forEach((r) => r.flush(roles));
+    http.match(`${racine}/permissions`).forEach((r) => r.flush(permissions));
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    fixture.detectChanges();
+  }
+
+  function texte(): string {
+    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ imports: [Roles], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(Roles);
+    ecran = fixture.componentInstance as never;
+    fixture.detectChanges();
+    await repondre();
+  });
+
+  afterEach(() => http.verify());
+
+  it('montre les rôles de départ sans action, les rôles personnalisés avec leurs titulaires', () => {
+    expect(texte()).toContain('Rôle de départ');
+    expect(texte()).toContain('inf.tremblay');
+    expect(texte()).not.toContain('Modifier — Intervenant');
+    expect(texte()).toContain('Modifier — Liaison');
+  });
+
+  it('compose un rôle : code en majuscules, permissions groupées par module, envoi complet', async () => {
+    const succes = spyOn(TestBed.inject(Notifications), 'succes');
+    ecran['ouvrirLaCreation']();
+    fixture.detectChanges();
+    expect(texte()).toContain('referentiel');
+    expect(texte()).toContain('identite');
+
+    const champ = document.createElement('input');
+    champ.value = 'stagiaire';
+    ecran['saisirLeCode'](champ as never);
+    expect(champ.value).toBe('STAGIAIRE');
+    (ecran['libelle'] as unknown as { set(v: string): void }).set('Stagiaire');
+    ecran['cocher']('referentiel.referentiels.administrer' as never, true as never);
+    ecran['cocher']('identite.roles.administrer' as never, true as never);
+    ecran['cocher']('identite.roles.administrer' as never, false as never);
+
+    const envoi = ecran['enregistrer']() as Promise<void>;
+    const requete = http.expectOne((r) => r.method === 'POST' && r.url === racine);
+    expect(requete.request.body).toEqual({
+      code: 'STAGIAIRE',
+      libelle: 'Stagiaire',
+      permissions: ['referentiel.referentiels.administrer'],
+    });
+    requete.flush({});
+    await repondre();
+    await envoi;
+    expect(succes).toHaveBeenCalledWith('Rôle enregistré', '« Stagiaire » compte 1 permission(s).');
+  });
+
+  it('modifie un rôle par PUT; un refus garde le dialogue ouvert', async () => {
+    ecran['ouvrirLaModification'](liaison as never);
+    const envoi = ecran['enregistrer']() as Promise<void>;
+    const requete = http.expectOne((r) => r.method === 'PUT');
+    expect(requete.request.url).toBe(`${racine}/r2`);
+    requete.flush({}, { status: 422, statusText: 'Refus' });
+    await envoi;
+    fixture.detectChanges();
+    expect(texte()).toContain('Modifier un rôle');
+    ecran['fermer']();
+  });
+
+  it('attribue, retire et désactive, en disant ce qui change', async () => {
+    const succes = spyOn(TestBed.inject(Notifications), 'succes');
+    ecran['ouvrirLAttribution'](liaison as never);
+    (ecran['compte'] as unknown as { set(v: string): void }).set('inf.roy');
+    const attribution = ecran['attribuer'](liaison as never) as Promise<void>;
+    http.expectOne(`${racine}/r2/comptes/inf.roy`).flush({});
+    await repondre();
+    await attribution;
+    expect(succes).toHaveBeenCalledWith('Rôle attribué', '« Liaison » est attribué à inf.roy.');
+
+    const retrait = ecran['retirer'](liaison as never, 'inf.tremblay' as never) as Promise<void>;
+    http.expectOne((r) => r.method === 'DELETE').flush({});
+    await repondre();
+    await retrait;
+    expect(succes).toHaveBeenCalledWith('Rôle retiré', '« Liaison » est retiré à inf.tremblay.');
+
+    const desactivation = ecran['basculer'](liaison as never) as Promise<void>;
+    http.expectOne(`${racine}/r2/desactivation`).flush({});
+    await repondre([depart, { ...liaison, actif: false }]);
+    await desactivation;
+    expect(texte()).toContain('Désactivé');
+    const reactivation = ecran['basculer']({ ...liaison, actif: false } as never) as Promise<void>;
+    http.expectOne(`${racine}/r2/reactivation`).flush({});
+    await repondre();
+    await reactivation;
+  });
+
+  it('n’envoie rien sans compte, et dit l’indisponibilité', async () => {
+    (ecran['compte'] as unknown as { set(v: string): void }).set('');
+    await ecran['attribuer'](liaison as never);
+    http.expectNone((r) => r.method === 'PUT');
+    const echec = ecran['basculer'](liaison as never) as Promise<void>;
+    http.expectOne(`${racine}/r2/desactivation`).flush({}, { status: 500, statusText: 'Panne' });
+    await echec;
+
+    const vide = TestBed.createComponent(Roles);
+    vide.detectChanges();
+    await vide.whenStable();
+    http.match(racine).forEach((r) => r.flush('panne', { status: 503, statusText: 'Indisponible' }));
+    http.match(`${racine}/permissions`).forEach((r) => r.flush([]));
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    vide.detectChanges();
+    expect((vide.nativeElement as HTMLElement).textContent).toContain('Rôles indisponibles.');
+  });
+});

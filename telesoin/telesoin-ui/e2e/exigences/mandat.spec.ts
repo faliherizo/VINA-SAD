@@ -5,6 +5,7 @@ import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
 import modules from './donnees/modules.json' with { type: 'json' };
 import referentiels from './donnees/referentiels.json' with { type: 'json' };
+import roles from './donnees/roles.json' with { type: 'json' };
 import { declarerLesTests } from './verifier-exigences';
 
 /**
@@ -94,5 +95,33 @@ test.describe('Exigences MANDAT', () => {
     await dialogue.getByLabel('Code', { exact: true }).fill(ajout.code);
     await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText(/existe déjà/).first()).toBeVisible();
+  });
+
+  test('DYN-04 — l’administration compose un rôle de permissions et l’attribue; jamais à soi-même', async ({ page }) => {
+    const { code, libelle, permission, compte, soiMeme } = roles.scenario;
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/roles');
+
+    await expect(page.getByRole('button', { name: /Modifier — Intervenant/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Créer un rôle' }).click();
+    const creation = page.getByRole('dialog', { name: 'Créer un rôle' });
+    await creation.getByLabel('Libellé').fill(libelle);
+    await creation.getByLabel('Code').fill(code.toLowerCase());
+    await expect(creation.getByLabel('Code')).toHaveValue(code);
+    await creation.getByRole('checkbox', { name: permission }).check();
+    await verifierLAccessibilite(page, 'DYN-04 — composition d’un rôle');
+    await creation.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByRole('heading', { name: new RegExp(libelle) })).toBeVisible();
+
+    await page.getByRole('button', { name: `Attribuer — ${libelle}` }).click();
+    const attribution = page.getByRole('dialog', { name: 'Attribuer un rôle' });
+    await attribution.getByLabel('Identifiant du compte').fill(soiMeme);
+    await attribution.getByRole('button', { name: 'Attribuer' }).click();
+    await expect(page.getByText(/à soi-même/).first()).toBeVisible();
+
+    await attribution.getByLabel('Identifiant du compte').fill(compte);
+    await attribution.getByRole('button', { name: 'Attribuer' }).click();
+    await expect(page.getByRole('button', { name: `Retirer ${libelle} à ${compte}` })).toBeVisible();
   });
 });

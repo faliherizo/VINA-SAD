@@ -1,0 +1,139 @@
+package ca.vinaitsolution.telesoin.application.identite;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
+import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
+import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
+import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
+import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.RoleInvalide;
+import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
+
+/**
+ * US-204 (DYN-04) — l'administration de l'établissement compose des rôles de permissions et les
+ * attribue aux comptes.
+ *
+ * <p>Deux garde-fous (ADR-0007) : on ne s'attribue jamais un rôle à soi-même — sinon administrer
+ * les rôles suffirait pour s'ouvrir n'importe quel dossier —, et toute composition ou attribution
+ * est journalisée.
+ */
+public class GererLesRoles {
+
+    private final ChargementDesRoles roles;
+    private final DepotAttributionsDeRoles attributions;
+    private final DepotComptes comptes;
+    private final CatalogueDesPermissions catalogue;
+
+    public GererLesRoles(ChargementDesRoles roles, DepotAttributionsDeRoles attributions, DepotComptes comptes,
+                         CatalogueDesPermissions catalogue) {
+        this.roles = roles;
+        this.attributions = attributions;
+        this.comptes = comptes;
+        this.catalogue = catalogue;
+    }
+
+    /** Un rôle, ses permissions, et — s'il est personnalisé — les comptes qui le détiennent. */
+    public record VueRole(String id, String code, String libelle, List<String> permissions, boolean actif,
+                          boolean deDepart, List<String> comptes) {
+    }
+
+    /** Ce qu'un rôle personnalisé, et celui-là seulement, peut contenir. */
+    public record Composition(String code, String libelle, Set<String> permissions) {
+    }
+
+    public List<VueRole> lister(ContexteAutorisation contexte) {
+        exigerAdministration(contexte);
+        return roles.charger(contexte.etablissement()).roles().stream()
+                .map(role -> versVue(contexte, role))
+                .toList();
+    }
+
+    public List<String> permissionsComposables(ContexteAutorisation contexte) {
+        exigerAdministration(contexte);
+        return List.copyOf(catalogue.composables());
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
+    public VueRole creer(ContexteAutorisation contexte, Composition composition) {
+        exigerAdministration(contexte);
+        IdentifiantRole id = new IdentifiantRole(roles.nouvelIdentifiant());
+        RolesDEtablissement crees = roles.charger(contexte.etablissement()).creer(id, composition.code(),
+                composition.libelle(), composition.permissions(), catalogue);
+        roles.enregistrer(crees);
+        return versVue(contexte, crees.role(id));
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
+    public VueRole modifier(ContexteAutorisation contexte, UUID id, Composition composition) {
+        return appliquer(contexte, id, tous -> tous.modifier(new IdentifiantRole(id), composition.libelle(),
+                composition.permissions(), catalogue));
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
+    public VueRole desactiver(ContexteAutorisation contexte, UUID id) {
+        return appliquer(contexte, id, tous -> tous.desactiver(new IdentifiantRole(id)));
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
+    public VueRole reactiver(ContexteAutorisation contexte, UUID id) {
+        return appliquer(contexte, id, tous -> tous.reactiver(new IdentifiantRole(id)));
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
+    public VueRole attribuer(ContexteAutorisation contexte, UUID id, String compte) {
+        RoleDEtablissement role = personnalise(contexte, id, compte);
+        attributions.attribuer(contexte.etablissement(), compte, role.id());
+        return versVue(contexte, role);
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
+    public VueRole retirer(ContexteAutorisation contexte, UUID id, String compte) {
+        RoleDEtablissement role = personnalise(contexte, id, compte);
+        attributions.retirer(contexte.etablissement(), compte, role.id());
+        return versVue(contexte, role);
+    }
+
+    private RoleDEtablissement personnalise(ContexteAutorisation contexte, UUID id, String compte) {
+        exigerAdministration(contexte);
+        if (compte.equals(contexte.identifiantUtilisateur())) {
+            throw new RoleInvalide("On ne s'attribue ni ne se retire un rôle à soi-même : demandez-le à une autre "
+                    + "personne de l'administration.");
+        }
+        comptes.parIdentifiantDeConnexion(compte)
+                .map(CompteUtilisateur::etablissement)
+                .filter(contexte.etablissement()::equals)
+                .orElseThrow(() -> new RessourceIntrouvable("Aucun compte « %s » dans cet établissement.".formatted(compte)));
+        RoleDEtablissement role = roles.charger(contexte.etablissement()).role(new IdentifiantRole(id));
+        if (role.estDeDepart()) {
+            throw new RoleInvalide("Un rôle de départ s'attribue avec le compte, à l'écran des comptes.");
+        }
+        return role;
+    }
+
+    private VueRole appliquer(ContexteAutorisation contexte, UUID id, UnaryOperator<RolesDEtablissement> operation) {
+        exigerAdministration(contexte);
+        RolesDEtablissement modifies = operation.apply(roles.charger(contexte.etablissement()));
+        roles.enregistrer(modifies);
+        return versVue(contexte, modifies.role(new IdentifiantRole(id)));
+    }
+
+    private VueRole versVue(ContexteAutorisation contexte, RoleDEtablissement role) {
+        List<String> titulaires = role.estDeDepart() ? List.of()
+                : attributions.comptesAyant(contexte.etablissement(), role.id()).stream().sorted().toList();
+        return new VueRole(role.id().valeur().toString(), role.code(), role.libelle(), List.copyOf(role.permissions()),
+                role.actif(), role.estDeDepart(), titulaires);
+    }
+
+    private static void exigerAdministration(ContexteAutorisation contexte) {
+        contexte.exigerPermission("identite.roles.administrer", Role.ROLE_TS_ADMINISTRATION);
+    }
+}

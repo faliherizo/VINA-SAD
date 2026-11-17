@@ -73,6 +73,32 @@ class ClesCompositesTest {
     }
 
     @Nested
+    @DisplayName("Attribution d'un rôle")
+    class Attribution {
+
+        private static final java.util.UUID ROLE = java.util.UUID.fromString("0000000b-0000-4000-8000-000000000001");
+
+        @Test
+        void egalesSiTroisComposantesIdentiques() {
+            var a = new AttributionRoleJpa.Cle("SQ-GAS", "inf.roy", ROLE);
+            assertThat(a).isEqualTo(new AttributionRoleJpa.Cle("SQ-GAS", "inf.roy", ROLE))
+                    .hasSameHashCodeAs(new AttributionRoleJpa.Cle("SQ-GAS", "inf.roy", ROLE));
+            assertThat(new AttributionRoleJpa.Cle()).isEqualTo(new AttributionRoleJpa.Cle());
+        }
+
+        @Test
+        void differentesSiUneComposanteDiffere() {
+            // Confondre deux attributions donnerait les permissions d'un rôle à la mauvaise personne.
+            var a = new AttributionRoleJpa.Cle("SQ-GAS", "inf.roy", ROLE);
+            assertThat(a).isNotEqualTo(new AttributionRoleJpa.Cle("SQ-BSL", "inf.roy", ROLE))
+                    .isNotEqualTo(new AttributionRoleJpa.Cle("SQ-GAS", "inf.ouellet", ROLE))
+                    .isNotEqualTo(new AttributionRoleJpa.Cle("SQ-GAS", "inf.roy", java.util.UUID.randomUUID()))
+                    .isNotEqualTo("SQ-GAS/inf.roy")
+                    .isNotEqualTo(null);
+        }
+    }
+
+    @Nested
     @DisplayName("Réglage d'un module")
     class Reglage {
 

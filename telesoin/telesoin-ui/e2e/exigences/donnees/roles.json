@@ -1,0 +1,22 @@
+{
+  "source": "DYN-04, FONC-T01 — rôles d'établissement composés de permissions (ADR-0007)",
+  "permissions": [
+    "identite.comptes.gerer", "identite.roles.administrer", "plateforme.journal.consulter",
+    "referentiel.referentiels.administrer", "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter"
+  ],
+  "roles": [
+    { "id": "0000000b-0000-4000-8000-000000000001", "code": "ADMINISTRATION", "libelle": "Administration de l'établissement",
+      "permissions": ["identite.comptes.gerer", "identite.roles.administrer", "plateforme.journal.consulter", "referentiel.referentiels.administrer"],
+      "actif": true, "deDepart": true, "comptes": [] },
+    { "id": "0000000b-0000-4000-8000-000000000002", "code": "INTERVENANT", "libelle": "Intervenant",
+      "permissions": ["telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter"],
+      "actif": true, "deDepart": true, "comptes": [] }
+  ],
+  "scenario": {
+    "code": "LIAISON",
+    "libelle": "Infirmière de liaison",
+    "permission": "referentiel.referentiels.administrer",
+    "compte": "inf.tremblay",
+    "soiMeme": "admin.capitale"
+  }
+}

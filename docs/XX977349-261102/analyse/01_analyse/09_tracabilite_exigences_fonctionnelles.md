@@ -23,10 +23,10 @@
 | Famille | Total | ✅ | 🟡 | ❌ | ⚪ |
 |---|---:|---:|---:|---:|---:|
 | SOURCE (FONC-S) | 16 | 4 | 7 | 3 | 2 |
-| MANDAT (DYN) | 9 | 1 | 4 | 4 | 0 |
+| MANDAT (DYN) | 9 | 1 | 5 | 3 | 0 |
 | PROPOSITION SAD (FONC-P) | 14 | 3 | 5 | 6 | 0 |
 | Transversales (FONC-T) | 7 | 1 | 6 | 0 | 0 |
-| **Total** | **46** | **9** | **22** | **13** | **2** |
+| **Total** | **46** | **9** | **23** | **12** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -63,7 +63,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | DYN-01 | Espace super-administrateur | 🟡 | Inscrire, suspendre, réactiver, renommer; premier administrateur | Clôture, contrat, région | `mandat.spec.ts` › DYN-01 | US-101, US-102 |
 | DYN-02 | Catalogue et activation par tenant | ✅ | `/exploitation/modules` : version, dépendances, **permissions, référentiels, réglages** de chaque module (DYN-SA-04); activation datée par établissement, garde unique; **réglages validés par le schéma que le module déclare** (`SchemaDeConfiguration`, `ConfigurerUnModule`, `PUT …/modules/{cle}/configuration`, formulaire généré) (DYN-SA-05, 2026-11-17) | — (la lecture des réglages par les cas d'utilisation relève de DYN-05) | `mandat.spec.ts` › DYN-02 | US-103, US-104 |
 | DYN-03 | Référentiels gérés par le tenant | 🟡 | Moteur livré (2026-11-17) : types déclarés par les modules (`TypeDeReferentiel`, attributs sémantiques, listes dépendantes, semence), valeurs par établissement (fr obligatoire, en facultatif, ordre, code externe), écran `/referentiels`, API `/api/referentiels/{type}` et `/api/administration/referentiels`, composant `ts-selection-referentiel`; **type d'intervention migré** (les notes référencent la valeur par identifiant, clé étrangère sans cascade) | 20 énumérations métier restent à migrer (liste-cliquet) ; import et export CSV (DYN-TA-01) | `mandat.spec.ts` › DYN-03 | US-201–203 |
-| DYN-04 | Rôles dynamiques | ❌ | — (rôles codés `Role`) | Tout | fixme | US-204 |
+| DYN-04 | Rôles dynamiques | 🟡 | Rôles d'établissement composés des permissions que déclarent les modules (`RolesDEtablissement`, `CatalogueDesPermissions`); 9 rôles de départ semés à l'identique des rôles codés (`ConfigurationRoles`); rôles personnalisés créés, recomposés, désactivés, attribués aux comptes — jamais à soi-même; permissions résolues à chaque requête; écran `/roles` (2026-11-17) | 113 vérifications décident encore par rôle codé (cliquet `PermissionsDesModelesTest`); rôles de départ non modifiables tant qu'elles restent; portée par équipe ou territoire | `mandat.spec.ts` › DYN-04 | US-204 |
 | DYN-05 | Paramètres typés par tenant | ❌ | — | Tout | fixme | US-205 |
 | DYN-06 | Modèles de tenant | ❌ | — | Tout | fixme | US-106 |
 | DYN-07 | Formulaires dynamiques versionnés | 🟡 | Questionnaires versionnés, immuables, adaptatifs (conditions d'affichage) — pour l'usager | Moteur général de formulaires (évaluations, notes) | `mandat.spec.ts` › DYN-07 | US-207 |
@@ -93,7 +93,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 
 | ID | Règle | Statut | Preuve | Manque | Test e2e | Story |
 |---|---|---|---|---|---|---|
-| FONC-T01 | Autorisation serveur : permission + tenant + module + portée | 🟡 | Rôle, établissement (cloisonnement), **module actif** (US-104), équipe (`estMembreDe`) | Permissions dynamiques | `transverses.spec.ts` › T01 | US-204 |
+| FONC-T01 | Autorisation serveur : permission + tenant + module + portée | 🟡 | **Permission** (DYN-04 : 3 fonctions décident déjà par permission, l'équivalence avec les rôles codés est vérifiée par test), établissement (cloisonnement), **module actif** (US-104), équipe (`estMembreDe`) | Migration des 113 vérifications restantes; portée (équipe, territoire) portée par l'attribution | `transverses.spec.ts` › T01 | US-204 |
 | FONC-T02 | Auteur, horodatage, provenance, historique; pas de suppression | 🟡 | Auteur et horodatage sur les faits cliniques; provenance des questionnaires; mode de collecte des mesures; notes corrigées par ajout | Généralisation, preuve d'absence de suppression | `transverses.spec.ts` › T02 | US-301 |
 | FONC-T03 | Aucune liste métier en dur | 🟡 | `ListesMetierArchitectureTest` : chaque énumération du domaine est classée (technique, cycle de vie, à migrer) et la liste « à migrer » a un plafond qui ne fait que baisser (20); la liste « Nature » d'une note vient du référentiel | 20 énumérations à migrer (US-203), dont `Role` (US-204); cycles de vie (US-208) | `transverses.spec.ts` › T03 | US-201–203 |
 | FONC-T04 | Valeur utilisée désactivée, non supprimée | ✅ | Référentiels : aucune opération ni adresse de suppression, désactivation et réactivation, valeur désactivée toujours résolue à l'affichage; la base refuse la suppression d'une valeur référencée (clé étrangère, éprouvé sur PostgreSQL); organisation : équipes désactivées | — | `transverses.spec.ts` › T04 | US-202 |
@@ -139,6 +139,7 @@ mobile et serveur, est dans
 
 | Exigence | Ajout |
 |---|---|
+| DYN-04, FONC-T01 | Rôles composés de permissions et attribués aux comptes ; décision par permission résolue à chaque requête, à comportement constant (équivalence vérifiée par test) ; les fonctions migrées s'ouvrent à un rôle personnalisé sans le rôle codé |
 | DYN-03, FONC-T03, FONC-T04 | Référentiels administrés par l'établissement (ajout, renommage, ordre, désactivation, libellés fr/en, listes dépendantes) ; type d'intervention migré de l'énumération vers le référentiel ; liste-cliquet des énumérations restantes |
 | DYN-02 | Réglages de module par établissement, validés par le schéma que le module déclare (formulaire généré, refus expliqué); le catalogue montre les permissions et référentiels de chaque module |
 | DYN-09, FONC-T06 | Navigation calculée par le serveur selon les modules actifs : un module désactivé disparaît du menu web et des onglets de l'application mobile; son adresse directe ramène à l'accueil avec « Fonction non offerte à votre établissement » |

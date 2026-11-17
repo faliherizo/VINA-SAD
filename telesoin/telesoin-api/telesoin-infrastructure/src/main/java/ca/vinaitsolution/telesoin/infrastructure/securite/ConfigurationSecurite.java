@@ -218,6 +218,10 @@ public class ConfigurationSecurite {
                          * qui prend l'établissement dans le contexte et jamais dans la demande.
                          * Cette porte dit simplement qui a le droit de frapper.
                          */
+                        // DYN-04 : ces fonctions décident par permission, dans le cas d'utilisation;
+                        // un rôle personnalisé qui la porte doit pouvoir y entrer sans le rôle codé.
+                        .requestMatchers("/api/administration/roles/**", "/api/administration/referentiels/**")
+                            .authenticated()
                         .requestMatchers("/api/administration/**")
                             .hasAuthority("ROLE_TS_ADMINISTRATION")
                         // Mon compte : ouvert à tout compte authentifié, quel que soit son rôle.
@@ -337,8 +341,8 @@ public class ConfigurationSecurite {
                         // Journal détaillé (FONC-S02) : l'administration répond des accès qu'elle
                         // ouvre, le pilotage des actes qui s'y font. L'extraction n'y a pas besoin :
                         // elle produit des jeux pseudonymisés, non la trace nominative des auteurs.
-                        .requestMatchers("/api/utilisation/journal")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_ADMINISTRATION")
+                        // FONC-S02 : décidé par la permission « plateforme.journal.consulter ».
+                        .requestMatchers("/api/utilisation/journal").authenticated()
                         .requestMatchers("/api/utilisation/**")
                             .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
                         // Retrait d'un accès : l'usager doit pouvoir retirer le sien. Le domaine

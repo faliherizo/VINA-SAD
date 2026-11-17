@@ -31,7 +31,57 @@ import org.springframework.security.core.context.SecurityContextHolder;
 class SecuriteTest {
 
     private final FiltreIdentite filtre = new FiltreIdentite(true);
-    private final FournisseurContexte fournisseur = new FournisseurContexte();
+    /** Rôles de départ réduits à un modèle : l'intervenant reçoit une permission, et une seule. */
+    private final java.util.concurrent.atomic.AtomicInteger lecturesDesRoles = new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.List<ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement> rolesEnBase =
+            new java.util.ArrayList<>();
+    private final FournisseurContexte fournisseur = new FournisseurContexte(
+            new ca.vinaitsolution.telesoin.application.identite.ResoudreLesPermissions(
+                    new ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles(
+                            java.util.List.of(ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole.de(
+                                    ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_INTERVENANT,
+                                    "Intervenant", true, "telesurveillance.alertes.traiter")),
+                            new ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement() {
+                                @Override
+                                public java.util.List<ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement> roles(
+                                        ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement) {
+                                    lecturesDesRoles.incrementAndGet();
+                                    return java.util.List.copyOf(rolesEnBase);
+                                }
+
+                                @Override
+                                public void enregistrer(ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement roles) {
+                                    rolesEnBase.clear();
+                                    rolesEnBase.addAll(roles.roles());
+                                }
+                            },
+                            java.util.UUID::randomUUID),
+                    new ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles() {
+                        @Override
+                        public java.util.Set<ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole> rolesDe(
+                                ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement, String compte) {
+                            return java.util.Set.of();
+                        }
+
+                        @Override
+                        public java.util.Set<String> comptesAyant(
+                                ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement,
+                                ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole role) {
+                            return java.util.Set.of();
+                        }
+
+                        @Override
+                        public void attribuer(ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement,
+                                              String compte, ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole role) {
+                            throw new UnsupportedOperationException();
+                        }
+
+                        @Override
+                        public void retirer(ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement,
+                                            String compte, ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole role) {
+                            throw new UnsupportedOperationException();
+                        }
+                    }));
 
     /**
      * Le même filtre, drapeau baissé.
@@ -73,6 +123,42 @@ class SecuriteTest {
         };
         filtre.doFilter(requete, new MockHttpServletResponse(), chaine);
         return capture[0];
+    }
+
+    @Nested
+    @DisplayName("Permissions résolues (DYN-04)")
+    class Permissions {
+
+        @Test
+        @DisplayName("l'intervenant reçoit les permissions de son rôle de départ, lues une seule fois par requête")
+        void resoluesUneFoisParRequete() throws Exception {
+            org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+                    new org.springframework.web.context.request.ServletRequestAttributes(
+                            new MockHttpServletRequest()));
+            try {
+                MockHttpServletRequest requete = requete("inf.tremblay", "SQ-CN", "ROLE_TS_INTERVENANT");
+                ContexteAutorisation[] contextes = new ContexteAutorisation[2];
+                filtre.doFilter(requete, new MockHttpServletResponse(), (req, res) -> {
+                    contextes[0] = fournisseur.courant();
+                    contextes[1] = fournisseur.depuis(requete);
+                });
+
+                org.assertj.core.api.Assertions.assertThat(contextes[0].permissions())
+                        .containsExactly("telesurveillance.alertes.traiter");
+                org.assertj.core.api.Assertions.assertThat(contextes[1]).isSameAs(contextes[0]);
+                org.assertj.core.api.Assertions.assertThat(lecturesDesRoles.get()).isEqualTo(1);
+            } finally {
+                org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+            }
+        }
+
+        @Test
+        @DisplayName("le super-administrateur n'a pas de rôle d'établissement : ses permissions ne sont pas résolues")
+        void superAdministrateur() throws Exception {
+            ContexteAutorisation contexte = traverser(requete("exploitation", "SQ-CN", "ROLE_TS_SUPER_ADMIN"));
+            org.assertj.core.api.Assertions.assertThat(contexte.permissionsResolues()).isFalse();
+            org.assertj.core.api.Assertions.assertThat(lecturesDesRoles.get()).isZero();
+        }
     }
 
     @Nested

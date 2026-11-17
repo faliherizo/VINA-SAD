@@ -87,6 +87,12 @@ public enum ActeJournalise {
      */
     ADMINISTRER_UN_REFERENTIEL("Administration d'un référentiel", false),
 
+    /*
+     * Composition ou attribution d'un rôle (DYN-04). Non clinique, mais c'est par là qu'on ouvre
+     * l'accès aux dossiers : la trace dit qui a donné quelle permission, et à qui (ADR-0007).
+     */
+    ADMINISTRER_UN_ROLE("Composition ou attribution d'un rôle", false),
+
     /** Ouverture d'une session — réussie ou refusée. */
     OUVRIR_SESSION("Ouverture d'une session", false),
 
