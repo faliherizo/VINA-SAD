@@ -32,6 +32,9 @@
 |---|---|---|---|
 | `CalculTotpHmac` | `catch (NoSuchAlgorithmException \| InvalidKeyException)` | HMAC-SHA1 est garanti par toute JVM; une clef vide lève une autre exception avant | Exclusion nominative motivée, ou extraction d'un utilitaire HMAC paramétré par l'algorithme |
 | `NormalisateurDePhoto` | échec de `ImageIO.write` en PNG / `IOException` sur un `ByteArrayOutputStream` | L'encodeur PNG est fourni par la JVM; un flux mémoire ne lève pas d'E/S | Idem |
+| `GererMonProfil` | refus « aucune identité » | `ContexteAutorisation` refuse déjà un utilisateur absent à sa construction | Retirer la garde redondante |
+| `DepotAideRessource` | mode d'emploi introuvable, vide ou illisible | Ressource embarquée dans l'archive, vérifiée au démarrage | Exclusion nominative motivée, ou chargeur injecté |
+| `EmetteurJetonLiveKit` | `JOSEException` à la signature HS256 | Clé validée (≥ 32 octets) au constructeur | Exclusion nominative motivée |
 | `DepotRapportsJpa` | `pourcentage` quand le total vaut 0 | Une ligne d'adhésion n'existe que si au moins une occurrence la compose | Retirer la branche lors du déplacement de ce calcul vers le domaine (US-413) |
 
 ### Écarts constatés en chemin, reportés vers d'autres stories

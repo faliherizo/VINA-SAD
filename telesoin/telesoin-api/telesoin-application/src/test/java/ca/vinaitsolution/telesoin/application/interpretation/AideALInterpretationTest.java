@@ -742,6 +742,25 @@ class AideALInterpretationTest {
         }
 
         @Test
+        @DisplayName("une suite n'ouvre aucune tâche quand le suivi de la personne est clos")
+        void pasDeTacheSurUnSuiviClos() {
+            dossierGarni();
+            SyntheseClinique produite = produire();
+            statuer().executer(infirmiere(), new StatuerUneSynthese.Commande(produite.identifiant(),
+                    RevueProfessionnelle.Statut.VALIDEE, null));
+            var episode = episodes.episodeOuvertDe(infirmiere(), USAGER).orElseThrow();
+            episode.clore(ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.HOSPITALISATION,
+                    "Admis au centre hospitalier", "inf.tremblay", MAINTENANT);
+            episodes.enregistrer(episode);
+
+            assertThatThrownBy(() -> retenir().executer(infirmiere(),
+                    new RetenirUneRecommandation.Commande(produite.identifiant(), 0)))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("suivi de cette personne est clos");
+            assertThat(taches.contenu).isEmpty();
+        }
+
+        @Test
         @DisplayName("retenue après revue, la suite ouvre une tâche d'origine « interprétation »")
         void tacheOuverte() {
             dossierGarni();

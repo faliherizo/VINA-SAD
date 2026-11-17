@@ -278,6 +278,17 @@ class CorrespondantsEtProfilsTest {
         }
 
         @Test
+        @DisplayName("un profil sans personne désignée est introuvable, pas un profil vide")
+        void personneNonDesignee() {
+            ContexteAutorisation intervenante = contexte("inf.tremblay", Role.ROLE_TS_INTERVENANT);
+
+            assertThatThrownBy(() -> gererMonProfil.profilDe(intervenante, " "))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gererMonProfil.profilDe(intervenante, null))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable.class);
+        }
+
+        @Test
         @DisplayName("ne franchit pas la frontière d'un établissement")
         void cloisonnement() {
             ProfilUtilisateur ailleurs = ProfilUtilisateur.parDefaut("inf.ailleurs", AUTRE);

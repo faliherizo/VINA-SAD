@@ -879,6 +879,35 @@ class DossierDeSanteTest {
         }
 
         @Test
+        @DisplayName("une lecture d'aide à l'interprétation figure dans la chronologie, signée")
+        void syntheseDansLaChronologie() {
+            var synthese = new ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique(
+                    UUID.randomUUID(), USAGER, CAPITALE,
+                    ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique.Declencheur
+                            .DEMANDE_PROFESSIONNELLE,
+                    MAINTENANT.minus(Duration.ofHours(3)), MAINTENANT.minus(Duration.ofDays(3)),
+                    MAINTENANT.minus(Duration.ofHours(3)), 4,
+                    ca.vinaitsolution.telesoin.domain.interpretation.NiveauDePreoccupation.A_SURVEILLER,
+                    "Saturation en baisse.", "Votre équipe va regarder vos mesures.",
+                    List.of(new ca.vinaitsolution.telesoin.domain.interpretation.Observation(
+                            "Saturation", "Baisse de 3 points", "4 mesures")),
+                    List.of(), List.of(), "Interprète local v1", null);
+            syntheses.enregistrer(synthese);
+
+            List<ConsulterLaChronologie.Entree> entrees =
+                    casDeLaChronologie().executer(infirmiere(), USAGER);
+
+            assertThat(entrees).filteredOn(e -> e.nature() == ConsulterLaChronologie.Nature.INTERPRETATION)
+                    .singleElement()
+                    .satisfies(e -> {
+                        assertThat(e.titre()).isEqualTo(
+                                ca.vinaitsolution.telesoin.domain.interpretation.NiveauDePreoccupation
+                                        .A_SURVEILLER.libelle());
+                        assertThat(e.survenueA()).isEqualTo(MAINTENANT.minus(Duration.ofHours(3)));
+                    });
+        }
+
+        @Test
         @DisplayName("produit une entrée distincte pour la résolution et pour l'arrêt")
         void entreesDeFin() {
             VuesDuDossierDeSante.VueProbleme probleme = casDesProblemes().consigner(infirmiere(),
