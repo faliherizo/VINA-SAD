@@ -927,6 +927,18 @@ public final class Repositories {
         List<EtablissementJpa> findAllByOrderByNomAsc();
     }
 
+    public interface ReglageDeModuleRepository
+            extends JpaRepository<ReglageDeModuleJpa, ReglageDeModuleJpa.Cle> {
+        List<ReglageDeModuleJpa> findByEtablissementAndModuleCle(String etablissement, String moduleCle);
+
+        @org.springframework.data.jpa.repository.Modifying
+        @org.springframework.data.jpa.repository.Query(
+                "delete from ReglageDeModuleJpa r where r.etablissement = :etablissement and r.moduleCle = :module")
+        void deleteByEtablissementAndModuleCle(
+                @org.springframework.data.repository.query.Param("etablissement") String etablissement,
+                @org.springframework.data.repository.query.Param("module") String module);
+    }
+
     public interface ModuleDuTenantRepository
             extends JpaRepository<ModuleDuTenantJpa, ModuleDuTenantJpa.Cle> {
         List<ModuleDuTenantJpa> findByEtablissement(String etablissement);

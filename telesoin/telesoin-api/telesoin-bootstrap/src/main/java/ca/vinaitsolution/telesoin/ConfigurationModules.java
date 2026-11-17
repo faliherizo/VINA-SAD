@@ -1,5 +1,9 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.plateforme.ConfigurerUnModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotConfigurationsDesModules;
+
 import ca.vinaitsolution.telesoin.application.plateforme.ConsulterLeCatalogue;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesModulesDuTenant;
@@ -40,31 +44,39 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
-                Set.of("tenant", "journal", "plateforme"), true);
+                Set.of("tenant", "journal", "plateforme"), true)
+                .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter");
     }
 
     @Bean
     public DescripteurDeModule moduleIdentite() {
         return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme"),
-                Set.of("identite", "profil"), true);
+                Set.of("identite", "profil"), true)
+                .avecPermissions("comptes.gerer", "profil.modifier")
+                .avecReferentiels("profession");
     }
 
     @Bean
     public DescripteurDeModule moduleOrganisation() {
         return DescripteurDeModule.declarer("organisation", VERSION, Set.of("identite"),
-                Set.of("organisation"), false);
+                Set.of("organisation"), false)
+                .avecPermissions("organisation.consulter", "organisation.gerer")
+                .avecReferentiels("type-point-de-service");
     }
 
     @Bean
     public DescripteurDeModule moduleUsager() {
         return DescripteurDeModule.declarer("usager", VERSION, Set.of("organisation"),
-                Set.of("usager", "consentement", "compte"), false);
+                Set.of("usager", "consentement", "compte"), false)
+                .avecPermissions("usagers.consulter", "usagers.inscrire", "consentements.gerer")
+                .avecReferentiels("sexe", "lien-avec-l-usager", "type-milieu-de-vie");
     }
 
     @Bean
     public DescripteurDeModule moduleQuestionnaires() {
         return DescripteurDeModule.declarer("questionnaires", VERSION, Set.of("usager"),
-                Set.of("questionnaire"), false);
+                Set.of("questionnaire"), false)
+                .avecPermissions("questionnaires.configurer", "questionnaires.repondre");
     }
 
     @Bean
@@ -72,7 +84,9 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("telesurveillance", VERSION,
                 Set.of("usager", "questionnaires"),
                 Set.of("suivi", "mesure", "protocole", "alerte", "cohorte", "tache", "tableaubord"),
-                false);
+                false)
+                .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer", "taches.gerer", "mesures.saisir")
+                .avecReferentiels("niveau-d-alerte", "motif-de-fermeture-d-alerte", "motif-de-suspension-du-suivi");
     }
 
     /**
@@ -83,43 +97,61 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule moduleDossierSante() {
         return DescripteurDeModule.declarer("dossier-sante", VERSION, Set.of("telesurveillance"),
-                Set.of("sante", "dossier", "intervention", "interpretation"), false);
+                Set.of("sante", "dossier", "intervention", "interpretation"), false)
+                .avecPermissions("dossier.consulter", "dossier.consigner", "interpretations.statuer")
+                .avecReferentiels("type-d-allergie", "severite", "motif-de-consultation");
     }
 
     @Bean
     public DescripteurDeModule moduleEducation() {
         return DescripteurDeModule.declarer("education", VERSION, Set.of("usager"),
-                Set.of("education"), false);
+                Set.of("education"), false)
+                .avecPermissions("fiches.publier", "fiches.remettre")
+                .avecReferentiels("theme-educatif");
     }
 
     @Bean
     public DescripteurDeModule moduleEspaceUsager() {
         return DescripteurDeModule.declarer("espace-usager", VERSION, Set.of("telesurveillance"),
-                Set.of("espaceusager"), false);
+                Set.of("espaceusager"), false)
+                .avecPermissions("espace.consulter");
     }
 
     @Bean
     public DescripteurDeModule moduleObjetsConnectes() {
         return DescripteurDeModule.declarer("objets-connectes", VERSION, Set.of("telesurveillance"),
-                Set.of("objetconnecte", "parc"), false);
+                Set.of("objetconnecte", "parc"), false)
+                .avecPermissions("parc.gerer", "appareils.appairer")
+                .avecReferentiels("etat-d-appareil");
     }
 
     @Bean
     public DescripteurDeModule moduleCommunication() {
         return DescripteurDeModule.declarer("communication", VERSION, Set.of("telesurveillance"),
-                Set.of("communication"), false);
+                Set.of("communication"), false)
+                .avecPermissions("messages.echanger", "appels.ouvrir", "rappels.regler");
     }
 
     @Bean
     public DescripteurDeModule moduleRapports() {
         return DescripteurDeModule.declarer("rapports", VERSION, Set.of("objets-connectes"),
-                Set.of("rapport", "volumetrie", "evaluation"), false);
+                Set.of("rapport", "volumetrie", "evaluation"), false)
+                .avecPermissions("rapports.produire", "donnees.extraire");
     }
 
+    /*
+     * Seul réglage déclaré à ce jour, et à dessein : un réglage que rien ne lit tromperait
+     * l'exploitant. Le moteur local est le seul livré; d'autres moteurs ne s'ajouteront à la liste
+     * qu'avec l'autorisation écrite de l'organisme (Contrat 10.26, US-310). La validation humaine
+     * des sorties n'est pas un réglage : le contrat l'impose (10.26.04 e).
+     */
     @Bean
     public DescripteurDeModule moduleIaAssistance() {
         return DescripteurDeModule.declarer("ia-assistance", VERSION,
-                Set.of("dossier-sante", "education"), Set.of("assistance"), false);
+                Set.of("dossier-sante", "education"), Set.of("assistance"), false)
+                .avecPermissions("assistant.interroger", "syntheses.produire")
+                .avecConfiguration(
+                        ChampDeConfiguration.choix("moteur", "local", "local"));
     }
 
     /** Un catalogue incohérent (doublon, dépendance inconnue, cycle) empêche le démarrage. */
@@ -143,8 +175,16 @@ public class ConfigurationModules {
 
     @Bean
     public ConsulterLeCatalogue consulterLeCatalogue(DepotCatalogueDesModules depot,
-                                                     TraductionDesLibelles traduction) {
-        return new ConsulterLeCatalogue(depot, traduction);
+                                                     TraductionDesLibelles traduction,
+                                                     CatalogueDesModules catalogue) {
+        return new ConsulterLeCatalogue(depot, traduction, catalogue);
+    }
+
+    @Bean
+    public ConfigurerUnModule configurerUnModule(DepotEtablissements etablissements,
+                                                 CatalogueDesModules catalogue,
+                                                 DepotConfigurationsDesModules depot) {
+        return new ConfigurerUnModule(etablissements, catalogue, depot);
     }
 
     /*

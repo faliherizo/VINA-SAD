@@ -1,5 +1,9 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.application.plateforme.ConfigurerUnModule;
+import java.util.Map;
+import org.springframework.web.bind.annotation.PutMapping;
+
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesModulesDuTenant;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,12 +24,34 @@ import org.springframework.web.bind.annotation.RestController;
 public class ModulesDesEtablissementsController {
 
     private final GererLesModulesDuTenant gerer;
+    private final ConfigurerUnModule configurer;
     private final FournisseurContexte fournisseurContexte;
 
     public ModulesDesEtablissementsController(GererLesModulesDuTenant gerer,
+                                              ConfigurerUnModule configurer,
                                               FournisseurContexte fournisseurContexte) {
         this.gerer = gerer;
+        this.configurer = configurer;
         this.fournisseurContexte = fournisseurContexte;
+    }
+
+    /** Réglages saisis, par clé; un réglage omis reprend sa valeur par défaut. */
+    public record DemandeDeConfiguration(Map<String, String> valeurs) {
+    }
+
+    @GetMapping("/{cle}/configuration")
+    public ConfigurerUnModule.VueConfiguration configuration(HttpServletRequest requete,
+                                                             @PathVariable String code,
+                                                             @PathVariable String cle) {
+        return configurer.consulter(fournisseurContexte.depuis(requete), code, cle);
+    }
+
+    @PutMapping("/{cle}/configuration")
+    public ConfigurerUnModule.VueConfiguration configurer(HttpServletRequest requete,
+                                                          @PathVariable String code,
+                                                          @PathVariable String cle,
+                                                          @RequestBody DemandeDeConfiguration demande) {
+        return configurer.configurer(fournisseurContexte.depuis(requete), code, cle, demande.valeurs());
     }
 
     /** Date d'effet facultative : aujourd'hui si elle est omise. */

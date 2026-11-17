@@ -1,5 +1,9 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
+import { verifierLAccessibilite } from '../librairie/accessibilite';
+import { simulerLApi } from '../librairie/api-simulee';
+import { seConnecter } from '../librairie/connexion';
+import modules from './donnees/modules.json' with { type: 'json' };
 import { declarerLesTests } from './verifier-exigences';
 
 /**
@@ -10,4 +14,54 @@ import { declarerLesTests } from './verifier-exigences';
  */
 test.describe('Exigences MANDAT', () => {
   declarerLesTests('DYN-');
+
+  test('DYN-02 — le catalogue montre permissions, référentiels et réglages de chaque module', async ({ page }) => {
+    await seConnecter(page, 'exploitation');
+    await simulerLApi(page);
+    await page.goto('/exploitation/modules');
+
+    const ia = modules.catalogue.find((module) => module.cle === 'ia-assistance')!;
+    await expect(page.getByText(`Réglages : ${ia.reglages.map((r) => r.cle).join(' · ')}`)).toBeVisible();
+    await expect(page.getByText('Référentiels : niveau-d-alerte · motif-de-fermeture-d-alerte')).toBeVisible();
+
+    await page.locator('summary', { hasText: '3 permissions' }).click();
+    await expect(page.getByText('plateforme.modules.gerer')).toBeVisible();
+    await verifierLAccessibilite(page, 'DYN-02 — catalogue, permissions dépliées');
+  });
+
+  test('DYN-02 — un réglage hors schéma est refusé avec sa raison; un réglage valide est retenu', async ({ page }) => {
+    const scenario = modules.scenario;
+    await seConnecter(page, 'exploitation');
+    await simulerLApi(page);
+    await page.goto('/exploitation');
+
+    await page.getByRole('button', { name: `Modules — ${scenario.etablissement}` }).click();
+    await page.getByRole('button', { name: `Régler — ${scenario.module}` }).click();
+    const dialogue = page.getByRole('dialog', { name: 'Régler un module' });
+    const champ = dialogue.getByLabel(scenario.reglage);
+    await expect(champ).toHaveValue('70');
+    await expect(dialogue.getByText('Nombre entier de 50 à 99.')).toBeVisible();
+    await verifierLAccessibilite(page, 'DYN-02 — dialogue des réglages');
+
+    // Hors bornes : le navigateur retient l'envoi, sans aller-retour. Le refus du serveur pour la
+    // même règle est éprouvé sur PostgreSQL (ConfigurationDesModulesSurPostgresTest).
+    let envois = 0;
+    page.on('request', (requete) => {
+      if (requete.method() === 'PUT' && requete.url().includes('/configuration')) envois++;
+    });
+    await champ.fill(scenario.valeurRefusee);
+    await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
+    expect(await champ.evaluate((element: HTMLInputElement) => element.checkValidity())).toBe(false);
+    await expect(dialogue).toBeVisible();
+    expect(envois).toBe(0);
+
+    await champ.fill(scenario.valeurAcceptee);
+    await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText('Réglages enregistrés').first()).toBeVisible();
+    await expect(dialogue).toBeHidden();
+
+    await page.getByRole('button', { name: `Régler — ${scenario.module}` }).click();
+    await expect(page.getByRole('dialog', { name: 'Régler un module' }).getByLabel(scenario.reglage))
+      .toHaveValue(scenario.valeurAcceptee);
+  });
 });

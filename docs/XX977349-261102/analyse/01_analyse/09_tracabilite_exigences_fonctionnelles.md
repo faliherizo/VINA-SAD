@@ -23,10 +23,10 @@
 | Famille | Total | ✅ | 🟡 | ❌ | ⚪ |
 |---|---:|---:|---:|---:|---:|
 | SOURCE (FONC-S) | 16 | 4 | 7 | 3 | 2 |
-| MANDAT (DYN) | 9 | 0 | 4 | 5 | 0 |
+| MANDAT (DYN) | 9 | 1 | 3 | 5 | 0 |
 | PROPOSITION SAD (FONC-P) | 14 | 3 | 5 | 6 | 0 |
 | Transversales (FONC-T) | 7 | 0 | 6 | 1 | 0 |
-| **Total** | **46** | **7** | **22** | **15** | **2** |
+| **Total** | **46** | **8** | **21** | **15** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -61,7 +61,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | ID | Exigence | Statut | Preuve | Manque | Test e2e | Story |
 |---|---|---|---|---|---|---|
 | DYN-01 | Espace super-administrateur | 🟡 | Inscrire, suspendre, réactiver, renommer; premier administrateur | Clôture, contrat, région | `mandat.spec.ts` › DYN-01 | US-101, US-102 |
-| DYN-02 | Catalogue et activation par tenant | 🟡 | `/exploitation/modules`; panneau « Modules »; garde unique; dépendances et dates d'effet | Configuration de module validée par schéma (DYN-SA-05); permissions et référentiels fournis au catalogue (DYN-SA-04) — *rétrogradée le 2026-11-17, voir § Re-validation* | `mandat.spec.ts` › DYN-02 | US-103, US-104 |
+| DYN-02 | Catalogue et activation par tenant | ✅ | `/exploitation/modules` : version, dépendances, **permissions, référentiels, réglages** de chaque module (DYN-SA-04); activation datée par établissement, garde unique; **réglages validés par le schéma que le module déclare** (`SchemaDeConfiguration`, `ConfigurerUnModule`, `PUT …/modules/{cle}/configuration`, formulaire généré) (DYN-SA-05, 2026-11-17) | — (la lecture des réglages par les cas d'utilisation relève de DYN-05) | `mandat.spec.ts` › DYN-02 | US-103, US-104 |
 | DYN-03 | Référentiels gérés par le tenant | ❌ | — (énumérations Java : `Role`, `Parametre`, `NiveauAlerte`…) | Tout | `mandat.spec.ts` › DYN-03 (fixme) | US-201–203 |
 | DYN-04 | Rôles dynamiques | ❌ | — (rôles codés `Role`) | Tout | fixme | US-204 |
 | DYN-05 | Paramètres typés par tenant | ❌ | — | Tout | fixme | US-205 |
@@ -139,6 +139,7 @@ mobile et serveur, est dans
 
 | Exigence | Ajout |
 |---|---|
+| DYN-02 | Réglages de module par établissement, validés par le schéma que le module déclare (formulaire généré, refus expliqué); le catalogue montre les permissions et référentiels de chaque module |
 | DYN-09, FONC-T06 | Navigation calculée par le serveur selon les modules actifs : un module désactivé disparaît du menu web et des onglets de l'application mobile; son adresse directe ramène à l'accueil avec « Fonction non offerte à votre établissement » |
 | FONC-S02 | Consultation du **journal détaillé** par l'administration de l'établissement : qui, quand, quel acte, sur quel dossier, réussi ou refusé, filtrable par période et paginé — l'organisme peut désormais « démontrer date et auteur » sans demande au fournisseur |
 

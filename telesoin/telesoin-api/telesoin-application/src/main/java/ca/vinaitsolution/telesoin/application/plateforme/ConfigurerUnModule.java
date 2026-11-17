@@ -1,0 +1,94 @@
+package ca.vinaitsolution.telesoin.application.plateforme;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotConfigurationsDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * DYN-SA-05 — l'exploitant règle un module pour un établissement, selon le schéma que le module
+ * déclare.
+ *
+ * <p>La saisie est validée par le domaine avant d'être enregistrée : une valeur hors bornes, un
+ * réglage inconnu du module sont refusés avec leur raison, jamais tronqués ni ignorés.
+ */
+public class ConfigurerUnModule {
+
+    private final DepotEtablissements etablissements;
+    private final CatalogueDesModules catalogue;
+    private final DepotConfigurationsDesModules depot;
+
+    public ConfigurerUnModule(DepotEtablissements etablissements, CatalogueDesModules catalogue,
+                              DepotConfigurationsDesModules depot) {
+        this.etablissements = etablissements;
+        this.catalogue = catalogue;
+        this.depot = depot;
+    }
+
+    /** Les champs du schéma, et la valeur en vigueur de chacun — saisie ou par défaut. */
+    public record VueConfiguration(String module, List<VueChamp> champs, Map<String, String> valeurs) {
+    }
+
+    public VueConfiguration consulter(ContexteAutorisation contexte, String code, String cle) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        IdentifiantEtablissement etablissement = etablissement(code);
+        DescripteurDeModule module = module(cle);
+        return vue(module, enVigueur(etablissement, module));
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
+    public VueConfiguration configurer(ContexteAutorisation contexte, String code, String cle,
+                                       Map<String, String> saisie) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        IdentifiantEtablissement etablissement = etablissement(code);
+        DescripteurDeModule module = module(cle);
+        ConfigurationDeModule configuration = module.configuration().appliquer(module.cle(), saisie);
+        depot.enregistrer(etablissement, configuration);
+        return vue(module, configuration);
+    }
+
+    /**
+     * Configuration en vigueur, pour les cas d'utilisation qui la lisent : la saisie, revalidée par
+     * le schéma courant et complétée de ses défauts.
+     */
+    public ConfigurationDeModule enVigueur(IdentifiantEtablissement etablissement, CleDeModule cle) {
+        return enVigueur(etablissement, module(cle.valeur()));
+    }
+
+    private ConfigurationDeModule enVigueur(IdentifiantEtablissement etablissement,
+                                            DescripteurDeModule module) {
+        return module.configuration().appliquer(module.cle(), depot.saisieDe(etablissement, module.cle()));
+    }
+
+    private static VueConfiguration vue(DescripteurDeModule module, ConfigurationDeModule configuration) {
+        return new VueConfiguration(module.cle().valeur(), VueChamp.de(module.configuration()),
+                configuration.valeurs());
+    }
+
+    private DescripteurDeModule module(String cle) {
+        return catalogue.modules().stream()
+                .filter(module -> module.cle().valeur().equals(cle))
+                .findFirst()
+                .orElseThrow(() -> new RessourceIntrouvable(
+                        "Aucun module « %s » dans la version déployée.".formatted(cle)));
+    }
+
+    private IdentifiantEtablissement etablissement(String code) {
+        IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
+        if (etablissements.parIdentifiant(etablissement).isEmpty()) {
+            throw new RessourceIntrouvable(
+                    "Aucun établissement inscrit sous le code « %s ».".formatted(code));
+        }
+        return etablissement;
+    }
+}

@@ -1,5 +1,9 @@
 package ca.vinaitsolution.telesoin.application.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
+import java.util.Optional;
+
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
@@ -13,14 +17,24 @@ public class ConsulterLeCatalogue {
 
     private final DepotCatalogueDesModules depot;
     private final TraductionDesLibelles traduction;
+    private final CatalogueDesModules catalogue;
 
-    public ConsulterLeCatalogue(DepotCatalogueDesModules depot, TraductionDesLibelles traduction) {
+    public ConsulterLeCatalogue(DepotCatalogueDesModules depot, TraductionDesLibelles traduction,
+                                CatalogueDesModules catalogue) {
         this.depot = depot;
         this.traduction = traduction;
+        this.catalogue = catalogue;
     }
 
+    /**
+     * @param permissions  permissions offertes (DYN-SA-04) — vides pour un module retiré, dont le
+     *                     code n'existe plus pour les déclarer
+     * @param referentiels types de référentiels fournis
+     * @param reglages     champs de configuration par établissement (DYN-SA-05)
+     */
     public record VueModule(String cle, String libelle, String version, List<String> dependances,
-                            boolean socle, Instant declareA, Instant retireA) {
+                            boolean socle, Instant declareA, Instant retireA, List<String> permissions,
+                            List<String> referentiels, List<VueChamp> reglages) {
     }
 
     public List<VueModule> executer(ContexteAutorisation contexte) {
@@ -34,9 +48,15 @@ public class ConsulterLeCatalogue {
      * le vérifie.
      */
     private VueModule versVue(ModuleAuCatalogue module) {
+        Optional<DescripteurDeModule> declare = catalogue.modules().stream()
+                .filter(descripteur -> descripteur.cle().equals(module.cle()))
+                .findFirst();
         return new VueModule(module.cle().valeur(),
                 traduction.traduire(module.cleLibelle()).orElse(module.cle().valeur()),
                 module.version(), module.dependances().stream().map(CleDeModule::valeur).toList(),
-                module.socle(), module.declareA(), module.retireA());
+                module.socle(), module.declareA(), module.retireA(),
+                declare.map(d -> List.copyOf(d.permissions())).orElse(List.of()),
+                declare.map(d -> List.copyOf(d.referentiels())).orElse(List.of()),
+                declare.map(d -> VueChamp.de(d.configuration())).orElse(List.of()));
     }
 }

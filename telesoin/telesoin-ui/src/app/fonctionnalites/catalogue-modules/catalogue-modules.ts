@@ -13,6 +13,10 @@ interface VueModule {
   readonly socle: boolean;
   readonly declareA: string;
   readonly retireA: string | null;
+  /** DYN-SA-04 — permissions offertes, référentiels fournis; DYN-SA-05 — réglages par établissement. */
+  readonly permissions: readonly string[];
+  readonly referentiels: readonly string[];
+  readonly reglages: readonly { readonly cle: string }[];
 }
 
 /**
@@ -58,6 +62,7 @@ interface VueModule {
                   <th scope="col">Version</th>
                   <th scope="col">Requiert</th>
                   <th scope="col">Nature</th>
+                  <th scope="col">Offre</th>
                   <th scope="col">État</th>
                 </tr>
               </thead>
@@ -77,6 +82,34 @@ interface VueModule {
                       }
                     </td>
                     <td>{{ module.socle ? 'Socle, toujours actif' : 'Activable par établissement' }}</td>
+                    <td class="offre">
+                      @if (module.permissions.length > 0) {
+                        <details>
+                          <summary>
+                            {{ module.permissions.length }}
+                            {{ module.permissions.length > 1 ? 'permissions' : 'permission' }}<span
+                              class="ts-lecteur-ecran"
+                            >
+                              — {{ module.libelle }}</span
+                            >
+                          </summary>
+                          <ul>
+                            @for (permission of module.permissions; track permission) {
+                              <li class="ts-chiffres">{{ permission }}</li>
+                            }
+                          </ul>
+                        </details>
+                      }
+                      @if (module.referentiels.length > 0) {
+                        <span class="offre__ligne">Référentiels : {{ module.referentiels.join(' · ') }}</span>
+                      }
+                      @if (module.reglages.length > 0) {
+                        <span class="offre__ligne">Réglages : {{ clesDe(module.reglages) }}</span>
+                      }
+                      @if (module.permissions.length + module.referentiels.length + module.reglages.length === 0) {
+                        <span class="attenue">—</span>
+                      }
+                    </td>
                     <td>
                       @if (module.retireA) {
                         <span class="ts-badge ts-badge--urgente">Retiré</span>
@@ -109,6 +142,24 @@ interface VueModule {
       color: var(--ts-texte-attenue);
     }
 
+    .offre {
+      font-size: var(--ts-taille-s);
+    }
+
+    .offre__ligne {
+      display: block;
+    }
+
+    .offre summary {
+      cursor: pointer;
+      min-height: 24px;
+    }
+
+    .offre ul {
+      margin: var(--ts-espace-1) 0 0;
+      padding-left: var(--ts-espace-3);
+    }
+
     th[scope='row'] {
       text-align: left;
     }
@@ -133,6 +184,10 @@ export class CatalogueModules implements OnInit {
 
   ngOnInit(): void {
     void this.charger();
+  }
+
+  protected clesDe(reglages: readonly { readonly cle: string }[]): string {
+    return reglages.map((reglage) => reglage.cle).join(' · ');
   }
 
   /** Les dépendances sont des clés : on les montre sous le libellé que le catalogue leur donne. */

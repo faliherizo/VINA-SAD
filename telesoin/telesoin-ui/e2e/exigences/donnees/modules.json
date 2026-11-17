@@ -1,0 +1,136 @@
+{
+  "source": "DYN-02 — catalogue (DYN-SA-04) et réglages validés par schéma (DYN-SA-05)",
+  "catalogue": [
+    {
+      "cle": "identite",
+      "libelle": "Identité et accès",
+      "version": "1.0",
+      "dependances": [
+        "plateforme"
+      ],
+      "socle": true,
+      "declareA": "2026-11-16T12:00:00Z",
+      "retireA": null,
+      "permissions": [
+        "identite.comptes.gerer",
+        "identite.profil.modifier"
+      ],
+      "referentiels": [
+        "profession"
+      ],
+      "reglages": []
+    },
+    {
+      "cle": "plateforme",
+      "libelle": "Socle de la plateforme",
+      "version": "1.0",
+      "dependances": [],
+      "socle": true,
+      "declareA": "2026-11-16T12:00:00Z",
+      "retireA": null,
+      "permissions": [
+        "plateforme.etablissements.gerer",
+        "plateforme.journal.consulter",
+        "plateforme.modules.gerer"
+      ],
+      "referentiels": [],
+      "reglages": []
+    },
+    {
+      "cle": "telesurveillance",
+      "libelle": "Télésurveillance : mesures, protocoles, alertes et suivi",
+      "version": "1.0",
+      "dependances": [
+        "questionnaires",
+        "usager"
+      ],
+      "socle": false,
+      "declareA": "2026-11-16T12:00:00Z",
+      "retireA": null,
+      "permissions": [
+        "telesurveillance.alertes.consulter",
+        "telesurveillance.alertes.traiter"
+      ],
+      "referentiels": [
+        "niveau-d-alerte",
+        "motif-de-fermeture-d-alerte"
+      ],
+      "reglages": []
+    },
+    {
+      "cle": "ia-assistance",
+      "libelle": "Assistance par intelligence artificielle",
+      "version": "1.0",
+      "dependances": [
+        "usager"
+      ],
+      "socle": false,
+      "declareA": "2026-11-16T12:00:00Z",
+      "retireA": null,
+      "permissions": [
+        "ia-assistance.assistant.interroger"
+      ],
+      "referentiels": [],
+      "reglages": [
+        {
+          "cle": "moteur"
+        },
+        {
+          "cle": "seuilDeConfiance"
+        }
+      ]
+    },
+    {
+      "cle": "ancien-module",
+      "libelle": "ancien-module",
+      "version": "0.9",
+      "dependances": [
+        "usager"
+      ],
+      "socle": false,
+      "declareA": "2026-10-01T12:00:00Z",
+      "retireA": "2026-11-16T12:00:00Z",
+      "permissions": [],
+      "referentiels": [],
+      "reglages": []
+    }
+  ],
+  "configuration": {
+    "ia-assistance": {
+      "module": "ia-assistance",
+      "champs": [
+        {
+          "cle": "moteur",
+          "type": "string",
+          "obligatoire": true,
+          "defaut": "local",
+          "minimum": null,
+          "maximum": null,
+          "choix": [
+            "local"
+          ]
+        },
+        {
+          "cle": "seuilDeConfiance",
+          "type": "integer",
+          "obligatoire": true,
+          "defaut": "70",
+          "minimum": 50,
+          "maximum": 99,
+          "choix": []
+        }
+      ],
+      "valeurs": {
+        "moteur": "local",
+        "seuilDeConfiance": "70"
+      }
+    }
+  },
+  "scenario": {
+    "etablissement": "SQ-CN",
+    "module": "Assistance par intelligence artificielle",
+    "reglage": "seuilDeConfiance",
+    "valeurRefusee": "120",
+    "valeurAcceptee": "85"
+  }
+}

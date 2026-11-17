@@ -1,0 +1,43 @@
+package ca.vinaitsolution.telesoin.domain.plateforme;
+
+import java.util.Collections;
+import java.util.Map;
+import java.util.Optional;
+import java.util.SortedMap;
+import java.util.TreeMap;
+
+/**
+ * Configuration d'un module pour un établissement : des valeurs canoniques, déjà validées par le
+ * schéma du module (DYN-SA-05). On ne la construit qu'à travers {@link SchemaDeConfiguration}.
+ */
+public record ConfigurationDeModule(CleDeModule module, SortedMap<String, String> valeurs) {
+
+    public ConfigurationDeModule {
+        if (module == null) {
+            throw new ConfigurationInvalide("Une configuration porte son module.");
+        }
+        valeurs = Collections.unmodifiableSortedMap(new TreeMap<>(valeurs == null ? Map.of() : valeurs));
+    }
+
+    public Optional<String> valeur(String cle) {
+        return Optional.ofNullable(valeurs.get(cle));
+    }
+
+    /** Lecture typée d'un champ entier; un champ absent est une erreur de programmation. */
+    public long entier(String cle) {
+        return Long.parseLong(exiger(cle));
+    }
+
+    public boolean booleen(String cle) {
+        return Boolean.parseBoolean(exiger(cle));
+    }
+
+    public String texte(String cle) {
+        return exiger(cle);
+    }
+
+    private String exiger(String cle) {
+        return valeur(cle).orElseThrow(() -> new ConfigurationInvalide(
+                "Le module « %s » n'a pas de réglage « %s ».".formatted(module.valeur(), cle)));
+    }
+}

@@ -73,6 +73,31 @@ class ClesCompositesTest {
     }
 
     @Nested
+    @DisplayName("Réglage d'un module")
+    class Reglage {
+
+        @Test
+        void egalesSiTroisComposantesIdentiques() {
+            var a = new ReglageDeModuleJpa.Cle("SQ-GAS", "ia-assistance", "moteur");
+            assertThat(a).isEqualTo(new ReglageDeModuleJpa.Cle("SQ-GAS", "ia-assistance", "moteur"))
+                    .hasSameHashCodeAs(new ReglageDeModuleJpa.Cle("SQ-GAS", "ia-assistance", "moteur"));
+            assertThat(new ReglageDeModuleJpa.Cle()).isEqualTo(new ReglageDeModuleJpa.Cle());
+        }
+
+        @Test
+        void differentesSiUneComposanteDiffere() {
+            // Le réglage d'un établissement appliqué à un autre changerait son comportement sans
+            // que personne ne l'ait décidé.
+            var a = new ReglageDeModuleJpa.Cle("SQ-GAS", "ia-assistance", "moteur");
+            assertThat(a).isNotEqualTo(new ReglageDeModuleJpa.Cle("SQ-BSL", "ia-assistance", "moteur"))
+                    .isNotEqualTo(new ReglageDeModuleJpa.Cle("SQ-GAS", "rapports", "moteur"))
+                    .isNotEqualTo(new ReglageDeModuleJpa.Cle("SQ-GAS", "ia-assistance", "autre"))
+                    .isNotEqualTo("SQ-GAS/ia-assistance/moteur")
+                    .isNotEqualTo(null);
+        }
+    }
+
+    @Nested
     @DisplayName("Fiche éducative versionnée")
     class Fiche {
 

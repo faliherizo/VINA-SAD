@@ -263,16 +263,17 @@
     {
       "id": "DYN-02",
       "titre": "Catalogue et activation des modules",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-103, US-104",
-      "critere": "Le catalogue est déclaré par le code; chaque module s'active par établissement.",
+      "critere": "Le catalogue est déclaré par le code (permissions, référentiels, réglages); chaque module s'active par établissement, avec des réglages validés par son schéma.",
       "verifications": [
         {
           "compte": "exploitation",
           "chemin": "/exploitation/modules",
           "titre": "Catalogue des modules",
           "textes": [
-            "Identité et accès"
+            "Identité et accès",
+            "Réglages : moteur"
           ]
         }
       ]

@@ -19,10 +19,16 @@ import java.util.TreeSet;
  *                     module est propriétaire; un test d'architecture vérifie que le code respecte
  *                     le graphe déclaré
  * @param socle        module toujours actif, qu'aucun tenant ne peut désactiver
+ * @param permissions  permissions que le module offre, préfixées de sa clé (DYN-SA-04); les rôles
+ *                     dynamiques (US-204) se composent de celles-ci
+ * @param referentiels types de référentiels que le module fournit (DYN-SA-04, US-201)
+ * @param configuration schéma de ses réglages par établissement (DYN-SA-05)
  */
 public record DescripteurDeModule(CleDeModule cle, String version, String cleLibelle,
                                   SortedSet<CleDeModule> dependances, SortedSet<String> contextes,
-                                  boolean socle) {
+                                  boolean socle, SortedSet<String> permissions,
+                                  SortedSet<String> referentiels,
+                                  SchemaDeConfiguration configuration) {
 
     public DescripteurDeModule {
         if (cle == null) {
@@ -35,11 +41,49 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
         if (dependances.contains(cle)) {
             throw new DependanceInvalide("Le module « %s » se requiert lui-même.".formatted(cle));
         }
+        permissions = permissions == null ? new TreeSet<>() : new TreeSet<>(permissions);
+        referentiels = referentiels == null ? new TreeSet<>() : new TreeSet<>(referentiels);
+        configuration = configuration == null ? SchemaDeConfiguration.vide() : configuration;
+        for (String permission : permissions) {
+            if (!permission.startsWith(cle.valeur() + ".") || permission.length() <= cle.valeur().length() + 1) {
+                throw new RegleMetierViolee("La permission « %s » doit être préfixée de « %s. »."
+                        .formatted(permission, cle.valeur()));
+            }
+        }
         if (contextes.isEmpty()) {
             throw new RegleMetierViolee(
                     "Le module « %s » ne déclare aucun contexte métier : il ne posséderait rien."
                             .formatted(cle));
         }
+    }
+
+    /** Déclaration sans permissions, référentiels ni réglages. */
+    public DescripteurDeModule(CleDeModule cle, String version, String cleLibelle,
+                               SortedSet<CleDeModule> dependances, SortedSet<String> contextes,
+                               boolean socle) {
+        this(cle, version, cleLibelle, dependances, contextes, socle, null, null, null);
+    }
+
+    /** Ajoute des permissions, nommées sans le préfixe du module : « alertes.traiter ». */
+    public DescripteurDeModule avecPermissions(String... actions) {
+        TreeSet<String> toutes = new TreeSet<>(permissions);
+        for (String action : actions) {
+            toutes.add(cle.valeur() + "." + action);
+        }
+        return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle, toutes,
+                referentiels, configuration);
+    }
+
+    public DescripteurDeModule avecReferentiels(String... types) {
+        TreeSet<String> tous = new TreeSet<>(referentiels);
+        tous.addAll(java.util.List.of(types));
+        return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
+                permissions, tous, configuration);
+    }
+
+    public DescripteurDeModule avecConfiguration(ChampDeConfiguration... champs) {
+        return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
+                permissions, referentiels, new SchemaDeConfiguration(java.util.List.of(champs)));
     }
 
     /** Construction lisible pour les déclarations de modules. */
@@ -59,6 +103,16 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
     @Override
     public SortedSet<String> contextes() {
         return java.util.Collections.unmodifiableSortedSet(contextes);
+    }
+
+    @Override
+    public SortedSet<String> permissions() {
+        return java.util.Collections.unmodifiableSortedSet(permissions);
+    }
+
+    @Override
+    public SortedSet<String> referentiels() {
+        return java.util.Collections.unmodifiableSortedSet(referentiels);
     }
 
     private static void exigerTexte(String valeur, String quoi, CleDeModule cle) {

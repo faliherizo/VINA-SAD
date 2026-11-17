@@ -4,6 +4,7 @@ import { identiteDuScenario } from './connexion';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
 import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
+import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
 import journal from '../exigences/donnees/journal.json' with { type: 'json' };
 import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
 import dossier from '../donnees/dossier-usager.json' with { type: 'json' };
@@ -1138,15 +1139,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     await route.fulfill({ status: 204, body: '' });
   });
 
+  // DYN-02 — catalogue et réglages (données : e2e/exigences/donnees/modules.json).
   await page.route('**/api/exploitation/modules', async (route) => {
-    await route.fulfill({
-      json: [
-        { cle: 'identite', libelle: 'Identité et accès', version: '1.0', dependances: ['plateforme'], socle: true, declareA: '2026-11-16T12:00:00Z', retireA: null },
-        { cle: 'plateforme', libelle: 'Socle de la plateforme', version: '1.0', dependances: [], socle: true, declareA: '2026-11-16T12:00:00Z', retireA: null },
-        { cle: 'telesurveillance', libelle: 'Télésurveillance : mesures, protocoles, alertes et suivi', version: '1.0', dependances: ['questionnaires', 'usager'], socle: false, declareA: '2026-11-16T12:00:00Z', retireA: null },
-        { cle: 'ancien-module', libelle: 'ancien-module', version: '0.9', dependances: ['usager'], socle: false, declareA: '2026-10-01T12:00:00Z', retireA: '2026-11-16T12:00:00Z' },
-      ] as object,
-    });
+    await route.fulfill({ json: donneesModules.catalogue as object });
   });
 
   // FONC-S02 — journal détaillé (données : e2e/exigences/donnees/journal.json).
@@ -1161,6 +1156,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     ['telesurveillance', { cle: 'telesurveillance', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['questionnaires', 'usager'] }],
     ['usager', { cle: 'usager', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['organisation'] }],
     ['education', { cle: 'education', socle: false, actif: false, du: null, au: null, dependances: ['usager'] }],
+    ['ia-assistance', { cle: 'ia-assistance', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['usager'] }],
   ]);
   await page.route('**/api/exploitation/etablissements/*/modules', async (route) => {
     await route.fulfill({ json: [...modules.values()] as object });
@@ -1180,6 +1176,37 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       modules.set(module.cle, { ...module, actif: sens === 'activation', du: sens === 'activation' ? '2026-11-17' : null });
     }
     await route.fulfill({ status: 204, body: '' });
+  });
+
+  // DYN-SA-05 — réglages : validés comme le ferait le serveur, sur bornes et choix.
+  const reglages = new Map<string, Record<string, string>>();
+  await page.route('**/api/exploitation/etablissements/*/modules/*/configuration', async (route) => {
+    const [, cle] = new URL(route.request().url()).pathname.match(/modules\/([^/]+)\/configuration$/) ?? [];
+    const schema = (donneesModules.configuration as Record<string, { champs: { cle: string; minimum: number | null; maximum: number | null; choix: string[] }[]; valeurs: Record<string, string> }>)[cle ?? ''];
+    if (!schema) {
+      await route.fulfill({ status: 404, contentType: 'application/problem+json', json: { title: 'Introuvable', status: 404, detail: `Aucun module « ${cle} ».` } });
+      return;
+    }
+    const courantes = reglages.get(cle ?? '') ?? schema.valeurs;
+    if (route.request().method() === 'PUT') {
+      const saisie = (route.request().postDataJSON() as { valeurs: Record<string, string> }).valeurs;
+      for (const champ of schema.champs) {
+        const valeur = saisie[champ.cle];
+        const nombre = Number(valeur);
+        const horsBornes = champ.minimum !== null && champ.maximum !== null && (nombre < champ.minimum || nombre > champ.maximum);
+        const horsChoix = champ.choix.length > 0 && valeur !== undefined && !champ.choix.includes(valeur);
+        if (horsBornes || horsChoix) {
+          await route.fulfill({
+            status: 422,
+            contentType: 'application/problem+json',
+            json: { title: 'Règle métier', status: 422, detail: `« ${champ.cle} » doit être compris entre ${champ.minimum} et ${champ.maximum}.` },
+          });
+          return;
+        }
+      }
+      reglages.set(cle ?? '', { ...courantes, ...saisie });
+    }
+    await route.fulfill({ json: { ...schema, valeurs: reglages.get(cle ?? '') ?? courantes } });
   });
 
   // US-102 — déclarée après la route générique : Playwright consulte d'abord la plus récente.

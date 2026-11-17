@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
+import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -102,7 +103,7 @@ class CatalogueDesModulesApplicationTest {
         synchroniser(catalogue("identite"), T0.plusSeconds(60)).executer();
         ConsulterLeCatalogue consulter = new ConsulterLeCatalogue(depot,
                 cle -> cle.contains("ancien") ? java.util.Optional.empty()
-                        : java.util.Optional.of("Identité"));
+                        : java.util.Optional.of("Identité"), catalogue("identite"));
         ContexteAutorisation exploitant = new ContexteAutorisation("exploitation",
                 IdentifiantEtablissement.capitaleNationale(), Set.of(),
                 EnumSet.of(Role.ROLE_TS_SUPER_ADMIN));
@@ -110,14 +111,21 @@ class CatalogueDesModulesApplicationTest {
         assertThat(consulter.executer(exploitant))
                 .extracting(ConsulterLeCatalogue.VueModule::libelle)
                 .containsExactly("ancien", "Identité");
+        assertThat(consulter.executer(exploitant).get(0).permissions()).isEmpty();
+        assertThat(consulter.executer(exploitant).get(0).reglages()).isEmpty();
     }
 
     @Test
-    @DisplayName("l'exploitant lit le catalogue traduit; personne d'autre")
+    @DisplayName("l'exploitant lit le catalogue traduit, avec permissions, référentiels et réglages; personne d'autre")
     void consultation() {
-        synchroniser(catalogue("usager"), T0).executer();
+        CatalogueDesModules declare = CatalogueDesModules.constituer(List.of(
+                DescripteurDeModule.declarer("usager", "1.0", Set.of(), Set.of("usager"), false)
+                        .avecPermissions("usagers.inscrire")
+                        .avecReferentiels("sexe")
+                        .avecConfiguration(ChampDeConfiguration.entier("delaiJours", 1, 30, 7))));
+        synchroniser(declare, T0).executer();
         ConsulterLeCatalogue consulter = new ConsulterLeCatalogue(depot,
-                cle -> java.util.Optional.of("« " + cle + " »"));
+                cle -> java.util.Optional.of("« " + cle + " »"), declare);
         ContexteAutorisation exploitant = new ContexteAutorisation("exploitation",
                 IdentifiantEtablissement.capitaleNationale(), Set.of(),
                 EnumSet.of(Role.ROLE_TS_SUPER_ADMIN));
@@ -126,7 +134,9 @@ class CatalogueDesModulesApplicationTest {
                 EnumSet.of(Role.ROLE_TS_ADMINISTRATION));
 
         assertThat(consulter.executer(exploitant)).containsExactly(new ConsulterLeCatalogue.VueModule(
-                "usager", "« module.usager.libelle »", "1.0", List.of(), false, T0, null));
+                "usager", "« module.usager.libelle »", "1.0", List.of(), false, T0, null,
+                List.of("usager.usagers.inscrire"), List.of("sexe"),
+                List.of(new VueChamp("delaiJours", "integer", true, "7", 1L, 30L, List.of()))));
         assertThatThrownBy(() -> consulter.executer(administration)).isInstanceOf(AccesRefuse.class);
     }
 }
