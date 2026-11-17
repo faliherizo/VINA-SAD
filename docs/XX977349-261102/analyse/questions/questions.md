@@ -2,6 +2,8 @@
 
 > Révision 2026-11-16 (errata E-06). La liste priorisée et numérotée à transmettre est
 > [../01_analyse/06_questions_a_adresser_au_client.md](../01_analyse/06_questions_a_adresser_au_client.md).
+> Les questions métier soulevées depuis par l'analyse des stories sont dans
+> [questions_metier_complementaires.md](questions_metier_complementaires.md).
 > Ce fichier reste l'inventaire exhaustif des ateliers. Les questions ci-dessous **ont déjà une
 > réponse dans les documents** : ne pas les poser au client.
 
