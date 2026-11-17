@@ -8,6 +8,7 @@ import * as SelecteurDImage from 'expo-image-picker';
 
 import {
   adresseDeLaPhoto,
+  chargerLaVersion,
   chargerLesProfessions,
   chargerMonCompte,
   chargerMonProfil,
@@ -16,7 +17,13 @@ import {
   retirerMaPhoto,
   retirerUnAcces,
 } from '../services/api';
-import { AccesAccorde, MonCompte as CompteVu, Profession, Profil } from '../services/contrats';
+import {
+  AccesAccorde,
+  MonCompte as CompteVu,
+  Profession,
+  Profil,
+  VersionDeLaPlateforme,
+} from '../services/contrats';
 import { Session } from '../services/session';
 import { theme } from '../theme';
 import { QuestionsDeRecuperation } from './QuestionsDeRecuperation';
@@ -66,6 +73,7 @@ export function MonCompte({ session, onDeconnexion }: Proprietes) {
    */
   const [versionPhoto, setVersionPhoto] = useState(0);
   const [enPhoto, setEnPhoto] = useState(false);
+  const [version, setVersion] = useState<VersionDeLaPlateforme | null>(null);
   const [echecPhoto, setEchecPhoto] = useState<string | null>(null);
 
   const rafraichir = useCallback(async () => {
@@ -74,6 +82,8 @@ export function MonCompte({ session, onDeconnexion }: Proprietes) {
       setCompte(vu);
       setProfil(monProfil);
       setIndisponible(false);
+      // La version est accessoire, comme les métiers : son échec n'empêche pas le reste.
+      setVersion(await chargerLaVersion().catch(() => null));
       /*
        * La liste des métiers est accessoire : son échec ne doit pas priver l'écran du reste.
        * Sans elle, la description de soi reste fermée plutôt que d'offrir un choix vide.
@@ -446,6 +456,33 @@ export function MonCompte({ session, onDeconnexion }: Proprietes) {
           Si j'oublie mon mot de passe
         </Text>
         <QuestionsDeRecuperation />
+      </View>
+
+      {/*
+        * FONC-S12 — la version en service, pour qu'un usager puisse la dire à qui l'aide au
+        * téléphone. Le commit inconnu est écrit tel quel, jamais deviné.
+        */}
+      <View style={styles.bloc}>
+        <Text style={styles.sousTitre} accessibilityRole="header">
+          Version de la plateforme
+        </Text>
+        {version ? (
+          <>
+            <Text style={styles.valeurPetite}>Version {version.numero}</Text>
+            <Text style={styles.precision}>
+              {version.commit ? `Commit ${version.commit}` : 'Commit inconnu : construite hors du dépôt git'}
+            </Text>
+            {version.construiteLe ? (
+              <Text style={styles.precision}>
+                Construite le {new Date(version.construiteLe).toLocaleDateString('fr-CA')}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <Text style={styles.precision}>
+            La version vient du serveur et n'est pas disponible hors connexion.
+          </Text>
+        )}
       </View>
 
       <View style={styles.bloc}>

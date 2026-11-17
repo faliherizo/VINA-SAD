@@ -37,6 +37,14 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/aide/aide').then((module) => module.Aide),
   },
   {
+    // FONC-S12 — version en service et notes de livraison; ouvert à tout compte authentifié.
+    path: 'nouveautes',
+    title: 'Nouveautés — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/nouveautes/nouveautes').then((module) => module.Nouveautes),
+  },
+  {
     path: 'mon-compte',
     title: 'Mon compte — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
