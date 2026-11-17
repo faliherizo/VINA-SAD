@@ -35,6 +35,8 @@
 | `GererMonProfil` | refus « aucune identité » | `ContexteAutorisation` refuse déjà un utilisateur absent à sa construction | Retirer la garde redondante |
 | `DepotAideRessource` | mode d'emploi introuvable, vide ou illisible | Ressource embarquée dans l'archive, vérifiée au démarrage | Exclusion nominative motivée, ou chargeur injecté |
 | `EmetteurJetonLiveKit` | `JOSEException` à la signature HS256 | Clé validée (≥ 32 octets) au constructeur | Exclusion nominative motivée |
+| `RepondreAuQuestionnaire` | tâche « déjà ouverte » pour une suite | L'identifiant du fait inclut l'identifiant neuf de la réponse, et les codes de règle sont uniques par version | Retirer la vérification, ou la garder comme garde d'idempotence documentée |
+| `RepondreAuQuestionnaire` | « aucun porteur possible » | Toute transition de suivi porte un auteur; un épisode actif a au moins une transition | Retirer ou documenter |
 | `DepotRapportsJpa` | `pourcentage` quand le total vaut 0 | Une ligne d'adhésion n'existe que si au moins une occurrence la compose | Retirer la branche lors du déplacement de ce calcul vers le domaine (US-413) |
 
 ### Écarts constatés en chemin, reportés vers d'autres stories

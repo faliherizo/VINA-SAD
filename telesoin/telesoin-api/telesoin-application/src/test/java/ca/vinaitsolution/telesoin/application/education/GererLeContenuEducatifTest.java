@@ -118,6 +118,23 @@ class GererLeContenuEducatifTest {
     class Remise {
 
         @Test
+        @DisplayName("une version retirée de la bibliothèque laisse la remise lisible et le dit")
+        void versionRetiree() {
+            publier("Gérer son souffle", "Asseyez-vous, penchez-vous légèrement en avant.");
+            gerer.remettre(intervenante(), USAGER, "MPOC-SOUFFLE");
+            // Retrait de la version remise : la remise demeure au dossier de l'usager.
+            education.fiches.clear();
+
+            assertThat(gerer.mesFiches(usagerLuiMeme(), USAGER)).singleElement()
+                    .satisfies(vue -> {
+                        assertThat(vue.titre()).isEqualTo("MPOC-SOUFFLE");
+                        assertThat(vue.resume()).isNull();
+                        assertThat(vue.contenu()).contains("n'est plus disponible")
+                                .contains("Votre équipe peut vous le redonner");
+                    });
+        }
+
+        @Test
         @DisplayName("une fiche remise porte son texte, lisible par l'usager")
         void remettreEtLire() {
             /*
