@@ -319,6 +319,23 @@ class TacheTest {
         }
 
         @Test
+        @DisplayName("une annulation exige un motif même si la configuration l'a oublié")
+        void annulationToujoursMotivee() {
+            DefinitionDeCycleDeVie sansMotif = DefinitionDeCycleDeVie.publier(CycleDeVieDesTaches.DECLARATION,
+                    new DefinitionDeCycleDeVie.Contenu("A_FAIRE",
+                            List.of(new EtatDuCycle("A_FAIRE", "À faire", "A_FAIRE"),
+                                    new EtatDuCycle("ANNULEE", "Annulée", "ANNULEE")),
+                            List.of(new TransitionDuCycle("ANNULER", "Annuler", "A_FAIRE", "ANNULEE", "p.q.r", false))),
+                    new DefinitionDeCycleDeVie.Publication(4, "admin", MAINTENANT, permission -> true));
+            Tache tache = ouvrirSous(sansMotif);
+
+            assertThatThrownBy(() -> tache.transiter(sansMotif, new Tache.Passage("ANNULER", null, "inf.tremblay", MAINTENANT)))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("écarté ou oublié");
+            tache.transiter(sansMotif, new Tache.Passage("ANNULER", " Doublon ", "inf.tremblay", MAINTENANT));
+            assertThat(tache.motifDeCloture()).contains("Doublon");
+        }
+
+        @Test
         @DisplayName("ne change jamais de règles : une autre version que la sienne est refusée")
         void versionRetenue() {
             Tache tache = ouvrirSous(avecValidation);
