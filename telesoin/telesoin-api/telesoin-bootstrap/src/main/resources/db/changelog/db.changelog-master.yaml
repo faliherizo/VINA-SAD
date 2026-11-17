@@ -74,3 +74,5 @@ databaseChangeLog:
       file: db/changelog/031-second-facteur-et-questions.sql
   - include:
       file: db/changelog/032-questions-de-recuperation.sql
+  - include:
+      file: db/changelog/033-registre-unique-des-etablissements.sql

@@ -2,11 +2,11 @@ package ca.vinaitsolution.telesoin.application.identite;
 
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
-import ca.vinaitsolution.telesoin.domain.identite.DepotLocataires;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
 import ca.vinaitsolution.telesoin.domain.identite.FournisseurDIdentite;
 import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
-import ca.vinaitsolution.telesoin.domain.identite.Locataire;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import java.time.Clock;
 import java.time.Instant;
@@ -34,20 +34,20 @@ public class SeConnecterParFederation {
     private final FournisseurDIdentite fournisseur;
     private final GenerateurDEtat generateurDEtat;
     private final DepotComptes depotComptes;
-    private final DepotLocataires depotLocataires;
+    private final DepotEtablissements depotEtablissements;
     private final DepotSecondsFacteurs depotFacteurs;
     private final OuvrirUneSession ouvrirUneSession;
     private final Clock horloge;
 
     public SeConnecterParFederation(FournisseurDIdentite fournisseur,
                                     GenerateurDEtat generateurDEtat, DepotComptes depotComptes,
-                                    DepotLocataires depotLocataires,
+                                    DepotEtablissements depotEtablissements,
                                     DepotSecondsFacteurs depotFacteurs,
                                     OuvrirUneSession ouvrirUneSession, Clock horloge) {
         this.fournisseur = fournisseur;
         this.generateurDEtat = generateurDEtat;
         this.depotComptes = depotComptes;
-        this.depotLocataires = depotLocataires;
+        this.depotEtablissements = depotEtablissements;
         this.depotFacteurs = depotFacteurs;
         this.ouvrirUneSession = ouvrirUneSession;
         this.horloge = horloge;
@@ -114,9 +114,9 @@ public class SeConnecterParFederation {
             throw refus();
         }
 
-        Locataire locataire = depotLocataires.parIdentifiant(compte.etablissement())
+        Etablissement etablissement = depotEtablissements.parIdentifiant(compte.etablissement())
                 .orElseThrow(SeConnecterParFederation::refus);
-        if (!locataire.estActif()) {
+        if (!etablissement.actif()) {
             throw refus();
         }
 
@@ -127,7 +127,7 @@ public class SeConnecterParFederation {
             return new OuvrirUneSession.PremiereEtape(null, true, compte.identifiant());
         }
         return new OuvrirUneSession.PremiereEtape(
-                ouvrirUneSession.ouvrirPourDeBon(compte, locataire, maintenant), false,
+                ouvrirUneSession.ouvrirPourDeBon(compte, etablissement, maintenant), false,
                 compte.identifiant());
     }
 

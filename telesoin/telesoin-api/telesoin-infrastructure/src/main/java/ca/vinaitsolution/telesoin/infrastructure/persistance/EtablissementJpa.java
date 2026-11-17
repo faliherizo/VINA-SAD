@@ -15,7 +15,7 @@ public class EtablissementJpa {
     @Column(name = "code", nullable = false, updatable = false, length = 32)
     private String code;
 
-    @Column(name = "nom", nullable = false, length = 160)
+    @Column(name = "nom", nullable = false, length = 180)
     private String nom;
 
     @Column(name = "actif", nullable = false)

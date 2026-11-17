@@ -1,7 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -212,50 +211,6 @@ class CompteUtilisateurTest {
             assertThat(compte.creeA()).isEqualTo(MAINTENANT);
             assertThat(compte.nomAffichage()).isEqualTo("Agent");
             assertThat(compte.etablissement()).isEqualTo(SQ_CN);
-        }
-    }
-
-    @Nested
-    @DisplayName("Locataire")
-    class LocataireDuSysteme {
-
-        @Test
-        @DisplayName("se suspend sans perdre ses données, et se réactive")
-        void suspensionReversible() {
-            Locataire locataire = Locataire.raccorder(SQ_CN, "Santé Québec Capitale-Nationale",
-                    "Capitale-Nationale", MAINTENANT);
-
-            assertThat(locataire.estActif()).isTrue();
-            assertThat(locataire.nom()).isEqualTo("Santé Québec Capitale-Nationale");
-            assertThat(locataire.region()).isEqualTo("Capitale-Nationale");
-            assertThat(locataire.raccordeA()).isEqualTo(MAINTENANT);
-
-            locataire.suspendre();
-            assertThat(locataire.estActif()).isFalse();
-
-            locataire.reactiver();
-            assertThat(locataire.estActif()).isTrue();
-        }
-
-        @Test
-        @DisplayName("exige un identifiant et un nom")
-        void champsObligatoires() {
-            assertThatThrownBy(() -> Locataire.raccorder(null, "Nom", null, MAINTENANT))
-                    .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> Locataire.raccorder(SQ_CN, " ", null, MAINTENANT))
-                    .isInstanceOf(RegleMetierViolee.class)
-                    .hasMessageContaining("au bon endroit");
-        }
-
-        @Test
-        @DisplayName("se reconstitue tel qu'il a été persisté")
-        void reconstitution() {
-            assertThatCode(() -> {
-                Locataire locataire = Locataire.reconstituer(SQ_CN, "Nom", "Région", MAINTENANT,
-                        false);
-                assertThat(locataire.identifiant()).isEqualTo(SQ_CN);
-                assertThat(locataire.estActif()).isFalse();
-            }).doesNotThrowAnyException();
         }
     }
 }

@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.communication.NatureAppel;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
-import ca.vinaitsolution.telesoin.domain.identite.Locataire;
 import ca.vinaitsolution.telesoin.domain.mesure.EtatPersisteOccurrence;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
@@ -384,15 +383,6 @@ class BranchesResiduellesTest {
             assertThatThrownBy(() -> ReponseQuestionnaire.soumettre(version,
                     new ReponseQuestionnaire.Soumission(USAGER, CIUSSS, T0, "usager",
                             ModeCollecte.SAISIE_USAGER, Map.of("TOUX", "   "))))
-                    .isInstanceOf(RegleMetierViolee.class);
-        }
-
-        @Test
-        @DisplayName("un locataire porte un nom, absence comme chaîne vide")
-        void locataireExigeSonNom() {
-            assertThatThrownBy(() -> Locataire.raccorder(CIUSSS, null, "Capitale-Nationale", T0))
-                    .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> Locataire.raccorder(CIUSSS, "  ", "Capitale-Nationale", T0))
                     .isInstanceOf(RegleMetierViolee.class);
         }
 

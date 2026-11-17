@@ -6,11 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
-import ca.vinaitsolution.telesoin.domain.identite.DepotLocataires;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
 import ca.vinaitsolution.telesoin.domain.identite.GenerateurDeSecret;
-import ca.vinaitsolution.telesoin.domain.identite.Locataire;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.domain.identite.SecondFacteur;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -116,20 +116,19 @@ class SecondFacteurALaConnexionTest {
                 facteurs.remove(identifiantCompte);
             }
         };
-        DepotLocataires depotLocataires = new DepotLocataires() {
+        DepotEtablissements depotEtablissements = new DepotEtablissements() {
             @Override
-            public Optional<Locataire> parIdentifiant(IdentifiantEtablissement identifiant) {
-                return Optional.of(Locataire.raccorder(SQ_CN, "Capitale-Nationale", null,
-                        MAINTENANT));
+            public Optional<Etablissement> parIdentifiant(IdentifiantEtablissement identifiant) {
+                return Optional.of(Etablissement.inscrire(SQ_CN, "Capitale-Nationale", "essai", MAINTENANT));
             }
 
             @Override
-            public List<Locataire> tous() {
+            public List<Etablissement> tous() {
                 return List.of();
             }
 
             @Override
-            public void enregistrer(Locataire locataire) {
+            public void enregistrer(Etablissement etablissement) {
             }
         };
 
@@ -142,7 +141,7 @@ class SecondFacteurALaConnexionTest {
         facteurs.put("inf.tremblay", facteur);
 
         ouvrirUneSession = new OuvrirUneSession(depotFacteurs, CALCUL, depotComptes,
-                depotLocataires, EMPREINTES, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+                depotEtablissements, EMPREINTES, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
     private OuvrirUneSession.PremiereEtape premiereEtape() {

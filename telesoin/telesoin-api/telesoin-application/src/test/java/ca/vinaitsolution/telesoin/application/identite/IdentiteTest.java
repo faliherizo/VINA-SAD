@@ -6,9 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
-import ca.vinaitsolution.telesoin.domain.identite.DepotLocataires;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
-import ca.vinaitsolution.telesoin.domain.identite.Locataire;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -60,7 +60,7 @@ class IdentiteTest {
     private static final String MOT_DE_PASSE = "MotDePasseAssezLong!";
 
     private ComptesEnMemoire comptes;
-    private LocatairesEnMemoire locataires;
+    private EtablissementsEnMemoire etablissements;
     private OuvrirUneSession ouvrirUneSession;
     private GererLesComptes gererLesComptes;
 
@@ -106,13 +106,13 @@ class IdentiteTest {
     void preparer() {
         facteurs = new SecondsFacteursEnMemoire();
         comptes = new ComptesEnMemoire();
-        locataires = new LocatairesEnMemoire();
+        etablissements = new EtablissementsEnMemoire();
         Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
 
-        locataires.enregistrer(Locataire.raccorder(SQ_CN, "Capitale-Nationale", null, MAINTENANT));
-        locataires.enregistrer(Locataire.raccorder(SQ_AT, "Abitibi-Témiscamingue", null, MAINTENANT));
+        etablissements.enregistrer(Etablissement.inscrire(SQ_CN, "Capitale-Nationale", "essai", MAINTENANT));
+        etablissements.enregistrer(Etablissement.inscrire(SQ_AT, "Abitibi-Témiscamingue", "essai", MAINTENANT));
 
-        ouvrirUneSession = new OuvrirUneSession(facteurs, CALCUL, comptes, locataires,
+        ouvrirUneSession = new OuvrirUneSession(facteurs, CALCUL, comptes, etablissements,
                 EMPREINTES, horloge);
         gererLesComptes = new GererLesComptes(comptes, EMPREINTES, horloge);
 
@@ -202,9 +202,7 @@ class IdentiteTest {
         @Test
         @DisplayName("un établissement suspendu n'ouvre plus de session, sans perdre ses données")
         void etablissementSuspendu() {
-            Locataire suspendu = locataires.parIdentifiant(SQ_CN).orElseThrow();
-            suspendu.suspendre();
-            locataires.enregistrer(suspendu);
+            etablissements.enregistrer(etablissements.parIdentifiant(SQ_CN).orElseThrow().suspendre());
 
             assertThatThrownBy(() -> ouvrirUneSession.executer(
                     new OuvrirUneSession.Identifiants("inf.tremblay", MOT_DE_PASSE)))
@@ -552,23 +550,23 @@ class IdentiteTest {
         }
     }
 
-    private static final class LocatairesEnMemoire implements DepotLocataires {
+    private static final class EtablissementsEnMemoire implements DepotEtablissements {
 
-        private final Map<String, Locataire> contenu = new HashMap<>();
+        private final Map<String, Etablissement> contenu = new HashMap<>();
 
         @Override
-        public Optional<Locataire> parIdentifiant(IdentifiantEtablissement identifiant) {
+        public Optional<Etablissement> parIdentifiant(IdentifiantEtablissement identifiant) {
             return Optional.ofNullable(contenu.get(identifiant.code()));
         }
 
         @Override
-        public List<Locataire> tous() {
+        public List<Etablissement> tous() {
             return List.copyOf(contenu.values());
         }
 
         @Override
-        public void enregistrer(Locataire locataire) {
-            contenu.put(locataire.identifiant().code(), locataire);
+        public void enregistrer(Etablissement etablissement) {
+            contenu.put(etablissement.identifiant().code(), etablissement);
         }
     }
 }

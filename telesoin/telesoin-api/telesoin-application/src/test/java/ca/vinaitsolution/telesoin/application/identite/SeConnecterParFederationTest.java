@@ -7,12 +7,12 @@ import ca.vinaitsolution.telesoin.domain.identite.AucuneFederation;
 import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
-import ca.vinaitsolution.telesoin.domain.identite.DepotLocataires;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
 import ca.vinaitsolution.telesoin.domain.identite.FournisseurDIdentite;
 import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
-import ca.vinaitsolution.telesoin.domain.identite.Locataire;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.domain.identite.SecondFacteur;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -110,22 +110,22 @@ class SeConnecterParFederationTest {
         }
     }
 
-    private static final class LocatairesEnMemoire implements DepotLocataires {
-        private final Map<String, Locataire> contenu = new HashMap<>();
+    private static final class EtablissementsEnMemoire implements DepotEtablissements {
+        private final Map<String, Etablissement> contenu = new HashMap<>();
 
         @Override
-        public Optional<Locataire> parIdentifiant(IdentifiantEtablissement identifiant) {
+        public Optional<Etablissement> parIdentifiant(IdentifiantEtablissement identifiant) {
             return Optional.ofNullable(contenu.get(identifiant.code()));
         }
 
         @Override
-        public List<Locataire> tous() {
+        public List<Etablissement> tous() {
             return List.copyOf(contenu.values());
         }
 
         @Override
-        public void enregistrer(Locataire locataire) {
-            contenu.put(locataire.identifiant().code(), locataire);
+        public void enregistrer(Etablissement etablissement) {
+            contenu.put(etablissement.identifiant().code(), etablissement);
         }
     }
 
@@ -150,7 +150,7 @@ class SeConnecterParFederationTest {
 
     private FournisseurDEssai fournisseur;
     private ComptesEnMemoire comptes;
-    private LocatairesEnMemoire locataires;
+    private EtablissementsEnMemoire etablissements;
     private FacteursEnMemoire facteurs;
     private SeConnecterParFederation seConnecter;
 
@@ -162,21 +162,21 @@ class SeConnecterParFederationTest {
         compteur = 0;
         fournisseur = new FournisseurDEssai();
         comptes = new ComptesEnMemoire();
-        locataires = new LocatairesEnMemoire();
+        etablissements = new EtablissementsEnMemoire();
         facteurs = new FacteursEnMemoire();
         Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
         GenerateurDEtat generateur = () -> "etat-" + (++compteur);
 
-        locataires.enregistrer(Locataire.raccorder(SQ_CN, "Capitale-Nationale", null, MAINTENANT));
+        etablissements.enregistrer(Etablissement.inscrire(SQ_CN, "Capitale-Nationale", "essai", MAINTENANT));
         comptes.enregistrer(CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
                 "inf.tremblay", null, SQ_CN, "Julie Tremblay",
                 EnumSet.of(Role.ROLE_TS_INTERVENANT), EMPREINTES.calculer("MotDePasseAssezLong!"),
                 false), MAINTENANT));
 
         CalculTotp calcul = (secret, pas) -> "C" + pas;
-        OuvrirUneSession ouvrir = new OuvrirUneSession(facteurs, calcul, comptes, locataires,
+        OuvrirUneSession ouvrir = new OuvrirUneSession(facteurs, calcul, comptes, etablissements,
                 EMPREINTES, horloge);
-        seConnecter = new SeConnecterParFederation(fournisseur, generateur, comptes, locataires,
+        seConnecter = new SeConnecterParFederation(fournisseur, generateur, comptes, etablissements,
                 facteurs, ouvrir, horloge);
     }
 
@@ -187,8 +187,8 @@ class SeConnecterParFederationTest {
         private SeConnecterParFederation sans() {
             Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
             return new SeConnecterParFederation(new AucuneFederation(), () -> "etat", comptes,
-                    locataires, facteurs,
-                    new OuvrirUneSession(facteurs, (secret, pas) -> "C" + pas, comptes, locataires,
+                    etablissements, facteurs,
+                    new OuvrirUneSession(facteurs, (secret, pas) -> "C" + pas, comptes, etablissements,
                             EMPREINTES, horloge), horloge);
         }
 
@@ -340,9 +340,7 @@ class SeConnecterParFederationTest {
 
         @Test
         void un_etablissement_debranche_n_ouvre_plus_de_session() {
-            Locataire locataire = locataires.parIdentifiant(SQ_CN).orElseThrow();
-            locataire.suspendre();
-            locataires.enregistrer(locataire);
+            etablissements.enregistrer(etablissements.parIdentifiant(SQ_CN).orElseThrow().suspendre());
             fournisseur.attestations.put("bon-code", "inf.tremblay");
 
             assertThatThrownBy(() -> seConnecter.achever("bon-code", "etat", "etat"))
@@ -353,7 +351,7 @@ class SeConnecterParFederationTest {
         void un_etablissement_inconnu_n_ouvre_pas_de_session() {
             // Un compte dont l'établissement n'existe plus au registre ne doit pas entrer par
             // défaut : c'est l'établissement qui porte le cloisonnement des dossiers.
-            LocatairesEnMemoire vides = new LocatairesEnMemoire();
+            EtablissementsEnMemoire vides = new EtablissementsEnMemoire();
             Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
             SeConnecterParFederation sansRegistre = new SeConnecterParFederation(fournisseur,
                     () -> "etat", comptes, vides, facteurs,

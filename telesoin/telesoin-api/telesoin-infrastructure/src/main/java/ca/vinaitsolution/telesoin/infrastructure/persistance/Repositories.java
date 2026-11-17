@@ -40,11 +40,6 @@ public final class Repositories {
         List<CompteJpa> findByEtablissementOrderByNomAffichageAsc(String etablissement);
     }
 
-    /** Inventaire des établissements locataires. */
-    public interface LocataireRepository extends JpaRepository<LocataireJpa, String> {
-
-        List<LocataireJpa> findAllByOrderByNomAsc();
-    }
 
 
     private Repositories() {

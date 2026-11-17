@@ -38,7 +38,6 @@ import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
 import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
 import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
-import ca.vinaitsolution.telesoin.domain.identite.DepotLocataires;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
 import ca.vinaitsolution.telesoin.application.consentement.GererConsentements;
 import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
@@ -508,9 +507,9 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public OuvrirUneSession ouvrirUneSession(DepotSecondsFacteurs depotFacteurs, CalculTotp calcul,
                                              DepotComptes depotComptes,
-                                             DepotLocataires depotLocataires,
+                                             DepotEtablissements depotEtablissements,
                                              EmpreinteMotDePasse empreintes, Clock horloge) {
-        return new OuvrirUneSession(depotFacteurs, calcul, depotComptes, depotLocataires,
+        return new OuvrirUneSession(depotFacteurs, calcul, depotComptes, depotEtablissements,
                 empreintes, horloge);
     }
 
@@ -526,12 +525,12 @@ public class ConfigurationCasDUtilisation {
     public SeConnecterParFederation seConnecterParFederation(FournisseurDIdentite fournisseur,
                                                              GenerateurDEtat generateurDEtat,
                                                              DepotComptes depotComptes,
-                                                             DepotLocataires depotLocataires,
+                                                             DepotEtablissements depotEtablissements,
                                                              DepotSecondsFacteurs depotFacteurs,
                                                              OuvrirUneSession ouvrirUneSession,
                                                              Clock horloge) {
         return new SeConnecterParFederation(fournisseur, generateurDEtat, depotComptes,
-                depotLocataires, depotFacteurs, ouvrirUneSession, horloge);
+                depotEtablissements, depotFacteurs, ouvrirUneSession, horloge);
     }
 
     @Bean

@@ -87,7 +87,7 @@
                 <dataFileInclude>**/target/jacoco.exec</dataFileInclude>
               </dataFileIncludes>
               <excludes>
-                <!-- Entités JPA, nommées une à une (54) : accesseurs et annotations de mappage,
+                <!-- Entités JPA, nommées une à une (53) : accesseurs et annotations de mappage,
                      sans décision à éprouver; leur mappage est vérifié par les tests
                      d'intégration sur PostgreSQL. La liste est nominative : un nouvel adaptateur
                      ou une nouvelle entité n'est exclu qu'après relecture, jamais par motif — le
@@ -106,7 +106,6 @@
                 <exclude>**/infrastructure/persistance/EtablissementJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/FicheEducativeJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/JeuDeSeuilsJpa.class</exclude>
-                <exclude>**/infrastructure/persistance/LocataireJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/MessageJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/MesureAttendueJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/MesureJpa.class</exclude>
@@ -180,7 +179,7 @@
               <dataFile>${project.build.directory}/jacoco-fusionne.exec</dataFile>
               <haltOnFailure>true</haltOnFailure>
               <excludes>
-                <!-- Entités JPA, nommées une à une (54) : accesseurs et annotations de mappage,
+                <!-- Entités JPA, nommées une à une (53) : accesseurs et annotations de mappage,
                      sans décision à éprouver; leur mappage est vérifié par les tests
                      d'intégration sur PostgreSQL. La liste est nominative : un nouvel adaptateur
                      ou une nouvelle entité n'est exclu qu'après relecture, jamais par motif — le
@@ -199,7 +198,6 @@
                 <exclude>**/infrastructure/persistance/EtablissementJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/FicheEducativeJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/JeuDeSeuilsJpa.class</exclude>
-                <exclude>**/infrastructure/persistance/LocataireJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/MessageJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/MesureAttendueJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/MesureJpa.class</exclude>

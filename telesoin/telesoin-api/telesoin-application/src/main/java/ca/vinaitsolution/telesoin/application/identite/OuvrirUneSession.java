@@ -6,9 +6,9 @@ import ca.vinaitsolution.telesoin.domain.identite.SecondFacteur;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
-import ca.vinaitsolution.telesoin.domain.identite.DepotLocataires;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
-import ca.vinaitsolution.telesoin.domain.identite.Locataire;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Clock;
@@ -39,17 +39,17 @@ public class OuvrirUneSession {
     private final DepotSecondsFacteurs depotFacteurs;
     private final CalculTotp calcul;
     private final DepotComptes depotComptes;
-    private final DepotLocataires depotLocataires;
+    private final DepotEtablissements depotEtablissements;
     private final EmpreinteMotDePasse empreintes;
     private final Clock horloge;
 
     public OuvrirUneSession(DepotSecondsFacteurs depotFacteurs, CalculTotp calcul,
-                            DepotComptes depotComptes, DepotLocataires depotLocataires,
+                            DepotComptes depotComptes, DepotEtablissements depotEtablissements,
                             EmpreinteMotDePasse empreintes, Clock horloge) {
         this.depotFacteurs = depotFacteurs;
         this.calcul = calcul;
         this.depotComptes = depotComptes;
-        this.depotLocataires = depotLocataires;
+        this.depotEtablissements = depotEtablissements;
         this.empreintes = empreintes;
         this.horloge = horloge;
     }
@@ -110,9 +110,9 @@ public class OuvrirUneSession {
             throw refus();
         }
 
-        Locataire locataire = depotLocataires.parIdentifiant(compte.etablissement())
+        Etablissement etablissement = depotEtablissements.parIdentifiant(compte.etablissement())
                 .orElseThrow(OuvrirUneSession::refus);
-        if (!locataire.estActif()) {
+        if (!etablissement.actif()) {
             // L'établissement n'est plus raccordé : ses données demeurent, ses sessions ne
             // s'ouvrent plus.
             throw refus();
@@ -136,7 +136,7 @@ public class OuvrirUneSession {
             return new PremiereEtape(null, true, compte.identifiant());
         }
 
-        return new PremiereEtape(ouvrirPourDeBon(compte, locataire, maintenant), false,
+        return new PremiereEtape(ouvrirPourDeBon(compte, etablissement, maintenant), false,
                 compte.identifiant());
     }
 
@@ -181,12 +181,12 @@ public class OuvrirUneSession {
             throw refus();
         }
 
-        Locataire locataire = depotLocataires.parIdentifiant(compte.etablissement())
+        Etablissement etablissement = depotEtablissements.parIdentifiant(compte.etablissement())
                 .orElseThrow(OuvrirUneSession::refus);
-        if (!locataire.estActif()) {
+        if (!etablissement.actif()) {
             throw refus();
         }
-        return ouvrirPourDeBon(compte, locataire, maintenant);
+        return ouvrirPourDeBon(compte, etablissement, maintenant);
     }
 
     /**
@@ -196,7 +196,7 @@ public class OuvrirUneSession {
      * lorsqu'un code a été vérifié. Un seul endroit compose l'identité rendue : deux auraient fini
      * par diverger, et l'un des deux aurait oublié une vérification.
      */
-    public SessionOuverte ouvrirPourDeBon(CompteUtilisateur compte, Locataire locataire,
+    public SessionOuverte ouvrirPourDeBon(CompteUtilisateur compte, Etablissement etablissement,
                                           Instant maintenant) {
         compte.constaterUneConnexion(maintenant);
         depotComptes.enregistrer(compte);
@@ -205,7 +205,7 @@ public class OuvrirUneSession {
         // dossier de l'usager, et c'est ce qui permet à celui-ci de se connecter sous un nom
         // lisible plutôt que sous l'UUID de sa fiche.
         return new SessionOuverte(compte.identifiantMetier(), compte.nomAffichage(),
-                compte.etablissement().code(), locataire.nom(), libelles(compte.roles()),
+                compte.etablissement().code(), etablissement.nom(), libelles(compte.roles()),
                 compte.motDePasseAChanger());
     }
 

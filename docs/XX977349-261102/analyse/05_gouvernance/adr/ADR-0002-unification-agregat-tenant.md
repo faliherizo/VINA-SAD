@@ -1,6 +1,6 @@
 # ADR-0002 — Unifier `Etablissement` et `Locataire` en un seul agrégat `Tenant`
 
-- **Statut** : Proposé
+- **Statut** : Accepté, amendé le 2026-11-16 (voir « Amendement — incrément 1 »)
 - **Date** : 2026-11-16
 - **Stories** : US-101, US-102
 
@@ -43,6 +43,29 @@ fusion des tables (`021-comptes-et-locataires`, `028-registre-des-etablissements
 
 Option 4 écartée : la synchronisation crée une fenêtre d'incohérence sur une décision de sécurité.
 
+## Amendement — incrément 1 (réalisé)
+
+La mise en œuvre a montré que les deux registres n'étaient **pas seulement redondants mais
+incohérents en production** : le super-administrateur inscrivait et suspendait dans `etablissement`,
+alors que `OuvrirUneSession` et `SeConnecterParFederation` lisaient `locataire`. Défauts constatés
+(journal, D-5a et D-5b) : un établissement suspendu ouvrait toujours des sessions; un établissement
+nouvellement inscrit n'en ouvrait aucune.
+
+Ce défaut de sécurité justifie de **séparer la correction du renommage** :
+
+1. **Incrément 1 (fait)** — `domain/tenant/Etablissement` devient l'agrégat unique, déjà immuable.
+   `Locataire`, `DepotLocataires`, `LocataireJpa` et `DepotLocatairesJpa` sont supprimés; la connexion
+   (mot de passe et fédération) lit `DepotEtablissements`. Migration Liquibase
+   `033-registre-unique-des-etablissements.sql` : colonne `region` ajoutée à `etablissement`,
+   établissements présents seulement dans `locataire` recopiés, suspension de `locataire` reportée sur
+   `actif`, puis suppression de `locataire`.
+2. **Incrément 2 (US-101, suite)** — renommage `Etablissement` → `Tenant` dans un contexte
+   `plateforme`, état porté par le référentiel `etat-tenant` (attribut `ouvre_sessions`) au lieu du
+   booléen `actif`, `ContratTenant`, région en valeur de référentiel `region-hebergement`.
+
+Le renommage est un changement de vocabulaire à fort rayon d'impact (CRITICAL), sans effet
+fonctionnel; le faire dans le même changement que la correction de sécurité aurait noyé celle-ci.
+
 ## Conséquences
 
 **Positives** : une seule règle d'ouverture de session; cycle de vie extensible sans code; région
@@ -52,8 +75,10 @@ réécrire (`GererLesEtablissementsTest`, `GardesDeRoleTest`).
 
 ## Conformité
 
-- ArchUnit : aucune classe nommée `Locataire` ou `Etablissement` dans `domain` après l'étape (c).
-- Test : une session ne s'ouvre pas si l'attribut `ouvre_sessions` de l'état du tenant est faux.
+- Fait : plus aucune classe `Locataire` dans le code (suppression vérifiée par compilation).
+- ArchUnit (incrément 2) : aucune classe nommée `Etablissement` dans `domain` après le renommage.
+- Test (fait) : `RegistreUniqueSurPostgresTest` — inscrit par le super-admin puis connecté; suspendu, plus de session; réactivé, de nouveau.
+- Test (incrément 2) : une session ne s'ouvre pas si l'attribut `ouvre_sessions` de l'état du tenant est faux.
 - `gitnexus detect-changes` joint à la revue de chaque étape.
 
 ## Liens

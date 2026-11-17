@@ -3,6 +3,33 @@
 > Tenu au fil de l'implémentation, story par story, dans l'ordre de la [roadmap](01_roadmap.md).
 > Chaque entrée dit ce qui est fait, ce qui a été trouvé en chemin, et ce qui reste.
 
+## US-101 — Registre et cycle de vie des tenants (en cours, démarrée le 2026-11-16)
+
+### Incrément 1 — registre unique (fait)
+
+| Élément | Détail |
+|---|---|
+| Agrégat unique | `domain/tenant/Etablissement` est le seul registre; `Locataire`, `DepotLocataires`, `LocataireJpa`, `DepotLocatairesJpa` supprimés (ADR-0002, amendement) |
+| Connexion | `OuvrirUneSession` et `SeConnecterParFederation` lisent `DepotEtablissements` (`actif()`, `nom()`) |
+| Migration | `033-registre-unique-des-etablissements.sql` : `region` ajoutée à `etablissement`, lignes manquantes recopiées depuis `locataire`, suspension reportée, `locataire` supprimée (retour arrière fourni) |
+| Tests | `RegistreUniqueSurPostgresTest` (PostgreSQL réel, vrais cas d'utilisation); tests d'application convertis sur un double `DepotEtablissements`; tests de domaine propres à `Locataire` retirés, le comportement équivalent étant couvert par `EtablissementTest` |
+| Couverture | Exclusion nominative `LocataireJpa` retirée de `telesoin-couverture/pom.xml` |
+
+### Défauts réels trouvés et corrigés
+
+| # | Défaut | Conséquence | Correction |
+|---|---|---|---|
+| D-5a | La suspension par le super-administrateur écrivait dans `etablissement`; la connexion lisait `locataire` | **Un établissement suspendu continuait d'ouvrir des sessions** (fin de contrat, incident de sécurité : la suspension ne protégeait rien) | Registre unique lu par la connexion. Test : `RegistreUniqueSurPostgresTest.suspenduPuisReactive` |
+| D-5b | L'inscription écrivait dans `etablissement` seulement | Un établissement nouvellement inscrit **ne pouvait ouvrir aucune session** (« établissement inconnu ») | Idem. Test : `RegistreUniqueSurPostgresTest.inscritPuisConnecte` |
+| D-5c | Le changelog 028 avait rempli `etablissement.nom` avec le **code** (`SQ-CN`); la première version de la fusion ne recopiait le nom que pour les établissements absents du registre | Après fusion, l'écran de connexion et le registre auraient affiché « SQ-CN » au lieu de « Santé Québec Capitale-Nationale » ; trouvé par `AuthentificationHttpTest` | La migration 033 rétablit le nom du locataire lorsque le nom du registre vaut le code, et élargit `nom` à 180 caractères (longueur du locataire). Test : `RegistreUniqueSurPostgresTest.migrationSansPerte` |
+
+### Reste à faire (incrément 2)
+
+1. Renommage `Etablissement` → `Tenant` (contexte `plateforme`), état par référentiel `etat-tenant`.
+2. `ContratTenant` et préavis d'option; région par référentiel `region-hebergement`.
+3. API `/api/plateforme/tenants` et retrait de `/api/exploitation/etablissements`; écrans SA-01/SA-02.
+4. RLS PostgreSQL (ADR-0003).
+
 ## US-312 — Porte qualité à 96 % par classe (en cours, démarrée le 2026-11-16)
 
 ### Fait
@@ -13,7 +40,7 @@
 | Exclusions nominatives | Le motif `**/infrastructure/persistance/*Jpa*.class` est remplacé par la liste des **54 entités `@Entity`** nommées une à une. Le motif excluait aussi les ~30 adaptateurs `Depot*Jpa`, qui contiennent mappage et requêtes |
 | Mesure honnête | Avec les adaptateurs mesurés, l'agrégé réel de départ était **94,76 %** (et non 96,55 %), avec **83 classes** sous 96 % (590 lignes) |
 | Socle d'intégration | `telesoin-bootstrap/src/test/java/…/persistance/SurPostgresReel` : un conteneur PostgreSQL 16 unique pour la JVM, contexte Spring réutilisé entre classes, établissement neuf par essai (clé étrangère vers le registre) |
-| Persistance rattrapée | Tests sur PostgreSQL réel : locataires, provenance des questionnaires, messagerie et envois, journal, questionnaires (rédaction, publication, réponses), protocoles (tous types de règles), synthèses cliniques, rapports (scénario complet : alertes, prises en charge, notes, parc), lectures cloisonnées et retraits; clés composites (`ClesCompositesTest`) |
+| Persistance rattrapée | Tests sur PostgreSQL réel : établissements (ex-locataires, US-101), provenance des questionnaires, messagerie et envois, journal, questionnaires (rédaction, publication, réponses), protocoles (tous types de règles), synthèses cliniques, rapports (scénario complet : alertes, prises en charge, notes, parc), lectures cloisonnées et retraits; clés composites (`ClesCompositesTest`) |
 | Contrôleurs rattrapés | Registre des établissements (suspendre, réactiver, renommer), administration des comptes (désactiver, réactiver, réinitialiser), éditeur de protocoles (chaque type de règle par HTTP), objets connectés (contrat d'intégration, fiche de modèle, banc et simulateur en échec) |
 | Adaptateurs IA rattrapés | `AssistantClaude`, `InterpreteCliniqueClaude` éprouvés contre un serveur HTTP **local** imitant l'API Messages (`ServeurAnthropicLocal`, sans réseau ni clef); `ConfigurationAideALInterpretation` |
 | État au dernier passage | Agrégé **98,45 %**, **45 classes** sous 96 % (163 lignes), tous les tests verts |

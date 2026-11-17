@@ -339,6 +339,58 @@ class EnregistrerMesureRecueTest {
         assertThat(espion.lectures).as("une règle en dépend désormais").isEqualTo(1);
     }
 
+    @Test
+    @DisplayName("une réponse déclarée dans la fenêtre de la règle, sur mesure hors seuil, alerte")
+    void reponseObserveeDeclencheLAlerte() {
+        // Les réponses lues doivent réellement parvenir au moteur, question par question : sans
+        // cela la règle combinée « essoufflée et désaturée » ne se déclencherait jamais.
+        protocoles.versions.put(ECHEANCE.minus(Duration.ofDays(10)),
+                JeuDeSeuils.initial(USAGER, ECHEANCE.minus(Duration.ofDays(10)), "pilote",
+                        Map.of(Parametre.SATURATION_OXYGENE, Seuil.auMoins(92))));
+        protocoles.regles = List.of(new RegleAlerte.ReponseAuQuestionnaire("DYSPNEE-ET-SPO2",
+                Parametre.SATURATION_OXYGENE, NiveauAlerte.VIGILANCE, "MPOC-HEBDO", "q_dyspnee",
+                java.util.Set.of("oui"), Duration.ofDays(7), true));
+        questionnaires.enregistrerReponse(new ReponseQuestionnaire(UUID.randomUUID(), USAGER,
+                ETABLISSEMENT, "MPOC-HEBDO", 1, ECHEANCE.minus(Duration.ofDays(2)),
+                USAGER.toString(), ModeCollecte.SAISIE_USAGER,
+                Map.of("q_dyspnee", "oui", "q_toux", "non")));
+
+        var resultat = casDUtilisation(ECHEANCE).executer(mesureSpo2("89", ECHEANCE));
+
+        assertThat(resultat.alertesGenerees()).hasSize(1);
+        assertThat(alertes.contenu.getFirst().codeRegle()).isEqualTo("DYSPNEE-ET-SPO2");
+        assertThat(alertes.contenu.getFirst().niveau()).isEqualTo(NiveauAlerte.VIGILANCE);
+    }
+
+    @Test
+    @DisplayName("une candidate que le domaine refuse est écartée, la suivante est retenue")
+    void candidateRefuseeParLeDomaine() {
+        /*
+         * Le port promet des candidates rattachables, mais c'est l'occurrence qui décide : une
+         * lecture élargie (index, cache, adaptateur futur) qui livrerait une occurrence hors
+         * fenêtre ne doit pas recevoir la mesure, ni empêcher la bonne de la recevoir.
+         */
+        MesureAttendue horsFenetre = MesureAttendue.planifier(new PlanificationMesure(USAGER,
+                ETABLISSEMENT, Parametre.SATURATION_OXYGENE, ECHEANCE.minus(Duration.ofMinutes(30)),
+                Duration.ofMinutes(10), 1));
+        MesureAttendue bonne = MesureAttendue.planifier(new PlanificationMesure(USAGER,
+                ETABLISSEMENT, Parametre.SATURATION_OXYGENE, ECHEANCE.plus(Duration.ofHours(1)),
+                Duration.ofHours(2), 1));
+        attendues = new DepotMesuresAttenduesEnMemoire() {
+            @Override
+            public List<MesureAttendue> candidatesPourRapprochement(IdentifiantUsager usager,
+                                                                    Parametre parametre,
+                                                                    Instant prisA) {
+                return List.of(horsFenetre, bonne);
+            }
+        };
+
+        var resultat = casDUtilisation(ECHEANCE).executer(mesureSpo2("96", ECHEANCE));
+
+        assertThat(resultat.occurrenceRapprochee()).contains(bonne.identifiant());
+        assertThat(horsFenetre.statut()).isEqualTo(StatutMesureAttendue.PLANIFIEE);
+    }
+
     /** Compte les lectures de réponses, pour prouver qu'elles n'ont pas lieu inutilement. */
     private static final class DepotQuestionnairesEspion extends DepotsEnMemoire.Questionnaires {
 
@@ -352,7 +404,7 @@ class EnregistrerMesureRecueTest {
         }
     }
 
-    private static final class DepotMesuresAttenduesEnMemoire implements DepotMesuresAttendues {
+    private static class DepotMesuresAttenduesEnMemoire implements DepotMesuresAttendues {
         private final List<MesureAttendue> contenu = new ArrayList<>();
 
         /**
