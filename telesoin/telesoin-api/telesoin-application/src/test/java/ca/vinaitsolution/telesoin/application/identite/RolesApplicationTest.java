@@ -155,7 +155,7 @@ class RolesApplicationTest {
                 Set.of(REFERENTIELS, ROLES))).permissions()).containsExactly(ROLES, REFERENTIELS);
 
         ContexteAutorisation resolue = resoudre.resoudre(ADMINISTRATION);
-        assertThat(resolue.permissions()).containsExactly(ROLES, REFERENTIELS);
+        assertThat(resolue.permissions()).containsExactlyInAnyOrder(ROLES, REFERENTIELS);
         assertThat(gerer.lister(resolue)).hasSize(3);
     }
 

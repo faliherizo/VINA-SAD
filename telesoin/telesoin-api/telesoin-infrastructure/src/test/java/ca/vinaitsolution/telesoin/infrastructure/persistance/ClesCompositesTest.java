@@ -73,6 +73,59 @@ class ClesCompositesTest {
     }
 
     @Nested
+    @DisplayName("Valeur d'un paramètre")
+    class Parametre {
+
+        private static final java.time.Instant SAISIE = java.time.Instant.parse("2027-01-15T12:00:00Z");
+
+        @Test
+        void egalesSiQuatreComposantesIdentiques() {
+            var a = new ParametreEtablissementJpa.Cle("SQ-GAS", "identite", "motDePasseLongueurMinimale", SAISIE);
+            assertThat(a).isEqualTo(new ParametreEtablissementJpa.Cle("SQ-GAS", "identite", "motDePasseLongueurMinimale", SAISIE))
+                    .hasSameHashCodeAs(new ParametreEtablissementJpa.Cle("SQ-GAS", "identite", "motDePasseLongueurMinimale", SAISIE));
+            assertThat(new ParametreEtablissementJpa.Cle()).isEqualTo(new ParametreEtablissementJpa.Cle());
+        }
+
+        @Test
+        void differentesSiUneComposanteDiffere() {
+            // Deux saisies confondues effaceraient l'historique : la seconde passerait pour la première.
+            var a = new ParametreEtablissementJpa.Cle("SQ-GAS", "identite", "m", SAISIE);
+            assertThat(a).isNotEqualTo(new ParametreEtablissementJpa.Cle("SQ-BSL", "identite", "m", SAISIE))
+                    .isNotEqualTo(new ParametreEtablissementJpa.Cle("SQ-GAS", "plateforme", "m", SAISIE))
+                    .isNotEqualTo(new ParametreEtablissementJpa.Cle("SQ-GAS", "identite", "autre", SAISIE))
+                    .isNotEqualTo(new ParametreEtablissementJpa.Cle("SQ-GAS", "identite", "m", SAISIE.plusSeconds(1)))
+                    .isNotEqualTo("SQ-GAS/identite/m")
+                    .isNotEqualTo(null);
+        }
+    }
+
+    @Nested
+    @DisplayName("Décision sur une autorisation d'IA")
+    class DecisionIa {
+
+        private static final java.util.UUID AUTORISATION = java.util.UUID.fromString("0000000c-0000-4000-8000-000000000001");
+        private static final java.time.Instant SAISIE = java.time.Instant.parse("2027-01-15T12:00:00Z");
+
+        @Test
+        void egalesSiDeuxComposantesIdentiques() {
+            assertThat(new DecisionAutorisationIaJpa.Cle(AUTORISATION, SAISIE))
+                    .isEqualTo(new DecisionAutorisationIaJpa.Cle(AUTORISATION, SAISIE))
+                    .hasSameHashCodeAs(new DecisionAutorisationIaJpa.Cle(AUTORISATION, SAISIE));
+            assertThat(new DecisionAutorisationIaJpa.Cle()).isEqualTo(new DecisionAutorisationIaJpa.Cle());
+        }
+
+        @Test
+        void differentesSiUneComposanteDiffere() {
+            // Un retrait confondu avec une restriction de la même autorisation changerait ce qui est permis.
+            var a = new DecisionAutorisationIaJpa.Cle(AUTORISATION, SAISIE);
+            assertThat(a).isNotEqualTo(new DecisionAutorisationIaJpa.Cle(java.util.UUID.randomUUID(), SAISIE))
+                    .isNotEqualTo(new DecisionAutorisationIaJpa.Cle(AUTORISATION, SAISIE.plusSeconds(1)))
+                    .isNotEqualTo(AUTORISATION)
+                    .isNotEqualTo(null);
+        }
+    }
+
+    @Nested
     @DisplayName("Attribution d'un rôle")
     class Attribution {
 

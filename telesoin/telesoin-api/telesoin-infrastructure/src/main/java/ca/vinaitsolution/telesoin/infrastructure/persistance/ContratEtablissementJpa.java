@@ -46,7 +46,6 @@ public class ContratEtablissementJpa {
         this.etablissement = etablissement;
     }
 
-    String etablissement() { return etablissement; }
     String lot() { return lot; }
     LocalDate debut() { return debut; }
     LocalDate fin() { return fin; }
