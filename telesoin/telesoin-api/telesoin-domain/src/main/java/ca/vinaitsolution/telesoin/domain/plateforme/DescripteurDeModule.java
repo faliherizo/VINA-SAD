@@ -24,13 +24,15 @@ import java.util.TreeSet;
  * @param referentiels types de référentiels que le module fournit (DYN-SA-04, US-201)
  * @param configuration schéma de ses réglages par établissement, fixés par l'exploitation (DYN-SA-05)
  * @param parametres    schéma de ses paramètres, fixés par l'établissement lui-même, datés (DYN-05)
+ * @param requiertAutorisationIa module d'intelligence artificielle : ne s'active, ni ne sert, sans
+ *                     autorisation écrite de l'organisme en vigueur (Contrat 10.26, ADR-0016)
  */
 public record DescripteurDeModule(CleDeModule cle, String version, String cleLibelle,
                                   SortedSet<CleDeModule> dependances, SortedSet<String> contextes,
                                   boolean socle, SortedSet<String> permissions,
                                   SortedSet<String> referentiels,
                                   SchemaDeConfiguration configuration,
-                                  SchemaDeConfiguration parametres) {
+                                  SchemaDeConfiguration parametres, boolean requiertAutorisationIa) {
 
     public DescripteurDeModule {
         if (cle == null) {
@@ -64,7 +66,7 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
     public DescripteurDeModule(CleDeModule cle, String version, String cleLibelle,
                                SortedSet<CleDeModule> dependances, SortedSet<String> contextes,
                                boolean socle) {
-        this(cle, version, cleLibelle, dependances, contextes, socle, null, null, null, null);
+        this(cle, version, cleLibelle, dependances, contextes, socle, null, null, null, null, false);
     }
 
     /** Ajoute des permissions, nommées sans le préfixe du module : « alertes.traiter ». */
@@ -74,25 +76,33 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
             toutes.add(cle.valeur() + "." + action);
         }
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle, toutes,
-                referentiels, configuration, parametres);
+                referentiels, configuration, parametres, requiertAutorisationIa);
     }
 
     public DescripteurDeModule avecReferentiels(String... types) {
         TreeSet<String> tous = new TreeSet<>(referentiels);
         tous.addAll(java.util.List.of(types));
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
-                permissions, tous, configuration, parametres);
+                permissions, tous, configuration, parametres, requiertAutorisationIa);
     }
 
     public DescripteurDeModule avecConfiguration(ChampDeConfiguration... champs) {
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
-                permissions, referentiels, new SchemaDeConfiguration(java.util.List.of(champs)), parametres);
+                permissions, referentiels, new SchemaDeConfiguration(java.util.List.of(champs)), parametres,
+                requiertAutorisationIa);
     }
 
     /** Paramètres que l'établissement fixe lui-même, avec une date d'effet (DYN-05). */
     public DescripteurDeModule avecParametres(ChampDeConfiguration... champs) {
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
-                permissions, referentiels, configuration, new SchemaDeConfiguration(java.util.List.of(champs)));
+                permissions, referentiels, configuration, new SchemaDeConfiguration(java.util.List.of(champs)),
+                requiertAutorisationIa);
+    }
+
+    /** Module d'intelligence artificielle, soumis à l'autorisation écrite de l'organisme (10.26). */
+    public DescripteurDeModule soumisALAutorisationIa() {
+        return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
+                permissions, referentiels, configuration, parametres, true);
     }
 
     /** Construction lisible pour les déclarations de modules. */

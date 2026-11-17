@@ -39,11 +39,11 @@ class DescripteurDeModuleTest {
     void permissionEtrangere() {
         DescripteurDeModule base = education();
         assertThatThrownBy(() -> new DescripteurDeModule(base.cle(), "1", "l", null, new TreeSet<>(Set.of("e")),
-                false, new TreeSet<>(Set.of("usager.inscrire")), null, null, null))
+                false, new TreeSet<>(Set.of("usager.inscrire")), null, null, null, false))
                 .isInstanceOf(RegleMetierViolee.class)
                 .hasMessageContaining("préfixée de « education. »");
         assertThatThrownBy(() -> new DescripteurDeModule(base.cle(), "1", "l", null, new TreeSet<>(Set.of("e")),
-                false, new TreeSet<>(Set.of("education.")), null, null, null))
+                false, new TreeSet<>(Set.of("education.")), null, null, null, false))
                 .isInstanceOf(RegleMetierViolee.class);
     }
 }

@@ -88,3 +88,5 @@ databaseChangeLog:
       file: db/changelog/038-roles-d-etablissement.sql
   - include:
       file: db/changelog/039-parametres-d-etablissement.sql
+  - include:
+      file: db/changelog/042-autorisations-ia.sql

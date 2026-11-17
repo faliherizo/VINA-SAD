@@ -96,6 +96,13 @@ public enum ActeJournalise {
     /** Valeur d'un paramètre de l'établissement fixée, avec sa date d'effet (DYN-05). */
     FIXER_UN_PARAMETRE("Paramètre de l'établissement fixé", false),
 
+    /*
+     * Inscription d'une autorisation d'utiliser l'IA, ou d'une restriction ou d'un retrait (Contrat
+     * 10.26, FONC-S13). Le registre garde déjà l'auteur; le journal le place parmi les autres actes,
+     * pour qu'un audit lise d'un trait qui a ouvert ou fermé l'IA, et quand.
+     */
+    ADMINISTRER_LES_AUTORISATIONS_IA("Autorisation d'utiliser l'IA inscrite, restreinte ou retirée", false),
+
     /** Ouverture d'une session — réussie ou refusée. */
     OUVRIR_SESSION("Ouverture d'une session", false),
 

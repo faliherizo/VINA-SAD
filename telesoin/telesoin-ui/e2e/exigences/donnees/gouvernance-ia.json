@@ -1,0 +1,87 @@
+{
+  "source": "FONC-S13 — gouvernance de l'IA (Contrat 10.26.02-04, ADR-0016). Données d'essai : références fictives, préfixées ESSAI.",
+  "usages": [
+    {
+      "cle": "assistant",
+      "module": "ia-assistance",
+      "finalite": "Répondre aux questions que l'usager pose depuis son domicile par une réponse sourcée ou une orientation vers l'équipe.",
+      "sources": "Prochaines mesures, messages de l'équipe et fiches remises, sous réserve du consentement à l'aide automatisée.",
+      "moteur": "Assistant local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
+      "transmetHorsDuParc": false,
+      "soumisALAutorisation": true
+    },
+    {
+      "cle": "guide",
+      "module": "ia-assistance",
+      "finalite": "Expliquer le fonctionnement de l'application à la personne qui s'en sert.",
+      "sources": "Mode d'emploi de l'application seulement; aucun dossier d'usager.",
+      "moteur": "Guide local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
+      "transmetHorsDuParc": false,
+      "soumisALAutorisation": true
+    },
+    {
+      "cle": "interpretation",
+      "module": "dossier-sante",
+      "finalite": "Proposer à la personne soignante une lecture des mesures d'un usager, relue et statuée avant toute intégration au dossier.",
+      "sources": "Mesures et observations d'une période bornée, dépouillées de tout identifiant direct.",
+      "moteur": "Règles locales VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
+      "transmetHorsDuParc": false,
+      "soumisALAutorisation": false
+    }
+  ],
+  "etablissement": {
+    "etablissement": "SQ-CN",
+    "situation": "AUTORISEE",
+    "autorisations": [
+      {
+        "identifiant": "00000000-0000-0000-0000-0000000000a1",
+        "etat": "EN_VIGUEUR",
+        "reference": "ESSAI-2026-014",
+        "dateDeLEcrit": "2026-11-02",
+        "valideDu": "2026-11-16",
+        "valideAu": "2027-11-15",
+        "natureEtFinalites": "Assistant du domicile et guide d'usage de l'application",
+        "typesDeDonnees": "Questions de l'usager, prochaines mesures, messages de l'équipe",
+        "categories": ["RENSEIGNEMENTS_PERSONNELS", "RENSEIGNEMENTS_DE_SANTE"],
+        "mesures": "Moteur local; consentement de l'usager; revue humaine des synthèses",
+        "tiers": "Aucun",
+        "lieuDeTraitement": "Québec, parc informatique de l'établissement",
+        "conditions": "Moteur local seulement",
+        "conditionsEnVigueur": ["Moteur local seulement", "Usagers majeurs seulement"],
+        "inscritePar": "exploitation",
+        "inscriteA": "2026-11-16T15:00:00Z",
+        "decisions": [
+          {
+            "nature": "RESTRICTION",
+            "reference": "ESSAI-2026-020",
+            "dateDeLEcrit": "2026-11-16",
+            "effectifDu": "2026-11-17",
+            "texte": "Usagers majeurs seulement",
+            "saisiePar": "exploitation",
+            "saisieA": "2026-11-17T14:00:00Z"
+          }
+        ]
+      }
+    ]
+  },
+  "scenario": {
+    "etablissement": "SQ-CN",
+    "aujourdHui": "2026-11-17",
+    "autorisation": {
+      "reference": "ESSAI-2026-031",
+      "dateDeLEcrit": "2026-11-17",
+      "valideDu": "2026-11-17",
+      "natureEtFinalites": "Assistant du domicile",
+      "typesDeDonnees": "Questions de l'usager",
+      "mesures": "Moteur local; revue humaine",
+      "tiers": "Aucun",
+      "lieuDeTraitement": "Québec, parc de l'établissement"
+    },
+    "retrait": {
+      "reference": "ESSAI-2026-040",
+      "dateDeLEcrit": "2026-11-17",
+      "motif": "Risque jugé pour la confidentialité (10.26.03 a)"
+    },
+    "refusActivation": "Aucune autorisation écrite de l'organisme d'utiliser l'IA n'est en vigueur (Contrat 10.26) : inscrivez-la au registre d'abord."
+  }
+}

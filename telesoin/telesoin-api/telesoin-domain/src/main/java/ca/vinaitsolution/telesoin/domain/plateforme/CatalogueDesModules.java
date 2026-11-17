@@ -104,6 +104,12 @@ public final class CatalogueDesModules {
         return descripteur != null && descripteur.socle();
     }
 
+    /** Module d'IA soumis à l'autorisation écrite de l'organisme (Contrat 10.26). */
+    public boolean exigeUneAutorisationIa(CleDeModule cle) {
+        DescripteurDeModule descripteur = modules.get(cle);
+        return descripteur != null && descripteur.requiertAutorisationIa();
+    }
+
     public DescripteurDeModule descripteur(CleDeModule cle) {
         DescripteurDeModule descripteur = modules.get(cle);
         if (descripteur == null) {

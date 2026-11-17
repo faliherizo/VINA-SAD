@@ -51,7 +51,8 @@ public class ConfigurationModules {
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
                 Set.of("tenant", "journal", "plateforme"), true)
-                .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer")
+                .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
+                        "gouvernance-ia.consulter")
                 .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7));
     }
 
@@ -158,11 +159,15 @@ public class ConfigurationModules {
      * l'exploitant. Le moteur local est le seul livré; d'autres moteurs ne s'ajouteront à la liste
      * qu'avec l'autorisation écrite de l'organisme (Contrat 10.26, US-310). La validation humaine
      * des sorties n'est pas un réglage : le contrat l'impose (10.26.04 e).
+     *
+     * Soumis à l'autorisation (FONC-S13, ADR-0016) : ne s'active pas sans autorisation en vigueur
+     * au registre, et cesse de servir à son retrait ou à son expiration.
      */
     @Bean
     public DescripteurDeModule moduleIaAssistance() {
         return DescripteurDeModule.declarer("ia-assistance", VERSION,
                 Set.of("dossier-sante", "education"), Set.of("assistance"), false)
+                .soumisALAutorisationIa()
                 .avecPermissions("assistant.interroger", "syntheses.produire")
                 .avecConfiguration(
                         ChampDeConfiguration.choix("moteur", "local", "local"));
