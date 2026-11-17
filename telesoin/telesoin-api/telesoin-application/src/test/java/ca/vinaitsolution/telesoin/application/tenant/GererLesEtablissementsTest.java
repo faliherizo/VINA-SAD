@@ -3,6 +3,8 @@ package ca.vinaitsolution.telesoin.application.tenant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.doubles.ContratsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.FinsDeContratEnMemoire;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -35,7 +37,8 @@ class GererLesEtablissementsTest {
 
     private final Registre registre = new Registre();
     private final GererLesEtablissements gerer =
-            new GererLesEtablissements(registre, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+            new GererLesEtablissements(registre, new FinsDeContratEnMemoire(), new ContratsEnMemoire(),
+                    Clock.fixed(MAINTENANT, ZoneOffset.UTC));
 
     private static ContexteAutorisation contexte(String utilisateur, Role... roles) {
         return new ContexteAutorisation(utilisateur, new IdentifiantEtablissement("SQ-CN"),

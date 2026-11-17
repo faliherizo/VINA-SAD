@@ -18,7 +18,6 @@ import ca.vinaitsolution.telesoin.application.organisation.GererLOrganisation;
 import ca.vinaitsolution.telesoin.application.questionnaire.RedigerQuestionnaire;
 import ca.vinaitsolution.telesoin.application.rapport.ProduireUnRapport;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
-import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.education.DepotEducation;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
@@ -537,11 +536,6 @@ public class ConfigurationCasDUtilisation {
                                          DepotUsagers depotUsagers, Clock horloge) {
         return new GererLesTaches(depotTaches, depotEpisodes, depotOrganisation, depotUsagers,
                 horloge);
-    }
-
-    @Bean
-    public GererLesEtablissements gererLesEtablissements(DepotEtablissements depot, Clock horloge) {
-        return new GererLesEtablissements(depot, horloge);
     }
 
     @Bean

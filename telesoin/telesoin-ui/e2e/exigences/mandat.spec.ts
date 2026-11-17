@@ -174,6 +174,13 @@ test.describe('Exigences MANDAT', () => {
     await expect(confirmation.getByText(/30 jours/)).toBeVisible();
     await confirmation.getByRole('button', { name: 'Engager la clôture' }).click();
     await expect(ligne.getByText('En clôture')).toBeVisible();
+    // FONC-S05 : la clôture définitive attend la remise du paquet de fin de contrat (fin-de-contrat.spec.ts).
+    await page.getByRole('button', { name: `Fin de contrat — ${s.etablissement}` }).click();
+    const finDeContrat = page.locator('#panneau-fin-de-contrat');
+    await finDeContrat.getByRole('button', { name: 'Produire le paquet de réversibilité (ZIP)' }).click();
+    await finDeContrat.getByLabel('Moyen de remise').fill('Dépôt sécurisé (ESSAI)');
+    await finDeContrat.getByRole('button', { name: 'Consigner la remise' }).click();
+    await expect(finDeContrat.getByText('Remis dans le délai')).toBeVisible();
     await ligne.getByRole('button', { name: /^Clôturer/ }).click();
     await page.getByRole('dialog', { name: 'Clôturer' }).getByRole('button', { name: 'Clôturer' }).click();
     await expect(ligne.getByText('Clôturé')).toBeVisible();

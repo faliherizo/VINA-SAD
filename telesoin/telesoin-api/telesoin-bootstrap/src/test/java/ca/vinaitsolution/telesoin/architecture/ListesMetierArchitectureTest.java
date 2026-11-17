@@ -80,6 +80,7 @@ class ListesMetierArchitectureTest {
             Map.entry("alerte/EtatAlerte", "US-208"),
             Map.entry("tenant/EtatDuTenant", "US-208 — cycle de vie plateforme (DYN-SA-02)"),
             Map.entry("donnees/SituationDeLaDemande", "position d'une demande par rapport au délai de l'organisme, calculée"),
+            Map.entry("donnees/SituationDeLExtraction", "position de l'extraction de fin de contrat par rapport au délai de 30 jours (Contrat 10.06), calculée"),
             Map.entry("suivi/EtatSuivi", "US-208"),
             Map.entry("tache/EtatTache", "US-208"),
             Map.entry("mesure/StatutMesureAttendue", "US-208"),

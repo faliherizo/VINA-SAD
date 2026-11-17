@@ -5,7 +5,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.ContratsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.FinsDeContratEnMemoire;
 import ca.vinaitsolution.telesoin.application.identite.PlafondDesLicences;
+import ca.vinaitsolution.telesoin.domain.donnees.ContenuDuPaquet;
+import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
+import ca.vinaitsolution.telesoin.domain.donnees.EngagementDeFinDeContrat;
+import ca.vinaitsolution.telesoin.domain.donnees.FichierDuPaquet;
+import ca.vinaitsolution.telesoin.domain.donnees.PaquetDeDonnees;
+import ca.vinaitsolution.telesoin.domain.donnees.RemiseDeFinDeContratManquante;
+import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -13,13 +21,16 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import ca.vinaitsolution.telesoin.domain.tenant.EtatDuTenant;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,8 +46,9 @@ class ContratsEtCycleDeVieTest {
     private final ContratsEnMemoire contrats = new ContratsEnMemoire();
     private final GererLesContrats gerer = new GererLesContrats(etablissements, contrats, contrats,
             List.of("Canada — Québec", "Canada — Ontario"));
-    private final GererLesEtablissements registre =
-            new GererLesEtablissements(etablissements, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+    private final FinsDeContratEnMemoire finsDeContrat = new FinsDeContratEnMemoire();
+    private final GererLesEtablissements registre = new GererLesEtablissements(etablissements, finsDeContrat,
+            contrats, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
 
     {
         etablissements.enregistrer(Etablissement.inscrire(GIM, "Gaspésie", "exploitation", Instant.EPOCH));
@@ -102,10 +114,67 @@ class ContratsEtCycleDeVieTest {
 
         registre.mettreEnService(EXPLOITANT, "SQ-BSL");
         registre.engagerLaCloture(EXPLOITANT, "SQ-BSL");
+        remettreLePaquetDeFinDeContrat(new IdentifiantEtablissement("SQ-BSL"));
         registre.cloturer(EXPLOITANT, "SQ-BSL");
         assertThat(registre.lister(EXPLOITANT)).filteredOn(vue -> vue.code().equals("SQ-BSL"))
                 .singleElement().extracting(GererLesEtablissements.VueEtablissement::etat).isEqualTo("CLOTURE");
         assertThat(registre.inscrire(EXPLOITANT, new GererLesEtablissements.Inscription("SQ-CHA", "Chaudière"))
                 .etat()).isEqualTo("ACTIF");
+    }
+
+    @Test
+    @DisplayName("FONC-S05 — l'engagement fixe l'échéance à 30 jours suivant l'expiration du contrat consigné")
+    void echeanceFixeeALEngagement() {
+        gerer.definir(EXPLOITANT, "SQ-GIM", new GererLesContrats.Saisie("Lot 1", LocalDate.parse("1965-01-01"),
+                LocalDate.parse("1969-12-15"), 0, null, 90, "Canada — Québec"));
+
+        registre.engagerLaCloture(EXPLOITANT, "SQ-GIM");
+
+        EngagementDeFinDeContrat engagement = finsDeContrat.de(GIM).orElseThrow().engagement();
+        assertThat(engagement.engageePar()).isEqualTo("exploitation");
+        assertThat(engagement.engageeA()).isEqualTo(Instant.EPOCH);
+        assertThat(engagement.expiration()).isEqualTo(LocalDate.parse("1969-12-15"));
+        assertThat(engagement.echeance()).isEqualTo(LocalDate.parse("1970-01-14"));
+    }
+
+    @Test
+    @DisplayName("FONC-S05 — la clôture définitive est refusée tant que le paquet n'est pas remis")
+    void clotureSansRemiseRefusee() {
+        registre.engagerLaCloture(EXPLOITANT, "SQ-GIM");
+
+        assertThatThrownBy(() -> registre.cloturer(EXPLOITANT, "SQ-GIM"))
+                .isInstanceOf(RemiseDeFinDeContratManquante.class);
+        assertThat(etablissements.parIdentifiant(GIM).orElseThrow().etat()).isEqualTo(EtatDuTenant.EN_CLOTURE);
+
+        remettreLePaquetDeFinDeContrat(GIM);
+        registre.cloturer(EXPLOITANT, "SQ-GIM");
+        assertThat(etablissements.parIdentifiant(GIM).orElseThrow().etat()).isEqualTo(EtatDuTenant.CLOTURE);
+    }
+
+    @Test
+    @DisplayName("FONC-S05 — un établissement en clôture sans échéance consignée ne se clôture pas non plus")
+    void clotureSansSuiviRefusee() {
+        etablissements.enregistrer(etablissements.parIdentifiant(GIM).orElseThrow().engagerLaCloture());
+
+        assertThatThrownBy(() -> registre.cloturer(EXPLOITANT, "SQ-GIM"))
+                .isInstanceOf(RemiseDeFinDeContratManquante.class);
+    }
+
+    @Test
+    @DisplayName("un établissement actif se refuse à la clôture pour son état, avant toute question de remise")
+    void clotureDUnEtablissementActif() {
+        assertThatThrownBy(() -> registre.cloturer(EXPLOITANT, "SQ-GIM"))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("Seul un établissement en clôture");
+    }
+
+    private void remettreLePaquetDeFinDeContrat(IdentifiantEtablissement etablissement) {
+        Empreinte empreinte = new Empreinte("c".repeat(64));
+        PaquetDeDonnees paquet = new PaquetDeDonnees(
+                new EnTeteDuPaquet(UUID.randomUUID(), etablissement, Instant.EPOCH, "exploitation"),
+                new ContenuDuPaquet("049-fin-de-contrat", List.of(new FichierDuPaquet("manifeste.json", 0, 1, empreinte)),
+                        empreinte, 10),
+                Optional.empty());
+        finsDeContrat.enregistrer(finsDeContrat.de(etablissement).orElseThrow()
+                .remettre(paquet, "Dépôt sécurisé", "exploitation", Instant.EPOCH));
     }
 }

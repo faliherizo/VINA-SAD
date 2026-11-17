@@ -102,7 +102,15 @@ public class ConfigurationSecurite {
                                         org.springframework.security.web.util.matcher
                                                 .AntPathRequestMatcher.antMatcher(
                                                         org.springframework.http.HttpMethod.POST,
-                                                        "/api/session/second-facteur"));
+                                                        "/api/session/second-facteur"),
+                                        // FONC-S05 : l'accusé de fin de contrat est donné sans
+                                        // session, donc sans créance ambiante à protéger; ce qui
+                                        // l'autorise est l'empreinte de l'archive, qu'un site tiers
+                                        // ne connaît pas.
+                                        org.springframework.security.web.util.matcher
+                                                .AntPathRequestMatcher.antMatcher(
+                                                        org.springframework.http.HttpMethod.POST,
+                                                        "/api/fin-de-contrat/accuse-de-reception"));
                     }
                 })
                 // La session existe désormais : c'est elle qui porte l'identité, et le témoin qui
@@ -153,6 +161,14 @@ public class ConfigurationSecurite {
                          */
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
                                 "/api/session/federation", "/api/session/federation/**")
+                            .permitAll()
+                        /*
+                         * FONC-S05 — accusé de réception de fin de contrat : l'établissement est en
+                         * clôture et n'ouvre plus de sessions (DYN-SA-02). Le refus vient du cas
+                         * d'utilisation, qui exige l'empreinte de l'archive remise.
+                         */
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,
+                                "/api/fin-de-contrat/accuse-de-reception")
                             .permitAll()
                         // Comptes d'accès : administration de son propre établissement, et rien
                         // d'autre. Ce rôle ne donne accès à aucune donnée de santé.

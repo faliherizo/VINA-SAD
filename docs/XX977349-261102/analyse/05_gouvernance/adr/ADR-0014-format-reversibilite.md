@@ -74,6 +74,34 @@ partagée, ADR-0001). Option 3 : ne couvre pas la configuration ni l'audit. Opti
   d'origine hors base (aucune à ce jour : la photo de profil est en base, exportée en Base64);
   test de réimport dans une base vide; consultation du registre par l'exploitation.
 
+## Mise en œuvre (élément 12 : FONC-S05, extraction de fin de contrat)
+
+- **Délai** : Contrat 10.06, « dans un délai de TRENTE (30) jours suivant la date d'expiration du
+  Contrat ». L'échéance est fixée **à l'engagement de la clôture** (`GererLesEtablissements.engagerLaCloture`),
+  jamais recalculée : expiration retenue = fin effective du contrat consigné si elle est déjà passée
+  (engager tard ne prolonge pas le délai), sinon le jour de l'engagement (résiliation avant terme, ou
+  aucun contrat consigné); échéance = expiration + 30 jours. Jours restants et dépassement suivis.
+- **Qui produit** : l'**exploitation** (super-admin), `GET /api/exploitation/etablissements/{code}/fin-de-contrat/paquet`.
+  L'obligation est celle du fournisseur, et l'établissement en clôture n'ouvre plus de sessions.
+  Même paquet que l'export complet (même `ProducteurDePaquet`, manifeste, dictionnaire, SHA-256),
+  produit après l'arrêt des sessions : l'état final. Preuve inscrite à `paquet_de_donnees`.
+- **Remise** : consignée par l'exploitation (`POST …/fin-de-contrat/remise` : paquet produit depuis
+  l'engagement, moyen déclaré); empreinte reprise du paquet, jamais saisie. Une seule remise.
+- **Accusé de réception** : donné par l'organisme **sans session** (`POST /api/fin-de-contrat/accuse-de-reception`,
+  écran public `/fin-de-contrat`) : l'établissement en clôture n'ouvre plus de sessions (DYN-SA-02),
+  et rouvrir une session pour l'accusé rouvrirait tout le reste. Preuve de possession : l'empreinte
+  SHA-256 de l'archive reçue (calculable dans le navigateur, sans envoyer l'archive), avec nom et
+  fonction du signataire. Refus indifférencié.
+- **Clôture définitive** refusée sans remise consignée (`RemiseDeFinDeContratManquante`), **sans
+  dérogation** : la remise est une obligation du fournisseur (10.06), la clôture est sans retour.
+  L'accusé n'est pas exigé : l'organisme ne peut pas bloquer la clôture en le retenant.
+- **Registre** : `fin_de_contrat`, `remise_de_fin_de_contrat`, `accuse_de_fin_de_contrat` (migration
+  049), en ajout seul (`on conflict do nothing`), exportés avec le reste (colonne `etablissement`).
+- **Non livré** : chiffrement de l'archive et canal de remise intégré (le moyen est déclaré);
+  journalisation des gestes d'exploitation au journal d'activité (le registre en tient lieu);
+  rappel automatique à l'approche de l'échéance; établissement engagé en clôture avant la migration
+  049 (aucune échéance connue : sa clôture reste refusée jusqu'à décision).
+
 ## Liens
 
 ADR-0015 · US-303, US-304.
