@@ -54,6 +54,7 @@ class RolesApplicationTest {
     /** Doubles fidèles aux ports : insertion ou mise à jour, aucune suppression de rôle. */
     private final Map<String, Map<UUID, RoleDEtablissement>> roles = new HashMap<>();
     private final Map<String, Set<IdentifiantRole>> attributions = new HashMap<>();
+    private final int[] ecritures = {0};
     private final DepotRolesDEtablissement depotRoles = new DepotRolesDEtablissement() {
         @Override
         public List<RoleDEtablissement> roles(IdentifiantEtablissement etablissement) {
@@ -62,6 +63,7 @@ class RolesApplicationTest {
 
         @Override
         public void enregistrer(RolesDEtablissement aEnregistrer) {
+            ecritures[0]++;
             Map<UUID, RoleDEtablissement> parId = roles.computeIfAbsent(aEnregistrer.etablissement().code(), cle -> new HashMap<>());
             aEnregistrer.roles().forEach(role -> parId.put(role.id().valeur(), role));
         }
@@ -186,5 +188,27 @@ class RolesApplicationTest {
         assertThatThrownBy(() -> gerer.lister(en("admin.gim", Role.ROLE_TS_ADMINISTRATION).avecPermissions(Set.of())))
                 .as("résolu sans la permission, le rôle codé ne suffit plus").isInstanceOf(AccesRefuse.class);
         assertThat(attributions).isEmpty();
+    }
+
+    @Test
+    @DisplayName("une permission ajoutée à un modèle atteint les rôles de départ déjà semés; le personnalisé reste tel quel")
+    void alignementSurLesModeles() {
+        UUID liaison = creerLiaison();
+        int ecrituresAvant = ecritures[0];
+        List<ModeleDeRole> enrichis = List.of(
+                ModeleDeRole.de(Role.ROLE_TS_ADMINISTRATION, "Administration", true, REFERENTIELS, ROLES),
+                ModeleDeRole.de(Role.ROLE_TS_INTERVENANT, "Intervenant", true, REFERENTIELS));
+        ChargementDesRoles apresLivraison = new ChargementDesRoles(enrichis, depotRoles, () -> new UUID(9, compteur.incrementAndGet()));
+
+        RolesDEtablissement roles = apresLivraison.charger(GIM);
+
+        assertThat(roles.roles()).filteredOn(role -> role.roleDeDepart() == Role.ROLE_TS_INTERVENANT)
+                .singleElement().extracting(RoleDEtablissement::permissions).asInstanceOf(
+                        org.assertj.core.api.InstanceOfAssertFactories.collection(String.class))
+                .containsExactly(REFERENTIELS);
+        assertThat(roles.role(new IdentifiantRole(liaison)).permissions()).containsExactly(REFERENTIELS);
+        assertThat(ecritures[0]).as("un seul enregistrement, pour le rôle changé").isEqualTo(ecrituresAvant + 1);
+        apresLivraison.charger(GIM);
+        assertThat(ecritures[0]).as("rien à aligner : aucune écriture").isEqualTo(ecrituresAvant + 1);
     }
 }

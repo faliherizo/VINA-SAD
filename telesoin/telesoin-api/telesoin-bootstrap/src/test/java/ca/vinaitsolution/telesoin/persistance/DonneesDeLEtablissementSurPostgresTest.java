@@ -1,0 +1,307 @@
+package ca.vinaitsolution.telesoin.persistance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
+import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLExport;
+import ca.vinaitsolution.telesoin.infrastructure.donnees.SchemaDeLaBase;
+import ca.vinaitsolution.telesoin.infrastructure.donnees.TableDuSchema;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * FONC-S03, FONC-S04, FONC-T07 — sur la vraie base : l'export complet emporte toutes les données de
+ * l'établissement, tables filles comprises, et aucune ligne d'un autre; le manifeste dit vrai; la
+ * remise s'inscrit au registre des demandes; le dictionnaire couvre tout le schéma.
+ */
+@AutoConfigureMockMvc
+@DisplayName("Données de l'établissement sur PostgreSQL (FONC-S03, FONC-S04, FONC-T07)")
+class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
+
+    private static final String EXPORT = "/api/administration/donnees/export";
+    private static final String DEMANDES = "/api/administration/donnees/demandes";
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    @Autowired private MockMvc mvc;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private SchemaDeLaBase schema;
+    @Autowired private ProducteurDePaquet producteur;
+
+    private static MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder requete,
+                                                   IdentifiantEtablissement etablissement, String roles) {
+        return requete.header("X-Telesoin-Utilisateur", "admin.donnees")
+                .header("X-Telesoin-Etablissement", etablissement.code())
+                .header("X-Telesoin-Roles", roles)
+                .contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private static MockHttpServletRequestBuilder administration(MockHttpServletRequestBuilder requete,
+                                                               IdentifiantEtablissement etablissement) {
+        return en(requete, etablissement, "ROLE_TS_ADMINISTRATION");
+    }
+
+    /** Un usager, sa réponse, sa synthèse avec piste et élément, son compte et son second facteur. */
+    private void peupler(IdentifiantEtablissement etablissement, String marque) {
+        UUID usager = UUID.randomUUID();
+        Timestamp maintenant = Timestamp.from(Instant.now());
+        jdbc.update("insert into usager (identifiant, etablissement, nam, nom, prenom, date_naissance, source, "
+                        + "creee_a, creee_par) values (?, ?, ?, ?, ?, ?, 'DOSSIER_CLINIQUE', ?, 'essai')",
+                usager, etablissement.code(), "NAM" + marque, "Nom-" + marque, "Prenom, \"" + marque + "\"",
+                java.sql.Date.valueOf(LocalDate.of(1950, 1, 2)), maintenant);
+        UUID reponse = UUID.randomUUID();
+        jdbc.update("insert into reponse_questionnaire (id, usager_id, etablissement, code_questionnaire, "
+                        + "numero_version, repondue_a, auteur, mode_collecte) values (?, ?, ?, 'MPOC-SYMPTOMES', 1, ?, "
+                        + "'essai', 'SAISIE_USAGER')", reponse, usager, etablissement.code(), maintenant);
+        jdbc.update("insert into reponse_questionnaire_ligne (reponse_id, code_question, valeur) values (?, 'Q1', ?)",
+                reponse, "reponse-" + marque);
+        UUID synthese = UUID.randomUUID();
+        jdbc.update("insert into synthese_clinique (identifiant, usager_id, etablissement, declencheur, redigee_a, "
+                        + "fenetre_debut, fenetre_fin, sources_lues, niveau, resume, signature, resume_usager) "
+                        + "values (?, ?, ?, 'DEMANDE', ?, ?, ?, 1, 'FAIBLE', ?, 'essai', 'pour l''usager')",
+                synthese, usager, etablissement.code(), maintenant, maintenant, maintenant, "resume-" + marque);
+        UUID piste = UUID.randomUUID();
+        jdbc.update("insert into synthese_piste (identifiant, synthese_id, rang, intitule, raisonnement, certitude) "
+                + "values (?, ?, 1, 'piste', 'raisonnement', 'FAIBLE')", piste, synthese);
+        jdbc.update("insert into synthese_piste_element (piste_id, rang, element) values (?, 1, ?)",
+                piste, "element-" + marque);
+        String compte = "compte-" + marque;
+        jdbc.update("insert into compte_utilisateur (identifiant, identifiant_metier, etablissement, nom_affichage, "
+                        + "empreinte_mot_de_passe, actif, echecs_consecutifs, mot_de_passe_a_changer, creee_a) "
+                        + "values (?, ?, ?, 'Compte', ?, true, 0, false, ?)",
+                compte, compte, etablissement.code(), "empreinte-mdp-" + marque, maintenant);
+        jdbc.update("insert into second_facteur (compte, secret, etat, echecs_consecutifs) values (?, ?, 'ACTIF', 0)",
+                compte, "secret-totp-" + marque);
+    }
+
+    private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
+        Map<String, byte[]> entrees = new LinkedHashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(archive), StandardCharsets.UTF_8)) {
+            for (ZipEntry entree = zip.getNextEntry(); entree != null; entree = zip.getNextEntry()) {
+                entrees.put(entree.getName(), zip.readAllBytes());
+            }
+        }
+        return entrees;
+    }
+
+    private static String sha256(byte[] octets) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(octets));
+    }
+
+    private static String texte(Map<String, byte[]> paquet, String nom) {
+        return new String(paquet.get(nom), StandardCharsets.UTF_8);
+    }
+
+    private byte[] exporter(IdentifiantEtablissement etablissement, String demande) throws Exception {
+        MockHttpServletRequestBuilder requete = administration(get(EXPORT), etablissement);
+        if (demande != null) {
+            requete.param("demande", demande);
+        }
+        return mvc.perform(requete)
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/zip"))
+                .andExpect(header().string("Content-Disposition",
+                        "attachment; filename=\"donnees-" + etablissement.code() + "-" + LocalDate.now(
+                                java.time.ZoneId.of("America/Toronto")) + ".zip\""))
+                .andReturn().getResponse().getContentAsByteArray();
+    }
+
+    @Test
+    @DisplayName("l'export emporte les données de l'établissement, tables filles comprises, et rien d'un autre")
+    void cloisonnement() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+        String marqueIci = UUID.randomUUID().toString().substring(0, 8);
+        String marqueVoisin = UUID.randomUUID().toString().substring(0, 8);
+        peupler(ici, marqueIci);
+        peupler(voisin, marqueVoisin);
+
+        Map<String, byte[]> paquet = decompresser(exporter(ici, null));
+
+        String tout = String.join("\n", paquet.values().stream()
+                .map(octets -> new String(octets, StandardCharsets.UTF_8)).toList());
+        assertThat(tout).doesNotContain(voisin.code(), marqueVoisin, "SQ-CN", "SQ-AT");
+        assertThat(texte(paquet, "donnees/usager.csv"))
+                .contains("NAM" + marqueIci, "\"Prenom, \"\"" + marqueIci + "\"\"\"", "1950-01-02");
+        assertThat(texte(paquet, "donnees/reponse_questionnaire_ligne.csv")).contains("reponse-" + marqueIci);
+        assertThat(texte(paquet, "donnees/synthese_piste_element.csv")).contains("element-" + marqueIci);
+        assertThat(texte(paquet, "donnees/etablissement.csv")).contains(ici.code());
+        assertThat(texte(paquet, "donnees/questionnaire_version.csv")).contains("MPOC-SYMPTOMES");
+        assertThat(texte(paquet, "donnees/compte_utilisateur.csv"))
+                .startsWith("identifiant,identifiant_metier,etablissement,nom_affichage,actif,")
+                .contains("compte-" + marqueIci)
+                .doesNotContain("empreinte-mdp-");
+        assertThat(paquet).doesNotContainKeys("donnees/second_facteur.csv", "donnees/databasechangelog.csv",
+                "donnees/modele_parametrage.csv");
+        assertThat(tout).doesNotContain("secret-totp-");
+    }
+
+    @Test
+    @DisplayName("l'export d'un établissement de démonstration n'emporte aucune donnée de l'autre")
+    void cloisonnementSurLaDemonstration() throws Exception {
+        Map<String, byte[]> paquet = decompresser(exporter(IdentifiantEtablissement.capitaleNationale(), null));
+
+        String tout = String.join("\n", paquet.values().stream()
+                .map(octets -> new String(octets, StandardCharsets.UTF_8)).toList());
+        List<String> namsDeLAbitibi = jdbc.queryForList("select nam from usager where etablissement = 'SQ-AT'",
+                String.class);
+        assertThat(namsDeLAbitibi).isNotEmpty();
+        assertThat(tout).doesNotContain("SQ-AT").doesNotContain(namsDeLAbitibi);
+        assertThat(texte(paquet, "donnees/usager.csv").lines().count() - 1).isEqualTo(
+                jdbc.queryForObject("select count(*) from usager where etablissement = 'SQ-CN'", Long.class));
+    }
+
+    @Test
+    @DisplayName("le manifeste dit vrai : chaque fichier, ses lignes, son empreinte; l'archive est celle inscrite")
+    void manifesteVerifiable() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        peupler(ici, "manifeste");
+
+        byte[] archive = exporter(ici, null);
+        Map<String, byte[]> paquet = decompresser(archive);
+        JsonNode manifeste = JSON.readTree(paquet.get("manifeste.json"));
+
+        assertThat(manifeste.get("etablissement").asText()).isEqualTo(ici.code());
+        assertThat(manifeste.get("versionDuSchema").asText()).isEqualTo(jdbc.queryForObject(
+                "select id from databasechangelog order by orderexecuted desc limit 1", String.class));
+        List<String> decrits = new ArrayList<>();
+        for (JsonNode fichier : manifeste.get("fichiers")) {
+            String nom = fichier.get("nom").asText();
+            decrits.add(nom);
+            assertThat(sha256(paquet.get(nom))).as(nom).isEqualTo(fichier.get("sha256").asText());
+            assertThat((long) paquet.get(nom).length).as(nom).isEqualTo(fichier.get("octets").asLong());
+            if (nom.startsWith("donnees/")) {
+                assertThat(texte(paquet, nom).split("\r\n", -1).length - 2).as(nom)
+                        .isEqualTo(fichier.get("lignes").asInt());
+            }
+        }
+        assertThat(decrits).containsExactlyInAnyOrderElementsOf(
+                paquet.keySet().stream().filter(nom -> !nom.equals("manifeste.json")).toList());
+
+        mvc.perform(administration(get("/api/administration/donnees/paquets"), ici))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].empreinte").value(sha256(archive)))
+                .andExpect(jsonPath("$[0].octets").value(archive.length))
+                .andExpect(jsonPath("$[0].identifiant").value(manifeste.get("paquet").asText()))
+                .andExpect(jsonPath("$[0].fichiers.length()").value(paquet.size()));
+        mvc.perform(administration(get("/api/utilisation/journal"), ici))
+                .andExpect(jsonPath("$.elements[?(@.acte == 'EXPORTER_LES_DONNEES')].reussi").value(true));
+    }
+
+    @Test
+    @DisplayName("chaque table du schéma est classée, et chaque table et colonne exportée a sa signification")
+    void dictionnaireComplet() {
+        List<TableDuSchema> tables = schema.tables();
+        List<PerimetreDeLExport.TableExportee> exportees = new PerimetreDeLExport().selectionner(tables);
+
+        assertThat(exportees).hasSizeGreaterThan(70);
+        List<String> sansSignification = new ArrayList<>();
+        for (PerimetreDeLExport.TableExportee table : exportees) {
+            if (table.table().description().isBlank()) {
+                sansSignification.add(table.table().nom());
+            }
+            table.table().colonnes().stream().filter(colonne -> colonne.description().isBlank())
+                    .forEach(colonne -> sansSignification.add(table.table().nom() + "." + colonne.nom()));
+        }
+        assertThat(sansSignification).as("tables et colonnes exportées sans commentaire en base").isEmpty();
+    }
+
+    @Test
+    @DisplayName("FONC-S04 — la demande de l'organisme est consignée, puis remise par l'export qui y répond, une fois")
+    void demandeDeTransmission() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+        LocalDate aujourdhui = LocalDate.now(java.time.ZoneId.of("America/Toronto"));
+        String corps = """
+                {"objet":"Dossiers des usagers suivis","recueLe":"%s","echeance":"%s"}
+                """.formatted(aujourdhui.minusDays(2), aujourdhui.plusDays(5));
+
+        String consignee = mvc.perform(administration(post(DEMANDES), ici).content(corps))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.situation").value("EN_COURS"))
+                .andExpect(jsonPath("$.joursRestants").value(5))
+                .andExpect(jsonPath("$.consigneePar").value("admin.donnees"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String demande = JSON.readTree(consignee).get("identifiant").asText();
+        String chezLeVoisin = JSON.readTree(mvc.perform(administration(post(DEMANDES), voisin).content(corps))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8)).get("identifiant").asText();
+
+        byte[] archive = exporter(ici, demande);
+
+        mvc.perform(administration(get(DEMANDES), ici))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].situation").value("REMISE_DANS_LE_DELAI"))
+                .andExpect(jsonPath("$[0].remise.empreinte").value(sha256(archive)));
+        mvc.perform(administration(get(EXPORT), ici).param("demande", demande))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(administration(get(EXPORT), ici).param("demande", chezLeVoisin))
+                .andExpect(status().isNotFound());
+        mvc.perform(administration(get(DEMANDES), voisin))
+                .andExpect(jsonPath("$[0].situation").value("EN_COURS"));
+        mvc.perform(administration(post(DEMANDES), ici).content("""
+                        {"objet":"Échéance impossible","recueLe":"%s","echeance":"%s"}
+                        """.formatted(aujourdhui, aujourdhui.minusDays(1))))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    @DisplayName("hors de l'administration, ni export, ni paquets, ni registre")
+    void reserveALAdministration() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+
+        mvc.perform(en(get(EXPORT), ici, "ROLE_TS_INTERVENANT")).andExpect(status().isForbidden());
+        mvc.perform(en(get("/api/administration/donnees/paquets"), ici, "ROLE_TS_PILOTAGE"))
+                .andExpect(status().isForbidden());
+        mvc.perform(en(get(DEMANDES), ici, "ROLE_TS_EXTRACTION")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("une destination qui cède interrompt l'export par une erreur, sans preuve inscrite")
+    void destinationEnEchec() {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        OutputStream rompue = new OutputStream() {
+            @Override
+            public void write(int octet) throws IOException {
+                throw new IOException("connexion rompue");
+            }
+        };
+        EnTeteDuPaquet entete = new EnTeteDuPaquet(UUID.randomUUID(), ici, Instant.now(), "admin");
+
+        assertThatThrownBy(() -> producteur.produire(entete, rompue)).isInstanceOf(UncheckedIOException.class);
+        assertThat(jdbc.queryForObject("select count(*) from paquet_de_donnees where etablissement = ?",
+                Long.class, ici.code())).isZero();
+    }
+}

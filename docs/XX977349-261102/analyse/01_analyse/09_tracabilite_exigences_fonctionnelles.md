@@ -22,11 +22,11 @@
 
 | Famille | Total | ✅ | 🟡 | ❌ | ⚪ |
 |---|---:|---:|---:|---:|---:|
-| SOURCE (FONC-S) | 16 | 5 | 6 | 3 | 2 |
+| SOURCE (FONC-S) | 16 | 8 | 3 | 3 | 2 |
 | MANDAT (DYN) | 9 | 3 | 5 | 1 | 0 |
 | PROPOSITION SAD (FONC-P) | 14 | 3 | 5 | 6 | 0 |
-| Transversales (FONC-T) | 7 | 1 | 6 | 0 | 0 |
-| **Total** | **46** | **12** | **22** | **10** | **2** |
+| Transversales (FONC-T) | 7 | 2 | 5 | 0 | 0 |
+| **Total** | **46** | **16** | **18** | **10** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -41,12 +41,12 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 |---|---|---|---|---|---|---|
 | FONC-S01 | Licence multi-établissement | ✅ | Registre unique `GererLesEtablissements`; cloisonnement de chaque lecture (`exigerMemeEtablissement`); postes `GET /api/utilisation/licences`; plafond par bon de commande appliqué à l'ouverture des comptes (DYN-01) | — | `source.spec.ts` › S01 | US-101 |
 | FONC-S02 | Journalisation (date, auteur, ≥ 12 mois, accès de l'organisme) | ✅ | `@Journalise` + `AspectJournalisation` (auteur, établissement, acte, horodatage, issue); journal détaillé `GET /api/utilisation/journal`; **chaînage SHA-256 par établissement** (ADR-0013, Liquibase 041) et vérification `GET /api/utilisation/journal/integrite` qui situe la première rupture; ajout seul imposé par déclencheur PostgreSQL; **export CSV** `GET /api/utilisation/journal/export` (10.12.02, journalisé); **journal plateforme** : les actes de l'exploitation versés au journal de l'établissement visé (DYN-SA-09); aucune purge — conservation au-delà de 12 mois (2026-11-17) | Ancrage de l'empreinte de tête hors plateforme (affichée, à noter); rétention paramétrable et purge tracée; actes du cycle de vie des établissements à verser au journal plateforme | `source.spec.ts` › S02, `journal-inalterable.spec.ts` | US-301 |
-| FONC-S03 | Accès libre aux données, format exploitable | 🟡 | `GET /api/extraction/{jeu}.json/.csv/.xlsx/.pdf` + dictionnaire | Export **complet** du tenant (données identifiantes, toutes tables) | `source.spec.ts` › S03 | US-303 |
-| FONC-S04 | Transmission sur demande, format structuré | 🟡 | Même extraction | Demande tracée avec délai | `source.spec.ts` › S04 | US-303 |
+| FONC-S03 | Accès libre aux données, format exploitable | ✅ | Export **complet** de l'établissement (`GET /api/administration/donnees/export`, permission `plateforme.donnees.exporter`, modèle Administration) : archive ZIP, un CSV UTF-8 par table, identités comprises, dictionnaire et manifeste; périmètre lu dans le catalogue PostgreSQL, toute table non classée fait refuser l'export; secrets d'authentification exclus avec motif; acte `EXPORTER_LES_DONNEES`; cloisonnement prouvé (`DonneesDeLEtablissementSurPostgresTest`); écran `/donnees` (2026-11-17) | Chiffrement de l'archive; essai de réimport dans une base vide; JSON Lines de l'ADR-0014 | `export-des-donnees.spec.ts` | US-303 |
+| FONC-S04 | Transmission sur demande, format structuré | ✅ | Registre des demandes de l'organisme (objet, réception, délai fixé par l'organisme), situation et jours restants; la remise (paquet, date, SHA-256) s'inscrit par l'export qui y répond, une seule fois; saisie par l'administration de l'établissement (Liquibase 045, 2026-11-17) | Vue du registre par l'exploitation; rappel à l'approche de l'échéance | `export-des-donnees.spec.ts` | US-303 |
 | FONC-S05 | Extraction de fin de contrat (≤ 30 j) | ❌ | — | Lot complet, manifeste, remise | `source.spec.ts` › S05 (fixme) | US-304 |
 | FONC-S06 | Destruction sur instruction, reddition | ❌ | — | — | `source.spec.ts` › S06 (fixme) | US-305 |
 | FONC-S07 | Destruction de fin de contrat, attestation ≤ 60 j | ❌ | — | — | `source.spec.ts` › S07 (fixme) | US-305 |
-| FONC-S08 | Événements de sécurité | 🟡 | Refus d'accès journalisés (`reussi = false`); appareils inconnus refusés (`ConnecterUnAppareil`) | Registre d'incidents, signalement, rapport | `source.spec.ts` › S08 | US-306 |
+| FONC-S08 | Événements de sécurité | ✅ | Registre en ajout seul par établissement (Liquibase 046, déclencheur refusant UPDATE et DELETE) : signalement aux rubriques i à vi de 10.23.05 b), compléments au fil de l'eau, mesures datées et comptes rendus, preuves, observations de l'organisme, rapport post-événement (c); délai prise de connaissance → signalement mesuré, non-signalés mis en évidence; détection (refus répétés, verrouillages, trames d'appareils inconnus) sous seuils paramétrés, qualifiée par une personne; écrans exploitation et établissement (2026-11-17) | Envoi actif du signalement hors plateforme (l'organisme le lit à l'écran); trames d'appareils jamais appariés non attribuées; ADR de la détection | `evenements-de-securite.spec.ts`; `EvenementsDeSecuriteSurPostgresTest` | US-306 |
 | FONC-S09 | Soutien technique priorisé | ⚪ | — | Processus de soutien, outil de billetterie | — | US-307 |
 | FONC-S10 | Documentation d'utilisateur | 🟡 | Guide intégré `GET /api/aide`, écran `/aide` | Documentation du formateur | `source.spec.ts` › S10 | US-309 |
 | FONC-S11 | Formation | ⚪ | — | Plan et matériel de formation | — | US-309 |
@@ -99,7 +99,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-T04 | Valeur utilisée désactivée, non supprimée | ✅ | Référentiels : aucune opération ni adresse de suppression, désactivation et réactivation, valeur désactivée toujours résolue à l'affichage; la base refuse la suppression d'une valeur référencée (clé étrangère, éprouvé sur PostgreSQL); organisation : équipes désactivées | — | `transverses.spec.ts` › T04 | US-202 |
 | FONC-T05 | Configuration publiée versionnée et immuable | 🟡 | Protocoles, questionnaires et formulaires de l'intervenant versionnés et immuables; une réponse ou une fiche référence sa version et se relit avec elle (lecture par numéro de version, 2026-11-17); options tirées d'un référentiel figées à la publication; paramètres datés en ajout seul (DYN-05) | Rôles personnalisés et réglages de module modifiés en place, sans version publiée | `transverses.spec.ts` › T05; `RemplirUnFormulaireTest` | US-207 |
 | FONC-T06 | Module désactivé : API refusées, écrans masqués, données conservées | 🟡 | API refusées en 404 `erreur.module-indisponible`, données conservées (US-104); **écrans retirés du menu web et des onglets mobiles**, adresse directe refusée avec sa raison (`gardeEcranOuvert`) (US-105, 2026-11-17) | Sous-parties d'écran d'un autre module (ex. assistant IA dans la messagerie, panneau de dossier de santé dans la fiche d'un usager) | `transverses.spec.ts` › T06 | US-105 |
-| FONC-T07 | Export structuré, dictionnaire, manifeste, empreintes | 🟡 | Dictionnaire des données, quatre formats | Manifeste et empreintes | `transverses.spec.ts` › T07 | US-303 |
+| FONC-T07 | Export structuré, dictionnaire, manifeste, empreintes | ✅ | `manifeste.json` (paquet, établissement, date, auteur, version du schéma, conventions; lignes, octets et SHA-256 par fichier); dictionnaire JSON et CSV tiré des commentaires PostgreSQL (045, 047), complétude vérifiée en CI; empreintes recalculées par l'essai PostgreSQL; preuve du paquet conservée en ajout seul (2026-11-17) | Pièces jointes hors base (aucune à ce jour) | `export-des-donnees.spec.ts`; `transverses.spec.ts` › T07 | US-303 |
 
 ## Re-validation contre les pièces de l'appel d'offres (2026-11-17)
 

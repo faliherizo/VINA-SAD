@@ -15,6 +15,7 @@ import donneesGouvernanceIa from '../exigences/donnees/gouvernance-ia.json' with
 import donneesEvenementsDeSecurite from '../exigences/donnees/evenements-de-securite.json' with { type: 'json' };
 import journal from '../exigences/donnees/journal.json' with { type: 'json' };
 import journalInalterable from '../exigences/donnees/journal-inalterable.json' with { type: 'json' };
+import exportDesDonnees from '../exigences/donnees/export-des-donnees.json' with { type: 'json' };
 import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
 import dossier from '../donnees/dossier-usager.json' with { type: 'json' };
 import espace from '../donnees/espace-usager.json' with { type: 'json' };
@@ -621,7 +622,7 @@ const ECRANS_WEB: readonly string[] = [
   '/mon-suivi', '/mes-acces', '/messagerie', '/tableau-bord', '/cohorte', '/registre-usagers',
   '/interpretations', '/taches', '/protocoles', '/horaire-des-rappels', '/organisation',
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
-  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
+  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -1393,6 +1394,47 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       contentType: 'text/csv;charset=UTF-8',
       headers: { 'Content-Disposition': `attachment; filename="${journalInalterable.export.fichier}"` },
       body: journalInalterable.export.contenu,
+    });
+  });
+
+  /*
+   * FONC-S03 — export complet (données : e2e/exigences/donnees/export-des-donnees.json).
+   * Un état propre à la page : l'export ajoute son paquet et, s'il répond à une demande, en inscrit
+   * la remise; une demande consignée s'ajoute au registre — comme le fait le serveur.
+   */
+  const paquetsExportes: object[] = structuredClone(exportDesDonnees.paquets);
+  const demandesDeTransmission: Record<string, unknown>[] = structuredClone(exportDesDonnees.demandes);
+  await page.route('**/api/administration/donnees/paquets', async (route) => {
+    await route.fulfill({ json: paquetsExportes });
+  });
+  await page.route('**/api/administration/donnees/demandes', async (route) => {
+    if (route.request().method() === 'POST') {
+      const saisie = route.request().postDataJSON() as { objet: string; recueLe: string; echeance: string };
+      const consignee = {
+        ...saisie, identifiant: `d-simulee-${demandesDeTransmission.length + 1}`, consigneePar: 'admin.cn',
+        consigneeA: '2026-11-17T15:00:00Z', situation: 'EN_COURS', joursRestants: 13, remise: null,
+      };
+      demandesDeTransmission.unshift(consignee);
+      await route.fulfill({ status: 201, json: consignee });
+      return;
+    }
+    await route.fulfill({ json: demandesDeTransmission });
+  });
+  await page.route('**/api/administration/donnees/export**', async (route) => {
+    const demande = new URL(route.request().url()).searchParams.get('demande');
+    const paquet = { ...exportDesDonnees.export.paquet, demande };
+    paquetsExportes.unshift(paquet);
+    const servie = demandesDeTransmission.find((candidate) => candidate['identifiant'] === demande);
+    if (servie) {
+      servie['situation'] = 'REMISE_DANS_LE_DELAI';
+      servie['remise'] = { paquet: paquet.identifiant, remiseA: paquet.produitA, empreinte: paquet.empreinte };
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/zip',
+      headers: { 'Content-Disposition': `attachment; filename="${exportDesDonnees.export.fichier}"` },
+      // Archive ZIP vide mais valide : la fin du répertoire central, seule.
+      body: Buffer.from([0x50, 0x4b, 0x05, 0x06, ...new Array<number>(18).fill(0)]),
     });
   });
 

@@ -99,4 +99,8 @@ databaseChangeLog:
   - include:
       file: db/changelog/044-formulaires-dynamiques.sql
   - include:
+      file: db/changelog/045-donnees-de-l-etablissement.sql
+  - include:
       file: db/changelog/046-evenements-de-securite.sql
+  - include:
+      file: db/changelog/047-dictionnaire-formulaires-et-securite.sql

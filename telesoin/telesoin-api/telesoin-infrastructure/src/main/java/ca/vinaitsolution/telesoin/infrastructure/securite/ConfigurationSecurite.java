@@ -221,7 +221,7 @@ public class ConfigurationSecurite {
                         // DYN-04 : ces fonctions décident par permission, dans le cas d'utilisation;
                         // un rôle personnalisé qui la porte doit pouvoir y entrer sans le rôle codé.
                         .requestMatchers("/api/administration/roles/**", "/api/administration/referentiels/**",
-                                "/api/administration/parametres/**")
+                                "/api/administration/parametres/**", "/api/administration/donnees/**")
                             .authenticated()
                         .requestMatchers("/api/administration/**")
                             .hasAuthority("ROLE_TS_ADMINISTRATION")

@@ -31,11 +31,37 @@ public class ChargementDesRoles {
     public RolesDEtablissement charger(IdentifiantEtablissement etablissement) {
         List<RoleDEtablissement> roles = depot.roles(etablissement);
         if (!roles.isEmpty()) {
-            return RolesDEtablissement.de(etablissement, roles);
+            return alignerSurLesModeles(etablissement, roles);
         }
         RolesDEtablissement semes = RolesDEtablissement.semer(etablissement, modeles, identifiants);
         depot.enregistrer(semes);
         return semes;
+    }
+
+    /**
+     * Un rôle de départ ne se recompose pas à l'écran : son modèle codé fait foi. Une permission
+     * ajoutée à un modèle (nouvelle fonction livrée) doit donc atteindre les établissements déjà
+     * semés — sinon leur intervenante se voit refuser l'écran que la livraison vient de lui ouvrir.
+     * On n'écrit que si un rôle a effectivement changé.
+     */
+    private RolesDEtablissement alignerSurLesModeles(IdentifiantEtablissement etablissement,
+                                                     List<RoleDEtablissement> roles) {
+        List<RoleDEtablissement> alignes = roles.stream().map(this::aligner).toList();
+        RolesDEtablissement resultat = RolesDEtablissement.de(etablissement, alignes);
+        if (!alignes.equals(roles)) {
+            depot.enregistrer(resultat);
+        }
+        return resultat;
+    }
+
+    private RoleDEtablissement aligner(RoleDEtablissement role) {
+        return modeles.stream()
+                .filter(modele -> role.roleDeDepart() != null && modele.roleDeDepart() == role.roleDeDepart())
+                .findFirst()
+                .filter(modele -> !modele.permissions().equals(role.permissions()))
+                .map(modele -> new RoleDEtablissement(role.id(), role.etablissement(), role.code(), role.libelle(),
+                        modele.permissions(), role.actif(), role.roleDeDepart(), role.consommeLicence()))
+                .orElse(role);
     }
 
     public void enregistrer(RolesDEtablissement roles) {

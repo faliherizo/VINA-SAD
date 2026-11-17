@@ -61,7 +61,7 @@
     {
       "id": "FONC-S03",
       "titre": "Accès libre aux données",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-303",
       "critere": "Les données s'extraient en format lisible et exploitable, avec leur dictionnaire.",
       "verifications": [
@@ -81,7 +81,7 @@
     {
       "id": "FONC-S04",
       "titre": "Transmission sur demande",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-303",
       "critere": "Un renseignement demandé se transmet en format structuré courant.",
       "verifications": [
@@ -116,7 +116,7 @@
     {
       "id": "FONC-S08",
       "titre": "Événements de sécurité",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-306",
       "critere": "Un accès refusé est tracé; un incident se déclare, se suit et fait l'objet d'un rapport.",
       "verifications": [
@@ -703,7 +703,7 @@
     {
       "id": "FONC-T07",
       "titre": "Export structuré",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-303",
       "critere": "Toute exportation est accompagnée de son dictionnaire, d'un manifeste et d'empreintes.",
       "verifications": [

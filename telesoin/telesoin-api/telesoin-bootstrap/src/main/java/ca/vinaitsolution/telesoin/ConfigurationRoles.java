@@ -72,7 +72,7 @@ public class ConfigurationRoles {
                         "identite.comptes.gerer", "identite.roles.administrer", "referentiel.referentiels.administrer",
                         "plateforme.journal.consulter", "plateforme.parametres.administrer",
                         "plateforme.gouvernance-ia.consulter", "plateforme.evenements-securite.consulter",
-                        "plateforme.evenements-securite.observer"),
+                        "plateforme.evenements-securite.observer", "plateforme.donnees.exporter"),
                 de(ROLE_TS_USAGER, "Usager", false, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger"),

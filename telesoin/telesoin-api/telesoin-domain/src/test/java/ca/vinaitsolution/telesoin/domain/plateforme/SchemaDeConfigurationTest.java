@@ -42,6 +42,11 @@ class SchemaDeConfigurationTest {
                     .hasMessageContaining("entre 5 et 60");
             assertThatThrownBy(() -> delai.valider("4")).isInstanceOf(ConfigurationInvalide.class);
             assertThatThrownBy(() -> delai.valider("trente")).hasMessageContaining("nombre entier");
+            // Une borne absente se lit comme l'extrême de l'entier, non comme zéro.
+            assertThatThrownBy(() -> new ChampDeConfiguration("plafond", TypeDeChamp.ENTIER, false, null, null, 10L,
+                    List.of()).valider("11")).hasMessageContaining(String.valueOf(Long.MIN_VALUE));
+            assertThatThrownBy(() -> new ChampDeConfiguration("plancher", TypeDeChamp.ENTIER, false, null, 3L, null,
+                    List.of()).valider("2")).hasMessageContaining(String.valueOf(Long.MAX_VALUE));
             assertThatThrownBy(() -> SCHEMA.champ("actif").orElseThrow().valider("oui"))
                     .hasMessageContaining("vrai ou faux");
             assertThatThrownBy(() -> SCHEMA.champ("moteur").orElseThrow().valider("autre"))

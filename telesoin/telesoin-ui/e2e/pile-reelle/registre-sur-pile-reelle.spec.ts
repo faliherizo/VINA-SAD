@@ -39,6 +39,9 @@ test("l'agent d'inscription lit le registre et compare une identité du dossier 
   // Le registre répond, et la pagination du serveur alimente bien le compteur de l'en-tête.
   await expect(page.getByRole('table', { name: /Fiches du registre/ })).toBeVisible();
   const fiches = page.getByRole('table', { name: /Fiches du registre/ }).getByRole('row');
+  // Le tableau s'affiche avant ses lignes : compter sans attendre la première fiche mesurait la
+  // vitesse du serveur, non le registre.
+  await expect(fiches.nth(1)).toBeVisible();
   expect(await fiches.count()).toBeGreaterThan(1);
 
   await page.getByRole('tab', { name: 'Dossier clinique' }).click();
