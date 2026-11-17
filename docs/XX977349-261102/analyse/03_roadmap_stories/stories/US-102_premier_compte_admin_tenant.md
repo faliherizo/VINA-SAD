@@ -11,6 +11,8 @@
 | Maquette | SA-02 (onglet « Administrateurs ») |
 | Écarts couverts | G-12 (partiel) |
 
+> **Statut (2026-11-16)** : incrément 1 livré — ouverture par l'exploitant, mot de passe provisoire, écran SA-02 « Administrateurs ». Reste : invitation par lien (RG-102-3), rôle dynamique, dernier administrateur, journal plateforme. Voir le [journal de réalisation](../03_journal_realisation.md#us-102--premier-compte-dadministration-dun-tenant-incrément-1-fait-2026-11-16).
+
 > Chemins abrégés : `domain/…`, `application/…`, `infrastructure/…` sous `telesoin-api/telesoin-<couche>/src/main/java/ca/vinaitsolution/telesoin/`.
 
 ## 1. Récit

@@ -176,7 +176,7 @@ public class GererLesComptes {
                         0, null, compte.derniereConnexion().orElse(null), true));
     }
 
-    private static void exigerUnMotDePasseAcceptable(String motDePasse) {
+    static void exigerUnMotDePasseAcceptable(String motDePasse) {
         if (motDePasse == null || motDePasse.length() < LONGUEUR_MINIMALE) {
             throw new RegleMetierViolee(
                     "Le mot de passe compte au moins %d caractères.".formatted(LONGUEUR_MINIMALE));

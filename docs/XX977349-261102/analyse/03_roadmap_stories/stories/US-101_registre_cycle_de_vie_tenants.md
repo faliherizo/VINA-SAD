@@ -11,6 +11,8 @@
 | Maquette | SA-01 (liste des tenants), SA-02 (fiche tenant) |
 | Écarts couverts | G-01, G-02, G-03, G-04 |
 
+> **Statut (2026-11-16)** : incrément 1 livré — registre unique (`Locataire` supprimé, défauts D-5a/b/c corrigés). Reste : agrégat `Tenant`, état par référentiel, contrat, région, RLS. Voir le [journal de réalisation](../03_journal_realisation.md) et l'amendement d'ADR-0002.
+
 > Chemins abrégés : `domain/…`, `application/…`, `infrastructure/…` = `telesoin-api/telesoin-<couche>/src/main/java/ca/vinaitsolution/telesoin/<couche>/…`.
 
 ## 1. Récit

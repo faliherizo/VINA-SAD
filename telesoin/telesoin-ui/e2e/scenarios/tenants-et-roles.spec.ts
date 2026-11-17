@@ -3,6 +3,13 @@ import { expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
+import {
+  LARGEURS,
+  verifierAucunDebordement,
+  verifierAucunRecouvrementGeneral,
+  verifierAucunTexteRecouvert,
+  verifierLesCibles,
+} from '../librairie/mise-en-page';
 
 /**
  * Les trois étages d'habilitation, et la cloison qui les sépare.
@@ -51,6 +58,56 @@ test.describe('Étages d’habilitation', () => {
           new RegExp(chemin.replace('/', '\\/')),
         );
       }
+    });
+
+    test("ouvre le premier compte d'administration d'un établissement (US-102)", async ({ page }) => {
+      await seConnecter(page, 'exploitation');
+      await simulerLApi(page);
+      await page.goto('/exploitation');
+
+      const bouton = page.getByRole('button', { name: 'Administrateurs — SQ-CN' });
+      await expect(bouton).toHaveAttribute('aria-expanded', 'false');
+      await bouton.click();
+
+      const titre = page.getByRole('heading', { name: 'Administration — SQ-CN' });
+      await expect(titre, 'le focus suit le panneau qui vient de s’ouvrir').toBeFocused();
+      await expect(bouton).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByText('admin.capitale')).toBeVisible();
+
+      const ouvrir = page.getByRole('button', { name: 'Ouvrir le compte' });
+      await page.getByLabel('Identifiant de connexion').fill('admin.deux');
+      await page.getByLabel('Nom affiché').fill('Seconde administration');
+      await page.getByLabel('Mot de passe provisoire').fill('court');
+      await expect(ouvrir, 'moins de 12 caractères : le serveur refuserait').toBeDisabled();
+
+      const envoi = page.waitForRequest(
+        (requete) => requete.method() === 'POST' && requete.url().endsWith('/SQ-CN/administrateurs'),
+      );
+      await page.getByLabel('Mot de passe provisoire').fill('ProvisoireAssezLong1');
+      await ouvrir.click();
+      expect((await envoi).postDataJSON()).toEqual({
+        identifiant: 'admin.deux',
+        nomAffichage: 'Seconde administration',
+        motDePasseProvisoire: 'ProvisoireAssezLong1',
+      });
+      await expect(page.getByText(/Compte d'administration ouvert/)).toBeVisible();
+      await expect(page.getByLabel('Identifiant de connexion')).toHaveValue('');
+
+      await page.getByRole('button', { name: /Fermer le panneau des administrateurs/ }).click();
+      await expect(titre).toHaveCount(0);
+      await expect(bouton, 'le focus revient au bouton qui avait ouvert le panneau').toBeFocused();
+    });
+
+    test("n'offre pas d'ouvrir un compte dans un établissement suspendu", async ({ page }) => {
+      await seConnecter(page, 'exploitation');
+      await simulerLApi(page);
+      await page.goto('/exploitation');
+
+      await page.getByRole('button', { name: 'Administrateurs — SQ-EST' }).click();
+
+      await expect(page.getByText(/Aucun compte d'administration/)).toBeVisible();
+      await expect(page.getByText(/réactivez-le avant/)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Ouvrir le compte' })).toHaveCount(0);
     });
 
     test("n'administre pas les comptes d'un établissement", async ({ page }) => {
@@ -126,9 +183,36 @@ test.describe('Étages d’habilitation', () => {
     await expect(page.getByRole('heading', { name: 'Registre des établissements' })).toBeVisible();
     await verifierLAccessibilite(page);
 
+    // Panneau des administrateurs ouvert, formulaire affiché (US-102).
+    await page.getByRole('button', { name: 'Administrateurs — SQ-CN' }).click();
+    await expect(page.getByRole('heading', { name: 'Administration — SQ-CN' })).toBeVisible();
+    await verifierLAccessibilite(page, 'registre — panneau des administrateurs');
+
+    // Panneau d'un établissement suspendu : sans formulaire, avec son explication.
+    await page.getByRole('button', { name: 'Administrateurs — SQ-EST' }).click();
+    await expect(page.getByText(/réactivez-le avant/)).toBeVisible();
+    await verifierLAccessibilite(page, 'registre — administrateurs d’un établissement suspendu');
+
     await seConnecter(page, 'administration');
     await page.goto('/administration');
     await expect(page.getByRole('heading', { name: "Comptes de l'établissement" })).toBeVisible();
     await verifierLAccessibilite(page);
   });
+
+  for (const { nom, largeur, hauteur } of LARGEURS) {
+    test(`panneau des administrateurs sans débordement ni recouvrement — ${nom} (${largeur} px)`, async ({ page }) => {
+      await page.setViewportSize({ width: largeur, height: hauteur });
+      await seConnecter(page, 'exploitation');
+      await simulerLApi(page);
+      await page.goto('/exploitation');
+      await page.getByRole('button', { name: 'Administrateurs — SQ-CN' }).click();
+      await expect(page.getByRole('heading', { name: 'Administration — SQ-CN' })).toBeVisible();
+
+      const ecran = `panneau des administrateurs à ${largeur} px`;
+      await verifierAucunDebordement(page, ecran);
+      await verifierAucunRecouvrementGeneral(page, ecran);
+      await verifierAucunTexteRecouvert(page, ecran);
+      await verifierLesCibles(page, ecran);
+    });
+  }
 });

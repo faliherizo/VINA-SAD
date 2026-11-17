@@ -3,6 +3,39 @@
 > Tenu au fil de l'implémentation, story par story, dans l'ordre de la [roadmap](01_roadmap.md).
 > Chaque entrée dit ce qui est fait, ce qui a été trouvé en chemin, et ce qui reste.
 
+## US-102 — Premier compte d'administration d'un tenant (incrément 1 fait, 2026-11-16)
+
+### Constat de départ
+
+Un établissement inscrit au registre **ne pouvait recevoir aucun compte** : `GererLesComptes.creer`
+exige le rôle d'administration et crée dans l'établissement *de l'appelant*. L'exploitant n'avait
+donc aucune porte, et l'écran du registre annonçait pourtant « peut désormais recevoir son premier
+compte d'administration ». Il fallait une insertion en base pour démarrer un établissement.
+
+### Fait
+
+| Élément | Détail |
+|---|---|
+| Cas d'utilisation | `OuvrirUnAdministrateurDEtablissement` (rôle accordé **fixé** à l'administration, non paramétrable — RG-102-1; établissement actif exigé — RG-102-4; mot de passe provisoire, à changer à la première connexion; identifiant unique sur la plateforme; journalisé) et `ListerLesAdministrateursDUnEtablissement` (identité, état, mot de passe provisoire — aucune donnée d'activité) |
+| Port | `AnnuaireDesAdministrateurs` (lecture étroite : seuls les comptes d'administration), implémenté par `DepotComptesJpa` et par le double `DepotsEnMemoire.Comptes` |
+| API | `GET` / `POST /api/exploitation/etablissements/{code}/administrateurs` (réservé au super-administrateur par la configuration de sécurité, puis par le cas d'utilisation) |
+| Écran | Registre des établissements : bouton « Administrateurs » par ligne (`aria-expanded`), panneau avec liste et formulaire; focus porté sur le titre du panneau puis rendu au bouton à la fermeture; formulaire absent pour un établissement suspendu, avec l'explication |
+| Tests | `AdministrateursDesEtablissementsTest` (8, application); `AdministrateursDesEtablissementsSurPostgresTest` (parcours complet sur PostgreSQL : inscription → ouverture HTTP → connexion de l'administration au mot de passe à changer → création d'un compte soignant par elle; refus 403/400/404/422); e2e `tenants-et-roles.spec.ts` (ouverture, suspendu, retour du focus, axe-core sur les deux états du panneau, débordement / recouvrement / cibles aux 8 largeurs); `verifier-adresses` : aucune adresse orpheline |
+
+### Reste à faire (incrément 2)
+
+1. Invitation par lien à usage unique, expirant après `plateforme.duree-invitation`, avec enrôlement MFA imposé (RG-102-3) — dépend des gabarits de notification (US-209).
+2. Rôle d'administration **dynamique** (`est_administration`) au lieu de `ROLE_TS_ADMINISTRATION` codé (RG-102-1, ADR-0007) — dépend de US-105 / US-106.
+3. Refus de désactiver le **dernier** administrateur actif (RG-102-5) : aujourd'hui, seule l'auto-désactivation est refusée.
+4. Journal plateforme visible par le tenant (RG-102-6) : l'acte est aujourd'hui journalisé sous l'établissement de l'exploitant — dépend de US-301.
+
+### Écarts constatés en chemin
+
+| Constat | Story |
+|---|---|
+| Aucune infrastructure de **tests de contrat** de port (une même suite exécutée contre le double et l'adaptateur JPA) : `AnnuaireDesAdministrateurs` est vérifié séparément des deux côtés | US-312 (suite) |
+| `verifierLAccessibilite` n'active pas l'étiquette axe `wcag22aa` : les critères propres à WCAG 2.2 (ex. 2.5.8 taille des cibles) ne sont contrôlés que par `verifierLesCibles` | US-312 (suite) |
+
 ## US-101 — Registre et cycle de vie des tenants (en cours, démarrée le 2026-11-16)
 
 ### Incrément 1 — registre unique (fait)

@@ -1109,6 +1109,24 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     await route.fulfill({ status: 204, body: '' });
   });
 
+  // US-102 — déclarée après la route générique : Playwright consulte d'abord la plus récente.
+  await page.route('**/api/exploitation/etablissements/*/administrateurs', async (route) => {
+    if (route.request().method() === 'POST') {
+      const corps = route.request().postDataJSON() as { identifiant: string; nomAffichage: string };
+      await route.fulfill({
+        status: 201,
+        json: { identifiant: corps.identifiant, nomAffichage: corps.nomAffichage, actif: true, motDePasseAChanger: true },
+      });
+      return;
+    }
+    const code = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[4] ?? '');
+    await route.fulfill({
+      json: (code === 'SQ-CN'
+        ? [{ identifiant: 'admin.capitale', nomAffichage: 'Administration Capitale-Nationale', actif: true, motDePasseAChanger: false }]
+        : []) as object,
+    });
+  });
+
   await page.route('**/api/administration/comptes', async (route) => {
     if (route.request().method() === 'POST') {
       await route.fulfill({ status: 201, json: { identifiant: 'nouvelle.agente', nomAffichage: 'Nouvelle agente', etablissement: 'SQ-CN', roles: ['ROLE_TS_INSCRIPTION'], actif: true, verrouille: false, motDePasseAChanger: true } });

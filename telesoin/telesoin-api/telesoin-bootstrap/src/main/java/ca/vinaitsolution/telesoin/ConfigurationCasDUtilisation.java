@@ -31,6 +31,9 @@ import ca.vinaitsolution.telesoin.application.compte.ConsulterMonCompte;
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
 import ca.vinaitsolution.telesoin.application.cohorte.ConsulterCohorte;
 import ca.vinaitsolution.telesoin.application.identite.GererLesComptes;
+import ca.vinaitsolution.telesoin.application.identite.ListerLesAdministrateursDUnEtablissement;
+import ca.vinaitsolution.telesoin.application.identite.OuvrirUnAdministrateurDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.AnnuaireDesAdministrateurs;
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
 import ca.vinaitsolution.telesoin.application.identite.SeConnecterParFederation;
 import ca.vinaitsolution.telesoin.domain.identite.FournisseurDIdentite;
@@ -537,6 +540,20 @@ public class ConfigurationCasDUtilisation {
     public GererLesComptes gererLesComptes(DepotComptes depotComptes,
                                            EmpreinteMotDePasse empreintes, Clock horloge) {
         return new GererLesComptes(depotComptes, empreintes, horloge);
+    }
+
+    @Bean
+    public OuvrirUnAdministrateurDEtablissement ouvrirUnAdministrateurDEtablissement(
+            DepotEtablissements etablissements, DepotComptes depotComptes,
+            EmpreinteMotDePasse empreintes, Clock horloge) {
+        return new OuvrirUnAdministrateurDEtablissement(etablissements, depotComptes, empreintes,
+                horloge);
+    }
+
+    @Bean
+    public ListerLesAdministrateursDUnEtablissement listerLesAdministrateursDUnEtablissement(
+            DepotEtablissements etablissements, AnnuaireDesAdministrateurs annuaire) {
+        return new ListerLesAdministrateursDUnEtablissement(etablissements, annuaire);
     }
 
     // --- Objets connectés — section 9 de l'avis.

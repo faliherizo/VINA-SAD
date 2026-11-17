@@ -1760,7 +1760,32 @@ public final class DepotsEnMemoire {
      * licences qui remonterait les comptes du voisin ferait payer à un établissement les accès d'un
      * autre.
      */
-    public static class Comptes implements DepotComptes {
+    /** Registre des établissements; l'agrégat est immuable, aucune copie n'est nécessaire. */
+    public static class Etablissements
+            implements ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements {
+
+        private final Map<IdentifiantEtablissement,
+                ca.vinaitsolution.telesoin.domain.tenant.Etablissement> contenu = new LinkedHashMap<>();
+
+        @Override
+        public List<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> tous() {
+            return List.copyOf(contenu.values());
+        }
+
+        @Override
+        public Optional<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> parIdentifiant(
+                IdentifiantEtablissement identifiant) {
+            return Optional.ofNullable(contenu.get(identifiant));
+        }
+
+        @Override
+        public void enregistrer(ca.vinaitsolution.telesoin.domain.tenant.Etablissement etablissement) {
+            contenu.put(etablissement.identifiant(), etablissement);
+        }
+    }
+
+    public static class Comptes implements DepotComptes,
+            ca.vinaitsolution.telesoin.domain.identite.AnnuaireDesAdministrateurs {
 
         private final Map<String, CompteUtilisateur> contenu = new LinkedHashMap<>();
 
@@ -1791,6 +1816,17 @@ public final class DepotsEnMemoire {
             contexte.exigerMemeEtablissement(etablissement);
             return contenu.values().stream()
                     .filter(compte -> compte.etablissement().equals(etablissement))
+                    .map(Comptes::copie)
+                    .toList();
+        }
+
+        @Override
+        public List<CompteUtilisateur> administrateursDe(IdentifiantEtablissement etablissement) {
+            return contenu.values().stream()
+                    .filter(compte -> compte.etablissement().equals(etablissement))
+                    .filter(compte -> compte.roles().contains(
+                            ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_ADMINISTRATION))
+                    .sorted(java.util.Comparator.comparing(CompteUtilisateur::nomAffichage))
                     .map(Comptes::copie)
                     .toList();
         }

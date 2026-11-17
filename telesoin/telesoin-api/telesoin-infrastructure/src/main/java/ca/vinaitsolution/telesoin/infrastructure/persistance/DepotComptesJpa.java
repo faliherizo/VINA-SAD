@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.domain.identite.AnnuaireDesAdministrateurs;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -16,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Adaptateur JPA des comptes d'accès. */
 @Repository
-public class DepotComptesJpa implements DepotComptes {
+public class DepotComptesJpa implements DepotComptes, AnnuaireDesAdministrateurs {
 
     private final Repositories.CompteRepository comptes;
 
@@ -40,6 +41,15 @@ public class DepotComptesJpa implements DepotComptes {
         contexte.exigerMemeEtablissement(etablissement);
         return comptes.findByEtablissementOrderByNomAffichageAsc(etablissement.code()).stream()
                 .map(DepotComptesJpa::versDomaine)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CompteUtilisateur> administrateursDe(IdentifiantEtablissement etablissement) {
+        return comptes.findByEtablissementOrderByNomAffichageAsc(etablissement.code()).stream()
+                .map(DepotComptesJpa::versDomaine)
+                .filter(compte -> compte.roles().contains(Role.ROLE_TS_ADMINISTRATION))
                 .toList();
     }
 
