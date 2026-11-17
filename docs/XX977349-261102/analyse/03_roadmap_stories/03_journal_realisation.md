@@ -26,12 +26,15 @@
 | D-2 | `DepotRedactionQuestionnairesJpa.publier` ne recopiait pas la **condition d'affichage** des questions | Une fois publié, un questionnaire adaptatif posait toutes ses questions conditionnelles et en exigeait certaines qui ne s'appliquaient pas | La condition est recopiée à la publication. Test : `QuestionnairesSurPostgresTest.publicationAvecRegles` |
 | D-3 | `NormalisateurDePhoto` vérifiait la limite de 50 millions de pixels **après** `ImageIO.read` | Une photo de profil de quelques kilo-octets déclarant des dimensions énormes (bombe de décompression) faisait allouer la mémoire avant le contrôle : déni de service possible par simple téléversement | Dimensions lues dans l'en-tête par un `ImageReader`, refus avant décodage. Tests : `NormalisateurDePhotoTest.refuseUneBombeDeDecompression`, `refuseUneImageTronquee` |
 
+| D-4 | Aucune limite de téléversement configurée : nginx et Spring appliquaient leur défaut de **1 Mo** | Les photos de profil prises au téléphone (2 à 5 Mo, plafond applicatif 8 Mo) et les imports du registre de 1 à 4 Mo échouaient avec une erreur générique; le message applicatif n'était jamais atteint | `client_max_body_size 9m` (nginx), `spring.servlet.multipart` à 9 Mo, 413 explicite (`GestionnaireErreurs.fichierTropGros`). Tests : `PointsDEntreeSurPostgresTest.Televersements`, `GestionnaireErreursTest` |
+
 ### Branches défensives inatteignables (à trancher)
 
 | Classe | Lignes | Pourquoi inatteignable | Options |
 |---|---|---|---|
 | `CalculTotpHmac` | `catch (NoSuchAlgorithmException \| InvalidKeyException)` | HMAC-SHA1 est garanti par toute JVM; une clef vide lève une autre exception avant | Exclusion nominative motivée, ou extraction d'un utilitaire HMAC paramétré par l'algorithme |
 | `NormalisateurDePhoto` | échec de `ImageIO.write` en PNG / `IOException` sur un `ByteArrayOutputStream` | L'encodeur PNG est fourni par la JVM; un flux mémoire ne lève pas d'E/S | Idem |
+| `FiltreIdentite` | `catch` d'un établissement invalide | Tout en-tête non vide forme un identifiant valide; les rôles inconnus sont ignorés sans exception | Retirer la garde |
 | `GererMonProfil` | refus « aucune identité » | `ContexteAutorisation` refuse déjà un utilisateur absent à sa construction | Retirer la garde redondante |
 | `DepotAideRessource` | mode d'emploi introuvable, vide ou illisible | Ressource embarquée dans l'archive, vérifiée au démarrage | Exclusion nominative motivée, ou chargeur injecté |
 | `EmetteurJetonLiveKit` | `JOSEException` à la signature HS256 | Clé validée (≥ 32 octets) au constructeur | Exclusion nominative motivée |

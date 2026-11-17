@@ -363,7 +363,11 @@ public class ExtractionController {
         }
     }
 
-    private String echapper(String valeur) {
+    /**
+     * Échappement d'une cellule CSV selon la RFC 4180 : une valeur contenant une virgule, un
+     * guillemet ou un saut de ligne est encadrée de guillemets, et ses guillemets sont doublés.
+     */
+    static String echapper(String valeur) {
         if (valeur == null) {
             return "";
         }

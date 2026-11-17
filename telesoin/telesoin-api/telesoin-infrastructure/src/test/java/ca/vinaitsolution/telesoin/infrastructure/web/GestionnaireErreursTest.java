@@ -63,4 +63,14 @@ class GestionnaireErreursTest {
                 .containsEntry("requête", "Les dates sont incohérentes.")
                 .containsEntry("nom", "Le nom est obligatoire.");
     }
+
+    @Test
+    @DisplayName("un fichier au-delà du plafond global devient un 413 qui dit que c'est la taille")
+    void fichierTropGros() {
+        ProblemDetail probleme = gestionnaire.fichierTropGros(
+                new org.springframework.web.multipart.MaxUploadSizeExceededException(9_437_184L));
+
+        assertThat(probleme.getStatus()).isEqualTo(413);
+        assertThat(probleme.getDetail()).contains("taille permise");
+    }
 }

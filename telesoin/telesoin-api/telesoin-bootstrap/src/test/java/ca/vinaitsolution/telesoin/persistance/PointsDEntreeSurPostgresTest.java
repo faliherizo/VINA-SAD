@@ -202,4 +202,35 @@ class PointsDEntreeSurPostgresTest extends SurPostgresReel {
                     .andExpect(status().is4xxClientError());
         }
     }
+
+    @Nested
+    @DisplayName("Téléversements")
+    class Televersements {
+
+        @Autowired
+        private jakarta.servlet.MultipartConfigElement multipart;
+
+        @Test
+        @DisplayName("le plafond global laisse passer une photo de téléphone (au-delà de 1 Mo)")
+        void plafondGlobal() {
+            org.assertj.core.api.Assertions.assertThat(multipart.getMaxFileSize())
+                    .isEqualTo(9L * 1024 * 1024);
+            org.assertj.core.api.Assertions.assertThat(multipart.getMaxRequestSize())
+                    .isEqualTo(9L * 1024 * 1024);
+        }
+
+        @Test
+        @DisplayName("un import de plus de 4 Mo reçoit le message de l'application, non une erreur générique")
+        void importTropGros() throws Exception {
+            var fichier = new org.springframework.mock.web.MockMultipartFile("fichier",
+                    "registre.csv", "text/csv", new byte[4 * 1024 * 1024 + 1]);
+
+            mvc.perform(en(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                                    .multipart("/api/registre-usagers/import").file(fichier),
+                            "agent.inscription", "ROLE_TS_INSCRIPTION")
+                            .contentType(MediaType.MULTIPART_FORM_DATA))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("4 Mo")));
+        }
+    }
 }

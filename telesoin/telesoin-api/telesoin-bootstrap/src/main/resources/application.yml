@@ -1,6 +1,13 @@
 spring:
   application:
     name: telesoin-api
+  # Plafond global des téléversements, aligné sur nginx (9 Mo). Chaque point d'entrée garde sa
+  # propre limite, plus basse, et son message : photo 8 Mo, import du registre 4 Mo. La valeur par
+  # défaut de Spring (1 Mo) refusait la plupart des photos de téléphone avec une erreur générique.
+  servlet:
+    multipart:
+      max-file-size: 9MB
+      max-request-size: 9MB
   jpa:
     open-in-view: false
     hibernate:

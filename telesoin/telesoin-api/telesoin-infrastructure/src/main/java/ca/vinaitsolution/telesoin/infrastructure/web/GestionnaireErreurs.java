@@ -13,6 +13,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
@@ -117,5 +118,19 @@ public class GestionnaireErreurs {
 
     private String premierMessage(Map<String, String> parChamp) {
         return parChamp.values().stream().findFirst().orElse("La requête est invalide.");
+    }
+
+    /**
+     * Fichier au-delà du plafond global des téléversements.
+     *
+     * <p>Sans ce traitement, le dépassement remontait en erreur générique : la personne ne savait
+     * pas que c'était la taille du fichier qui posait problème.
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail fichierTropGros(MaxUploadSizeExceededException exception) {
+        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.PAYLOAD_TOO_LARGE);
+        probleme.setTitle("Fichier trop volumineux");
+        probleme.setDetail("Ce fichier dépasse la taille permise. Choisissez un fichier plus léger.");
+        return probleme;
     }
 }
