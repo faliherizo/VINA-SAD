@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.assistance;
 
+import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

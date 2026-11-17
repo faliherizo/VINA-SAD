@@ -1,0 +1,182 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/tableau-bord",
+      "titre": "Tableau de bord populationnel",
+      "pourQui": "Intervenante, pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Les alertes ouvertes de l'établissement, les plus prioritaires d'abord, avec quatre indicateurs : alertes ouvertes, urgentes ou critiques, délai dépassé, alerte la plus ancienne."
+        },
+        {
+          "titre": "Trier la file",
+          "texte": "Filtres par niveau : « Toutes », « Critiques », « Urgentes », « Vigilance », « Information ». « Actualiser » recharge la file."
+        },
+        {
+          "titre": "Traiter une alerte",
+          "texte": "Le motif de l'alerte ouvre le dossier de la personne. « Prendre en charge » (intervenante) ; « Escalader… » demande pourquoi l'alerte appelle quelqu'un d'autre, en cinq caractères au moins ; « Fermer… » demande la disposition à documenter, par exemple « Faux positif documenté » ou « Aucune action requise »."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucune alerte à traiter » : aucun filtre ne correspond, ou la file de l'établissement est vide."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/cohorte",
+      "titre": "Cohorte suivie",
+      "pourQui": "Agent d'inscription, intervenante, pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Les usagers de l'établissement, quel que soit l'état de leur suivi."
+        },
+        {
+          "titre": "Chercher",
+          "texte": "Filtres « Suivis en cours », « Actifs », « Suspendus », « Tous », et recherche par usager ou protocole. « Ouvrir » mène au dossier de télésuivi."
+        },
+        {
+          "titre": "Au dossier de télésuivi",
+          "texte": "Jours de suivi, taux de transmission, version des seuils, alertes récentes et tendances. « Ouvrir le dossier de santé » ; « Suspendre le suivi » demande un motif ; « Clore le suivi » demande un motif de clôture choisi dans une liste."
+        },
+        {
+          "titre": "À surveiller",
+          "texte": "La personne la plus préoccupante est parfois celle qui ne déclenche rien — précisément parce qu'elle ne transmet plus."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/taches",
+      "titre": "Tâches de suivi",
+      "pourQui": "Intervenante, pilote clinique, agent d'inscription, magasinier",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Ce qui reste à faire pour la cohorte, du plus urgent au moins pressant."
+        },
+        {
+          "titre": "Ouvrir une tâche",
+          "texte": "« Ouvrir une tâche » : l'usager, ce qu'il y a à faire et l'échéance, puis « Ouvrir la tâche ». La tâche revient à l'équipe responsable de l'épisode de cet usager."
+        },
+        {
+          "titre": "Faire avancer",
+          "texte": "« Démarrer », « Achever », « Réassigner… » à une autre personne, ou « Annuler » — l'écran demande alors pourquoi la tâche est écartée."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucune tâche » : rien ne correspond aux critères. Le filtre d'état est sur « À faire » par défaut ; « Toutes » et « En retard seulement » élargissent ou restreignent la liste."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/protocoles",
+      "titre": "Protocoles de télésuivi",
+      "pourQui": "Pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Paramètres surveillés, fréquences et règles d'alerte. Le brouillon se modifie librement ; la publication engage les prochains suivis."
+        },
+        {
+          "titre": "Rédiger",
+          "texte": "« Nouveau protocole » (code et intitulé), puis « Créer le brouillon ». Ajoutez les paramètres (fréquence, tolérance, seuils) et les règles d'alerte ; « Enregistrer le brouillon »."
+        },
+        {
+          "titre": "Publier",
+          "texte": "« Simuler sur N jours » rejoue le brouillon sur l'historique réel ; « Publier » reste fermé tant que le brouillon n'a pas été simulé. Un suivi ouvert conserve la version sous laquelle il a commencé : publier ne rattrape jamais un usager en cours de route."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "Un protocole sans paramètre ne collecte rien ; sans règle, il collecte sans jamais rien signaler. Le code doit rester court et stable : il figurera dans les dossiers."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "taches",
+      "titre": "Mes mesures",
+      "pourQui": "Personne suivie, proche aidant, personnel de milieu de vie",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'onglet",
+          "texte": "Les mesures attendues aujourd'hui, et ce que vous avez déjà transmis. Les rappels s'affichent en premier."
+        },
+        {
+          "titre": "Saisir une mesure",
+          "texte": "« Saisir ma mesure », inscrivez la valeur, puis « Envoyer ». « Annuler » referme sans rien envoyer. « Cette mesure était attendue » : vous pouvez la prendre maintenant."
+        },
+        {
+          "titre": "Sans réseau",
+          "texte": "Vous pouvez tout de même inscrire vos mesures : elles sont enregistrées sur l'appareil et partiront dès que le réseau reviendra. Le nombre de mesures en attente est affiché."
+        },
+        {
+          "titre": "En cas d'urgence",
+          "texte": "Composez le 911 : l'application ne remplace pas un appel à votre équipe de soins."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Suivre sa cohorte au quotidien",
+      "pourQui": "Intervenante, intervenant",
+      "roles": [
+        "ROLE_TS_INTERVENANT"
+      ],
+      "etapes": [
+        {
+          "titre": "Commencer par le tableau de bord",
+          "texte": "La file d'alertes, la plus prioritaire d'abord. Chaque alerte affiche la valeur qui l'a déclenchée et le seuil qui s'appliquait ce jour-là."
+        },
+        {
+          "titre": "Regarder aussi qui ne dit rien",
+          "texte": "Écran Cohorte. La personne la plus préoccupante est parfois celle qui ne déclenche rien — précisément parce qu’elle ne transmet plus."
+        },
+        {
+          "titre": "Ouvrir le dossier, documenter sur place",
+          "texte": "Mesures, tendance, seuils appliqués, appareils connectés. L'intervention se consigne au bas du dossier : une note ne s'efface pas, une correction est une nouvelle ligne qui désigne la précédente."
+        },
+        {
+          "titre": "Appeler, écrire, enseigner",
+          "texte": "Message, appel audio ou vidéo, remise d'une fiche d'enseignement — tout depuis le dossier. Aucun appel n'est enregistré, jamais."
+        }
+      ]
+    },
+    {
+      "titre": "Régler les protocoles et les questionnaires",
+      "pourQui": "Pilote clinique",
+      "roles": [
+        "ROLE_TS_PILOTAGE"
+      ],
+      "etapes": [
+        {
+          "titre": "Rédiger un protocole",
+          "texte": "Paramètres suivis, fréquence attendue, seuils de référence, règles d’alerte. Une version publiée ne se modifie plus : on en publie une nouvelle, et les suivis en cours gardent la leur."
+        },
+        {
+          "titre": "Composer un questionnaire",
+          "texte": "Les questions de relance ne se posent que si la réponse les appelle. Le serveur recalcule le même parcours à la soumission et refuse toute réponse à une question qu'il n'a pas posée."
+        },
+        {
+          "titre": "Publier du contenu éducatif",
+          "texte": "Une fiche remise reste dans la version où elle a été remise : une correction ultérieure ne change pas ce que la personne a déclaré avoir lu."
+        },
+        {
+          "titre": "Lire ce que la plateforme sert à faire",
+          "texte": "Écrans Rapports, Utilisation et Extraction. Les jeux d'évaluation sont pseudonymisés : aucun nom d'usager n'en sort."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "Une mesure a été prise sans réseau. Est-elle perdue ?",
+      "reponse": "Non. L'application du domicile la garde sur l'appareil et la transmet au retour du réseau, en conservant son heure réelle de prise — une mesure du mardi reste une mesure du mardi."
+    }
+  ]
+}

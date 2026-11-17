@@ -1,80 +1,103 @@
 {
-  "guides": [
+  "ecrans": [
     {
-      "titre": "Inscrire une personne au suivi",
-      "pourQui": "Agent d'inscription",
-      "roles": [
-        "ROLE_TS_INSCRIPTION"
-      ],
+      "surface": "WEB",
+      "chemin": "/parc",
+      "titre": "Parc d'appareils",
+      "pourQui": "Magasinier, intervenante, pilote clinique",
       "etapes": [
         {
-          "titre": "Créer sa fiche",
-          "texte": "Écran Usagers. Trois voies au choix : à la main, en rapatriant son identité du dossier clinique, ou en important un fichier. Le numéro d'assurance maladie sert de clé — relancer le même fichier ne crée pas de doublon."
+          "titre": "À quoi sert l'écran",
+          "texte": "Quel appareil est chez qui, depuis quand, et ce qui doit être récupéré. Filtres par état et par famille."
         },
         {
-          "titre": "Arbitrer les écarts avant de rapatrier",
-          "texte": "Si la fiche existe déjà, les différences avec le dossier clinique sont montrées champ par champ. Votre équipe a pu corriger un téléphone que le dossier n'a pas encore : rapatrier l'écraserait."
+          "titre": "Entrer un appareil",
+          "texte": "« Entrer un appareil » : numéro de série (unique dans l'établissement) et modèle ; la famille est imposée par le modèle. Un modèle hors catalogue s'inventorie, mais la plateforme ne saura pas décoder ses trames : ses mesures devront être saisies à la main."
         },
         {
-          "titre": "Ouvrir son épisode de suivi",
-          "texte": "Écran Cohorte. Choisissez le protocole : c'est lui qui décide des paramètres suivis, de leur fréquence et des seuils qui déclencheront une alerte."
+          "titre": "Faire circuler un appareil",
+          "texte": "Selon l'état, un seul geste est proposé : « Attribuer… » (en réserve), « Activer » (attribué), « Récupérer » (actif au domicile), « Désinfecter » (récupération demandée), « Remettre en réserve » (en désinfection). « Signaler un défaut » est offert tant que l'appareil est en réserve, attribué ou actif."
         },
         {
-          "titre": "Recueillir les consentements",
-          "texte": "Un proche aidant ne voit rien tant que la personne ne l'y a pas autorisé. Elle peut retirer cet accès elle-même, à tout moment, depuis son espace."
+          "titre": "En cas de difficulté",
+          "texte": "« Aucun appareil ne correspond aux critères appliqués » : élargissez les filtres. « Comment connecter un appareil » mène à la documentation technique."
         }
       ]
     },
     {
-      "titre": "Suivre sa cohorte au quotidien",
-      "pourQui": "Intervenante, intervenant",
-      "roles": [
-        "ROLE_TS_INTERVENANT"
-      ],
+      "surface": "WEB",
+      "chemin": "/objets-connectes",
+      "titre": "Objets connectés",
+      "pourQui": "Magasinier, intervenante, pilote clinique, agent d'inscription",
       "etapes": [
         {
-          "titre": "Commencer par le tableau de bord",
-          "texte": "La file d'alertes, la plus prioritaire d'abord. Chaque alerte affiche la valeur qui l'a déclenchée et le seuil qui s'appliquait ce jour-là."
+          "titre": "À quoi sert l'écran",
+          "texte": "Le catalogue des modèles pris en charge et leur fiche, les appareils connectés aux dossiers, et les trames reçues."
         },
         {
-          "titre": "Regarder aussi qui ne dit rien",
-          "texte": "Écran Cohorte. La personne la plus préoccupante est parfois celle qui ne déclenche rien — précisément parce qu’elle ne transmet plus."
+          "titre": "Fiche du modèle",
+          "texte": "La mise en service y est détaillée pas à pas. Le statut d'homologation est déclaratif et doit être confirmé auprès du fabricant avant tout déploiement clinique."
         },
         {
-          "titre": "Ouvrir le dossier, documenter sur place",
-          "texte": "Mesures, tendance, seuils appliqués, appareils connectés. L'intervention se consigne au bas du dossier : une note ne s'efface pas, une correction est une nouvelle ligne qui désigne la précédente."
+          "titre": "Connecter un appareil",
+          "texte": "Numéro de série, modèle et usager, puis « Connecter ». « Simuler une trame » puis « Déposer cette trame » permet d'essayer la chaîne."
         },
         {
-          "titre": "Appeler, écrire, enseigner",
-          "texte": "Message, appel audio ou vidéo, remise d'une fiche d'enseignement — tout depuis le dossier. Aucun appel n'est enregistré, jamais."
+          "titre": "Suivre et retirer",
+          "texte": "« Trames » montre ce que l'appareil a transmis, décodé ou refusé avec le motif ; toute trame est conservée telle quelle. « Clore » clôture l'appairage au retrait de l'appareil."
         }
       ]
     },
     {
-      "titre": "Régler les protocoles et les questionnaires",
-      "pourQui": "Pilote clinique",
-      "roles": [
-        "ROLE_TS_PILOTAGE"
-      ],
+      "surface": "WEB",
+      "chemin": "/integration",
+      "titre": "Connecter un appareil",
+      "pourQui": "Magasinier, pilote clinique, intervenante, agent d'inscription",
       "etapes": [
         {
-          "titre": "Rédiger un protocole",
-          "texte": "Paramètres suivis, fréquence attendue, seuils de référence, règles d’alerte. Une version publiée ne se modifie plus : on en publie une nouvelle, et les suivis en cours gardent la leur."
+          "titre": "À quoi sert l'écran",
+          "texte": "La documentation technique du chemin d'une mesure : protocole, format, adresse et authentification. Les tables de référence y sont lues depuis le serveur."
         },
         {
-          "titre": "Composer un questionnaire",
-          "texte": "Les questions de relance ne se posent que si la réponse les appelle. Le serveur recalcule le même parcours à la soumission et refuse toute réponse à une question qu'il n'a pas posée."
+          "titre": "Règles du raccordement",
+          "texte": "HTTPS sur le port 443 seulement. Sans appairage, une trame est reçue puis écartée. Cinq cents mesures au plus par lot. L'adresse du serveur se configure par son nom, jamais par une adresse IP. Le serveur refuse une heure située dans le futur."
         },
         {
-          "titre": "Publier du contenu éducatif",
-          "texte": "Une fiche remise reste dans la version où elle a été remise : une correction ultérieure ne change pas ce que la personne a déclaré avoir lu."
+          "titre": "Vérifier",
+          "texte": "Depuis la passerelle, une réponse « 401 » est un bon signe : le réseau et le certificat fonctionnent, seule manque l'authentification. La description OpenAPI est réservée aux habilitations pilotage et parc."
         },
         {
-          "titre": "Lire ce que la plateforme sert à faire",
-          "texte": "Écrans Rapports, Utilisation et Extraction. Les jeux d'évaluation sont pseudonymisés : aucun nom d'usager n'en sort."
+          "titre": "En cas de difficulté",
+          "texte": "« Contrat d'intégration indisponible pour l'instant » : réessayez plus tard."
         }
       ]
     },
+    {
+      "surface": "WEB",
+      "chemin": "/console-objets",
+      "titre": "Console d'essai",
+      "pourQui": "Magasinier, intervenante, pilote clinique, administration des comptes",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Éprouver les trames d'un modèle avec le décodeur de production, sans rien enregistrer, avant de confier l'appareil à quelqu'un."
+        },
+        {
+          "titre": "Essayer",
+          "texte": "Choisissez le modèle, puis « Émettre une trame simulée », ou « Décoder cette charge » pour une charge hexadécimale relevée sur le terrain."
+        },
+        {
+          "titre": "Mettre en service",
+          "texte": "Après un essai réussi, le magasinier saisit le numéro de série et choisit « Entrer au parc ». Les autres habilitations ouvrent le banc d'essai, non le parc."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Trame non comprise » : rien n'a été enregistré ; vérifiez que le modèle choisi correspond à l'appareil."
+        }
+      ]
+    }
+  ],
+  "parcours": [
     {
       "titre": "Mettre un appareil en service",
       "pourQui": "Magasinier",
@@ -153,84 +176,12 @@
           "texte": "Écran « Connecter un appareil » : protocoles, formats, familles d'appareils, paramètres et modes de collecte y sont lus depuis le serveur, jamais recopiés — une documentation recopiée devient fausse à la première évolution, et personne ne s'en aperçoit avant d'avoir perdu des heures. La description OpenAPI complète y est offerte à qui a l'habilitation d'intégration."
         }
       ]
-    },
-    {
-      "titre": "Transmettre ses mesures",
-      "pourQui": "Personne suivie",
-      "roles": [
-        "ROLE_TS_USAGER"
-      ],
-      "etapes": [
-        {
-          "titre": "Faire ce qui est demandé aujourd'hui",
-          "texte": "Votre espace montre une chose à la fois. Si un appareil transmet seul, vous n'avez rien à saisir."
-        },
-        {
-          "titre": "Répondre aux questions",
-          "texte": "Quelques questions, parfois une de plus selon vos réponses. Vous pouvez revenir en arrière avant d’envoyer."
-        },
-        {
-          "titre": "Écrire à votre équipe",
-          "texte": "Vos messages restent dans l'application et sont partagés avec votre équipe de soins. En cas d'urgence, composez le 911 : la messagerie ne remplace pas un appel."
-        },
-        {
-          "titre": "Décider qui voit votre suivi",
-          "texte": "Écran Mon compte. Vous y voyez qui a accès à votre dossier, et vous pouvez retirer cet accès vous-même. Le retrait prend effet immédiatement."
-        }
-      ]
-    },
-    {
-      "titre": "Accompagner une personne",
-      "pourQui": "Proche aidant, personnel de milieu de vie",
-      "roles": [
-        "ROLE_TS_PROCHE",
-        "ROLE_TS_MILIEU_VIE"
-      ],
-      "etapes": [
-        {
-          "titre": "Voir qui vous a autorisé",
-          "texte": "Écran Les personnes que j'accompagne. C'est la personne suivie qui ouvre cet accès, depuis son propre compte — personne ne peut le faire à sa place."
-        },
-        {
-          "titre": "Dans la limite de ce qui est consenti",
-          "texte": "Consulter ses mesures, en saisir pour elle, recevoir ses alertes : chacune de ces portées est accordée séparément, et peut être retirée séparément."
-        }
-      ]
-    },
-    {
-      "titre": "Ouvrir et fermer les accès",
-      "pourQui": "Administration des comptes",
-      "roles": [
-        "ROLE_TS_ADMINISTRATION"
-      ],
-      "etapes": [
-        {
-          "titre": "Créer un compte",
-          "texte": "L'établissement est le vôtre, il ne se choisit pas. Le mot de passe initial est provisoire : la personne devra le changer à sa première connexion."
-        },
-        {
-          "titre": "Désactiver plutôt que supprimer",
-          "texte": "Un compte supprimé rendrait illisible le journal d'utilisation, qui désigne ses actes. Il se désactive, et ses actes restent attribuables."
-        }
-      ]
     }
   ],
   "questions": [
     {
-      "question": "Pourquoi un écran m'est-il refusé ?",
-      "reponse": "Chaque métier n'ouvre que ce dont il a besoin. Un écran absent de votre barre de navigation ne vous est pas caché par erreur : votre habilitation ne l'ouvre pas."
-    },
-    {
-      "question": "Une mesure a été prise sans réseau. Est-elle perdue ?",
-      "reponse": "Non. L'application du domicile la garde sur l'appareil et la transmet au retour du réseau, en conservant son heure réelle de prise — une mesure du mardi reste une mesure du mardi."
-    },
-    {
       "question": "L'appareil ne transmet pas. Que vérifier ?",
       "reponse": "Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est branchée si le modèle en exige une, et que sa date est à l'heure : une date fausse de plus de cinq minutes fait refuser ses mesures."
-    },
-    {
-      "question": "Les appels sont-ils enregistrés ?",
-      "reponse": "Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au serveur média n'accorde pas cette autorisation, et aucun composant d'enregistrement n'est déployé."
     }
   ]
 }

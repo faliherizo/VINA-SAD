@@ -1,0 +1,24 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/modeles-de-parametrage",
+      "titre": "Modèles de paramétrage",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Capturer le paramétrage d'un établissement pilote — listes de valeurs, rôles, paramètres — et l'appliquer à d'autres établissements."
+        },
+        {
+          "titre": "Capturer",
+          "texte": "« Code » (minuscules, chiffres et tirets), « Libellé » et « Depuis l'établissement », puis « Capturer »."
+        },
+        {
+          "titre": "Appliquer",
+          "texte": "« Appliquer à » un établissement, puis « Appliquer ». Une application ajoute ce qui manque et ne défait rien, sauf si « Aligner ce qui existe déjà sur le modèle » est coché. Le rapport d'application détaille chaque élément, son issue et le motif d'un refus."
+        }
+      ]
+    }
+  ]
+}

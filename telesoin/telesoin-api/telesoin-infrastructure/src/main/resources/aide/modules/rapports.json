@@ -1,0 +1,64 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/utilisation",
+      "titre": "Utilisation de la plateforme",
+      "pourQui": "Pilote clinique, évaluation",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Ce que la plateforme sert réellement à faire, mesuré depuis le journal des actes : intervenants actifs, actes, notes et temps d'intervention, appels, et postes ouverts, occupés ou inutilisés."
+        },
+        {
+          "titre": "Choisir la période",
+          "texte": "« 7 jours », « 30 jours » ou « 90 jours »."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucun acte journalisé sur la période » : choisissez une période plus longue."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/rapports",
+      "titre": "Rapports",
+      "pourQui": "Pilote clinique, évaluation",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Des agrégations des mêmes faits que l'extraction d'évaluation : les chiffres ne peuvent pas diverger."
+        },
+        {
+          "titre": "Produire un rapport",
+          "texte": "Choisissez la période (de 7 jours à 1 an), puis le rapport. « Exporter en CSV » l'enregistre ; « Que compte chaque colonne ? » explique chaque colonne."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucune donnée sur cette période » n'est pas un résultat nul : c'est l'absence de résultat."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/extraction",
+      "titre": "Extraction des données d'évaluation",
+      "pourQui": "Évaluation, pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Télécharger les jeux de données d'évaluation, en format ouvert, colonnes documentées, identifiants pseudonymisés de façon stable d'une extraction à l'autre."
+        },
+        {
+          "titre": "Extraire",
+          "texte": "« Début » et « Fin » de la période, le format de chaque jeu — CSV, classeur, JSON ou PDF —, puis « Extraire »."
+        },
+        {
+          "titre": "Règle",
+          "texte": "La période doit être renseignée, ordonnée, et ne pas dépasser quinze mois."
+        }
+      ]
+    }
+  ]
+}

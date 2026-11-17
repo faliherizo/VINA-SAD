@@ -5,9 +5,11 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -58,6 +60,18 @@ public class GardeDesModules {
 
     public boolean estActif(ContexteAutorisation contexte, CleDeModule module) {
         return depot.de(contexte.etablissement()).estActif(module, LocalDate.now(horloge), catalogue);
+    }
+
+    /**
+     * Les modules offerts à l'établissement ce jour-là, lus une seule fois.
+     *
+     * <p>Pour filtrer de nombreux éléments d'un coup — les sections du mode d'emploi — sans relire
+     * l'état de l'établissement à chacun.
+     */
+    public Predicate<CleDeModule> modulesOfferts(ContexteAutorisation contexte) {
+        ModulesDuTenant modules = depot.de(contexte.etablissement());
+        LocalDate aujourdHui = LocalDate.now(horloge);
+        return cle -> modules.estActif(cle, aujourdHui, catalogue);
     }
 
     /**

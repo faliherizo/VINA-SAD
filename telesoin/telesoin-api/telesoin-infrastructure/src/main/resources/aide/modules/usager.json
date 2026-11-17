@@ -1,0 +1,59 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/registre-usagers",
+      "titre": "Usagers",
+      "pourQui": "Agent d'inscription, intervenante, pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Rechercher une personne suivie, en inscrire une, ou en importer plusieurs — depuis le dossier clinique ou depuis un fichier. Trois onglets : « Registre », « Dossier clinique », « Fichier »."
+        },
+        {
+          "titre": "Inscrire une personne",
+          "texte": "« Nouvelle fiche » : numéro d'assurance maladie, nom de famille, prénom, date de naissance ; téléphone et courriel sont facultatifs. Puis « Créer la fiche ». Le numéro est contrôlé à la saisie : quatre lettres puis huit chiffres, et sa clé de contrôle."
+        },
+        {
+          "titre": "Rapatrier du dossier clinique",
+          "texte": "« Chercher », puis « Examiner » ou « Comparer » : les écarts avec la fiche locale sont montrés champ par champ. « Rapatrier et écraser les écarts » remplace la valeur locale ; « Renoncer » abandonne."
+        },
+        {
+          "titre": "Importer un fichier",
+          "texte": "Fichier .csv, .txt ou .tsv. Le numéro d'assurance maladie sert de clé : relancer le même fichier ne crée pas de doublon. Le compte rendu énumère chaque ligne refusée avec son motif."
+        },
+        {
+          "titre": "Règle",
+          "texte": "L'inscription et l'import sont réservés aux agents d'inscription ; les autres métiers consultent le registre et y recherchent une personne."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Inscrire une personne au suivi",
+      "pourQui": "Agent d'inscription",
+      "roles": [
+        "ROLE_TS_INSCRIPTION"
+      ],
+      "etapes": [
+        {
+          "titre": "Créer sa fiche",
+          "texte": "Écran Usagers. Trois voies au choix : à la main, en rapatriant son identité du dossier clinique, ou en important un fichier. Le numéro d'assurance maladie sert de clé — relancer le même fichier ne crée pas de doublon."
+        },
+        {
+          "titre": "Arbitrer les écarts avant de rapatrier",
+          "texte": "Si la fiche existe déjà, les différences avec le dossier clinique sont montrées champ par champ. Votre équipe a pu corriger un téléphone que le dossier n'a pas encore : rapatrier l'écraserait."
+        },
+        {
+          "titre": "Ouvrir son épisode de suivi",
+          "texte": "Écran Cohorte. Choisissez le protocole : c'est lui qui décide des paramètres suivis, de leur fréquence et des seuils qui déclencheront une alerte."
+        },
+        {
+          "titre": "Recueillir les consentements",
+          "texte": "Un proche aidant ne voit rien tant que la personne ne l'y a pas autorisé. Elle peut retirer cet accès elle-même, à tout moment, depuis son espace."
+        }
+      ]
+    }
+  ]
+}

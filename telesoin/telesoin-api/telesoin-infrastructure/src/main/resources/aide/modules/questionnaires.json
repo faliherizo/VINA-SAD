@@ -1,0 +1,48 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/questionnaires",
+      "titre": "Questionnaires",
+      "pourQui": "Pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Créer et modifier des questionnaires sans programmation."
+        },
+        {
+          "titre": "Rédiger",
+          "texte": "« Nouveau questionnaire » (code et titre), puis « Créer le brouillon ». « Ajouter une question », ou « Partir d'une série clinique » pour insérer des questions toutes faites ; « Enregistrer le brouillon ». L'aperçu montre ce que l'usager verra."
+        },
+        {
+          "titre": "Destination",
+          "texte": "Le questionnaire s'adresse à l'usager, dans son espace, ou à l'intervenant, au dossier de l'usager. Les options d'un champ tiré d'un référentiel sont figées à la publication."
+        },
+        {
+          "titre": "Publier",
+          "texte": "« Publier une version » fige une version : les réponses déjà recueillies restent attachées à la leur. Un questionnaire sans question ne peut pas être publié ; pour un instrument sous licence, la publication est refusée tant que le droit d'usage n'est pas confirmé."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Ce code est déjà pris par un brouillon existant » : ouvrez ce brouillon, ou choisissez un autre code."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "questionnaires",
+      "titre": "Questionnaires",
+      "pourQui": "Personne suivie, proche aidant, personnel de milieu de vie",
+      "etapes": [
+        {
+          "titre": "Répondre",
+          "texte": "« Répondre » ouvre un questionnaire. « Envoyer mes réponses » reste inactif tant qu'une question attend sa réponse ; « Revenir » referme."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucun questionnaire à remplir aujourd'hui » : il n'y a rien à faire. Les questionnaires ne sont pas disponibles hors connexion ; si l'envoi échoue, réessayez quand le réseau sera revenu."
+        }
+      ]
+    }
+  ]
+}

@@ -17,6 +17,7 @@ import {
   ReponseAssistant,
   EtatDesQuestions,
   RedactionDeQuestion,
+  SectionDAide,
   UsagerAccessible,
   VueSession,
 } from './contrats';
@@ -701,6 +702,13 @@ export async function deciderDeLAide(
     throw new Error("La décision n'a pas pu être enregistrée.");
   }
   return decision;
+}
+
+// ------------------------------------------------------------------------- Mode d'emploi
+
+/** Le mode d'emploi de la personne connectée (FONC-S10), le même que celui de l'interface web. */
+export async function chargerLeModeDEmploi(): Promise<SectionDAide[]> {
+  return lire<SectionDAide[]>('/api/aide');
 }
 
 // ------------------------------------------------------------------------- Mon compte

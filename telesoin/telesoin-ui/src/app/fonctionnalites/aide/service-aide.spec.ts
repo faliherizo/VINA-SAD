@@ -23,18 +23,45 @@ describe('Service du mode d’emploi', () => {
       pourQui: 'Intervenante',
       roles: ['ROLE_TS_INTERVENANT'],
       contenu: 'Commencer par le tableau de bord.',
+      module: 'telesurveillance',
+      surface: null,
+      ecran: null,
     },
     {
       titre: 'Mettre un appareil en service',
       pourQui: 'Magasinier',
       roles: ['ROLE_TS_PARC'],
       contenu: 'Écran Parc.',
+      module: 'objets-connectes',
+      surface: null,
+      ecran: null,
     },
     {
       titre: 'Les appels sont-ils enregistrés ?',
       pourQui: 'Tout le monde',
       roles: [],
       contenu: 'Jamais.',
+      module: 'communication',
+      surface: null,
+      ecran: null,
+    },
+    {
+      titre: 'Tableau de bord populationnel',
+      pourQui: 'Intervenante, pilote clinique',
+      roles: [],
+      contenu: 'À quoi sert l’écran — Les alertes ouvertes.',
+      module: 'telesurveillance',
+      surface: 'WEB',
+      ecran: '/tableau-bord',
+    },
+    {
+      titre: 'Mes mesures',
+      pourQui: 'Personne suivie',
+      roles: [],
+      contenu: 'Saisir une mesure — Envoyer.',
+      module: 'telesurveillance',
+      surface: 'MOBILE',
+      ecran: 'taches',
     },
   ];
 
@@ -87,6 +114,19 @@ describe('Service du mode d’emploi', () => {
 
     expect(service.questionsCourantes().map((section) => section.titre))
       .toEqual(['Les appels sont-ils enregistrés ?']);
+  });
+
+  it('FONC-S10 — range les sections d’écran à part, et retrouve celle d’un écran web', async () => {
+    await charger();
+
+    expect(service.ecransWeb().map((section) => section.ecran)).toEqual(['/tableau-bord']);
+    expect(service.sectionDeLEcran('/tableau-bord')?.titre).toBe('Tableau de bord populationnel');
+    // L'onglet mobile n'est pas une section de l'interface web.
+    expect(service.sectionDeLEcran('taches')).toBeUndefined();
+    expect(service.sectionDeLEcran(undefined)).toBeUndefined();
+    // Une section d'écran ne se mêle ni aux parcours ni aux questions courantes.
+    expect(service.questionsCourantes().map((section) => section.titre))
+      .not.toContain('Tableau de bord populationnel');
   });
 
   it('pose la question élaguée et rend la réponse du guide', async () => {

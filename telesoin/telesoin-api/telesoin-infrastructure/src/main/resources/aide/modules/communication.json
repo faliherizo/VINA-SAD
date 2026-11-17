@@ -1,0 +1,82 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/messagerie",
+      "titre": "Messagerie et appels",
+      "pourQui": "Personne suivie, proches autorisés, intervenante, pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Les conversations à gauche, le fil choisi à droite : messages écrits et appels audio ou vidéo."
+        },
+        {
+          "titre": "Écrire",
+          "texte": "Choisissez une conversation, rédigez, puis « Envoyer le message ». « Marquer comme lu » signale que le fil a été lu ; « Actualiser » recharge la liste."
+        },
+        {
+          "titre": "Règles",
+          "texte": "Rien ne part par courriel : un renseignement de santé ne quitte pas la plateforme. Un message envoyé ne peut être ni modifié ni supprimé — il fait partie du dossier."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Aucune conversation pour l'instant » : un fil apparaît dès qu'un message est échangé. Si la liaison instantanée ne s'établit pas, votre réseau la bloque peut-être. Certaines habilitations permettent de lire les échanges, non d'y écrire."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/horaire-des-rappels",
+      "titre": "Horaire des rappels",
+      "pourQui": "Pilote clinique, intervenante, agent d'inscription",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Fixer quand les rappels peuvent être présentés aux personnes suivies, et avec quelle avance. Ce réglage s'applique à tous les protocoles de l'établissement."
+        },
+        {
+          "titre": "Régler",
+          "texte": "Début et fin de la journée, fuseau, avance et délai de grâce — en minutes, de 1 à 1440 —, puis « Enregistrer l'horaire ». Tous les champs sont obligatoires."
+        },
+        {
+          "titre": "Règle",
+          "texte": "Hors de cette plage, aucun rappel n'est présenté, même si l'échéance est proche."
+        },
+        {
+          "titre": "Tant que rien n'est fixé",
+          "texte": "L'écran l'indique et présente les valeurs appliquées par défaut, de 8 h à 20 h."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "messages",
+      "titre": "Messages",
+      "pourQui": "Personne suivie, proche aidant, personnel de milieu de vie",
+      "etapes": [
+        {
+          "titre": "Écrire à son équipe",
+          "texte": "Champ « Écrire à mon équipe », puis « Envoyer ». « Marquer comme lu » signale que vous avez lu."
+        },
+        {
+          "titre": "Une question ?",
+          "texte": "« Une question ? Demander à l'aide automatisée » ouvre l'aide automatisée, si vous l'avez autorisée dans l'onglet Santé."
+        },
+        {
+          "titre": "Règles",
+          "texte": "Vos messages sont partagés avec votre équipe de soins ; un message envoyé ne peut être ni modifié ni supprimé. En cas d'urgence, composez le 911 : la messagerie ne remplace pas un appel."
+        },
+        {
+          "titre": "Sans réseau",
+          "texte": "Vos anciens messages restent lisibles ; un nouveau message ne partira qu'au retour de la connexion."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "Les appels sont-ils enregistrés ?",
+      "reponse": "Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au serveur média n'accorde pas cette autorisation, et aucun composant d'enregistrement n'est déployé."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/organisation",
+      "titre": "Organisation du réseau",
+      "pourQui": "Pilote clinique, intervenante, agent d'inscription",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Territoires, points de service et équipes. C'est l'équipe responsable d'un épisode qui reçoit ses tâches ; sans elle, elles retombent sur la personne qui a inscrit l'usager."
+        },
+        {
+          "titre": "Constituer le réseau",
+          "texte": "Réservé au pilotage clinique : « Ajouter » un territoire ou un point de service, puis « Constituer une équipe » — point de service, nom et membres (identifiants de connexion séparés par des virgules)."
+        },
+        {
+          "titre": "Tenir les équipes à jour",
+          "texte": "« Ajouter un membre », « Retirer » un membre, « Désactiver » une équipe : elle cesse de recevoir des tâches, et les épisodes qu'elle a suivis la mentionnent toujours."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "Une équipe sans membre ne reçoit rien. « Vous n'appartenez à aucune équipe » : demandez au pilotage clinique de vous y ajouter."
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.assistance;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDUsage;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseDUsage;
-import ca.vinaitsolution.telesoin.domain.assistance.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
 import java.text.Normalizer;
 import java.util.Comparator;
 import java.util.List;

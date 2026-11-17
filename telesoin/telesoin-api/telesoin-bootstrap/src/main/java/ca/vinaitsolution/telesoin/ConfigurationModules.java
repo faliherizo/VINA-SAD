@@ -57,7 +57,7 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
-                Set.of("tenant", "journal", "plateforme", "securite", "donnees"), true)
+                Set.of("tenant", "journal", "plateforme", "securite", "donnees", "documentation"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "evenements-securite.consulter", "evenements-securite.observer",
                         "donnees.exporter")

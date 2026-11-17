@@ -2,14 +2,23 @@ package ca.vinaitsolution.telesoin.application.assistance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ca.vinaitsolution.telesoin.domain.assistance.DepotAide;
+import ca.vinaitsolution.telesoin.application.documentation.ConsulterLeModeDEmploi;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.RattachementDAide;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDUsage;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseDUsage;
-import ca.vinaitsolution.telesoin.domain.assistance.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.plateforme.PlanDeNavigation;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -62,8 +71,37 @@ class PoserUneQuestionDUsageTest {
         }
     }
 
-    private static DepotAide modeDEmploi() {
-        return () -> List.of(POUR_LE_PILOTE, POUR_LE_MAGASIN, POUR_TOUS);
+    /** Une section d'un module que l'établissement n'a pas activé : le guide ne doit pas la voir. */
+    private static final SectionDAide D_UN_MODULE_INACTIF = new SectionDAide("Lire un rapport",
+            "Pilote clinique", List.of(Role.ROLE_TS_PILOTAGE), "Écran Rapports.");
+
+    private static final CleDeModule PLATEFORME = new CleDeModule("plateforme");
+    private static final CleDeModule RAPPORTS = new CleDeModule("rapports");
+    private static final CatalogueDesModules CATALOGUE = CatalogueDesModules.constituer(List.of(
+            DescripteurDeModule.declarer("plateforme", "1", Set.of(), Set.of("plateforme"), true),
+            DescripteurDeModule.declarer("rapports", "1", Set.of("plateforme"), Set.of("rapport"),
+                    false)));
+
+    private static ConsulterLeModeDEmploi modeDEmploi() {
+        DepotModulesDuTenant aucunModuleActive = new DepotModulesDuTenant() {
+            @Override
+            public ModulesDuTenant de(IdentifiantEtablissement etablissement) {
+                return ModulesDuTenant.aucun(etablissement);
+            }
+
+            @Override
+            public void enregistrer(ModulesDuTenant modules) {
+                throw new UnsupportedOperationException();
+            }
+        };
+        return new ConsulterLeModeDEmploi(
+                () -> List.of(
+                        new ArticleDAide(RattachementDAide.auModule(PLATEFORME), POUR_LE_PILOTE),
+                        new ArticleDAide(RattachementDAide.auModule(PLATEFORME), POUR_LE_MAGASIN),
+                        new ArticleDAide(RattachementDAide.auModule(RAPPORTS), D_UN_MODULE_INACTIF),
+                        new ArticleDAide(RattachementDAide.auModule(PLATEFORME), POUR_TOUS)),
+                PlanDeNavigation.constituer(CATALOGUE, List.of()),
+                new GardeDesModules(CATALOGUE, aucunModuleActive, HORLOGE));
     }
 
     private static ContexteAutorisation contexte(Role... roles) {
@@ -72,7 +110,8 @@ class PoserUneQuestionDUsageTest {
     }
 
     @Test
-    @DisplayName("ne montre au guide que le mode d'emploi des écrans qu'on peut ouvrir")
+    @DisplayName("ne montre au guide que le mode d'emploi des écrans qu'on peut ouvrir, modules "
+            + "inactifs exclus")
     void filtre_le_mode_d_emploi_sur_les_habilitations() {
         GuideEspion guide = new GuideEspion();
         new PoserUneQuestionDUsage(guide, modeDEmploi(), HORLOGE)

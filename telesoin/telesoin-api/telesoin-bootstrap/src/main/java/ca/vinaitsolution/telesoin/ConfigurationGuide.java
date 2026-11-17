@@ -1,8 +1,13 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.assistance.PoserUneQuestionDUsage;
-import ca.vinaitsolution.telesoin.domain.assistance.DepotAide;
+import ca.vinaitsolution.telesoin.application.documentation.ConsulterLeModeDEmploi;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.domain.documentation.DepotAide;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.PlanDeNavigation;
 import ca.vinaitsolution.telesoin.infrastructure.assistance.DepotAideRessource;
 import ca.vinaitsolution.telesoin.infrastructure.assistance.GuideLocal;
 import ca.vinaitsolution.telesoin.infrastructure.assistance.GuideOuvert;
@@ -36,9 +41,18 @@ public class ConfigurationGuide {
     /** Une personne attend devant une bulle vide ; au-delà, elle conclut à une panne. */
     private static final Duration DELAI_MAXIMAL = Duration.ofSeconds(20);
 
+    /** Un fichier de mode d'emploi par module du catalogue (FONC-S10). */
     @Bean
-    public DepotAide depotAide(ObjectMapper lecteur) {
-        return new DepotAideRessource(lecteur);
+    public DepotAide depotAide(ObjectMapper lecteur, CatalogueDesModules catalogue) {
+        return new DepotAideRessource(lecteur,
+                catalogue.modules().stream().map(DescripteurDeModule::cle).toList());
+    }
+
+    @Bean
+    public ConsulterLeModeDEmploi consulterLeModeDEmploi(DepotAide depotAide,
+                                                         PlanDeNavigation plan,
+                                                         GardeDesModules garde) {
+        return new ConsulterLeModeDEmploi(depotAide, plan, garde);
     }
 
     @Bean
@@ -87,7 +101,8 @@ public class ConfigurationGuide {
 
     @Bean
     public PoserUneQuestionDUsage poserUneQuestionDUsage(GuideDeLApplication guide,
-                                                         DepotAide depotAide, Clock horloge) {
-        return new PoserUneQuestionDUsage(guide, depotAide, horloge);
+                                                         ConsulterLeModeDEmploi modeDEmploi,
+                                                         Clock horloge) {
+        return new PoserUneQuestionDUsage(guide, modeDEmploi, horloge);
     }
 }

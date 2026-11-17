@@ -1,4 +1,4 @@
-package ca.vinaitsolution.telesoin.domain.assistance;
+package ca.vinaitsolution.telesoin.domain.documentation;
 
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
