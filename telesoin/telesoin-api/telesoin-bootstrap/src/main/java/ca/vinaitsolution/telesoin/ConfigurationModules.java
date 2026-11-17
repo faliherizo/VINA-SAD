@@ -60,7 +60,7 @@ public class ConfigurationModules {
                 Set.of("tenant", "journal", "plateforme", "securite", "donnees"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "evenements-securite.consulter", "evenements-securite.observer",
-                        "donnees.exporter")
+                        "donnees.exporter", "destructions.consulter")
                 .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
                         // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une

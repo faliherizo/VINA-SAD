@@ -11,11 +11,17 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.OneToMany;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.repository.Query;
@@ -31,7 +37,10 @@ import org.springframework.data.repository.Repository;
  *       l'{@code EntityManager};</li>
  *   <li>une requête {@code delete} écrite à la main — elle doit porter un nom en {@code delete…},
  *       pour que ses appelants tombent sous la première vérification;</li>
- *   <li>une collection {@code orphanRemoval} : retirer un élément de la liste efface sa ligne.</li>
+ *   <li>une collection {@code orphanRemoval} : retirer un élément de la liste efface sa ligne;</li>
+ *   <li>une instruction SQL {@code delete from} écrite dans le code, hors de tout dépôt Spring Data
+ *       (JDBC) : les trois vérifications précédentes ne la voient pas, on la cherche donc dans le
+ *       texte des sources.</li>
  * </ul>
  *
  * <p>Les listes blanches ne font que raccourcir : une entrée qui ne correspond plus à rien fait
@@ -58,6 +67,26 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             "activations de modules réécrites entières, configuration de plateforme non clinique",
             "DepotConfigurationsDesModulesJpa.enregistrer",
             "réglages d'un module remplacés entiers, configuration de plateforme non clinique");
+
+    /**
+     * Classe dont le texte écrit une suppression SQL ou JPQL → motif. La destruction de renseignements
+     * est la seule suppression que le contrat <em>exige</em> (10.23.06) : elle est admise ici, dans sa
+     * seule classe, et son cloisonnement est prouvé sur PostgreSQL.
+     */
+    private static final Map<String, String> SUPPRESSIONS_ECRITES_ADMISES = Map.of(
+            "Repositories", "requêtes JPQL des dépôts, nommées en « delete » : leurs appelants passent par la "
+                    + "première vérification",
+            "EffaceurDeDonneesJdbc", "Contrat 10.23.06 a) et b), annexe A : destruction sur instruction de "
+                    + "l'organisme, ou de tout l'établissement clôturé au terme du contrat; chaque sélection est "
+                    + "ancrée sur l'établissement (DestructionSurPostgresTest prouve qu'un voisin est intact), et "
+                    + "les verrous en ajout seul ne cèdent qu'à une instruction de fin de contrat (Liquibase 051)");
+
+    private static final List<Path> SOURCES = List.of(
+            Path.of("..", "telesoin-domain", "src", "main", "java"),
+            Path.of("..", "telesoin-application", "src", "main", "java"),
+            Path.of("..", "telesoin-infrastructure", "src", "main", "java"),
+            Path.of("src", "main", "java"));
+    private static final Pattern SUPPRESSION_ECRITE = Pattern.compile("(?i)\\bdelete\\s+from\\b");
 
     /** Collection {@code orphanRemoval} (entité.champ) → motif. */
     private static final Map<String, String> ORPHELINS_ADMIS = Map.ofEntries(
@@ -141,5 +170,25 @@ class AucuneSuppressionPhysiqueArchitectureTest {
 
     private static boolean effaceSesOrphelins(JavaField champ) {
         return champ.tryGetAnnotationOfType(OneToMany.class).map(OneToMany::orphanRemoval).orElse(false);
+    }
+
+    @Test
+    @DisplayName("aucune suppression SQL n'est écrite hors de la liste blanche motivée")
+    void suppressionsEcrites() throws IOException {
+        Set<String> auteurs = new TreeSet<>();
+        for (Path racine : SOURCES) {
+            try (Stream<Path> fichiers = Files.walk(racine)) {
+                for (Path fichier : fichiers.filter(chemin -> chemin.toString().endsWith(".java")).toList()) {
+                    if (SUPPRESSION_ECRITE.matcher(Files.readString(fichier)).find()) {
+                        auteurs.add(fichier.getFileName().toString().replace(".java", ""));
+                    }
+                }
+            }
+        }
+
+        assertThat(auteurs).as("suppression SQL écrite hors liste blanche — donnée clinique ?")
+                .isSubsetOf(SUPPRESSIONS_ECRITES_ADMISES.keySet());
+        assertThat(SUPPRESSIONS_ECRITES_ADMISES.keySet()).as("entrée de liste blanche devenue sans objet")
+                .isSubsetOf(auteurs);
     }
 }

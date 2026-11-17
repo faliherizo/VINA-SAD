@@ -1,0 +1,357 @@
+package ca.vinaitsolution.telesoin.domain.donnees;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.tenant.EtatDuTenant;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/**
+ * FONC-S06, FONC-S07 (Contrat 10.23.06) — instruction de destruction, journal d'effacement conservé
+ * 3 ans, attestation fidèle à ce qui a été fait.
+ */
+@DisplayName("Destruction des renseignements (FONC-S06, FONC-S07)")
+class DestructionTest {
+
+    private static final ZoneId QUEBEC = ZoneId.of("America/Toronto");
+    private static final Clock HORLOGE = Clock.fixed(Instant.parse("2026-11-17T15:00:00Z"), QUEBEC);
+    private static final IdentifiantEtablissement CAPITALE = IdentifiantEtablissement.capitaleNationale();
+    private static final UUID USAGER = UUID.fromString("11111111-1111-4111-8111-111111111111");
+    private static final UUID INSTRUCTION = UUID.fromString("0d0d0d0d-0000-4000-8000-000000000001");
+    private static final Empreinte EMPREINTE = new Empreinte("c".repeat(64));
+    private static final LocalDate RECUE = LocalDate.of(2026, 11, 10);
+    private static final Instant DEBUT = Instant.parse("2026-11-17T15:00:00Z");
+    private static final Instant FIN = Instant.parse("2026-11-17T15:00:02Z");
+
+    private static Consignation consignation() {
+        return new Consignation(INSTRUCTION, CAPITALE, "exploitation", Instant.parse("2026-11-12T14:00:00Z"));
+    }
+
+    private static TermesDeLInstruction cibleeSurUsager(LocalDate echeance) {
+        return new TermesDeLInstruction(CibleDeLaDestruction.usager(USAGER), "Marie Côté, responsable PRP", RECUE, echeance);
+    }
+
+    private static InstructionDeDestruction ciblee() {
+        return new InstructionDeDestruction(consignation(), cibleeSurUsager(LocalDate.of(2026, 11, 24)));
+    }
+
+    private static InstructionDeDestruction finDeContrat() {
+        return new InstructionDeDestruction(consignation(),
+                TermesDeLInstruction.finDeContrat("Marie Côté", RECUE, LocalDate.of(2026, 10, 31)));
+    }
+
+    private static Effacement effacement(long restantes) {
+        return new Effacement(List.of(new OperationDEffacement("usager", 1, EMPREINTE, restantes),
+                new OperationDEffacement("mesure", 41, EMPREINTE, 0)),
+                List.of(new Conservation("journal_utilisation", "chaîne d'empreintes")), DEBUT, FIN);
+    }
+
+    private static JournalDEffacement journal(InstructionDeDestruction instruction, Instant fin) {
+        return JournalDEffacement.etablir(instruction, "exploitation",
+                new Effacement(List.of(new OperationDEffacement("usager", 1, EMPREINTE, 0)), List.of(), fin, fin), QUEBEC);
+    }
+
+    @Nested
+    @DisplayName("Cible")
+    class Cible {
+
+        @Test
+        @DisplayName("une destruction ciblée nomme son usager; celle de l'établissement n'en nomme aucun")
+        void usagerSelonLaPortee() {
+            assertThat(CibleDeLaDestruction.usager(USAGER).usager()).contains(USAGER);
+            assertThat(CibleDeLaDestruction.usager(USAGER).toutLEtablissement()).isFalse();
+            assertThat(CibleDeLaDestruction.etablissement().toutLEtablissement()).isTrue();
+            assertThatThrownBy(() -> CibleDeLaDestruction.usager(null)).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("nomme son usager");
+            assertThatThrownBy(() -> new CibleDeLaDestruction(PorteeDeLaDestruction.ETABLISSEMENT, Optional.of(USAGER)))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("une cible sans portée, ou sans usager optionnel, est refusée")
+        void incomplete() {
+            assertThatThrownBy(() -> new CibleDeLaDestruction(null, Optional.empty())).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new CibleDeLaDestruction(PorteeDeLaDestruction.USAGER, null))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Termes")
+    class Termes {
+
+        @Test
+        @DisplayName("au terme du contrat, l'échéance est la fin du contrat plus 60 jours (10.23.06 b) iv))")
+        void soixanteJours() {
+            TermesDeLInstruction termes = TermesDeLInstruction.finDeContrat("  Marie Côté  ", RECUE, LocalDate.of(2026, 10, 31));
+
+            assertThat(termes.echeance()).isEqualTo(LocalDate.of(2026, 12, 30));
+            assertThat(termes.donneePar()).isEqualTo("Marie Côté");
+            assertThat(termes.cible().toutLEtablissement()).isTrue();
+        }
+
+        @Test
+        @DisplayName("une instruction consignée après l'échéance contractuelle reste recevable : elle est en retard")
+        void finDeContratTardive() {
+            assertThatCode(() -> TermesDeLInstruction.finDeContrat("Marie Côté", LocalDate.of(2027, 3, 1),
+                    LocalDate.of(2026, 10, 31))).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("sans fin de contrat, le délai de 60 jours n'a pas de point de départ")
+        void finInconnue() {
+            assertThatThrownBy(() -> TermesDeLInstruction.finDeContrat("Marie Côté", RECUE, null))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("60 jours");
+        }
+
+        @Test
+        @DisplayName("en cours de contrat, l'échéance de l'organisme ne précède pas son instruction")
+        void echeanceAnterieure() {
+            assertThatThrownBy(() -> cibleeSurUsager(RECUE.minusDays(1))).isInstanceOf(RegleMetierViolee.class);
+            assertThatCode(() -> cibleeSurUsager(RECUE)).doesNotThrowAnyException();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"", "   "})
+        @DisplayName("l'instruction nomme la personne qui l'a donnée pour l'organisme")
+        void sansAuteur(String donneePar) {
+            assertThatThrownBy(() -> new TermesDeLInstruction(CibleDeLaDestruction.etablissement(), donneePar, RECUE, RECUE))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new TermesDeLInstruction(CibleDeLaDestruction.etablissement(), null, RECUE, RECUE))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("cible, date et échéance sont obligatoires")
+        void incomplets() {
+            assertThatThrownBy(() -> new TermesDeLInstruction(null, "M", RECUE, RECUE)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new TermesDeLInstruction(CibleDeLaDestruction.etablissement(), "M", null, RECUE))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new TermesDeLInstruction(CibleDeLaDestruction.etablissement(), "M", RECUE, null))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Instruction")
+    class Instruction {
+
+        @Test
+        @DisplayName("une instruction ne peut pas avoir été donnée dans le futur")
+        void future() {
+            assertThatThrownBy(() -> InstructionDeDestruction.consigner(consignation(),
+                    new TermesDeLInstruction(CibleDeLaDestruction.usager(USAGER), "M", LocalDate.of(2026, 11, 18),
+                            LocalDate.of(2026, 11, 30)), HORLOGE)).isInstanceOf(RegleMetierViolee.class);
+            assertThat(InstructionDeDestruction.consigner(consignation(), cibleeSurUsager(LocalDate.of(2026, 11, 24)),
+                    HORLOGE).consignation().identifiant()).isEqualTo(INSTRUCTION);
+        }
+
+        @Test
+        @DisplayName("consignation et termes sont obligatoires")
+        void incomplete() {
+            assertThatThrownBy(() -> new InstructionDeDestruction(null, cibleeSurUsager(RECUE)))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new InstructionDeDestruction(consignation(), null)).isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = EtatDuTenant.class, names = "CLOTURE", mode = EnumSource.Mode.EXCLUDE)
+        @DisplayName("la destruction de fin de contrat ne s'exécute que sur un établissement clôturé")
+        void finDeContratSurClotureSeulement(EtatDuTenant etat) {
+            assertThatThrownBy(() -> finDeContrat().exigerExecutable(etat)).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("clôturé");
+            assertThatCode(() -> finDeContrat().exigerExecutable(EtatDuTenant.CLOTURE)).doesNotThrowAnyException();
+        }
+
+        @ParameterizedTest
+        @EnumSource(EtatDuTenant.class)
+        @DisplayName("une destruction ciblée s'exécute en cours de contrat, quel que soit l'état")
+        void cibleeEnTousEtats(EtatDuTenant etat) {
+            assertThatCode(() -> ciblee().exigerExecutable(etat)).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("la situation se calcule de l'échéance et de l'exécution, dans le fuseau de l'organisme")
+        void situation() {
+            InstructionDeDestruction aTemps = ciblee();
+            InstructionDeDestruction enRetard = new InstructionDeDestruction(consignation(), cibleeSurUsager(LocalDate.of(2026, 11, 16)));
+
+            assertThat(aTemps.situation(Optional.empty(), HORLOGE)).isEqualTo(SituationDeLInstruction.A_EXECUTER);
+            assertThat(aTemps.joursRestants(HORLOGE)).isEqualTo(7);
+            assertThat(enRetard.situation(Optional.empty(), HORLOGE)).isEqualTo(SituationDeLInstruction.ECHEANCE_DEPASSEE);
+            assertThat(enRetard.joursRestants(HORLOGE)).isEqualTo(-1);
+            // 2026-11-17 03:00 UTC est encore le 16 à Québec : dans le délai d'une échéance au 16.
+            assertThat(enRetard.situation(Optional.of(journal(enRetard, Instant.parse("2026-11-17T03:00:00Z"))), HORLOGE))
+                    .isEqualTo(SituationDeLInstruction.EXECUTEE_DANS_LE_DELAI);
+            assertThat(enRetard.situation(Optional.of(journal(enRetard, Instant.parse("2026-11-17T06:00:00Z"))), HORLOGE))
+                    .isEqualTo(SituationDeLInstruction.EXECUTEE_HORS_DELAI);
+        }
+
+        @Test
+        @DisplayName("la fin du contrat se relit de l'échéance d'une destruction de l'établissement seulement")
+        void finDuContrat() {
+            assertThat(finDeContrat().finDuContrat()).contains(LocalDate.of(2026, 10, 31));
+            assertThat(ciblee().finDuContrat()).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("Journal d'effacement")
+    class Journal {
+
+        @Test
+        @DisplayName("conservé 3 ans à compter du jour de l'exécution, lu dans le fuseau de l'organisme (annexe 10.23.06 A)")
+        void troisAns() {
+            JournalDEffacement journal = journal(ciblee(), Instant.parse("2026-11-18T03:00:00Z"));
+
+            assertThat(journal.conserverJusquAu()).isEqualTo(LocalDate.of(2029, 11, 17));
+            assertThat(JournalDEffacement.ANNEES_DE_CONSERVATION).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("on n'inscrit pas une destruction que le recomptage dément")
+        void incomplet() {
+            assertThatThrownBy(() -> JournalDEffacement.etablir(ciblee(), "exploitation", effacement(2), QUEBEC))
+                    .isInstanceOf(EffacementIncomplet.class).hasMessageContaining("rien n'est inscrit");
+            assertThatThrownBy(() -> JournalDEffacement.etablir(ciblee(), "exploitation", null, QUEBEC))
+                    .isInstanceOf(EffacementIncomplet.class);
+        }
+
+        @Test
+        @DisplayName("la méthode décrite dit qu'aucune réécriture NIST 800-88 n'est faite")
+        void methodeHonnete() {
+            assertThat(JournalDEffacement.METHODE).contains("Suppression logique", "Aucune réécriture", "800-88");
+        }
+
+        @Test
+        @DisplayName("instruction, effacement, conservation et exécutant sont obligatoires")
+        void incompletALaConstruction() {
+            Effacement complet = effacement(0);
+            LocalDate jusquau = LocalDate.of(2029, 11, 17);
+            assertThatThrownBy(() -> new JournalDEffacement(null, "e", complet, jusquau)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", null, jusquau)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", complet, null)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), null, complet, jusquau)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), " ", complet, jusquau)).isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("l'effacement totalise ses lignes, et n'est complet que si rien ne reste")
+        void effacementTotalise() {
+            assertThat(effacement(0).lignesEffacees()).isEqualTo(42);
+            assertThat(effacement(0).complet()).isTrue();
+            assertThat(effacement(1).complet()).isFalse();
+        }
+
+        @Test
+        @DisplayName("un effacement porte ses opérations, ses conservations et ses bornes, dans l'ordre du temps")
+        void effacementIncomplet() {
+            List<OperationDEffacement> aucune = List.of();
+            List<Conservation> rien = List.of();
+            assertThatThrownBy(() -> new Effacement(null, rien, DEBUT, FIN)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new Effacement(aucune, null, DEBUT, FIN)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new Effacement(aucune, rien, null, FIN)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new Effacement(aucune, rien, DEBUT, null)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new Effacement(aucune, rien, FIN, DEBUT)).isInstanceOf(RegleMetierViolee.class);
+            List<OperationDEffacement> modifiable = new ArrayList<>();
+            Effacement copie = new Effacement(modifiable, rien, DEBUT, DEBUT);
+            modifiable.add(new OperationDEffacement("t", 1, EMPREINTE, 0));
+            assertThat(copie.operations()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("une opération nomme sa table, porte son empreinte, et ne compte rien de négatif")
+        void operation() {
+            assertThatThrownBy(() -> new OperationDEffacement(null, 0, EMPREINTE, 0)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new OperationDEffacement(" ", 0, EMPREINTE, 0)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new OperationDEffacement("t", 0, null, 0)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new OperationDEffacement("t", -1, EMPREINTE, 0)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new OperationDEffacement("t", 0, EMPREINTE, -1)).isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("une table conservée l'est pour un motif écrit")
+        void conservation() {
+            assertThatThrownBy(() -> new Conservation(null, "m")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new Conservation(" ", "m")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new Conservation("t", null)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new Conservation("t", " ")).isInstanceOf(RegleMetierViolee.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Attestation")
+    class Attestation {
+
+        private static String texte(AttestationDeDestruction attestation) {
+            StringBuilder tout = new StringBuilder(attestation.titre()).append('\n');
+            attestation.rubriques().forEach(rubrique -> {
+                tout.append(rubrique.titre()).append('\n');
+                rubrique.lignes().forEach(ligne -> tout.append(ligne).append('\n'));
+            });
+            return tout.toString();
+        }
+
+        @Test
+        @DisplayName("au terme du contrat : annexe C, autre mode coché, réécriture non cochée, déclaration à signer")
+        void finDeContrat() {
+            JournalDEffacement journal = JournalDEffacement.etablir(DestructionTest.finDeContrat(), "exploitation",
+                    effacement(0), QUEBEC);
+
+            String texte = texte(AttestationDeDestruction.de("Capitale-Nationale", journal, QUEBEC));
+
+            assertThat(texte).startsWith("Attestation de destruction des renseignements (Contrat, annexe 10.23.06 C)")
+                    .contains("Capitale-Nationale (SQ-CN)", "tous les renseignements de l'établissement",
+                            "Fin du contrat : 2026-10-31", "au plus tard le 2026-12-30",
+                            "[X] par un autre mode de destruction",
+                            "[ ] par destruction logique et effacement physique en utilisant un logiciel de réécriture : NON effectué",
+                            "42 ligne(s) effacée(s) dans 2 table(s)", "mesure : 41 ligne(s), empreinte SHA-256 " + EMPREINTE,
+                            "journal_utilisation : chaîne d'empreintes", "Sauvegardes", "aucun effacement NIST SP 800-88",
+                            "Clés de chiffrement", "qui prend fin le 2026-10-31", "Signature de l'employé(e)",
+                            "Début : 2026-11-17 10:00:00", "Durée : 2000 ms", "conservé jusqu'au 2029-11-17");
+        }
+
+        @Test
+        @DisplayName("en cours de contrat : compte rendu de la destruction ciblée, sans déclaration de fin de contrat")
+        void ciblee() {
+            JournalDEffacement journal = journal(DestructionTest.ciblee(), FIN);
+
+            AttestationDeDestruction attestation = AttestationDeDestruction.de("Capitale-Nationale", journal, QUEBEC);
+
+            assertThat(attestation.titre()).startsWith("Compte rendu de destruction sur instruction");
+            assertThat(texte(attestation)).contains("renseignements de l'usager " + USAGER,
+                    "Aucune table de la portée n'a été conservée.").doesNotContain("Fin du contrat", "Signature");
+        }
+
+        @Test
+        @DisplayName("un document porte un titre et des rubriques, copiées")
+        void construction() {
+            List<AttestationDeDestruction.Rubrique> rubriques = List.of(new AttestationDeDestruction.Rubrique("r", List.of()));
+            assertThatThrownBy(() -> new AttestationDeDestruction(null, rubriques)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new AttestationDeDestruction(" ", rubriques)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new AttestationDeDestruction("t", null)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new AttestationDeDestruction("t", List.of())).isInstanceOf(RegleMetierViolee.class);
+            List<String> lignes = new ArrayList<>(List.of("a"));
+            AttestationDeDestruction.Rubrique rubrique = new AttestationDeDestruction.Rubrique("r", lignes);
+            lignes.add("b");
+            assertThat(rubrique.lignes()).containsExactly("a");
+        }
+    }
+}

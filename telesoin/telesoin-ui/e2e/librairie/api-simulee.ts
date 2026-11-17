@@ -16,6 +16,7 @@ import donneesEvenementsDeSecurite from '../exigences/donnees/evenements-de-secu
 import journal from '../exigences/donnees/journal.json' with { type: 'json' };
 import journalInalterable from '../exigences/donnees/journal-inalterable.json' with { type: 'json' };
 import exportDesDonnees from '../exigences/donnees/export-des-donnees.json' with { type: 'json' };
+import donneesDestruction from '../exigences/donnees/destruction.json' with { type: 'json' };
 import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
 import dossier from '../donnees/dossier-usager.json' with { type: 'json' };
 import espace from '../donnees/espace-usager.json' with { type: 'json' };
@@ -624,6 +625,7 @@ const ECRANS_WEB: readonly string[] = [
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
+  '/destructions', '/exploitation/destructions',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2146,6 +2148,62 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     await route.fulfill({
       json: { nombreDeNotes: 41, dureeTotaleMinutes: 620, usagersRejoints: 17 } as object,
     });
+  });
+
+  // ------------------------------------------------ FONC-S06 — destruction
+  /*
+   * Instructions de destruction, exécution et attestation (données : e2e/exigences/donnees/destruction.json),
+   * déclarées après la route générique des établissements. Comme le serveur : une instruction consignée
+   * s'ajoute en tête, à exécuter; l'exécuter y attache le journal d'effacement, une seule fois; seules les
+   * instructions de l'établissement du compte lui sont rendues.
+   */
+  type InstructionSimulee = Record<string, unknown> & { identifiant: string; etablissement: string; execution: unknown };
+  const instructionsDeDestruction = structuredClone(donneesDestruction.instructions) as InstructionSimulee[];
+  const attestationPdf = async (route: Parameters<Parameters<Page['route']>[1]>[0], identifiant: string) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/pdf',
+      headers: { 'Content-Disposition': `attachment; filename="attestation-destruction-${identifiant}.pdf"` },
+      // Document PDF minimal mais valide : en-tête, catalogue vide, fin de fichier.
+      body: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n', 'latin1'),
+    });
+  };
+  await page.route('**/api/exploitation/destructions', async (route) => {
+    await route.fulfill({ json: instructionsDeDestruction });
+  });
+  await page.route('**/api/exploitation/etablissements/*/destructions', async (route) => {
+    const etablissement = new URL(route.request().url()).pathname.split('/').at(-2)!;
+    const saisie = route.request().postDataJSON() as Record<string, unknown>;
+    const consignee: InstructionSimulee = {
+      ...saisie, identifiant: `0d0d0d0d-0000-4000-8000-${String(instructionsDeDestruction.length + 100).padStart(12, '0')}`,
+      etablissement, consigneePar: 'exploitation', consigneeA: '2026-11-17T15:00:00Z', situation: 'A_EXECUTER',
+      joursRestants: 13, execution: null,
+    };
+    instructionsDeDestruction.unshift(consignee);
+    await route.fulfill({ status: 201, json: consignee });
+  });
+  await page.route('**/api/exploitation/etablissements/*/destructions/*/execution', async (route) => {
+    const identifiant = new URL(route.request().url()).pathname.split('/').at(-2)!;
+    const instruction = instructionsDeDestruction.find((candidate) => candidate.identifiant === identifiant);
+    if (!instruction || instruction.execution) {
+      await route.fulfill({
+        status: 422, contentType: 'application/problem+json',
+        json: { title: 'Règle métier', status: 422, detail: "Cette instruction a déjà été exécutée; son journal d'effacement en fait foi." },
+      });
+      return;
+    }
+    instruction.execution = structuredClone(donneesDestruction.execution);
+    instruction['situation'] = 'EXECUTEE_DANS_LE_DELAI';
+    await route.fulfill({ json: instruction });
+  });
+  await page.route('**/api/exploitation/etablissements/*/destructions/*/attestation', async (route) => {
+    await attestationPdf(route, new URL(route.request().url()).pathname.split('/').at(-2)!);
+  });
+  await page.route('**/api/destructions', async (route) => {
+    await route.fulfill({ json: instructionsDeDestruction.filter((instruction) => instruction.etablissement === 'SQ-CN') });
+  });
+  await page.route('**/api/destructions/*/attestation', async (route) => {
+    await attestationPdf(route, new URL(route.request().url()).pathname.split('/').at(-2)!);
   });
 }
 

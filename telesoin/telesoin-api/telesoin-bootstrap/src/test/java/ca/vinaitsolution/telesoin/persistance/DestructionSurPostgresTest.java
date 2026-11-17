@@ -1,0 +1,328 @@
+package ca.vinaitsolution.telesoin.persistance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.parser.PdfTextExtractor;
+import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * FONC-S06, FONC-S07 (Contrat 10.23.06) — sur la vraie base : la destruction efface réellement les
+ * lignes visées, tables filles et secrets compris, et aucune autre; le journal d'effacement et
+ * l'attestation disent ce qui a été fait; les verrous en ajout seul du journal (041) et du registre
+ * de sécurité (046) ne cèdent qu'à une destruction de fin de contrat en cours, et à nulle autre.
+ */
+@AutoConfigureMockMvc
+@DisplayName("Destruction des renseignements sur PostgreSQL (FONC-S06, FONC-S07)")
+class DestructionSurPostgresTest extends SurPostgresReel {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final Set<String> CONSERVEES_A_LA_FIN = Set.of("etablissement", "contrat_etablissement",
+            "instruction_destruction", "journal_effacement", "journal_effacement_table");
+
+    @Autowired private MockMvc mvc;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private DepotEtablissements etablissements;
+    @Autowired private org.springframework.transaction.PlatformTransactionManager transactions;
+
+    private static MockHttpServletRequestBuilder exploitation(MockHttpServletRequestBuilder requete) {
+        return requete.header("X-Telesoin-Utilisateur", "exploitation")
+                .header("X-Telesoin-Etablissement", "SQ-CN")
+                .header("X-Telesoin-Roles", "ROLE_TS_SUPER_ADMIN")
+                .contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private static MockHttpServletRequestBuilder administration(MockHttpServletRequestBuilder requete,
+                                                               IdentifiantEtablissement etablissement) {
+        return requete.header("X-Telesoin-Utilisateur", "admin." + etablissement.code())
+                .header("X-Telesoin-Etablissement", etablissement.code())
+                .header("X-Telesoin-Roles", "ROLE_TS_ADMINISTRATION")
+                .contentType(MediaType.APPLICATION_JSON);
+    }
+
+    /** Un usager, sa réponse, sa synthèse avec piste et élément, son compte, son second facteur, une entrée de journal. */
+    private UUID peupler(IdentifiantEtablissement etablissement, String marque) {
+        UUID usager = UUID.randomUUID();
+        Timestamp maintenant = Timestamp.from(Instant.now());
+        jdbc.update("insert into usager (identifiant, etablissement, nam, nom, prenom, date_naissance, source, "
+                        + "creee_a, creee_par) values (?, ?, ?, ?, ?, ?, 'DOSSIER_CLINIQUE', ?, 'essai')",
+                usager, etablissement.code(), "N" + UUID.randomUUID().toString().substring(0, 8), "Nom-" + marque, "Prenom-" + marque,
+                java.sql.Date.valueOf(LocalDate.of(1950, 1, 2)), maintenant);
+        UUID reponse = UUID.randomUUID();
+        jdbc.update("insert into reponse_questionnaire (id, usager_id, etablissement, code_questionnaire, "
+                + "numero_version, repondue_a, auteur, mode_collecte) values (?, ?, ?, 'MPOC-SYMPTOMES', 1, ?, "
+                + "'essai', 'SAISIE_USAGER')", reponse, usager, etablissement.code(), maintenant);
+        jdbc.update("insert into reponse_questionnaire_ligne (reponse_id, code_question, valeur) values (?, 'Q1', ?)",
+                reponse, "reponse-" + marque);
+        UUID synthese = UUID.randomUUID();
+        jdbc.update("insert into synthese_clinique (identifiant, usager_id, etablissement, declencheur, redigee_a, "
+                        + "fenetre_debut, fenetre_fin, sources_lues, niveau, resume, signature, resume_usager) "
+                        + "values (?, ?, ?, 'DEMANDE', ?, ?, ?, 1, 'FAIBLE', ?, 'essai', 'pour l''usager')",
+                synthese, usager, etablissement.code(), maintenant, maintenant, maintenant, "resume-" + marque);
+        UUID piste = UUID.randomUUID();
+        jdbc.update("insert into synthese_piste (identifiant, synthese_id, rang, intitule, raisonnement, certitude) "
+                + "values (?, ?, 1, 'piste', 'raisonnement', 'FAIBLE')", piste, synthese);
+        jdbc.update("insert into synthese_piste_element (piste_id, rang, element) values (?, 1, ?)",
+                piste, "element-" + marque);
+        String compte = "compte-" + marque;
+        jdbc.update("insert into compte_utilisateur (identifiant, identifiant_metier, etablissement, nom_affichage, "
+                        + "empreinte_mot_de_passe, actif, echecs_consecutifs, mot_de_passe_a_changer, creee_a) "
+                        + "values (?, ?, ?, 'Compte', 'empreinte', true, 0, false, ?)",
+                compte, usager.toString(), etablissement.code(), maintenant);
+        jdbc.update("insert into compte_role (compte, role) values (?, 'ROLE_TS_USAGER')", compte);
+        jdbc.update("insert into second_facteur (compte, secret, etat, echecs_consecutifs) values (?, ?, 'ACTIF', 0)",
+                compte, "secret-totp-" + marque);
+        jdbc.update("insert into journal_utilisation (id, etablissement, auteur, acte, usager_id, survenu_a, duree_ms, "
+                + "reussi) values (?, ?, 'essai', 'CONSULTER_DOSSIER', ?, ?, 1, true)", UUID.randomUUID(),
+                etablissement.code(), usager, maintenant);
+        return usager;
+    }
+
+    private void evenementDeSecurite(IdentifiantEtablissement etablissement) {
+        UUID evenement = UUID.randomUUID();
+        Timestamp maintenant = Timestamp.from(Instant.now());
+        jdbc.update("insert into evenement_securite (identifiant, etablissement, titre, prise_de_connaissance, ouvert_par, "
+                + "ouvert_a) values (?, ?, 'ESSAI', ?, 'exploitation', ?)", evenement, etablissement.code(), maintenant, maintenant);
+        jdbc.update("insert into signalement_evenement_securite (evenement, renseignements_vises, circonstances, survenu_du, periode_approximative, "
+                + "personnes, personnes_au_quebec, nombres_approximatifs, signale_par, signale_a) values (?, 'ESSAI', 'ESSAI', ?, false, "
+                + "1, 1, false, 'exploitation', ?)", evenement, java.sql.Date.valueOf(LocalDate.now()), maintenant);
+    }
+
+    private long lignes(String table, String colonne, Object valeur) {
+        return jdbc.queryForObject("select count(*) from " + table + " where " + colonne + " = ?", Long.class, valeur);
+    }
+
+    /** Nombre de lignes de l'établissement dans chaque table qui porte la colonne d'établissement. */
+    private Map<String, Long> volumes(IdentifiantEtablissement etablissement) {
+        Map<String, Long> volumes = new TreeMap<>();
+        jdbc.queryForList("select table_name from information_schema.columns where table_schema = current_schema() "
+                + "and column_name = 'etablissement'", String.class)
+                .forEach(table -> volumes.put(table, lignes(table, "etablissement", etablissement.code())));
+        volumes.put("etablissement", lignes("etablissement", "code", etablissement.code()));
+        return volumes;
+    }
+
+    private String consigner(IdentifiantEtablissement etablissement, String corps) throws Exception {
+        String reponse = mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions",
+                        etablissement.code())).content(corps))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return JSON.readTree(reponse).get("identifiant").asText();
+    }
+
+    private void cloturer(IdentifiantEtablissement code) {
+        Etablissement etablissement = etablissements.parIdentifiant(code).orElseThrow();
+        etablissements.enregistrer(etablissement.engagerLaCloture().cloturer());
+    }
+
+    private static String texteDuPdf(byte[] octets) throws Exception {
+        PdfReader lecteur = new PdfReader(octets);
+        StringBuilder texte = new StringBuilder();
+        for (int page = 1; page <= lecteur.getNumberOfPages(); page++) {
+            texte.append(new PdfTextExtractor(lecteur).getTextFromPage(page)).append('\n');
+        }
+        lecteur.close();
+        return texte.toString();
+    }
+
+    @Test
+    @DisplayName("FONC-S06 — l'usager visé disparaît, tables filles, compte et secrets compris; ni un autre usager ni un voisin")
+    void destructionCiblee() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+        UUID vise = peupler(ici, "vise-" + ici.code());
+        UUID garde = peupler(ici, "garde-" + ici.code());
+        peupler(voisin, "voisin-" + voisin.code());
+        Map<String, Long> voisinAvant = volumes(voisin);
+        String recue = LocalDate.now(ZoneId.of("America/Toronto")).toString();
+
+        String instruction = consigner(ici, """
+                {"portee":"USAGER","usager":"%s","donneePar":"Marie Côté, responsable PRP","recueLe":"%s","echeance":"%s"}
+                """.formatted(vise, recue, recue));
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions/{id}/execution",
+                        ici.code(), instruction)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situation").value("EXECUTEE_DANS_LE_DELAI"))
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'synthese_piste_element')].lignes").value(1))
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'second_facteur')].lignes").value(1))
+                .andExpect(jsonPath("$.execution.conservations[?(@.table == 'journal_utilisation')]").exists());
+
+        assertThat(lignes("usager", "identifiant", vise)).isZero();
+        assertThat(lignes("reponse_questionnaire", "usager_id", vise)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from reponse_questionnaire_ligne where valeur = ?", Long.class,
+                "reponse-vise-" + ici.code())).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from synthese_piste_element where element = ?", Long.class,
+                "element-vise-" + ici.code())).isZero();
+        assertThat(lignes("compte_utilisateur", "identifiant", "compte-vise-" + ici.code())).isZero();
+        assertThat(lignes("second_facteur", "compte", "compte-vise-" + ici.code())).isZero();
+        assertThat(lignes("compte_role", "compte", "compte-vise-" + ici.code())).isZero();
+        assertThat(lignes("journal_utilisation", "usager_id", vise)).as("journal scellé conservé").isOne();
+        assertThat(lignes("usager", "identifiant", garde)).isOne();
+        assertThat(jdbc.queryForObject("select count(*) from synthese_piste_element where element = ?", Long.class,
+                "element-garde-" + ici.code())).isOne();
+        assertThat(volumes(voisin)).isEqualTo(voisinAvant);
+
+        mvc.perform(administration(get("/api/destructions"), ici))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].identifiant").value(instruction))
+                .andExpect(jsonPath("$[0].execution.executeePar").value("exploitation"));
+        mvc.perform(administration(get("/api/destructions"), voisin)).andExpect(jsonPath("$.length()").value(0));
+        byte[] compteRendu = mvc.perform(administration(get("/api/destructions/{id}/attestation", instruction), ici))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(texteDuPdf(compteRendu)).contains("Compte rendu de destruction", vise.toString(), "synthese_piste_element");
+        mvc.perform(administration(get("/api/destructions/{id}/attestation", instruction), voisin))
+                .andExpect(status().isNotFound());
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions/{id}/execution",
+                ici.code(), instruction))).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    @DisplayName("FONC-S07 — au terme du contrat, tout l'établissement clôturé disparaît, journal et registre compris; le voisin reste entier")
+    void destructionDeFinDeContrat() throws Exception {
+        IdentifiantEtablissement fin = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+        peupler(fin, "fin-" + fin.code());
+        evenementDeSecurite(fin);
+        peupler(voisin, "voisin-" + voisin.code());
+        evenementDeSecurite(voisin);
+        Map<String, Long> voisinAvant = volumes(voisin);
+        String corps = """
+                {"portee":"ETABLISSEMENT","donneePar":"Jean Roy, directeur des ressources informationnelles","recueLe":"%s","finDuContrat":"%s"}
+                """.formatted(LocalDate.now(ZoneId.of("America/Toronto")), LocalDate.now(ZoneId.of("America/Toronto")).minusDays(5));
+
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions", fin.code())).content(corps))
+                .andExpect(status().isUnprocessableEntity());
+        cloturer(fin);
+        String instruction = consigner(fin, corps);
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions/{id}/execution",
+                        fin.code(), instruction)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'journal_utilisation')]").exists())
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'signalement_evenement_securite')].lignes").value(1));
+
+        volumes(fin).forEach((table, nombre) -> {
+            if (!CONSERVEES_A_LA_FIN.contains(table)) {
+                assertThat(nombre).as(table).isZero();
+            }
+        });
+        assertThat(jdbc.queryForObject("select count(*) from second_facteur where secret = ?", Long.class,
+                "secret-totp-fin-" + fin.code())).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from synthese_piste_element where element = ?", Long.class,
+                "element-fin-" + fin.code())).isZero();
+        assertThat(volumes(voisin)).isEqualTo(voisinAvant);
+        assertThat(jdbc.queryForObject("select count(*) from journal_effacement_table where instruction = ?::uuid "
+                + "and sort = 'EFFACEE' and restantes = 0", Long.class, instruction)).isGreaterThan(60);
+        assertThat(jdbc.queryForObject("select conserver_jusqu_au from journal_effacement where instruction = ?::uuid",
+                LocalDate.class, instruction)).isEqualTo(LocalDate.now(ZoneId.of("America/Toronto")).plusYears(3));
+
+        byte[] attestation = mvc.perform(exploitation(get("/api/exploitation/etablissements/{code}/destructions/{id}/attestation",
+                        fin.code(), instruction)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(texteDuPdf(attestation)).contains("annexe 10.23.06 C", "NON effectué", "Sauvegardes",
+                "journal_utilisation", "Signature");
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions", fin.code())).content(corps))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(exploitation(get("/api/exploitation/destructions")))
+                .andExpect(jsonPath("$[?(@.identifiant == '%s')].situation".formatted(instruction))
+                        .value("EXECUTEE_DANS_LE_DELAI"));
+    }
+
+    @Test
+    @DisplayName("les verrous en ajout seul tiennent hors d'une destruction de fin de contrat en cours, pour la bonne instruction")
+    void verrousIntacts() throws Exception {
+        IdentifiantEtablissement actif = nouvelEtablissement();
+        IdentifiantEtablissement clos = nouvelEtablissement();
+        peupler(actif, "actif-" + actif.code());
+        peupler(clos, "clos-" + clos.code());
+        cloturer(clos);
+        String instruction = consigner(clos, """
+                {"portee":"ETABLISSEMENT","donneePar":"Jean Roy","recueLe":"%s","finDuContrat":"2026-10-31"}
+                """.formatted(LocalDate.now(ZoneId.of("America/Toronto"))));
+        TransactionTemplate transaction = new TransactionTemplate(transactions);
+        long journalAvant = lignes("journal_utilisation", "etablissement", clos.code());
+
+        assertThatThrownBy(() -> jdbc.update("delete from journal_utilisation where etablissement = ?", clos.code()))
+                .hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> transaction.executeWithoutResult(etat -> {
+            jdbc.queryForObject("select set_config('telesoin.destruction_en_cours', ?, true)", String.class, instruction);
+            jdbc.update("delete from journal_utilisation where etablissement = ?", actif.code());
+        })).as("l'instruction d'un autre établissement n'ouvre rien").hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> transaction.executeWithoutResult(etat -> {
+            jdbc.queryForObject("select set_config('telesoin.destruction_en_cours', ?, true)", String.class, instruction);
+            jdbc.update("update journal_utilisation set auteur = 'x' where etablissement = ?", clos.code());
+        })).as("une modification n'est jamais admise").hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> transaction.executeWithoutResult(etat -> {
+            jdbc.queryForObject("select set_config('telesoin.destruction_en_cours', 'pas-un-identifiant', true)", String.class);
+            jdbc.update("delete from journal_utilisation where etablissement = ?", clos.code());
+        })).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("delete from instruction_destruction where identifiant = ?::uuid", instruction))
+                .hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("update instruction_destruction set donnee_par = 'x' where identifiant = ?::uuid",
+                instruction)).hasMessageContaining("ajout seul");
+        assertThat(lignes("journal_utilisation", "etablissement", clos.code())).isEqualTo(journalAvant);
+    }
+
+    @Test
+    @DisplayName("les tables protégées par déclencheur sont exactement celles dont la destruction a décidé le sort")
+    void tablesProtegeesConnues() {
+        Set<String> protegees = new TreeSet<>(jdbc.queryForList("select distinct cl.relname from pg_trigger t "
+                + "join pg_class cl on cl.oid = t.tgrelid join pg_namespace n on n.oid = cl.relnamespace "
+                + "where not t.tgisinternal and n.nspname = current_schema()", String.class));
+
+        assertThat(protegees).as("une nouvelle table protégée : décider son sort à la destruction (051)")
+                .containsExactlyInAnyOrder("journal_utilisation", "evenement_securite", "signalement_evenement_securite",
+                        "inscription_evenement_securite", "rapport_evenement_securite", "detection_securite",
+                        "qualification_detection_securite", "instruction_destruction", "journal_effacement",
+                        "journal_effacement_table");
+        List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
+                + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(2).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+    }
+
+    @Test
+    @DisplayName("hors de l'exploitation, ni consignation ni exécution; hors de l'administration, aucune consultation")
+    void reserve() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+
+        mvc.perform(administration(post("/api/exploitation/etablissements/{code}/destructions", ici.code()), ici)
+                .content("{}")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/destructions").header("X-Telesoin-Utilisateur", "inf")
+                        .header("X-Telesoin-Etablissement", ici.code()).header("X-Telesoin-Roles", "ROLE_TS_INTERVENANT"))
+                .andExpect(status().isForbidden());
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions", ici.code())).content("""
+                {"portee":"USAGER","usager":"%s","donneePar":"M","recueLe":"2026-01-01","echeance":"2026-02-01"}
+                """.formatted(UUID.randomUUID()))).andExpect(status().isNotFound());
+    }
+}

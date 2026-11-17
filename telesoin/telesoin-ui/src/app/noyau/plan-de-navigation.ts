@@ -224,6 +224,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Export complet, manifeste et demandes de transmission',
       },
       {
+        libelle: 'Destruction des renseignements',
+        chemin: '/destructions',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Instructions de l’organisme, journal d’effacement et attestation',
+      },
+      {
         libelle: 'Gouvernance de l’IA',
         chemin: '/gouvernance-ia',
         roles: ['ROLE_TS_ADMINISTRATION'],
@@ -270,6 +276,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         chemin: '/exploitation/evenements-de-securite',
         roles: ['ROLE_TS_SUPER_ADMIN'],
         precision: 'Détections à qualifier, signalements et rapports',
+      },
+      {
+        libelle: 'Destruction des renseignements',
+        chemin: '/exploitation/destructions',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Consigner, exécuter et attester (Contrat 10.23.06)',
       },
     ],
   },

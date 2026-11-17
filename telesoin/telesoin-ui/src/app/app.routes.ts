@@ -214,6 +214,14 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/donnees/donnees').then((module) => module.Donnees),
   },
   {
+    // FONC-S06, FONC-S07 — instructions de destruction de l'organisme et attestation, en lecture (Contrat 10.23.06).
+    path: 'destructions',
+    title: 'Destruction des renseignements — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    loadComponent: () =>
+      import('./fonctionnalites/destructions/destructions').then((module) => module.Destructions),
+  },
+  {
     // FONC-S13 — autorisations d'utiliser l'IA et systèmes en service, en lecture (Contrat 10.26).
     path: 'gouvernance-ia',
     title: 'Gouvernance de l’IA — VINA TÉLÉSOIN',
@@ -261,6 +269,16 @@ const declarees: Routes = [
     loadComponent: () =>
       import('./fonctionnalites/evenements-de-securite/exploitation-securite').then(
         (module) => module.ExploitationSecurite,
+      ),
+  },
+  {
+    // FONC-S06, FONC-S07 — consigner, exécuter et attester la destruction des renseignements (Contrat 10.23.06).
+    path: 'exploitation/destructions',
+    title: 'Destruction des renseignements (exploitation) — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
+    loadComponent: () =>
+      import('./fonctionnalites/destructions/exploitation-destructions').then(
+        (module) => module.ExploitationDestructions,
       ),
   },
   {

@@ -91,6 +91,16 @@ public enum ActeJournalise {
     /* Demande de transmission de l'organisme inscrite au registre (FONC-S04, Contrat 10.23.03 d) vi)). */
     CONSIGNER_UNE_DEMANDE_DE_TRANSMISSION("Demande de transmission consignée", false),
 
+    /* Instruction de destruction de l'organisme consignée par l'exploitation (FONC-S06, FONC-S07). */
+    CONSIGNER_UNE_INSTRUCTION_DE_DESTRUCTION("Instruction de destruction consignée", false),
+
+    /*
+     * Destruction exécutée (Contrat 10.23.06). Versée au journal de l'exploitation, non à celui de
+     * l'établissement détruit : au terme du contrat, ce journal-là est lui-même effacé, et la trace
+     * détaillée de l'opération est le journal d'effacement, conservé à part.
+     */
+    EXECUTER_UNE_DESTRUCTION("Destruction de renseignements exécutée", false),
+
     /**
      * Activation ou désactivation d'un module pour un établissement (US-104).
      *

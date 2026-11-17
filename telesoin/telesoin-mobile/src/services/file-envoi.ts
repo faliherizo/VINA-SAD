@@ -59,6 +59,19 @@ export async function mettreEnAttente(
   return mesure;
 }
 
+/**
+ * Efface de l'appareil tout ce qui attend d'être transmis pour un dossier.
+ *
+ * <p>Appelée quand le serveur répond que le dossier n'existe plus — notamment après sa destruction
+ * sur instruction de l'organisme (Contrat 10.23.06) : des mesures de cette personne gardées sur le
+ * téléphone seraient une copie de renseignements de santé que plus rien ne justifie, et que le
+ * fournisseur s'est engagé à ne pas conserver.
+ */
+export async function oublierLeDossier(usager: string): Promise<void> {
+  const file = await lireLaFile();
+  await ecrire(file.filter((mesure) => mesure.usager !== usager));
+}
+
 export async function retirer(identifiantLocal: string): Promise<void> {
   const file = await lireLaFile();
   await ecrire(file.filter((mesure) => mesure.identifiantLocal !== identifiantLocal));

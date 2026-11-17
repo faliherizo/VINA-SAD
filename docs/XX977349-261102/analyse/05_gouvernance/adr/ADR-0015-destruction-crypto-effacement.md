@@ -49,6 +49,36 @@ clés critique (perte de clé = perte de données) → séquestre et rotation.
 - Test : la liste de contrôle de l'annexe A est entièrement cochée par le traitement (rapport généré).
 - Test : journaux d'effacement conservés 3 ans (paramètre borné).
 
+## Mise en œuvre — élément 13 (FONC-S06, FONC-S07), 2026-11-17
+
+Livré une **première étape** de l'option 1, sans le chiffrement par établissement : la décision
+reste « Proposé » pour sa part cryptographique.
+
+- **Instruction consignée** (`instruction_destruction`, Liquibase 051) par l'exploitation : qui l'a
+  donnée pour l'organisme, sa date, la portée (un usager en cours de contrat, 10.23.06 a; tout
+  l'établissement **clôturé** au terme du contrat, 10.23.06 b), l'échéance (délai de l'organisme, ou
+  fin du contrat + 60 jours, 10.23.06 b) iv)). Ajout seul; une seule fin de contrat par établissement.
+- **Effacement** (`EffaceurDeDonneesJdbc`) : suppression logique (`DELETE` SQL) en une transaction,
+  table par table dans l'ordre des clés étrangères, avec nombre de lignes, SHA-256 du contenu effacé et
+  recomptage nul avant validation. Fin de contrat : exactement le périmètre de l'export (ADR-0014),
+  secrets d'authentification compris. Usager : tables portant `usager_id`, dossier, compte et
+  dépendances. Seule suppression SQL admise par `AucuneSuppressionPhysiqueArchitectureTest`.
+- **Tables en ajout seul** : le journal (041) et le registre de sécurité (046) cèdent **uniquement**
+  à une destruction de fin de contrat en cours (paramètre de transaction vérifié par la base contre
+  une instruction ETABLISSEMENT non exécutée d'un établissement CLOTURE). Pour un usager, ils sont
+  conservés (chaîne d'empreintes, obligations de conservation réservées par 10.23.06 a), motif inscrit.
+- **Journal d'effacement** (`journal_effacement`, `journal_effacement_table`) : en ajout seul,
+  conservé au moins 3 ans (date inscrite), jamais atteint par une destruction.
+- **Attestation** (annexe C) ou compte rendu, en PDF, rédigée depuis le seul journal : coche
+  « autre mode », **ne coche pas** l'effacement physique par réécriture, énumère ce qui n'est pas
+  couvert; les champs du signataire restent à remplir.
+
+**Non livré** : chiffrement des colonnes par clé d'établissement et destruction de la clé
+(effacement cryptographique); effacement des sauvegardes, WAL et répliques; réécriture NIST 800-88
+des supports; journaux d'infrastructure, caches hors base, préproduction; invalidation des sessions
+HTTP ouvertes d'un compte détruit; transmission du journal en 10 jours ouvrables (le journal est
+consultable et téléchargeable, sans circuit de demande dédié).
+
 ## Liens
 
 ADR-0001, ADR-0014 · US-305.
