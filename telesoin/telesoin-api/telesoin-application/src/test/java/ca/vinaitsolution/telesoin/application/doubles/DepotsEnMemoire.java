@@ -1690,7 +1690,8 @@ public final class DepotsEnMemoire {
         public Page<EntreeJournal> consulter(ContexteAutorisation contexte, Instant depuis,
                                              Instant jusqua, Pagination pagination) {
             List<EntreeJournal> retenues = retenues(contexte, depuis, jusqua);
-            return Page.de(retenues, pagination, retenues.size());
+            return Page.de(retenues.stream().skip(pagination.decalage()).limit(pagination.taillePage())
+                    .toList(), pagination, retenues.size());
         }
 
         private List<EntreeJournal> retenues(ContexteAutorisation contexte, Instant depuis,

@@ -73,6 +73,12 @@ public enum ActeJournalise {
      */
     CONSULTER_LE_JOURNAL("Consultation du journal détaillé", false),
 
+    /*
+     * Export du journal remis à l'organisme (Contrat 10.12.02). Distinct de la consultation : un
+     * export quitte la plateforme, et l'on doit pouvoir dire qui l'a emporté, et sur quelle période.
+     */
+    EXPORTER_LE_JOURNAL("Export du journal détaillé", false),
+
     /**
      * Activation ou désactivation d'un module pour un établissement (US-104).
      *

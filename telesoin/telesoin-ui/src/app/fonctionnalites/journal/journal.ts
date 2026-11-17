@@ -4,6 +4,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Notifications } from '../../noyau/notifications';
 import { Page, aUnePageSuivante, pageVide } from '../../partage/modeles-pagination';
 
 interface VueEntree {
@@ -15,7 +16,25 @@ interface VueEntree {
   readonly usager: string | null;
   readonly reussi: boolean;
   readonly dureeMillisecondes: number;
+  /** Acte de l'exploitation de la plateforme sur cet établissement (DYN-SA-09). */
+  readonly parLaPlateforme?: boolean;
 }
+
+/** État de la chaîne d'empreintes du journal (ADR-0013). */
+export interface VueIntegrite {
+  readonly integre: boolean;
+  readonly entreesVerifiees: number;
+  readonly entreesAnterieures: number;
+  readonly empreinteDeTete: string;
+  readonly rupture?: {
+    readonly rang: number;
+    readonly motif: string;
+    readonly libelleMotif: string;
+    readonly survenuA?: string | null;
+  } | null;
+}
+
+type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponible' } | { readonly etat: 'connu'; readonly vue: VueIntegrite };
 
 /**
  * Journal des accès (FONC-S02, Contrat 10.12).
@@ -23,6 +42,9 @@ interface VueEntree {
  * <p>Ce que l'établissement doit pouvoir démontrer sans rien demander au fournisseur : qui a fait
  * quoi, quand, sur quel dossier, et si l'accès a été accordé. Un refus y figure comme un succès —
  * c'est souvent lui qu'on cherche. Le dossier n'est nommé que par son identifiant.
+ *
+ * <p>Deux preuves s'y ajoutent : l'état de la chaîne d'empreintes, vérifié à chaque affichage, et
+ * l'export de la période, à remettre à l'organisme sur demande (10.12.02).
  */
 @Component({
   selector: 'ts-journal',
@@ -55,9 +77,67 @@ interface VueEntree {
             <input id="journal-au" class="ts-champ__controle" type="date" [value]="au()"
                    (input)="au.set($any($event.target).value)" />
           </div>
-          <button type="submit" class="ts-bouton ts-bouton--principal">Afficher</button>
+          <div class="actions">
+            <button type="submit" class="ts-bouton ts-bouton--principal">Afficher</button>
+            <button type="button" class="ts-bouton" [disabled]="exportEnCours()" (click)="exporter()">
+              {{ exportEnCours() ? 'Export en cours…' : 'Exporter la période (CSV)' }}
+            </button>
+          </div>
         </form>
-        <p class="precision">Sans date : les sept derniers jours. Au plus 400 jours par consultation.</p>
+        <p class="precision">
+          Sans date : les sept derniers jours. Au plus 400 jours par consultation. L'export reprend
+          exactement la période affichée, à remettre à l'organisme sur demande; il est lui-même
+          journalisé.
+        </p>
+      </div>
+    </section>
+
+    <section class="ts-carte bloc" aria-labelledby="titre-integrite">
+      <div class="ts-carte__entete">
+        <h2 id="titre-integrite">Intégrité du journal</h2>
+      </div>
+      <div class="ts-carte__corps">
+        @switch (integrite().etat) {
+          @case ('en-cours') {
+            <p role="status">Vérification de la chaîne d'empreintes en cours…</p>
+          }
+          @case ('indisponible') {
+            <p role="status">La vérification n'a pas pu être faite. Réessayez dans un moment.</p>
+          }
+          @case ('connu') {
+            @let vue = vueIntegrite()!;
+            @if (vue.integre) {
+              <p class="constat" role="status">
+                <span class="ts-badge ts-badge--succes">Vérifiée</span>
+                <span>{{ vue.entreesVerifiees }} entrée(s) scellée(s) vérifiée(s) : aucune n'a été
+                  modifiée, retirée ni intercalée.</span>
+              </p>
+            } @else {
+              <p class="constat" role="alert">
+                <span class="ts-badge ts-badge--critique">Rompue</span>
+                <span>
+                  Rompue à l'entrée n° {{ vue.rupture?.rang }}{{ vue.rupture?.survenuA
+                    ? ', du ' + (vue.rupture?.survenuA | date: 'yyyy-MM-dd HH:mm:ss') : '' }}.
+                  {{ vue.rupture?.libelleMotif }} Les {{ vue.entreesVerifiees }} entrée(s) qui la
+                  précèdent sont intactes. Signalez-le au responsable de la sécurité.
+                </span>
+              </p>
+            }
+            @if (vue.entreesAnterieures > 0) {
+              <p class="precision">
+                {{ vue.entreesAnterieures }} entrée(s) antérieure(s) au scellement : présentes et
+                exportables, mais non vérifiables.
+              </p>
+            }
+            <p class="precision">
+              Empreinte de tête, à noter hors de la plateforme pour attester l'état du journal à
+              cette date : <code class="empreinte">{{ vue.empreinteDeTete }}</code>
+            </p>
+          }
+        }
+        <button type="button" class="ts-bouton ts-bouton--compact relancer" (click)="verifier()">
+          Vérifier de nouveau
+        </button>
       </div>
     </section>
 
@@ -86,7 +166,12 @@ interface VueEntree {
                 @for (entree of page().elements; track $index) {
                   <tr>
                     <td class="ts-chiffres">{{ entree.survenuA | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
-                    <td>{{ entree.auteur }}</td>
+                    <td>
+                      {{ entree.auteur }}
+                      @if (entree.parLaPlateforme) {
+                        <span class="ts-badge ts-badge--information">Plateforme</span>
+                      }
+                    </td>
                     <td>{{ entree.libelleActe }}</td>
                     <td class="ts-chiffres">{{ entree.usager ?? '—' }}</td>
                     <td>
@@ -99,6 +184,7 @@ interface VueEntree {
               </tbody>
             </table>
           </div>
+          <p class="precision">« Plateforme » : acte de l'exploitation de la plateforme sur cet établissement.</p>
           <nav class="pagination" aria-label="Pages du journal">
             <button type="button" class="ts-bouton ts-bouton--compact" [disabled]="page().numeroPage === 0"
                     (click)="allerA(page().numeroPage - 1)">Page précédente</button>
@@ -127,11 +213,34 @@ interface VueEntree {
       min-width: 0;
     }
 
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2);
+    }
+
     .precision,
     .vide {
       margin: var(--ts-espace-3) 0 0;
       color: var(--ts-texte-attenue);
       font-size: var(--ts-taille-s);
+    }
+
+    .constat {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--ts-espace-2);
+      margin: 0;
+    }
+
+    /* Une empreinte est un seul mot de 64 signes : sans coupure, elle déborderait sur téléphone. */
+    .empreinte {
+      overflow-wrap: anywhere;
+    }
+
+    .relancer {
+      margin-top: var(--ts-espace-3);
     }
 
     .pagination {
@@ -153,18 +262,27 @@ interface VueEntree {
 })
 export class Journal implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly notifications = inject(Notifications);
 
   protected readonly du = signal('');
   protected readonly au = signal('');
   protected readonly page = signal<Page<VueEntree>>(pageVide());
   protected readonly annonce = signal('');
+  protected readonly integrite = signal<EtatIntegrite>({ etat: 'en-cours' });
+  protected readonly exportEnCours = signal(false);
 
   ngOnInit(): void {
     void this.charger(0);
+    void this.verifier();
   }
 
   protected aUneSuite(): boolean {
     return aUnePageSuivante(this.page());
+  }
+
+  protected vueIntegrite(): VueIntegrite | null {
+    const etat = this.integrite();
+    return etat.etat === 'connu' ? etat.vue : null;
   }
 
   protected afficher(evenement: Event): void {
@@ -176,14 +294,60 @@ export class Journal implements OnInit {
     void this.charger(numero);
   }
 
-  private async charger(numeroPage: number): Promise<void> {
-    let parametres = new HttpParams().set('page', numeroPage);
+  protected async verifier(): Promise<void> {
+    this.integrite.set({ etat: 'en-cours' });
+    try {
+      const vue = await firstValueFrom(this.http.get<VueIntegrite>(urlApi('/api/utilisation/journal/integrite')));
+      this.integrite.set({ etat: 'connu', vue });
+    } catch {
+      this.integrite.set({ etat: 'indisponible' });
+    }
+  }
+
+  protected async exporter(): Promise<void> {
+    this.exportEnCours.set(true);
+    try {
+      const contenu = await firstValueFrom(
+        this.http.get(urlApi('/api/utilisation/journal/export'), { params: this.periode(), responseType: 'blob' }),
+      );
+      this.enregistrer(contenu, this.nomDuFichier());
+      this.notifications.succes('Journal exporté.', 'Le fichier reprend la période choisie; l\'export figure lui-même au journal.');
+    } catch {
+      // L'intercepteur d'erreurs a déjà informé l'utilisateur.
+    } finally {
+      this.exportEnCours.set(false);
+    }
+  }
+
+  private periode(): HttpParams {
+    let parametres = new HttpParams();
     if (this.du()) {
       parametres = parametres.set('du', this.du());
     }
     if (this.au()) {
       parametres = parametres.set('au', this.au());
     }
+    return parametres;
+  }
+
+  private nomDuFichier(): string {
+    return `journal${this.du() ? `-du-${this.du()}` : ''}${this.au() ? `-au-${this.au()}` : ''}.csv`;
+  }
+
+  private enregistrer(contenu: Blob, nomDuFichier: string): void {
+    const url = URL.createObjectURL(contenu);
+    try {
+      const lien = document.createElement('a');
+      lien.href = url;
+      lien.download = nomDuFichier;
+      lien.click();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  private async charger(numeroPage: number): Promise<void> {
+    const parametres = this.periode().set('page', numeroPage);
     this.page.set(
       await firstValueFrom(
         this.http.get<Page<VueEntree>>(urlApi('/api/utilisation/journal'), { params: parametres }),

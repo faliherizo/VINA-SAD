@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.journal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
@@ -53,6 +54,16 @@ class AspectJournalisationTest {
         @Journalise(ActeJournalise.CONSULTER_COHORTE)
         public String sansContexte(String parametre) {
             return parametre;
+        }
+
+        @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
+        public void regler(ContexteAutorisation contexte, String cle, @EtablissementVise String code) {
+            // acte de l'exploitation sur l'établissement « code »
+        }
+
+        @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
+        public void refuserSur(ContexteAutorisation contexte, @EtablissementVise String code) {
+            throw new IllegalStateException("établissement suspendu");
         }
     }
 
@@ -134,6 +145,41 @@ class AspectJournalisationTest {
     void sansContexte() {
         assertThat(actes().sansContexte("x")).isEqualTo("x");
         assertThat(journal.entrees).isEmpty();
+    }
+
+    private static ContexteAutorisation exploitation() {
+        return new ContexteAutorisation("exploitation", new IdentifiantEtablissement("EXPL"), Set.of(),
+                EnumSet.of(Role.ROLE_TS_SUPER_ADMIN));
+    }
+
+    @Test
+    @DisplayName("DYN-SA-09 : l'acte réussi de l'exploitation est versé aussi au journal de l'établissement visé")
+    void actePlateforme() {
+        actes().regler(exploitation(), "telesurveillance", "sq-cn");
+
+        assertThat(journal.entrees).hasSize(2);
+        assertThat(journal.entrees.get(0).etablissement().code()).isEqualTo("EXPL");
+        assertThat(journal.entrees.get(0).provenanceEventuelle()).isEmpty();
+        assertThat(journal.entrees.get(1)).satisfies(versee -> {
+            assertThat(versee.etablissement()).isEqualTo(IdentifiantEtablissement.capitaleNationale());
+            assertThat(versee.provenanceEventuelle()).contains(new IdentifiantEtablissement("EXPL"));
+            assertThat(versee.auteur()).isEqualTo("exploitation");
+            assertThat(versee.identifiant()).isNotEqualTo(journal.entrees.get(0).identifiant());
+        });
+    }
+
+    @Test
+    @DisplayName("DYN-SA-09 : rien n'est versé pour un refus, un établissement absent ou celui de l'auteur")
+    void rienAVerser() {
+        Actes actes = actes();
+        ContexteAutorisation exploitation = exploitation();
+
+        assertThatThrownBy(() -> actes.refuserSur(exploitation, "SQ-CN")).hasMessage("établissement suspendu");
+        actes.regler(exploitation, "telesurveillance", null);
+        actes.regler(exploitation, "telesurveillance", "expl");
+
+        assertThat(journal.entrees).hasSize(3)
+                .allSatisfy(entree -> assertThat(entree.etablissement().code()).isEqualTo("EXPL"));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.plateforme;
 
+import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -57,13 +58,14 @@ public class GererLesModulesDuTenant {
     }
 
     @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
-    public void activer(ContexteAutorisation contexte, String code, String cle, LocalDate du) {
+    public void activer(ContexteAutorisation contexte, @EtablissementVise String code, String cle,
+                        LocalDate du) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         depot.enregistrer(charger(code).activer(new CleDeModule(cle), dateOuAujourdhui(du), catalogue));
     }
 
     @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
-    public void desactiver(ContexteAutorisation contexte, String code, String cle,
+    public void desactiver(ContexteAutorisation contexte, @EtablissementVise String code, String cle,
                            LocalDate aPartirDu) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         depot.enregistrer(charger(code).desactiver(new CleDeModule(cle), dateOuAujourdhui(aPartirDu),

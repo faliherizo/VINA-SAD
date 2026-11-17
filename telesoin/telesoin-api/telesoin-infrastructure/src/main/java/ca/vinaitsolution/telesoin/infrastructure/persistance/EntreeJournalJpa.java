@@ -53,6 +53,19 @@ public class EntreeJournalJpa {
     @Column(name = "reussi", nullable = false)
     private boolean reussi;
 
+    // ADR-0013 : nuls pour les entrées antérieures au scellement (changelog 041).
+    @Column(name = "rang", updatable = false)
+    private Long rang;
+
+    @Column(name = "empreinte_precedente", updatable = false, length = 128)
+    private String empreintePrecedente;
+
+    @Column(name = "empreinte", updatable = false, length = 128)
+    private String empreinte;
+
+    @Column(name = "provenance", updatable = false, length = 32)
+    private String provenance;
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
     public String getEtablissement() { return etablissement; }
@@ -71,4 +84,12 @@ public class EntreeJournalJpa {
     public void setDureeMillisecondes(long duree) { this.dureeMillisecondes = duree; }
     public boolean isReussi() { return reussi; }
     public void setReussi(boolean reussi) { this.reussi = reussi; }
+    public Long getRang() { return rang; }
+    public void setRang(Long rang) { this.rang = rang; }
+    public String getEmpreintePrecedente() { return empreintePrecedente; }
+    public void setEmpreintePrecedente(String empreinte) { this.empreintePrecedente = empreinte; }
+    public String getEmpreinte() { return empreinte; }
+    public void setEmpreinte(String empreinte) { this.empreinte = empreinte; }
+    public String getProvenance() { return provenance; }
+    public void setProvenance(String provenance) { this.provenance = provenance; }
 }
