@@ -111,6 +111,16 @@ public enum ActeJournalise {
      */
     ADMINISTRER_LES_AUTORISATIONS_IA("Autorisation d'utiliser l'IA inscrite, restreinte ou retirée", false),
 
+    /*
+     * Registre des événements de sécurité (Contrat 10.23.05, FONC-S08). Le registre signe déjà chaque
+     * ligne; le journal les place parmi les autres actes, et y garde aussi les tentatives refusées —
+     * qui consulte ou tente d'écrire le registre d'un incident doit lui-même laisser une trace.
+     */
+    TENIR_LE_REGISTRE_DE_SECURITE("Événement de sécurité ouvert, signalé, complété ou rapporté", false),
+    QUALIFIER_UNE_DETECTION_DE_SECURITE("Détection de sécurité lancée, ouverte ou écartée", false),
+    CONSULTER_LES_EVENEMENTS_DE_SECURITE("Consultation du registre des événements de sécurité", false),
+    OBSERVER_UN_EVENEMENT_DE_SECURITE("Observation de l'organisme sur un événement de sécurité", false),
+
     /** Ouverture d'une session — réussie ou refusée. */
     OUVRIR_SESSION("Ouverture d'une session", false),
 

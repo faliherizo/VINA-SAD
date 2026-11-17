@@ -224,6 +224,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Autorisations de l’organisme et systèmes d’IA en service',
       },
       {
+        libelle: 'Événements de sécurité',
+        chemin: '/evenements-de-securite',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Signalements du fournisseur, mesures et rapports',
+      },
+      {
         libelle: 'Rôles',
         chemin: '/roles',
         roles: ['ROLE_TS_ADMINISTRATION'],
@@ -252,6 +258,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         chemin: '/exploitation/modules',
         roles: ['ROLE_TS_SUPER_ADMIN'],
         precision: 'Ce que la version déployée sait offrir',
+      },
+      {
+        libelle: 'Événements de sécurité',
+        chemin: '/exploitation/evenements-de-securite',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Détections à qualifier, signalements et rapports',
       },
     ],
   },

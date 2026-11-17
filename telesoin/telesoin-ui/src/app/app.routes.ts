@@ -215,6 +215,16 @@ const declarees: Routes = [
       import('./fonctionnalites/gouvernance-ia/gouvernance-ia').then((module) => module.GouvernanceIa),
   },
   {
+    // FONC-S08 — événements de sécurité de l'établissement, en lecture et observation (Contrat 10.23.05).
+    path: 'evenements-de-securite',
+    title: 'Événements de sécurité — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    loadComponent: () =>
+      import('./fonctionnalites/evenements-de-securite/evenements-de-securite').then(
+        (module) => module.EvenementsDeSecurite,
+      ),
+  },
+  {
     // DYN-04 — rôles composés de permissions, attribués aux comptes.
     path: 'roles',
     title: 'Rôles — VINA TÉLÉSOIN',
@@ -235,6 +245,16 @@ const declarees: Routes = [
     title: 'Modèles de paramétrage — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
     loadComponent: () => import('./fonctionnalites/modeles/modeles').then((module) => module.Modeles),
+  },
+  {
+    // FONC-S08 — registre des événements de sécurité tenu par l'exploitation (Contrat 10.23.05).
+    path: 'exploitation/evenements-de-securite',
+    title: 'Événements de sécurité (exploitation) — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
+    loadComponent: () =>
+      import('./fonctionnalites/evenements-de-securite/exploitation-securite').then(
+        (module) => module.ExploitationSecurite,
+      ),
   },
   {
     // US-103 — ce que la version déployée sait offrir; en lecture seule.

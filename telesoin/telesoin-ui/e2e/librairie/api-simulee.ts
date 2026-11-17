@@ -12,6 +12,7 @@ import donneesReferentiels from '../exigences/donnees/referentiels.json' with { 
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
 import donneesFormulaires from '../exigences/donnees/formulaires.json' with { type: 'json' };
 import donneesGouvernanceIa from '../exigences/donnees/gouvernance-ia.json' with { type: 'json' };
+import donneesEvenementsDeSecurite from '../exigences/donnees/evenements-de-securite.json' with { type: 'json' };
 import journal from '../exigences/donnees/journal.json' with { type: 'json' };
 import journalInalterable from '../exigences/donnees/journal-inalterable.json' with { type: 'json' };
 import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
@@ -620,8 +621,8 @@ const ECRANS_WEB: readonly string[] = [
   '/mon-suivi', '/mes-acces', '/messagerie', '/tableau-bord', '/cohorte', '/registre-usagers',
   '/interpretations', '/taches', '/protocoles', '/horaire-des-rappels', '/organisation',
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
-  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/gouvernance-ia', '/roles', '/referentiels', '/exploitation',
-  '/exploitation/modules', '/exploitation/modeles-de-parametrage',
+  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
+  '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -1551,6 +1552,109 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   });
   await page.route('**/api/gouvernance-ia', async (route) => {
     await route.fulfill({ json: { ...donneesGouvernanceIa.etablissement, usages: donneesGouvernanceIa.usages } });
+  });
+
+  // ------------------------------------------------ FONC-S08 — événements de sécurité
+  /*
+   * Registre des événements de sécurité et détections (données : e2e/exigences/donnees/
+   * evenements-de-securite.json), déclaré après la route générique des établissements. Comme le serveur :
+   * tout s'ajoute, rien ne se réécrit; un second signalement est refusé; une rubrique i) sans description
+   * ni raison est refusée; qualifier une détection la retire de la file, et l'ouvrir crée un événement.
+   */
+  type EvenementSimule = Record<string, unknown> & { identifiant: string; inscriptions: object[] };
+  const evenementsSecurite: EvenementSimule[] = structuredClone(donneesEvenementsDeSecurite.evenements) as EvenementSimule[];
+  const detectionsSecurite = structuredClone(donneesEvenementsDeSecurite.detections) as Record<string, unknown>[];
+  const refusSecurite = (detail: string) => ({
+    status: 422,
+    contentType: 'application/problem+json',
+    json: { title: 'Règle métier', status: 422, detail },
+  });
+  const ouvrirSimule = (etablissement: string, titre: string, origine: string): EvenementSimule => {
+    const maintenant = new Date().toISOString();
+    const evenement: EvenementSimule = {
+      identifiant: `00000000-0000-0000-0000-${String(evenementsSecurite.length + 100).padStart(12, '0')}`,
+      etablissement, titre, origine, priseDeConnaissance: maintenant, ouvertPar: 'exploitation', ouvertA: maintenant,
+      etape: 'A_SIGNALER', signale: false, ecartDeSignalementSecondes: 0, signalement: null, inscriptions: [], rapport: null,
+    };
+    evenementsSecurite.unshift(evenement);
+    return evenement;
+  };
+  const inscrireSimule = (evenement: EvenementSimule, nature: string, corps: Record<string, unknown>): void => {
+    const precisions: Record<string, unknown> = { MESURE: corps['etat'], PREUVE: corps['conservation'], COMPLEMENT: corps['rubrique'] };
+    evenement.inscriptions.push({
+      identifiant: `00000000-0000-0000-0000-${String(evenement.inscriptions.length + 500).padStart(12, '0')}`,
+      nature, texte: corps['texte'] ?? corps['description'], precision: precisions[nature] ?? null,
+      date: corps['date'] ?? null, mesure: corps['mesure'] ?? null, auteur: 'exploitation', a: new Date().toISOString(),
+    });
+  };
+  await page.route('**/api/exploitation/evenements-de-securite', async (route) => {
+    await route.fulfill({ json: evenementsSecurite });
+  });
+  await page.route('**/api/exploitation/detections-de-securite', async (route) => {
+    await route.fulfill({ json: detectionsSecurite });
+  });
+  await page.route('**/api/exploitation/detections-de-securite/passage', async (route) => {
+    await route.fulfill({ json: { proposees: 0, aQualifier: detectionsSecurite } });
+  });
+  await page.route('**/api/exploitation/etablissements/*/detections-de-securite/*/qualification', async (route) => {
+    const [, code, identifiant] = new URL(route.request().url()).pathname.match(/etablissements\/([^/]+)\/detections-de-securite\/([^/]+)\//) ?? [];
+    const corps = route.request().postDataJSON() as { decision: string; motif: string | null; titre: string | null };
+    const indice = detectionsSecurite.findIndex((detection) => detection.identifiant === identifiant);
+    if (!corps.motif) {
+      await route.fulfill(refusSecurite('Renseignement manquant : le motif de la qualification.'));
+      return;
+    }
+    const [detection] = detectionsSecurite.splice(indice, 1);
+    const ouvert = corps.decision === 'OUVERTE' ? ouvrirSimule(decodeURIComponent(code ?? ''), corps.titre ?? '', 'DETECTION') : null;
+    await route.fulfill({ json: { ...detection, decision: corps.decision, motif: corps.motif, evenement: ouvert?.identifiant ?? null, qualifieePar: 'exploitation' } });
+  });
+  await page.route('**/api/exploitation/etablissements/*/evenements-de-securite', async (route) => {
+    const code = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[4] ?? '');
+    const corps = route.request().postDataJSON() as { titre: string | null };
+    await route.fulfill({ status: 201, json: ouvrirSimule(code, corps.titre ?? '', 'SAISIE') });
+  });
+  await page.route('**/api/exploitation/etablissements/*/evenements-de-securite/*/*', async (route) => {
+    const [, identifiant, suite] = new URL(route.request().url()).pathname.match(/evenements-de-securite\/([^/]+)\/([^/]+)$/) ?? [];
+    const evenement = evenementsSecurite.find((candidat) => candidat.identifiant === identifiant);
+    if (!evenement) {
+      await route.fulfill({ status: 404, contentType: 'application/problem+json', json: { title: 'Introuvable', status: 404, detail: 'Aucun événement de ce nom.' } });
+      return;
+    }
+    const corps = route.request().postDataJSON() as Record<string, unknown>;
+    if (suite === 'signalement') {
+      if (evenement['signale']) {
+        await route.fulfill(refusSecurite('Cet événement est déjà signalé : ce qui s’apprend ensuite s’ajoute en complément.'));
+        return;
+      }
+      if (!corps['renseignementsVises'] === !corps['raisonSiInconnus']) {
+        await route.fulfill(refusSecurite(donneesEvenementsDeSecurite.scenario.refusRubrique));
+        return;
+      }
+      Object.assign(evenement, {
+        etape: 'SIGNALE', signale: true,
+        signalement: { ...corps, signalePar: 'exploitation', signaleA: new Date().toISOString() },
+      });
+      (corps['mesures'] as Record<string, unknown>[]).forEach((mesure) => inscrireSimule(evenement, 'MESURE', mesure));
+    } else if (suite === 'rapport') {
+      Object.assign(evenement, { etape: 'RAPPORT_PRODUIT', rapport: { ...corps, produitPar: 'exploitation', produitA: new Date().toISOString() } });
+    } else {
+      const natures: Record<string, string> = { mesures: 'MESURE', 'comptes-rendus': 'COMPTE_RENDU', preuves: 'PREUVE', complements: 'COMPLEMENT' };
+      inscrireSimule(evenement, natures[suite ?? ''] ?? 'MESURE', corps);
+    }
+    await route.fulfill({ json: evenement });
+  });
+  await page.route('**/api/evenements-de-securite', async (route) => {
+    await route.fulfill({ json: evenementsSecurite.filter((evenement) => evenement['etablissement'] === 'SQ-CN') });
+  });
+  await page.route('**/api/evenements-de-securite/*/observations', async (route) => {
+    const [, identifiant] = new URL(route.request().url()).pathname.match(/evenements-de-securite\/([^/]+)\/observations$/) ?? [];
+    const evenement = evenementsSecurite.find((candidat) => candidat.identifiant === identifiant)!;
+    const corps = route.request().postDataJSON() as { texte: string };
+    evenement.inscriptions.push({
+      identifiant: '00000000-0000-0000-0000-000000000900', nature: 'OBSERVATION', texte: corps.texte, precision: null,
+      date: null, mesure: null, auteur: 'admin.capitale', a: new Date().toISOString(),
+    });
+    await route.fulfill({ json: evenement });
   });
 
   // US-102 — déclarée après la route générique : Playwright consulte d'abord la plus récente.
