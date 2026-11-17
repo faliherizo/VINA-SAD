@@ -1,0 +1,207 @@
+package ca.vinaitsolution.telesoin.infrastructure.donnees;
+
+import ca.vinaitsolution.telesoin.domain.donnees.Conservation;
+import ca.vinaitsolution.telesoin.domain.donnees.PorteeDeLaDestruction;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/**
+ * Ce qu'une destruction efface, table par table, et ce qu'elle laisse — avec le motif de chaque
+ * table laissée, inscrit au journal d'effacement (FONC-S06, FONC-S07; Contrat 10.23.06).
+ *
+ * <p><strong>Au terme du contrat</strong> (portée ETABLISSEMENT), la destruction couvre exactement
+ * le périmètre de l'export complet ({@link PerimetreDeLExport}) : ce que l'organisme a pu emporter est
+ * ce qui disparaît, tables filles comprises, et une table ajoutée demain y entre sans que personne ait
+ * à s'en souvenir. S'y ajoutent les secrets d'authentification, que l'export laisse mais que la
+ * destruction n'épargne pas (annexe 10.23.06 A : « clés d'API ou autres secrets »). N'en sont retirées
+ * que les lignes communes à tous les établissements, et les quelques tables énumérées ici, chacune
+ * avec son motif. Une table que rien ne classe fait refuser la destruction.
+ *
+ * <p><strong>En cours de contrat</strong> (portée USAGER), la destruction efface les lignes de
+ * l'usager — chaque table qui porte {@code usager_id}, son dossier, son compte et ce qui en dépend
+ * par clé étrangère ou par rattachement déclaré. Toute table qui nomme un usager doit être classée,
+ * effacée ou conservée avec son motif : la destruction est refusée sinon.
+ *
+ * <p>Le cloisonnement tient au filtre de chaque table, toujours ancré sur l'établissement — y compris
+ * pour l'usager, dont l'identifiant ne suffit pas : il faut qu'il soit de l'établissement visé.
+ */
+public class PerimetreDeLaDestruction {
+
+    static final String CONSERVATION_DES_PREUVES = "Instruction de l'organisme et journal d'effacement, preuves de "
+            + "la destruction, conservés au moins 3 ans (annexe 10.23.06 A); ils ne contiennent que des noms de "
+            + "tables, des nombres de lignes, des empreintes et l'identité des intervenants.";
+
+    private static final Map<String, String> CONSERVEES_A_LA_FIN_DU_CONTRAT = Map.of(
+            "etablissement", "Registre des établissements : code, nom et état (clôturé), sans renseignement personnel; "
+                    + "ancre du journal d'effacement et de l'attestation.",
+            "contrat_etablissement", "Contrat de licence (dates, lot, options, plafond) : engagement du fournisseur, "
+                    + "sans renseignement personnel; donne la fin du contrat dont court le délai de 60 jours.",
+            "instruction_destruction", CONSERVATION_DES_PREUVES,
+            "journal_effacement", CONSERVATION_DES_PREUVES,
+            "journal_effacement_table", CONSERVATION_DES_PREUVES);
+
+    private static final Map<String, String> HORS_DES_DONNEES = Map.of(
+            "databasechangelog", "Historique technique des migrations du schéma, commun à la plateforme.",
+            "databasechangeloglock", "Verrou technique des migrations.",
+            "modele_parametrage", "Modèle de paramétrage de l'exploitation, sans renseignement personnel; son application "
+                    + "à l'établissement (rapport_application_modele) est effacée.");
+
+    private static final String COMMUNE = "Référentiel commun à tous les établissements, sans ligne propre à celui-ci.";
+
+    /*
+     * Lignes que l'établissement possède seul, dans les tables qu'il partage avec le catalogue commun :
+     * l'export emporte aussi les lignes communes, la destruction ne les touche pas.
+     */
+    private static final String PROTOCOLE_EN_PROPRE = "\"code_protocole\" in (select \"code\" from \"protocole_version\" "
+            + "where \"etablissement\" = :etablissement union select \"code\" from \"protocole_brouillon\" where "
+            + "\"etablissement\" = :etablissement) and \"code_protocole\" not in (select \"code\" from \"protocole_version\" "
+            + "where \"etablissement\" <> :etablissement) and \"code_protocole\" not in (select \"code\" from "
+            + "\"protocole_brouillon\" where \"etablissement\" <> :etablissement)";
+    private static final Map<String, String> PROPRES_A_L_ETABLISSEMENT = Map.of(
+            "questionnaire_version", "\"etablissement\" = :etablissement",
+            "regle_alerte", PROTOCOLE_EN_PROPRE,
+            "questionnaire_protocole", PROTOCOLE_EN_PROPRE);
+
+    private static final Map<String, String> CONSERVEES_POUR_UN_USAGER = Map.of(
+            "journal_utilisation", "Journal d'utilisation scellé par chaînage d'empreintes (FONC-S02) : en retirer les "
+                    + "entrées d'un usager romprait la chaîne de tout l'établissement et effacerait la trace des accès à "
+                    + "son dossier, que l'organisme doit pouvoir vérifier (obligations de conservation réservées par "
+                    + "10.23.06 a). Une entrée ne porte que l'identifiant technique de l'usager, l'acte et l'auteur; le "
+                    + "journal est effacé avec l'établissement au terme du contrat.",
+            "appareil", "Inventaire du parc de l'établissement : l'appareil n'est pas un renseignement de l'usager. "
+                    + "Seul l'identifiant technique de son dernier porteur y demeure, sans plus rien à quoi le relier.",
+            "instruction_destruction", CONSERVATION_DES_PREUVES);
+
+    /** Rattachements sans clé étrangère déclarée en base, mais qui suivent un compte. */
+    static final List<Relation> RATTACHEMENTS_AUX_COMPTES = List.of(
+            new Relation("compte_role", "compte", "compte_utilisateur", "identifiant"),
+            new Relation("attribution_role", "compte", "compte_utilisateur", "identifiant"),
+            new Relation("profil_utilisateur", "identifiant_utilisateur", "compte_utilisateur", "identifiant"));
+
+    private static final Pattern COLONNE_D_USAGER = Pattern.compile("usager(_id|_courant)?");
+    private static final Pattern TABLE_CITEE = Pattern.compile("\"([a-z0-9_]+)\"");
+
+    /** Une colonne qui en désigne une autre, déclarée en base ou rattachée ici. */
+    public record Relation(String table, String colonne, String tableParente, String colonneParente) {
+    }
+
+    /** Une table à effacer et la sélection, cloisonnée, des lignes visées. */
+    public record TableAEffacer(String nom, String filtre) {
+
+        /** Tables que la sélection lit : elles doivent encore exister quand celle-ci s'efface. */
+        Set<String> tablesLues() {
+            return TABLE_CITEE.matcher(filtre).results().map(trouvee -> trouvee.group(1))
+                    .filter(table -> !table.equals(nom)).collect(Collectors.toSet());
+        }
+    }
+
+    /** Les tables effacées, par ordre alphabétique, et les tables laissées avec leur motif. */
+    public record Plan(List<TableAEffacer> effacees, List<Conservation> conservees) {
+    }
+
+    /**
+     * Le plan d'une destruction.
+     *
+     * @throws IllegalStateException si une table du schéma (fin de contrat), ou une table qui nomme un
+     *                               usager (destruction ciblée), n'est ni effacée ni conservée
+     */
+    public Plan planifier(PorteeDeLaDestruction portee, List<TableDuSchema> schema, List<Relation> relations) {
+        Map<String, String> filtres = new TreeMap<>();
+        Map<String, String> conservees = new TreeMap<>();
+        if (portee == PorteeDeLaDestruction.ETABLISSEMENT) {
+            racinesDeLEtablissement(schema, filtres, conservees);
+        } else {
+            racinesDeLUsager(schema, filtres, conservees);
+        }
+        propager(schema, relations, filtres, conservees.keySet());
+        exigerToutClasse(portee, schema, filtres, conservees);
+        return new Plan(filtres.entrySet().stream().map(table -> new TableAEffacer(table.getKey(), table.getValue())).toList(),
+                conservees.entrySet().stream().map(table -> new Conservation(table.getKey(), table.getValue())).toList());
+    }
+
+    private static void racinesDeLEtablissement(List<TableDuSchema> schema, Map<String, String> filtres,
+                                                Map<String, String> conservees) {
+        PerimetreDeLExport export = new PerimetreDeLExport();
+        for (PerimetreDeLExport.TableExportee table : export.selectionner(schema)) {
+            String nom = table.table().nom();
+            if (CONSERVEES_A_LA_FIN_DU_CONTRAT.containsKey(nom)) {
+                conservees.put(nom, CONSERVEES_A_LA_FIN_DU_CONTRAT.get(nom));
+            } else if (PerimetreDeLExport.DE_L_ETABLISSEMENT.equals(table.portee())) {
+                filtres.put(nom, table.filtre());
+            } else if (PerimetreDeLExport.COMMUNE.equals(table.portee())) {
+                conservees.put(nom, COMMUNE);
+            } else if (PROPRES_A_L_ETABLISSEMENT.containsKey(nom)) {
+                filtres.put(nom, PROPRES_A_L_ETABLISSEMENT.get(nom));
+            }
+        }
+        Set<String> presentes = schema.stream().map(TableDuSchema::nom).collect(Collectors.toSet());
+        HORS_DES_DONNEES.forEach((nom, motif) -> {
+            if (presentes.contains(nom)) {
+                conservees.put(nom, motif);
+            }
+        });
+    }
+
+    private static void racinesDeLUsager(List<TableDuSchema> schema, Map<String, String> filtres,
+                                         Map<String, String> conservees) {
+        Set<String> presentes = schema.stream().map(TableDuSchema::nom).collect(Collectors.toSet());
+        CONSERVEES_POUR_UN_USAGER.forEach((nom, motif) -> {
+            if (presentes.contains(nom)) {
+                conservees.put(nom, motif);
+            }
+        });
+        filtres.put("usager", "\"identifiant\" = :usager and \"etablissement\" = :etablissement");
+        filtres.put("compte_utilisateur", "\"identifiant_metier\" = :usagerTexte and \"etablissement\" = :etablissement");
+        schema.stream().filter(table -> table.aLaColonne("usager_id") && !conservees.containsKey(table.nom()))
+                .forEach(table -> filtres.put(table.nom(), table.aLaColonne("etablissement")
+                        ? "\"usager_id\" = :usager and \"etablissement\" = :etablissement"
+                        : "\"usager_id\" = :usager and \"usager_id\" in (select \"identifiant\" from \"usager\" "
+                                + "where \"etablissement\" = :etablissement)"));
+    }
+
+    /** Une table qui désigne une ligne effacée est effacée avec elle, jusqu'à ce que plus rien ne change. */
+    private static void propager(List<TableDuSchema> schema, List<Relation> relations, Map<String, String> filtres,
+                                 Set<String> conservees) {
+        Set<String> presentes = schema.stream().map(TableDuSchema::nom).collect(Collectors.toSet());
+        List<Relation> toutes = new ArrayList<>(relations);
+        toutes.addAll(RATTACHEMENTS_AUX_COMPTES);
+        boolean etendu = true;
+        while (etendu) {
+            etendu = false;
+            for (Relation relation : toutes) {
+                if (filtres.containsKey(relation.tableParente()) && presentes.contains(relation.table())
+                        && !filtres.containsKey(relation.table()) && !conservees.contains(relation.table())) {
+                    filtres.put(relation.table(), cite(relation.colonne()) + " in (select " + cite(relation.colonneParente())
+                            + " from " + cite(relation.tableParente()) + " where " + filtres.get(relation.tableParente()) + ")");
+                    etendu = true;
+                }
+            }
+        }
+    }
+
+    private static void exigerToutClasse(PorteeDeLaDestruction portee, List<TableDuSchema> schema,
+                                         Map<String, String> filtres, Map<String, String> conservees) {
+        List<String> nonClassees = schema.stream()
+                .filter(table -> portee == PorteeDeLaDestruction.ETABLISSEMENT || nommeUnUsager(table))
+                .map(TableDuSchema::nom)
+                .filter(nom -> !filtres.containsKey(nom) && !conservees.containsKey(nom))
+                .sorted().toList();
+        if (!nonClassees.isEmpty()) {
+            throw new IllegalStateException("Tables ni effacées ni conservées par la destruction (" + portee + ") : "
+                    + String.join(", ", nonClassees));
+        }
+    }
+
+    private static boolean nommeUnUsager(TableDuSchema table) {
+        return table.colonnes().stream().anyMatch(colonne -> COLONNE_D_USAGER.matcher(colonne.nom()).matches());
+    }
+
+    private static String cite(String identifiant) {
+        return '"' + identifiant.replace("\"", "\"\"") + '"';
+    }
+}

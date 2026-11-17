@@ -1,0 +1,78 @@
+{
+  "source": "FONC-S06, FONC-S07 — destruction des renseignements (Contrat 10.23.06, annexes A et C). Données d'essai : personnes, établissement et identifiants fictifs, préfixés ESSAI; aucune destruction réelle.",
+  "etablissements": [
+    { "code": "SQ-CN", "nom": "Santé Québec — Capitale-Nationale", "actif": true, "inscritA": "2026-01-10T12:00:00Z", "inscritPar": "exploitation", "etat": "ACTIF" },
+    { "code": "ESSAI-CLOS", "nom": "ESSAI — Établissement clôturé", "actif": false, "inscritA": "2023-11-01T12:00:00Z", "inscritPar": "exploitation", "etat": "CLOTURE" }
+  ],
+  "instructions": [
+    {
+      "identifiant": "0d0d0d0d-0000-4000-8000-000000000001",
+      "etablissement": "SQ-CN",
+      "portee": "USAGER",
+      "usager": "e55a1000-0000-4000-8000-000000000001",
+      "donneePar": "ESSAI Marie Côté, responsable de la protection des renseignements",
+      "recueLe": "2026-11-03",
+      "echeance": "2026-11-17",
+      "finDuContrat": null,
+      "consigneePar": "exploitation",
+      "consigneeA": "2026-11-03T14:00:00Z",
+      "situation": "EXECUTEE_DANS_LE_DELAI",
+      "joursRestants": 0,
+      "execution": {
+        "executeePar": "exploitation",
+        "debut": "2026-11-10T15:00:00Z",
+        "fin": "2026-11-10T15:00:02Z",
+        "lignesEffacees": 418,
+        "conserverJusquAu": "2029-11-10",
+        "methode": "Suppression logique (instruction SQL DELETE, en une transaction) des lignes visées dans la base PostgreSQL de la plateforme, avec empreinte SHA-256 du contenu effacé et recomptage nul par la même sélection avant validation. Aucune réécriture des supports (NIST SP 800-88 « Clear » ou « Purge ») n'est faite par l'application.",
+        "operations": [
+          { "table": "mesure", "lignes": 402, "empreinte": "5f0c3a9e1b7d2c4e6a8f0b1d3c5e7a9b2d4f6a8c0e1b3d5f7a9c2e4b6d8f0a1c", "restantes": 0 },
+          { "table": "reponse_questionnaire", "lignes": 15, "empreinte": "a7c9e1b3d5f70a2c4e6b8d0f1a3c5e7b9d2f4a6c8e0b1d3f5a7c9e2b4d6f8a0c", "restantes": 0 },
+          { "table": "usager", "lignes": 1, "empreinte": "0b2d4f6a8c1e3b5d7f9a2c4e6b8d0f1a3c5e7b9d2f4a6c8e0b1d3f5a7c9e2b4d", "restantes": 0 }
+        ],
+        "conservations": [
+          { "table": "journal_utilisation", "motif": "Journal d'utilisation scellé par chaînage d'empreintes (FONC-S02) : en retirer les entrées d'un usager romprait la chaîne de tout l'établissement." }
+        ]
+      }
+    },
+    {
+      "identifiant": "0d0d0d0d-0000-4000-8000-000000000002",
+      "etablissement": "SQ-CN",
+      "portee": "USAGER",
+      "usager": "e55a1000-0000-4000-8000-000000000002",
+      "donneePar": "ESSAI Marie Côté, responsable de la protection des renseignements",
+      "recueLe": "2026-11-12",
+      "echeance": "2026-11-26",
+      "finDuContrat": null,
+      "consigneePar": "exploitation",
+      "consigneeA": "2026-11-12T14:00:00Z",
+      "situation": "A_EXECUTER",
+      "joursRestants": 9,
+      "execution": null
+    }
+  ],
+  "nouvelle": {
+    "usager": "e55a1000-0000-4000-8000-000000000003",
+    "donneePar": "ESSAI Jean Roy, directeur des ressources informationnelles",
+    "recueLe": "2026-11-16",
+    "echeance": "2026-11-30"
+  },
+  "execution": {
+    "executeePar": "exploitation",
+    "debut": "2026-11-17T15:00:00Z",
+    "fin": "2026-11-17T15:00:01Z",
+    "lignesEffacees": 87,
+    "conserverJusquAu": "2029-11-17",
+    "methode": "Suppression logique (instruction SQL DELETE, en une transaction) des lignes visées dans la base PostgreSQL de la plateforme, avec empreinte SHA-256 du contenu effacé et recomptage nul par la même sélection avant validation. Aucune réécriture des supports (NIST SP 800-88 « Clear » ou « Purge ») n'est faite par l'application.",
+    "operations": [
+      { "table": "mesure", "lignes": 86, "empreinte": "c4e6a8f0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c6e8b0d2f4a6", "restantes": 0 },
+      { "table": "usager", "lignes": 1, "empreinte": "1d3f5a7c9e2b4d6f8a0c1e3b5d7f9a2c4e6b8d0f1a3c5e7b9d2f4a6c8e0b1d3f", "restantes": 0 }
+    ],
+    "conservations": [
+      { "table": "journal_utilisation", "motif": "Journal d'utilisation scellé par chaînage d'empreintes (FONC-S02)." }
+    ]
+  },
+  "attestation": {
+    "fichier": "attestation-destruction-0d0d0d0d-0000-4000-8000-000000000001.pdf"
+  }
+}

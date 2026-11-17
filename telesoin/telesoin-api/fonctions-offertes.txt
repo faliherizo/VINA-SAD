@@ -19,9 +19,11 @@ ecran WEB /administration
 ecran WEB /cohorte
 ecran WEB /console-objets
 ecran WEB /cycles-de-vie
+ecran WEB /destructions
 ecran WEB /donnees
 ecran WEB /evenements-de-securite
 ecran WEB /exploitation
+ecran WEB /exploitation/destructions
 ecran WEB /exploitation/evenements-de-securite
 ecran WEB /exploitation/modeles-de-parametrage
 ecran WEB /exploitation/modules
@@ -78,6 +80,8 @@ http GET /api/communication/mes-conversations
 http GET /api/communication/reglage-des-rappels
 http GET /api/communication/usagers/{identifiantUsager}/messages
 http GET /api/communication/usagers/{identifiantUsager}/rappels
+http GET /api/destructions
+http GET /api/destructions/{instruction}/attestation
 http GET /api/education/fiches
 http GET /api/education/usagers/{identifiantUsager}/remises
 http GET /api/espace-usager/mes-acces
@@ -86,11 +90,13 @@ http GET /api/espace-usager/{identifiantUsager}/consentement-aide
 http GET /api/espace-usager/{identifiantUsager}/rapport-de-sante
 http GET /api/espace-usager/{identifiantUsager}/sante
 http GET /api/evenements-de-securite
+http GET /api/exploitation/destructions
 http GET /api/exploitation/detections-de-securite
 http GET /api/exploitation/etablissements
 http GET /api/exploitation/etablissements/{code}/administrateurs
 http GET /api/exploitation/etablissements/{code}/autorisations-ia
 http GET /api/exploitation/etablissements/{code}/contrat
+http GET /api/exploitation/etablissements/{code}/destructions/{instruction}/attestation
 http GET /api/exploitation/etablissements/{code}/fin-de-contrat
 http GET /api/exploitation/etablissements/{code}/fin-de-contrat/paquet
 http GET /api/exploitation/etablissements/{code}/modeles-de-parametrage/rapports
@@ -218,6 +224,8 @@ http POST /api/exploitation/etablissements/{code}/autorisations-ia
 http POST /api/exploitation/etablissements/{code}/autorisations-ia/{autorisation}/decisions
 http POST /api/exploitation/etablissements/{code}/cloture
 http POST /api/exploitation/etablissements/{code}/contrat/option
+http POST /api/exploitation/etablissements/{code}/destructions
+http POST /api/exploitation/etablissements/{code}/destructions/{instruction}/execution
 http POST /api/exploitation/etablissements/{code}/detections-de-securite/{detection}/qualification
 http POST /api/exploitation/etablissements/{code}/engagement-de-cloture
 http POST /api/exploitation/etablissements/{code}/evenements-de-securite

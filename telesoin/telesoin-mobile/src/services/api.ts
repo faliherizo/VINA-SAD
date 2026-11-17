@@ -21,7 +21,7 @@ import {
   VersionDeLaPlateforme,
   VueSession,
 } from './contrats';
-import { lireLaFile, marquerUnEchec, mettreEnAttente, retirer } from './file-envoi';
+import { lireLaFile, marquerUnEchec, mettreEnAttente, oublierLeDossier, retirer } from './file-envoi';
 import { RACINE_PAR_DEFAUT } from './serveur';
 
 /**
@@ -184,6 +184,13 @@ async function envoyer(mesure: MesureEnAttente): Promise<boolean> {
     if (reponse.ok) {
       await retirer(mesure.identifiantLocal);
       return true;
+    }
+
+    // 404 ou 410 : le dossier n'existe plus (détruit sur instruction, Contrat 10.23.06) — tout ce qui
+    // l'attend encore sur l'appareil s'efface avec lui, non seulement cette mesure-ci.
+    if (reponse.status === 404 || reponse.status === 410) {
+      await oublierLeDossier(mesure.usager);
+      return false;
     }
 
     // 4xx : le serveur refuse définitivement — inutile de réessayer indéfiniment.

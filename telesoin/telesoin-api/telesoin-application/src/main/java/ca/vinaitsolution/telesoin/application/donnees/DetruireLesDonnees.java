@@ -1,0 +1,131 @@
+package ca.vinaitsolution.telesoin.application.donnees;
+
+import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.donnees.AttestationDeDestruction;
+import ca.vinaitsolution.telesoin.domain.donnees.CibleDeLaDestruction;
+import ca.vinaitsolution.telesoin.domain.donnees.Consignation;
+import ca.vinaitsolution.telesoin.domain.donnees.InstructionDeDestruction;
+import ca.vinaitsolution.telesoin.domain.donnees.JournalDEffacement;
+import ca.vinaitsolution.telesoin.domain.donnees.PorteeDeLaDestruction;
+import ca.vinaitsolution.telesoin.domain.donnees.TermesDeLInstruction;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.tenant.ContratDeLicence;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * FONC-S06, FONC-S07 (Contrat 10.23.06 a) et b)) — l'exploitation consigne les instructions de
+ * destruction de l'organisme, les exécute, et en produit l'attestation.
+ *
+ * <p>L'exploitation, non l'établissement : c'est le fournisseur qui détruit et qui atteste. Une
+ * instruction se consigne avec la personne qui l'a donnée pour l'organisme et sa date; elle ne
+ * s'exécute qu'une fois, et son exécution laisse un journal d'effacement conservé 3 ans
+ * (annexe 10.23.06 A). Au terme du contrat, la destruction de l'établissement n'est possible que
+ * sur un établissement clôturé, et une seule instruction de ce genre existe par établissement.
+ */
+public class DetruireLesDonnees {
+
+    private final DepotEtablissements etablissements;
+    private final DepotContrats contrats;
+    private final PortesDeLaDestruction portes;
+    private final Horodatage horodatage;
+
+    public DetruireLesDonnees(DepotEtablissements etablissements, DepotContrats contrats,
+                              PortesDeLaDestruction portes, Horodatage horodatage) {
+        this.etablissements = etablissements;
+        this.contrats = contrats;
+        this.portes = portes;
+        this.horodatage = horodatage;
+    }
+
+    @Journalise(ActeJournalise.CONSIGNER_UNE_INSTRUCTION_DE_DESTRUCTION)
+    public VueInstructionDeDestruction consigner(ContexteAutorisation contexte, @EtablissementVise String code,
+                                                 DemandeDInstruction demande) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        Etablissement etablissement = charger(code);
+        InstructionDeDestruction instruction = InstructionDeDestruction.consigner(
+                new Consignation(horodatage.nouvelIdentifiant(), etablissement.identifiant(),
+                        contexte.identifiantUtilisateur(), horodatage.maintenant()),
+                termes(etablissement, demande), horodatage.horloge());
+        instruction.exigerExecutable(etablissement.etat());
+        portes.registre().consigner(instruction);
+        return VueInstructionDeDestruction.de(instruction, Optional.empty(), horodatage.horloge());
+    }
+
+    /** Exécute l'instruction : efface, vérifie, inscrit le journal — tout, ou rien. */
+    @Journalise(ActeJournalise.EXECUTER_UNE_DESTRUCTION)
+    public VueInstructionDeDestruction executer(ContexteAutorisation contexte, String code, UUID identifiant) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        Etablissement etablissement = charger(code);
+        InstructionDeDestruction instruction = instruction(etablissement.identifiant(), identifiant);
+        if (portes.registre().journal(instruction).isPresent()) {
+            throw new RegleMetierViolee("Cette instruction a déjà été exécutée; son journal d'effacement en fait foi.");
+        }
+        instruction.exigerExecutable(etablissement.etat());
+        JournalDEffacement journal = portes.effaceur().effacer(instruction, effacement -> {
+            JournalDEffacement etabli = JournalDEffacement.etablir(instruction, contexte.identifiantUtilisateur(),
+                    effacement, horodatage.horloge().getZone());
+            portes.registre().inscrire(etabli);
+            return etabli;
+        });
+        return VueInstructionDeDestruction.de(instruction, Optional.of(journal), horodatage.horloge());
+    }
+
+    /** Toutes les instructions de tous les établissements, de la plus récente à la plus ancienne. */
+    public List<VueInstructionDeDestruction> lister(ContexteAutorisation contexte) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        return portes.registre().toutes().stream().map(instruction -> VueInstructionDeDestruction.de(instruction,
+                portes.registre().journal(instruction), horodatage.horloge())).toList();
+    }
+
+    public AttestationDeDestruction attestation(ContexteAutorisation contexte, String code, UUID identifiant) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        Etablissement etablissement = charger(code);
+        return attester(etablissement, instruction(etablissement.identifiant(), identifiant), portes, horodatage);
+    }
+
+    /** Rédige l'attestation d'une instruction exécutée; partagée avec la consultation de l'établissement. */
+    static AttestationDeDestruction attester(Etablissement etablissement, InstructionDeDestruction instruction,
+                                             PortesDeLaDestruction portes, Horodatage horodatage) {
+        JournalDEffacement journal = portes.registre().journal(instruction).orElseThrow(() -> new RegleMetierViolee(
+                "Cette instruction n'est pas encore exécutée : il n'y a rien à attester."));
+        return AttestationDeDestruction.de(etablissement.nom(), journal, horodatage.horloge().getZone());
+    }
+
+    private TermesDeLInstruction termes(Etablissement etablissement, DemandeDInstruction demande) {
+        IdentifiantEtablissement identifiant = etablissement.identifiant();
+        if (demande.portee() == PorteeDeLaDestruction.ETABLISSEMENT) {
+            if (portes.registre().de(identifiant).stream().anyMatch(dejaLa -> dejaLa.termes().cible().toutLEtablissement())) {
+                throw new RegleMetierViolee("La destruction de fin de contrat de cet établissement est déjà consignée.");
+            }
+            return TermesDeLInstruction.finDeContrat(demande.donneePar(), demande.recueLe(),
+                    contrats.de(identifiant).map(ContratDeLicence::finEffective).orElse(demande.finDuContrat()));
+        }
+        if (demande.usager() != null && !portes.effaceur().usagerPresent(identifiant, demande.usager())) {
+            throw new RessourceIntrouvable("Aucun usager « %s » dans cet établissement.".formatted(demande.usager()));
+        }
+        return new TermesDeLInstruction(CibleDeLaDestruction.usager(demande.usager()), demande.donneePar(),
+                demande.recueLe(), demande.echeance());
+    }
+
+    private Etablissement charger(String code) {
+        return etablissements.parIdentifiant(new IdentifiantEtablissement(code))
+                .orElseThrow(() -> new RessourceIntrouvable("Aucun établissement inscrit sous le code « %s ».".formatted(code)));
+    }
+
+    private InstructionDeDestruction instruction(IdentifiantEtablissement etablissement, UUID identifiant) {
+        return portes.registre().instruction(etablissement, identifiant)
+                .orElseThrow(() -> new RessourceIntrouvable("Aucune instruction de destruction « %s » pour cet établissement."
+                        .formatted(identifiant)));
+    }
+}

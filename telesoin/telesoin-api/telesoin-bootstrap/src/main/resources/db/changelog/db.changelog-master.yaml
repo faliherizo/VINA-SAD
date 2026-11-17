@@ -108,3 +108,7 @@ databaseChangeLog:
       file: db/changelog/048-cycles-de-vie.sql
   - include:
       file: db/changelog/049-fin-de-contrat.sql
+  - include:
+      file: db/changelog/051-destruction-des-renseignements.sql
+  - include:
+      file: db/changelog/052-destruction-des-cycles-de-vie.sql

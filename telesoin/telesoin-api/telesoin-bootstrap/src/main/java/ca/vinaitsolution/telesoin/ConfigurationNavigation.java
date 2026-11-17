@@ -80,11 +80,13 @@ public class ConfigurationNavigation {
                 web("/gouvernance-ia", PLATEFORME, ROLE_TS_ADMINISTRATION),
                 web("/evenements-de-securite", PLATEFORME, ROLE_TS_ADMINISTRATION),
                 web("/donnees", PLATEFORME, ROLE_TS_ADMINISTRATION),
+                web("/destructions", PLATEFORME, ROLE_TS_ADMINISTRATION),
                 // FONC-S12 : la version servie et les notes de livraison, pour tout compte.
                 web("/nouveautes", PLATEFORME, Role.values()),
                 web("/exploitation", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modules", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/evenements-de-securite", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                web("/exploitation/destructions", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modeles-de-parametrage", "modele", ROLE_TS_SUPER_ADMIN),
                 mobile("taches", TELESURVEILLANCE, ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE),
                 mobile("questionnaires", "questionnaires", ROLE_TS_USAGER, ROLE_TS_PROCHE,

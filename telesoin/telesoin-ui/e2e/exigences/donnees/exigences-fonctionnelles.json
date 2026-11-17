@@ -109,14 +109,14 @@
     {
       "id": "FONC-S06",
       "titre": "Destruction sur instruction",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-305",
       "critere": "Une instruction de destruction est exécutée et donne lieu à un compte rendu."
     },
     {
       "id": "FONC-S07",
       "titre": "Destruction de fin de contrat",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-305",
       "critere": "La destruction NIST 800-88 produit une attestation sous 60 jours et des journaux conservés 3 ans."
     },

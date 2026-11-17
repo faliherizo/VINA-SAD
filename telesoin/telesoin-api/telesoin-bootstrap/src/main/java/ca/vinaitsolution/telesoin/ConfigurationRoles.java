@@ -73,7 +73,7 @@ public class ConfigurationRoles {
                         "plateforme.journal.consulter", "plateforme.parametres.administrer",
                         "plateforme.gouvernance-ia.consulter", "plateforme.evenements-securite.consulter",
                         "plateforme.evenements-securite.observer", "plateforme.donnees.exporter",
-                        "plateforme.cycles-de-vie.administrer"),
+                        "plateforme.cycles-de-vie.administrer", "plateforme.destructions.consulter"),
                 de(ROLE_TS_USAGER, "Usager", false, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger"),
