@@ -1,0 +1,20 @@
+{
+  "source": "DYN-06 — modèles de paramétrage capturés et appliqués (ADR-0009)",
+  "modeles": [],
+  "capture": {
+    "valeurs": [{}, {}, {}], "roles": [{}], "parametres": [{}], "capturePar": "exploitation"
+  },
+  "premiereApplication": [
+    { "categorie": "référentiel", "element": "type-d-intervention · VISITE_CONJOINTE", "issue": "AJOUTE", "motif": "" },
+    { "categorie": "référentiel", "element": "type-d-intervention · APPEL_TELEPHONIQUE", "issue": "DEJA_PRESENT", "motif": "" },
+    { "categorie": "rôle", "element": "COORDINATION", "issue": "AJOUTE", "motif": "" },
+    { "categorie": "paramètre", "element": "identite · motDePasseLongueurMinimale", "issue": "AJOUTE", "motif": "" },
+    { "categorie": "rôle", "element": "INTRUS", "issue": "REFUSE", "motif": "La permission « plateforme.modules.gerer » n'existe pas ou n'est pas attribuable à un rôle d'établissement." }
+  ],
+  "scenario": {
+    "code": "est-du-quebec",
+    "libelle": "Est-du-Québec",
+    "premierResume": "3 ajouté(s), 0 aligné(s), 1 déjà présent(s), 1 refusé(s).",
+    "secondResume": "0 ajouté(s), 0 aligné(s), 4 déjà présent(s), 1 refusé(s)."
+  }
+}

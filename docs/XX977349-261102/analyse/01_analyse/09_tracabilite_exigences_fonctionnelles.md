@@ -23,10 +23,10 @@
 | Famille | Total | ✅ | 🟡 | ❌ | ⚪ |
 |---|---:|---:|---:|---:|---:|
 | SOURCE (FONC-S) | 16 | 4 | 7 | 3 | 2 |
-| MANDAT (DYN) | 9 | 2 | 5 | 2 | 0 |
+| MANDAT (DYN) | 9 | 2 | 6 | 1 | 0 |
 | PROPOSITION SAD (FONC-P) | 14 | 3 | 5 | 6 | 0 |
 | Transversales (FONC-T) | 7 | 1 | 6 | 0 | 0 |
-| **Total** | **46** | **10** | **23** | **11** | **2** |
+| **Total** | **46** | **10** | **24** | **10** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -65,7 +65,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | DYN-03 | Référentiels gérés par le tenant | 🟡 | Moteur livré (2026-11-17) : types déclarés par les modules (`TypeDeReferentiel`, attributs sémantiques, listes dépendantes, semence), valeurs par établissement (fr obligatoire, en facultatif, ordre, code externe), écran `/referentiels`, API `/api/referentiels/{type}` et `/api/administration/referentiels`, composant `ts-selection-referentiel`; **type d'intervention migré** (les notes référencent la valeur par identifiant, clé étrangère sans cascade) | 20 énumérations métier restent à migrer (liste-cliquet) ; import et export CSV (DYN-TA-01) | `mandat.spec.ts` › DYN-03 | US-201–203 |
 | DYN-04 | Rôles dynamiques | 🟡 | Rôles d'établissement composés des permissions que déclarent les modules (`RolesDEtablissement`, `CatalogueDesPermissions`); 9 rôles de départ semés à l'identique des rôles codés (`ConfigurationRoles`); rôles personnalisés créés, recomposés, désactivés, attribués aux comptes — jamais à soi-même; permissions résolues à chaque requête; écran `/roles` (2026-11-17) | 113 vérifications décident encore par rôle codé (cliquet `PermissionsDesModelesTest`); rôles de départ non modifiables tant qu'elles restent; portée par équipe ou territoire | `mandat.spec.ts` › DYN-04 | US-204 |
 | DYN-05 | Paramètres typés par tenant | 🟡 | Paramètres déclarés par les modules (type, bornes, défaut — `avecParametres`), fixés par l'administration de l'établissement avec une **date d'effet** jamais rétroactive, historique en ajout seul (`ParametresDuModule`, Liquibase 039), écran `/parametres`; **consommés** : longueur minimale des mots de passe (plancher 12, `PolitiqueDesMotsDePasse`) et période par défaut du journal (2026-11-17) | Fuseau horaire et numérotation par établissement; autres délais et seuils à déclarer à mesure que les fonctions SAD les lisent | `mandat.spec.ts` › DYN-05 | US-205 |
-| DYN-06 | Modèles de tenant | ❌ | — | Tout | fixme | US-106 |
+| DYN-06 | Modèles de tenant | 🟡 | L'exploitation **capture** le paramétrage d'un établissement pilote (valeurs de référentiels, rôles personnalisés, paramètres fixés) et l'**applique** à un autre : idempotent par type et code, sans écrasement sauf « aligner », refus listés au rapport sans bloquer le reste, rapport conservé (`GererLesModeles`, Liquibase 043, écran `/exploitation/modeles-de-parametrage`) (2026-11-17) | Formulaires et cycles de vie dans les modèles (après DYN-07, DYN-08); choix du modèle à l'inscription; modèle de démonstration refusé en production; listes dépendantes | `mandat.spec.ts` › DYN-06 | US-106 |
 | DYN-07 | Formulaires dynamiques versionnés | 🟡 | Questionnaires versionnés, immuables, adaptatifs (conditions d'affichage) — pour l'usager | Moteur général de formulaires (évaluations, notes) | `mandat.spec.ts` › DYN-07 | US-207 |
 | DYN-08 | Workflows configurables | ❌ | — (cycles de vie codés) | Tout | fixme | US-208 |
 | DYN-09 | Navigation calculée par le serveur | 🟡 | `GET /api/navigation?surface=WEB\|MOBILE` (`CalculerLaNavigation`) : écrans des modules **actifs** ouverts aux rôles, déclarés par module (`ConfigurationNavigation`); menu web et onglets mobiles construits sur cette réponse (2026-11-17) | Permissions dynamiques à la place des rôles (US-204); les rôles restent recopiés dans le plan de l'interface comme premier filtre | `transverses.spec.ts` › T06 / DYN-09 | US-105 |
@@ -139,6 +139,7 @@ mobile et serveur, est dans
 
 | Exigence | Ajout |
 |---|---|
+| DYN-06 | Modèles de paramétrage : le paramétrage d'un établissement pilote se capture et se propage aux suivants, sans défaire leurs choix |
 | DYN-01 | Cycle de vie complet du tenant jusqu'à la clôture ; contrat (lot, durée, options, région au Canada) ; plafond de licences avec alerte, appliqué à l'ouverture des comptes |
 | DYN-05 | Paramètres de l'établissement datés et historisés ; la politique des mots de passe et la période du journal sont désormais propres à chaque établissement |
 | DYN-04, FONC-T01 | Rôles composés de permissions et attribués aux comptes ; décision par permission résolue à chaque requête, à comportement constant (équivalence vérifiée par test) ; les fonctions migrées s'ouvrent à un rôle personnalisé sans le rôle codé |

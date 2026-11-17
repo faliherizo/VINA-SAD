@@ -1,5 +1,12 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
+import ca.vinaitsolution.telesoin.application.modele.CiblesDesModeles;
+import ca.vinaitsolution.telesoin.application.modele.GererLesModeles;
+import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
+import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotModeles;
+
 import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesParametres;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
@@ -73,6 +80,24 @@ public class ConfigurationModules {
                 .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier")
                 // Plancher de la plateforme : 12. Un établissement peut exiger plus, jamais moins.
                 .avecParametres(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12));
+    }
+
+    /**
+     * Modèles de paramétrage (DYN-06) : socle, et au-dessus d'« identite » parce qu'un modèle propage
+     * des référentiels, des rôles et des paramètres.
+     */
+    @Bean
+    public DescripteurDeModule moduleModele() {
+        return DescripteurDeModule.declarer("modele", VERSION, Set.of("identite"), Set.of("modele"), true);
+    }
+
+    @Bean
+    public GererLesModeles gererLesModeles(DepotModeles modeles, DepotEtablissements etablissements,
+                                           ChargementDesReferentiels referentiels, ChargementDesRoles roles,
+                                           CatalogueDesPermissions permissions, ParametresDEtablissement parametres,
+                                           DepotParametres depotParametres, Clock horloge) {
+        return new GererLesModeles(modeles, etablissements,
+                new CiblesDesModeles(referentiels, roles, permissions, parametres, depotParametres), horloge);
     }
 
     @Bean

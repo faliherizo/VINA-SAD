@@ -356,9 +356,25 @@
     {
       "id": "DYN-06",
       "titre": "Modèles de tenant",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-106",
-      "critere": "Un modèle de référentiels, rôles et formulaires s'applique à l'ouverture d'un tenant."
+      "critere": "Un modèle de référentiels, rôles et formulaires s'applique à l'ouverture d'un tenant.",
+      "verifications": [
+        {
+          "compte": "exploitation",
+          "chemin": "/exploitation/modeles-de-parametrage",
+          "titre": "Modèles de paramétrage",
+          "textes": [
+            "Capturer un modèle"
+          ]
+        }
+      ],
+      "refus": [
+        {
+          "compte": "administration",
+          "chemin": "/exploitation/modeles-de-parametrage"
+        }
+      ]
     },
     {
       "id": "DYN-07",

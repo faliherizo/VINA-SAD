@@ -4,6 +4,7 @@ import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
 import contrats from './donnees/contrats.json' with { type: 'json' };
+import modeles from './donnees/modeles.json' with { type: 'json' };
 import modules from './donnees/modules.json' with { type: 'json' };
 import referentiels from './donnees/referentiels.json' with { type: 'json' };
 import parametres from './donnees/parametres.json' with { type: 'json' };
@@ -176,5 +177,26 @@ test.describe('Exigences MANDAT', () => {
     await page.getByRole('dialog', { name: 'Clôturer' }).getByRole('button', { name: 'Clôturer' }).click();
     await expect(ligne.getByText('Clôturé')).toBeVisible();
     await expect(ligne.getByRole('button', { name: /^Réactiver|^Suspendre/ })).toHaveCount(0);
+  });
+
+  test('DYN-06 — capturer un modèle, l’appliquer, puis le réappliquer sans rien changer', async ({ page }) => {
+    const s = modeles.scenario;
+    await seConnecter(page, 'exploitation');
+    await simulerLApi(page);
+    await page.goto('/exploitation/modeles-de-parametrage');
+
+    await page.getByLabel('Code', { exact: true }).fill(s.code);
+    await page.getByLabel('Libellé').fill(s.libelle);
+    await page.getByRole('button', { name: 'Capturer' }).click();
+    await expect(page.getByRole('heading', { name: new RegExp(s.libelle) })).toBeVisible();
+    await verifierLAccessibilite(page, 'DYN-06 — modèles');
+
+    await page.getByRole('button', { name: `Appliquer ${s.libelle}` }).click();
+    await expect(page.getByRole('status').filter({ hasText: s.premierResume })).toBeVisible();
+    await expect(page.getByRole('cell', { name: /n'existe pas ou n'est pas attribuable/ })).toBeVisible();
+    await verifierLAccessibilite(page, 'DYN-06 — rapport d’application');
+
+    await page.getByRole('button', { name: `Appliquer ${s.libelle}` }).click();
+    await expect(page.getByRole('status').filter({ hasText: s.secondResume })).toBeVisible();
   });
 });

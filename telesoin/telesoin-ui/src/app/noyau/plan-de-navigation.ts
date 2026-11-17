@@ -236,6 +236,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Inscrire, suspendre et réactiver les locataires',
       },
       {
+        libelle: 'Modèles de paramétrage',
+        chemin: '/exploitation/modeles-de-parametrage',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Propager le paramétrage d’un établissement pilote',
+      },
+      {
         libelle: 'Catalogue des modules',
         chemin: '/exploitation/modules',
         roles: ['ROLE_TS_SUPER_ADMIN'],

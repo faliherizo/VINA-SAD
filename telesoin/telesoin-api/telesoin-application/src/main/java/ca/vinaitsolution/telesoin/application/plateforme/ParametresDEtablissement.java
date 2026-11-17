@@ -29,11 +29,16 @@ public class ParametresDEtablissement {
         this.horloge = horloge;
     }
 
+    /** Modules qui déclarent des paramètres, quel que soit l'établissement. */
+    public java.util.List<DescripteurDeModule> modulesParametres() {
+        return catalogue.modules().stream().filter(module -> !module.parametres().champs().isEmpty()).toList();
+    }
+
     public ConfigurationDeModule enVigueur(IdentifiantEtablissement etablissement, String module) {
         return charger(etablissement, module).enVigueurLe(aujourdHui());
     }
 
-    ParametresDuModule charger(IdentifiantEtablissement etablissement, String module) {
+    public ParametresDuModule charger(IdentifiantEtablissement etablissement, String module) {
         DescripteurDeModule descripteur = catalogue.modules().stream()
                 .filter(candidat -> candidat.cle().valeur().equals(module))
                 .findFirst()
@@ -42,11 +47,11 @@ public class ParametresDEtablissement {
                 depot.historique(etablissement, new CleDeModule(module)));
     }
 
-    LocalDate aujourdHui() {
+    public LocalDate aujourdHui() {
         return LocalDate.now(horloge);
     }
 
-    java.time.Instant maintenant() {
+    public java.time.Instant maintenant() {
         return horloge.instant();
     }
 }

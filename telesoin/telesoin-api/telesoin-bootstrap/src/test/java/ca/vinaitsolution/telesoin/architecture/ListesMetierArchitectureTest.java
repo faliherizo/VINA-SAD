@@ -58,6 +58,7 @@ class ListesMetierArchitectureTest {
             Map.entry("sante/SystemeDeCodage", "systèmes de codage normalisés"),
             Map.entry("assistance/ReponseDUsage.Issue", "issue d'un algorithme"),
             Map.entry("usager/RapprochementUsager.Issue", "issue d'un algorithme"),
+            Map.entry("plateforme/RapportDApplication.Issue", "issue de l'application d'un modèle"),
             Map.entry("interpretation/SyntheseClinique.Declencheur", "sortie de l'aide à l'interprétation"),
             Map.entry("interpretation/PisteClinique.Certitude", "sortie de l'aide à l'interprétation"),
             Map.entry("communication/Message.RoleAuteur", "structure d'une conversation"),

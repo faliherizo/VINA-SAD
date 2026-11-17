@@ -77,6 +77,7 @@ public class ConfigurationNavigation {
                 web("/parametres", PLATEFORME, ROLE_TS_ADMINISTRATION),
                 web("/exploitation", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modules", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                web("/exploitation/modeles-de-parametrage", "modele", ROLE_TS_SUPER_ADMIN),
                 mobile("taches", TELESURVEILLANCE, ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE),
                 mobile("questionnaires", "questionnaires", ROLE_TS_USAGER, ROLE_TS_PROCHE,
                         ROLE_TS_MILIEU_VIE),

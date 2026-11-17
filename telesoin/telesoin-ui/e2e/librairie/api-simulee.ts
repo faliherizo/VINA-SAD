@@ -4,6 +4,7 @@ import { identiteDuScenario } from './connexion';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
 import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
+import donneesModeles from '../exigences/donnees/modeles.json' with { type: 'json' };
 import donneesContrats from '../exigences/donnees/contrats.json' with { type: 'json' };
 import donneesParametres from '../exigences/donnees/parametres.json' with { type: 'json' };
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
@@ -617,7 +618,7 @@ const ECRANS_WEB: readonly string[] = [
   '/interpretations', '/taches', '/protocoles', '/horaire-des-rappels', '/organisation',
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/roles', '/referentiels', '/exploitation',
-  '/exploitation/modules',
+  '/exploitation/modules', '/exploitation/modeles-de-parametrage',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -1263,6 +1264,29 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       etats.set(code, suivant);
     }
     await route.fulfill({ status: 204, body: '' });
+  });
+
+  // DYN-06 — modèles (données : e2e/exigences/donnees/modeles.json) : la seconde application
+  // trouve tout « déjà présent », comme le ferait le serveur.
+  const modelesSimules = [...donneesModeles.modeles] as Record<string, unknown>[];
+  const applications = new Map<string, number>();
+  await page.route('**/api/exploitation/modeles-de-parametrage', async (route) => {
+    if (route.request().method() === 'POST') {
+      const demande = route.request().postDataJSON() as { code: string; libelle: string; depuis: string };
+      const capture = { ...donneesModeles.capture, code: demande.code, libelle: demande.libelle, captureA: '2026-11-17T12:00:00Z' };
+      modelesSimules.push(capture);
+      await route.fulfill({ status: 201, json: capture });
+      return;
+    }
+    await route.fulfill({ json: modelesSimules });
+  });
+  await page.route('**/api/exploitation/etablissements/*/modeles-de-parametrage/*/application**', async (route) => {
+    const [, code, modele] = new URL(route.request().url()).pathname.match(/etablissements\/([^/]+)\/modeles-de-parametrage\/([^/]+)\/application$/) ?? [];
+    const cle = `${code}/${modele}`;
+    const fois = (applications.get(cle) ?? 0) + 1;
+    applications.set(cle, fois);
+    const lignes = (fois === 1 ? donneesModeles.premiereApplication : donneesModeles.premiereApplication.map((ligne) => ({ ...ligne, issue: ligne.issue === 'REFUSE' ? 'REFUSE' : 'DEJA_PRESENT', motif: ligne.issue === 'REFUSE' ? ligne.motif : '' })));
+    await route.fulfill({ json: { modele, aligner: false, appliqueA: '2026-11-17T12:00:00Z', lignes } });
   });
 
   // DYN-SA-01, DYN-SA-08 — contrat et plafond de licences.

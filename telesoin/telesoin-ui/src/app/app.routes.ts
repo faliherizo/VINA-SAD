@@ -222,6 +222,13 @@ const declarees: Routes = [
       import('./fonctionnalites/referentiels/referentiels').then((module) => module.Referentiels),
   },
   {
+    // DYN-06 — capturer le paramétrage d'un établissement et l'appliquer à d'autres.
+    path: 'exploitation/modeles-de-parametrage',
+    title: 'Modèles de paramétrage — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
+    loadComponent: () => import('./fonctionnalites/modeles/modeles').then((module) => module.Modeles),
+  },
+  {
     // US-103 — ce que la version déployée sait offrir; en lecture seule.
     path: 'exploitation/modules',
     title: 'Catalogue des modules — VINA TÉLÉSOIN',
