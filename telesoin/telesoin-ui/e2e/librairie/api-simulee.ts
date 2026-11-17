@@ -10,6 +10,7 @@ import donneesParametres from '../exigences/donnees/parametres.json' with { type
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
+import donneesGouvernanceIa from '../exigences/donnees/gouvernance-ia.json' with { type: 'json' };
 import journal from '../exigences/donnees/journal.json' with { type: 'json' };
 import journalInalterable from '../exigences/donnees/journal-inalterable.json' with { type: 'json' };
 import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
@@ -618,7 +619,7 @@ const ECRANS_WEB: readonly string[] = [
   '/mon-suivi', '/mes-acces', '/messagerie', '/tableau-bord', '/cohorte', '/registre-usagers',
   '/interpretations', '/taches', '/protocoles', '/horaire-des-rappels', '/organisation',
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
-  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/roles', '/referentiels', '/exploitation',
+  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/gouvernance-ia', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -1406,6 +1407,104 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       reglages.set(cle ?? '', { ...courantes, ...saisie });
     }
     await route.fulfill({ json: { ...schema, valeurs: reglages.get(cle ?? '') ?? courantes } });
+  });
+
+  // ------------------------------------------------ FONC-S13 — gouvernance de l'IA
+  /*
+   * Registre des autorisations d'IA (données : e2e/exigences/donnees/gouvernance-ia.json), déclaré
+   * après la route générique des établissements. L'état part de la continuité — module d'IA actif,
+   * registre vide —, comme un établissement d'avant le registre. Une inscription l'autorise; un
+   * retrait le suspend et le module d'IA cesse d'être offert, comme le décide le serveur.
+   */
+  interface AutorisationIaSimulee {
+    identifiant: string;
+    etat: string;
+    conditionsEnVigueur: string[];
+    decisions: object[];
+    [rubrique: string]: unknown;
+  }
+  const autorisationsIa: AutorisationIaSimulee[] = [];
+  const rubriquesIa: readonly (readonly [string, string])[] = [
+    ['reference', 'la référence de l’écrit'],
+    ['natureEtFinalites', 'a) la nature et les finalités'],
+    ['typesDeDonnees', 'b) les types de données traitées'],
+    ['mesures', 'c) les mesures de sécurité, de gouvernance et de transparence'],
+    ['tiers', 'd) les tiers impliqués (écrire « aucun » s’il n’y en a pas)'],
+    ['lieuDeTraitement', 'e) le lieu d’hébergement ou de traitement'],
+  ];
+  const iaEnVigueur = (): boolean => autorisationsIa.some((autorisation) => autorisation.etat === 'EN_VIGUEUR');
+  const situationIa = (): string => {
+    const module = modules.get('ia-assistance');
+    if (iaEnVigueur()) return 'AUTORISEE';
+    if (!module?.du || module.au) return 'NON_AUTORISEE';
+    return autorisationsIa.length === 0 ? 'ACTIVE_SANS_AUTORISATION_ENREGISTREE' : 'SUSPENDUE';
+  };
+  const offrirLIa = (offerte: boolean): void => {
+    const module = modules.get('ia-assistance');
+    if (module?.du && !module.au) modules.set(module.cle, { ...module, actif: offerte });
+  };
+  await page.route('**/api/exploitation/etablissements/*/autorisations-ia', async (route) => {
+    const code = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[4] ?? '');
+    if (route.request().method() !== 'POST') {
+      await route.fulfill({
+        json: { etablissement: code, situation: situationIa(), autorisations: autorisationsIa, usages: donneesGouvernanceIa.usages },
+      });
+      return;
+    }
+    const corps = route.request().postDataJSON() as Record<string, unknown>;
+    const manquante = rubriquesIa.find(([cle]) => !String(corps[cle] ?? '').trim());
+    if (manquante) {
+      await route.fulfill({
+        status: 422,
+        contentType: 'application/problem+json',
+        json: { title: 'Règle métier', status: 422, detail: `Rubrique manquante (Contrat 10.26.02) : ${manquante[1]}.` },
+      });
+      return;
+    }
+    const autorisation: AutorisationIaSimulee = {
+      ...corps,
+      identifiant: `00000000-0000-0000-0000-${String(autorisationsIa.length + 1).padStart(12, '0')}`,
+      etat: 'EN_VIGUEUR',
+      conditionsEnVigueur: corps['conditions'] ? [String(corps['conditions'])] : [],
+      inscritePar: 'exploitation',
+      inscriteA: new Date().toISOString(),
+      decisions: [],
+    };
+    autorisationsIa.unshift(autorisation);
+    offrirLIa(true);
+    await route.fulfill({ status: 201, json: autorisation });
+  });
+  await page.route('**/api/exploitation/etablissements/*/autorisations-ia/*/decisions', async (route) => {
+    const [, identifiant] = new URL(route.request().url()).pathname.match(/autorisations-ia\/([^/]+)\/decisions$/) ?? [];
+    const autorisation = autorisationsIa.find((candidate) => candidate.identifiant === identifiant);
+    if (!autorisation) {
+      await route.fulfill({ status: 404, contentType: 'application/problem+json', json: { title: 'Introuvable', status: 404, detail: 'Aucune autorisation de ce nom.' } });
+      return;
+    }
+    const corps = route.request().postDataJSON() as { nature: string; texte: string; effectifDu: string | null };
+    autorisation.decisions.push({ ...corps, effectifDu: corps.effectifDu ?? donneesGouvernanceIa.scenario.aujourdHui, saisiePar: 'exploitation', saisieA: new Date().toISOString() });
+    if (corps.nature === 'RETRAIT') {
+      autorisation.etat = 'RETIREE';
+      offrirLIa(iaEnVigueur());
+    } else {
+      autorisation.conditionsEnVigueur.push(corps.texte);
+    }
+    await route.fulfill({ json: autorisation });
+  });
+  // Plus précise que la bascule des modules : sans autorisation en vigueur, l'IA ne s'active pas.
+  await page.route('**/api/exploitation/etablissements/*/modules/ia-assistance/activation', async (route) => {
+    if (iaEnVigueur()) {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      status: 422,
+      contentType: 'application/problem+json',
+      json: { title: 'Règle métier', status: 422, detail: donneesGouvernanceIa.scenario.refusActivation },
+    });
+  });
+  await page.route('**/api/gouvernance-ia', async (route) => {
+    await route.fulfill({ json: { ...donneesGouvernanceIa.etablissement, usages: donneesGouvernanceIa.usages } });
   });
 
   // US-102 — déclarée après la route générique : Playwright consulte d'abord la plus récente.

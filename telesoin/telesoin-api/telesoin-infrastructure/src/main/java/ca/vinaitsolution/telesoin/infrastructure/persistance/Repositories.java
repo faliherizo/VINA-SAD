@@ -1011,6 +1011,16 @@ public final class Repositories {
                 @org.springframework.data.repository.query.Param("etablissement") String etablissement);
     }
 
+    /** FONC-S13 — registre des autorisations d'IA : aucune suppression n'est offerte par l'adaptateur. */
+    public interface AutorisationIaRepository extends JpaRepository<AutorisationIaJpa, UUID> {
+        List<AutorisationIaJpa> findByEtablissement(String etablissement);
+    }
+
+    public interface DecisionAutorisationIaRepository
+            extends JpaRepository<DecisionAutorisationIaJpa, DecisionAutorisationIaJpa.Cle> {
+        List<DecisionAutorisationIaJpa> findByAutorisationIn(Collection<UUID> autorisations);
+    }
+
     public interface ModuleCatalogueRepository extends JpaRepository<ModuleCatalogueJpa, String> {
         List<ModuleCatalogueJpa> findAllByOrderByCleAsc();
     }

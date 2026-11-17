@@ -75,6 +75,7 @@ public class ConfigurationNavigation {
                 web("/referentiels", "referentiel", ROLE_TS_ADMINISTRATION),
                 web("/roles", "identite", ROLE_TS_ADMINISTRATION),
                 web("/parametres", PLATEFORME, ROLE_TS_ADMINISTRATION),
+                web("/gouvernance-ia", PLATEFORME, ROLE_TS_ADMINISTRATION),
                 web("/exploitation", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modules", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modeles-de-parametrage", "modele", ROLE_TS_SUPER_ADMIN),

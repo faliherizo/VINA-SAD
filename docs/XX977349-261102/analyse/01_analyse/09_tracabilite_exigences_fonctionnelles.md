@@ -51,7 +51,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-S10 | Documentation d'utilisateur | 🟡 | Guide intégré `GET /api/aide`, écran `/aide` | Documentation du formateur | `source.spec.ts` › S10 | US-309 |
 | FONC-S11 | Formation | ⚪ | — | Plan et matériel de formation | — | US-309 |
 | FONC-S12 | Mises à jour sans retrait de fonction | 🟡 | Catalogue : un module retiré est daté, jamais effacé, et signalé au démarrage (US-103) | Registre des versions et notes de livraison | `source.spec.ts` › S12 | US-308 |
-| FONC-S13 | Gouvernance de l'IA | 🟡 | Moteur `local` par défaut; module `ia-assistance` désactivable par établissement (US-104); consentement de l'usager à l'aide; validation humaine des synthèses (`StatuerUneSynthese`) | Autorisation écrite par tenant, registre des usages | `source.spec.ts` › S13 | US-310 |
+| FONC-S13 | Gouvernance de l'IA | 🟡 | **Registre des autorisations écrites** par établissement (10.26.02 a-e, conditions; restriction et retrait datés, en ajout seul — Liquibase 042), tenu par l'exploitation et consultable par l'établissement (`/gouvernance-ia`); activation d'`ia-assistance` **refusée sans autorisation en vigueur**, retrait ou expiration → module non offert; **registre des usages** décrit depuis les systèmes en service (10.26.04 c); validation humaine des synthèses (`StatuerUneSynthese`) (2026-11-17, agent) | Aide à l'interprétation (module `dossier-sante`) non soumise à l'autorisation (séparation US-310); établissements actifs avant le registre maintenus et signalés « actif sans autorisation enregistrée » jusqu'à inscription; bouton de l'assistant mobile non masqué (refus serveur) | `source.spec.ts` › S13, `gouvernance-ia.spec.ts` | US-310 |
 | FONC-S14 | Interface en français | ✅ | Interface et messages d'erreur en français; libellés de modules traduits (`i18n/libelles.properties`) | — | `source.spec.ts` › S14 | Transverse |
 | FONC-S15 | Minimisation, pseudonymisation | ✅ | Jeu d'évaluation pseudonymisé (`Pseudonyme`, `JeuDeDonnees`); consentements par usage | — | `source.spec.ts` › S15 | US-302 |
 | FONC-S16 | Ajout d'établissements en cours de contrat | ✅ | Inscription au registre et premier administrateur (US-101, US-102) | — | `source.spec.ts` › S16 | US-101 |
@@ -87,7 +87,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-P11 | Messagerie, notifications | ✅ | Messagerie et temps réel, rappels réglables | — | `sad.spec.ts` › P11 | US-412 |
 | FONC-P12 | Tableaux de bord | 🟡 | File d'alertes, cohorte, rapports, volumétrie | Indicateurs SAD (attente, délais, visites) | `sad.spec.ts` › P12 | US-413 |
 | FONC-P13 | Télésurveillance | ✅ | Ingestion, protocoles, alertes, questionnaires, objets connectés | — | `sad.spec.ts` › P13 | Existant |
-| FONC-P14 | Assistance IA, désactivée par défaut | ✅ | Moteur `local` par défaut; module désactivable; consentement | — | `sad.spec.ts` › P14 | US-310 |
+| FONC-P14 | Assistance IA, désactivée par défaut | ✅ | Moteur `local` par défaut; module désactivable; consentement; activation conditionnée à l'autorisation écrite de l'organisme (FONC-S13) | — | `sad.spec.ts` › P14 | US-310 |
 
 ## 3.4 Transversales
 
@@ -139,6 +139,7 @@ mobile et serveur, est dans
 
 | Exigence | Ajout |
 |---|---|
+| FONC-S13 | Registre des autorisations écrites d'utilisation de l'IA, garde de l'activation et de l'usage, registre des usages; aucune autorisation fabriquée pour les établissements déjà actifs, signalés comme tels |
 | FONC-S02, FONC-T02 | Journal scellé par chaînage d'empreintes, vérifiable, exportable en CSV, en ajout seul imposé par la base; actes de l'exploitation versés au journal de l'établissement visé; test d'absence de suppression physique |
 | DYN-06 | Modèles de paramétrage : le paramétrage d'un établissement pilote se capture et se propage aux suivants, sans défaire leurs choix |
 | DYN-01 | Cycle de vie complet du tenant jusqu'à la clôture ; contrat (lot, durée, options, région au Canada) ; plafond de licences avec alerte, appliqué à l'ouverture des comptes |

@@ -49,7 +49,7 @@ public class GererLesModulesDuTenant {
     }
 
     public List<VueModuleDuTenant> lister(ContexteAutorisation contexte, String code) {
-        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        exigerExploitation(contexte);
         ModulesDuTenant modules = charger(code);
         LocalDate aujourdHui = LocalDate.now(horloge);
         return catalogue.modules().stream()
@@ -60,16 +60,24 @@ public class GererLesModulesDuTenant {
     @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
     public void activer(ContexteAutorisation contexte, @EtablissementVise String code, String cle,
                         LocalDate du) {
-        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        exigerExploitation(contexte);
         depot.enregistrer(charger(code).activer(new CleDeModule(cle), dateOuAujourdhui(du), catalogue));
     }
 
     @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
     public void desactiver(ContexteAutorisation contexte, @EtablissementVise String code, String cle,
                            LocalDate aPartirDu) {
-        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        exigerExploitation(contexte);
         depot.enregistrer(charger(code).desactiver(new CleDeModule(cle), dateOuAujourdhui(aPartirDu),
                 catalogue));
+    }
+
+    /*
+     * Le super-administrateur n'a pas de permission d'établissement : sa vérification reste par rôle
+     * codé, une seule fois pour les trois fonctions (cliquet de PermissionsDesModelesTest).
+     */
+    private static void exigerExploitation(ContexteAutorisation contexte) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
     }
 
     private LocalDate dateOuAujourdhui(LocalDate date) {

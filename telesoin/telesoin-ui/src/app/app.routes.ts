@@ -207,6 +207,14 @@ const declarees: Routes = [
       import('./fonctionnalites/parametres/parametres').then((module) => module.Parametres),
   },
   {
+    // FONC-S13 — autorisations d'utiliser l'IA et systèmes en service, en lecture (Contrat 10.26).
+    path: 'gouvernance-ia',
+    title: 'Gouvernance de l’IA — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    loadComponent: () =>
+      import('./fonctionnalites/gouvernance-ia/gouvernance-ia').then((module) => module.GouvernanceIa),
+  },
+  {
     // DYN-04 — rôles composés de permissions, attribués aux comptes.
     path: 'roles',
     title: 'Rôles — VINA TÉLÉSOIN',

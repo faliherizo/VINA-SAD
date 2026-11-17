@@ -1,6 +1,6 @@
 # ADR-0016 — IA en module désactivé par défaut avec registre d'autorisation
 
-- **Statut** : Proposé
+- **Statut** : Accepté en partie (registre et garde réalisés par FONC-S13 le 2026-11-17; voir « Mise en œuvre »)
 - **Date** : 2026-11-16
 - **Stories** : US-310, US-104
 
@@ -48,6 +48,32 @@ vérifiée par le fournisseur.
 - Test : activation refusée sans autorisation; retrait → `ModuleInactif` sur les API IA.
 - Test d'architecture : les adaptateurs IA ne sont appelés que par des cas d'utilisation du module IA.
 - E2E : sortie IA non intégrable au dossier sans validation.
+
+## Mise en œuvre (FONC-S13, 2026-11-17)
+
+- **Registre** : `AutorisationIa` (domaine `plateforme`), en ajout seul (Liquibase 042) : écrit de
+  l'organisme (référence, date), période de validité (fin incluse), rubriques a) à e) de 10.26.02,
+  conditions; restrictions et retraits (10.26.03) consignés comme décisions datées, jamais rétroactives.
+  Saisi par l'exploitation (`/api/exploitation/etablissements/{code}/autorisations-ia`), consulté par
+  l'administration de l'établissement (`/api/gouvernance-ia`, permission `plateforme.gouvernance-ia.consulter`).
+- **Garde** : le descripteur porte `requiertAutorisationIa` (`soumisALAutorisationIa()`), déclaré pour
+  `ia-assistance`. `ModulesDuTenant.activer` refuse sans autorisation en vigueur à la date d'effet
+  (`AutorisationIaRequise`, 422); `ModulesDuTenant.estActif` exige en plus que le registre permette
+  l'usage — la garde des modules (`ModuleInactif`), le menu et l'écran des modules en découlent.
+  Le retrait ne ferme pas l'activation : le module reste activé mais n'est plus offert, et une nouvelle
+  autorisation inscrite le rend de nouveau offert.
+- **Règle de continuité** (décision) : les établissements qui avaient `ia-assistance` actif avant le
+  registre (migration 035) n'ont aucune autorisation enregistrée, et aucune n'est fabriquée. Tant que
+  leur registre est **vide**, l'usage se poursuit et la situation est signalée
+  « actif sans autorisation enregistrée » à l'exploitation et à l'établissement; dès la première
+  inscription, le registre gouverne seul. Options écartées : couper l'IA à la migration (rupture de
+  service que l'organisme n'a pas demandée) et inscrire une autorisation « présumée » (un faux).
+- **Registre des usages** (10.26.04 c) : `PerimetreDeLIa` décrit les systèmes en service à partir des
+  beans réellement injectés (signature du moteur, sortie du parc) et des libellés `ia.systeme.*`.
+- **Non réalisé** : la vérification que l'autorisation « couvre la finalité » d'un module (une
+  autorisation en vigueur vaut pour tous les modules soumis); l'aide à l'interprétation, qui relève
+  encore de `dossier-sante`, est décrite au registre des usages mais n'est pas gardée par l'autorisation
+  (séparation US-310); le test d'architecture « adaptateurs IA appelés seulement par le module IA ».
 
 ## Liens
 

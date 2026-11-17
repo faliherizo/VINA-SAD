@@ -1,0 +1,165 @@
+import { expect, Page, test } from '@playwright/test';
+
+import { verifierLAccessibilite } from '../librairie/accessibilite';
+import { simulerLApi } from '../librairie/api-simulee';
+import { seConnecter } from '../librairie/connexion';
+import {
+  LARGEURS,
+  verifierAucunDebordement,
+  verifierAucunRecouvrementGeneral,
+  verifierAucunTexteRecouvert,
+  verifierLesCibles,
+} from '../librairie/mise-en-page';
+import gouvernance from './donnees/gouvernance-ia.json' with { type: 'json' };
+
+const { scenario } = gouvernance;
+const IA = 'Assistance par intelligence artificielle';
+
+/**
+ * FONC-S13 — gouvernance de l'IA (Contrat 10.26.02-04, ADR-0016).
+ *
+ * <p>Ce qui est éprouvé de bout en bout : l'exploitation inscrit l'autorisation écrite de l'organisme
+ * avec ses rubriques a) à e), y consigne un retrait qui fait cesser l'usage, et ne peut activer l'IA
+ * sans autorisation en vigueur; un établissement actif d'avant le registre est signalé, jamais présenté
+ * comme autorisé; l'administration de l'établissement consulte le registre et les usages, sans action.
+ * La garde elle-même (refus des cas d'utilisation) est éprouvée sur PostgreSQL
+ * (GouvernanceIaSurPostgresTest).
+ */
+test.describe('FONC-S13 — gouvernance de l’IA', () => {
+  async function ouvrirLePanneau(page: Page): Promise<void> {
+    await seConnecter(page, 'exploitation');
+    await simulerLApi(page);
+    await page.goto('/exploitation');
+    await page.getByRole('button', { name: `Modules — ${scenario.etablissement}` }).click();
+    await expect(page.getByRole('heading', { name: 'Gouvernance de l\'IA (Contrat 10.26)' })).toBeVisible();
+  }
+
+  /** Saisit l'autorisation du scénario; « tiers » est remplaçable pour éprouver le refus du serveur. */
+  async function saisir(page: Page, tiers: string = scenario.autorisation.tiers): Promise<void> {
+    const { autorisation } = scenario;
+    await page.getByRole('button', { name: 'Inscrire une autorisation' }).click();
+    const dialogue = page.getByRole('dialog', { name: 'Inscrire une autorisation d\'utiliser l\'IA' });
+    await dialogue.getByLabel('Référence de l\'écrit').fill(autorisation.reference);
+    await dialogue.getByLabel('Date de l\'écrit').fill(autorisation.dateDeLEcrit);
+    await dialogue.getByLabel('Valide à partir du').fill(autorisation.valideDu);
+    await dialogue.getByLabel('a) Nature et finalités').fill(autorisation.natureEtFinalites);
+    await dialogue.getByLabel('b) Types de données traitées').fill(autorisation.typesDeDonnees);
+    await dialogue.getByLabel('Renseignements de santé').check();
+    await dialogue.getByLabel('c) Mesures de sécurité').fill(autorisation.mesures);
+    await dialogue.getByLabel('d) Fournisseurs').fill(tiers);
+    await dialogue.getByLabel('e) Lieu d\'hébergement').fill(autorisation.lieuDeTraitement);
+    await dialogue.getByRole('button', { name: 'Inscrire', exact: true }).click();
+  }
+
+  async function inscrire(page: Page): Promise<void> {
+    await saisir(page);
+    await expect(page.getByRole('dialog', { name: 'Inscrire une autorisation d\'utiliser l\'IA' })).toBeHidden();
+  }
+
+  test('continuité signalée, inscription, puis retrait : l’usage cesse et l’historique demeure', async ({ page }) => {
+    await ouvrirLePanneau(page);
+    const panneau = page.locator('ts-autorisations-ia');
+    await expect(panneau.getByText('Actif sans autorisation enregistrée.')).toBeVisible();
+    await expect(panneau.getByText('Aucune autorisation inscrite.')).toBeVisible();
+    await expect(panneau.getByText('(pas encore soumis à l’autorisation)')).toBeVisible();
+    await verifierLAccessibilite(page, 'FONC-S13 — registre, actif sans autorisation enregistrée');
+
+    // Des tiers « en blanc » passent le navigateur, pas le serveur : la rubrique en cause est nommée.
+    await saisir(page, '   ');
+    const dialogue = page.getByRole('dialog', { name: 'Inscrire une autorisation d\'utiliser l\'IA' });
+    await verifierLAccessibilite(page, 'FONC-S13 — saisie d’une autorisation');
+    await expect(page.getByText(/Rubrique manquante \(Contrat 10\.26\.02\) : d\) les tiers/)).toBeVisible();
+    await expect(dialogue, 'la saisie reste ouverte après un refus').toBeVisible();
+    await verifierLAccessibilite(page, 'FONC-S13 — refus d’une rubrique manquante');
+    await page.keyboard.press('Escape');
+
+    await inscrire(page);
+    await expect(page.getByText('Autorisation inscrite').first()).toBeVisible();
+    await expect(panneau.getByText('IA autorisée.')).toBeVisible();
+    await expect(panneau.getByText(scenario.autorisation.reference, { exact: true })).toBeVisible();
+
+    // Retrait (10.26.03) : daté, sur l'écrit, et le module d'IA n'est plus offert.
+    await panneau.getByRole('button', { name: `Restreindre ou retirer — ${scenario.autorisation.reference}` }).click();
+    const decision = page.getByRole('dialog', { name: 'Restreindre ou retirer une autorisation' });
+    await decision.getByLabel(/Retrait/).check();
+    await decision.getByLabel('Référence de l\'écrit').fill(scenario.retrait.reference);
+    await decision.getByLabel('Date de l\'écrit').fill(scenario.retrait.dateDeLEcrit);
+    await decision.getByLabel('Motif communiqué par l’organisme').fill(scenario.retrait.motif);
+    await verifierLAccessibilite(page, 'FONC-S13 — retrait d’une autorisation');
+    await decision.getByRole('button', { name: 'Retirer l’autorisation' }).click();
+
+    await expect(page.getByText('Autorisation retirée').first()).toBeVisible();
+    await expect(panneau.getByText('Usage suspendu.')).toBeVisible();
+    await expect(panneau.getByText('Retirée', { exact: true })).toBeVisible();
+    await expect(panneau.getByText(scenario.retrait.motif)).toBeVisible();
+    await expect(panneau.getByText(scenario.autorisation.natureEtFinalites), 'les termes accordés restent lisibles')
+      .toBeVisible();
+    const ligneIa = page.getByRole('list', { name: `Modules de ${scenario.etablissement}` })
+      .getByRole('listitem').filter({ hasText: IA });
+    await expect(ligneIa).toContainText('mais non offert : aucune autorisation d\'IA en vigueur');
+    await verifierLAccessibilite(page, 'FONC-S13 — registre, usage suspendu');
+  });
+
+  test('activer l’IA est refusé sans autorisation en vigueur, accepté une fois inscrite', async ({ page }) => {
+    await ouvrirLePanneau(page);
+    await page.getByRole('button', { name: `Désactiver — ${IA}` }).click();
+    await page.getByRole('dialog', { name: 'Désactiver un module' }).getByRole('button', { name: 'Désactiver', exact: true }).click();
+    await expect(page.locator('ts-autorisations-ia').getByText('IA non autorisée.')).toBeVisible();
+
+    await page.getByRole('button', { name: `Activer — ${IA}` }).click();
+    await expect(page.getByText(scenario.refusActivation)).toBeVisible();
+    await expect(page.getByRole('button', { name: `Activer — ${IA}` }), 'toujours inactif').toBeVisible();
+
+    await inscrire(page);
+    await page.getByRole('button', { name: `Activer — ${IA}` }).click();
+    await expect(page.getByText(`« ${IA} » activé pour ${scenario.etablissement}.`)).toBeVisible();
+    await expect(page.getByRole('button', { name: `Désactiver — ${IA}` })).toBeVisible();
+  });
+
+  test('l’administration consulte le registre et les usages, sans pouvoir rien y écrire', async ({ page }) => {
+    const [autorisation] = gouvernance.etablissement.autorisations;
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/parametres');
+    const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
+    await navigation.getByRole('button', { name: /Administration/ }).click();
+    await navigation.getByRole('link', { name: /Gouvernance de l’IA/ }).click();
+    await expect(page).toHaveURL(/\/gouvernance-ia$/);
+
+    await expect(page.getByRole('heading', { name: 'Gouvernance de l\'IA', level: 1 })).toBeVisible();
+    await expect(page.getByText('IA autorisée.')).toBeVisible();
+    await expect(page.getByText(autorisation.reference, { exact: true })).toBeVisible();
+    await expect(page.getByText(autorisation.conditionsEnVigueur.join(' · '))).toBeVisible();
+    await expect(page.getByText(/Restriction\s+à partir du/)).toBeVisible();
+    for (const usage of gouvernance.usages) {
+      await expect(page.getByText(usage.finalite)).toBeVisible();
+    }
+    await expect(page.locator('section[aria-labelledby="titre-gouvernance"]').getByRole('button')).toHaveCount(0);
+    await verifierLAccessibilite(page, 'FONC-S13 — gouvernance de l’IA, établissement');
+  });
+
+  for (const compte of ['intervenant', 'usager'] as const) {
+    test(`reste fermé à « ${compte} »`, async ({ page }) => {
+      await seConnecter(page, compte);
+      await simulerLApi(page);
+      await page.goto('/gouvernance-ia');
+      await expect(page).not.toHaveURL(/\/gouvernance-ia/);
+    });
+  }
+
+  for (const { nom, largeur, hauteur } of LARGEURS) {
+    test(`registre sans débordement ni recouvrement — ${nom} (${largeur} px)`, async ({ page }) => {
+      await page.setViewportSize({ width: largeur, height: hauteur });
+      await seConnecter(page, 'administration');
+      await simulerLApi(page);
+      await page.goto('/gouvernance-ia');
+      await expect(page.getByText('IA autorisée.')).toBeVisible();
+
+      const ecran = `gouvernance de l’IA à ${largeur} px`;
+      await verifierAucunDebordement(page, ecran);
+      await verifierAucunRecouvrementGeneral(page, ecran);
+      await verifierAucunTexteRecouvert(page, ecran);
+      await verifierLesCibles(page, ecran);
+    });
+  }
+});

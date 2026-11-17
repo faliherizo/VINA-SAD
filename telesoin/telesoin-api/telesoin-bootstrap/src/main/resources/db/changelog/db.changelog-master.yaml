@@ -93,4 +93,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/041-journal-inalterable.sql
   - include:
+      file: db/changelog/042-autorisations-ia.sql
+  - include:
       file: db/changelog/043-modeles-de-parametrage.sql
