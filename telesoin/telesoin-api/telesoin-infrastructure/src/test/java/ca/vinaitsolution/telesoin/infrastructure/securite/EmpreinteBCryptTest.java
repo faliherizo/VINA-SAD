@@ -38,4 +38,14 @@ class EmpreinteBCryptTest {
     void empreinteMalFormee() {
         assertThat(empreinte.correspond("Telesoin2026!", "pas-une-empreinte-bcrypt")).isFalse();
     }
+
+    @Test
+    @DisplayName("une empreinte au format BCrypt mais au coût invalide refuse, sans lever d'exception")
+    void empreinteAuCoutInvalide() {
+        // Format accepté par l'encodeur (préfixe, coût sur deux chiffres, 53 caractères), mais
+        // 99 tours dépassent le maximum de l'algorithme : c'est ici que l'exception est levée.
+        String coutInvalide = "$2a$99$" + "a".repeat(53);
+
+        assertThat(empreinte.correspond("Telesoin2026!", coutInvalide)).isFalse();
+    }
 }

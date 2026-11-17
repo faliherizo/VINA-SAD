@@ -108,6 +108,22 @@ class PoserUneQuestionDUsageTest {
     }
 
     @Test
+    @DisplayName("chaque rôle donne au guide un métier lisible et distinct des autres")
+    void chaque_role_a_son_metier() {
+        java.util.Set<String> metiers = new java.util.HashSet<>();
+        for (Role role : Role.values()) {
+            GuideEspion guide = new GuideEspion();
+            new PoserUneQuestionDUsage(guide, modeDEmploi(), HORLOGE)
+                    .executer(contexte(role), "Comment fait-on ?");
+
+            String metier = guide.recue.metierDemandeur();
+            assertThat(metier).as(role.name()).isNotBlank().isNotEqualTo("une personne autorisée");
+            metiers.add(metier);
+        }
+        assertThat(metiers).hasSize(Role.values().length);
+    }
+
+    @Test
     @DisplayName("nomme prudemment celui dont on ne connaît aucun rôle")
     void tolere_une_personne_sans_role() {
         // Une session sans rôle n'est pas censée exister, mais un guide qui échoue là-dessus
