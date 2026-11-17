@@ -1,6 +1,6 @@
 # 9. Traçabilité des exigences fonctionnelles — état de la solution
 
-> Établie le 2026-11-17 sur la branche `develop`, à partir du **code**, non des intentions : chaque
+> Établie le 2026-11-17, re-validée le même jour contre les PDF de l'appel d'offres, sur la branche `develop`, à partir du **code**, non des intentions : chaque
 > statut cite la preuve (point d'entrée, cas d'utilisation, écran) et le test bout en bout qui la
 > vérifie. Source des exigences : [03_exigences_fonctionnelles.md](03_exigences_fonctionnelles.md).
 >
@@ -23,10 +23,10 @@
 | Famille | Total | ✅ | 🟡 | ❌ | ⚪ |
 |---|---:|---:|---:|---:|---:|
 | SOURCE (FONC-S) | 16 | 4 | 7 | 3 | 2 |
-| MANDAT (DYN) | 9 | 1 | 2 | 6 | 0 |
+| MANDAT (DYN) | 9 | 0 | 3 | 6 | 0 |
 | PROPOSITION SAD (FONC-P) | 14 | 3 | 5 | 6 | 0 |
 | Transversales (FONC-T) | 7 | 0 | 6 | 1 | 0 |
-| **Total** | **46** | **8** | **20** | **16** | **2** |
+| **Total** | **46** | **7** | **21** | **16** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -61,7 +61,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | ID | Exigence | Statut | Preuve | Manque | Test e2e | Story |
 |---|---|---|---|---|---|---|
 | DYN-01 | Espace super-administrateur | 🟡 | Inscrire, suspendre, réactiver, renommer; premier administrateur | Clôture, contrat, région | `mandat.spec.ts` › DYN-01 | US-101, US-102 |
-| DYN-02 | Catalogue et activation par tenant | ✅ | `/exploitation/modules`; panneau « Modules »; garde unique | Configuration par JSON Schema | `mandat.spec.ts` › DYN-02 | US-103, US-104 |
+| DYN-02 | Catalogue et activation par tenant | 🟡 | `/exploitation/modules`; panneau « Modules »; garde unique; dépendances et dates d'effet | Configuration de module validée par schéma (DYN-SA-05); permissions et référentiels fournis au catalogue (DYN-SA-04) — *rétrogradée le 2026-11-17, voir § Re-validation* | `mandat.spec.ts` › DYN-02 | US-103, US-104 |
 | DYN-03 | Référentiels gérés par le tenant | ❌ | — (énumérations Java : `Role`, `Parametre`, `NiveauAlerte`…) | Tout | `mandat.spec.ts` › DYN-03 (fixme) | US-201–203 |
 | DYN-04 | Rôles dynamiques | ❌ | — (rôles codés `Role`) | Tout | fixme | US-204 |
 | DYN-05 | Paramètres typés par tenant | ❌ | — | Tout | fixme | US-205 |
@@ -100,6 +100,40 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-T05 | Configuration publiée versionnée et immuable | 🟡 | Protocoles et questionnaires versionnés; la donnée référence sa version | Généralisation | `transverses.spec.ts` › T05 | US-207 |
 | FONC-T06 | Module désactivé : API refusées, écrans masqués, données conservées | 🟡 | API refusées en 404 `erreur.module-indisponible`, données conservées (US-104) | Écrans masqués | `transverses.spec.ts` › T06 | US-105 |
 | FONC-T07 | Export structuré, dictionnaire, manifeste, empreintes | 🟡 | Dictionnaire des données, quatre formats | Manifeste et empreintes | `transverses.spec.ts` › T07 | US-303 |
+
+## Re-validation contre les pièces de l'appel d'offres (2026-11-17)
+
+Chaque exigence SOURCE a été relue contre le texte des trois PDF reçus (`Contrat`, `Régie`,
+`Formulaire de soumission` — XX977349-261102); chaque exigence ✅ a été relue contre le code.
+
+### Constats sur les pièces
+
+| # | Constat | Pièce | Incidence |
+|---|---|---|---|
+| R-1 | Le **Devis** (annexe 0.01.07) reste un renvoi vers un « fichier séparé » non fourni; la Grille des exigences de conformité et le Bordereau de prix (Formulaire, annexes 7.00 et 2.00) sont vides | Contrat p. 50 · Formulaire p. 9, 19 | Les FONC-P restent des **propositions**; aucune n'est déclarée conforme au sens de la Grille |
+| R-2 | Les citations des FONC-S sont exactes : 10.06 (30 j), 10.09, 10.12.01-02 (date, auteur, ≥ 12 mois, accès sur demande), 10.23.03 a) et d) vi), 10.23.05 b) (6 rubriques), 10.23.06 a)-b) et annexe A (NIST 800-88, journaux d'effacement 3 ans / 10 jours ouvrables), 13.03 d), 16.00 | Contrat | Aucune correction de texte |
+| R-3 | 10.23.03 d) **v)** : l'organisme peut effectuer « toute vérification ou toute enquête » | Contrat p. 33 | Renforce FONC-S02 : le journal doit être consultable par l'organisme **sans intervention du fournisseur** — c'est ce que livre la consultation du journal; l'export du journal reste à faire (US-301) |
+| R-4 | 10.23.04 : hébergement **au Canada**, relève et sauvegardes comprises; 10.27 : certification **TGV** | Contrat p. 33, 39 · Régie 1.06.02, 1.06.21 | Exigences non fonctionnelles, tenues dans [04](04_exigences_non_fonctionnelles.md) et [02](02_exigences_soumissionnaire.md); conséquence fonctionnelle : la **région d'hébergement** de chaque tenant (manque de DYN-01) |
+| R-5 | Annexe A : deux établissements participants, **Gaspésie (lot 1)** et **Bas-Saint-Laurent (lot 2)** | Contrat p. 49 | Le **lot** fait partie du contrat d'un tenant (manque de DYN-01, US-101 incr. 2) |
+| R-6 | Régie 1.13.03 b)-c) : essais et **démonstration de conformité** sur convocation de 2 jours | Régie p. 28 | Chaque exigence livrée doit être démontrable sur données de démonstration : c'est le rôle des tests `e2e/exigences` |
+| R-7 | Contrat 9.04 : licences par **bon de commande** | Contrat p. 19 | Plafonds de licences par tenant (DYN-SA-08, US-107) : non couvert, rattaché à FONC-S01 dans la planification |
+
+### Exigences ✅ relues contre le code
+
+| ID | Verdict | Motif |
+|---|---|---|
+| FONC-S01 | ✅ maintenue | Registre unique, cloisonnement par établissement vérifié sur PostgreSQL, décompte des postes. Les plafonds par bon de commande (R-7) sont un complément de gestion, planifié |
+| FONC-S14 | ✅ maintenue | Interface web, application mobile (`fr.json`, écrans) et messages d'erreur en français |
+| FONC-S15 | ✅ maintenue | Jeu d'évaluation pseudonymisé; consentement par usage |
+| FONC-S16 | ✅ maintenue | Inscription d'un établissement et de son premier administrateur |
+| DYN-02 | **🟡 rétrogradée** | Ses propres critères (DYN-SA-04, DYN-SA-05) exigent une configuration validée par schéma et l'affichage des permissions et référentiels de chaque module : non livrés |
+| FONC-P11 | ✅ maintenue | Messagerie, temps réel, rappels |
+| FONC-P13 | ✅ maintenue | Ingestion, protocoles, alertes, questionnaires, objets connectés |
+| FONC-P14 | ✅ maintenue | Un établissement **nouvellement inscrit** n'a que les modules socle : l'assistance IA y est inactive tant qu'on ne l'active pas. Les établissements existants la gardent (continuité, migration 035). L'autorisation écrite 10.26 relève de FONC-S13 |
+
+La planification des 37 exigences non conformes (🟡 et ❌), répartie entre interface web, application
+mobile et serveur, est dans
+[04_planification_exigences_non_conformes.md](../03_roadmap_stories/04_planification_exigences_non_conformes.md).
 
 ## Ce qui est ajouté dans ce changement
 

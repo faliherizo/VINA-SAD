@@ -263,7 +263,7 @@
     {
       "id": "DYN-02",
       "titre": "Catalogue et activation des modules",
-      "statut": "implementee",
+      "statut": "partielle",
       "story": "US-103, US-104",
       "critere": "Le catalogue est déclaré par le code; chaque module s'active par établissement.",
       "verifications": [
