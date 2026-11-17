@@ -249,7 +249,7 @@
     {
       "id": "DYN-01",
       "titre": "Espace super-administrateur",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-101, US-102",
       "critere": "Inscrire, suspendre, réactiver, clôturer un tenant; ouvrir son premier administrateur.",
       "verifications": [

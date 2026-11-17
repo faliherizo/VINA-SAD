@@ -43,13 +43,15 @@ public class GererLesComptes {
     private final DepotComptes depot;
     private final EmpreinteMotDePasse empreintes;
     private final PolitiqueDesMotsDePasse politique;
+    private final PlafondDesLicences plafond;
     private final Clock horloge;
 
-    public GererLesComptes(DepotComptes depot, EmpreinteMotDePasse empreintes, PolitiqueDesMotsDePasse politique,
+    public GererLesComptes(DepotComptes depot, EmpreinteMotDePasse empreintes, ReglesDesComptes regles,
                            Clock horloge) {
         this.depot = depot;
         this.empreintes = empreintes;
-        this.politique = politique;
+        this.politique = regles.motsDePasse();
+        this.plafond = regles.licences();
         this.horloge = horloge;
     }
 
@@ -80,6 +82,9 @@ public class GererLesComptes {
                     "L'identifiant « %s » est déjà pris.".formatted(creation.identifiant()));
         });
 
+        Set<Role> roles = rolesAccordables(contexte, creation.roles());
+        plafond.exigerUnePlaceLibre(contexte.etablissement(), roles);
+
         CompteUtilisateur compte = CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
                 creation.identifiant(),
                 // Un compte créé à l'écran est celui d'un professionnel : ses deux identités se
@@ -89,7 +94,7 @@ public class GererLesComptes {
                 // L'établissement vient du contexte, jamais de la demande.
                 contexte.etablissement(),
                 creation.nomAffichage(),
-                rolesAccordables(contexte, creation.roles()),
+                roles,
                 empreintes.calculer(creation.motDePasseInitial()),
                 true), horloge.instant());
 
@@ -150,6 +155,8 @@ public class GererLesComptes {
         contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
         CompteUtilisateur compte = charger(identifiant);
         exigerLeMemeEtablissement(contexte, compte);
+        // Réactiver un compte reprend une licence : le plafond s'applique comme à la création.
+        plafond.exigerUnePlaceLibre(contexte.etablissement(), compte.roles());
         compte.reactiver();
         depot.enregistrer(compte);
     }

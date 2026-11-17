@@ -18,8 +18,8 @@ public class EtablissementJpa {
     @Column(name = "nom", nullable = false, length = 180)
     private String nom;
 
-    @Column(name = "actif", nullable = false)
-    private boolean actif;
+    @Column(name = "etat", length = 20, nullable = false)
+    private String etat;
 
     @Column(name = "inscrit_a", nullable = false, updatable = false)
     private Instant inscritA;
@@ -33,8 +33,8 @@ public class EtablissementJpa {
     public String getNom() { return nom; }
     public void setNom(String nom) { this.nom = nom; }
 
-    public boolean isActif() { return actif; }
-    public void setActif(boolean actif) { this.actif = actif; }
+    public String getEtat() { return etat; }
+    public void setEtat(String etat) { this.etat = etat; }
 
     public Instant getInscritA() { return inscritA; }
     public void setInscritA(Instant inscritA) { this.inscritA = inscritA; }

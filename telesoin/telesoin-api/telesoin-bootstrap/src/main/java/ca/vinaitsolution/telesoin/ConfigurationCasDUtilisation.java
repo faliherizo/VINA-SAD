@@ -1,5 +1,11 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.identite.PlafondDesLicences;
+import ca.vinaitsolution.telesoin.application.identite.ReglesDesComptes;
+import ca.vinaitsolution.telesoin.application.tenant.GererLesContrats;
+import ca.vinaitsolution.telesoin.domain.tenant.CompteurDeLicences;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
+
 import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 
@@ -31,6 +37,7 @@ import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.domain.communication.DepotAppels;
 import ca.vinaitsolution.telesoin.domain.communication.EmetteurJetonMedia;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.EmetteurJetonLiveKit;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import ca.vinaitsolution.telesoin.application.compte.ConsulterMonCompte;
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
@@ -551,8 +558,26 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public GererLesComptes gererLesComptes(DepotComptes depotComptes, EmpreinteMotDePasse empreintes,
-                                           PolitiqueDesMotsDePasse politique, Clock horloge) {
-        return new GererLesComptes(depotComptes, empreintes, politique, horloge);
+                                           PolitiqueDesMotsDePasse politique, PlafondDesLicences plafond,
+                                           Clock horloge) {
+        return new GererLesComptes(depotComptes, empreintes, new ReglesDesComptes(politique, plafond), horloge);
+    }
+
+    @Bean
+    public PlafondDesLicences plafondDesLicences(DepotContrats contrats, CompteurDeLicences compteur) {
+        return new PlafondDesLicences(contrats, compteur);
+    }
+
+    /**
+     * Régions d'hébergement offertes, toutes au Canada (Contrat 10.23.04) : une donnée de
+     * déploiement, déclarée par configuration, non saisie à l'écran.
+     */
+    @Bean
+    public GererLesContrats gererLesContrats(DepotEtablissements etablissements, DepotContrats contrats,
+                                             CompteurDeLicences compteur,
+                                             @Value("${telesoin.hebergement.regions:Canada — Québec,Canada — Ontario}")
+                                             List<String> regions) {
+        return new GererLesContrats(etablissements, contrats, compteur, regions);
     }
 
     @Bean

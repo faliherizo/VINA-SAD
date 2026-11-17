@@ -4,6 +4,7 @@ import { identiteDuScenario } from './connexion';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
 import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
+import donneesContrats from '../exigences/donnees/contrats.json' with { type: 'json' };
 import donneesParametres from '../exigences/donnees/parametres.json' with { type: 'json' };
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
@@ -1234,21 +1235,62 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
    */
   // ------------------------------------------------ Exploitation et administration
 
+  // DYN-01 — cycle de vie (données : e2e/exigences/donnees/contrats.json) : chaque transition
+  // change l'état, comme le ferait le serveur.
+  const etats = new Map<string, string>(Object.entries(donneesContrats.etats));
+  const transitions: Record<string, string> = {
+    suspension: 'SUSPENDU', reactivation: 'ACTIF', 'mise-en-service': 'ACTIF', 'engagement-de-cloture': 'EN_CLOTURE', cloture: 'CLOTURE',
+  };
   await page.route('**/api/exploitation/etablissements', async (route) => {
     if (route.request().method() === 'POST') {
-      await route.fulfill({ status: 201, json: { code: 'SQ-EST', nom: 'Santé Québec — Estrie', actif: true, inscritA: '2026-08-21T12:00:00Z', inscritPar: 'exploitation' } });
+      const preparation = (route.request().postDataJSON() as { enPreparation?: boolean }).enPreparation === true;
+      etats.set('SQ-EST', preparation ? 'EN_PREPARATION' : 'ACTIF');
+      await route.fulfill({ status: 201, json: { code: 'SQ-EST', nom: 'Santé Québec — Estrie', actif: !preparation, inscritA: '2026-08-21T12:00:00Z', inscritPar: 'exploitation', etat: etats.get('SQ-EST') } });
       return;
     }
     await route.fulfill({
       json: [
-        { code: 'SQ-CN', nom: 'Santé Québec — Capitale-Nationale', actif: true, inscritA: '2026-01-10T12:00:00Z', inscritPar: 'exploitation' },
-        { code: 'SQ-EST', nom: 'Santé Québec — Estrie', actif: false, inscritA: '2026-03-02T12:00:00Z', inscritPar: 'exploitation' },
-      ] as object,
+        { code: 'SQ-CN', nom: 'Santé Québec — Capitale-Nationale', inscritA: '2026-01-10T12:00:00Z', inscritPar: 'exploitation' },
+        { code: 'SQ-EST', nom: 'Santé Québec — Estrie', inscritA: '2026-03-02T12:00:00Z', inscritPar: 'exploitation' },
+      ].map((ligne) => ({ ...ligne, etat: etats.get(ligne.code), actif: etats.get(ligne.code) === 'ACTIF' })) as object,
     });
   });
 
   await page.route('**/api/exploitation/etablissements/*/**', async (route) => {
+    const [, code, action] = new URL(route.request().url()).pathname.match(/etablissements\/([^/]+)\/([^/]+)$/) ?? [];
+    const suivant = transitions[action ?? ''];
+    if (code && suivant) {
+      etats.set(code, suivant);
+    }
     await route.fulfill({ status: 204, body: '' });
+  });
+
+  // DYN-SA-01, DYN-SA-08 — contrat et plafond de licences.
+  const contrats = new Map<string, { contrat: object | null; optionsExercees: number }>();
+  await page.route('**/api/exploitation/etablissements/*/contrat**', async (route) => {
+    const [, code, option] = new URL(route.request().url()).pathname.match(/etablissements\/([^/]+)\/contrat(\/option)?$/) ?? [];
+    const courant = contrats.get(code ?? '') ?? { contrat: null, optionsExercees: 0 };
+    if (route.request().method() === 'PUT') {
+      const saisie = route.request().postDataJSON() as { regionDHebergement: string };
+      if (!donneesContrats.regionsAutorisees.includes(saisie.regionDHebergement)) {
+        await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier', status: 422, detail: "Région d'hébergement non autorisée (Contrat 10.23.04)." } });
+        return;
+      }
+      courant.contrat = saisie;
+    } else if (option) {
+      courant.optionsExercees += 1;
+    }
+    contrats.set(code ?? '', courant);
+    const plafond = (courant.contrat as { plafondDeLicences?: number | null } | null)?.plafondDeLicences ?? null;
+    const consommees = (donneesContrats.consommees as Record<string, number>)[code ?? ''] ?? 0;
+    await route.fulfill({
+      json: {
+        code, contrat: courant.contrat, optionsExercees: courant.optionsExercees,
+        finEffective: courant.contrat ? (courant.contrat as { fin: string }).fin : null,
+        licences: { consommees, plafond, alerte: plafond !== null && consommees * 100 >= plafond * 90, atteint: plafond !== null && consommees >= plafond },
+        regionsAutorisees: donneesContrats.regionsAutorisees,
+      },
+    });
   });
 
   // DYN-02 — catalogue et réglages (données : e2e/exigences/donnees/modules.json).

@@ -51,7 +51,10 @@ public class EtablissementController {
             String code,
 
             @NotBlank(message = "Le nom de l'établissement est obligatoire.")
-            String nom) {
+            String nom,
+
+            /* En préparation : fermé aux sessions le temps de la configuration (DYN-SA-02). */
+            boolean enPreparation) {
     }
 
     public record DemandeRenommage(@NotBlank String nom) {
@@ -67,7 +70,7 @@ public class EtablissementController {
     public GererLesEtablissements.VueEtablissement inscrire(
             HttpServletRequest requete, @Valid @RequestBody DemandeInscription demande) {
         return gererLesEtablissements.inscrire(fournisseurContexte.depuis(requete),
-                new GererLesEtablissements.Inscription(demande.code(), demande.nom()));
+                new GererLesEtablissements.Inscription(demande.code(), demande.nom(), demande.enPreparation()));
     }
 
     @PostMapping("/{code}/suspension")
@@ -80,6 +83,24 @@ public class EtablissementController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reactiver(HttpServletRequest requete, @PathVariable String code) {
         gererLesEtablissements.reactiver(fournisseurContexte.depuis(requete), code);
+    }
+
+    @PostMapping("/{code}/mise-en-service")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void mettreEnService(HttpServletRequest requete, @PathVariable String code) {
+        gererLesEtablissements.mettreEnService(fournisseurContexte.depuis(requete), code);
+    }
+
+    @PostMapping("/{code}/engagement-de-cloture")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void engagerLaCloture(HttpServletRequest requete, @PathVariable String code) {
+        gererLesEtablissements.engagerLaCloture(fournisseurContexte.depuis(requete), code);
+    }
+
+    @PostMapping("/{code}/cloture")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cloturer(HttpServletRequest requete, @PathVariable String code) {
+        gererLesEtablissements.cloturer(fournisseurContexte.depuis(requete), code);
     }
 
     @PostMapping("/{code}/nom")

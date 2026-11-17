@@ -33,11 +33,17 @@ public class GererLesEtablissements {
         this.horloge = horloge;
     }
 
+    /** @param etat état du cycle de vie (DYN-SA-02); {@code actif} en est la lecture « ouvre des sessions » */
     public record VueEtablissement(String code, String nom, boolean actif, Instant inscritA,
-                                   String inscritPar) {
+                                   String inscritPar, String etat) {
     }
 
-    public record Inscription(String code, String nom) {
+    /** @param enPreparation inscrit fermé aux sessions, le temps que l'exploitation le configure */
+    public record Inscription(String code, String nom, boolean enPreparation) {
+
+        public Inscription(String code, String nom) {
+            this(code, nom, false);
+        }
     }
 
     public List<VueEtablissement> lister(ContexteAutorisation contexte) {
@@ -54,8 +60,9 @@ public class GererLesEtablissements {
                     "Le code « %s » est déjà inscrit au registre.".formatted(demande.code()));
         });
 
-        Etablissement etablissement = Etablissement.inscrire(identifiant, demande.nom(),
-                contexte.identifiantUtilisateur(), horloge.instant());
+        Etablissement etablissement = demande.enPreparation()
+                ? Etablissement.preparer(identifiant, demande.nom(), contexte.identifiantUtilisateur(), horloge.instant())
+                : Etablissement.inscrire(identifiant, demande.nom(), contexte.identifiantUtilisateur(), horloge.instant());
         depot.enregistrer(etablissement);
         return versVue(etablissement);
     }
@@ -68,6 +75,22 @@ public class GererLesEtablissements {
     public void reactiver(ContexteAutorisation contexte, String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         depot.enregistrer(charger(code).reactiver());
+    }
+
+    public void mettreEnService(ContexteAutorisation contexte, String code) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        depot.enregistrer(charger(code).mettreEnService());
+    }
+
+    /** Fin du contrat : les sessions cessent; l'extraction (30 j) et la destruction (60 j) s'engagent. */
+    public void engagerLaCloture(ContexteAutorisation contexte, String code) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        depot.enregistrer(charger(code).engagerLaCloture());
+    }
+
+    public void cloturer(ContexteAutorisation contexte, String code) {
+        contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
+        depot.enregistrer(charger(code).cloturer());
     }
 
     public void renommer(ContexteAutorisation contexte, String code, String nouveauNom) {
@@ -83,6 +106,7 @@ public class GererLesEtablissements {
 
     private static VueEtablissement versVue(Etablissement etablissement) {
         return new VueEtablissement(etablissement.identifiant().code(), etablissement.nom(),
-                etablissement.actif(), etablissement.inscritA(), etablissement.inscritPar());
+                etablissement.actif(), etablissement.inscritA(), etablissement.inscritPar(),
+                etablissement.etat().name());
     }
 }

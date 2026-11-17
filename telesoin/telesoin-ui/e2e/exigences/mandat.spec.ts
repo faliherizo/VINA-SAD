@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
+import contrats from './donnees/contrats.json' with { type: 'json' };
 import modules from './donnees/modules.json' with { type: 'json' };
 import referentiels from './donnees/referentiels.json' with { type: 'json' };
 import parametres from './donnees/parametres.json' with { type: 'json' };
@@ -146,5 +147,34 @@ test.describe('Exigences MANDAT', () => {
     await page.getByRole('button', { name: `Fixer ${parametre}` }).click();
     await expect(page.getByText(new RegExp(`À venir.*${parametre} = ${valeurFuture}`))).toBeVisible();
     await expect(page.getByText('Historique (2)')).toBeVisible();
+  });
+
+  test('DYN-01 — contrat avec région au Canada et plafond; alerte au seuil; cycle de vie jusqu’à la clôture', async ({ page }) => {
+    const s = contrats.scenario;
+    await seConnecter(page, 'exploitation');
+    await simulerLApi(page);
+    await page.goto('/exploitation');
+
+    await page.getByRole('button', { name: `Contrat — ${s.etablissement}` }).click();
+    const panneau = page.locator('#panneau-contrat');
+    await panneau.getByLabel('Lot').fill(s.lot);
+    await panneau.getByLabel('Début').fill(s.debut);
+    await panneau.getByLabel('Fin de la durée initiale').fill(s.fin);
+    await panneau.getByLabel('Plafond de licences (vide : aucun)').fill(s.plafond);
+    await expect(panneau.getByLabel("Région d'hébergement")).toHaveValue(contrats.regionsAutorisees[0]!);
+    await panneau.getByRole('button', { name: 'Enregistrer le contrat' }).click();
+    await expect(panneau.getByText(s.alerte)).toBeVisible();
+    await verifierLAccessibilite(page, 'DYN-01 — contrat et licences');
+
+    const ligne = page.getByRole('row', { name: new RegExp(s.etablissement) });
+    await ligne.getByRole('button', { name: /^Engager la clôture/ }).click();
+    const confirmation = page.getByRole('dialog', { name: 'Engager la clôture' });
+    await expect(confirmation.getByText(/30 jours/)).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Engager la clôture' }).click();
+    await expect(ligne.getByText('En clôture')).toBeVisible();
+    await ligne.getByRole('button', { name: /^Clôturer/ }).click();
+    await page.getByRole('dialog', { name: 'Clôturer' }).getByRole('button', { name: 'Clôturer' }).click();
+    await expect(ligne.getByText('Clôturé')).toBeVisible();
+    await expect(ligne.getByRole('button', { name: /^Réactiver|^Suspendre/ })).toHaveCount(0);
   });
 });

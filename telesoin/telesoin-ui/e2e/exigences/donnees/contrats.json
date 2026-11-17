@@ -1,0 +1,14 @@
+{
+  "source": "DYN-01 (DYN-SA-01, DYN-SA-02, DYN-SA-08) — cycle de vie, contrat, plafond de licences",
+  "etats": { "SQ-CN": "ACTIF", "SQ-EST": "SUSPENDU" },
+  "regionsAutorisees": ["Canada — Québec", "Canada — Ontario"],
+  "consommees": { "SQ-CN": 18, "SQ-EST": 0 },
+  "scenario": {
+    "etablissement": "SQ-CN",
+    "lot": "Lot 2 — Bas-Saint-Laurent",
+    "debut": "2027-04-01",
+    "fin": "2030-03-31",
+    "plafond": "20",
+    "alerte": "Seuil d'alerte franchi"
+  }
+}

@@ -917,6 +917,9 @@ public final class Repositories {
         List<EtablissementJpa> findAllByOrderByNomAsc();
     }
 
+    public interface ContratEtablissementRepository extends JpaRepository<ContratEtablissementJpa, String> {
+    }
+
     public interface ParametreEtablissementRepository
             extends JpaRepository<ParametreEtablissementJpa, ParametreEtablissementJpa.Cle> {
         List<ParametreEtablissementJpa> findByEtablissementAndModuleCle(String etablissement, String moduleCle);

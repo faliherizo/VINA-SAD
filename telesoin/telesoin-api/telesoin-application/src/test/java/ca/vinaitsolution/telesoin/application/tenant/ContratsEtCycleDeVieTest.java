@@ -1,0 +1,111 @@
+package ca.vinaitsolution.telesoin.application.tenant;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.application.doubles.ContratsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.identite.PlafondDesLicences;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("Contrat, plafond de licences et cycle de vie (DYN-01)")
+class ContratsEtCycleDeVieTest {
+
+    private static final IdentifiantEtablissement GIM = new IdentifiantEtablissement("SQ-GIM");
+    private static final ContexteAutorisation EXPLOITANT = new ContexteAutorisation("exploitation",
+            IdentifiantEtablissement.capitaleNationale(), Set.of(), EnumSet.of(Role.ROLE_TS_SUPER_ADMIN));
+    private static final LocalDate DEBUT = LocalDate.parse("2027-04-01");
+
+    private final DepotsEnMemoire.Etablissements etablissements = new DepotsEnMemoire.Etablissements();
+    private final ContratsEnMemoire contrats = new ContratsEnMemoire();
+    private final GererLesContrats gerer = new GererLesContrats(etablissements, contrats, contrats,
+            List.of("Canada — Québec", "Canada — Ontario"));
+    private final GererLesEtablissements registre =
+            new GererLesEtablissements(etablissements, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+
+    {
+        etablissements.enregistrer(Etablissement.inscrire(GIM, "Gaspésie", "exploitation", Instant.EPOCH));
+    }
+
+    private static GererLesContrats.Saisie saisie(Integer plafond, String region) {
+        return new GererLesContrats.Saisie("Lot 1", DEBUT, DEBUT.plusYears(4), 1, plafond, 90, region);
+    }
+
+    @Test
+    @DisplayName("sans contrat, la consommation se lit quand même; un contrat saisi garde ses options exercées")
+    void contrat() {
+        contrats.consommant(GIM, 3);
+        GererLesContrats.VueContrat vide = gerer.consulter(EXPLOITANT, "SQ-GIM");
+        assertThat(vide.contrat()).isNull();
+        assertThat(vide.licences().consommees()).isEqualTo(3);
+        assertThat(vide.regionsAutorisees()).containsExactly("Canada — Québec", "Canada — Ontario");
+
+        gerer.definir(EXPLOITANT, "SQ-GIM", saisie(4, "Canada — Québec"));
+        GererLesContrats.VueContrat prolonge = gerer.exercerUneOption(EXPLOITANT, "SQ-GIM");
+        assertThat(prolonge.finEffective()).isEqualTo(DEBUT.plusYears(5));
+
+        GererLesContrats.VueContrat redefini = gerer.definir(EXPLOITANT, "SQ-GIM", saisie(10, "Canada — Ontario"));
+        assertThat(redefini.optionsExercees()).as("redéfinir ne remet pas les options à zéro").isEqualTo(1);
+        assertThat(redefini.licences()).extracting("plafond", "alerte").containsExactly(10, false);
+    }
+
+    @Test
+    @DisplayName("refuse une région hors du Canada déclarée, un établissement inconnu, une option sans contrat, un autre rôle")
+    void refus() {
+        assertThatThrownBy(() -> gerer.definir(EXPLOITANT, "SQ-GIM", saisie(4, "États-Unis — Virginie")))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("10.23.04");
+        assertThatThrownBy(() -> gerer.consulter(EXPLOITANT, "SQ-XX")).isInstanceOf(RessourceIntrouvable.class);
+        assertThatThrownBy(() -> gerer.exercerUneOption(EXPLOITANT, "SQ-GIM")).isInstanceOf(RessourceIntrouvable.class);
+        ContexteAutorisation administration = new ContexteAutorisation("admin", GIM, Set.of(),
+                EnumSet.of(Role.ROLE_TS_ADMINISTRATION));
+        assertThatThrownBy(() -> gerer.consulter(administration, "SQ-GIM")).isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
+    @DisplayName("le plafond atteint refuse un compte qui consomme une licence, pas un compte d'usager")
+    void plafond() {
+        PlafondDesLicences plafond = new PlafondDesLicences(contrats, contrats);
+        plafond.exigerUnePlaceLibre(GIM, Set.of(Role.ROLE_TS_INTERVENANT));
+
+        gerer.definir(EXPLOITANT, "SQ-GIM", saisie(3, "Canada — Québec"));
+        contrats.consommant(GIM, 3);
+        assertThatThrownBy(() -> plafond.exigerUnePlaceLibre(GIM, Set.of(Role.ROLE_TS_INTERVENANT)))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("plafond de 3 licences");
+        plafond.exigerUnePlaceLibre(GIM, Set.of(Role.ROLE_TS_USAGER));
+
+        gerer.definir(EXPLOITANT, "SQ-GIM", saisie(4, "Canada — Québec"));
+        plafond.exigerUnePlaceLibre(GIM, Set.of(Role.ROLE_TS_INTERVENANT));
+    }
+
+    @Test
+    @DisplayName("le registre inscrit en préparation, met en service, engage la clôture puis clôture")
+    void cycleDeVie() {
+        GererLesEtablissements.VueEtablissement prepare = registre.inscrire(EXPLOITANT,
+                new GererLesEtablissements.Inscription("SQ-BSL", "Bas-Saint-Laurent", true));
+        assertThat(prepare.etat()).isEqualTo("EN_PREPARATION");
+        assertThat(prepare.actif()).isFalse();
+
+        registre.mettreEnService(EXPLOITANT, "SQ-BSL");
+        registre.engagerLaCloture(EXPLOITANT, "SQ-BSL");
+        registre.cloturer(EXPLOITANT, "SQ-BSL");
+        assertThat(registre.lister(EXPLOITANT)).filteredOn(vue -> vue.code().equals("SQ-BSL"))
+                .singleElement().extracting(GererLesEtablissements.VueEtablissement::etat).isEqualTo("CLOTURE");
+        assertThat(registre.inscrire(EXPLOITANT, new GererLesEtablissements.Inscription("SQ-CHA", "Chaudière"))
+                .etat()).isEqualTo("ACTIF");
+    }
+}

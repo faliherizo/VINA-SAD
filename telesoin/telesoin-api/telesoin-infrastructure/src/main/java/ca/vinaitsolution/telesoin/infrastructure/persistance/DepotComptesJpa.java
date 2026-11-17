@@ -17,7 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Adaptateur JPA des comptes d'accès. */
 @Repository
-public class DepotComptesJpa implements DepotComptes, AnnuaireDesAdministrateurs {
+public class DepotComptesJpa implements DepotComptes, AnnuaireDesAdministrateurs,
+        ca.vinaitsolution.telesoin.domain.tenant.CompteurDeLicences {
 
     private final Repositories.CompteRepository comptes;
 
@@ -51,6 +52,17 @@ public class DepotComptesJpa implements DepotComptes, AnnuaireDesAdministrateurs
                 .map(DepotComptesJpa::versDomaine)
                 .filter(compte -> compte.roles().contains(Role.ROLE_TS_ADMINISTRATION))
                 .toList();
+    }
+
+    /** DYN-SA-08 : comptes actifs dont un rôle consomme une licence d'intervenant. */
+    @Override
+    @Transactional(readOnly = true)
+    public long consommees(IdentifiantEtablissement etablissement) {
+        return comptes.findByEtablissementOrderByNomAffichageAsc(etablissement.code()).stream()
+                .map(DepotComptesJpa::versDomaine)
+                .filter(CompteUtilisateur::estActif)
+                .filter(compte -> compte.roles().stream().anyMatch(Role::consommeUneLicenceDIntervenant))
+                .count();
     }
 
     @Override

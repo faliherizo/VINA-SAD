@@ -88,3 +88,5 @@ databaseChangeLog:
       file: db/changelog/038-roles-d-etablissement.sql
   - include:
       file: db/changelog/039-parametres-d-etablissement.sql
+  - include:
+      file: db/changelog/040-cycle-de-vie-et-contrat-des-etablissements.sql

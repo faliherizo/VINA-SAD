@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.domain.tenant.EtatDuTenant;
+
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
@@ -39,7 +41,7 @@ public class DepotEtablissementsJpa implements DepotEtablissements {
                 .orElseGet(EtablissementJpa::new);
         jpa.setCode(etablissement.identifiant().code());
         jpa.setNom(etablissement.nom());
-        jpa.setActif(etablissement.actif());
+        jpa.setEtat(etablissement.etat().name());
         jpa.setInscritA(etablissement.inscritA());
         jpa.setInscritPar(etablissement.inscritPar());
         repository.save(jpa);
@@ -47,6 +49,6 @@ public class DepotEtablissementsJpa implements DepotEtablissements {
 
     private static Etablissement versDomaine(EtablissementJpa jpa) {
         return new Etablissement(new IdentifiantEtablissement(jpa.getCode()), jpa.getNom(),
-                jpa.isActif(), jpa.getInscritA(), jpa.getInscritPar());
+                EtatDuTenant.valueOf(jpa.getEtat()), jpa.getInscritA(), jpa.getInscritPar());
     }
 }
