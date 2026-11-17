@@ -1,6 +1,8 @@
 {
   "source": "Historique git de la branche develop. Chaque note reprend un commit qui livre un récit ou une exigence : date (git log --date=short), commit abrégé et titre identiques au message du commit, références relevées dans ce titre. Amorcé avec : git log --no-merges --format='%h|%ad|%s' --date=short origin/develop | grep -E '\\|(US-1|DYN-|FONC-|Élément)'. US-312 (rattrapage de couverture des essais) est écarté : il n'ajoute aucune fonction. Vérifié à chaque construction par NotesDeLivraisonFidelesALHistoriqueTest.",
   "notes": [
+    { "date": "2026-11-17", "commit": "ffeeb3e", "references": ["FONC-S12"],
+      "titre": "FONC-S12 : mises à jour sans retrait de fonction — version servie, notes de livraison, inventaire de référence (Contrat 10.17, 10.21, 13.03 d)" },
     { "date": "2026-11-17", "commit": "5a84b71", "references": ["DYN-07", "FONC-T05"],
       "titre": "Élément 8 — DYN-07 formulaires dynamiques, FONC-T05 versions référencées" },
     { "date": "2026-11-17", "commit": "35a9c6e", "references": ["FONC-S03", "FONC-S04", "FONC-T07"],
