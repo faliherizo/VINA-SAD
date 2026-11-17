@@ -71,6 +71,10 @@ Le périmètre clinique n'est écrit nulle part ailleurs. À la lecture du Devis
 5. le taux de disponibilité, les heures de soutien, les exigences de sécurité (annexe 7.00);
 6. la présence ou non de la **télésurveillance** dans le périmètre.
 
+Les questions métier détaillées sont triées dans
+[questions_metier_essentielles.md](questions_metier_essentielles.md) : quatre seulement sont à
+envoyer, et uniquement si le Devis ne répond pas.
+
 Chaque exigence lue alimente la [matrice de traçabilité](../01_analyse/09_tracabilite_exigences_fonctionnelles.md)
 et la [planification](../03_roadmap_stories/04_planification_exigences_non_conformes.md) : les
 propositions SAD (FONC-P) y deviennent des exigences, ou en sortent.

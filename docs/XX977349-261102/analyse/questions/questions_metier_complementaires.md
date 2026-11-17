@@ -1,5 +1,9 @@
 # Questions métier complémentaires — AO XX977349-261102
 
+> **2026-11-17 — ne plus transmettre tel quel.** Ces 38 questions sont triées dans
+> [questions_metier_essentielles.md](questions_metier_essentielles.md) : quatre à envoyer si le
+> Devis est muet, les autres à vérifier dans le Devis ou à traiter en atelier après l'adjudication.
+
 > Créé le 2026-11-16. Complète [questions.md](questions.md) avec les questions **métier** qui n'y
 > figuraient pas : celles soulevées par l'analyse des stories ([fiches](../03_roadmap_stories/stories/))
 > et celles propres au soutien à domicile (SAD) au Québec. Les questions déjà présentes dans
