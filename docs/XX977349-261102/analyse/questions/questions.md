@@ -1,5 +1,9 @@
 # Questions sur l'appel d'offres XX977349-261102
 
+> **2026-11-17 — ne plus transmettre.** L'organisme a refusé de répondre à cet inventaire. Les seules
+> questions à envoyer, et l'essentiel à savoir, sont dans
+> [questions_essentielles_reformulees.md](questions_essentielles_reformulees.md).
+
 > Révision 2026-11-16 (errata E-06). La liste priorisée et numérotée à transmettre est
 > [../01_analyse/06_questions_a_adresser_au_client.md](../01_analyse/06_questions_a_adresser_au_client.md).
 > Les questions métier soulevées depuis par l'analyse des stories sont dans

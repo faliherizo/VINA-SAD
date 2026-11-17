@@ -1,5 +1,9 @@
 # 6. Questions à adresser à Santé Québec — priorisées
 
+> **2026-11-17 — ne plus transmettre.** L'organisme a refusé de répondre à cet inventaire. Les seules
+> questions à envoyer, et l'essentiel à savoir, sont dans
+> [../questions/questions_essentielles_reformulees.md](../questions/questions_essentielles_reformulees.md).
+
 > Révision 2026-11-16. Les questions dont la réponse figure déjà aux documents ont été retirées ou reformulées (errata E-05, E-06).
 
 ## Envoi
