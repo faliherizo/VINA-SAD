@@ -124,6 +124,15 @@ export default defineConfig({
       },
     },
     {
+      /*
+       * Exigences fonctionnelles, une à une (matrice 09_tracabilite_exigences_fonctionnelles.md),
+       * pilotées par e2e/exigences/donnees/*.json. Lancement : npm run e2e:exigences.
+       */
+      name: 'exigences',
+      testDir: './e2e/exigences',
+      use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+    },
+    {
       name: 'chrome',
       use: { ...devices['Desktop Chrome'], channel: 'chrome' },
     },

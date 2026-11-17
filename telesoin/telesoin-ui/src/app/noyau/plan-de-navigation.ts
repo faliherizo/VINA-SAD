@@ -206,6 +206,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Ouvrir et fermer les accès de son établissement',
       },
       {
+        libelle: 'Journal des accès',
+        chemin: '/journal',
+        roles: ['ROLE_TS_ADMINISTRATION', 'ROLE_TS_PILOTAGE'],
+        precision: 'Qui a fait quoi, quand, sur quel dossier',
+      },
+      {
         libelle: 'Registre des établissements',
         chemin: '/exploitation',
         roles: ['ROLE_TS_SUPER_ADMIN'],

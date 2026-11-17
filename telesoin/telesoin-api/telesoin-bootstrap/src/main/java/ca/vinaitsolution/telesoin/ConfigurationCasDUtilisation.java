@@ -69,6 +69,7 @@ import ca.vinaitsolution.telesoin.application.evaluation.ExtraireJeuDeDonnees;
 import ca.vinaitsolution.telesoin.application.assistance.PoserUneQuestion;
 import ca.vinaitsolution.telesoin.application.communication.NotifierLesMesuresManquees;
 import ca.vinaitsolution.telesoin.application.identite.ConsulterLesLicences;
+import ca.vinaitsolution.telesoin.application.journal.ConsulterLeJournal;
 import ca.vinaitsolution.telesoin.application.journal.ConsulterUtilisation;
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
 import ca.vinaitsolution.telesoin.application.communication.ReglerLesRappels;
@@ -369,6 +370,11 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public ConsulterUtilisation consulterUtilisation(DepotJournal depotJournal, Clock horloge) {
         return new ConsulterUtilisation(depotJournal, horloge);
+    }
+
+    @Bean
+    public ConsulterLeJournal consulterLeJournal(DepotJournal depotJournal, Clock horloge) {
+        return new ConsulterLeJournal(depotJournal, horloge);
     }
 
     @Bean

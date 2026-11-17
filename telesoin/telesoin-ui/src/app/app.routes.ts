@@ -191,6 +191,13 @@ export const routes: Routes = [
       ),
   },
   {
+    // FONC-S02 — qui a fait quoi, quand, sur quel dossier.
+    path: 'journal',
+    title: 'Journal des accès — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION', 'ROLE_TS_PILOTAGE')],
+    loadComponent: () => import('./fonctionnalites/journal/journal').then((module) => module.Journal),
+  },
+  {
     // US-103 — ce que la version déployée sait offrir; en lecture seule.
     path: 'exploitation/modules',
     title: 'Catalogue des modules — VINA TÉLÉSOIN',

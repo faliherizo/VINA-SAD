@@ -1,0 +1,12 @@
+id,engagement,source_contractuelle,mesure,cible,slo_associe
+SLA-01,Réponse à une demande P1/P2 pendant les heures de soutien,Contrat 10.19.03,Délai entre la déclaration et la première réponse qualifiée,30 min,SLO-8
+SLA-02,Réponse à une demande P1/P2 hors heures,Contrat 10.19.03,Délai de première réponse,3 h,SLO-8
+SLA-03,Résolution P1/P2 (correction ou contournement appliqué),Contrat 10.19.03,Délai de résolution,3 h,SLO-8
+SLA-04,Réponse et résolution P3,Contrat 10.19.03,Délai de réponse / de résolution (heures de soutien),12 h / 12 h,SLO-8
+SLA-05,Réponse et résolution P4,Contrat 10.19.03,Délai de réponse / de résolution (heures de soutien),48 h / 48 h,SLO-8
+SLA-06,Disponibilité,Contrat 10.08 (taux au Devis),Disponibilité mensuelle mesurée par SLO-1 et SLO-2,"Au Devis (proposition : 99,5 %)",SLO-1;SLO-2
+SLA-07,Interruption des opérations du fournisseur,Contrat 13.02 d),Durée d'interruption consécutive,< 5 jours,SLO-10
+SLA-08,Extraction de fin de contrat,Contrat 10.06,Délai entre l'expiration et la remise complète,≤ 30 jours,—
+SLA-09,Attestation de destruction,Contrat 10.23.06 b) iv),Délai entre la fin et l'attestation,≤ 60 jours,—
+SLA-10,Signalement d'un événement de sécurité,Contrat 10.23.05 b),Délai entre la détection et l'avis à l'organisme,Immédiat,—
+SLA-11,Journaux disponibles,Contrat 10.12,Profondeur de journal consultable,≥ 12 mois,—

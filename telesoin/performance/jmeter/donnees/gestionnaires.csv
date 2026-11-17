@@ -1,0 +1,3 @@
+utilisateur;etablissement;roles
+dr.gagnon;SQ-CN;ROLE_TS_PILOTAGE,ROLE_TS_EXTRACTION
+admin.capitale;SQ-CN;ROLE_TS_ADMINISTRATION

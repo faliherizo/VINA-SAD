@@ -329,6 +329,11 @@ public class ConfigurationSecurite {
                         .requestMatchers("/api/utilisation/licences")
                             .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION",
                                     "ROLE_TS_ADMINISTRATION")
+                        // Journal détaillé (FONC-S02) : l'administration répond des accès qu'elle
+                        // ouvre, le pilotage des actes qui s'y font. L'extraction n'y a pas besoin :
+                        // elle produit des jeux pseudonymisés, non la trace nominative des auteurs.
+                        .requestMatchers("/api/utilisation/journal")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_ADMINISTRATION")
                         .requestMatchers("/api/utilisation/**")
                             .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
                         // Retrait d'un accès : l'usager doit pouvoir retirer le sien. Le domaine

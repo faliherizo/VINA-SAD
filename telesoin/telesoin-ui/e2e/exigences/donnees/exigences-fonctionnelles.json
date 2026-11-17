@@ -1,0 +1,621 @@
+{
+  "source": "docs/XX977349-261102/analyse/01_analyse/09_tracabilite_exigences_fonctionnelles.md",
+  "exigences": [
+    {
+      "id": "FONC-S01",
+      "titre": "Licence multi-établissement",
+      "statut": "implementee",
+      "story": "US-101",
+      "critere": "Chaque établissement est inscrit au registre; ses comptes ne voient que ses données.",
+      "verifications": [
+        {
+          "compte": "exploitation",
+          "chemin": "/exploitation",
+          "titre": "Registre des établissements",
+          "textes": [
+            "SQ-CN",
+            "SQ-EST"
+          ]
+        }
+      ],
+      "refus": [
+        {
+          "compte": "administration",
+          "chemin": "/exploitation"
+        },
+        {
+          "compte": "intervenant",
+          "chemin": "/exploitation"
+        }
+      ]
+    },
+    {
+      "id": "FONC-S02",
+      "titre": "Journalisation consultable",
+      "statut": "partielle",
+      "story": "US-301",
+      "critere": "La date, l'auteur, l'acte, le dossier et l'issue de chaque opération sont consultables par l'établissement.",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/journal",
+          "titre": "Journal des accès",
+          "textes": [
+            "inf.tremblay",
+            "Refusé"
+          ]
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/journal",
+          "titre": "Journal des accès"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/journal"
+        }
+      ]
+    },
+    {
+      "id": "FONC-S03",
+      "titre": "Accès libre aux données",
+      "statut": "partielle",
+      "story": "US-303",
+      "critere": "Les données s'extraient en format lisible et exploitable, avec leur dictionnaire.",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/extraction",
+          "titre": "Extraction des données d'évaluation"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/extraction"
+        }
+      ]
+    },
+    {
+      "id": "FONC-S04",
+      "titre": "Transmission sur demande",
+      "statut": "partielle",
+      "story": "US-303",
+      "critere": "Un renseignement demandé se transmet en format structuré courant.",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/extraction",
+          "titre": "Extraction des données d'évaluation"
+        }
+      ]
+    },
+    {
+      "id": "FONC-S05",
+      "titre": "Extraction de fin de contrat",
+      "statut": "manquante",
+      "story": "US-304",
+      "critere": "Le super-administrateur produit le lot complet d'un tenant, avec manifeste, remis dans les 30 jours."
+    },
+    {
+      "id": "FONC-S06",
+      "titre": "Destruction sur instruction",
+      "statut": "manquante",
+      "story": "US-305",
+      "critere": "Une instruction de destruction est exécutée et donne lieu à un compte rendu."
+    },
+    {
+      "id": "FONC-S07",
+      "titre": "Destruction de fin de contrat",
+      "statut": "manquante",
+      "story": "US-305",
+      "critere": "La destruction NIST 800-88 produit une attestation sous 60 jours et des journaux conservés 3 ans."
+    },
+    {
+      "id": "FONC-S08",
+      "titre": "Événements de sécurité",
+      "statut": "partielle",
+      "story": "US-306",
+      "critere": "Un accès refusé est tracé; un incident se déclare, se suit et fait l'objet d'un rapport.",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/journal",
+          "titre": "Journal des accès",
+          "textes": [
+            "Refusé"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FONC-S09",
+      "titre": "Soutien technique priorisé",
+      "statut": "hors-logiciel",
+      "story": "US-307",
+      "critere": "Processus de soutien et délais P1 à P4 — prouvés par l'entente de service, non par l'interface."
+    },
+    {
+      "id": "FONC-S10",
+      "titre": "Documentation d'utilisateur",
+      "statut": "partielle",
+      "story": "US-309",
+      "critere": "Un guide d'utilisation est accessible depuis l'application.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/aide",
+          "titre": "Mode d'emploi"
+        }
+      ]
+    },
+    {
+      "id": "FONC-S11",
+      "titre": "Formation",
+      "statut": "hors-logiciel",
+      "story": "US-309",
+      "critere": "Plan et matériel de formation — livrables de service."
+    },
+    {
+      "id": "FONC-S12",
+      "titre": "Mises à jour sans retrait de fonction",
+      "statut": "partielle",
+      "story": "US-308",
+      "critere": "Un module retiré par une version reste visible au catalogue, daté de son retrait.",
+      "verifications": [
+        {
+          "compte": "exploitation",
+          "chemin": "/exploitation/modules",
+          "titre": "Catalogue des modules",
+          "textes": [
+            "Retiré"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FONC-S13",
+      "titre": "Gouvernance de l'IA",
+      "statut": "partielle",
+      "story": "US-310",
+      "critere": "L'aide automatisée exige le consentement et une revue humaine; le module se désactive par établissement.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/interpretations",
+          "titre": "Lectures en attente de revue"
+        }
+      ]
+    },
+    {
+      "id": "FONC-S14",
+      "titre": "Interface en français",
+      "statut": "implementee",
+      "story": "Transverse",
+      "critere": "Chaque écran est déclaré en français et rédigé en français.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/tableau-bord",
+          "titre": "Tableau de bord populationnel"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/rapports",
+          "titre": "Rapports"
+        },
+        {
+          "compte": "administration",
+          "chemin": "/administration",
+          "titre": "Comptes de l'établissement"
+        },
+        {
+          "compte": "exploitation",
+          "chemin": "/exploitation",
+          "titre": "Registre des établissements"
+        }
+      ]
+    },
+    {
+      "id": "FONC-S15",
+      "titre": "Minimisation et pseudonymisation",
+      "statut": "implementee",
+      "story": "US-302",
+      "critere": "Le jeu d'évaluation est pseudonymisé; le journal ne désigne un dossier que par son identifiant.",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/extraction",
+          "titre": "Extraction des données d'évaluation"
+        }
+      ]
+    },
+    {
+      "id": "FONC-S16",
+      "titre": "Ajout d'établissements en cours de contrat",
+      "statut": "implementee",
+      "story": "US-101",
+      "critere": "Le super-administrateur inscrit un établissement et y ouvre un premier compte d'administration.",
+      "verifications": [
+        {
+          "compte": "exploitation",
+          "chemin": "/exploitation",
+          "titre": "Registre des établissements"
+        }
+      ]
+    },
+    {
+      "id": "DYN-01",
+      "titre": "Espace super-administrateur",
+      "statut": "partielle",
+      "story": "US-101, US-102",
+      "critere": "Inscrire, suspendre, réactiver, clôturer un tenant; ouvrir son premier administrateur.",
+      "verifications": [
+        {
+          "compte": "exploitation",
+          "chemin": "/exploitation",
+          "titre": "Registre des établissements"
+        }
+      ]
+    },
+    {
+      "id": "DYN-02",
+      "titre": "Catalogue et activation des modules",
+      "statut": "implementee",
+      "story": "US-103, US-104",
+      "critere": "Le catalogue est déclaré par le code; chaque module s'active par établissement.",
+      "verifications": [
+        {
+          "compte": "exploitation",
+          "chemin": "/exploitation/modules",
+          "titre": "Catalogue des modules",
+          "textes": [
+            "Identité et accès"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DYN-03",
+      "titre": "Référentiels gérés par le tenant",
+      "statut": "manquante",
+      "story": "US-201–203",
+      "critere": "L'administration du tenant crée, ordonne et désactive les valeurs de ses listes; aucune liste métier en dur."
+    },
+    {
+      "id": "DYN-04",
+      "titre": "Rôles dynamiques",
+      "statut": "manquante",
+      "story": "US-204",
+      "critere": "L'administration compose ses rôles à partir des permissions déclarées par les modules."
+    },
+    {
+      "id": "DYN-05",
+      "titre": "Paramètres typés",
+      "statut": "manquante",
+      "story": "US-205",
+      "critere": "Délais, seuils, fuseau et numérotation se règlent par établissement, dans leurs bornes."
+    },
+    {
+      "id": "DYN-06",
+      "titre": "Modèles de tenant",
+      "statut": "manquante",
+      "story": "US-106",
+      "critere": "Un modèle de référentiels, rôles et formulaires s'applique à l'ouverture d'un tenant."
+    },
+    {
+      "id": "DYN-07",
+      "titre": "Formulaires dynamiques versionnés",
+      "statut": "partielle",
+      "story": "US-207",
+      "critere": "Un formulaire se rédige, se publie en version immuable et s'adapte aux réponses.",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/questionnaires",
+          "titre": "Questionnaires"
+        }
+      ]
+    },
+    {
+      "id": "DYN-08",
+      "titre": "Workflows configurables",
+      "statut": "manquante",
+      "story": "US-208",
+      "critere": "Un cycle de vie (états, transitions, autorisations) se configure et se versionne."
+    },
+    {
+      "id": "DYN-09",
+      "titre": "Navigation calculée par le serveur",
+      "statut": "manquante",
+      "story": "US-105",
+      "critere": "Le menu ne propose que les écrans des modules actifs pour lesquels la personne a une permission."
+    },
+    {
+      "id": "FONC-P01",
+      "titre": "Demande de services",
+      "statut": "manquante",
+      "story": "US-401",
+      "critere": "Une demande se reçoit, se trie et se priorise."
+    },
+    {
+      "id": "FONC-P02",
+      "titre": "Identification de l'usager",
+      "statut": "partielle",
+      "story": "US-402",
+      "critere": "Un usager se retrouve par son nom ou son NAM; ses proches et son milieu de vie ont leur accès.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/registre-usagers",
+          "titre": "Usagers"
+        }
+      ]
+    },
+    {
+      "id": "FONC-P03",
+      "titre": "Évaluations standardisées",
+      "statut": "manquante",
+      "story": "US-403",
+      "critere": "Une évaluation OEMC ou ISO-SMAF se saisit, se signe et se versionne."
+    },
+    {
+      "id": "FONC-P04",
+      "titre": "Plan d'intervention",
+      "statut": "manquante",
+      "story": "US-404",
+      "critere": "Un PI/PSI porte objectifs, moyens, responsables et révisions."
+    },
+    {
+      "id": "FONC-P05",
+      "titre": "Planification des visites",
+      "statut": "manquante",
+      "story": "US-405",
+      "critere": "Les visites se planifient, se récurrent et se réaffectent sans conflit."
+    },
+    {
+      "id": "FONC-P06",
+      "titre": "Terrain hors ligne",
+      "statut": "manquante",
+      "story": "US-406, US-407",
+      "critere": "L'intervenant documente sa tournée hors ligne et synchronise au retour."
+    },
+    {
+      "id": "FONC-P07",
+      "titre": "Notes évolutives",
+      "statut": "partielle",
+      "story": "US-408",
+      "critere": "Une note ne se modifie pas : une correction s'ajoute et la désigne.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+          "titre": "Dossier de télésuivi"
+        }
+      ]
+    },
+    {
+      "id": "FONC-P08",
+      "titre": "Statistiques I-CLSC",
+      "statut": "manquante",
+      "story": "US-409",
+      "critere": "Les statistiques d'intervention se saisissent et se transmettent à I-CLSC."
+    },
+    {
+      "id": "FONC-P09",
+      "titre": "Services d'aide et équipements",
+      "statut": "partielle",
+      "story": "US-410",
+      "critere": "Les équipements prêtés suivent leur cycle logistique.",
+      "verifications": [
+        {
+          "compte": "magasinier",
+          "chemin": "/parc",
+          "titre": "Parc d'appareils"
+        }
+      ]
+    },
+    {
+      "id": "FONC-P10",
+      "titre": "Fin d'épisode",
+      "statut": "partielle",
+      "story": "US-411",
+      "critere": "Un épisode de suivi se clôt; le transfert inter-équipe reste à livrer.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/cohorte",
+          "titre": "Cohorte suivie"
+        }
+      ]
+    },
+    {
+      "id": "FONC-P11",
+      "titre": "Messagerie et notifications",
+      "statut": "implementee",
+      "story": "US-412",
+      "critere": "Les intervenants échangent par messagerie sécurisée; les rappels se règlent.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/messagerie",
+          "titre": "Messagerie et appels"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/horaire-des-rappels",
+          "titre": "Horaire des rappels"
+        }
+      ]
+    },
+    {
+      "id": "FONC-P12",
+      "titre": "Tableaux de bord",
+      "statut": "partielle",
+      "story": "US-413",
+      "critere": "Files, charge et indicateurs d'activité sont consultables.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/tableau-bord",
+          "titre": "Tableau de bord populationnel"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/rapports",
+          "titre": "Rapports"
+        }
+      ]
+    },
+    {
+      "id": "FONC-P13",
+      "titre": "Télésurveillance",
+      "statut": "implementee",
+      "story": "Existant",
+      "critere": "Mesures, protocoles et alertes sont suivis par l'équipe.",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/protocoles",
+          "titre": "Protocoles de télésuivi"
+        },
+        {
+          "compte": "intervenant",
+          "chemin": "/taches",
+          "titre": "Tâches de suivi"
+        },
+        {
+          "compte": "magasinier",
+          "chemin": "/objets-connectes",
+          "titre": "Objets connectés"
+        }
+      ]
+    },
+    {
+      "id": "FONC-P14",
+      "titre": "Assistance IA désactivée par défaut",
+      "statut": "implementee",
+      "story": "US-310",
+      "critere": "L'aide automatisée passe par une revue humaine; le module se désactive par établissement.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/interpretations",
+          "titre": "Lectures en attente de revue"
+        }
+      ]
+    },
+    {
+      "id": "FONC-T01",
+      "titre": "Autorisation serveur",
+      "statut": "partielle",
+      "story": "US-204",
+      "critere": "Un écran hors de l'habilitation de la personne ne s'ouvre pas.",
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/tableau-bord"
+        },
+        {
+          "compte": "magasinier",
+          "chemin": "/protocoles"
+        },
+        {
+          "compte": "intervenant",
+          "chemin": "/administration"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/exploitation"
+        }
+      ]
+    },
+    {
+      "id": "FONC-T02",
+      "titre": "Auteur, horodatage, provenance",
+      "statut": "partielle",
+      "story": "US-301",
+      "critere": "Chaque acte journalisé porte son auteur et son horodatage.",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/journal",
+          "titre": "Journal des accès",
+          "textes": [
+            "inf.tremblay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FONC-T03",
+      "titre": "Aucune liste métier en dur",
+      "statut": "manquante",
+      "story": "US-201–203",
+      "critere": "Toute liste de sélection est alimentée par un référentiel du tenant."
+    },
+    {
+      "id": "FONC-T04",
+      "titre": "Désactiver plutôt que supprimer",
+      "statut": "partielle",
+      "story": "US-202",
+      "critere": "Une valeur utilisée se désactive et reste lisible.",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/organisation",
+          "titre": "Organisation du réseau"
+        }
+      ]
+    },
+    {
+      "id": "FONC-T05",
+      "titre": "Configuration versionnée",
+      "statut": "partielle",
+      "story": "US-207",
+      "critere": "Une configuration publiée est versionnée et immuable.",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/protocoles",
+          "titre": "Protocoles de télésuivi"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/questionnaires",
+          "titre": "Questionnaires"
+        }
+      ]
+    },
+    {
+      "id": "FONC-T06",
+      "titre": "Module désactivé",
+      "statut": "partielle",
+      "story": "US-105",
+      "critere": "L'API d'un module inactif répond « Fonction non offerte à votre établissement »; ses écrans sont masqués.",
+      "verifications": [
+        {
+          "compte": "exploitation",
+          "chemin": "/exploitation",
+          "titre": "Registre des établissements"
+        }
+      ]
+    },
+    {
+      "id": "FONC-T07",
+      "titre": "Export structuré",
+      "statut": "partielle",
+      "story": "US-303",
+      "critere": "Toute exportation est accompagnée de son dictionnaire, d'un manifeste et d'empreintes.",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/extraction",
+          "titre": "Extraction des données d'évaluation"
+        }
+      ]
+    }
+  ]
+}

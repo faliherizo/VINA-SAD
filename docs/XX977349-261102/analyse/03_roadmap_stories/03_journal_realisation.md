@@ -3,6 +3,22 @@
 > Tenu au fil de l'implémentation, story par story, dans l'ordre de la [roadmap](01_roadmap.md).
 > Chaque entrée dit ce qui est fait, ce qui a été trouvé en chemin, et ce qui reste.
 
+## Validation des exigences fonctionnelles, e2e et essais de charge (2026-11-17)
+
+| Élément | Détail |
+|---|---|
+| Traçabilité | [09_tracabilite_exigences_fonctionnelles.md](../01_analyse/09_tracabilite_exigences_fonctionnelles.md) : 46 exigences confrontées au code — **8 implémentées, 20 partielles, 16 manquantes, 2 hors logiciel**; chaque statut cite sa preuve et son test |
+| Ajout (FONC-S02) | Journal détaillé consultable par l'établissement : `ConsulterLeJournal` (administration, pilotage; ≤ 400 jours; la consultation est elle-même journalisée — `CONSULTER_LE_JOURNAL`), `GET /api/utilisation/journal?du&au&page` (jours du calendrier inclus), écran `/journal`. Tests : application (4), PostgreSQL par HTTP (3), e2e |
+| e2e par exigence | Projet Playwright `exigences` (`npm run e2e:exigences`), données `e2e/exigences/donnees/exigences-fonctionnelles.json` et `journal.json` : 48 tests (écran, contenu, langue, refus d'accès, axe-core) et 16 `fixme` portant le critère des exigences manquantes; `coherence.spec.ts` échoue si la matrice et les données divergent |
+| Charge | `telesoin/performance/` : plan JMeter, données CSV, SLA/SLO en CSV, `analyser-sli.py` (verdict, code de sortie); [10_sla_sli_slo_essais_de_charge.md](../02_architecture/10_sla_sli_slo_essais_de_charge.md). Essai de fumée local : 365 requêtes, 0 erreur, p95 lecture 68 ms, p95 écriture 89 ms |
+
+### Constats
+
+| Constat | Suite |
+|---|---|
+| Le plan JMeter visait `GET /api/usagers/{id}` (404) : le dossier est sous `/api/usagers/{id}/dossier`, et l'usager `2222…` n'appartient pas à `SQ-CN` — trouvés par la sonde manuelle avant l'essai | Corrigé dans le plan et les données |
+| La capacité n'est pas mesurée : l'essai de référence exige la pré-production sur PostgreSQL | Avant la première mise en service |
+
 ## US-104 — Modules activables par établissement (incrément 1 fait, 2026-11-17)
 
 ### Fait

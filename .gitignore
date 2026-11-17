@@ -27,3 +27,6 @@ playwright-report/
 
 # Dépôt git distinct (socle de référence), non intégré ici
 angular-tra/
+
+# Rapports HTML générés par JMeter (-e -o) : régénérables depuis resultats.jtl
+telesoin/performance/resultats/*/rapport/

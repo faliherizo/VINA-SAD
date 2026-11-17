@@ -1,0 +1,366 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1794900624587,3439,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,617,510,1,4,http://localhost:18080/api/ingestion/mesures,3436,0,3281
+1794900628846,55,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,1331,341,3,6,http://localhost:18080/api/tableau-bord/alertes,54,0,3
+1794900628872,51,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,1331,365,3,6,http://localhost:18080/api/tableau-bord/alertes,50,0,2
+1794900628922,81,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,1887,357,1,6,http://localhost:18080/api/utilisation/journal,80,0,2
+1794900629032,52,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,6,http://localhost:18080/api/ingestion/mesures,51,0,0
+1794900629004,91,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,617,510,2,6,http://localhost:18080/api/ingestion/mesures,89,0,2
+1794900629107,51,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,1706,363,3,6,http://localhost:18080/api/tableau-bord/alertes,50,0,2
+1794900629722,59,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,394,3,6,http://localhost:18080/api/tableau-bord/cohorte,58,0,0
+1794900629940,68,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,6,http://localhost:18080/api/utilisation/licences,67,0,0
+1794900629975,40,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,3,6,http://localhost:18080/api/tableau-bord/cohorte,39,0,0
+1794900630089,122,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,552,2,6,http://localhost:18080/api/ingestion/mesures,121,0,0
+1794900630109,132,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,418,3,6,http://localhost:18080/api/tableau-bord/cohorte,131,0,0
+1794900630281,154,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,6,http://localhost:18080/api/ingestion/mesures,148,0,0
+1794900631158,48,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,46,0,0
+1794900631189,22,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,3726,402,1,7,http://localhost:18080/api/utilisation/journal,21,0,0
+1794900630788,428,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,1838,426,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,427,0,0
+1794900631039,185,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,1752,448,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,182,0,0
+1794900631331,69,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,2250,450,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,67,0,0
+1794900631421,43,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,1706,340,4,7,http://localhost:18080/api/tableau-bord/alertes,42,0,1
+1794900631520,44,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,43,0,0
+1794900632181,45,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,44,0,0
+1794900632272,34,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,31,0,0
+1794900632305,20,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,380,4,7,http://localhost:18080/api/taches,19,0,0
+1794900632390,19,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,4,7,http://localhost:18080/api/taches,18,0,0
+1794900632414,24,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,404,4,7,http://localhost:18080/api/taches,23,0,0
+1794900632556,54,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,53,0,0
+1794900632520,99,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,98,0,0
+1794900633125,23,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,4899,410,1,7,http://localhost:18080/api/utilisation/journal,22,0,0
+1794900633196,48,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,2006,418,4,7,http://localhost:18080/api/tableau-bord/alertes,48,0,0
+1794900633225,45,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,2006,394,4,7,http://localhost:18080/api/tableau-bord/alertes,44,0,0
+1794900633255,35,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,35,0,0
+1794900633483,76,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,2006,416,4,7,http://localhost:18080/api/tableau-bord/alertes,73,0,0
+1794900633545,54,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,53,0,0
+1794900633683,67,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,2608,425,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,66,0,0
+1794900633999,26,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,23,0,0
+1794900634332,37,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,36,0,0
+1794900634407,38,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,37,0,0
+1794900634412,34,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,32,0,0
+1794900634619,17,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,17,0,0
+1794900634660,71,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,71,0,0
+1794900634681,71,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,70,0,0
+1794900635205,29,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6304,402,1,7,http://localhost:18080/api/utilisation/journal,28,0,0
+1794900635508,90,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,2572,450,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,89,0,0
+1794900635567,39,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,2006,393,4,7,http://localhost:18080/api/tableau-bord/alertes,38,0,0
+1794900635577,49,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,46,0,0
+1794900635603,43,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,2244,426,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,42,0,0
+1794900635610,39,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,37,0,0
+1794900635932,64,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,2966,448,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,63,0,0
+1794900636146,124,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,123,0,0
+1794900636482,47,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,45,0,0
+1794900636615,19,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,404,4,7,http://localhost:18080/api/taches,19,0,0
+1794900636643,53,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,52,0,0
+1794900636801,37,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,36,0,0
+1794900636824,15,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,380,4,7,http://localhost:18080/api/taches,14,0,0
+1794900637015,16,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,402,4,7,http://localhost:18080/api/taches,14,0,0
+1794900637169,39,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6420,410,1,7,http://localhost:18080/api/utilisation/journal,39,0,0
+1794900637390,43,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,42,0,0
+1794900637532,42,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,38,0,0
+1794900637591,38,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,2381,418,4,7,http://localhost:18080/api/tableau-bord/alertes,37,0,0
+1794900637775,47,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,3306,425,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,45,0,0
+1794900637982,47,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,2381,394,4,7,http://localhost:18080/api/tableau-bord/alertes,45,0,0
+1794900637997,36,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,2381,416,4,7,http://localhost:18080/api/tableau-bord/alertes,35,0,0
+1794900638218,21,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,20,0,0
+1794900638473,38,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,37,0,0
+1794900638506,35,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,34,0,0
+1794900638627,18,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,17,0,0
+1794900638683,43,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,42,0,0
+1794900638898,39,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,38,0,0
+1794900638980,34,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,33,0,0
+1794900639161,30,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6333,402,1,7,http://localhost:18080/api/utilisation/journal,28,0,0
+1794900639428,56,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,2424,450,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,53,0,0
+1794900639569,37,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,35,0,0
+1794900639606,32,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,32,0,0
+1794900639806,40,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,2756,393,4,7,http://localhost:18080/api/tableau-bord/alertes,39,0,0
+1794900639920,49,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,4040,448,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,48,0,0
+1794900640032,47,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,3324,426,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,46,0,0
+1794900640154,21,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,20,0,0
+1794900640569,33,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,404,4,7,http://localhost:18080/api/taches,33,0,0
+1794900640774,36,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,35,0,0
+1794900640782,38,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,38,0,0
+1794900640848,33,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,32,0,0
+1794900640967,18,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,402,4,7,http://localhost:18080/api/taches,18,0,0
+1794900641116,17,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,380,4,7,http://localhost:18080/api/taches,16,0,0
+1794900641333,24,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6420,410,1,7,http://localhost:18080/api/utilisation/journal,23,0,0
+1794900641568,35,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,2756,418,4,7,http://localhost:18080/api/tableau-bord/alertes,34,0,0
+1794900641632,40,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,38,0,0
+1794900641775,38,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,37,0,0
+1794900641900,53,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,2604,425,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,53,0,0
+1794900641966,33,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,3131,416,4,7,http://localhost:18080/api/tableau-bord/alertes,32,0,0
+1794900641966,33,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,3131,394,4,7,http://localhost:18080/api/tableau-bord/alertes,32,0,0
+1794900642176,22,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,22,0,0
+1794900642473,34,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,34,0,0
+1794900642796,33,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,32,0,0
+1794900642834,32,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,31,0,0
+1794900642851,34,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,33,0,0
+1794900643018,18,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,17,0,0
+1794900643013,89,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,87,0,0
+1794900643346,23,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6331,402,1,7,http://localhost:18080/api/utilisation/journal,20,0,0
+1794900643689,50,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,3682,450,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,47,0,0
+1794900643846,46,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,2604,448,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,38,0,0
+1794900643861,36,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,35,0,0
+1794900643970,44,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,3131,393,4,7,http://localhost:18080/api/tableau-bord/alertes,43,0,0
+1794900643911,133,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,4775,426,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,132,0,0
+1794900643995,54,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,52,0,0
+1794900644513,46,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,35,0,0
+1794900644605,20,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,404,4,7,http://localhost:18080/api/taches,20,0,0
+1794900644897,15,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,380,4,7,http://localhost:18080/api/taches,14,0,0
+1794900644873,41,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,40,0,0
+1794900644891,29,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,28,0,0
+1794900644931,16,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,4,7,http://localhost:18080/api/taches,15,0,0
+1794900645062,40,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,39,0,0
+1794900645647,21,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6417,410,1,7,http://localhost:18080/api/utilisation/journal,19,0,0
+1794900645640,36,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,3506,418,4,7,http://localhost:18080/api/tableau-bord/alertes,33,0,0
+1794900645893,64,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,4040,425,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,60,0,0
+1794900645935,64,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,64,0,0
+1794900645912,96,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,3506,394,4,7,http://localhost:18080/api/tableau-bord/alertes,96,0,0
+1794900646091,36,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,3506,416,4,7,http://localhost:18080/api/tableau-bord/alertes,35,0,0
+1794900646231,31,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,30,0,0
+1794900646744,20,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,19,0,0
+1794900646831,27,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,26,0,0
+1794900646838,26,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900646981,15,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,15,0,0
+1794900647024,29,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,28,0,0
+1794900647215,36,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,35,0,0
+1794900647242,31,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,29,0,0
+1794900647651,20,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6329,402,1,7,http://localhost:18080/api/utilisation/journal,19,0,0
+1794900647796,50,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,50,0,0
+1794900647876,43,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,2964,426,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,43,0,0
+1794900647961,37,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,3506,393,4,7,http://localhost:18080/api/tableau-bord/alertes,36,0,0
+1794900647931,101,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,5509,450,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,85,0,0
+1794900648196,45,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,44,0,0
+1794900648345,52,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,4398,448,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,51,0,0
+1794900648721,39,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,38,0,0
+1794900648881,14,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,380,4,7,http://localhost:18080/api/taches,13,0,0
+1794900648909,29,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,28,0,0
+1794900649039,9,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,404,4,7,http://localhost:18080/api/taches,8,0,0
+1794900649019,30,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,29,0,0
+1794900649192,39,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,37,0,0
+1794900649236,11,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,4,7,http://localhost:18080/api/taches,10,0,0
+1794900649731,37,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,3881,418,4,7,http://localhost:18080/api/tableau-bord/alertes,36,0,0
+1794900649931,17,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6429,410,1,7,http://localhost:18080/api/utilisation/journal,17,0,0
+1794900649926,27,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,3881,394,4,7,http://localhost:18080/api/tableau-bord/alertes,27,0,0
+1794900650110,53,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,6243,425,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,52,0,0
+1794900650132,37,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,36,0,0
+1794900650273,31,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,30,0,0
+1794900650383,71,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,3881,416,4,7,http://localhost:18080/api/tableau-bord/alertes,70,0,0
+1794900650865,18,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,17,0,0
+1794900650947,24,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,23,0,0
+1794900650995,23,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,22,0,0
+1794900651034,13,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,12,0,0
+1794900651346,30,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,29,0,0
+1794900651455,28,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,28,0,0
+1794900651510,50,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,50,0,0
+1794900651967,19,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6329,402,1,7,http://localhost:18080/api/utilisation/journal,19,0,0
+1794900652085,34,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,4757,426,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,33,0,0
+1794900652100,33,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,3144,450,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,32,0,0
+1794900652206,27,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,4260,393,4,7,http://localhost:18080/api/tableau-bord/alertes,26,0,0
+1794900652404,31,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,30,0,0
+1794900652547,43,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,6798,448,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,42,0,0
+1794900652663,27,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,27,0,0
+1794900652955,16,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,404,4,7,http://localhost:18080/api/taches,15,0,0
+1794900652997,11,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,380,4,7,http://localhost:18080/api/taches,11,0,0
+1794900653073,28,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,27,0,0
+1794900653099,13,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,12,0,0
+1794900653474,18,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,4,7,http://localhost:18080/api/taches,17,0,0
+1794900653588,27,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,27,0,0
+1794900653832,27,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,4260,394,4,7,http://localhost:18080/api/tableau-bord/alertes,27,0,0
+1794900653869,26,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900653965,19,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6403,410,1,7,http://localhost:18080/api/utilisation/journal,19,0,0
+1794900653989,38,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,4260,418,4,7,http://localhost:18080/api/tableau-bord/alertes,38,0,0
+1794900654140,32,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,3324,425,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,32,0,0
+1794900654392,29,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,4260,416,4,7,http://localhost:18080/api/tableau-bord/alertes,28,0,0
+1794900654479,27,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,26,0,0
+1794900654714,56,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,56,0,0
+1794900654912,15,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,14,0,0
+1794900654932,26,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,26,0,0
+1794900654969,24,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,24,0,0
+1794900655152,13,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,13,0,0
+1794900655545,38,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,38,0,0
+1794900655570,36,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,36,0,0
+1794900655800,27,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,26,0,0
+1794900655889,30,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,5115,450,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,30,0,0
+1794900655928,33,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,7711,426,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,33,0,0
+1794900655981,29,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,4636,393,4,7,http://localhost:18080/api/tableau-bord/alertes,28,0,0
+1794900656131,14,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6399,402,1,7,http://localhost:18080/api/utilisation/journal,14,0,0
+1794900656635,32,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,3324,448,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,31,0,0
+1794900656737,31,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,29,0,0
+1794900656873,35,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,34,0,0
+1794900656895,29,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,29,0,0
+1794900656948,45,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,404,4,7,http://localhost:18080/api/taches,45,0,0
+1794900656999,14,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,13,0,0
+1794900657108,11,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,380,4,7,http://localhost:18080/api/taches,11,0,0
+1794900657649,10,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,4,7,http://localhost:18080/api/taches,10,0,0
+1794900657739,36,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,5294,425,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,35,0,0
+1794900657889,31,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,31,0,0
+1794900657893,35,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,34,0,0
+1794900657998,30,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,5011,418,4,7,http://localhost:18080/api/tableau-bord/alertes,29,0,0
+1794900658073,28,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,5011,394,4,7,http://localhost:18080/api/tableau-bord/alertes,28,0,0
+1794900658148,20,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6442,410,1,7,http://localhost:18080/api/utilisation/journal,20,0,0
+1794900658733,11,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,10,0,0
+1794900658746,31,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,30,0,0
+1794900658846,32,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,5011,416,4,7,http://localhost:18080/api/tableau-bord/alertes,31,0,0
+1794900658863,33,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,33,0,0
+1794900658922,26,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,25,0,0
+1794900659057,24,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,23,0,0
+1794900659364,27,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,27,0,0
+1794900659632,19,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,18,0,0
+1794900659843,20,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,19,0,0
+1794900659832,32,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,8445,450,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,31,0,0
+1794900659887,22,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,21,0,0
+1794900659919,21,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,5011,393,4,7,http://localhost:18080/api/tableau-bord/alertes,21,0,0
+1794900659938,26,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,3684,426,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,25,0,0
+1794900660456,21,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6399,402,1,7,http://localhost:18080/api/utilisation/journal,21,0,0
+1794900660490,29,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,28,0,0
+1794900660852,19,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,380,4,7,http://localhost:18080/api/taches,18,0,0
+1794900660871,42,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,42,0,0
+1794900661012,32,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,5831,448,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,31,0,0
+1794900661035,9,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,404,4,7,http://localhost:18080/api/taches,8,0,0
+1794900661039,23,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,22,0,0
+1794900661319,14,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,13,0,0
+1794900661698,26,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,26,0,0
+1794900661855,43,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,5386,394,4,7,http://localhost:18080/api/tableau-bord/alertes,43,0,0
+1794900661880,42,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,9007,425,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,41,0,0
+1794900661957,29,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,5386,418,4,7,http://localhost:18080/api/tableau-bord/alertes,29,0,0
+1794900662020,12,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,4,7,http://localhost:18080/api/taches,12,0,0
+1794900662098,21,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,21,0,0
+1794900662188,16,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6389,410,1,7,http://localhost:18080/api/utilisation/journal,15,0,0
+1794900662838,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900663022,13,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,12,0,0
+1794900663022,28,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,27,0,0
+1794900663040,15,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,14,0,0
+1794900663032,26,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,25,0,0
+1794900663159,36,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,5386,416,4,7,http://localhost:18080/api/tableau-bord/alertes,33,0,0
+1794900663184,32,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,31,0,0
+1794900663696,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900664000,23,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,22,0,0
+1794900664023,20,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,5386,393,4,7,http://localhost:18080/api/tableau-bord/alertes,20,0,0
+1794900664201,24,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6284,402,1,7,http://localhost:18080/api/utilisation/journal,24,0,0
+1794900664209,57,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,3864,450,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,56,0,0
+1794900664243,49,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,6189,426,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,48,0,0
+1794900664315,30,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,30,0,0
+1794900664914,30,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,29,0,0
+1794900664990,23,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,22,0,0
+1794900665103,36,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,9741,448,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,35,0,0
+1794900665306,26,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900665328,17,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,16,0,0
+1794900665359,17,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,380,4,7,http://localhost:18080/api/taches,16,0,0
+1794900665363,13,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,404,4,7,http://localhost:18080/api/taches,13,0,0
+1794900665855,33,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,3864,425,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,32,0,0
+1794900665982,10,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,4,7,http://localhost:18080/api/taches,10,0,0
+1794900666015,26,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,26,0,0
+1794900666144,24,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,24,0,0
+1794900666207,15,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6443,410,1,7,http://localhost:18080/api/utilisation/journal,15,0,0
+1794900666263,35,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,5761,418,4,7,http://localhost:18080/api/tableau-bord/alertes,35,0,0
+1794900666534,23,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,5761,394,4,7,http://localhost:18080/api/tableau-bord/alertes,23,0,0
+1794900666812,11,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,11,0,0
+1794900666889,32,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,5761,416,4,7,http://localhost:18080/api/tableau-bord/alertes,32,0,0
+1794900666998,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900667319,16,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,15,0,0
+1794900667319,31,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,31,0,0
+1794900667457,26,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,25,0,0
+1794900667682,28,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,28,0,0
+1794900667808,23,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,6136,393,4,7,http://localhost:18080/api/tableau-bord/alertes,23,0,0
+1794900667875,23,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,22,0,0
+1794900667993,18,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,18,0,0
+1794900668172,23,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,22,0,0
+1794900668300,15,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6300,402,1,7,http://localhost:18080/api/utilisation/journal,14,0,0
+1794900668297,28,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,6547,450,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,27,0,0
+1794900668581,33,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,10654,426,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,32,0,0
+1794900668940,34,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,33,0,0
+1794900669001,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900669083,23,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,22,0,0
+1794900669160,33,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,4224,448,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,32,0,0
+1794900669375,10,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,404,4,7,http://localhost:18080/api/taches,9,0,0
+1794900669509,28,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,28,0,0
+1794900669664,13,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,380,4,7,http://localhost:18080/api/taches,12,0,0
+1794900669940,29,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,6726,425,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,28,0,0
+1794900670100,19,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,19,0,0
+1794900670183,29,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,29,0,0
+1794900670357,10,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,4,7,http://localhost:18080/api/taches,9,0,0
+1794900670357,15,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6443,410,1,7,http://localhost:18080/api/utilisation/journal,14,0,0
+1794900670433,26,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,6511,418,4,7,http://localhost:18080/api/tableau-bord/alertes,24,0,0
+1794900670507,20,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,6511,394,4,7,http://localhost:18080/api/tableau-bord/alertes,20,0,0
+1794900671034,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,23,0,0
+1794900671147,9,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,9,0,0
+1794900671259,22,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,22,0,0
+1794900671302,17,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,17,0,0
+1794900671309,22,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,6511,416,4,7,http://localhost:18080/api/tableau-bord/alertes,21,0,0
+1794900671576,14,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,13,0,0
+1794900671648,22,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,22,0,0
+1794900672023,23,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,20,0,0
+1794900672276,41,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,11388,450,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,41,0,0
+1794900672307,20,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,19,0,0
+1794900672338,21,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,6511,393,4,7,http://localhost:18080/api/tableau-bord/alertes,21,0,0
+1794900672385,20,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,20,0,0
+1794900672659,15,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6333,402,1,7,http://localhost:18080/api/utilisation/journal,15,0,0
+1794900672772,37,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,4404,426,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,36,0,0
+1794900673069,26,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900673242,28,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,7263,448,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,28,0,0
+1794900673274,8,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,404,4,7,http://localhost:18080/api/taches,8,0,0
+1794900673273,27,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,27,0,0
+1794900673374,21,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,21,0,0
+1794900673483,13,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,13,0,0
+1794900673739,8,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,380,4,7,http://localhost:18080/api/taches,8,0,0
+1794900674131,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,24,0,0
+1794900674201,37,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,37,0,0
+1794900674357,9,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,4,7,http://localhost:18080/api/taches,8,0,0
+1794900674385,16,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6385,410,1,7,http://localhost:18080/api/utilisation/journal,16,0,0
+1794900674482,42,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,6886,418,4,7,http://localhost:18080/api/tableau-bord/alertes,42,0,0
+1794900674497,48,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,12122,425,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,47,0,0
+1794900674707,22,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,6886,394,4,7,http://localhost:18080/api/tableau-bord/alertes,22,0,0
+1794900675246,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900675262,28,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,6886,416,4,7,http://localhost:18080/api/tableau-bord/alertes,27,0,0
+1794900675372,24,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,23,0,0
+1794900675441,9,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,9,0,0
+1794900675463,16,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,16,0,0
+1794900675614,27,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,26,0,0
+1794900675625,22,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,22,0,0
+1794900676173,23,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,22,0,0
+1794900676264,20,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,6886,393,4,7,http://localhost:18080/api/tableau-bord/alertes,20,0,0
+1794900676482,29,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,28,0,0
+1794900676484,48,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,47,0,0
+1794900676606,13,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6280,402,1,7,http://localhost:18080/api/utilisation/journal,12,0,0
+1794900676615,26,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,4585,450,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,25,0,0
+1794900676727,34,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,7621,426,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,34,0,0
+1794900677016,26,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900677195,18,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,18,0,0
+1794900677324,40,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,12677,448,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,39,0,0
+1794900677507,23,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,22,0,0
+1794900677592,10,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,404,4,7,http://localhost:18080/api/taches,9,0,0
+1794900677607,65,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,7,http://localhost:18080/api/utilisation/licences,65,0,0
+1794900677665,10,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,380,4,7,http://localhost:18080/api/taches,10,0,0
+1794900677920,22,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,22,0,0
+1794900678217,8,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,4,7,http://localhost:18080/api/taches,7,0,0
+1794900678344,41,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,4765,425,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,40,0,0
+1794900678647,24,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-2,text,true,,7261,394,4,7,http://localhost:18080/api/tableau-bord/alertes,24,0,0
+1794900678705,14,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6372,410,1,7,http://localhost:18080/api/utilisation/journal,14,0,0
+1794900678733,22,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,22,0,0
+1794900678773,41,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-1,text,true,,7261,418,4,7,http://localhost:18080/api/tableau-bord/alertes,41,0,0
+1794900679056,27,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-3,text,true,,7261,416,4,7,http://localhost:18080/api/tableau-bord/alertes,27,0,0
+1794900679082,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900679296,9,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-4,text,true,,449,379,4,7,http://localhost:18080/api/taches,8,0,0
+1794900679583,44,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,44,0,0
+1794900679700,17,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,411,1,7,http://localhost:18080/api/utilisation/licences,16,0,0
+1794900679807,25,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-1,text,true,,1344,418,4,7,http://localhost:18080/api/tableau-bord/cohorte,24,0,0
+1794900679832,18,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-2,text,true,,1344,394,4,7,http://localhost:18080/api/tableau-bord/cohorte,18,0,0
+1794900679987,19,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-3,text,true,,1344,416,4,7,http://localhost:18080/api/tableau-bord/cohorte,19,0,0
+1794900680218,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,552,2,7,http://localhost:18080/api/ingestion/mesures,25,0,0
+1794900680432,23,SLO-3 · GET /api/tableau-bord/alertes,200,,Intervenants — consultation clinique 1-4,text,true,,7636,393,4,7,http://localhost:18080/api/tableau-bord/alertes,23,0,0
+1794900680457,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,24,0,0
+1794900680679,20,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6307,402,1,7,http://localhost:18080/api/utilisation/journal,20,0,0
+1794900680753,39,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-2,text,true,,13591,426,4,7,http://localhost:18080/api/usagers/33333333-3333-4333-8333-333333333333/dossier,39,0,0
+1794900680945,28,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-1,text,true,,7979,450,4,7,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,27,0,0
+1794900681137,24,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-3,text,true,,4765,448,4,7,http://localhost:18080/api/usagers/44444444-4444-4444-8444-444444444444/dossier,24,0,0
+1794900681318,25,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,7,http://localhost:18080/api/ingestion/mesures,24,0,0
+1794900681382,29,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,2,7,http://localhost:18080/api/ingestion/mesures,28,0,0
+1794900681532,19,SLO-3 · GET /api/tableau-bord/cohorte,200,,Intervenants — consultation clinique 1-4,text,true,,1344,393,4,7,http://localhost:18080/api/tableau-bord/cohorte,19,0,0
+1794900681706,10,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-2,text,true,,449,380,4,7,http://localhost:18080/api/taches,10,0,0
+1794900681734,14,SLO-3 · GET /api/utilisation/licences,200,,Gestion — pilotage et administration 3-1,text,true,,760,403,1,6,http://localhost:18080/api/utilisation/licences,13,0,0
+1794900681803,9,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-1,text,true,,449,404,3,6,http://localhost:18080/api/taches,9,0,0
+1794900682182,7,SLO-3 · GET /api/taches,200,,Intervenants — consultation clinique 1-3,text,true,,449,402,2,5,http://localhost:18080/api/taches,7,0,0
+1794900682450,23,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-2,text,true,,542,564,2,4,http://localhost:18080/api/ingestion/mesures,22,0,0
+1794900682458,40,SLO-4 · POST /api/ingestion/mesures,202,,Appareils — ingestion des mesures 2-1,text,true,,542,563,1,3,http://localhost:18080/api/ingestion/mesures,36,0,0
+1794900682545,29,SLO-3 · GET /api/usagers/{usager}/dossier,200,,Intervenants — consultation clinique 1-4,text,true,,8337,425,1,2,http://localhost:18080/api/usagers/11111111-1111-4111-8111-111111111111/dossier,28,0,0
+1794900682790,14,SLO-3 · GET /api/utilisation/journal,200,,Gestion — pilotage et administration 3-1,text,true,,6441,410,1,1,http://localhost:18080/api/utilisation/journal,13,0,0

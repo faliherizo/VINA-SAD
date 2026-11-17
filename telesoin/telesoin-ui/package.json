@@ -20,7 +20,8 @@
     "test:couverture": "ng test --watch=false --browsers=ChromeHeadless --code-coverage && node outils/verifier-couverture-ui.mjs",
     "verifier-classes": "node outils/verifier-classes.mjs",
     "verifier-methodes": "node outils/verifier-methodes-orphelines.mjs",
-    "verifier-acces": "node outils/verifier-acces-offerts.mjs"
+    "verifier-acces": "node outils/verifier-acces-offerts.mjs",
+    "e2e:exigences": "playwright test --project=exigences"
   },
   "dependencies": {
     "@angular/common": "^21.2.20",

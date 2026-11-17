@@ -1,0 +1,37 @@
+{
+  "elements": [
+    {
+      "survenuA": "2026-11-17T14:02:11Z",
+      "auteur": "inf.tremblay",
+      "roles": ["ROLE_TS_INSCRIPTION", "ROLE_TS_INTERVENANT"],
+      "acte": "CONSULTER_DOSSIER",
+      "libelleActe": "Consultation d'un dossier",
+      "usager": "44444444-4444-4444-8444-444444444444",
+      "reussi": true,
+      "dureeMillisecondes": 18
+    },
+    {
+      "survenuA": "2026-11-17T14:05:40Z",
+      "auteur": "inf.tremblay",
+      "roles": ["ROLE_TS_INTERVENANT"],
+      "acte": "CONSULTER_DOSSIER",
+      "libelleActe": "Consultation d'un dossier",
+      "usager": "55555555-5555-4555-8555-555555555555",
+      "reussi": false,
+      "dureeMillisecondes": 4
+    },
+    {
+      "survenuA": "2026-11-17T14:10:00Z",
+      "auteur": "admin.capitale",
+      "roles": ["ROLE_TS_ADMINISTRATION"],
+      "acte": "ADMINISTRER_UN_COMPTE",
+      "libelleActe": "Administration d'un compte d'accès",
+      "usager": null,
+      "reussi": true,
+      "dureeMillisecondes": 31
+    }
+  ],
+  "numeroPage": 0,
+  "taillePage": 25,
+  "total": 3
+}

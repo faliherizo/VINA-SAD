@@ -71,6 +71,14 @@ public enum ActeJournalise {
      * <p>Elle ouvre ou ferme des fonctions entières à tout le personnel d'un établissement : la
      * trace répond à « depuis quand cette fonction n'est-elle plus offerte, et qui l'a décidé ? ».
      */
+    /**
+     * Lecture du journal détaillé (FONC-S02).
+     *
+     * <p>Qui consulte la trace des accès doit lui-même y figurer : sinon le journal pourrait être
+     * parcouru, à la recherche de ce qu'il révèle, sans que personne ne le sache.
+     */
+    CONSULTER_LE_JOURNAL("Consultation du journal détaillé", false),
+
     ADMINISTRER_LES_MODULES("Activation ou désactivation d'un module", false),
 
     /** Ouverture d'une session — réussie ou refusée. */

@@ -8,6 +8,10 @@
 > Le **taux de disponibilité contractuel est au Devis** (Contrat 10.08, absent). Les valeurs ci-dessous
 > marquées *proposition* sont nos cibles; elles seront alignées sur le Devis dès réception.
 
+> **Mesure** : la définition calculable de chaque SLI, les essais de charge JMeter et leurs résultats
+> sont dans [10 — SLA, SLI, SLO et essais de charge](10_sla_sli_slo_essais_de_charge.md); les seuils
+> font foi dans `telesoin/performance/slo/*.csv`.
+
 ## 8.1 Engagements contractuels (SLA)
 
 | SLA | Valeur | Source |

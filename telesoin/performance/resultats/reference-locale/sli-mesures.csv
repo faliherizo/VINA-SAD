@@ -1,0 +1,6 @@
+id,indicateur,mesure,valeur,seuil,unite,echantillons,conforme
+SLO-1,Disponibilité de l'API,disponibilite,100.0,99.9,%,365,oui
+SLO-3,Latence de lecture,p95,68,800,ms,260,oui
+SLO-4,Latence d'écriture,p95,89,1500,ms,105,oui
+SLO-11,Débit d'ingestion soutenu,debit_min,1.804,20,req/s,105,non évalué (fumée)
+SLO-12,Taux d'erreur applicatif sous charge,erreurs_max,0.0,0.1,%,365,oui

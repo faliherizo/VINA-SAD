@@ -4,6 +4,7 @@ import { identiteDuScenario } from './connexion';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
 import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
+import journal from '../exigences/donnees/journal.json' with { type: 'json' };
 import dossierClinique from '../donnees/dossier-clinique.json' with { type: 'json' };
 import dossier from '../donnees/dossier-usager.json' with { type: 'json' };
 import espace from '../donnees/espace-usager.json' with { type: 'json' };
@@ -1118,6 +1119,11 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
         { cle: 'ancien-module', libelle: 'ancien-module', version: '0.9', dependances: ['usager'], socle: false, declareA: '2026-10-01T12:00:00Z', retireA: '2026-11-16T12:00:00Z' },
       ] as object,
     });
+  });
+
+  // FONC-S02 — journal détaillé (données : e2e/exigences/donnees/journal.json).
+  await page.route('**/api/utilisation/journal**', async (route) => {
+    await route.fulfill({ json: journal as object });
   });
 
   // US-104 — modules d'un établissement, avec un état que les bascules modifient.
