@@ -71,6 +71,8 @@ public class PerimetreDeLExport {
             Map.entry("attribut_referentiel", new Parent("valeur_id", "valeur_referentiel", "id")),
             Map.entry("libelle_referentiel", new Parent("valeur_id", "valeur_referentiel", "id")),
             Map.entry("compte_role", new Parent("compte", "compte_utilisateur", "identifiant")),
+            Map.entry("cycle_de_vie_etat", new Parent("version_id", "cycle_de_vie_version", "id")),
+            Map.entry("cycle_de_vie_transition", new Parent("version_id", "cycle_de_vie_version", "id")),
             Map.entry("decision_autorisation_ia", new Parent("autorisation", "autorisation_ia", "identifiant")),
             Map.entry("episode_suivi_transition", new Parent("episode_id", "episode_suivi", "id")),
             Map.entry("equipe_membre", new Parent("equipe_id", "equipe", "identifiant")),

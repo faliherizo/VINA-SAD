@@ -1,14 +1,21 @@
 package ca.vinaitsolution.telesoin.domain.tache;
 
+import static ca.vinaitsolution.telesoin.domain.tache.CycleDEssaiDesTaches.CYCLE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.domain.cyclevie.CycleDeVieInvalide;
+import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
+import ca.vinaitsolution.telesoin.domain.cyclevie.EtatDuCycle;
+import ca.vinaitsolution.telesoin.domain.cyclevie.PositionDansLeCycle;
+import ca.vinaitsolution.telesoin.domain.cyclevie.TransitionDuCycle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -33,7 +40,7 @@ class TacheTest {
 
     private static Tache ouvrir(String assigneA, IdentifiantEquipe equipe) {
         return Tache.ouvrir(new Tache.Ouverture(USAGER, SQ_CN, "Rappeler l'usager", DEMAIN,
-                assigneA, equipe, OrigineTache.MANUELLE, null, "inf.tremblay"), MAINTENANT);
+                assigneA, equipe, OrigineTache.MANUELLE, null, "inf.tremblay"), CYCLE, MAINTENANT);
     }
 
     @Nested
@@ -82,7 +89,7 @@ class TacheTest {
         @DisplayName("refuse une tâche sans échéance : elle ne remonterait jamais dans la file")
         void refuseSansEcheance() {
             assertThatThrownBy(() -> Tache.ouvrir(new Tache.Ouverture(USAGER, SQ_CN, "Sans date",
-                    null, "inf.tremblay", null, OrigineTache.MANUELLE, null, "inf.tremblay"),
+                    null, "inf.tremblay", null, OrigineTache.MANUELLE, null, "inf.tremblay"), CYCLE,
                     MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("échéance");
         }
@@ -91,13 +98,13 @@ class TacheTest {
         @DisplayName("refuse une tâche sans usager, sans établissement ou sans auteur")
         void refuseLesChampsManquants() {
             assertThatThrownBy(() -> Tache.ouvrir(new Tache.Ouverture(null, SQ_CN, "X", DEMAIN,
-                    "a", null, OrigineTache.MANUELLE, null, "auteur"), MAINTENANT))
+                    "a", null, OrigineTache.MANUELLE, null, "auteur"), CYCLE, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> Tache.ouvrir(new Tache.Ouverture(USAGER, null, "X", DEMAIN,
-                    "a", null, OrigineTache.MANUELLE, null, "auteur"), MAINTENANT))
+                    "a", null, OrigineTache.MANUELLE, null, "auteur"), CYCLE, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> Tache.ouvrir(new Tache.Ouverture(USAGER, SQ_CN, "X", DEMAIN,
-                    "a", null, OrigineTache.MANUELLE, null, " "), MAINTENANT))
+                    "a", null, OrigineTache.MANUELLE, null, " "), CYCLE, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("imputable");
         }
 
@@ -105,11 +112,11 @@ class TacheTest {
         @DisplayName("refuse un libellé vide ou démesuré")
         void libelleBorne() {
             assertThatThrownBy(() -> Tache.ouvrir(new Tache.Ouverture(USAGER, SQ_CN, " ", DEMAIN,
-                    "a", null, OrigineTache.MANUELLE, null, "auteur"), MAINTENANT))
+                    "a", null, OrigineTache.MANUELLE, null, "auteur"), CYCLE, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("libellé");
 
             assertThatThrownBy(() -> Tache.ouvrir(new Tache.Ouverture(USAGER, SQ_CN,
-                    "x".repeat(501), DEMAIN, "a", null, OrigineTache.MANUELLE, null, "auteur"),
+                    "x".repeat(501), DEMAIN, "a", null, OrigineTache.MANUELLE, null, "auteur"), CYCLE,
                     MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("500 caractères");
         }
@@ -118,7 +125,7 @@ class TacheTest {
         @DisplayName("retombe sur l'origine manuelle lorsqu'aucune n'est précisée")
         void origineParDefaut() {
             Tache tache = Tache.ouvrir(new Tache.Ouverture(USAGER, SQ_CN, "X", DEMAIN,
-                    "inf.tremblay", null, null, null, "inf.tremblay"), MAINTENANT);
+                    "inf.tremblay", null, null, null, "inf.tremblay"), CYCLE, MAINTENANT);
 
             assertThat(tache.origine()).isEqualTo(OrigineTache.MANUELLE);
         }
@@ -129,7 +136,7 @@ class TacheTest {
             UUID alerte = UUID.randomUUID();
 
             Tache tache = Tache.ouvrir(new Tache.Ouverture(USAGER, SQ_CN, "Traiter", DEMAIN,
-                    "inf.tremblay", null, OrigineTache.ALERTE, alerte, "inf.tremblay"), MAINTENANT);
+                    "inf.tremblay", null, OrigineTache.ALERTE, alerte, "inf.tremblay"), CYCLE, MAINTENANT);
 
             assertThat(tache.faitDeclencheur()).contains(alerte);
             assertThat(tache.origine().libelle()).isEqualTo("Dérivée d'une alerte");
@@ -145,10 +152,10 @@ class TacheTest {
         void nominal() {
             Tache tache = ouvrir("inf.tremblay", null);
 
-            tache.demarrer();
+            tache.transiter(CYCLE, new Tache.Passage("DEMARRER", null, "essai", java.time.Instant.EPOCH));
             assertThat(tache.etat()).isEqualTo(EtatTache.EN_COURS);
 
-            tache.terminer("inf.lavoie", DEMAIN);
+            tache.transiter(CYCLE, new Tache.Passage("TERMINER", null,"inf.lavoie", DEMAIN));
             assertThat(tache.etat()).isEqualTo(EtatTache.FAITE);
             assertThat(tache.cloturePar()).contains("inf.lavoie");
             assertThat(tache.clotureeA()).contains(DEMAIN);
@@ -160,13 +167,13 @@ class TacheTest {
         void annulation() {
             Tache tache = ouvrir("inf.tremblay", null);
 
-            assertThatThrownBy(() -> tache.annuler("  ", "inf.tremblay", MAINTENANT))
+            assertThatThrownBy(() -> tache.transiter(CYCLE, new Tache.Passage("ANNULER","  ", "inf.tremblay", MAINTENANT)))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("écarté ou oublié");
-            assertThatThrownBy(() -> tache.annuler(null, "inf.tremblay", MAINTENANT))
+            assertThatThrownBy(() -> tache.transiter(CYCLE, new Tache.Passage("ANNULER",null, "inf.tremblay", MAINTENANT)))
                     .isInstanceOf(RegleMetierViolee.class);
 
-            tache.annuler("  Usager rappelé entre-temps  ", "inf.tremblay", MAINTENANT);
+            tache.transiter(CYCLE, new Tache.Passage("ANNULER","  Usager rappelé entre-temps  ", "inf.tremblay", MAINTENANT));
 
             assertThat(tache.etat()).isEqualTo(EtatTache.ANNULEE);
             assertThat(tache.motifDeCloture()).contains("Usager rappelé entre-temps");
@@ -176,18 +183,19 @@ class TacheTest {
         @DisplayName("ne se rouvre pas une fois terminale")
         void etatTerminal() {
             Tache faite = ouvrir("inf.tremblay", null);
-            faite.terminer("inf.tremblay", MAINTENANT);
+            faite.transiter(CYCLE, new Tache.Passage("TERMINER", null,"inf.tremblay", MAINTENANT));
 
-            assertThatThrownBy(faite::demarrer)
-                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà");
-            assertThatThrownBy(() -> faite.terminer("inf.tremblay", MAINTENANT))
+            assertThatThrownBy(() -> faite.transiter(CYCLE, new Tache.Passage("DEMARRER", null, "essai", MAINTENANT)))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("n'est pas possible depuis « Faite »");
+            assertThatThrownBy(() -> faite.transiter(CYCLE, new Tache.Passage("TERMINER", null,"inf.tremblay", MAINTENANT)))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> faite.annuler("Trop tard", "inf.tremblay", MAINTENANT))
+            assertThatThrownBy(() -> faite.transiter(CYCLE, new Tache.Passage("ANNULER","Trop tard", "inf.tremblay", MAINTENANT)))
                     .isInstanceOf(RegleMetierViolee.class);
 
             Tache annulee = ouvrir("inf.tremblay", null);
-            annulee.annuler("Sans objet", "inf.tremblay", MAINTENANT);
-            assertThatThrownBy(annulee::demarrer).isInstanceOf(RegleMetierViolee.class);
+            annulee.transiter(CYCLE, new Tache.Passage("ANNULER","Sans objet", "inf.tremblay", MAINTENANT));
+            assertThatThrownBy(() -> annulee.transiter(CYCLE, new Tache.Passage("DEMARRER", null, "essai", MAINTENANT)))
+                    .isInstanceOf(RegleMetierViolee.class);
         }
 
         @Test
@@ -214,7 +222,7 @@ class TacheTest {
             assertThat(tache.estEnRetardA(MAINTENANT)).isFalse();
             assertThat(tache.estEnRetardA(DEMAIN.plus(Duration.ofHours(1)))).isTrue();
 
-            tache.terminer("inf.tremblay", DEMAIN);
+            tache.transiter(CYCLE, new Tache.Passage("TERMINER", null,"inf.tremblay", DEMAIN));
             assertThat(tache.estEnRetardA(DEMAIN.plus(Duration.ofDays(10))))
                     .as("une tâche faite n'est plus en retard, elle est faite")
                     .isFalse();
@@ -228,8 +236,8 @@ class TacheTest {
 
             Tache tache = Tache.reconstituer(identifiant, USAGER, SQ_CN, OrigineTache.PARC,
                     null, "magasin", MAINTENANT,
-                    new Tache.EtatPersisteTache(EtatTache.ANNULEE, "Récupérer l'appareil", DEMAIN,
-                            null, equipe, "Appareil rendu", "magasin", DEMAIN));
+                    new Tache.EtatPersisteTache(EtatTache.ANNULEE, new PositionDansLeCycle(EtatTache.ANNULEE.name(), 1), "Récupérer l'appareil", DEMAIN,
+                            null, equipe, new Tache.Cloture("Appareil rendu", "magasin", DEMAIN)));
 
             assertThat(tache.identifiant()).isEqualTo(identifiant);
             assertThat(tache.etat()).isEqualTo(EtatTache.ANNULEE);
@@ -261,6 +269,61 @@ class TacheTest {
             for (OrigineTache origine : OrigineTache.values()) {
                 assertThat(origine.libelle()).isNotBlank();
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("cycle de vie configuré (DYN-08)")
+    class CycleConfigure {
+
+        /** Cycle d'un établissement : une validation médicale entre « en cours » et « faite ». */
+        private final DefinitionDeCycleDeVie avecValidation = DefinitionDeCycleDeVie.publier(
+                CycleDeVieDesTaches.DECLARATION,
+                new DefinitionDeCycleDeVie.Contenu("NOUVELLE",
+                        List.of(new EtatDuCycle("NOUVELLE", "Nouvelle", "A_FAIRE"),
+                                new EtatDuCycle("A_VALIDER", "À valider par le médecin", "EN_COURS"),
+                                new EtatDuCycle("VALIDEE", "Validée", "FAITE")),
+                        List.of(new TransitionDuCycle("SOUMETTRE", "Soumettre", "NOUVELLE", "A_VALIDER", "p.q.r", true),
+                                new TransitionDuCycle("VALIDER", "Valider", "A_VALIDER", "VALIDEE", "p.q.r", false))),
+                new DefinitionDeCycleDeVie.Publication(3, "admin", MAINTENANT, permission -> true));
+
+        private Tache ouvrirSous(DefinitionDeCycleDeVie cycle) {
+            return Tache.ouvrir(new Tache.Ouverture(USAGER, SQ_CN, "Ajuster la médication", DEMAIN,
+                    "inf.tremblay", null, OrigineTache.MANUELLE, null, "inf.tremblay"), cycle, MAINTENANT);
+        }
+
+        @Test
+        @DisplayName("s'ouvre dans l'état initial configuré, et en lit la nature")
+        void ouverture() {
+            Tache tache = ouvrirSous(avecValidation);
+            assertThat(tache.position()).isEqualTo(new PositionDansLeCycle("NOUVELLE", 3));
+            assertThat(tache.etat()).isEqualTo(EtatTache.A_FAIRE);
+        }
+
+        @Test
+        @DisplayName("une transition à motif l'exige; l'état intermédiaire garde sa nature; la fin clôt")
+        void parcours() {
+            Tache tache = ouvrirSous(avecValidation);
+            assertThatThrownBy(() -> tache.transiter(avecValidation, new Tache.Passage("SOUMETTRE", " ", "inf.tremblay", MAINTENANT)))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("« Soumettre » exige un motif");
+
+            tache.transiter(avecValidation, new Tache.Passage("SOUMETTRE", "Dose à revoir", "inf.tremblay", MAINTENANT));
+            assertThat(tache.etat()).isEqualTo(EtatTache.EN_COURS);
+            assertThat(tache.motifDeCloture()).as("un motif d'étape n'est pas un motif de clôture").isEmpty();
+
+            tache.transiter(avecValidation, new Tache.Passage("VALIDER", null, "dr.gagnon", DEMAIN));
+            assertThat(tache.position().etat()).isEqualTo("VALIDEE");
+            assertThat(tache.etat()).isEqualTo(EtatTache.FAITE);
+            assertThat(tache.cloturePar()).contains("dr.gagnon");
+            assertThat(tache.clotureeA()).contains(DEMAIN);
+        }
+
+        @Test
+        @DisplayName("ne change jamais de règles : une autre version que la sienne est refusée")
+        void versionRetenue() {
+            Tache tache = ouvrirSous(avecValidation);
+            assertThatThrownBy(() -> tache.transiter(CYCLE, new Tache.Passage("DEMARRER", null, "inf.tremblay", MAINTENANT)))
+                    .isInstanceOf(CycleDeVieInvalide.class).hasMessageContaining("version 3");
         }
     }
 }

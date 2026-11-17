@@ -104,3 +104,5 @@ databaseChangeLog:
       file: db/changelog/046-evenements-de-securite.sql
   - include:
       file: db/changelog/047-dictionnaire-formulaires-et-securite.sql
+  - include:
+      file: db/changelog/048-cycles-de-vie.sql

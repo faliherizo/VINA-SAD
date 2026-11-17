@@ -1,9 +1,15 @@
 package ca.vinaitsolution.telesoin.application.tache;
 
+import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.cyclevie.GererLesCyclesDeVie;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
+import ca.vinaitsolution.telesoin.domain.cyclevie.EtatDuCycle;
+import ca.vinaitsolution.telesoin.domain.cyclevie.TransitionDuCycle;
+import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
@@ -62,6 +68,7 @@ class GererLesTachesTest {
     private DepotsEnMemoire.Organisation organisation;
     private DepotsEnMemoire.Usagers usagers;
     private GererLesTaches gerer;
+    private final CyclesDeVieDEssai cyclesDEssai = new CyclesDeVieDEssai(Clock.fixed(MAINTENANT, ZoneOffset.UTC));
 
     @BeforeEach
     void preparer() {
@@ -70,7 +77,7 @@ class GererLesTachesTest {
         organisation = new DepotsEnMemoire.Organisation();
         usagers = new DepotsEnMemoire.Usagers();
         gerer = new GererLesTaches(taches, episodes, organisation, usagers,
-                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+                cyclesDEssai.cycles(), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
     private ContexteAutorisation contexte(IdentifiantEtablissement etablissement, Role... roles) {
@@ -78,8 +85,10 @@ class GererLesTachesTest {
                 roles.length == 0 ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(List.of(roles)));
     }
 
+    /** Résolue comme le fait le serveur : le cycle de vie décide par permission (DYN-08). */
     private ContexteAutorisation intervenante() {
-        return contexte(CAPITALE, Role.ROLE_TS_INTERVENANT);
+        return contexte(CAPITALE, Role.ROLE_TS_INTERVENANT)
+                .avecPermissions(Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES));
     }
 
     private void ouvrirUnEpisode(IdentifiantEquipe equipe) {
@@ -189,7 +198,7 @@ class GererLesTachesTest {
             ouvrirUnEpisode(null);
             UUID alerte = UUID.randomUUID();
             String premier = gerer.ouvrir(intervenante(), commande("inf.gagnon", alerte));
-            gerer.terminer(intervenante(), premier);
+            gerer.transiter(intervenante(), premier, new GererLesTaches.Passage("TERMINER", null));
 
             String second = gerer.ouvrir(intervenante(), commande("inf.gagnon", alerte));
 
@@ -207,10 +216,10 @@ class GererLesTachesTest {
             ouvrirUnEpisode(null);
             String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
 
-            gerer.demarrer(intervenante(), identifiant);
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("DEMARRER", null));
             assertThat(seule().etat()).isEqualTo(EtatTache.EN_COURS.name());
 
-            gerer.terminer(intervenante(), identifiant);
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null));
             assertThat(seule().etat()).isEqualTo(EtatTache.FAITE.name());
         }
 
@@ -220,7 +229,7 @@ class GererLesTachesTest {
             ouvrirUnEpisode(null);
             String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
 
-            gerer.annuler(intervenante(), identifiant, "Usager rappelé par un autre canal");
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("ANNULER", "Usager rappelé par un autre canal"));
 
             GererLesTaches.VueTache vue = seule();
             assertThat(vue.etat()).isEqualTo(EtatTache.ANNULEE.name());
@@ -248,18 +257,18 @@ class GererLesTachesTest {
         void tacheDejaClose() {
             ouvrirUnEpisode(null);
             String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
-            gerer.terminer(intervenante(), identifiant);
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null));
 
-            assertThatThrownBy(() -> gerer.demarrer(intervenante(), identifiant))
+            assertThatThrownBy(() -> gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("DEMARRER", null)))
                     .isInstanceOf(RegleMetierViolee.class);
         }
 
         @Test
         @DisplayName("un identifiant mal formé ou inconnu est introuvable, non une erreur technique")
         void tacheIntrouvable() {
-            assertThatThrownBy(() -> gerer.demarrer(intervenante(), "pas-un-uuid"))
+            assertThatThrownBy(() -> gerer.transiter(intervenante(), "pas-un-uuid", new GererLesTaches.Passage("DEMARRER", null)))
                     .isInstanceOf(RessourceIntrouvable.class);
-            assertThatThrownBy(() -> gerer.terminer(intervenante(), UUID.randomUUID().toString()))
+            assertThatThrownBy(() -> gerer.transiter(intervenante(), UUID.randomUUID().toString(), new GererLesTaches.Passage("TERMINER", null)))
                     .isInstanceOf(RessourceIntrouvable.class);
         }
 
@@ -269,8 +278,8 @@ class GererLesTachesTest {
             ouvrirUnEpisode(null);
             String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
 
-            assertThatThrownBy(() -> gerer.demarrer(
-                    contexte(ABITIBI, Role.ROLE_TS_INTERVENANT), identifiant))
+            assertThatThrownBy(() -> gerer.transiter(contexte(ABITIBI, Role.ROLE_TS_INTERVENANT), identifiant,
+                    new GererLesTaches.Passage("DEMARRER", null)))
                     .isInstanceOf(RessourceIntrouvable.class);
         }
     }
@@ -357,7 +366,7 @@ class GererLesTachesTest {
             assertThatThrownBy(() -> gerer.ouvrir(pilote, commande("inf.gagnon", null)))
                     .as("le pilotage règle les protocoles, il ne fait pas le travail clinique")
                     .isInstanceOf(AccesRefuse.class);
-            assertThatThrownBy(() -> gerer.terminer(pilote, UUID.randomUUID().toString()))
+            assertThatThrownBy(() -> gerer.transiter(pilote, UUID.randomUUID().toString(), new GererLesTaches.Passage("TERMINER", null)))
                     .isInstanceOf(AccesRefuse.class);
         }
 
@@ -402,6 +411,74 @@ class GererLesTachesTest {
             assertThatThrownBy(() -> gerer.file(sansDroit, null, Pagination.premiere()))
                     .isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> gerer.compteurs(sansDroit)).isInstanceOf(AccesRefuse.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Cycle de vie configuré par l'établissement (DYN-08)")
+    class CycleConfigure {
+
+        private final GererLesCyclesDeVie administrer = new GererLesCyclesDeVie(cyclesDEssai.cycles());
+        private final ContexteAutorisation administration = contexte(CAPITALE, Role.ROLE_TS_ADMINISTRATION);
+
+        /** Une validation réservée à la permission médicale s'insère avant la fin. */
+        private void publierAvecValidation() {
+            String taches = CyclesDeVieDEssai.PERMISSION_DES_TACHES;
+            administrer.publier(administration, CycleDeVieDesTaches.OBJET, new DefinitionDeCycleDeVie.Contenu("A_FAIRE",
+                    List.of(new EtatDuCycle("A_FAIRE", "À faire", "A_FAIRE"),
+                            new EtatDuCycle("A_VALIDER", "À valider par le médecin", "EN_COURS"),
+                            new EtatDuCycle("FAITE", "Faite", "FAITE"),
+                            new EtatDuCycle("ANNULEE", "Annulée", "ANNULEE")),
+                    List.of(new TransitionDuCycle("SOUMETTRE", "Soumettre au médecin", "A_FAIRE", "A_VALIDER", taches, false),
+                            new TransitionDuCycle("VALIDER", "Valider", "A_VALIDER", "FAITE",
+                                    CyclesDeVieDEssai.PERMISSION_MEDICALE, false),
+                            new TransitionDuCycle("ANNULER", "Annuler", "A_FAIRE", "ANNULEE", taches, true))));
+        }
+
+        @Test
+        @DisplayName("la file offre les transitions permises, avec le libellé de l'état configuré")
+        void transitionsOffertes() {
+            ouvrirUnEpisode(null);
+            String ancienne = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            publierAvecValidation();
+            String nouvelle = gerer.ouvrir(intervenante(), commande("inf.gagnon", UUID.randomUUID()));
+
+            List<GererLesTaches.VueTache> file = gerer.file(intervenante(), null, Pagination.premiere()).elements();
+            GererLesTaches.VueTache vueAncienne = file.stream().filter(v -> v.identifiant().equals(ancienne)).findFirst().orElseThrow();
+            GererLesTaches.VueTache vueNouvelle = file.stream().filter(v -> v.identifiant().equals(nouvelle)).findFirst().orElseThrow();
+            assertThat(vueAncienne.transitions()).as("l'ancienne garde la version 1")
+                    .extracting(GererLesTaches.VueTransition::code).containsExactly("DEMARRER", "TERMINER", "ANNULER");
+            assertThat(vueNouvelle.transitions()).extracting(GererLesTaches.VueTransition::code)
+                    .containsExactly("SOUMETTRE", "ANNULER");
+            assertThat(vueNouvelle.transitions().get(1).motifExige()).isTrue();
+
+            gerer.transiter(intervenante(), nouvelle, new GererLesTaches.Passage("SOUMETTRE", null));
+            GererLesTaches.VueTache soumise = gerer.file(intervenante(), null, Pagination.premiere()).elements().stream()
+                    .filter(v -> v.identifiant().equals(nouvelle)).findFirst().orElseThrow();
+            assertThat(soumise.etatDuCycle()).isEqualTo("A_VALIDER");
+            assertThat(soumise.libelleEtat()).isEqualTo("À valider par le médecin");
+            assertThat(soumise.etat()).isEqualTo(EtatTache.EN_COURS.name());
+            assertThat(soumise.transitions()).as("l'intervenante n'a pas la permission médicale").isEmpty();
+        }
+
+        @Test
+        @DisplayName("la permission de la transition décide : refusée sans elle, permise avec")
+        void permissionDeLaTransition() {
+            ouvrirUnEpisode(null);
+            publierAvecValidation();
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("SOUMETTRE", null));
+
+            assertThatThrownBy(() -> gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("VALIDER", null)))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining(CyclesDeVieDEssai.PERMISSION_MEDICALE);
+            ContexteAutorisation medecin = contexte(CAPITALE, Role.ROLE_TS_INTERVENANT).avecPermissions(
+                    Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES, CyclesDeVieDEssai.PERMISSION_MEDICALE));
+            gerer.transiter(medecin, identifiant, new GererLesTaches.Passage("VALIDER", null));
+            assertThat(seule().etat()).isEqualTo(EtatTache.FAITE.name());
+            assertThatThrownBy(() -> gerer.transiter(contexte(CAPITALE, Role.ROLE_TS_INTERVENANT), identifiant,
+                    new GererLesTaches.Passage("ANNULER", "x")))
+                    .as("permissions non résolues : aucun rôle codé ne décide d'une transition configurée")
+                    .isInstanceOf(RegleMetierViolee.class);
         }
     }
 }

@@ -1,0 +1,59 @@
+{
+  "objet": {
+    "cle": "tache",
+    "natures": ["ANNULEE", "A_FAIRE", "EN_COURS", "FAITE"],
+    "naturesTerminales": ["ANNULEE", "FAITE"],
+    "natureInitiale": "A_FAIRE",
+    "versions": [
+      {
+        "objet": "tache",
+        "version": 1,
+        "publiePar": "plateforme",
+        "publieA": "2026-11-17T12:00:00Z",
+        "contenu": {
+          "etatInitial": "A_FAIRE",
+          "etats": [
+            { "code": "A_FAIRE", "libelle": "À faire", "nature": "A_FAIRE" },
+            { "code": "EN_COURS", "libelle": "En cours", "nature": "EN_COURS" },
+            { "code": "FAITE", "libelle": "Faite", "nature": "FAITE" },
+            { "code": "ANNULEE", "libelle": "Annulée", "nature": "ANNULEE" }
+          ],
+          "transitions": [
+            { "code": "DEMARRER", "libelle": "Démarrer", "de": "A_FAIRE", "vers": "EN_COURS", "permission": "telesurveillance.taches.gerer", "motifExige": false },
+            { "code": "TERMINER", "libelle": "Terminer", "de": "A_FAIRE", "vers": "FAITE", "permission": "telesurveillance.taches.gerer", "motifExige": false },
+            { "code": "TERMINER", "libelle": "Terminer", "de": "EN_COURS", "vers": "FAITE", "permission": "telesurveillance.taches.gerer", "motifExige": false },
+            { "code": "ANNULER", "libelle": "Annuler", "de": "A_FAIRE", "vers": "ANNULEE", "permission": "telesurveillance.taches.gerer", "motifExige": true },
+            { "code": "ANNULER", "libelle": "Annuler", "de": "EN_COURS", "vers": "ANNULEE", "permission": "telesurveillance.taches.gerer", "motifExige": true }
+          ]
+        }
+      }
+    ]
+  },
+  "scenario": {
+    "etat": { "code": "A_VALIDER", "libelle": "À valider par le médecin", "nature": "EN_COURS" },
+    "transition": { "code": "SOUMETTRE", "libelle": "Soumettre au médecin", "permission": "telesurveillance.taches.gerer" },
+    "refus": "« À valider par le médecin » ne clôt pas le cycle mais n'a aucune sortie."
+  },
+  "tache": {
+    "identifiant": "c0000000-0000-4000-8000-0000000000d8",
+    "usager": "11111111-1111-4111-8111-111111111111",
+    "nomUsager": "Tremblay, Louise",
+    "libelle": "Ajuster la médication (ESSAI)",
+    "echeance": "2026-11-20T12:00:00Z",
+    "assigneA": "inf.tremblay",
+    "equipeAssignee": null,
+    "etat": "A_FAIRE",
+    "libelleEtat": "Nouvelle",
+    "origine": "MANUELLE",
+    "libelleOrigine": "Saisie manuelle",
+    "enRetard": false,
+    "motifDeCloture": null,
+    "creePar": "inf.tremblay",
+    "creeeA": "2026-11-17T12:00:00Z",
+    "etatDuCycle": "NOUVELLE",
+    "transitions": [
+      { "code": "SOUMETTRE", "libelle": "Soumettre au médecin", "motifExige": false },
+      { "code": "ECARTER", "libelle": "Écarter", "motifExige": true }
+    ]
+  }
+}

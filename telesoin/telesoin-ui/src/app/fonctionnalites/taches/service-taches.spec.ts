@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { Notifications } from '../../noyau/notifications';
 import { Page } from '../../partage/modeles-pagination';
-import { ServiceTaches, VueTache } from './service-taches';
+import { ServiceTaches, VueTache, VueTransition } from './service-taches';
 
 /**
  * La file des tâches, côté interface.
@@ -18,6 +18,9 @@ import { ServiceTaches, VueTache } from './service-taches';
  * qui doit <strong>remplacer</strong> l'accumulation. Empiler laisserait les résultats du filtre
  * précédent sous les nouveaux, et l'intervenante croirait voir le résultat de son filtre.
  */
+const DEMARRER: VueTransition = { code: 'DEMARRER', libelle: 'Démarrer', motifExige: false };
+const ANNULER: VueTransition = { code: 'ANNULER', libelle: 'Annuler', motifExige: true };
+
 describe('ServiceTaches', () => {
   let service: ServiceTaches;
   let http: HttpTestingController;
@@ -39,6 +42,8 @@ describe('ServiceTaches', () => {
     motifDeCloture: null,
     creePar: 'inf.tremblay',
     creeeA: '2027-11-15T12:00:00Z',
+    etatDuCycle: 'A_FAIRE',
+    transitions: [],
   };
 
   function page(elements: readonly VueTache[], numeroPage: number, total: number): Page<VueTache> {
@@ -173,21 +178,23 @@ describe('ServiceTaches', () => {
   });
 
   it('une action réussie confirme, puis recharge la file', async () => {
-    const attente = service.demarrer('T-1');
+    const attente = service.transiter('T-1', DEMARRER);
     await laisserPartirLesRequetes();
-    http.expectOne((appel) => appel.url.endsWith('/api/taches/T-1/demarrage')).flush({});
+    const requete = http.expectOne((appel) => appel.url.endsWith('/api/taches/T-1/transitions/DEMARRER'));
+    expect(requete.request.body).toEqual({});
+    requete.flush({});
     await repondre([{ ...tache, etat: 'EN_COURS' }]);
 
     expect(await attente).toBeTrue();
-    expect(notifications.messages().map((message) => message.titre)).toContain('Tâche démarrée.');
+    expect(notifications.messages().map((message) => message.titre)).toContain('Démarrer : fait.');
     expect(service.elements()[0].etat).toBe('EN_COURS');
   });
 
-  it('une annulation transmet son motif : sans lui, on ignore si le travail a été écarté ou oublié',
+  it('une transition à motif transmet son motif : sans lui, on ignore si le travail a été écarté ou oublié',
     async () => {
-      const attente = service.annuler('T-1', 'Usager rappelé autrement');
+      const attente = service.transiter('T-1', ANNULER, 'Usager rappelé autrement');
       await laisserPartirLesRequetes();
-      const requete = http.expectOne((appel) => appel.url.endsWith('/api/taches/T-1/annulation'));
+      const requete = http.expectOne((appel) => appel.url.endsWith('/api/taches/T-1/transitions/ANNULER'));
 
       expect(requete.request.body).toEqual({ motif: 'Usager rappelé autrement' });
       requete.flush({});
@@ -228,9 +235,9 @@ describe('ServiceTaches', () => {
     await repondre([tache]);
     await initial;
 
-    const attente = service.terminer('T-1');
+    const attente = service.transiter('T-1', { code: 'TERMINER', libelle: 'Terminer', motifExige: false });
     await laisserPartirLesRequetes();
-    http.expectOne((appel) => appel.url.endsWith('/api/taches/T-1/achevement'))
+    http.expectOne((appel) => appel.url.endsWith('/api/taches/T-1/transitions/TERMINER'))
       .flush('Refusé', { status: 403, statusText: 'Forbidden' });
 
     expect(await attente).toBeFalse();

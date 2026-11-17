@@ -912,15 +912,15 @@ class ParcoursHttpCompletTest {
             assertThat(ouverture.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
             String identifiant = valeur(ouverture.getBody(), "identifiant");
-            assertThat(post("/api/taches/" + identifiant + "/demarrage", intervenant(), "")
+            assertThat(post("/api/taches/" + identifiant + "/transitions/DEMARRER", intervenant(), "")
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
                     "{\"assigneA\":\"inf.lavoie\"}").getStatusCode())
                     .isEqualTo(HttpStatus.NO_CONTENT);
-            assertThat(post("/api/taches/" + identifiant + "/achevement", intervenant(), "")
+            assertThat(post("/api/taches/" + identifiant + "/transitions/TERMINER", intervenant(), "")
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
-            assertThat(post("/api/taches/" + identifiant + "/demarrage", intervenant(), "")
+            assertThat(post("/api/taches/" + identifiant + "/transitions/DEMARRER", intervenant(), "")
                     .getStatusCode())
                     .as("une tâche achevée ne se rouvre pas")
                     .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
@@ -958,10 +958,11 @@ class ParcoursHttpCompletTest {
                     ("{\"usager\":\"" + USAGER + "\",\"libelle\":\"À écarter\",\"echeance\":\""
                             + echeance + "\"}")).getBody(), "identifiant");
 
-            assertThat(post("/api/taches/" + identifiant + "/annulation", intervenant(),
-                    "{\"motif\":\"\"}").getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            // DYN-08 : le motif est exigé par le cycle de vie, donc par le domaine — un refus métier.
+            assertThat(post("/api/taches/" + identifiant + "/transitions/ANNULER", intervenant(),
+                    "{\"motif\":\"\"}").getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
 
-            assertThat(post("/api/taches/" + identifiant + "/annulation", intervenant(),
+            assertThat(post("/api/taches/" + identifiant + "/transitions/ANNULER", intervenant(),
                     "{\"motif\":\"Usager rappelé entre-temps\"}").getStatusCode())
                     .isEqualTo(HttpStatus.NO_CONTENT);
 

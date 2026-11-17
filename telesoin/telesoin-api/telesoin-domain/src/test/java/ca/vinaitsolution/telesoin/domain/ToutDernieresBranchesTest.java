@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.domain;
 
+import static ca.vinaitsolution.telesoin.domain.tache.CycleDEssaiDesTaches.CYCLE;
+import ca.vinaitsolution.telesoin.domain.cyclevie.PositionDansLeCycle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -145,10 +147,10 @@ class ToutDernieresBranchesTest {
          */
         Tache tache = Tache.reconstituer(UUID.randomUUID(), USAGER, CIUSSS, null, null,
                 "inf.tremblay", T0,
-                new Tache.EtatPersisteTache(null, "Rappeler", T0.plusSeconds(86400),
-                        "inf.tremblay", null, null, null, null));
+                new Tache.EtatPersisteTache(null, new PositionDansLeCycle("A_FAIRE", 1), "Rappeler", T0.plusSeconds(86400),
+                        "inf.tremblay", null, new Tache.Cloture(null, null, null)));
 
-        tache.demarrer();
+        tache.transiter(CYCLE, new Tache.Passage("DEMARRER", null, "essai", java.time.Instant.EPOCH));
 
         assertThat(tache.etat()).isEqualTo(EtatTache.EN_COURS);
     }

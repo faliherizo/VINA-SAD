@@ -4,6 +4,7 @@ import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
 import contrats from './donnees/contrats.json' with { type: 'json' };
+import cyclesDeVie from './donnees/cycles-de-vie.json' with { type: 'json' };
 import formulaires from './donnees/formulaires.json' with { type: 'json' };
 import modeles from './donnees/modeles.json' with { type: 'json' };
 import modules from './donnees/modules.json' with { type: 'json' };
@@ -248,5 +249,56 @@ test.describe('Exigences MANDAT', () => {
     await expect(fiche).toContainText(`version ${grille.numeroVersion}`);
     await expect(fiche).toContainText('Légère');
     await verifierLAccessibilite(page, 'DYN-07 — fiche relue');
+  });
+  test('DYN-08 — l’administration ajoute un état et sa transition; un état sans sortie est refusé avec sa raison', async ({ page }) => {
+    const { etat, transition, refus } = cyclesDeVie.scenario;
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/cycles-de-vie');
+
+    await expect(page.getByRole('heading', { name: 'Version 1 en vigueur' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ajouter un état' }).click();
+    await page.getByLabel('Code de l’état 5').fill(etat.code.toLowerCase());
+    await expect(page.getByLabel('Code de l’état 5')).toHaveValue(etat.code);
+    await page.getByLabel('Libellé de l’état 5').fill(etat.libelle);
+    await page.getByLabel('Nature de l’état 5').selectOption(etat.nature);
+    await page.getByRole('button', { name: 'Publier la version 2' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Publication refusée' })).toContainText(refus);
+    await verifierLAccessibilite(page, 'DYN-08 — publication refusée');
+
+    await page.getByRole('button', { name: 'Ajouter une transition' }).click();
+    await page.getByLabel('Code de la transition 6').fill(transition.code);
+    await page.getByLabel('Action de la transition 6').fill(transition.libelle);
+    await page.getByLabel('État de départ de la transition 6').selectOption(etat.code);
+    await page.getByLabel('État d’arrivée de la transition 6').selectOption('FAITE');
+    await page.getByLabel('Permission de la transition 6').fill(transition.permission);
+    await page.getByRole('button', { name: 'Publier la version 2' }).click();
+    await expect(page.getByRole('heading', { name: 'Version 2 en vigueur' })).toBeVisible();
+    await expect(page.getByText(`${transition.libelle} : ${etat.libelle} → Faite`)).toBeVisible();
+    await verifierLAccessibilite(page, 'DYN-08 — version publiée');
+  });
+
+  test('DYN-08 — la file des tâches propose les actions du cycle configuré; une action à motif le demande', async ({ page }) => {
+    const { tache } = cyclesDeVie;
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page, { taches: { elements: [tache], numeroPage: 0, taillePage: 25, total: 1 } });
+    const envois: string[] = [];
+    page.on('request', (requete) => {
+      if (requete.method() === 'POST' && requete.url().includes('/transitions/')) {
+        envois.push(`${new URL(requete.url()).pathname} ${requete.postData() ?? ''}`);
+      }
+    });
+    await page.goto('/taches');
+
+    const ligne = page.getByRole('row').filter({ hasText: tache.libelle });
+    await expect(ligne).toContainText(tache.libelleEtat);
+    page.once('dialog', (dialogue) => void dialogue.accept('Doublon d’une autre demande'));
+    await ligne.getByRole('button', { name: /^Écarter…/ }).click();
+    await ligne.getByRole('button', { name: /^Soumettre au médecin/ }).click();
+    await expect.poll(() => envois).toEqual([
+      `/api/taches/${tache.identifiant}/transitions/ECARTER {"motif":"Doublon d’une autre demande"}`,
+      `/api/taches/${tache.identifiant}/transitions/SOUMETTRE {}`,
+    ]);
+    await verifierLAccessibilite(page, 'DYN-08 — actions du cycle dans la file');
   });
 });

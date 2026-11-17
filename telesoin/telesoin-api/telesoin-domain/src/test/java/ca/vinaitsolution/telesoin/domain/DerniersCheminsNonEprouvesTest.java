@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain;
 
+import static ca.vinaitsolution.telesoin.domain.tache.CycleDEssaiDesTaches.CYCLE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -105,13 +106,13 @@ class DerniersCheminsNonEprouvesTest {
         @Test
         @DisplayName("la création d'une tâche est imputable, et son libellé obligatoire")
         void exigeAuteurEtLibelle() {
-            assertThatThrownBy(() -> Tache.ouvrir(ouverture(null, "Rappeler"), T0))
+            assertThatThrownBy(() -> Tache.ouvrir(ouverture(null, "Rappeler"), CYCLE, T0))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("imputable");
-            assertThatThrownBy(() -> Tache.ouvrir(ouverture("  ", "Rappeler"), T0))
+            assertThatThrownBy(() -> Tache.ouvrir(ouverture("  ", "Rappeler"), CYCLE, T0))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> Tache.ouvrir(ouverture("inf.tremblay", null), T0))
+            assertThatThrownBy(() -> Tache.ouvrir(ouverture("inf.tremblay", null), CYCLE, T0))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("libellé");
-            assertThatThrownBy(() -> Tache.ouvrir(ouverture("inf.tremblay", "  "), T0))
+            assertThatThrownBy(() -> Tache.ouvrir(ouverture("inf.tremblay", "  "), CYCLE, T0))
                     .isInstanceOf(RegleMetierViolee.class);
         }
 
@@ -120,7 +121,7 @@ class DerniersCheminsNonEprouvesTest {
         void tacheOuverteModifiable() {
             // La garde d'état interroge un état qui n'est pas encore posé pendant l'ouverture :
             // ce cas doit passer, sinon aucune tâche ne pourrait recevoir son libellé.
-            Tache tache = Tache.ouvrir(ouverture("inf.tremblay", "Rappeler"), T0);
+            Tache tache = Tache.ouvrir(ouverture("inf.tremblay", "Rappeler"), CYCLE, T0);
 
             tache.renommer("Rappeler dans la journée");
 

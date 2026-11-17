@@ -1,6 +1,11 @@
 package ca.vinaitsolution.telesoin.application.tache;
 
+import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
+import ca.vinaitsolution.telesoin.domain.cyclevie.TransitionDuCycle;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -14,7 +19,6 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
-import ca.vinaitsolution.telesoin.domain.tache.EtatTache;
 import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
 import ca.vinaitsolution.telesoin.domain.tache.Tache;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
@@ -45,16 +49,26 @@ public class GererLesTaches {
     private final DepotEpisodesSuivi depotEpisodes;
     private final DepotOrganisation depotOrganisation;
     private final DepotUsagers depotUsagers;
+    private final CyclesDeVie cycles;
     private final Clock horloge;
 
     public GererLesTaches(DepotTaches depot, DepotEpisodesSuivi depotEpisodes,
                           DepotOrganisation depotOrganisation, DepotUsagers depotUsagers,
-                          Clock horloge) {
+                          CyclesDeVie cycles, Clock horloge) {
+        this.cycles = cycles;
         this.depot = depot;
         this.depotEpisodes = depotEpisodes;
         this.depotOrganisation = depotOrganisation;
         this.depotUsagers = depotUsagers;
         this.horloge = horloge;
+    }
+
+    /** Une transition que la personne peut emprunter depuis l'état courant (DYN-08). */
+    public record VueTransition(String code, String libelle, boolean motifExige) {
+    }
+
+    /** Transition demandée, et son motif quand elle en exige un. */
+    public record Passage(String transition, String motif) {
     }
 
     public record CommandeOuverture(IdentifiantUsager usager, String libelle, Instant echeance,
@@ -72,7 +86,8 @@ public class GererLesTaches {
     public record VueTache(String identifiant, String usager, String nomUsager, String libelle,
                            Instant echeance, String assigneA, String equipeAssignee, String etat,
                            String libelleEtat, String origine, String libelleOrigine,
-                           boolean enRetard, String motifDeCloture, String creePar, Instant creeeA) {
+                           boolean enRetard, String motifDeCloture, String creePar, Instant creeeA,
+                           String etatDuCycle, List<VueTransition> transitions) {
     }
 
     @Journalise(ActeJournalise.OUVRIR_TACHE)
@@ -100,29 +115,29 @@ public class GererLesTaches {
 
         Tache tache = Tache.ouvrir(new Tache.Ouverture(commande.usager(), contexte.etablissement(),
                 commande.libelle(), commande.echeance(), assigne, equipe, commande.origine(),
-                commande.faitDeclencheur(), contexte.identifiantUtilisateur()), horloge.instant());
+                commande.faitDeclencheur(), contexte.identifiantUtilisateur()),
+                cycles.enVigueur(contexte.etablissement(), CycleDeVieDesTaches.OBJET), horloge.instant());
 
         depot.enregistrer(tache);
         return tache.identifiant().toString();
     }
 
-    public void demarrer(ContexteAutorisation contexte, String identifiant) {
+    /**
+     * Fait avancer une tâche selon le cycle de vie qu'elle a retenu (DYN-08).
+     *
+     * <p>La permission vient de la transition configurée par l'établissement, non d'un rôle codé :
+     * c'est ce qui permet de réserver « Valider » au médecin sans livraison.
+     */
+    @Journalise(ActeJournalise.FAIRE_AVANCER_UNE_TACHE)
+    public void transiter(ContexteAutorisation contexte, String identifiant, Passage passage) {
         Tache tache = charger(contexte, identifiant);
-        tache.demarrer();
-        depot.enregistrer(tache);
-    }
-
-    @Journalise(ActeJournalise.CLORE_TACHE)
-    public void terminer(ContexteAutorisation contexte, String identifiant) {
-        Tache tache = charger(contexte, identifiant);
-        tache.terminer(contexte.identifiantUtilisateur(), horloge.instant());
-        depot.enregistrer(tache);
-    }
-
-    @Journalise(ActeJournalise.CLORE_TACHE)
-    public void annuler(ContexteAutorisation contexte, String identifiant, String motif) {
-        Tache tache = charger(contexte, identifiant);
-        tache.annuler(motif, contexte.identifiantUtilisateur(), horloge.instant());
+        DefinitionDeCycleDeVie cycle = cycleDe(tache);
+        TransitionDuCycle transition = cycle.transition(passage.transition(), tache.position().etat());
+        if (!contexte.possedePermission(transition.permission())) {
+            throw new AccesRefuse("Permission requise absente : " + transition.permission());
+        }
+        tache.transiter(cycle, new Tache.Passage(passage.transition(), passage.motif(),
+                contexte.identifiantUtilisateur(), horloge.instant()));
         depot.enregistrer(tache);
     }
 
@@ -140,7 +155,9 @@ public class GererLesTaches {
         Page<Tache> page = depot.file(contexte,
                 critere == null ? DepotTaches.CritereTaches.aucun() : critere, pagination);
         Map<IdentifiantUsager, String> noms = nommer(contexte, page.elements());
-        return page.transformer(tache -> versVue(tache, noms, maintenant));
+        Map<Integer, DefinitionDeCycleDeVie> parVersion = new java.util.HashMap<>();
+        return page.transformer(tache -> versVue(tache, noms, maintenant, new Cycle(
+                parVersion.computeIfAbsent(tache.position().version(), version -> cycleDe(tache)), contexte)));
     }
 
     /**
@@ -185,16 +202,30 @@ public class GererLesTaches {
         return tache;
     }
 
+    private DefinitionDeCycleDeVie cycleDe(Tache tache) {
+        return cycles.version(tache.etablissement(), CycleDeVieDesTaches.OBJET, tache.position().version());
+    }
+
+    /** Le cycle d'une tâche et la personne qui la regarde : de quoi dire ce qu'elle peut en faire. */
+    private record Cycle(DefinitionDeCycleDeVie definition, ContexteAutorisation contexte) {
+
+        List<VueTransition> offertes(Tache tache) {
+            return definition.offertes(tache.position().etat(), permission -> contexte.possedePermission(permission))
+                    .stream().map(t -> new VueTransition(t.code(), t.libelle(), t.motifExige())).toList();
+        }
+    }
+
     private static VueTache versVue(Tache tache, Map<IdentifiantUsager, String> noms,
-                                    Instant maintenant) {
+                                    Instant maintenant, Cycle cycle) {
         return new VueTache(tache.identifiant().toString(), tache.usager().toString(),
                 // « Personne suivie » plutôt qu'un identifiant technique : une file ne doit jamais
                 // afficher un UUID, même quand le registre n'a rien rendu.
                 noms.getOrDefault(tache.usager(), "Personne suivie"),
                 tache.libelle(), tache.echeance(), tache.assigneA().orElse(null),
                 tache.equipeAssignee().map(equipe -> equipe.valeur().toString()).orElse(null),
-                tache.etat().name(), tache.etat().libelle(), tache.origine().name(),
-                tache.origine().libelle(), tache.estEnRetardA(maintenant),
-                tache.motifDeCloture().orElse(null), tache.creePar(), tache.creeeA());
+                tache.etat().name(), cycle.definition().etat(tache.position().etat()).libelle(),
+                tache.origine().name(), tache.origine().libelle(), tache.estEnRetardA(maintenant),
+                tache.motifDeCloture().orElse(null), tache.creePar(), tache.creeeA(),
+                tache.position().etat(), cycle.offertes(tache));
     }
 }

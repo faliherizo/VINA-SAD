@@ -29,6 +29,13 @@ const TACHE_A_FAIRE = {
   motifDeCloture: null,
   creePar: 'inf.tremblay',
   creeeA: '2026-08-18T09:00:00Z',
+  // DYN-08 : les actions viennent du cycle de vie; ici, le cycle par défaut.
+  etatDuCycle: 'A_FAIRE',
+  transitions: [
+    { code: 'DEMARRER', libelle: 'Démarrer', motifExige: false },
+    { code: 'TERMINER', libelle: 'Terminer', motifExige: false },
+    { code: 'ANNULER', libelle: 'Annuler', motifExige: true },
+  ],
 };
 
 const TACHE_EN_RETARD = {
@@ -111,7 +118,7 @@ test.describe('Tâches de suivi', () => {
     await expect(page.locator('tbody tr').first()).toBeVisible();
 
     await expect(page.getByRole('button', { name: /Supprimer/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Annuler — Rappeler/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Annuler… — Rappeler/ })).toBeVisible();
   });
 
   test('le formulaire d’ouverture est annoncé aux technologies d’assistance', async ({ page }) => {

@@ -37,7 +37,9 @@ import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
 import ca.vinaitsolution.telesoin.domain.sante.ProblemeDeSante;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
+import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.application.education.GererLeContenuEducatif;
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
 import ca.vinaitsolution.telesoin.application.objetconnecte.ConnecterUnAppareil;
@@ -146,7 +148,7 @@ class DefenseEnProfondeurTest {
     void tacheEtrangere() {
         Tache etrangere = Tache.ouvrir(new Tache.Ouverture(USAGER, ABITIBI, "Rappeler",
                 MAINTENANT.plus(Duration.ofDays(1)), "inf.abitibi", null, OrigineTache.MANUELLE,
-                null, "inf.abitibi"), MAINTENANT);
+                null, "inf.abitibi"), new CyclesDeVieDEssai().cycles().enVigueur(ABITIBI, CycleDeVieDesTaches.OBJET), MAINTENANT);
         DepotTaches quiFuit = new DepotsEnMemoire.Taches() {
             @Override
             public Optional<Tache> tache(ContexteAutorisation contexte, UUID identifiant) {
@@ -154,10 +156,11 @@ class DefenseEnProfondeurTest {
             }
         };
         GererLesTaches gerer = new GererLesTaches(quiFuit, new DepotsEnMemoire.Episodes(),
-                new DepotsEnMemoire.Organisation(), new DepotsEnMemoire.Usagers(), HORLOGE);
+                new DepotsEnMemoire.Organisation(), new DepotsEnMemoire.Usagers(), new CyclesDeVieDEssai().cycles(),
+                HORLOGE);
 
-        assertThatThrownBy(() -> gerer.demarrer(capitale(),
-                etrangere.identifiant().toString()))
+        assertThatThrownBy(() -> gerer.transiter(capitale(),
+                etrangere.identifiant().toString(), new GererLesTaches.Passage("DEMARRER", null)))
                 .isInstanceOf(AccesRefuse.class);
     }
 

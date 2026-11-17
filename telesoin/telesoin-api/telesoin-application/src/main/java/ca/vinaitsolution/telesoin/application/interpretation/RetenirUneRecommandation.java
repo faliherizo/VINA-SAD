@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.interpretation;
 
+import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
+import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
 import ca.vinaitsolution.telesoin.domain.interpretation.Recommandation;
@@ -38,10 +40,12 @@ public class RetenirUneRecommandation {
     private final DepotSyntheses depotSyntheses;
     private final DepotEpisodesSuivi depotEpisodes;
     private final DepotTaches depotTaches;
+    private final CyclesDeVie cycles;
     private final Clock horloge;
 
     public RetenirUneRecommandation(DepotSyntheses depotSyntheses, DepotEpisodesSuivi depotEpisodes,
-                                    DepotTaches depotTaches, Clock horloge) {
+                                    DepotTaches depotTaches, CyclesDeVie cycles, Clock horloge) {
+        this.cycles = cycles;
         this.depotSyntheses = depotSyntheses;
         this.depotEpisodes = depotEpisodes;
         this.depotTaches = depotTaches;
@@ -93,7 +97,8 @@ public class RetenirUneRecommandation {
                 episode.equipeResponsable().orElse(null),
                 OrigineTache.INTERPRETATION,
                 fait,
-                contexte.identifiantUtilisateur()), maintenant);
+                contexte.identifiantUtilisateur()),
+                cycles.enVigueur(synthese.etablissement(), CycleDeVieDesTaches.OBJET), maintenant);
         depotTaches.enregistrer(tache);
 
         return new Resultat(tache.identifiant().toString(), tache.libelle(), echeance, false);

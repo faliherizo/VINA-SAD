@@ -207,6 +207,14 @@ const declarees: Routes = [
       import('./fonctionnalites/parametres/parametres').then((module) => module.Parametres),
   },
   {
+    // DYN-08 — cycles de vie configurables, versionnés.
+    path: 'cycles-de-vie',
+    title: 'Cycles de vie — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    loadComponent: () =>
+      import('./fonctionnalites/cycles-de-vie/cycles-de-vie').then((module) => module.CyclesDeVie),
+  },
+  {
     // FONC-S03, FONC-S04, FONC-T07 — export complet, manifeste et demandes de transmission.
     path: 'donnees',
     title: 'Données de l’établissement — VINA TÉLÉSOIN',

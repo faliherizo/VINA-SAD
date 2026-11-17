@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.domain.cyclevie.PositionDansLeCycle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -51,6 +52,8 @@ public class DepotTachesJpa implements DepotTaches {
         entite.setAssigneA(tache.assigneA().orElse(null));
         entite.setEquipeAssignee(tache.equipeAssignee().map(IdentifiantEquipe::valeur).orElse(null));
         entite.setEtat(tache.etat());
+        entite.setEtatDuCycle(tache.position().etat());
+        entite.setVersionDuCycle(tache.position().version());
         entite.setOrigine(tache.origine());
         entite.setFaitDeclencheur(tache.faitDeclencheur().orElse(null));
         entite.setMotifDeCloture(tache.motifDeCloture().orElse(null));
@@ -111,10 +114,12 @@ public class DepotTachesJpa implements DepotTaches {
                 new IdentifiantUsager(entite.getUsagerId()),
                 new IdentifiantEtablissement(entite.getEtablissement()), entite.getOrigine(),
                 entite.getFaitDeclencheur(), entite.getCreePar(), entite.getCreeeA(),
-                new Tache.EtatPersisteTache(entite.getEtat(), entite.getLibelle(),
-                        entite.getEcheance(), entite.getAssigneA(),
+                new Tache.EtatPersisteTache(entite.getEtat(),
+                        new PositionDansLeCycle(entite.getEtatDuCycle(), entite.getVersionDuCycle()),
+                        entite.getLibelle(), entite.getEcheance(), entite.getAssigneA(),
                         entite.getEquipeAssignee() == null ? null
                                 : new IdentifiantEquipe(entite.getEquipeAssignee()),
-                        entite.getMotifDeCloture(), entite.getCloturePar(), entite.getClotureeA()));
+                        new Tache.Cloture(entite.getMotifDeCloture(), entite.getCloturePar(),
+                                entite.getClotureeA())));
     }
 }

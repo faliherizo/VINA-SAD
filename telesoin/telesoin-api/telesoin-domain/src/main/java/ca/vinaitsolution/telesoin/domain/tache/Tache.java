@@ -1,5 +1,9 @@
 package ca.vinaitsolution.telesoin.domain.tache;
 
+import ca.vinaitsolution.telesoin.domain.cyclevie.CycleDeVieInvalide;
+import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
+import ca.vinaitsolution.telesoin.domain.cyclevie.PositionDansLeCycle;
+import ca.vinaitsolution.telesoin.domain.cyclevie.TransitionDuCycle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -38,6 +42,7 @@ public final class Tache {
     private String assigneA;
     private IdentifiantEquipe equipeAssignee;
     private EtatTache etat;
+    private PositionDansLeCycle position;
     private String motifDeCloture;
     private String cloturePar;
     private Instant clotureeA;
@@ -60,7 +65,8 @@ public final class Tache {
                             UUID faitDeclencheur, String creePar) {
     }
 
-    public static Tache ouvrir(Ouverture ouverture, Instant maintenant) {
+    /** Ouvre la tâche dans l'état initial du cycle en vigueur, dont elle retient la version (DYN-08). */
+    public static Tache ouvrir(Ouverture ouverture, DefinitionDeCycleDeVie cycle, Instant maintenant) {
         Objects.requireNonNull(ouverture, "ouverture");
         if (ouverture.usager() == null || ouverture.etablissement() == null) {
             throw new RegleMetierViolee("Une tâche porte toujours son usager et son établissement.");
@@ -74,14 +80,25 @@ public final class Tache {
         tache.renommer(ouverture.libelle());
         tache.reporterA(ouverture.echeance());
         tache.assigner(ouverture.assigneA(), ouverture.equipeAssignee());
-        tache.etat = EtatTache.A_FAIRE;
+        tache.position = PositionDansLeCycle.initiale(cycle);
+        tache.etat = EtatTache.valueOf(cycle.etatInitial().nature());
         return tache;
     }
 
     /** Reconstitution depuis la persistance. */
-    public record EtatPersisteTache(EtatTache etat, String libelle, Instant echeance, String assigneA,
-                                    IdentifiantEquipe equipeAssignee, String motifDeCloture,
-                                    String cloturePar, Instant clotureeA) {
+    public record EtatPersisteTache(EtatTache etat, PositionDansLeCycle position, String libelle,
+                                    Instant echeance, String assigneA, IdentifiantEquipe equipeAssignee,
+                                    Cloture cloture) {
+    }
+
+    /** Qui a clos la tâche, quand, et pourquoi s'il s'agit d'une annulation. */
+    public record Cloture(String motif, String par, Instant le) {
+
+        public static final Cloture AUCUNE = new Cloture(null, null, null);
+    }
+
+    /** Une demande de transition : son code, le motif s'il est exigé, son auteur et son instant. */
+    public record Passage(String transition, String motif, String auteur, Instant maintenant) {
     }
 
     public static Tache reconstituer(UUID identifiant, IdentifiantUsager usager,
@@ -91,13 +108,14 @@ public final class Tache {
         Tache tache = new Tache(identifiant, usager, etablissement, origine, faitDeclencheur,
                 creePar, creeeA);
         tache.etat = persiste.etat();
+        tache.position = persiste.position();
         tache.libelle = persiste.libelle();
         tache.echeance = persiste.echeance();
         tache.assigneA = persiste.assigneA();
         tache.equipeAssignee = persiste.equipeAssignee();
-        tache.motifDeCloture = persiste.motifDeCloture();
-        tache.cloturePar = persiste.cloturePar();
-        tache.clotureeA = persiste.clotureeA();
+        tache.motifDeCloture = persiste.cloture().motif();
+        tache.cloturePar = persiste.cloture().par();
+        tache.clotureeA = persiste.cloture().le();
         return tache;
     }
 
@@ -129,35 +147,33 @@ public final class Tache {
         equipeAssignee = equipe;
     }
 
-    public void demarrer() {
-        exigerOuverte("démarrer");
-        etat = EtatTache.EN_COURS;
-    }
-
-    public void terminer(String auteur, Instant maintenant) {
-        exigerOuverte("terminer");
-        etat = EtatTache.FAITE;
-        cloturePar = auteur;
-        clotureeA = maintenant;
-    }
-
-    public void annuler(String motif, String auteur, Instant maintenant) {
-        exigerOuverte("annuler");
-        if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee(
-                    "Annuler une tâche exige un motif : sans lui, l'équipe ne saura pas si le travail "
-                            + "a été écarté ou oublié.");
+    /**
+     * Emprunte une transition du cycle que la tâche a retenu (DYN-08).
+     *
+     * <p>Le cycle passé doit être <em>sa</em> version : la tâche ne change jamais de règles en cours
+     * de route. La permission de la transition est vérifiée par le cas d'utilisation, qui connaît la
+     * personne; la tâche vérifie ce qui ne dépend que d'elle.
+     */
+    public void transiter(DefinitionDeCycleDeVie cycle, Passage passage) {
+        if (cycle.version() != position.version()) {
+            throw new CycleDeVieInvalide("La tâche suit la version %d de son cycle, non la %d."
+                    .formatted(position.version(), cycle.version()));
         }
-        etat = EtatTache.ANNULEE;
-        motifDeCloture = motif.trim();
-        cloturePar = auteur;
-        clotureeA = maintenant;
-    }
-
-    private void exigerOuverte(String action) {
-        if (etat != null && etat.estTerminale()) {
-            throw new RegleMetierViolee(
-                    "Impossible de %s une tâche déjà %s.".formatted(action, etat.libelle().toLowerCase()));
+        TransitionDuCycle transition = cycle.transition(passage.transition(), position.etat());
+        EtatTache nature = EtatTache.valueOf(cycle.etat(transition.vers()).nature());
+        String motif = passage.motif() == null || passage.motif().isBlank() ? null : passage.motif().trim();
+        // L'annulation exige un motif quelle que soit la configuration : sans lui, l'équipe ne saura
+        // pas si le travail a été écarté ou oublié.
+        if (motif == null && (transition.motifExige() || nature == EtatTache.ANNULEE)) {
+            throw new RegleMetierViolee(("« %s » exige un motif : sans lui, l'équipe ne saura pas si le travail "
+                    + "a été écarté ou oublié.").formatted(transition.libelle()));
+        }
+        position = new PositionDansLeCycle(transition.vers(), position.version());
+        etat = nature;
+        if (nature.estTerminale()) {
+            motifDeCloture = motif;
+            cloturePar = passage.auteur();
+            clotureeA = passage.maintenant();
         }
     }
 
@@ -203,6 +219,10 @@ public final class Tache {
 
     public EtatTache etat() {
         return etat;
+    }
+
+    public PositionDansLeCycle position() {
+        return position;
     }
 
     public Optional<String> motifDeCloture() {

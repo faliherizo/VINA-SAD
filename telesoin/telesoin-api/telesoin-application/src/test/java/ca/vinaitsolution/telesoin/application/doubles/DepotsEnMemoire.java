@@ -943,10 +943,10 @@ public final class DepotsEnMemoire {
             return Tache.reconstituer(tache.identifiant(), tache.usager(),
                     tache.etablissement(), tache.origine(), tache.faitDeclencheur().orElse(null),
                     tache.creePar(), tache.creeeA(),
-                    new Tache.EtatPersisteTache(tache.etat(), tache.libelle(), tache.echeance(),
+                    new Tache.EtatPersisteTache(tache.etat(), tache.position(), tache.libelle(), tache.echeance(),
                             tache.assigneA().orElse(null), tache.equipeAssignee().orElse(null),
-                            tache.motifDeCloture().orElse(null), tache.cloturePar().orElse(null),
-                            tache.clotureeA().orElse(null)));
+                            new Tache.Cloture(tache.motifDeCloture().orElse(null), tache.cloturePar().orElse(null),
+                                    tache.clotureeA().orElse(null))));
         }
 
         @Override

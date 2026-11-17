@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.questionnaire.RemplirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.identite.PlafondDesLicences;
 import ca.vinaitsolution.telesoin.application.identite.ReglesDesComptes;
@@ -249,9 +250,9 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public RetenirUneRecommandation retenirUneRecommandation(DepotSyntheses depotSyntheses,
                                                              DepotEpisodesSuivi depotEpisodes,
-                                                             DepotTaches depotTaches,
+                                                             DepotTaches depotTaches, CyclesDeVie cycles,
                                                              Clock horloge) {
-        return new RetenirUneRecommandation(depotSyntheses, depotEpisodes, depotTaches, horloge);
+        return new RetenirUneRecommandation(depotSyntheses, depotEpisodes, depotTaches, cycles, horloge);
     }
 
     @Bean
@@ -349,10 +350,10 @@ public class ConfigurationCasDUtilisation {
     public RepondreAuQuestionnaire repondreAuQuestionnaire(DepotQuestionnaires depotQuestionnaires,
                                                            DepotEpisodesSuivi depotEpisodes,
                                                            DepotConsentements depotConsentements,
-                                                           DepotTaches depotTaches,
+                                                           DepotTaches depotTaches, CyclesDeVie cycles,
                                                            Clock horloge) {
         return new RepondreAuQuestionnaire(depotQuestionnaires, depotEpisodes, depotConsentements,
-                depotTaches, horloge);
+                depotTaches, cycles, horloge);
     }
 
     @Bean
@@ -534,9 +535,9 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public GererLesTaches gererLesTaches(DepotTaches depotTaches, DepotEpisodesSuivi depotEpisodes,
                                          DepotOrganisation depotOrganisation,
-                                         DepotUsagers depotUsagers, Clock horloge) {
+                                         DepotUsagers depotUsagers, CyclesDeVie cycles, Clock horloge) {
         return new GererLesTaches(depotTaches, depotEpisodes, depotOrganisation, depotUsagers,
-                horloge);
+                cycles, horloge);
     }
 
     @Bean

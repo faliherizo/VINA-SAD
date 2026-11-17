@@ -48,7 +48,8 @@ public class TacheController {
                                    UUID faitDeclencheur) {
     }
 
-    public record DemandeAnnulation(@NotBlank String motif) {
+    /** Le motif, quand la transition en exige un; le domaine tranche. */
+    public record DemandeTransition(String motif) {
     }
 
     public record DemandeReassignation(@NotBlank String assigneA) {
@@ -85,23 +86,13 @@ public class TacheController {
         return new EspaceUsagerController.Accuse(identifiant, "Tâche ouverte.");
     }
 
-    @PostMapping("/{identifiant}/demarrage")
+    /** DYN-08 : emprunte une transition du cycle de vie retenu par la tâche. */
+    @PostMapping("/{identifiant}/transitions/{transition}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void demarrer(HttpServletRequest requete, @PathVariable String identifiant) {
-        gererLesTaches.demarrer(contexte(requete), identifiant);
-    }
-
-    @PostMapping("/{identifiant}/achevement")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void terminer(HttpServletRequest requete, @PathVariable String identifiant) {
-        gererLesTaches.terminer(contexte(requete), identifiant);
-    }
-
-    @PostMapping("/{identifiant}/annulation")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void annuler(HttpServletRequest requete, @PathVariable String identifiant,
-                        @Valid @RequestBody DemandeAnnulation demande) {
-        gererLesTaches.annuler(contexte(requete), identifiant, demande.motif());
+    public void transiter(HttpServletRequest requete, @PathVariable String identifiant,
+                          @PathVariable String transition, @RequestBody(required = false) DemandeTransition demande) {
+        gererLesTaches.transiter(contexte(requete), identifiant,
+                new GererLesTaches.Passage(transition, demande == null ? null : demande.motif()));
     }
 
     @PostMapping("/{identifiant}/reassignation")

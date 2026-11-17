@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.espaceusager;
 
+import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
+import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
@@ -43,12 +45,14 @@ public class RepondreAuQuestionnaire {
     private final DepotEpisodesSuivi depotEpisodes;
     private final DepotConsentements depotConsentements;
     private final DepotTaches depotTaches;
+    private final CyclesDeVie cycles;
     private final Clock horloge;
 
     public RepondreAuQuestionnaire(DepotQuestionnaires depotQuestionnaires,
                                    DepotEpisodesSuivi depotEpisodes,
                                    DepotConsentements depotConsentements, DepotTaches depotTaches,
-                                   Clock horloge) {
+                                   CyclesDeVie cycles, Clock horloge) {
+        this.cycles = cycles;
         this.depotQuestionnaires = depotQuestionnaires;
         this.depotEpisodes = depotEpisodes;
         this.depotConsentements = depotConsentements;
@@ -134,7 +138,8 @@ public class RepondreAuQuestionnaire {
                     equipe,
                     OrigineTache.QUESTIONNAIRE,
                     fait,
-                    contexte.identifiantUtilisateur()), maintenant));
+                    contexte.identifiantUtilisateur()),
+                    cycles.enVigueur(episode.etablissement(), CycleDeVieDesTaches.OBJET), maintenant));
         }
     }
 

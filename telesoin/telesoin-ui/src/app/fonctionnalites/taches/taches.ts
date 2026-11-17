@@ -13,7 +13,7 @@ import { Dialogue } from '../../partage/dialogue';
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { SelecteurUsager } from '../../partage/selecteur-usager';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
-import { ETATS_TACHE, EtatTache, ServiceTaches, VueTache } from './service-taches';
+import { ETATS_TACHE, EtatTache, ServiceTaches, VueTache, VueTransition } from './service-taches';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 
 /**
@@ -212,23 +212,21 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
                       </span>
                     </td>
                     <td class="actions">
-                      @if (tache.etat === 'A_FAIRE') {
+                      <!--
+                        Les actions viennent du cycle de vie de l'établissement (DYN-08) : le serveur
+                        ne propose que les transitions permises à cette personne, depuis cet état.
+                      -->
+                      @for (transition of tache.transitions; track transition.code) {
                         <button
                           type="button"
                           class="ts-bouton ts-bouton--compact"
-                          (click)="service.demarrer(tache.identifiant)"
+                          (click)="transiter(tache, transition)"
                         >
-                          Démarrer<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
+                          {{ transition.libelle }}{{ transition.motifExige ? '…' : ''
+                          }}<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
                         </button>
                       }
                       @if (tache.etat === 'A_FAIRE' || tache.etat === 'EN_COURS') {
-                        <button
-                          type="button"
-                          class="ts-bouton ts-bouton--compact"
-                          (click)="service.terminer(tache.identifiant)"
-                        >
-                          Achever<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
-                        </button>
                         <!--
                           La réassignation manquait, et son absence se contournait mal : une tâche
                           confiée à quelqu'un d'absent restait à son nom, ou se fermait pour être
@@ -241,13 +239,6 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
                           (click)="basculerLaReassignation(tache.identifiant)"
                         >
                           Réassigner…<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
-                        </button>
-                        <button
-                          type="button"
-                          class="ts-bouton ts-bouton--compact"
-                          (click)="annuler(tache)"
-                        >
-                          Annuler<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
                         </button>
                       } @else {
                         <span class="aucune-action">—</span>
@@ -566,13 +557,15 @@ export class Taches implements OnInit {
     }
   }
 
-  protected async annuler(tache: VueTache): Promise<void> {
-    const motif = window.prompt(
-      `Pourquoi cette tâche est-elle écartée ?\n« ${tache.libelle} »`,
-      '',
-    );
+  /** Une transition à motif le demande d'abord; sans motif, elle n'est pas envoyée. */
+  protected async transiter(tache: VueTache, transition: VueTransition): Promise<void> {
+    if (!transition.motifExige) {
+      await this.service.transiter(tache.identifiant, transition);
+      return;
+    }
+    const motif = window.prompt(`${transition.libelle} — motif requis.\n« ${tache.libelle} »`, '');
     if (motif && motif.trim()) {
-      await this.service.annuler(tache.identifiant, motif.trim());
+      await this.service.transiter(tache.identifiant, transition, motif.trim());
     }
   }
 

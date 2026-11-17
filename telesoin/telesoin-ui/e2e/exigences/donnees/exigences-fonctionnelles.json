@@ -393,9 +393,16 @@
     {
       "id": "DYN-08",
       "titre": "Workflows configurables",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-208",
-      "critere": "Un cycle de vie (états, transitions, autorisations) se configure et se versionne."
+      "critere": "Un cycle de vie (états, transitions, autorisations) se configure et se versionne.",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/cycles-de-vie",
+          "titre": "Cycles de vie"
+        }
+      ]
     },
     {
       "id": "DYN-09",

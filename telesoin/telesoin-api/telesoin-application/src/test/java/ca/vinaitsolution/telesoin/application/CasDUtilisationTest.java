@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application;
 
+import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -588,7 +589,7 @@ class CasDUtilisationTest {
 
         private RepondreAuQuestionnaire reponse() {
             return new RepondreAuQuestionnaire(questionnaires, episodes, consentements, taches,
-                    horloge);
+                    new CyclesDeVieDEssai(horloge).cycles(), horloge);
         }
 
         private ContexteAutorisation lUsager() {

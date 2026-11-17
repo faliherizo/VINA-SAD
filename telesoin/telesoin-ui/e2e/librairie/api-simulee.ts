@@ -10,6 +10,7 @@ import donneesParametres from '../exigences/donnees/parametres.json' with { type
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
+import donneesCyclesDeVie from '../exigences/donnees/cycles-de-vie.json' with { type: 'json' };
 import donneesFormulaires from '../exigences/donnees/formulaires.json' with { type: 'json' };
 import donneesGouvernanceIa from '../exigences/donnees/gouvernance-ia.json' with { type: 'json' };
 import donneesEvenementsDeSecurite from '../exigences/donnees/evenements-de-securite.json' with { type: 'json' };
@@ -622,7 +623,7 @@ const ECRANS_WEB: readonly string[] = [
   '/mon-suivi', '/mes-acces', '/messagerie', '/tableau-bord', '/cohorte', '/registre-usagers',
   '/interpretations', '/taches', '/protocoles', '/horaire-des-rappels', '/organisation',
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
-  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
+  '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -1239,6 +1240,28 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
    * La fixture en reprend un extrait représentatif — un protocole avec passerelle, un sans,
    * un paramètre codé LOINC et un qui ne l'est pas.
    */
+  // DYN-08 — cycles de vie (données : e2e/exigences/donnees/cycles-de-vie.json). La publication est
+  // validée comme le ferait le serveur sur un point : un état non terminal sans sortie est refusé.
+  const cycleDesTaches = structuredClone(donneesCyclesDeVie.objet) as { versions: Record<string, unknown>[] } & Record<string, unknown>;
+  await page.route('**/api/administration/cycles-de-vie', async (route) => {
+    await route.fulfill({ json: [donneesCyclesDeVie.objet.cle] });
+  });
+  await page.route('**/api/administration/cycles-de-vie/tache', async (route) => {
+    await route.fulfill({ json: cycleDesTaches });
+  });
+  await page.route('**/api/administration/cycles-de-vie/tache/versions', async (route) => {
+    const contenu = route.request().postDataJSON() as { etats: { code: string; nature: string }[]; transitions: { de: string }[] };
+    const sansSortie = contenu.etats.find((etat) => !['FAITE', 'ANNULEE'].includes(etat.nature)
+      && !contenu.transitions.some((transition) => transition.de === etat.code));
+    if (sansSortie) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier', status: 422, detail: donneesCyclesDeVie.scenario.refus } });
+      return;
+    }
+    const publiee = { objet: 'tache', version: cycleDesTaches.versions.length + 1, publiePar: 'admin.capitale', publieA: new Date().toISOString(), contenu };
+    cycleDesTaches.versions.unshift(publiee);
+    await route.fulfill({ status: 201, json: publiee });
+  });
+
   // DYN-07 — formulaires dynamiques (données : e2e/exigences/donnees/formulaires.json) : destination
   // et champ tiré d'un référentiel côté éditeur; saisie et relecture des fiches côté intervenant.
   const brouillonFormulaire = structuredClone(donneesFormulaires.brouillon) as Record<string, unknown> & {

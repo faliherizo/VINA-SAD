@@ -42,6 +42,13 @@ public class TacheJpa {
     @Column(name = "etat", nullable = false, length = 16)
     private EtatTache etat;
 
+    /** Code de l'état dans le cycle configuré (DYN-08); {@link #etat} en garde la nature. */
+    @Column(name = "etat_du_cycle", nullable = false, length = 40)
+    private String etatDuCycle;
+
+    @Column(name = "version_du_cycle", nullable = false)
+    private int versionDuCycle;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "origine", nullable = false, updatable = false, length = 16)
     private OrigineTache origine;
@@ -80,6 +87,10 @@ public class TacheJpa {
     public void setEquipeAssignee(UUID equipeAssignee) { this.equipeAssignee = equipeAssignee; }
     public EtatTache getEtat() { return etat; }
     public void setEtat(EtatTache etat) { this.etat = etat; }
+    public String getEtatDuCycle() { return etatDuCycle; }
+    public void setEtatDuCycle(String etatDuCycle) { this.etatDuCycle = etatDuCycle; }
+    public int getVersionDuCycle() { return versionDuCycle; }
+    public void setVersionDuCycle(int versionDuCycle) { this.versionDuCycle = versionDuCycle; }
     public OrigineTache getOrigine() { return origine; }
     public void setOrigine(OrigineTache origine) { this.origine = origine; }
     public UUID getFaitDeclencheur() { return faitDeclencheur; }

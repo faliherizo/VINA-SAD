@@ -114,6 +114,12 @@ public enum ActeJournalise {
     /** Valeur d'un paramètre de l'établissement fixée, avec sa date d'effet (DYN-05). */
     FIXER_UN_PARAMETRE("Paramètre de l'établissement fixé", false),
 
+    /** Publication d'une version du cycle de vie d'un objet (DYN-08). */
+    PUBLIER_UN_CYCLE_DE_VIE("Publication d'un cycle de vie", false),
+
+    /** Passage d'une tâche d'un état à un autre selon son cycle de vie (DYN-08). */
+    FAIRE_AVANCER_UNE_TACHE("Changement d'état d'une tâche", true),
+
     /*
      * Inscription d'une autorisation d'utiliser l'IA, ou d'une restriction ou d'un retrait (Contrat
      * 10.26, FONC-S13). Le registre garde déjà l'auteur; le journal le place parmi les autres actes,

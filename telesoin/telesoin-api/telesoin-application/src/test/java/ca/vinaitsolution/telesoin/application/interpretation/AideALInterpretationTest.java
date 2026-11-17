@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.interpretation;
 
+import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -675,7 +676,7 @@ class AideALInterpretationTest {
         }
 
         private RetenirUneRecommandation retenir() {
-            return new RetenirUneRecommandation(syntheses, episodes, taches, horloge);
+            return new RetenirUneRecommandation(syntheses, episodes, taches, new CyclesDeVieDEssai(horloge).cycles(), horloge);
         }
 
         @Test
@@ -1253,7 +1254,7 @@ class AideALInterpretationTest {
                     .isInstanceOf(AccesRefuse.class);
 
             assertThatThrownBy(() -> new RetenirUneRecommandation(fuite, episodes,
-                    new DepotsEnMemoire.Taches(), horloge).executer(ailleurs(),
+                    new DepotsEnMemoire.Taches(), new CyclesDeVieDEssai(horloge).cycles(), horloge).executer(ailleurs(),
                     new RetenirUneRecommandation.Commande(produite.identifiant(), 0)))
                     .isInstanceOf(AccesRefuse.class);
         }

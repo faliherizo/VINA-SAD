@@ -46,6 +46,17 @@ export interface VueTache {
   readonly motifDeCloture: string | null;
   readonly creePar: string;
   readonly creeeA: string;
+  /** Code de l'état dans le cycle de vie configuré; `etat` en donne la nature (DYN-08). */
+  readonly etatDuCycle: string;
+  /** Transitions que la personne peut emprunter depuis l'état courant, calculées par le serveur. */
+  readonly transitions: readonly VueTransition[];
+}
+
+/** Une action offerte par le cycle de vie de l'établissement. */
+export interface VueTransition {
+  readonly code: string;
+  readonly libelle: string;
+  readonly motifExige: boolean;
 }
 
 export interface CompteursTaches {
@@ -114,17 +125,17 @@ export class ServiceTaches {
     );
   }
 
-  async demarrer(identifiant: string): Promise<boolean> {
-    return this.transition(identifiant, 'demarrage', 'Tâche démarrée.');
-  }
-
-  async terminer(identifiant: string): Promise<boolean> {
-    return this.transition(identifiant, 'achevement', 'Tâche achevée.');
-  }
-
-  /** L'annulation exige un motif : sans lui, l'équipe ignore si le travail a été écarté ou oublié. */
-  async annuler(identifiant: string, motif: string): Promise<boolean> {
-    return this.transition(identifiant, 'annulation', 'Tâche annulée.', { motif });
+  /**
+   * Emprunte une transition du cycle de vie de la tâche (DYN-08). Le motif n'est transmis que si
+   * la transition en exige un; le serveur refait la vérification.
+   */
+  async transiter(identifiant: string, transition: VueTransition, motif?: string): Promise<boolean> {
+    return this.transition(
+      identifiant,
+      `transitions/${encodeURIComponent(transition.code)}`,
+      `${transition.libelle} : fait.`,
+      motif ? { motif } : {},
+    );
   }
 
   async reassigner(identifiant: string, assigneA: string): Promise<boolean> {
