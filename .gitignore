@@ -1,0 +1,29 @@
+# Secrets d'exécution — jamais versionnés (voir telesoin/.env.exemple)
+.env
+.env.*
+!.env.exemple
+*.pem
+*.key
+*.p12
+
+# Dépendances et artefacts de construction
+node_modules/
+target/
+dist/
+dist-web/
+out-tsc/
+.angular/
+coverage/
+test-results/
+playwright-report/
+*.log
+
+# Index et réglages locaux d'outils
+.gitnexus/
+.claude/settings.local.json
+.DS_Store
+.idea/
+.vscode/
+
+# Dépôt git distinct (socle de référence), non intégré ici
+angular-tra/
