@@ -6,6 +6,7 @@ import { modeDEmploiLivre } from './mode-d-emploi-livre';
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
 import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
 import donneesModeles from '../exigences/donnees/modeles.json' with { type: 'json' };
+import donneesModelesComplets from '../exigences/donnees/modeles-complets.json' with { type: 'json' };
 import donneesContrats from '../exigences/donnees/contrats.json' with { type: 'json' };
 import donneesParametres from '../exigences/donnees/parametres.json' with { type: 'json' };
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
@@ -1368,6 +1369,21 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     applications.set(cle, fois);
     const lignes = (fois === 1 ? donneesModeles.premiereApplication : donneesModeles.premiereApplication.map((ligne) => ({ ...ligne, issue: ligne.issue === 'REFUSE' ? 'REFUSE' : 'DEJA_PRESENT', motif: ligne.issue === 'REFUSE' ? ligne.motif : '' })));
     await route.fulfill({ json: { modele, aligner: false, appliqueA: '2026-11-17T12:00:00Z', lignes } });
+  });
+
+  // DYN-06 — modèles complets (données : e2e/exigences/donnees/modeles-complets.json) : le modèle
+  // d'essai porte formulaires et cycles; son application et l'inscription selon lui rendent le même
+  // rapport, refus compris. Enregistrées après les précédentes, ces routes l'emportent pour lui seul.
+  modelesSimules.push(donneesModelesComplets.modele);
+  const rapportComplet = { modele: donneesModelesComplets.modele.code, aligner: false, appliqueA: '2026-11-17T12:00:00Z', lignes: donneesModelesComplets.application };
+  await page.route(`**/api/exploitation/etablissements/*/modeles-de-parametrage/${donneesModelesComplets.modele.code}/application**`, async (route) => {
+    await route.fulfill({ json: rapportComplet });
+  });
+  await page.route('**/api/exploitation/modeles-de-parametrage/*/inscriptions', async (route) => {
+    const demande = route.request().postDataJSON() as { code: string; nom: string; enPreparation?: boolean };
+    etats.set(demande.code, demande.enPreparation ? 'EN_PREPARATION' : 'ACTIF');
+    const etablissement = { code: demande.code, nom: demande.nom, actif: !demande.enPreparation, inscritA: '2026-11-17T12:00:00Z', inscritPar: 'exploitation', etat: etats.get(demande.code) };
+    await route.fulfill({ status: 201, json: { etablissement, rapport: { ...rapportComplet, aligner: true } } });
   });
 
   // DYN-SA-01, DYN-SA-08 — contrat et plafond de licences.

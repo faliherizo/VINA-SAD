@@ -51,7 +51,7 @@ describe('Écran des modèles de paramétrage', () => {
   afterEach(() => http.verify());
 
   it('liste les modèles, propose le premier établissement comme source et le second comme cible', () => {
-    expect(texte()).toContain('1 valeur(s), 0 rôle(s), 0 paramètre(s)');
+    expect(texte()).toContain('1 valeur(s), 0 rôle(s), 0 paramètre(s), 0 formulaire(s)');
     expect((ecran['source'] as unknown as () => string)()).toBe('SQ-GIM');
     expect((ecran['cible'] as unknown as () => string)()).toBe('SQ-BSL');
   });
@@ -108,5 +108,24 @@ describe('Écran des modèles de paramétrage', () => {
     await vide;
     fixture.detectChanges();
     expect(texte()).toContain('Aucun modèle appliqué à SQ-BSL.');
+  });
+
+  it('compte les formulaires et les cycles capturés, et dit que les formulaires arrivent en brouillon', async () => {
+    const recharge = ecran['charger']() as Promise<void>;
+    await charger([{ ...modele, formulaires: [{}, {}], cycles: [{}] }]);
+    await recharge;
+    fixture.detectChanges();
+    expect(texte()).toContain('2 formulaire(s)');
+    expect(texte()).toContain('1 cycle(s) de vie');
+    expect(texte()).toContain('brouillon');
+  });
+
+  it('une liste indisponible laisse l’écran vide plutôt que cassé', async () => {
+    const recharge = ecran['charger']() as Promise<void>;
+    http.match(racine).forEach((r) => r.flush('panne', { status: 500, statusText: 'Panne' }));
+    http.match(urlApi('/api/exploitation/etablissements')).forEach((r) => r.flush('panne', { status: 500, statusText: 'Panne' }));
+    await recharge;
+    fixture.detectChanges();
+    expect(texte()).toContain('Aucun modèle.');
   });
 });

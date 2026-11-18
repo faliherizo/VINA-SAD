@@ -12,6 +12,8 @@ interface VueModele {
   readonly valeurs: readonly unknown[];
   readonly roles: readonly unknown[];
   readonly parametres: readonly unknown[];
+  readonly formulaires?: readonly unknown[];
+  readonly cycles?: readonly unknown[];
   readonly capturePar: string;
   readonly captureA: string;
 }
@@ -59,8 +61,14 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
       <div class="ts-entete-page__titre">
         <h1>Modèles de paramétrage</h1>
         <p class="ts-entete-page__precision">
-          Capturez le paramétrage d'un établissement pilote — listes de valeurs, rôles, paramètres — puis
-          appliquez-le aux suivants. Une application ajoute ce qui manque et ne défait rien, sauf alignement.
+          Capturez le paramétrage d'un établissement pilote — listes de valeurs, rôles, paramètres, formulaires
+          publiés, cycles de vie configurés — puis appliquez-le aux suivants. Une application ajoute ce qui manque
+          et ne défait rien, sauf alignement.
+        </p>
+        <p class="ts-entete-page__precision">
+          Les formulaires arrivent en <strong>brouillon</strong> : leur publication reste au pilotage clinique de
+          l'établissement, qui confirme aussi son propre droit d'usage d'un instrument sous licence. Les cycles de vie
+          sont publiés, après validation, si l'établissement n'a pas déjà configuré le sien.
         </p>
       </div>
     </header>
@@ -102,7 +110,8 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
               <h3>{{ modele.libelle }} <span class="code ts-chiffres">{{ modele.code }}</span></h3>
               <p class="precision">
                 {{ modele.valeurs.length }} valeur(s), {{ modele.roles.length }} rôle(s),
-                {{ modele.parametres.length }} paramètre(s) — capturé par {{ modele.capturePar }} le
+                {{ modele.parametres.length }} paramètre(s), {{ modele.formulaires?.length ?? 0 }} formulaire(s),
+                {{ modele.cycles?.length ?? 0 }} cycle(s) de vie — capturé par {{ modele.capturePar }} le
                 {{ modele.captureA | date: 'mediumDate' }}.
               </p>
               <form class="application" (submit)="$event.preventDefault(); appliquer(modele.code)">

@@ -48,6 +48,38 @@ un modèle au lieu de compter sur Liquibase.
 - Test : appliquer deux fois le même modèle ne change rien (idempotence).
 - Test : le modèle `demonstration` est refusé pour un tenant en production.
 
+## Complément (2026-11-17) — formulaires, cycles de vie, inscription
+
+Décisions prises en livrant le reste de DYN-06 :
+
+- **Volets tenus par leur module** (`VoletDeModele<E>`, port du domaine `plateforme`). Le module
+  socle `modele` ne dépend pas du module optionnel `questionnaires` : c'est ce dernier qui capture et
+  applique les formulaires (`FormulairesDansLesModeles`), la plateforme les cycles de vie
+  (`CyclesDeVieDansLesModeles`). Un même contrat (idempotence, respect de l'existant, refus en ligne
+  de rapport) est vérifié contre chaque implémentation. Écartée : faire dépendre `modele` de
+  `questionnaires`, qui aurait rendu un socle tributaire d'un module désactivable.
+- **Document propre au modèle pour les formulaires** (`FormulaireDeModele`), non les types du moteur :
+  un modèle capturé doit se relire après une évolution du moteur. Les cycles réutilisent
+  `DefinitionDeCycleDeVie.Contenu`, du même module que le modèle.
+- **Formulaires : la dernière version publiée est capturée, un brouillon est créé dans la cible.**
+  La version publiée est l'instrument éprouvé; le brouillon du pilote peut être une refonte
+  inachevée. Publier reste un geste du pilotage clinique de la cible (et la vérification du droit
+  d'usage a lieu à la publication). La provenance suit, **jamais la confirmation du droit d'usage**,
+  qui n'engage que l'établissement qui l'a obtenue. Écartée : publier dans la cible (publication
+  silencieuse d'un instrument présenté à des usagers).
+- **Cycles de vie : seuls les cycles que le pilote a publiés sont capturés; l'application publie**
+  une nouvelle version, validée par le moteur, si la cible suit encore le cycle par défaut — sinon
+  la cible garde le sien, sauf « aligner ». Le défaut n'est pas capturé : il est déjà partout.
+- **Modèle choisi à l'inscription** (`InscrireSelonUnModele`, `POST
+  /api/exploitation/modeles-de-parametrage/{modele}/inscriptions`) : le modèle est vérifié avant
+  l'inscription; l'application **aligne**, l'établissement neuf n'ayant encore rien choisi. Pas de
+  transaction englobante : une application interrompue se reprend en réappliquant (idempotente).
+- **Refus du modèle `demonstration` en production : non fondable aujourd'hui.** Aucune donnée
+  existante ne distingue un établissement de démonstration d'un établissement de production (l'état
+  du locataire est `EN_PREPARATION`, `ACTIF`, `SUSPENDU`, `EN_CLOTURE`, `CLOTURE`), ni un modèle de
+  démonstration d'un autre. Ajouter l'attribut serait une décision de données à part entière ; la
+  troisième règle de conformité ci-dessus reste donc à livrer.
+
 ## Liens
 
 ADR-0006, ADR-0007 · US-106.

@@ -71,6 +71,11 @@ public class CyclesDeVie {
         return objets.values().stream().sorted(java.util.Comparator.comparing(ObjetACycleDeVie::cle)).toList();
     }
 
+    /** Vrai si l'établissement a publié cette version lui-même, plutôt que de recevoir le cycle par défaut. */
+    static boolean estConfiguree(DefinitionDeCycleDeVie version) {
+        return !AUTEUR_DU_DEFAUT.equals(version.publiePar());
+    }
+
     /** Valide et publie la version suivante de l'établissement. */
     DefinitionDeCycleDeVie publier(IdentifiantEtablissement etablissement, String objet,
                                    DefinitionDeCycleDeVie.Contenu contenu, String auteur) {

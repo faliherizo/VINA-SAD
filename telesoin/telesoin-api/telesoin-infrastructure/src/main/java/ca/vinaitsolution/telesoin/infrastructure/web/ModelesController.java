@@ -1,10 +1,13 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.modele.GererLesModeles;
+import ca.vinaitsolution.telesoin.application.modele.InscrireSelonUnModele;
+import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModeleDeParametrage;
 import ca.vinaitsolution.telesoin.domain.plateforme.RapportDApplication;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,16 +18,31 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** US-106 — modèles de paramétrage : capture, application, rapports. */
+/** US-106 — modèles de paramétrage : capture, application, inscription selon un modèle, rapports. */
 @RestController
 public class ModelesController {
 
     private final GererLesModeles gerer;
+    private final InscrireSelonUnModele inscrireSelonUnModele;
     private final FournisseurContexte fournisseurContexte;
 
-    public ModelesController(GererLesModeles gerer, FournisseurContexte fournisseurContexte) {
+    public ModelesController(GererLesModeles gerer, InscrireSelonUnModele inscrireSelonUnModele,
+                             FournisseurContexte fournisseurContexte) {
         this.gerer = gerer;
+        this.inscrireSelonUnModele = inscrireSelonUnModele;
         this.fournisseurContexte = fournisseurContexte;
+    }
+
+    /**
+     * Inscrit un établissement et lui applique ce modèle (DYN-06). Les mêmes contraintes de code et
+     * de nom qu'à l'inscription simple s'appliquent, à la même frontière.
+     */
+    @PostMapping("/api/exploitation/modeles-de-parametrage/{modele}/inscriptions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public InscrireSelonUnModele.Inscrit inscrire(HttpServletRequest requete, @PathVariable String modele,
+                                                  @Valid @RequestBody EtablissementController.DemandeInscription demande) {
+        return inscrireSelonUnModele.inscrire(fournisseurContexte.depuis(requete),
+                new GererLesEtablissements.Inscription(demande.code(), demande.nom(), demande.enPreparation()), modele);
     }
 
     /** Capture du paramétrage d'un établissement existant. */

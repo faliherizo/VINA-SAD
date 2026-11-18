@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
+import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVieDansLesModeles;
 import ca.vinaitsolution.telesoin.application.cyclevie.GererLesCyclesDeVie;
 import ca.vinaitsolution.telesoin.domain.cyclevie.DepotCyclesDeVie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
@@ -25,5 +26,11 @@ public class ConfigurationCyclesDeVie {
     @Bean
     public GererLesCyclesDeVie gererLesCyclesDeVie(CyclesDeVie cycles) {
         return new GererLesCyclesDeVie(cycles);
+    }
+
+    /** Volet des modèles de paramétrage (DYN-06) : les cycles configurés se capturent et se publient. */
+    @Bean
+    public CyclesDeVieDansLesModeles cyclesDeVieDansLesModeles(CyclesDeVie cycles) {
+        return new CyclesDeVieDansLesModeles(cycles);
     }
 }

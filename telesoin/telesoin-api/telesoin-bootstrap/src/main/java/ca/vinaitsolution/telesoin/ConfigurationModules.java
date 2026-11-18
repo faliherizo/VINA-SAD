@@ -3,9 +3,14 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.modele.CiblesDesModeles;
 import ca.vinaitsolution.telesoin.application.modele.GererLesModeles;
+import ca.vinaitsolution.telesoin.application.modele.InscrireSelonUnModele;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
+import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
+import ca.vinaitsolution.telesoin.domain.plateforme.CycleDeModele;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModeles;
+import ca.vinaitsolution.telesoin.domain.plateforme.FormulaireDeModele;
+import ca.vinaitsolution.telesoin.domain.plateforme.VoletDeModele;
 
 import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesParametres;
@@ -105,9 +110,17 @@ public class ConfigurationModules {
     public GererLesModeles gererLesModeles(DepotModeles modeles, DepotEtablissements etablissements,
                                            ChargementDesReferentiels referentiels, ChargementDesRoles roles,
                                            CatalogueDesPermissions permissions, ParametresDEtablissement parametres,
-                                           DepotParametres depotParametres, Clock horloge) {
-        return new GererLesModeles(modeles, etablissements,
-                new CiblesDesModeles(referentiels, roles, permissions, parametres, depotParametres), horloge);
+                                           DepotParametres depotParametres,
+                                           VoletDeModele<FormulaireDeModele> formulaires,
+                                           VoletDeModele<CycleDeModele> cycles, Clock horloge) {
+        return new GererLesModeles(modeles, etablissements, new CiblesDesModeles(referentiels, roles, permissions,
+                parametres, depotParametres, formulaires, cycles), horloge);
+    }
+
+    @Bean
+    public InscrireSelonUnModele inscrireSelonUnModele(GererLesEtablissements etablissements,
+                                                       GererLesModeles gererLesModeles, DepotModeles modeles) {
+        return new InscrireSelonUnModele(etablissements, gererLesModeles, modeles);
     }
 
     @Bean

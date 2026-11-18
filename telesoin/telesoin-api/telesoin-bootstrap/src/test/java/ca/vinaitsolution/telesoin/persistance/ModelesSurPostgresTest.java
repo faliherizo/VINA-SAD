@@ -77,4 +77,70 @@ class ModelesSurPostgresTest extends SurPostgresReel {
         mvc.perform(en(get("/api/exploitation/modeles-de-parametrage"), cible, "ROLE_TS_ADMINISTRATION"))
                 .andExpect(status().isForbidden());
     }
+
+    private static final String CYCLE_AVEC_VALIDATION = """
+            {"etatInitial":"A_FAIRE",
+             "etats":[{"code":"A_FAIRE","libelle":"À faire","nature":"A_FAIRE"},
+                      {"code":"A_VALIDER","libelle":"À valider par le médecin","nature":"EN_COURS"},
+                      {"code":"FAITE","libelle":"Faite","nature":"FAITE"}],
+             "transitions":[{"code":"SOUMETTRE","libelle":"Soumettre","de":"A_FAIRE","vers":"A_VALIDER",
+                             "permission":"telesurveillance.taches.gerer","motifExige":false},
+                            {"code":"VALIDER","libelle":"Valider","de":"A_VALIDER","vers":"FAITE",
+                             "permission":"dossier-sante.dossier.consigner","motifExige":false}]}""";
+
+    /** Le pilote publie un formulaire de l'intervenant, déclare sa provenance et configure le cycle des tâches. */
+    private void configurerFormulaireEtCycle(IdentifiantEtablissement pilote) throws Exception {
+        mvc.perform(en(post("/api/questionnaires"), pilote, "ROLE_TS_PILOTAGE")
+                        .content("{\"code\":\"SUIVI-CHUTES\",\"titre\":\"Suivi des chutes\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(en(put("/api/questionnaires/SUIVI-CHUTES"), pilote, "ROLE_TS_PILOTAGE").content("""
+                        {"titre":"Suivi des chutes","questions":[
+                          {"code":"CHUTE","libelle":"Chute depuis la dernière visite?","type":"OUI_NON","choix":[],
+                           "obligatoire":true},
+                          {"code":"GRAVITE","libelle":"Gravité","type":"CHOIX_UNIQUE","obligatoire":false,
+                           "choix":[{"code":"LEGERE","libelle":"Légère"},{"code":"GRAVE","libelle":"Grave"}],
+                           "condition":{"codeQuestion":"CHUTE","valeursAttendues":["OUI"]}}]}"""))
+                .andExpect(status().isNoContent());
+        mvc.perform(en(put("/api/questionnaires/SUIVI-CHUTES/destination"), pilote, "ROLE_TS_PILOTAGE")
+                        .content("{\"destination\":\"INTERVENANT\"}"))
+                .andExpect(status().is2xxSuccessful());
+        mvc.perform(en(put("/api/questionnaires/SUIVI-CHUTES/provenance"), pilote, "ROLE_TS_PILOTAGE")
+                        .content("{\"licence\":\"LIBRE\"}"))
+                .andExpect(status().is2xxSuccessful());
+        mvc.perform(en(post("/api/questionnaires/SUIVI-CHUTES/publication"), pilote, "ROLE_TS_PILOTAGE"))
+                .andExpect(status().is2xxSuccessful());
+        mvc.perform(en(post("/api/administration/cycles-de-vie/tache/versions"), pilote, "ROLE_TS_ADMINISTRATION")
+                        .content(CYCLE_AVEC_VALIDATION))
+                .andExpect(status().is2xxSuccessful());
+    }
+
+    @Test
+    @DisplayName("formulaire et cycle du pilote : capturés, relus de la base, appliqués à un établissement inscrit selon le modèle")
+    void formulairesCyclesEtInscription() throws Exception {
+        IdentifiantEtablissement pilote = nouvelEtablissement();
+        configurerFormulaireEtCycle(pilote);
+        String code = "modele-" + UUID.randomUUID().toString().substring(0, 8);
+        mvc.perform(exploitation(post("/api/exploitation/modeles-de-parametrage"))
+                        .content("{\"code\":\"" + code + "\",\"libelle\":\"Complet\",\"depuis\":\"" + pilote.code() + "\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(exploitation(get("/api/exploitation/modeles-de-parametrage")))
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].formulaires[0].destination").value("INTERVENANT"))
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].formulaires[0].questions[1].condition.valeurs[0]")
+                        .value("OUI"))
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].cycles[0].contenu.etats[1].code").value("A_VALIDER"));
+
+        String nouveau = "T-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        mvc.perform(exploitation(post("/api/exploitation/modeles-de-parametrage/" + code + "/inscriptions"))
+                        .content("{\"code\":\"" + nouveau + "\",\"nom\":\"Inscrit selon un modèle\",\"enPreparation\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.etablissement.etat").value("EN_PREPARATION"))
+                .andExpect(jsonPath("$.rapport.lignes[?(@.categorie == 'formulaire')].issue").value("AJOUTE"))
+                .andExpect(jsonPath("$.rapport.lignes[?(@.categorie == 'cycle de vie')].issue").value("AJOUTE"))
+                .andExpect(jsonPath("$.rapport.lignes[?(@.issue == 'REFUSE')]").isEmpty());
+        mvc.perform(exploitation(get("/api/exploitation/etablissements/" + nouveau + "/modeles-de-parametrage/rapports")))
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(1)));
+        mvc.perform(exploitation(post("/api/exploitation/modeles-de-parametrage/inconnu/inscriptions"))
+                        .content("{\"code\":\"" + nouveau + "-X\",\"nom\":\"Jamais inscrit\"}"))
+                .andExpect(status().isNotFound());
+    }
 }

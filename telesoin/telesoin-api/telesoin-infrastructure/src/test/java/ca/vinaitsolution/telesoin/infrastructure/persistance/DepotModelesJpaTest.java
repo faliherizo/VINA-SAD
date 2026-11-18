@@ -39,7 +39,7 @@ class DepotModelesJpaTest {
     void ecritureImpossible() throws Exception {
         when(json.writeValueAsString(any())).thenThrow(new JsonRefuse());
 
-        assertThatThrownBy(() -> depot.enregistrer(new ModeleDeParametrage("est", "Est", List.of(), List.of(), List.of(),
+        assertThatThrownBy(() -> depot.enregistrer(new ModeleDeParametrage("est", "Est", List.of(), List.of(), List.of(), List.of(), List.of(),
                 "exploitation", Instant.EPOCH))).isInstanceOf(UncheckedIOException.class);
     }
 
