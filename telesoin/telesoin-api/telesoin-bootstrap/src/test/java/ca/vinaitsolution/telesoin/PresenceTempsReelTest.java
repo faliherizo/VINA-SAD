@@ -51,13 +51,14 @@ class PresenceTempsReelTest {
         WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
         client.setMessageConverter(new MappingJackson2MessageConverter());
 
-        StompHeaders identite = new StompHeaders();
+        // L'identité voyage sur la poignée de main, seule lue (ADR-0022).
+        WebSocketHttpHeaders identite = new WebSocketHttpHeaders();
         identite.add("X-Telesoin-Utilisateur", utilisateur);
         identite.add("X-Telesoin-Etablissement", "SQ-CN");
         identite.add("X-Telesoin-Roles", "ROLE_TS_INTERVENANT");
 
         return client.connectAsync("ws://localhost:%d/ws/telesoin".formatted(port),
-                        new WebSocketHttpHeaders(), identite, new StompSessionHandlerAdapter() { })
+                        identite, new StompHeaders(), new StompSessionHandlerAdapter() { })
                 .get(10, TimeUnit.SECONDS);
     }
 

@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import java.util.UUID;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -22,21 +23,24 @@ import org.springframework.stereotype.Controller;
  * <p>Un message refusé ne produit aucune diffusion et revient à son seul auteur, avec le motif
  * formulé par le domaine.
  *
- * <p><strong>L'identité vient de la trame de connexion</strong>, capturée une fois par
- * {@link IdentiteDeLaSessionStomp}, et non de la charge utile : un client qui pourrait déclarer son
- * identité à chaque message pourrait écrire au nom d'un autre. Elle cédera la place au jeton
- * OpenID Connect au même moment que le reste.
+ * <p><strong>L'identité est celle de la session HTTP</strong> qui a ouvert la connexion
+ * ({@link PoigneeDeMainAuthentifiee}), jamais celle d'un en-tête ou de la charge utile : un client qui
+ * pourrait la déclarer pourrait écrire au nom d'un autre (ADR-0022). Son contexte d'autorisation —
+ * permissions résolues et portée d'équipe comprises — est reconstitué par le même
+ * {@link FournisseurContexte} que pour une requête HTTP : la décision ne dépend pas du transport.
  */
 @Controller
 public class MessagerieWebSocketController {
 
     private final EchangerDesMessages echangerDesMessages;
     private final DiffuseurTempsReel diffuseur;
+    private final FournisseurContexte contextes;
 
     public MessagerieWebSocketController(EchangerDesMessages echangerDesMessages,
-                                         DiffuseurTempsReel diffuseur) {
+                                         DiffuseurTempsReel diffuseur, FournisseurContexte contextes) {
         this.echangerDesMessages = echangerDesMessages;
         this.diffuseur = diffuseur;
+        this.contextes = contextes;
     }
 
     public record MessageEmis(String contenu) {
@@ -48,7 +52,7 @@ public class MessagerieWebSocketController {
                          @Payload MessageEmis message) {
 
         ContexteAutorisation contexte =
-                IdentiteDeLaSessionStomp.contexteDe(accesseur.getSessionAttributes());
+                contextes.de(UtilisateurTempsReel.de(accesseur.getUser()).utilisateur());
         IdentifiantUsager usager = IdentifiantUsager.de(identifiantUsager);
 
         try {

@@ -100,6 +100,7 @@ import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMaMessagerie;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
+import ca.vinaitsolution.telesoin.application.communication.SuivreUnDossierEnDirect;
 import ca.vinaitsolution.telesoin.application.parc.GererLeParc;
 import ca.vinaitsolution.telesoin.application.protocole.PublierProtocole;
 import ca.vinaitsolution.telesoin.application.protocole.RedigerProtocole;
@@ -537,6 +538,14 @@ public class ConfigurationCasDUtilisation {
                                                    PorteeDuDossier porteeDuDossier,
                                                    Clock horloge) {
         return new EchangerDesMessages(depotCommunication, depotEpisodes, porteeDuDossier, horloge);
+    }
+
+    /** Abonnements temps réel : décidés comme la lecture du fil, et bornés à l'établissement. */
+    @Bean
+    public SuivreUnDossierEnDirect suivreUnDossierEnDirect(DepotUsagers depotUsagers,
+                                                           DepotEpisodesSuivi depotEpisodes,
+                                                           PorteeDuDossier porteeDuDossier) {
+        return new SuivreUnDossierEnDirect(depotUsagers, depotEpisodes, porteeDuDossier);
     }
 
     @Bean

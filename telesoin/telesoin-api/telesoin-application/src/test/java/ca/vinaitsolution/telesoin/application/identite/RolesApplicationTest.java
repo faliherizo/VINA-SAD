@@ -205,6 +205,50 @@ class RolesApplicationTest {
         assertThat(depot.mouvements(GIM, new IdentifiantRole(intervenant))).isEmpty();
     }
 
+    /** Dépôt où un autre fil sème l'établissement juste avant notre écriture, qui heurte alors l'unicité. */
+    private static final class SemeEnConcurrence extends RolesEnMemoire {
+        private final boolean autreFilASeme;
+        private boolean premiere = true;
+
+        SemeEnConcurrence(boolean autreFilASeme) {
+            this.autreFilASeme = autreFilASeme;
+        }
+
+        @Override
+        public void enregistrer(RolesDEtablissement aEnregistrer, ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion signature) {
+            if (premiere) {
+                premiere = false;
+                if (autreFilASeme) {
+                    super.enregistrer(RolesDEtablissement.semer(aEnregistrer.etablissement(), MODELES,
+                            () -> UUID.randomUUID()), signature);
+                }
+                throw new IllegalStateException("unicité du code de rôle");
+            }
+            super.enregistrer(aEnregistrer, signature);
+        }
+    }
+
+    @Test
+    @DisplayName("deux semailles simultanées : la seconde lit les rôles semés par la première au lieu d'échouer")
+    void semaillesConcurrentes() {
+        SemeEnConcurrence concurrent = new SemeEnConcurrence(true);
+
+        RolesDEtablissement roles = new ChargementDesRoles(MODELES, concurrent, UUID::randomUUID, HORLOGE).charger(GIM);
+
+        assertThat(roles.roles()).hasSize(MODELES.size());
+        assertThat(roles.roles()).extracting(RoleDEtablissement::id)
+                .containsExactlyInAnyOrderElementsOf(concurrent.roles(GIM).stream().map(RoleDEtablissement::id).toList());
+    }
+
+    @Test
+    @DisplayName("un échec d'écriture sans semailles concurrentes remonte tel quel")
+    void echecReel() {
+        ChargementDesRoles chargementEnEchec =
+                new ChargementDesRoles(MODELES, new SemeEnConcurrence(false), UUID::randomUUID, HORLOGE);
+
+        assertThatThrownBy(() -> chargementEnEchec.charger(GIM)).isInstanceOf(IllegalStateException.class);
+    }
+
     @Test
     @DisplayName("FONC-T05 : attributions et retraits effectifs sont inscrits et signés; un geste sans effet ne l'est pas")
     void historiqueDesAttributions() {

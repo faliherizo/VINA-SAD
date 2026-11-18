@@ -21,7 +21,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
  *   <tr><td>{@code /app/usagers/{id}/messages}</td><td>client → serveur</td><td>Émission d'un message</td></tr>
  *   <tr><td>{@code /topic/usagers/{id}/messages}</td><td>serveur → clients</td><td>Diffusion du fil</td></tr>
  *   <tr><td>{@code /topic/usagers/{id}/appels}</td><td>serveur → clients</td><td>Signalisation d'appel</td></tr>
- *   <tr><td>{@code /topic/usagers/{id}/presence}</td><td>serveur → clients</td><td>Présence</td></tr>
+ *   <tr><td>{@code /topic/usagers/{id}/notifications}</td><td>serveur → clients</td><td>Notifications</td></tr>
  *   <tr><td>{@code /user/queue/refus}</td><td>serveur → client</td><td>Refus adressé au seul émetteur</td></tr>
  * </table>
  *
@@ -29,6 +29,12 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
  * <strong>refusé</strong> — faute de consentement, ou parce que le suivi est clos — produit une
  * réponse sur la file individuelle et <em>rien</em> sur le fil. Confondre les deux ferait apparaître
  * aux autres participants un message que le serveur vient de rejeter.
+ *
+ * <p><strong>Qui entre, et où.</strong> L'identité est celle de la session HTTP qui ouvre la poignée
+ * de main ({@link PoigneeDeMainAuthentifiee}); chaque demande relit son compte
+ * ({@link IdentiteDeLaSessionStomp}); un abonnement se décide comme la lecture du dossier, et seul
+ * {@code /app} reçoit des envois ({@link AutorisationDesDestinations}). ADR-0022 retrace la faille
+ * que ces trois gardes ferment.
  *
  * <p><strong>Le courtier est en mémoire.</strong> Il convient à un pilote de 400 usagers sur une
  * seule instance ; il ne convient pas à plusieurs instances, où deux participants connectés à des
@@ -58,27 +64,29 @@ public class ConfigurationTempsReel implements WebSocketMessageBrokerConfigurer 
         registre.setUserDestinationPrefix(PREFIXE_INDIVIDUEL);
     }
 
+    private final PoigneeDeMainAuthentifiee poigneeDeMain;
     private final IdentiteDeLaSessionStomp identite;
+    private final AutorisationDesDestinations destinations;
 
     private final List<String> originesAutorisees;
 
-    public ConfigurationTempsReel(IdentiteDeLaSessionStomp identite,
+    public ConfigurationTempsReel(PoigneeDeMainAuthentifiee poigneeDeMain, IdentiteDeLaSessionStomp identite,
+                                  AutorisationDesDestinations destinations,
                                   @Value("${telesoin.tempsreel.origines:}") List<String> origines) {
+        this.poigneeDeMain = poigneeDeMain;
         this.identite = identite;
+        this.destinations = destinations;
         this.originesAutorisees = origines == null ? List.of()
                 : origines.stream().map(String::trim).filter(valeur -> !valeur.isEmpty()).toList();
     }
 
     /**
-     * Établit l'identité à la connexion.
-     *
-     * <p>Les en-têtes d'identité ne voyagent que sur la trame « CONNECT », une seule fois. Les
-     * chercher au niveau de chaque message ne rend rien — sans erreur, ce qui rend le défaut
-     * particulièrement long à diagnostiquer.
+     * L'identité d'abord, l'autorisation ensuite : l'ordre d'inscription est l'ordre d'exécution, et
+     * décider d'un abonnement pour un compte détruit serait déjà de trop.
      */
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
-        registration.interceptors(identite);
+        registration.interceptors(identite, destinations);
     }
 
     /**
@@ -98,7 +106,9 @@ public class ConfigurationTempsReel implements WebSocketMessageBrokerConfigurer 
      */
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registre) {
-        StompWebSocketEndpointRegistration inscription = registre.addEndpoint(POINT_DE_TERMINAISON);
+        StompWebSocketEndpointRegistration inscription = registre.addEndpoint(POINT_DE_TERMINAISON)
+                .setHandshakeHandler(poigneeDeMain)
+                .addInterceptors(poigneeDeMain);
         if (!originesAutorisees.isEmpty()) {
             inscription.setAllowedOrigins(originesAutorisees.toArray(String[]::new));
         }

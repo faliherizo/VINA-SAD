@@ -10,6 +10,12 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.messaging.converter.MappingJackson2MessageConverter;
@@ -48,18 +54,22 @@ class MessagerieTempsReelTest {
     @LocalServerPort
     private int port;
 
-    /** Ouvre une session STOMP en portant l'identité dans les en-têtes de la poignée de main. */
+    /**
+     * Ouvre une session STOMP en portant l'identité de développement sur la requête de poignée de
+     * main — là où le filtre d'identité la lit, comme pour toute requête HTTP. La trame « CONNECT »
+     * n'en porte plus aucune : elle n'est pas lue (ADR-0022).
+     */
     private StompSession ouvrir(String utilisateur, String roles) throws Exception {
         WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
         client.setMessageConverter(new MappingJackson2MessageConverter());
 
-        StompHeaders entetes = new StompHeaders();
-        entetes.add("X-Telesoin-Utilisateur", utilisateur);
-        entetes.add("X-Telesoin-Etablissement", "SQ-CN");
-        entetes.add("X-Telesoin-Roles", roles);
+        WebSocketHttpHeaders poigneeDeMain = new WebSocketHttpHeaders();
+        poigneeDeMain.add("X-Telesoin-Utilisateur", utilisateur);
+        poigneeDeMain.add("X-Telesoin-Etablissement", "SQ-CN");
+        poigneeDeMain.add("X-Telesoin-Roles", roles);
 
         return client.connectAsync("ws://localhost:%d/ws/telesoin".formatted(port),
-                        new WebSocketHttpHeaders(), entetes, new StompSessionHandlerAdapter() { })
+                        poigneeDeMain, new StompHeaders(), new StompSessionHandlerAdapter() { })
                 .get(10, TimeUnit.SECONDS);
     }
 
@@ -218,5 +228,41 @@ class MessagerieTempsReelTest {
         intervenant.disconnect();
         usager.disconnect();
         proche.disconnect();
+    }
+
+    @Autowired
+    private TestRestTemplate http;
+
+    @Test
+    @Timeout(30)
+    @DisplayName("en développement aussi, une session ouverte l'emporte sur les en-têtes de la poignée de main")
+    void laSessionLEmporteSurLesEntetes() throws Exception {
+        HttpHeaders json = new HttpHeaders();
+        json.setContentType(MediaType.APPLICATION_JSON);
+        String temoin = http.exchange("/api/session", HttpMethod.POST, new HttpEntity<>("""
+                        {"identifiant":"inf.tremblay","motDePasse":"Telesoin2026!"}""", json), String.class)
+                .getHeaders().get(HttpHeaders.SET_COOKIE).stream()
+                .map(valeur -> valeur.split(";", 2)[0])
+                .filter(valeur -> valeur.startsWith("JSESSIONID=")).findFirst().orElseThrow();
+
+        // Les en-têtes déclarent un proche sans titre, dont l'écriture serait refusée : si elle passe,
+        // signée de l'intervenante, c'est bien la session qui a fait foi.
+        WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
+        client.setMessageConverter(new MappingJackson2MessageConverter());
+        WebSocketHttpHeaders poigneeDeMain = new WebSocketHttpHeaders();
+        poigneeDeMain.add(HttpHeaders.COOKIE, temoin);
+        poigneeDeMain.add("X-Telesoin-Utilisateur", "proche.sans.titre");
+        poigneeDeMain.add("X-Telesoin-Etablissement", "SQ-CN");
+        poigneeDeMain.add("X-Telesoin-Roles", "ROLE_TS_PROCHE");
+        StompSession session = client.connectAsync("ws://localhost:%d/ws/telesoin".formatted(port),
+                        poigneeDeMain, new StompHeaders(), new StompSessionHandlerAdapter() { })
+                .get(10, TimeUnit.SECONDS);
+
+        CompletableFuture<Map<String, Object>> recu =
+                abonner(session, "/topic/usagers/%s/messages".formatted(USAGER));
+        session.send("/app/usagers/%s/messages".formatted(USAGER), Map.of("contenu", "Écrit sous la session"));
+
+        assertThat(recu.get(10, TimeUnit.SECONDS)).containsEntry("auteur", "inf.tremblay");
+        session.disconnect();
     }
 }

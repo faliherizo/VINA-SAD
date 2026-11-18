@@ -112,9 +112,10 @@ révocation — redondante, le compte effacé suffit à refuser.
 
 Conséquences : une lecture indexée par requête authentifiée par session. Les comptes des proches et du
 milieu de vie ne sont pas visés par une destruction ciblée : ils demeurent, et perdent l'accès à
-l'usager avec ses données. **Hors de ce traitement** : les connexions STOMP déjà établies (l'identité
-y est déclarée par la trame CONNECT, sans lien avec la session HTTP; l'autorisation y est faite message
-par message, sur des données désormais effacées) et les jetons LiveKit déjà émis (5 minutes).
+l'usager avec ses données. **Hors de ce traitement** : les jetons LiveKit déjà émis (5 minutes). Les
+connexions STOMP sont désormais authentifiées par la session HTTP et relisent le compte à chaque
+connexion, abonnement et envoi (ADR-0022); seule la réception des diffusions d'un abonnement accordé
+avant la destruction se poursuit jusqu'à la déconnexion.
 
 Conformité : `FiltreSessionEnVigueurTest`; `DestructionApplicationTest` (compte subsistant → rien
 d'inscrit); `DestructionSurPostgresTest` — sur PostgreSQL, une session ouverte par la vraie porte

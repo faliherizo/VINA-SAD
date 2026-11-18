@@ -9,10 +9,7 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.Optional;
 import org.springframework.lang.NonNull;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -44,7 +41,7 @@ public class FiltreSessionEnVigueur extends OncePerRequestFilter {
     protected void doFilterInternal(@NonNull HttpServletRequest requete, @NonNull HttpServletResponse reponse,
                                     @NonNull FilterChain chaine) throws ServletException, IOException {
         HttpSession session = requete.getSession(false);
-        Optional<UtilisateurTelesoin> utilisateur = utilisateurDe(session);
+        Optional<UtilisateurTelesoin> utilisateur = EtablirLaSessionHttp.identiteDeposee(session);
         if (utilisateur.isPresent()
                 && !comptes.enVigueur(utilisateur.get().identifiant(), utilisateur.get().etablissement())) {
             session.invalidate();
@@ -53,16 +50,5 @@ public class FiltreSessionEnVigueur extends OncePerRequestFilter {
             return;
         }
         chaine.doFilter(requete, reponse);
-    }
-
-    private static Optional<UtilisateurTelesoin> utilisateurDe(HttpSession session) {
-        if (session == null || !(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)
-                instanceof SecurityContext contexte)) {
-            return Optional.empty();
-        }
-        Authentication authentification = contexte.getAuthentication();
-        return authentification != null && authentification.getPrincipal() instanceof UtilisateurTelesoin utilisateur
-                ? Optional.of(utilisateur)
-                : Optional.empty();
     }
 }

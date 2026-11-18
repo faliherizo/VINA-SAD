@@ -48,6 +48,18 @@ public class FournisseurContexte {
     }
 
     /**
+     * Contexte d'une identité déjà établie hors d'une requête HTTP — la voie temps réel.
+     *
+     * <p>Même traduction et même résolution des permissions et de la portée que pour une requête :
+     * une même personne doit recevoir la même décision quel que soit le transport. Sans cache, faute
+     * de requête où le ranger ; chaque message temps réel relit donc ses permissions, ce qui rend
+     * aussi immédiat le retrait d'un rôle.
+     */
+    public ContexteAutorisation de(UtilisateurTelesoin utilisateur) {
+        return permissions.resoudre(utilisateur.versContexteDuDomaine());
+    }
+
+    /**
      * Permissions résolues une fois par requête (DYN-04) : un cas d'utilisation, son aspect de
      * journalisation et la garde des modules lisent le même contexte sans relire la base.
      */
@@ -57,7 +69,7 @@ public class FournisseurContexte {
                 instanceof ContexteAutorisation dejaResolu) {
             return dejaResolu;
         }
-        ContexteAutorisation contexte = permissions.resoudre(utilisateur.versContexteDuDomaine());
+        ContexteAutorisation contexte = de(utilisateur);
         if (requete != null) {
             requete.setAttribute(ATTRIBUT, contexte, RequestAttributes.SCOPE_REQUEST);
         }

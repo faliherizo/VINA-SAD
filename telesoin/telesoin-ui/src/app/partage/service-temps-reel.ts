@@ -61,8 +61,11 @@ export class ServiceTempsReel {
   /**
    * Ouvre la voie pour un usager donné.
    *
-   * <p>L'identité voyage dans les en-têtes de connexion, non dans la charge des messages : un client
-   * qui pourrait déclarer son identité message par message pourrait écrire au nom d'un autre.
+   * <p>Aucune identité n'est déclarée, ni à la connexion ni dans les messages : la voie est ouverte
+   * sur la même origine que l'application, et le navigateur joint de lui-même le témoin de session
+   * (HttpOnly) à la poignée de main. C'est la session qui fait foi (ADR-0022). Les en-têtes
+   * d'identité de la trame CONNECT, envoyés jusqu'ici, permettaient à n'importe quel client de se
+   * déclarer n'importe qui ; le serveur ne les lit plus.
    */
   ouvrir(identifiantUsager: string): void {
     if (this.usagerSuivi === identifiantUsager && this.etatCourant() === 'ouvert') {
@@ -73,9 +76,8 @@ export class ServiceTempsReel {
     this.fermetureVoulue = false;
     this.etatCourant.set('ouverture');
 
-    const utilisateur = this.contexte.utilisateur();
-    if (!utilisateur) {
-      // Sans identité, la poignée de main serait refusée : mieux vaut ne pas l'ouvrir que de
+    if (!this.contexte.utilisateur()) {
+      // Sans session ouverte, la poignée de main serait refusée : mieux vaut ne pas l'ouvrir que de
       // laisser l'écran croire à une voie en cours d'établissement.
       this.etatCourant.set('degrade');
       return;
@@ -83,16 +85,10 @@ export class ServiceTempsReel {
 
     const client = this.fabriqueDeClient(this.adresse());
 
-    client.connectHeaders = {
-      'X-Telesoin-Utilisateur': utilisateur.identifiant,
-      'X-Telesoin-Etablissement': utilisateur.etablissement,
-      'X-Telesoin-Roles': utilisateur.roles.join(','),
-    };
-
     client.onConnect = () => {
       this.tentatives = 0;
       this.etatCourant.set('ouvert');
-      this.sAbonner(client, identifiantUsager, utilisateur.identifiant);
+      this.sAbonner(client, identifiantUsager);
     };
 
     client.onStompError = () => this.constaterUnEchec();
@@ -122,7 +118,7 @@ export class ServiceTempsReel {
     this.etatCourant.set('ferme');
   }
 
-  private sAbonner(client: Client, identifiantUsager: string, utilisateur: string): void {
+  private sAbonner(client: Client, identifiantUsager: string): void {
     const lire = (message: IMessage): unknown => JSON.parse(message.body);
 
     this.abonnements = [
