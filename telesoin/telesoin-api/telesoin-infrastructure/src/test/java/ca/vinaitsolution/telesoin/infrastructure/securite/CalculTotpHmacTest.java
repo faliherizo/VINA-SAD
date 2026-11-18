@@ -5,10 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
 import java.nio.charset.StandardCharsets;
+import java.security.NoSuchAlgorithmException;
+import javax.crypto.Mac;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 /**
  * Calcul du code temporel, confronté aux vecteurs d'essai de la RFC 6238.
@@ -90,5 +94,39 @@ class CalculTotpHmacTest {
         assertThat(Base32.decoder(Base32.encoder(origine))).isEqualTo(origine);
         // Les espaces et le remplissage se rencontrent sur un secret recopié à la main.
         assertThat(Base32.decoder(Base32.encoder(origine) + "===")).isEqualTo(origine);
+    }
+
+    @Test
+    @DisplayName("refuse un secret vide plutôt que de signer avec une clef vide")
+    void refuse_un_secret_vide() {
+        // Un enregistrement de facteur tronqué en base ne doit produire aucun code : une clef vide
+        // donnerait un code que n'importe qui calculerait sans rien savoir du compte.
+        assertThatThrownBy(() -> calcul.codePour("", 1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("sans HMAC-SHA1 sur la plateforme, échoue bruyamment au lieu de rendre un code")
+    void echoue_bruyamment_sans_hmac_sha1() {
+        /*
+         * La spécification Java SE impose HMAC-SHA1 à toute machine virtuelle : ce chemin ne se
+         * rencontre que sur une plateforme amputée (fournisseur cryptographique retiré, image
+         * minimale mal assemblée). La décision vérifiée est qu'on n'y fabrique aucun code de
+         * repli : une erreur d'état, avec sa cause, plutôt qu'une valeur qui pourrait concorder
+         * par hasard et laisser passer un second facteur non vérifié.
+         *
+         * Le retrait réel du fournisseur toucherait toute la machine virtuelle et les essais qui
+         * s'exécutent en parallèle ; la substitution statique de Mockito reste limitée au fil
+         * courant.
+         */
+        try (MockedStatic<Mac> plateforme = Mockito.mockStatic(Mac.class)) {
+            NoSuchAlgorithmException absent = new NoSuchAlgorithmException("HmacSHA1 absent");
+            plateforme.when(() -> Mac.getInstance("HmacSHA1")).thenThrow(absent);
+
+            assertThatThrownBy(() -> calcul.codePour(SECRET, 1))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Calcul du code temporel impossible.")
+                    .hasCause(absent);
+        }
     }
 }
