@@ -91,6 +91,18 @@ class CyclesDeVieSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("l'écran lit lui-même les permissions qu'une transition peut exiger; refusées sans la permission")
+    void permissionsExigibles() throws Exception {
+        IdentifiantEtablissement etablissement = nouvelEtablissement();
+        mvc.perform(en(get(ADRESSE + "/permissions-exigibles"), etablissement, "ROLE_TS_ADMINISTRATION"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasItems(
+                        "telesurveillance.taches.gerer", "dossier-sante.dossier.consigner")));
+        mvc.perform(en(get(ADRESSE + "/permissions-exigibles"), etablissement, "ROLE_TS_INTERVENANT"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("la base refuse toute modification ou suppression d'une version publiée")
     void ajoutSeul() throws Exception {
         IdentifiantEtablissement etablissement = nouvelEtablissement();

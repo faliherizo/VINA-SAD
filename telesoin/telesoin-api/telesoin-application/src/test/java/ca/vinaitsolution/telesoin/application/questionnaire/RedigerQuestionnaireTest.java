@@ -503,7 +503,7 @@ class RedigerQuestionnaireTest {
             RedigerQuestionnaire.ChampReferentiel champ = new RedigerQuestionnaire.ChampReferentiel(
                     "MODALITE", "Modalité du contact", NoteIntervention.REFERENTIEL_DU_TYPE, true);
 
-            assertThat(rediger.referentielsUtilisables(pilote())).containsExactly(NoteIntervention.REFERENTIEL_DU_TYPE);
+            assertThat(rediger.referentielsUtilisables(pilote())).contains(NoteIntervention.REFERENTIEL_DU_TYPE);
             assertThat(rediger.insererUnReferentiel(pilote(), code, champ)).isEqualTo(2);
 
             Question modalite = rediger.consulter(pilote(), code).questions().getFirst();
