@@ -94,14 +94,20 @@ export class ServiceDossierClinique {
    * <p>Les notes d'intervention et leurs types sont réservés au personnel clinique : les demander
    * depuis l'espace de l'usager produisait deux refus à chaque ouverture. Les fiches remises, elles,
    * sont les siennes et se chargent dans les deux vues.
+   *
+   * <p>Sans le module du contenu éducatif (FONC-T06), ni les fiches remises ni la bibliothèque ne
+   * sont demandées : l'API les refuserait, et l'écran n'en montre rien. Celles déjà remises restent
+   * conservées au serveur, et reparaissent à la réactivation du module.
    */
-  async charger(usager: string, vueProfessionnelle: boolean): Promise<void> {
+  async charger(usager: string, vueProfessionnelle: boolean, avecEducation: boolean): Promise<void> {
     this.usagerCourant.set(usager);
     this.lignes.set([]);
+    this.remisesCourantes.set([]);
+    this.bibliothequeCourante.set([]);
     await Promise.all([
       vueProfessionnelle ? this.chargerLesNotes(0) : Promise.resolve(),
-      this.chargerLesRemises(),
-      vueProfessionnelle ? this.chargerLaBibliotheque() : Promise.resolve(),
+      avecEducation ? this.chargerLesRemises() : Promise.resolve(),
+      vueProfessionnelle && avecEducation ? this.chargerLaBibliotheque() : Promise.resolve(),
     ]);
   }
 

@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
+import { ModulesOfferts } from '../noyau/modules-offerts';
 import { SelectionReferentiel } from './selection-referentiel';
 import { ChargeurProgressif } from './chargeur-progressif';
 import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
@@ -119,86 +120,89 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
       </section>
     }
 
-    <section class="ts-carte bloc" aria-label="Contenu éducatif">
-      <header class="bloc__entete">
-        <h2>{{ vueProfessionnelle() ? 'Contenu éducatif remis' : 'Vos fiches' }}</h2>
-        @if (service.fichesNonLues() > 0) {
-          <span class="ts-badge ts-badge--information">
-            {{ service.fichesNonLues() }} non lue(s)
-          </span>
-        }
-      </header>
-
-      @if (vueProfessionnelle() && service.bibliotheque().length > 0) {
-        <div class="saisie">
-          <label class="ts-champ large">
-            <span class="ts-champ__intitule">Fiche à remettre</span>
-            <select #fiche class="ts-champ__controle">
-              @for (option of service.bibliotheque(); track option.code) {
-                <option [value]="option.code">{{ option.titre }}</option>
-              }
-            </select>
-          </label>
-          <button type="button" class="ts-bouton" (click)="remettre(fiche)">Remettre</button>
-        </div>
-      }
-
-      @if (service.remises().length === 0) {
-        <p class="vide">
-          {{
-            vueProfessionnelle()
-              ? 'Aucune fiche remise à cet usager.'
-              : 'Aucune fiche ne vous a été remise pour l’instant.'
-          }}
-        </p>
-      } @else {
-        <ul class="fiches">
-          @for (remise of service.remises(); track remise.identifiant) {
-            <li class="fiche" [class.fiche--non-lue]="!remise.lueA">
-              <div>
-                <strong>{{ remise.titre }}</strong>
-                @if (remise.resume) {
-                  <span class="fiche__resume">{{ remise.resume }}</span>
-                }
-                <span class="fiche__meta">
-                  Version {{ remise.numeroVersion }} · remise le
-                  {{ remise.remiseA | date: 'mediumDate' }}
-                  @if (remise.lueA) {
-                    · lue le {{ remise.lueA | date: 'mediumDate' }}
-                  }
-                </span>
-                <!--
-                  Le texte est repliable, non masqué : la liste reste lisible quand un usager a
-                  reçu dix fiches, et il n'y a pas d'écran supplémentaire à atteindre pour lire
-                  celle qu'on vient de lui remettre.
-                -->
-                <button
-                  type="button"
-                  class="ts-bouton ts-bouton--efface fiche__bascule"
-                  [attr.aria-expanded]="ouverte() === remise.identifiant"
-                  (click)="basculer(remise.identifiant)"
-                >
-                  {{ ouverte() === remise.identifiant ? 'Replier' : 'Lire la fiche' }}
-                  <span class="ts-lecteur-ecran"> {{ remise.titre }}</span>
-                </button>
-                @if (ouverte() === remise.identifiant) {
-                  <p class="fiche__contenu">{{ remise.contenu }}</p>
-                }
-              </div>
-              @if (!remise.lueA && !vueProfessionnelle()) {
-                <button
-                  type="button"
-                  class="ts-bouton"
-                  (click)="service.marquerLue(remise.identifiant)"
-                >
-                  J'ai lu<span class="ts-lecteur-ecran"> la fiche {{ remise.titre }}</span>
-                </button>
-              }
-            </li>
+    <!-- FONC-T06 : sans le module du contenu éducatif, la section est absente, non vide. -->
+    @if (educationOfferte()) {
+      <section class="ts-carte bloc" aria-label="Contenu éducatif">
+        <header class="bloc__entete">
+          <h2>{{ vueProfessionnelle() ? 'Contenu éducatif remis' : 'Vos fiches' }}</h2>
+          @if (service.fichesNonLues() > 0) {
+            <span class="ts-badge ts-badge--information">
+              {{ service.fichesNonLues() }} non lue(s)
+            </span>
           }
-        </ul>
-      }
-    </section>
+        </header>
+
+        @if (vueProfessionnelle() && service.bibliotheque().length > 0) {
+          <div class="saisie">
+            <label class="ts-champ large">
+              <span class="ts-champ__intitule">Fiche à remettre</span>
+              <select #fiche class="ts-champ__controle">
+                @for (option of service.bibliotheque(); track option.code) {
+                  <option [value]="option.code">{{ option.titre }}</option>
+                }
+              </select>
+            </label>
+            <button type="button" class="ts-bouton" (click)="remettre(fiche)">Remettre</button>
+          </div>
+        }
+
+        @if (service.remises().length === 0) {
+          <p class="vide">
+            {{
+              vueProfessionnelle()
+                ? 'Aucune fiche remise à cet usager.'
+                : 'Aucune fiche ne vous a été remise pour l’instant.'
+            }}
+          </p>
+        } @else {
+          <ul class="fiches">
+            @for (remise of service.remises(); track remise.identifiant) {
+              <li class="fiche" [class.fiche--non-lue]="!remise.lueA">
+                <div>
+                  <strong>{{ remise.titre }}</strong>
+                  @if (remise.resume) {
+                    <span class="fiche__resume">{{ remise.resume }}</span>
+                  }
+                  <span class="fiche__meta">
+                    Version {{ remise.numeroVersion }} · remise le
+                    {{ remise.remiseA | date: 'mediumDate' }}
+                    @if (remise.lueA) {
+                      · lue le {{ remise.lueA | date: 'mediumDate' }}
+                    }
+                  </span>
+                  <!--
+                    Le texte est repliable, non masqué : la liste reste lisible quand un usager a
+                    reçu dix fiches, et il n'y a pas d'écran supplémentaire à atteindre pour lire
+                    celle qu'on vient de lui remettre.
+                  -->
+                  <button
+                    type="button"
+                    class="ts-bouton ts-bouton--efface fiche__bascule"
+                    [attr.aria-expanded]="ouverte() === remise.identifiant"
+                    (click)="basculer(remise.identifiant)"
+                  >
+                    {{ ouverte() === remise.identifiant ? 'Replier' : 'Lire la fiche' }}
+                    <span class="ts-lecteur-ecran"> {{ remise.titre }}</span>
+                  </button>
+                  @if (ouverte() === remise.identifiant) {
+                    <p class="fiche__contenu">{{ remise.contenu }}</p>
+                  }
+                </div>
+                @if (!remise.lueA && !vueProfessionnelle()) {
+                  <button
+                    type="button"
+                    class="ts-bouton"
+                    (click)="service.marquerLue(remise.identifiant)"
+                  >
+                    J'ai lu<span class="ts-lecteur-ecran"> la fiche {{ remise.titre }}</span>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
   `,
   styles: `
     :host {
@@ -366,12 +370,22 @@ export class SuiviClinique {
     this.ficheOuverte.update((courante) => (courante === identifiant ? null : identifiant));
   }
 
+  private readonly modules = inject(ModulesOfferts);
+
+  /** Le contenu éducatif est un module à part (FONC-T06) : offert, inconnu, ou en attente. */
+  private readonly offreEducation = computed(() => this.modules.aMontrer('education'));
+
+  protected readonly educationOfferte = computed(() => this.offreEducation() === true);
+
   constructor() {
+    void this.modules.charger();
     effect(() => {
       const usager = this.identifiantUsager();
       const professionnelle = this.vueProfessionnelle();
-      if (usager) {
-        void this.service.charger(usager, professionnelle);
+      const education = this.offreEducation();
+      // L'offre en route, on attend : demander les fiches maintenant, c'est risquer le refus.
+      if (usager && education !== null) {
+        void this.service.charger(usager, professionnelle, education);
       }
     });
   }

@@ -7,6 +7,7 @@ import { filter } from 'rxjs';
 import { config } from './noyau/configuration';
 import { ContexteUtilisateur } from './noyau/contexte-utilisateur';
 import { EcransOuverts, entreeDuPlan } from './noyau/ecrans-ouverts';
+import { ModulesOfferts } from './noyau/modules-offerts';
 import { Notifications } from './noyau/notifications';
 import { GroupeDeNavigation, PLAN_DE_NAVIGATION } from './noyau/plan-de-navigation';
 import { Session } from './noyau/session';
@@ -642,6 +643,7 @@ type Theme = 'clair' | 'sombre' | 'systeme';
 export class App implements OnInit {
   protected readonly contexte = inject(ContexteUtilisateur);
   private readonly ecransOuverts = inject(EcransOuverts);
+  private readonly modulesOfferts = inject(ModulesOfferts);
   protected readonly notifications = inject(Notifications);
   protected readonly messagerie = inject(ServiceMessagerie);
   private readonly session = inject(Session);
@@ -691,15 +693,20 @@ export class App implements OnInit {
    *
    * <p>Le magasinier, l'administration des comptes et l'extraction n'ont pas de correspondance :
    * leur montrer une entrée « Messages » qui ouvre sur un refus serait pire que de ne rien montrer.
+   *
+   * <p>Il faut aussi que l'établissement offre la messagerie (FONC-T06) : sans elle, l'indicateur
+   * disparaît de l'en-tête et son relevé périodique ne part pas — chaque passage aurait été refusé.
    */
-  protected readonly peutCorrespondre = computed(() =>
-    this.contexte.possedeUnDes(
-      'ROLE_TS_INTERVENANT',
-      'ROLE_TS_PILOTAGE',
-      'ROLE_TS_USAGER',
-      'ROLE_TS_PROCHE',
-      'ROLE_TS_MILIEU_VIE',
-    ),
+  protected readonly peutCorrespondre = computed(
+    () =>
+      this.modulesOfferts.aMontrer('communication') === true &&
+      this.contexte.possedeUnDes(
+        'ROLE_TS_INTERVENANT',
+        'ROLE_TS_PILOTAGE',
+        'ROLE_TS_USAGER',
+        'ROLE_TS_PROCHE',
+        'ROLE_TS_MILIEU_VIE',
+      ),
   );
 
   /**
@@ -740,6 +747,11 @@ export class App implements OnInit {
     if (utilisateur) {
       void this.ecransOuverts.charger();
     }
+  });
+
+  /* L'offre de modules suit aussi l'identité (FONC-T06) : celle d'un établissement ne sert pas au suivant. */
+  private readonly suiviDesModulesOfferts = effect(() => {
+    this.modulesOfferts.suivre(this.contexte.utilisateur()?.identifiant ?? null);
   });
 
   private readonly suiviDeLaMessagerie = effect(() => {

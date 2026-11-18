@@ -626,7 +626,22 @@ interface Options {
    * ouvre — un rôle personnalisé (DYN-09, incrément 2).
    */
   readonly ecransParPermission?: readonly string[];
+  /**
+   * Modules que l'établissement n'offre pas (FONC-T06) : absents de « /api/navigation/modules ».
+   *
+   * <p>Par défaut aucun. Les écrans de ces modules ne sont pas fermés pour autant : un scénario de
+   * sous-partie éteint un module <em>sans écran</em> dans l'écran qui l'héberge, et ce sont les
+   * appels de la sous-partie qu'il vérifie absents.
+   */
+  readonly modulesInactifs?: readonly string[];
 }
+
+/** Modules que la version déclare (ConfigurationModules), socle compris. */
+const MODULES_DECLARES: readonly string[] = [
+  'plateforme', 'referentiel', 'identite', 'modele', 'organisation', 'usager', 'questionnaires',
+  'telesurveillance', 'dossier-sante', 'education', 'espace-usager', 'objets-connectes',
+  'communication', 'rapports', 'ia-assistance',
+];
 
 /**
  * Écrans que le serveur déclare (ConfigurationNavigation).
@@ -669,6 +684,12 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     const web = new Set([...ecransDesRoles(roles), ...(options.ecransParPermission ?? [])]);
     const ecrans = (surface === 'MOBILE' ? ONGLETS_MOBILES : [...web]).filter((chemin) => !fermes.has(chemin));
     await route.fulfill({ json: ecrans.map((chemin) => ({ chemin, module: 'simule' })) });
+  });
+
+  // FONC-T06 — modules offerts. Déclarée après la navigation, dont le motif la couvre : elle la remplace.
+  await page.route('**/api/navigation/modules', async (route) => {
+    const inactifs = new Set(options.modulesInactifs ?? []);
+    await route.fulfill({ json: MODULES_DECLARES.filter((module) => !inactifs.has(module)) });
   });
 
   // ------------------------------------------------------------------ Mode d'emploi

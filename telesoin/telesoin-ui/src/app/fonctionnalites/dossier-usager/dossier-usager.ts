@@ -9,6 +9,7 @@ import { GraphiqueTendance, PointTendance } from '../../partage/graphique-tendan
 import { SerieParametre, bornesDe } from '../../partage/modeles-dossier';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { SiModuleOffert } from '../../noyau/si-module-offert';
 import { FormulairesCliniques } from './formulaires-cliniques';
 import { GestionDuSuivi } from './gestion-du-suivi';
 import { ServiceDossier } from './service-dossier';
@@ -39,6 +40,7 @@ import { ServiceDossier } from './service-dossier';
     SuiviClinique,
     GestionDuSuivi,
     FormulairesCliniques,
+    SiModuleOffert,
     DatePipe,
   ],
   template: `
@@ -220,14 +222,20 @@ import { ServiceDossier } from './service-dossier';
         (suiviModifie)="recharger()"
       />
 
+      <!--
+        FONC-T06 : les échanges et les formulaires cliniques relèvent d'autres modules que le
+        dossier; éteints, ils sont absents de la fiche, non affichés puis refusés. Le parc et le
+        contenu éducatif se règlent dans leur composant, qui n'en retire qu'une partie.
+      -->
       <ts-echanges
+        *tsSiModuleOffert="'communication'"
         [identifiantUsager]="identifiant()"
         [avecRappels]="true"
         [vueProfessionnelle]="true"
       />
       <ts-suivi-clinique [identifiantUsager]="identifiant()" [vueProfessionnelle]="true" />
       @if (estIntervenant()) {
-        <ts-formulaires-cliniques [identifiantUsager]="identifiant()" />
+        <ts-formulaires-cliniques *tsSiModuleOffert="'questionnaires'" [identifiantUsager]="identifiant()" />
       }
     }
   `,

@@ -24,7 +24,7 @@ import { theme } from '../theme';
  * <p>Un message envoyé ne se modifie ni ne s'efface : il fait partie du dossier. C'est écrit sous
  * le champ de saisie, avant l'envoi et non après.
  */
-export function Messagerie() {
+export function Messagerie({ avecAssistant }: { readonly avecAssistant: boolean }) {
   const [messages, setMessages] = useState<readonly Message[]>([]);
   const [redaction, setRedaction] = useState('');
   const [enEnvoi, setEnEnvoi] = useState(false);
@@ -92,7 +92,8 @@ export function Messagerie() {
         * septième onglet aurait par ailleurs réduit chacun à quarante-deux points et coupé trois
         * libellés — l'essai de mise en page l'a refusé, et il avait raison.
         */}
-      {assistantOuvert ? (
+      {/* FONC-T06 : sans le module d'assistance IA, ni bouton ni panneau — rien qui serait refusé. */}
+      {!avecAssistant ? null : assistantOuvert ? (
         <View style={styles.assistant}>
           <Assistant onFerme={() => setAssistantOuvert(false)} onMessageEnvoye={() => void rafraichir()} />
         </View>

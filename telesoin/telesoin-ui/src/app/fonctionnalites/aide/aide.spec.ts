@@ -40,12 +40,13 @@ describe('Écran du mode d’emploi', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  async function ouvrir(ecran?: string): Promise<void> {
+  async function ouvrir(ecran?: string, modules: readonly string[] = ['plateforme', 'ia-assistance']): Promise<void> {
     fixture = TestBed.createComponent(Aide);
     if (ecran !== undefined) {
       fixture.componentRef.setInput('ecran', ecran);
     }
     fixture.detectChanges();
+    http.expectOne(urlApi('/api/navigation/modules')).flush(modules);
     http.expectOne(urlApi('/api/aide')).flush(sections);
     await new Promise((resolution) => setTimeout(resolution, 0));
     fixture.detectChanges();
@@ -101,5 +102,18 @@ describe('Écran du mode d’emploi', () => {
     await ouvrir('/administration');
 
     expect(element().querySelector('.ecran-courant')).toBeNull();
+  });
+
+  it('FONC-T06 — avec l’assistance IA, le guide qui répond aux questions est offert', async () => {
+    await ouvrir();
+
+    expect(element().querySelector('ts-guide-d-usage')).not.toBeNull();
+  });
+
+  it('FONC-T06 — sans l’assistance IA, le guide est absent et le mode d’emploi reste entier', async () => {
+    await ouvrir(undefined, ['plateforme']);
+
+    expect(element().querySelector('ts-guide-d-usage')).toBeNull();
+    expect(element().querySelectorAll('[aria-label="Les écrans"] details').length).toBe(2);
   });
 });

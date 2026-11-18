@@ -264,6 +264,28 @@ export async function chargerLesOngletsOuverts(): Promise<ReadonlySet<string> | 
 }
 
 /**
+ * Modules offerts à l'établissement de la personne connectée (FONC-T06).
+ *
+ * <p>Les onglets ne suffisent pas : l'aide automatisée n'a pas d'onglet — elle vit dans les
+ * messages —, et la veille interroge la messagerie et les fiches sans qu'on ouvre leur onglet.
+ * Le serveur dit quels modules sont offerts; l'application retire ce qui en relève.
+ *
+ * <p>`null` quand la réponse n'est pas exploitable — même règle que les onglets : une panne ne
+ * retire rien, l'API refuse ce qu'elle doit refuser.
+ */
+export async function chargerLesModulesOfferts(): Promise<ReadonlySet<string> | null> {
+  try {
+    const modules = await lire<unknown>('/api/navigation/modules');
+    if (!Array.isArray(modules) || !modules.every((cle) => typeof cle === 'string')) {
+      return null;
+    }
+    return new Set(modules as string[]);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Personnes que j'accompagne.
  *
  * <p>Interrogée avant de savoir de quel dossier il s'agit : un proche aidant ne connaît pas

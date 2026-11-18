@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+import { SiModuleOffert } from '../../noyau/si-module-offert';
 import { Assistant } from '../../partage/assistant';
 import { Echanges } from '../../partage/echanges';
 import { MaSante } from './ma-sante';
@@ -38,7 +39,7 @@ import { ServiceEspace } from './service-espace';
 @Component({
   selector: 'ts-espace-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Assistant, Echanges, SuiviClinique, MaSante, DatePipe, RouterLink],
+  imports: [FormsModule, Assistant, Echanges, SuiviClinique, MaSante, SiModuleOffert, DatePipe, RouterLink],
   template: `
     @if (service.enChargement()) {
       <p class="chargement" role="status">Chargement de votre suivi…</p>
@@ -221,7 +222,12 @@ import { ServiceEspace } from './service-espace';
         </section>
       }
 
-      <ts-ma-sante [identifiant]="identifiant()" />
+      <!--
+        FONC-T06 : chaque bloc qui relève d'un autre module que l'espace de l'usager n'est inséré que
+        si ce module est offert à l'établissement — absent, non grisé, comme l'onglet du menu.
+        Les fiches remises (contenu éducatif) se règlent dans « ts-suivi-clinique » lui-même.
+      -->
+      <ts-ma-sante *tsSiModuleOffert="'dossier-sante'" [identifiant]="identifiant()" />
 
       <!--
         L'aide automatisée juste au-dessus du fil, non dans un écran à part.
@@ -231,9 +237,13 @@ import { ServiceEspace } from './service-espace';
         ci-dessous. Les séparer obligerait à changer d'écran au moment précis où l'on vient de
         décider d'écrire.
       -->
-      <ts-assistant [identifiantUsager]="identifiant()" />
+      <ts-assistant *tsSiModuleOffert="'ia-assistance'" [identifiantUsager]="identifiant()" />
 
-      <ts-echanges [identifiantUsager]="identifiant()" [avecRappels]="false" />
+      <ts-echanges
+        *tsSiModuleOffert="'communication'"
+        [identifiantUsager]="identifiant()"
+        [avecRappels]="false"
+      />
       <ts-suivi-clinique [identifiantUsager]="identifiant()" [vueProfessionnelle]="false" />
 
       <p class="secours" role="note">

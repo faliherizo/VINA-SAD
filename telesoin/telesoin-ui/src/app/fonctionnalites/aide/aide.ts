@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { SiModuleOffert } from '../../noyau/si-module-offert';
 import { GuideDUsage } from './guide-d-usage';
 import { ServiceAide } from './service-aide';
 
@@ -38,7 +39,7 @@ import { ServiceAide } from './service-aide';
 @Component({
   selector: 'ts-aide',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, GuideDUsage],
+  imports: [RouterLink, GuideDUsage, SiModuleOffert],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -73,7 +74,8 @@ import { ServiceAide } from './service-aide';
       recherche après le contenu obligerait à faire défiler pour poser la question, puis à remonter
       pour lire la réponse.
     -->
-    <ts-guide-d-usage />
+    <!-- FONC-T06 : le guide répond par le module d'assistance IA; éteint, le mode d'emploi reste seul. -->
+    <ts-guide-d-usage *tsSiModuleOffert="'ia-assistance'" />
 
     @if (service.sectionsDuMetier().length > 0) {
       <section class="ts-panneau" aria-label="Votre métier">

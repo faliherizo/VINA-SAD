@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { simulerLApi } from '../librairie/api-simulee';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { NomDeCompte, seConnecter } from '../librairie/connexion';
+import { verifierAucunRecouvrementGeneral } from '../librairie/mise-en-page';
 import navigation from './donnees/navigation.json' with { type: 'json' };
 import referentiels from './donnees/referentiels.json' with { type: 'json' };
 import { declarerLesTests } from './verifier-exigences';
@@ -62,6 +63,47 @@ test.describe('Exigences transversales', () => {
 
       await expect(page).toHaveURL(/\/accueil$/);
       await expect(page.getByText('Fonction non offerte à votre établissement').first()).toBeVisible();
+    });
+  }
+
+  /*
+   * FONC-T06 — une sous-partie d'écran qui relève d'un module éteint est absente, non affichée
+   * puis refusée : aucun appel ne part vers son API, aucun avis d'erreur ne paraît, et l'écran qui
+   * l'héberge reste conforme. Le reste de l'écran demeure — c'est ce qui distingue une sous-partie
+   * retirée d'un écran en panne.
+   */
+  for (const scenario of navigation.sousParties) {
+    test(`FONC-T06 — ${scenario.titre}`, async ({ page }) => {
+      const adresses: string[] = [];
+      page.on('request', (requete) => adresses.push(new URL(requete.url()).pathname));
+      await seConnecter(page, scenario.compte as NomDeCompte);
+      await simulerLApi(page, {
+        modulesInactifs: scenario.modulesInactifs,
+        ecransFermes: scenario.ecransFermes ?? [],
+      });
+      await page.goto(scenario.adresse);
+
+      for (const presente of scenario.presentes) {
+        await expect(
+          page.getByRole(presente.role as 'region', { name: presente.nom, exact: true }).first(),
+        ).toBeVisible();
+      }
+      await page.waitForLoadState('networkidle');
+
+      for (const absente of scenario.absentes) {
+        // Le lien de l'en-tête porte le compte de non-lus dans son nom : il se reconnaît à son début.
+        const exact = absente.role !== 'link';
+        await expect(page.getByRole(absente.role as 'region', { name: absente.nom, exact })).toHaveCount(0);
+      }
+      for (const texte of scenario.textesAbsents ?? []) {
+        await expect(page.getByText(texte)).toHaveCount(0);
+      }
+      for (const interdit of scenario.appelsInterdits) {
+        expect(adresses.filter((adresse) => adresse.includes(interdit)), `appels vers ${interdit}`).toEqual([]);
+      }
+      await expect(page.locator('.messages .message[data-ton="erreur"]')).toHaveCount(0);
+      await verifierAucunRecouvrementGeneral(page, `FONC-T06 — ${scenario.titre}`);
+      await verifierLAccessibilite(page, `FONC-T06 — ${scenario.titre}`);
     });
   }
 
