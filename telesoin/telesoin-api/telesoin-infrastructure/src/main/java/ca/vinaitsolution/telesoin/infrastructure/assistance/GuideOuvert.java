@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.assistance.QuestionDUsage;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseDUsage;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.util.RawValue;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.MediaType;
@@ -73,7 +74,9 @@ public class GuideOuvert implements GuideDeLApplication {
                         "json_schema", Map.of(
                                 "name", "reponse_guide",
                                 "strict", true,
-                                "schema", lireLeSchema())));
+                                // Transmis tel quel : relire à chaque question une constante
+                                // du code ne vérifiait rien que les essais ne vérifient déjà.
+                                "schema", new RawValue(ConsigneDuGuide.SCHEMA))));
 
         String corps;
         try {
@@ -103,14 +106,6 @@ public class GuideOuvert implements GuideDeLApplication {
             throw connue;
         } catch (Exception erreur) {
             throw new GuideIndisponible("La réponse du guide distant est illisible.", erreur);
-        }
-    }
-
-    private Object lireLeSchema() {
-        try {
-            return lecteur.readValue(ConsigneDuGuide.SCHEMA, Map.class);
-        } catch (Exception erreur) {
-            throw new IllegalStateException("Schéma du guide illisible.", erreur);
         }
     }
 }

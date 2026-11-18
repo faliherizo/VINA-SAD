@@ -229,6 +229,42 @@ class SecuriteTest {
         }
 
         @Test
+        @DisplayName("une session déjà ouverte prime : un en-tête ne change pas d'identité")
+        void uneSessionOuvertePrimeSurLesEntetes() throws Exception {
+            /*
+             * Sans cette priorité, une personne connectée par mot de passe pourrait se déclarer
+             * d'un autre établissement — ou s'accorder un rôle — en ajoutant trois en-têtes à sa
+             * requête, et le cloisonnement tomberait pour quiconque a un compte.
+             */
+            UtilisateurTelesoin connectee = new UtilisateurTelesoin("inf.tremblay",
+                    IdentifiantEtablissement.capitaleNationale(), EnumSet.of(Role.ROLE_TS_INTERVENANT));
+            SecurityContextHolder.getContext().setAuthentication(
+                    new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                            connectee, null, connectee.autorites()));
+
+            ContexteAutorisation contexte = traverser(
+                    requete("intrus", "SQ-AT", "ROLE_TS_ADMINISTRATION"));
+
+            assertThat(contexte.identifiantUtilisateur()).isEqualTo("inf.tremblay");
+            assertThat(contexte.etablissement()).isEqualTo(IdentifiantEtablissement.capitaleNationale());
+            assertThat(contexte.roles()).containsExactly(Role.ROLE_TS_INTERVENANT);
+        }
+
+        @Test
+        @DisplayName("une authentification non aboutie n'empêche pas l'identité de développement")
+        void uneAuthentificationNonAboutieNePrimePas() throws Exception {
+            // Un jeton présent mais non authentifié n'est pas une session : il ne doit pas bloquer
+            // l'identité déclarée, faute de quoi la requête partirait anonyme sans raison.
+            SecurityContextHolder.getContext().setAuthentication(
+                    new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                            "en.cours", "secret"));
+
+            ContexteAutorisation contexte = traverser(requete("inf.tremblay", "SQ-CN", "ROLE_TS_INTERVENANT"));
+
+            assertThat(contexte.identifiantUtilisateur()).isEqualTo("inf.tremblay");
+        }
+
+        @Test
         @DisplayName("vide le contexte de sécurité après la requête : aucune fuite entre requêtes")
         void videLeContexteApres() throws Exception {
             traverser(requete("inf.tremblay", "SQ-CN", "ROLE_TS_INTERVENANT"));

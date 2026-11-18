@@ -2,10 +2,15 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
+import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
 import ca.vinaitsolution.telesoin.domain.identite.FournisseurDIdentite;
+import ca.vinaitsolution.telesoin.domain.identite.SecondFacteur;
 import java.io.IOException;
 import java.net.HttpURLConnection;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +25,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
@@ -101,6 +107,12 @@ class FederationParHttpTest {
 
     @Autowired
     private FournisseurReglable fournisseur;
+
+    @Autowired
+    private DepotSecondsFacteurs depotFacteurs;
+
+    @Autowired
+    private CalculTotp calcul;
 
     /**
      * Les redirections ne sont pas suivies.
@@ -318,6 +330,58 @@ class FederationParHttpTest {
                 avecTemoin(temoinDe(depart)));
 
         assertThat(fournisseur.dernierEtatVu).isEqualTo(etat);
+    }
+
+    @Test
+    void la_federation_ne_dispense_pas_du_second_facteur_local() {
+        /*
+         * Le fournisseur a peut-être exigé un second facteur de son côté, mais nous n'en avons
+         * aucune preuve vérifiable. Si le retour ouvrait la session d'un compte protégé par un
+         * facteur, la fédération deviendrait le moyen de le contourner : il suffirait de passer
+         * par cette porte plutôt que par le mot de passe.
+         *
+         * Compte distinct de ceux des autres essais, et facteur retiré à la fin : ces essais
+         * partagent une base, et un facteur laissé actif changerait l'issue des suivants.
+         */
+        String compte = "dr.gagnon";
+        String secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+        depotFacteurs.enregistrer(SecondFacteur.reconstituer(compte, secret,
+                new SecondFacteur.EtatPersiste(SecondFacteur.Etat.ACTIF, java.util.Set.of(), null, 0,
+                        null)));
+        try {
+            fournisseur.configure = true;
+            fournisseur.identifiantAtteste = compte;
+            ResponseEntity<String> depart =
+                    client.getForEntity("/api/session/federation/depart", String.class);
+
+            ResponseEntity<String> retour = sansSuivreLesRedirections(
+                    "/api/session/federation/retour?code=bon-code&state=" + etatDe(depart.getBody()),
+                    avecTemoin(temoinDe(depart)));
+
+            assertThat(retour.getHeaders().getLocation())
+                    .hasToString("/connexion?federation=second-facteur");
+            String enAttente = temoinDe(retour);
+            assertThat(enAttente).isNotNull();
+
+            // Entre les deux étapes, la session n'agit pour personne : aucune identité à relire.
+            ResponseEntity<String> avantLeFacteur = client.exchange("/api/session", HttpMethod.GET,
+                    new HttpEntity<>(avecTemoin(enAttente)), String.class);
+            assertThat(avantLeFacteur.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+
+            // La seconde étape aboutit sur le compte retenu par le retour, et sur lui seul.
+            HttpHeaders suite = avecTemoin(enAttente);
+            suite.setContentType(MediaType.APPLICATION_JSON);
+            String code = calcul.codePour(secret,
+                    Instant.now().getEpochSecond() / CalculTotp.SECONDES_PAR_PAS);
+            ResponseEntity<String> seconde = client.exchange("/api/session/second-facteur",
+                    HttpMethod.POST,
+                    new HttpEntity<>(Map.of("code", code, "codeDeSecours", false), suite),
+                    String.class);
+            assertThat(seconde.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(seconde.getBody()).contains(compte).contains("\"secondFacteurExige\":false");
+        } finally {
+            depotFacteurs.retirer(compte);
+        }
     }
 
     /** L'état, tel qu'il figure dans l'adresse rendue par le départ. */

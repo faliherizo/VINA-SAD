@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.assistance.QuestionDuDomicile;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseAssistant;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.util.RawValue;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.MediaType;
@@ -119,7 +120,9 @@ public class AssistantOuvert implements AssistantConversationnel {
                         "json_schema", Map.of(
                                 "name", "reponse_assistant",
                                 "strict", true,
-                                "schema", lireLeSchema())));
+                                // Transmis tel quel : relire à chaque question une constante
+                                // du code ne vérifiait rien que les essais ne vérifient déjà.
+                                "schema", new RawValue(SCHEMA))));
 
         String corps;
         try {
@@ -159,16 +162,6 @@ public class AssistantOuvert implements AssistantConversationnel {
         } catch (Exception erreur) {
             throw new AssistanceIndisponible(
                     "La réponse de l'assistant distant est illisible.", erreur);
-        }
-    }
-
-    private Object lireLeSchema() {
-        try {
-            return lecteur.readValue(SCHEMA, Map.class);
-        } catch (Exception erreur) {
-            // Le schéma est une constante du code : s'il ne se lit pas, c'est une faute de frappe
-            // introduite à la compilation, pas une condition d'exécution à rattraper.
-            throw new IllegalStateException("Schéma de l'assistant illisible.", erreur);
         }
     }
 }

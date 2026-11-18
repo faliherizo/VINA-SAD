@@ -101,6 +101,10 @@ class GuideOuvertTest {
                     // Sans « strict », la plupart des fournisseurs cessent de garantir la structure.
                     assertThat(envoye.path("response_format").path("json_schema").path("strict")
                             .asBoolean()).isTrue();
+                    // Le schéma part tel que le code le déclare : c'est cet essai, et non une
+                    // relecture à chaque question, qui garantit qu'il est du JSON valide.
+                    assertThat(envoye.path("response_format").path("json_schema").path("schema"))
+                            .isEqualTo(lire(ConsigneDuGuide.SCHEMA));
                     assertThat(envoye.path("temperature").asInt()).isZero();
                 })
                 .andRespond(withSuccess(enveloppe("""

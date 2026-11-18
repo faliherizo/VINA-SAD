@@ -100,6 +100,10 @@ class AssistantOuvertTest {
                             .asBoolean()).isTrue();
                     assertThat(envoye.path("response_format").path("json_schema").path("schema")
                             .path("additionalProperties").asBoolean()).isFalse();
+                    // Le schéma part tel que le code le déclare : c'est cet essai, et non une
+                    // relecture à chaque question, qui garantit qu'il est du JSON valide.
+                    assertThat(envoye.path("response_format").path("json_schema").path("schema"))
+                            .isEqualTo(lire(AssistantOuvert.SCHEMA));
                     // Une aide qui reformule un dossier n'a rien à gagner à varier.
                     assertThat(envoye.path("temperature").asInt()).isZero();
                 })

@@ -53,6 +53,9 @@ class ParcoursHttpCompletTest {
     @Autowired
     private TestRestTemplate client;
 
+    @Autowired
+    private ca.vinaitsolution.telesoin.domain.communication.DepotAppels depotAppels;
+
     // ------------------------------------------------------------------ Outils
 
     private HttpHeaders entetes(String utilisateur, String roles) {
@@ -1515,6 +1518,52 @@ class ParcoursHttpCompletTest {
             assertThat(post("/api/appels", inconnu, """
                     {"usager":"%s","nature":"%s","avecVideo":false}
                     """.formatted(USAGER, natureDAppel("DEMANDE_DE_LUSAGER"))).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        }
+
+        @Test
+        @Order(108)
+        @DisplayName("constate un appel manqué une fois le délai de réponse écoulé")
+        void appelManqueApresLeDelai() throws Exception {
+            /*
+             * Pendant de « refuse de constater un appel manqué tant qu'il sonne encore » : passé le
+             * délai, le constat est accepté et l'appel sort des appels ouverts. Sans lui, un appel
+             * resté sans réponse continuerait d'occuper l'écran de l'usager et ne compterait pas
+             * parmi les appels manqués que lit le pilotage.
+             *
+             * L'appel est posé directement au dépôt, ouvert au-delà du délai : attendre deux
+             * minutes réelles dans un essai n'apprendrait rien de plus.
+             */
+            ca.vinaitsolution.telesoin.domain.communication.SessionAppel ancien =
+                    ca.vinaitsolution.telesoin.domain.communication.SessionAppel.ouvrir(
+                            new ca.vinaitsolution.telesoin.domain.communication.SessionAppel.Ouverture(
+                                    new ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager(
+                                            UUID.fromString(USAGER)),
+                                    ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement
+                                            .capitaleNationale(),
+                                    new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(
+                                            UUID.fromString(natureDAppel("SUIVI_PROGRAMME"))),
+                                    false, "inf.tremblay", null),
+                            Instant.now().minus(
+                                    ca.vinaitsolution.telesoin.domain.communication.SessionAppel.DELAI_DE_REPONSE)
+                                    .minus(Duration.ofMinutes(1)));
+            depotAppels.enregistrer(ancien);
+            String appel = ancien.identifiant().toString();
+
+            assertThat(post("/api/appels/" + appel + "/sans-reponse", intervenant(), "")
+                    .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
+            assertThat(get("/api/appels/usagers/" + USAGER + "/ouverts", intervenant()).getBody())
+                    .doesNotContain(appel);
+            com.fasterxml.jackson.databind.JsonNode historique = new com.fasterxml.jackson.databind.ObjectMapper()
+                    .readTree(get("/api/appels/usagers/" + USAGER + "?page=0&taille=50", intervenant())
+                            .getBody());
+            String etat = null;
+            for (com.fasterxml.jackson.databind.JsonNode ligne : historique.path("elements")) {
+                if (appel.equals(ligne.path("identifiant").asText())) {
+                    etat = ligne.path("etat").asText();
+                }
+            }
+            assertThat(etat).isEqualTo("MANQUE");
         }
     }
 
