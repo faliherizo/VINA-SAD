@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Nested;
@@ -948,6 +949,17 @@ class ParcoursHttpCompletTest {
                     .getStatusCode())
                     .as("une tâche achevée ne se rouvre pas")
                     .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+
+            // DYN-08 : l'ouverture et chaque pas, dans l'ordre; la réassignation n'est pas un pas,
+            // et le pas refusé n'a rien écrit.
+            ResponseEntity<String> historique = get("/api/taches/" + identifiant + "/historique", intervenant());
+            assertThat(historique.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(historique.getBody()).contains("\"complet\":true")
+                    .containsSubsequence("\"vers\":\"A_FAIRE\"", "\"transition\":\"DEMARRER\"",
+                            "\"libelleVers\":\"Faite\"");
+            assertThat(historique.getBody().split("\"versionDuCycle\"")).hasSize(4);
+            assertThat(get("/api/taches/" + UUID.randomUUID() + "/historique", intervenant()).getStatusCode())
+                    .isEqualTo(HttpStatus.NOT_FOUND);
         }
 
         @Test

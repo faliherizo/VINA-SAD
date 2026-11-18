@@ -336,6 +336,55 @@ class TacheTest {
         }
 
         @Test
+        @DisplayName("chaque pas ajoute exactement une ligne d'historique, motif d'étape compris")
+        void historique() {
+            Tache tache = ouvrirSous(avecValidation);
+            assertThat(tache.transitionsEmpruntees()).singleElement().satisfies(origine -> {
+                assertThat(origine.estOrigine()).isTrue();
+                assertThat(origine.vers()).isEqualTo("NOUVELLE");
+                assertThat(origine.versionDuCycle()).isEqualTo(3);
+                assertThat(origine.auteur()).isEqualTo("inf.tremblay");
+                assertThat(origine.survenueA()).isEqualTo(MAINTENANT);
+            });
+
+            tache.transiter(avecValidation, new Tache.Passage("SOUMETTRE", "  Dose à revoir ", "inf.tremblay", MAINTENANT));
+            assertThatThrownBy(() -> tache.transiter(avecValidation, new Tache.Passage("SOUMETTRE", "x", "inf.tremblay", DEMAIN)))
+                    .as("un pas refusé n'écrit rien").isInstanceOf(CycleDeVieInvalide.class);
+            tache.transiter(avecValidation, new Tache.Passage("VALIDER", null, "dr.gagnon", DEMAIN));
+
+            assertThat(tache.transitionsEmpruntees()).hasSize(3);
+            assertThat(tache.transitionsEmpruntees().get(1)).satisfies(soumission -> {
+                assertThat(soumission.de()).isEqualTo("NOUVELLE");
+                assertThat(soumission.vers()).isEqualTo("A_VALIDER");
+                assertThat(soumission.transition()).isEqualTo("SOUMETTRE");
+                assertThat(soumission.versionDuCycle()).isEqualTo(3);
+                assertThat(soumission.motif()).isEqualTo("Dose à revoir");
+            });
+            assertThat(tache.transitionsEmpruntees().get(2)).satisfies(validation -> {
+                assertThat(validation.auteur()).isEqualTo("dr.gagnon");
+                assertThat(validation.survenueA()).isEqualTo(DEMAIN);
+                assertThat(validation.motif()).isNull();
+            });
+            assertThat(new HistoriqueDeTache(tache.transitionsEmpruntees()).estComplet(tache.position())).isTrue();
+        }
+
+        @Test
+        @DisplayName("une tâche relue ne porte que les pas faits depuis : l'historique antérieur reste en base")
+        void relueSansHistorique() {
+            Tache ouverte = ouvrirSous(avecValidation);
+            Tache relue = Tache.reconstituer(ouverte.identifiant(), USAGER, SQ_CN, OrigineTache.MANUELLE, null,
+                    "inf.tremblay", MAINTENANT, new Tache.EtatPersisteTache(EtatTache.A_FAIRE, ouverte.position(),
+                            "Ajuster", DEMAIN, "inf.tremblay", null, Tache.Cloture.AUCUNE));
+            assertThat(relue.transitionsEmpruntees()).isEmpty();
+
+            relue.transiter(avecValidation, new Tache.Passage("SOUMETTRE", "Dose", "inf.tremblay", DEMAIN));
+            assertThat(relue.transitionsEmpruntees()).extracting(TransitionDeTache::transition)
+                    .containsExactly("SOUMETTRE");
+            assertThatThrownBy(() -> relue.transitionsEmpruntees().clear())
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
+
+        @Test
         @DisplayName("ne change jamais de règles : une autre version que la sienne est refusée")
         void versionRetenue() {
             Tache tache = ouvrirSous(avecValidation);

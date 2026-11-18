@@ -95,6 +95,12 @@ public class TacheController {
                 new GererLesTaches.Passage(transition, demande == null ? null : demande.motif()));
     }
 
+    /** DYN-08 : chaque pas de la tâche, dans l'ordre, motif compris. */
+    @GetMapping("/{identifiant}/historique")
+    public GererLesTaches.VueHistorique historique(HttpServletRequest requete, @PathVariable String identifiant) {
+        return gererLesTaches.historique(contexte(requete), identifiant);
+    }
+
     @PostMapping("/{identifiant}/reassignation")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reassigner(HttpServletRequest requete, @PathVariable String identifiant,

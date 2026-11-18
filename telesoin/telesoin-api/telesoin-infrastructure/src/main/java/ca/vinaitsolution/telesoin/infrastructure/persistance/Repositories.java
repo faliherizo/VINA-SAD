@@ -852,6 +852,25 @@ public final class Repositories {
     }
 
     /**
+     * Historique des transitions des tâches (DYN-08), en ajout seul : insertion et relecture d'une
+     * entité immuable, rien d'autre.
+     */
+    public interface TransitionDeTacheRepository extends AjoutSeul<TransitionDeTacheJpa> {
+
+        /** Les lignes déjà consignées, dans l'ordre : ce que l'enregistrement n'a pas à réécrire. */
+        @Query("select t.identifiant from TransitionDeTacheJpa t where t.tacheId = :tache order by t.rang")
+        List<UUID> consignees(@Param("tache") UUID tache);
+
+        @Query("""
+                select t from TransitionDeTacheJpa t
+                where t.tacheId = :tache and t.etablissement = :etablissement
+                order by t.rang
+                """)
+        List<TransitionDeTacheJpa> historique(@Param("tache") UUID tache,
+                                              @Param("etablissement") String etablissement);
+    }
+
+    /**
      * Requêtes d'agrégation des rapports (AD-26).
      *
      * <p>Elles relisent les mêmes tables de faits que l'extraction. Aucun agrégat n'est stocké : un

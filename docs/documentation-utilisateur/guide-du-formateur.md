@@ -104,6 +104,7 @@ Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au s
 - **À quoi sert l'écran** — Ce qui reste à faire pour la cohorte, du plus urgent au moins pressant.
 - **Ouvrir une tâche** — « Ouvrir une tâche » : l'usager, ce qu'il y a à faire et l'échéance, puis « Ouvrir la tâche ». La tâche revient à l'équipe responsable de l'épisode de cet usager.
 - **Faire avancer** — Les actions de la ligne sont celles du cycle de vie de votre établissement, et seulement celles que vous avez la permission d'emprunter (par défaut « Démarrer », « Terminer », « Annuler… »). Une action marquée « … » demande d'abord un motif. « Réassigner… » confie la tâche à une autre personne.
+- **Consulter l'historique** — « Historique » sur la ligne d'une tâche : l'ouverture puis chaque action, dans l'ordre — l'état de départ et d'arrivée, qui l'a faite, quand, et le motif saisi. Rien ne s'y efface ni ne s'y corrige. Une tâche ouverte avant la conservation de l'historique n'en montre que le début, et l'écran le signale.
 - **En cas de difficulté** — « Aucune tâche » : rien ne correspond aux critères. Le filtre d'état est sur « À faire » par défaut ; « Toutes » et « En retard seulement » élargissent ou restreignent la liste.
 
 ### Écran « Protocoles de télésuivi » — web, `/protocoles`

@@ -44,11 +44,42 @@ supplémentaire à héberger au Canada et à certifier. Option 4 : contraire au 
 **Négatives** : pas d'orchestration multi-acteurs complexe (parallélisme BPMN) → hors périmètre;
 à réévaluer si le Devis l'exige.
 
+### Historique des transitions (complément du 2026-11-18)
+
+Chaque pas d'une instance est conservé, motif compris — jusque-là, seul le motif de clôture restait
+sur la tâche, et celui d'une étape intermédiaire n'existait qu'au journal d'utilisation, sans texte.
+Appliqué aux tâches (`tache_transition`, Liquibase 067) :
+
+- **Modèle** : `TransitionDeTache` (état de départ, état d'arrivée, code de transition, version du
+  cycle, auteur, instant, motif). La ligne d'**ouverture** n'a ni départ ni transition. La tâche
+  porte les pas faits depuis son ouverture ou sa relecture (`transitionsEmpruntees`), non tout son
+  historique : la file n'a pas à le charger pour chaque ligne. Le dépôt n'insère que les pas absents
+  de la base, reconnus par leur identifiant — un second enregistrement n'écrit rien. Le rang ordonne
+  la relecture; son unicité refuse deux pas concurrents au même rang.
+- **Ajout seul imposé par la base** : déclencheurs `before update or delete` et `before truncate`
+  (`historique_des_taches_en_ajout_seul`), avec les deux seules exceptions de l'historique clinique
+  ([ADR-0018](ADR-0018-historique-clinique-ajout-seul.md), Liquibase 062) : destruction de fin de contrat de l'établissement, destruction des
+  renseignements de l'usager sur instruction. La table porte l'établissement et l'usager de la
+  tâche : l'export et la destruction la filtrent directement.
+- **Lecture** : `GET /api/taches/{id}/historique`, mêmes habilitations et même portée d'équipe que
+  la file; l'écran des tâches l'ouvre dans un dialogue.
+- **Tâches existantes** : aucune transition passée n'est reconstituée (ni auteur ni instant connus).
+  Une ligne d'ouverture est reprise quand l'état initial est certain — celui de la version publiée
+  que la tâche retient, ou `A_FAIRE` pour la version 1 non encore semée (par construction le cycle
+  par défaut). L'historique se dit alors **incomplet** (`complet: false`) quand il ne part pas de
+  l'ouverture, présente un saut, ou n'aboutit pas à l'état courant; l'écran l'affiche.
+
+Restent hors de cet incrément : les autres objets (épisodes, notes, demandes SAD — après le Devis),
+les minuteries et gardes déclaratives, et l'évaluateur mobile.
+
 ## Conformité
 
 - Test de propriété : toute définition publiée a un état initial unique, aucun état inatteignable.
 - Test de contrat : l'évaluateur Java et l'évaluateur TypeScript (mobile) donnent les mêmes transitions sur une suite commune.
 - ArchUnit : aucune énumération d'état métier dans `domain`.
+- Historique : `HistoriqueDesTachesSurPostgresTest` (une ligne par pas, motif compris; réenregistrer
+  ne réécrit rien; la base refuse modification, suppression et troncature; destruction d'usager
+  circonscrite; reprise 067), `DestructionSurPostgresTest.tablesProtegeesConnues`.
 
 ## Liens
 

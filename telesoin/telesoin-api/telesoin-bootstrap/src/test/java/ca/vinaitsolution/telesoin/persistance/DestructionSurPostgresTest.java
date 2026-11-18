@@ -12,12 +12,17 @@ import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
+import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
+import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
+import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
+import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
+import ca.vinaitsolution.telesoin.domain.tache.Tache;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -64,6 +69,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
     @Autowired private org.springframework.transaction.PlatformTransactionManager transactions;
     @Autowired private DepotAlertes alertes;
     @Autowired private DepotEpisodesSuivi episodes;
+    @Autowired private DepotTaches taches;
 
     private static MockHttpServletRequestBuilder exploitation(MockHttpServletRequestBuilder requete) {
         return requete.header("X-Telesoin-Utilisateur", "exploitation")
@@ -83,7 +89,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
     /**
      * Un usager, sa réponse, son alerte et son épisode avec leur première transition, sa synthèse avec
      * observation, piste, élément et recommandation, son compte, son second facteur, une entrée de
-     * journal. Les transitions et les éléments de synthèse sont en ajout seul (FONC-T02, Liquibase 062).
+     * journal, sa tâche démarrée (ouverture et démarrage à l'historique). Les transitions et les éléments
+     * de synthèse sont en ajout seul (FONC-T02, Liquibase 062), l'historique des tâches aussi (DYN-08, 067).
      */
     private UUID peupler(IdentifiantEtablissement etablissement, String marque) {
         UUID usager = UUID.randomUUID();
@@ -117,6 +124,13 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 null, null), Instant.now()));
         episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(new IdentifiantUsager(usager), etablissement,
                 "MPOC-STD", 1, null), Instant.now(), "essai"));
+        DefinitionDeCycleDeVie cycle = DefinitionDeCycleDeVie.publier(CycleDeVieDesTaches.DECLARATION,
+                CycleDeVieDesTaches.DECLARATION.parDefaut(),
+                new DefinitionDeCycleDeVie.Publication(1, "plateforme", Instant.EPOCH, permission -> true));
+        Tache tache = Tache.ouvrir(new Tache.Ouverture(new IdentifiantUsager(usager), etablissement, "Rappeler",
+                Instant.now(), "essai", null, OrigineTache.MANUELLE, null, "essai"), cycle, Instant.now());
+        tache.transiter(cycle, new Tache.Passage("DEMARRER", "motif-" + marque, "essai", Instant.now()));
+        taches.enregistrer(tache);
         String compte = "compte-" + marque;
         jdbc.update("insert into compte_utilisateur (identifiant, identifiant_metier, etablissement, nom_affichage, "
                         + "empreinte_mot_de_passe, actif, echecs_consecutifs, mot_de_passe_a_changer, creee_a) "
@@ -202,6 +216,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'synthese_observation')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'synthese_recommandation')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'second_facteur')].lignes").value(1))
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'tache_transition')].lignes").value(2))
                 .andExpect(jsonPath("$.execution.conservations[?(@.table == 'journal_utilisation')]").exists());
 
         assertThat(lignes("usager", "identifiant", vise)).isZero();
@@ -214,6 +229,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(lignes("second_facteur", "compte", "compte-vise-" + ici.code())).isZero();
         assertThat(lignes("compte_role", "compte", "compte-vise-" + ici.code())).isZero();
         assertThat(lignes("journal_utilisation", "usager_id", vise)).as("journal scellé conservé").isOne();
+        assertThat(lignes("tache_transition", "usager_id", vise)).isZero();
+        assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
         assertThat(lignes("usager", "identifiant", garde)).isOne();
         assertThat(jdbc.queryForObject("select count(*) from synthese_piste_element where element = ?", Long.class,
                 "element-garde-" + ici.code())).isOne();
@@ -275,7 +292,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'signalement_evenement_securite')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'alerte_transition')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'episode_suivi_transition')].lignes").value(1))
-                .andExpect(jsonPath("$.execution.operations[?(@.table == 'synthese_recommandation')].lignes").value(1));
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'synthese_recommandation')].lignes").value(1))
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'tache_transition')].lignes").value(2));
 
         volumes(fin).forEach((table, nombre) -> {
             if (!CONSERVEES_A_LA_FIN.contains(table)) {
@@ -365,11 +383,12 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "cycle_de_vie_transition", "role_version", "attribution_role_mouvement",
                         "reglage_module_version", "alerte_transition", "episode_suivi_transition",
                         "synthese_observation", "synthese_piste", "synthese_piste_element",
-                        "synthese_recommandation");
+                        "synthese_recommandation", "tache_transition");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
-                + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(5).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
+                + "'historique_des_taches_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(6).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

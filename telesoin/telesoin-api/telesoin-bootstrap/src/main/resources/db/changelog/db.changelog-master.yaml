@@ -134,3 +134,5 @@ databaseChangeLog:
       file: db/changelog/064-fuseau-des-rappels-facultatif.sql
   - include:
       file: db/changelog/066-motif-de-fermeture-d-alerte.sql
+  - include:
+      file: db/changelog/067-historique-des-taches.sql

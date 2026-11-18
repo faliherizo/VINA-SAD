@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { Notifications } from '../../noyau/notifications';
 import { Page } from '../../partage/modeles-pagination';
-import { ServiceTaches, VueTache, VueTransition } from './service-taches';
+import { ServiceTaches, VueHistorique, VueTache, VueTransition } from './service-taches';
 
 /**
  * La file des tâches, côté interface.
@@ -272,5 +272,39 @@ describe('ServiceTaches', () => {
     expect(service.enChargement())
       .withContext('un chargement qui ne se termine jamais bloque l’écran sur son voile')
       .toBeFalse();
+  });
+  it('lit l’historique d’une tâche à la demande, sans toucher à la file', async () => {
+    const historique: VueHistorique = {
+      complet: true,
+      transitions: [
+        {
+          de: null, libelleDe: null, vers: 'A_FAIRE', libelleVers: 'À faire', transition: null,
+          libelleTransition: null, versionDuCycle: 1, auteur: 'inf.tremblay',
+          survenueA: '2027-11-15T12:00:00Z', motif: null,
+        },
+        {
+          de: 'A_FAIRE', libelleDe: 'À faire', vers: 'ANNULEE', libelleVers: 'Annulée',
+          transition: 'ANNULER', libelleTransition: 'Annuler', versionDuCycle: 1,
+          auteur: 'inf.tremblay', survenueA: '2027-11-15T13:00:00Z', motif: 'Doublon',
+        },
+      ],
+    };
+    const attente = service.historique('T 1');
+    await laisserPartirLesRequetes();
+    const requete = http.expectOne((appel) => appel.url.endsWith('/api/taches/T%201/historique'));
+    expect(requete.request.method).toBe('GET');
+    requete.flush(historique);
+
+    expect(await attente).toEqual(historique);
+    expect(service.elements()).toEqual([]);
+  });
+
+  it('un historique refusé rend « null », sans rejet : l’intercepteur a déjà expliqué', async () => {
+    const attente = service.historique('T-1');
+    await laisserPartirLesRequetes();
+    http.expectOne((appel) => appel.url.endsWith('/api/taches/T-1/historique'))
+      .flush('Refusé', { status: 403, statusText: 'Forbidden' });
+
+    expect(await attente).toBeNull();
   });
 });

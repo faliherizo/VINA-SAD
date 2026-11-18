@@ -948,12 +948,28 @@ public final class DepotsEnMemoire {
     public static class Taches implements DepotTaches {
 
         public final List<Tache> contenu = new ArrayList<>();
+        /** Historique en ajout seul, comme en base : une ligne déjà consignée n'est jamais réécrite. */
+        public final java.util.Map<UUID, List<ca.vinaitsolution.telesoin.domain.tache.TransitionDeTache>> historiques =
+                new java.util.HashMap<>();
 
         /** Instantané reconstitué : voir la note du dépôt de parc. */
         @Override
         public void enregistrer(Tache tache) {
             contenu.removeIf(existante -> existante.identifiant().equals(tache.identifiant()));
             contenu.add(copie(tache));
+            var historique = historiques.computeIfAbsent(tache.identifiant(), cle -> new ArrayList<>());
+            tache.transitionsEmpruntees().stream()
+                    .filter(transition -> historique.stream().noneMatch(deja -> deja.identifiant().equals(transition.identifiant())))
+                    .forEach(historique::add);
+        }
+
+        @Override
+        public ca.vinaitsolution.telesoin.domain.tache.HistoriqueDeTache historique(ContexteAutorisation contexte,
+                                                                                     UUID tache) {
+            boolean visible = contenu.stream().anyMatch(existante -> existante.identifiant().equals(tache)
+                    && existante.etablissement().equals(contexte.etablissement()));
+            return new ca.vinaitsolution.telesoin.domain.tache.HistoriqueDeTache(
+                    visible ? historiques.getOrDefault(tache, List.of()) : List.of());
         }
 
         /** Copiée à l'écriture et à la lecture : voir la note du dépôt de parc. */

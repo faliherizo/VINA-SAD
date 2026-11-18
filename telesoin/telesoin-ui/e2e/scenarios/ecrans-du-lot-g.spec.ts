@@ -2,6 +2,12 @@ import { expect, test } from '@playwright/test';
 
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
+import {
+  LARGEURS,
+  verifierAucunDebordement,
+  verifierAucunRecouvrementGeneral,
+  verifierLesCibles,
+} from '../librairie/mise-en-page';
 import { seConnecter } from '../librairie/connexion';
 
 /**
@@ -142,6 +148,94 @@ test.describe('Tâches de suivi', () => {
     await expect(page.getByRole('region', { name: "Ouverture d'une tâche" })).toBeVisible();
     await verifierLAccessibilite(page, 'Tâches — formulaire ouvert');
   });
+});
+
+/**
+ * DYN-08 — historique d'une tâche reprise d'avant sa conservation : l'ouverture, un pas
+ * intermédiaire avec son motif, et le signalement d'un historique partiel.
+ */
+const HISTORIQUE_PARTIEL = {
+  complet: false,
+  transitions: [
+    {
+      de: null,
+      libelleDe: null,
+      vers: 'A_FAIRE',
+      libelleVers: 'À faire',
+      transition: null,
+      libelleTransition: null,
+      versionDuCycle: 1,
+      auteur: 'inf.tremblay',
+      survenueA: '2026-08-18T09:00:00Z',
+      motif: null,
+    },
+    {
+      de: 'EN_COURS',
+      libelleDe: 'En cours',
+      vers: 'A_FAIRE',
+      libelleVers: 'À faire',
+      transition: 'RENVOYER',
+      libelleTransition: 'Renvoyer à l’infirmière',
+      versionDuCycle: 1,
+      auteur: 'dr.gagnon',
+      survenueA: '2026-08-19T14:30:00Z',
+      motif: 'Posologie à préciser avant validation',
+    },
+  ],
+};
+
+test.describe('Historique d’une tâche (DYN-08)', () => {
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page, { taches: FILE_TACHES, historiqueTache: HISTORIQUE_PARTIEL });
+  });
+
+  test('chaque pas, dans l’ordre, avec son auteur et son motif; un historique partiel le dit', async ({
+    page,
+  }) => {
+    await page.goto('/taches');
+    const ligne = page.getByRole('row').filter({ hasText: 'Rappeler pour la saturation' });
+    await ligne.getByRole('button', { name: /^Historique/ }).click();
+
+    const dialogue = page.getByRole('dialog', { name: 'Historique de la tâche' });
+    await expect(dialogue).toBeVisible();
+    await expect(dialogue.getByText('Historique partiel')).toBeVisible();
+    const pas = dialogue.getByRole('listitem');
+    await expect(pas).toHaveCount(2);
+    await expect(pas.nth(0)).toContainText('Ouverture');
+    await expect(pas.nth(1)).toContainText('Renvoyer à l’infirmière');
+    await expect(pas.nth(1)).toContainText('dr.gagnon');
+    await expect(pas.nth(1)).toContainText('Motif : Posologie à préciser avant validation');
+    await verifierLAccessibilite(page, 'Tâches — historique ouvert');
+
+    await page.keyboard.press('Escape');
+    await expect(dialogue).toBeHidden();
+    await expect(ligne.getByRole('button', { name: /^Historique/ })).toBeFocused();
+  });
+
+  test('offert aussi sur une tâche close : c’est là qu’on se demande qui l’a fait avancer', async ({
+    page,
+  }) => {
+    await simulerLApi(page, {
+      taches: { ...FILE_TACHES, elements: [{ ...TACHE_A_FAIRE, etat: 'FAITE', libelleEtat: 'Faite', transitions: [] }] },
+      historiqueTache: HISTORIQUE_PARTIEL,
+    });
+    await page.goto('/taches');
+    await expect(page.getByRole('button', { name: /^Historique — Rappeler/ })).toBeVisible();
+  });
+
+  for (const { nom, largeur, hauteur } of LARGEURS) {
+    test(`historique ouvert, sans débordement ni recouvrement — ${nom}`, async ({ page }) => {
+      await page.setViewportSize({ width: largeur, height: hauteur });
+      await page.goto('/taches');
+      await page.getByRole('button', { name: /^Historique — Rappeler/ }).click();
+      await expect(page.getByRole('dialog', { name: 'Historique de la tâche' })).toBeVisible();
+      const ecran = `Tâches — historique (${nom})`;
+      await verifierAucunDebordement(page, ecran);
+      await verifierAucunRecouvrementGeneral(page, ecran);
+      await verifierLesCibles(page, ecran);
+    });
+  }
 });
 
 test.describe('Éditeur de questionnaires', () => {

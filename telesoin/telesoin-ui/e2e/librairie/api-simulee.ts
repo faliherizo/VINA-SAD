@@ -584,6 +584,25 @@ const ORGANISATION_SIMULEE = {
   ],
 };
 
+/** L'ouverture seule d'une tâche : un historique complet et minimal (DYN-08). */
+const HISTORIQUE_PAR_DEFAUT = {
+  complet: true,
+  transitions: [
+    {
+      de: null,
+      libelleDe: null,
+      vers: 'A_FAIRE',
+      libelleVers: 'À faire',
+      transition: null,
+      libelleTransition: null,
+      versionDuCycle: 1,
+      auteur: 'inf.tremblay',
+      survenueA: '2026-08-18T09:00:00Z',
+      motif: null,
+    },
+  ],
+};
+
 interface Options {
   readonly file?: unknown;
   readonly dossier?: unknown;
@@ -594,6 +613,8 @@ interface Options {
   readonly provenances?: unknown;
   readonly notes?: unknown;
   readonly taches?: unknown;
+  /** Historique rendu pour toute tâche (DYN-08); à défaut, l'ouverture seule. */
+  readonly historiqueTache?: unknown;
   readonly modeles?: unknown;
   readonly appairages?: unknown;
   readonly appelsOuverts?: unknown;
@@ -1344,6 +1365,12 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   await page.route('**/api/taches/compteurs', async (route) => {
     await route.fulfill({ json: { ouvertes: 0, enRetard: 0, faitesTrenteJours: 0 } });
+  });
+
+  // Enregistrée après la file : sans elle, « **/api/taches** » rendrait une page de tâches à la
+  // place de l'historique.
+  await page.route('**/api/taches/*/historique', async (route) => {
+    await route.fulfill({ json: options.historiqueTache ?? HISTORIQUE_PAR_DEFAUT });
   });
 
   // Communication temps réel et appels (section 10.6). L'écran les sollicite dès qu'un dossier

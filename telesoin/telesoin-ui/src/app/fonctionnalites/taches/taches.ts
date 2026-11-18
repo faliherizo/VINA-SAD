@@ -13,7 +13,14 @@ import { Dialogue } from '../../partage/dialogue';
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { SelecteurUsager } from '../../partage/selecteur-usager';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
-import { ETATS_TACHE, EtatTache, ServiceTaches, VueTache, VueTransition } from './service-taches';
+import {
+  ETATS_TACHE,
+  EtatTache,
+  ServiceTaches,
+  VueHistorique,
+  VueTache,
+  VueTransition,
+} from './service-taches';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 
 /**
@@ -226,6 +233,18 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
                           }}<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
                         </button>
                       }
+                      <!--
+                        L'historique est offert sur toute ligne, close comprise : c'est sur une
+                        tâche close qu'on se demande le plus souvent qui l'a fait avancer, et pourquoi.
+                      -->
+                      <button
+                        type="button"
+                        class="ts-bouton ts-bouton--compact"
+                        aria-haspopup="dialog"
+                        (click)="ouvrirLHistorique(tache)"
+                      >
+                        Historique<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
+                      </button>
                       @if (tache.etat === 'A_FAIRE' || tache.etat === 'EN_COURS') {
                         <!--
                           La réassignation manquait, et son absence se contournait mal : une tâche
@@ -240,8 +259,6 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
                         >
                           Réassigner…<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
                         </button>
-                      } @else {
-                        <span class="aucune-action">—</span>
                       }
                     </td>
                   </tr>
@@ -284,6 +301,74 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
               }
             </ts-dialogue>
           </div>
+
+            <!--
+              Un dialogue plutôt qu'une ligne dépliée sous la tâche : l'historique peut compter
+              dix pas, et la file ne doit pas se décaler sous les yeux de la personne.
+            -->
+            <ts-dialogue
+              titre="Historique de la tâche"
+              [ouvert]="tacheDeLHistorique() !== null"
+              (ferme)="fermerLHistorique()"
+            >
+              @if (tacheDeLHistorique(); as tache) {
+                <p class="dialogue__contexte">{{ tache.libelle }} — {{ tache.nomUsager }}</p>
+                @switch (etatDeLHistorique()) {
+                  @case ('chargement') {
+                    <p role="status">Chargement de l'historique…</p>
+                  }
+                  @case ('echec') {
+                    <p role="alert">
+                      L'historique n'a pas pu être lu. Refermez puis rouvrez pour réessayer.
+                    </p>
+                  }
+                  @default {
+                    @if (historique(); as lu) {
+                      @if (!lu.complet) {
+                        <!--
+                          Une tâche ouverte avant la conservation de l'historique n'en a que le
+                          début : le taire laisserait croire qu'elle a été close sans étape.
+                        -->
+                        <p class="historique__lacune">
+                          Historique partiel : les actions faites avant sa conservation n'ont pas
+                          été gardées.
+                        </p>
+                      }
+                      @if (lu.transitions.length === 0) {
+                        <p>Aucune action conservée pour cette tâche.</p>
+                      } @else {
+                        <ol class="historique">
+                          @for (etape of lu.transitions; track $index) {
+                            <li class="historique__etape">
+                              <p class="historique__action">
+                                <strong>{{ etape.libelleTransition ?? 'Ouverture' }}</strong>
+                                <span class="historique__etats">
+                                  @if (etape.libelleDe) {
+                                    {{ etape.libelleDe }}
+                                    <span aria-hidden="true">→</span
+                                    ><span class="ts-lecteur-ecran"> vers </span>
+                                  }
+                                  {{ etape.libelleVers }}
+                                </span>
+                              </p>
+                              <p class="historique__circonstances">
+                                <time [attr.datetime]="etape.survenueA">{{
+                                  etape.survenueA | date: 'medium'
+                                }}</time>
+                                — {{ etape.auteur }}
+                              </p>
+                              @if (etape.motif) {
+                                <p class="historique__motif">Motif : {{ etape.motif }}</p>
+                              }
+                            </li>
+                          }
+                        </ol>
+                      }
+                    }
+                  }
+                }
+              }
+            </ts-dialogue>
 
           <ts-chargeur-progressif
             [charges]="service.nombreCharges()"
@@ -447,8 +532,43 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
       min-width: 0;
     }
 
-    .aucune-action {
+    .historique {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-3);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    /* Un filet à gauche marque la suite des pas, sans dépendre de la couleur : l'ordre se lit déjà
+       dans la liste numérotée que la technologie d'assistance annonce. */
+    .historique__etape {
+      padding-left: var(--ts-espace-3);
+      border-left: 2px solid var(--ts-bordure);
+      min-width: 0;
+    }
+
+    .historique__etape p {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .historique__action {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2);
+    }
+
+    .historique__circonstances {
       color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
+
+    .historique__lacune {
+      margin: 0 0 var(--ts-espace-3);
+      padding: var(--ts-espace-2) var(--ts-espace-3);
+      border-left: 3px solid var(--ts-vigilance);
     }
 
     .squelette-ligne {
@@ -555,6 +675,35 @@ export class Taches implements OnInit {
       this.reassignationEnCours.set(null);
       this.destinataireSaisi.set('');
     }
+  }
+
+  private readonly historiqueDe = signal<VueTache | null>(null);
+  private readonly historiqueLu = signal<VueHistorique | null>(null);
+  private readonly lectureDeLHistorique = signal<'chargement' | 'echec' | 'lu'>('chargement');
+  /**
+   * La tâche dont l'historique est ouvert, figée à l'ouverture : contrairement à la réassignation,
+   * l'historique se lit, il n'agit pas — une file rafraîchie entre-temps n'y change rien.
+   */
+  protected readonly tacheDeLHistorique = this.historiqueDe.asReadonly();
+  protected readonly historique = this.historiqueLu.asReadonly();
+  protected readonly etatDeLHistorique = this.lectureDeLHistorique.asReadonly();
+
+  protected async ouvrirLHistorique(tache: VueTache): Promise<void> {
+    this.historiqueDe.set(tache);
+    this.historiqueLu.set(null);
+    this.lectureDeLHistorique.set('chargement');
+    const lu = await this.service.historique(tache.identifiant);
+    // Une réponse arrivée après la fermeture, ou pour une autre tâche ouverte depuis, est ignorée.
+    if (this.historiqueDe()?.identifiant !== tache.identifiant) {
+      return;
+    }
+    this.historiqueLu.set(lu);
+    this.lectureDeLHistorique.set(lu ? 'lu' : 'echec');
+  }
+
+  protected fermerLHistorique(): void {
+    this.historiqueDe.set(null);
+    this.historiqueLu.set(null);
   }
 
   /** Une transition à motif le demande d'abord; sans motif, elle n'est pas envoyée. */
