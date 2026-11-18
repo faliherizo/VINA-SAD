@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
 import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
+import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -70,6 +72,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
     @Autowired private DepotAlertes alertes;
     @Autowired private DepotEpisodesSuivi episodes;
     @Autowired private DepotTaches taches;
+    @Autowired private EmpreinteMotDePasse empreintes;
+
+    private static final String MOT_DE_PASSE = "Destruction-2026!";
 
     private static MockHttpServletRequestBuilder exploitation(MockHttpServletRequestBuilder requete) {
         return requete.header("X-Telesoin-Utilisateur", "exploitation")
@@ -180,6 +185,31 @@ class DestructionSurPostgresTest extends SurPostgresReel {
     private void cloturer(IdentifiantEtablissement code) {
         Etablissement etablissement = etablissements.parIdentifiant(code).orElseThrow();
         etablissements.enregistrer(etablissement.engagerLaCloture().cloturer());
+    }
+
+    /**
+     * Un compte de connexion au mot de passe connu, sans second facteur, sous l'identité métier
+     * donnée (l'UUID du dossier, pour un usager), et la session HTTP qu'il ouvre par la vraie porte.
+     */
+    private MockHttpSession sessionOuverte(IdentifiantEtablissement etablissement, String identite, String role)
+            throws Exception {
+        String connexion = ("session-" + UUID.randomUUID()).toLowerCase();
+        jdbc.update("insert into compte_utilisateur (identifiant, identifiant_metier, etablissement, nom_affichage, "
+                        + "empreinte_mot_de_passe, actif, echecs_consecutifs, mot_de_passe_a_changer, creee_a) "
+                        + "values (?, ?, ?, 'Session', ?, true, 0, false, ?)",
+                connexion, identite, etablissement.code(), empreintes.calculer(MOT_DE_PASSE), Timestamp.from(Instant.now()));
+        jdbc.update("insert into compte_role (compte, role) values (?, ?)", connexion, role);
+        MockHttpSession session = (MockHttpSession) mvc.perform(post("/api/session").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"identifiant":"%s","motDePasse":"%s"}""".formatted(connexion, MOT_DE_PASSE)))
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+        assertThat(statutDeLaSession(session)).as("session ouverte avant la destruction").isEqualTo(200);
+        return session;
+    }
+
+    private int statutDeLaSession(MockHttpSession session) throws Exception {
+        return mvc.perform(get("/api/session").session(session)).andReturn().getResponse().getStatus();
     }
 
     private static String texteDuPdf(byte[] octets) throws Exception {
@@ -331,6 +361,62 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         mvc.perform(exploitation(get("/api/exploitation/destructions")))
                 .andExpect(jsonPath("$[?(@.identifiant == '%s')].situation".formatted(instruction))
                         .value("EXECUTEE_DANS_LE_DELAI"));
+    }
+
+    @Test
+    @DisplayName("FONC-S06 — la session ouverte de l'usager détruit est refusée à la requête suivante; ni celle d'un autre usager, ni celle d'un voisin")
+    void sessionsDeLUsagerDetruit() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+        UUID vise = peupler(ici, "sv-" + ici.code());
+        UUID garde = peupler(ici, "sg-" + ici.code());
+        MockHttpSession deLUsagerVise = sessionOuverte(ici, vise.toString(), "ROLE_TS_USAGER");
+        MockHttpSession dUnAutreUsager = sessionOuverte(ici, garde.toString(), "ROLE_TS_USAGER");
+        MockHttpSession dUnIntervenant = sessionOuverte(ici, "inf." + ici.code(), "ROLE_TS_INTERVENANT");
+        MockHttpSession dUnVoisin = sessionOuverte(voisin, vise.toString(), "ROLE_TS_USAGER");
+        String recue = LocalDate.now(ZoneId.of("America/Toronto")).toString();
+        String instruction = consigner(ici, """
+                {"portee":"USAGER","usager":"%s","donneePar":"Marie Côté","recueLe":"%s","echeance":"%s"}
+                """.formatted(vise, recue, recue));
+
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions/{id}/execution",
+                ici.code(), instruction))).andExpect(status().isOk());
+
+        assertThat(statutDeLaSession(deLUsagerVise)).as("sans attendre l'expiration").isEqualTo(401);
+        assertThat(deLUsagerVise.isInvalid()).as("la session du serveur est invalidée").isTrue();
+        assertThat(statutDeLaSession(dUnAutreUsager)).isEqualTo(200);
+        assertThat(statutDeLaSession(dUnIntervenant)).isEqualTo(200);
+        assertThat(statutDeLaSession(dUnVoisin)).as("même identité, autre établissement : un autre compte").isEqualTo(200);
+        assertThat(jdbc.queryForObject("select sessions from journal_effacement where instruction = ?::uuid",
+                String.class, instruction)).isEqualTo("REFUSEES");
+        byte[] compteRendu = mvc.perform(administration(get("/api/destructions/{id}/attestation", instruction), ici))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        assertThat(texteDuPdf(compteRendu).replaceAll("\\s+", " "))
+                .contains("refusées dès leur requête suivante", "Effacement cryptographique (ADR-0015) : NON effectué");
+    }
+
+    @Test
+    @DisplayName("FONC-S07 — au terme du contrat, toute session ouverte de l'établissement détruit est refusée; celle du voisin non")
+    void sessionsDeLEtablissementDetruit() throws Exception {
+        IdentifiantEtablissement fin = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+        UUID usager = peupler(fin, "sf-" + fin.code());
+        MockHttpSession dUnAdministrateur = sessionOuverte(fin, "admin." + fin.code(), "ROLE_TS_ADMINISTRATION");
+        MockHttpSession deLUsager = sessionOuverte(fin, usager.toString(), "ROLE_TS_USAGER");
+        MockHttpSession dUnVoisin = sessionOuverte(voisin, "admin." + voisin.code(), "ROLE_TS_ADMINISTRATION");
+        cloturer(fin);
+        String instruction = consigner(fin, """
+                {"portee":"ETABLISSEMENT","donneePar":"Jean Roy","recueLe":"%s","finDuContrat":"2026-10-31"}
+                """.formatted(LocalDate.now(ZoneId.of("America/Toronto"))));
+
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions/{id}/execution",
+                fin.code(), instruction))).andExpect(status().isOk());
+
+        assertThat(statutDeLaSession(dUnAdministrateur)).isEqualTo(401);
+        assertThat(statutDeLaSession(deLUsager)).isEqualTo(401);
+        assertThat(statutDeLaSession(dUnVoisin)).isEqualTo(200);
+        assertThat(jdbc.queryForObject("select sessions from journal_effacement where instruction = ?::uuid",
+                String.class, instruction)).isEqualTo("REFUSEES");
     }
 
     @Test

@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.donnees.ConsulterLesDestructions;
 import ca.vinaitsolution.telesoin.application.donnees.DetruireLesDonnees;
 import ca.vinaitsolution.telesoin.application.donnees.Horodatage;
 import ca.vinaitsolution.telesoin.application.donnees.PortesDeLaDestruction;
+import ca.vinaitsolution.telesoin.application.donnees.ComptesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotDestructions;
 import ca.vinaitsolution.telesoin.domain.donnees.EffaceurDeDonnees;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
@@ -34,13 +35,17 @@ public class ConfigurationDestruction {
 
     @Bean
     public DetruireLesDonnees detruireLesDonnees(DepotEtablissements etablissements, DepotContrats contrats,
-                                                 DepotDestructions registre, EffaceurDeDonnees effaceur) {
-        return new DetruireLesDonnees(etablissements, contrats, new PortesDeLaDestruction(registre, effaceur), horodatage);
+                                                 DepotDestructions registre, EffaceurDeDonnees effaceur,
+                                                 ComptesEnVigueur comptes) {
+        return new DetruireLesDonnees(etablissements, contrats, new PortesDeLaDestruction(registre, effaceur, comptes),
+                horodatage);
     }
 
     @Bean
     public ConsulterLesDestructions consulterLesDestructions(DepotEtablissements etablissements,
-                                                             DepotDestructions registre, EffaceurDeDonnees effaceur) {
-        return new ConsulterLesDestructions(etablissements, new PortesDeLaDestruction(registre, effaceur), horodatage);
+                                                             DepotDestructions registre, EffaceurDeDonnees effaceur,
+                                                             ComptesEnVigueur comptes) {
+        return new ConsulterLesDestructions(etablissements, new PortesDeLaDestruction(registre, effaceur, comptes),
+                horodatage);
     }
 }

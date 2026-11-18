@@ -31,7 +31,8 @@ import java.util.UUID;
  * <p>L'exploitation, non l'établissement : c'est le fournisseur qui détruit et qui atteste. Une
  * instruction se consigne avec la personne qui l'a donnée pour l'organisme et sa date; elle ne
  * s'exécute qu'une fois, et son exécution laisse un journal d'effacement conservé 3 ans
- * (annexe 10.23.06 A). Au terme du contrat, la destruction de l'établissement n'est possible que
+ * (annexe 10.23.06 A), où est aussi constaté que les sessions des comptes effacés sont refusées. Au
+ * terme du contrat, la destruction de l'établissement n'est possible que
  * sur un établissement clôturé, et une seule instruction de ce genre existe par établissement.
  */
 public class DetruireLesDonnees {
@@ -76,7 +77,7 @@ public class DetruireLesDonnees {
         Clock horloge = horlogeDe(etablissement);
         JournalDEffacement journal = portes.effaceur().effacer(instruction, effacement -> {
             JournalDEffacement etabli = JournalDEffacement.etablir(instruction, contexte.identifiantUtilisateur(),
-                    effacement, horloge.getZone());
+                    effacement, horloge.getZone()).sessionsVerifiees(compteVisePresent(instruction));
             portes.registre().inscrire(etabli);
             return etabli;
         });
@@ -125,6 +126,19 @@ public class DetruireLesDonnees {
         }
         return new TermesDeLInstruction(CibleDeLaDestruction.usager(demande.usager()), demande.donneePar(),
                 demande.recueLe(), demande.echeance());
+    }
+
+    /**
+     * Un compte visé subsiste-t-il ? Posée dans la transaction de l'effacement, après lui : l'usager
+     * agit sous l'UUID de son dossier; au terme du contrat, aucun compte de l'établissement ne doit
+     * rester. Les comptes des proches et du milieu de vie ne sont pas visés par une destruction
+     * ciblée : ils demeurent, seul leur accès à l'usager disparaît avec lui.
+     */
+    private boolean compteVisePresent(InstructionDeDestruction instruction) {
+        IdentifiantEtablissement etablissement = instruction.consignation().etablissement();
+        return instruction.termes().cible().usager()
+                .map(usager -> portes.comptes().enVigueur(usager.toString(), etablissement))
+                .orElseGet(() -> portes.comptes().auMoinsUnDans(etablissement));
     }
 
     /** Les dates de l'organisme se lisent au calendrier de l'établissement (DYN-05). */

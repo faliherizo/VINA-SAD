@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.securite;
 
+import ca.vinaitsolution.telesoin.application.donnees.ComptesEnVigueur;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpMethod;
@@ -12,6 +13,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 /**
@@ -27,9 +29,10 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
  *       les contrôleurs le refont par annotation ; et le domaine vérifie enfin l'établissement et
  *       le consentement. Aucune de ces trois barrières ne suffit seule — celle du domaine est la
  *       seule à connaître l'usager visé ;</li>
- *   <li><strong>Aucun état de session.</strong> L'API est sans session : rien à invalider, rien à
- *       fixer. Lorsque la connexion OpenID Connect arrivera, le témoin sera porté par le « backend
- *       for frontend », pas par cette chaîne.</li>
+ *   <li><strong>Une session qui ne survit pas à son compte.</strong> La session HTTP porte
+ *       l'identité, renouvelée à l'ouverture contre la fixation; chaque requête relit son compte
+ *       ({@link FiltreSessionEnVigueur}), et celle d'un compte détruit est refusée sans attendre
+ *       l'expiration (FONC-S06, FONC-S07).</li>
  * </ol>
  */
 @Configuration
@@ -46,11 +49,15 @@ public class ConfigurationSecurite {
      */
     private final boolean entetesDeDeveloppement;
 
+    /** Les comptes que chaque requête d'une session relit avant d'être servie. */
+    private final ComptesEnVigueur comptesEnVigueur;
+
     public ConfigurationSecurite(
             @org.springframework.beans.factory.annotation.Value(
                     "${telesoin.securite.entetes-de-developpement:false}")
-            boolean entetesDeDeveloppement) {
+            boolean entetesDeDeveloppement, ComptesEnVigueur comptesEnVigueur) {
         this.entetesDeDeveloppement = entetesDeDeveloppement;
+        this.comptesEnVigueur = comptesEnVigueur;
     }
 
     @Bean
@@ -393,6 +400,9 @@ public class ConfigurationSecurite {
                 // redirige jamais, elle répond.
                 .exceptionHandling(gestion -> gestion
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                // Dès le contexte chargé de la session, avant toute autre décision : la session d'un
+                // compte détruit n'a plus rien à demander.
+                .addFilterAfter(new FiltreSessionEnVigueur(comptesEnVigueur), SecurityContextHolderFilter.class)
                 .addFilterBefore(new FiltreIdentite(entetesDeDeveloppement),
                         UsernamePasswordAuthenticationFilter.class)
                 // Après le filtre d'anti-rejeu, qui a posé le jeton en attribut de requête : lu
