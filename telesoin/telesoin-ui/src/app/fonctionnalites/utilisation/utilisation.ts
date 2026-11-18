@@ -148,6 +148,54 @@ import { ServiceUtilisation } from './service-utilisation';
         </p>
       }
 
+      <!--
+        Les six compteurs que la section 12 exige « en temps réel ». Ils disent l'état du moment
+        et ne suivent pas la période choisie : un usager suivi aujourd'hui l'est, quelle que soit
+        la fenêtre du relevé.
+      -->
+      @if (service.volumetrie(); as volumetrie) {
+        <section class="indicateurs" aria-label="Volumétrie de l'établissement">
+          <ts-tuile-indicateur
+            intitule="Usagers recrutés"
+            [valeur]="volumetrie.usagersUniquesRecrutes"
+            precision="Usagers uniques depuis le début"
+          />
+          <ts-tuile-indicateur
+            intitule="Usagers suivis"
+            [valeur]="volumetrie.usagersActifsSimultanement"
+            precision="Suivis actifs en ce moment"
+          />
+          @if (volumetrie.compteursDeParcDisponibles) {
+            <ts-tuile-indicateur
+              intitule="Appareils actifs"
+              [valeur]="volumetrie.appareilsActifs"
+              [precision]="'Sur ' + volumetrie.appareilsTotal + ' au parc'"
+            />
+            <ts-tuile-indicateur
+              intitule="Appareils en réserve"
+              [valeur]="volumetrie.appareilsEnReserve"
+              precision="Prêts à être attribués"
+            />
+            <ts-tuile-indicateur
+              intitule="Réattributions"
+              [valeur]="volumetrie.appareilsReattribues"
+              precision="Appareils remis à un autre usager"
+            />
+            <ts-tuile-indicateur
+              intitule="Appareils indisponibles"
+              [valeur]="volumetrie.appareilsIndisponibles"
+              precision="En défaut ou perdus"
+              [saillante]="volumetrie.appareilsIndisponibles > 0"
+            />
+          }
+        </section>
+
+        <p class="definition">
+          <strong>Volumétrie :</strong> état de l'établissement au moment de l'affichage, indépendant
+          de la période choisie.
+        </p>
+      }
+
       <p class="definition">
         <strong>Définition retenue :</strong> {{ utilisation.definitionRetenue }}
         <span class="definition__periode">

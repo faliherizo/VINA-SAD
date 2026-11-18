@@ -209,7 +209,6 @@ http POST /api/appels
 http POST /api/appels/{identifiant}/annulation
 http POST /api/appels/{identifiant}/entree
 http POST /api/appels/{identifiant}/fin
-http POST /api/appels/{identifiant}/sans-reponse
 http POST /api/appels/{identifiant}/sortie
 http POST /api/assistant/usagers/{identifiantUsager}/questions
 http POST /api/communication/messages/{identifiantMessage}/lecture
@@ -348,3 +347,4 @@ retrait http GET /api/profils/professions | décision : FONC-T03, ADR-0004, ADR-
 retrait http POST /api/taches/{identifiant}/achevement | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
 retrait http POST /api/taches/{identifiant}/annulation | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
 retrait http POST /api/taches/{identifiant}/demarrage | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
+retrait http POST /api/appels/{identifiant}/sans-reponse | décision : ADR-0021 — aucune interface ne l'appelait; l'appel sans réponse est marqué « manqué » par le balayage du serveur (OrdonnanceurEcheances, PasserUnAppel.cloreLesAppelsSansReponse), sans dépendre d'un navigateur resté ouvert
