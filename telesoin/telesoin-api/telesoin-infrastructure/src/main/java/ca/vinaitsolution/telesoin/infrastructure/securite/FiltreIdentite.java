@@ -82,10 +82,13 @@ public class FiltreIdentite extends OncePerRequestFilter {
         String utilisateur = requete.getHeader(ENTETE_UTILISATEUR);
         String etablissement = requete.getHeader(ENTETE_ETABLISSEMENT);
 
-        if (estVide(utilisateur) || estVide(etablissement)) {
+        if (estVide(utilisateur)) {
             return java.util.Optional.empty();
         }
 
+        // L'établissement absent ou vide n'est pas testé ici : c'est l'objet valeur du domaine qui
+        // dit ce qu'est un établissement bien formé, et le refus passe par le rattrapage
+        // ci-dessous. Doubler la règle ici laissait ce rattrapage sans aucun cas pour l'atteindre.
         try {
             return java.util.Optional.of(new UtilisateurTelesoin(utilisateur,
                     new IdentifiantEtablissement(etablissement), rolesDepuis(requete.getHeader(ENTETE_ROLES))));
