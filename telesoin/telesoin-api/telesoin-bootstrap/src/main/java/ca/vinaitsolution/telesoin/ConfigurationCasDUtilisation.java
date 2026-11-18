@@ -93,6 +93,8 @@ import ca.vinaitsolution.telesoin.application.journal.ExporterLeJournal;
 import ca.vinaitsolution.telesoin.application.journal.VerifierLIntegriteDuJournal;
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
 import ca.vinaitsolution.telesoin.application.communication.ReglerLesRappels;
+import ca.vinaitsolution.telesoin.application.communication.HoraireDesRappels;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMaMessagerie;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
@@ -179,11 +181,11 @@ public class ConfigurationCasDUtilisation {
                                                      DepotConsentementsDAideAutomatisee depotConsentementsDAide,
                                                      LectureDuDossierDeSante dossierDeSante,
                                                      InterpreteClinique interpreteClinique,
-                                                     Clock horloge) {
+                                                     CalendrierDesEtablissements calendrier) {
         return new InterpreterLeDossier(new InterpreterLeDossier.Depots(depotEpisodes, depotMesures,
                 depotMesuresAttendues, depotQuestionnaires, depotAlertes, depotProtocoles,
                 depotUsagers, depotConsentements), depotSyntheses, depotConsentementsDAide,
-                dossierDeSante, interpreteClinique, horloge);
+                dossierDeSante, interpreteClinique, calendrier);
     }
 
     // ------------------------------------------------------------------ Dossier de santé
@@ -450,11 +452,11 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public NotifierLesMesuresManquees notifierLesMesuresManquees(
             DepotMesuresAttendues depotMesuresAttendues, DepotUsagers depotUsagers,
-            ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels depotReglages,
+            HoraireDesRappels horaireDesRappels,
             ca.vinaitsolution.telesoin.domain.communication.DepotCommunication depotCommunication,
             ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi passerelle,
             Clock horloge) {
-        return new NotifierLesMesuresManquees(depotMesuresAttendues, depotUsagers, depotReglages,
+        return new NotifierLesMesuresManquees(depotMesuresAttendues, depotUsagers, horaireDesRappels,
                 depotCommunication, passerelle, horloge);
     }
 
@@ -494,15 +496,23 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public ConsulterMesRappels consulterMesRappels(DepotMesuresAttendues depotMesuresAttendues,
                                                    PorteeDuDossier porteeDuDossier,
-                                                   DepotReglageDesRappels depotReglage,
+                                                   HoraireDesRappels horaireDesRappels,
                                                    Clock horloge) {
-        return new ConsulterMesRappels(depotMesuresAttendues, porteeDuDossier, depotReglage,
+        return new ConsulterMesRappels(depotMesuresAttendues, porteeDuDossier, horaireDesRappels,
                 horloge);
     }
 
+    /* Le défaut des rappels se lit au fuseau de l'établissement (DYN-05), non à l'heure de l'Est. */
     @Bean
-    public ReglerLesRappels reglerLesRappels(DepotReglageDesRappels depotReglage) {
-        return new ReglerLesRappels(depotReglage);
+    public HoraireDesRappels horaireDesRappels(DepotReglageDesRappels depotReglage,
+                                               CalendrierDesEtablissements calendrier) {
+        return new HoraireDesRappels(depotReglage, calendrier);
+    }
+
+    @Bean
+    public ReglerLesRappels reglerLesRappels(DepotReglageDesRappels depotReglage,
+                                             HoraireDesRappels horaireDesRappels) {
+        return new ReglerLesRappels(depotReglage, horaireDesRappels);
     }
 
     @Bean

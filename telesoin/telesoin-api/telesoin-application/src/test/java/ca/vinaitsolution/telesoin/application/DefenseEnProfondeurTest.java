@@ -538,7 +538,7 @@ class DefenseEnProfondeurTest {
                         new DepotsEnMemoire.Protocoles(), new DepotsEnMemoire.Usagers(),
                         new DepotsEnMemoire.Consentements()),
                 new DepotsEnMemoire.Syntheses(), new DepotsEnMemoire.ConsentementsDAide(),
-                null, null, HORLOGE);
+                null, null, etablissement -> HORLOGE);
 
         assertThatThrownBy(() -> interpreter.executer(capitale(),
                 new InterpreterLeDossier.Commande(USAGER,

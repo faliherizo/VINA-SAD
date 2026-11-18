@@ -64,7 +64,7 @@ Une partie par module. Pour chaque **écran** : où il se trouve, les rôles qui
 
 - **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
 - **À quoi sert l'écran** — Fixer quand les rappels peuvent être présentés aux personnes suivies, et avec quelle avance. Ce réglage s'applique à tous les protocoles de l'établissement.
-- **Régler** — Début et fin de la journée, fuseau, avance et délai de grâce — en minutes, de 1 à 1440 —, puis « Enregistrer l'horaire ». Tous les champs sont obligatoires.
+- **Régler** — Début et fin de la journée, fuseau, avance et délai de grâce — en minutes, de 1 à 1440 —, puis « Enregistrer l'horaire ». Le fuseau est facultatif : « Celui de l'établissement » suit le fuseau fixé dans les paramètres (module plateforme); un fuseau choisi s'impose aux seuls rappels. Les autres champs sont obligatoires.
 - **Règle** — Hors de cette plage, aucun rappel n'est présenté, même si l'échéance est proche.
 - **Tant que rien n'est fixé** — L'écran l'indique et présente les valeurs appliquées par défaut, de 8 h à 20 h.
 

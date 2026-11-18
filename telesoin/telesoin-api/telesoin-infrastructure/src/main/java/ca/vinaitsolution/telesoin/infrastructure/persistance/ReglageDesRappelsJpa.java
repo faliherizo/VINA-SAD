@@ -33,7 +33,8 @@ public class ReglageDesRappelsJpa {
     @Column(name = "grace_minutes", nullable = false)
     private int graceMinutes;
 
-    @Column(name = "fuseau", nullable = false, length = 64)
+    /** Fuseau imposé aux rappels; {@code null} : celui de l'établissement (DYN-05, Liquibase 064). */
+    @Column(name = "fuseau", length = 64)
     private String fuseau;
 
     public String getEtablissement() { return etablissement; }

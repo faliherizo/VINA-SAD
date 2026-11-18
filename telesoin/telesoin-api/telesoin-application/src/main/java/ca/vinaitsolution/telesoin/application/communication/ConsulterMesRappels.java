@@ -1,7 +1,6 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
-import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.communication.Rappel;
 import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
@@ -35,15 +34,15 @@ public class ConsulterMesRappels {
 
     private final DepotMesuresAttendues depotMesuresAttendues;
     private final PorteeDuDossier portee;
-    private final DepotReglageDesRappels depotReglage;
+    private final HoraireDesRappels horaire;
     private final Clock horloge;
 
     public ConsulterMesRappels(DepotMesuresAttendues depotMesuresAttendues,
                                PorteeDuDossier portee,
-                               DepotReglageDesRappels depotReglage, Clock horloge) {
+                               HoraireDesRappels horaire, Clock horloge) {
         this.depotMesuresAttendues = depotMesuresAttendues;
         this.portee = portee;
-        this.depotReglage = depotReglage;
+        this.horaire = horaire;
         this.horloge = horloge;
     }
 
@@ -56,10 +55,7 @@ public class ConsulterMesRappels {
 
         portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
 
-        // L'absence de réglage vaut « le défaut », jamais « pas de rappels » : un établissement
-        // qui n'a rien fixé doit tout de même en recevoir.
-        ReglageDesRappels reglage = depotReglage.reglageDe(contexte)
-                .orElseGet(() -> ReglageDesRappels.parDefaut(contexte.etablissement()));
+        ReglageDesRappels reglage = horaire.enVigueur(contexte);
 
         return depotMesuresAttendues.recentesDe(contexte, usager, OCCURRENCES_EXAMINEES).stream()
                 .filter(occurrence -> occurrence.statut() == StatutMesureAttendue.PLANIFIEE

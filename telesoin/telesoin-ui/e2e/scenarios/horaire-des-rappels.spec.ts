@@ -31,7 +31,11 @@ test.describe('Horaire des rappels', () => {
     await expect(page.getByLabel('Fin de la journée')).toHaveValue('20:00');
     await expect(page.getByLabel('Avance (minutes)')).toHaveValue('240');
     await expect(page.getByLabel('Délai de grâce (minutes)')).toHaveValue('360');
-    await expect(page.getByLabel('Fuseau')).toHaveValue('America/Toronto');
+    // Par défaut, les rappels suivent le fuseau de l'établissement (DYN-05).
+    await expect(page.getByLabel('Fuseau')).toHaveValue('');
+    await expect(page.getByLabel('Fuseau').locator('option:checked')).toHaveText(
+      'Celui de l’établissement',
+    );
 
     // Le formulaire dit pourquoi chaque réglage existe : un champ « avance » sans explication se
     // règle au hasard, et personne ne saura pourquoi les rappels partent trop tôt.

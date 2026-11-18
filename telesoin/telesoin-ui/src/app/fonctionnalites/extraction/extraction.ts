@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
+import { Horloge } from '../../noyau/horloge';
 import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extraction';
 
 /**
@@ -311,8 +312,11 @@ export class Extraction implements OnInit {
   private readonly formatChoisi = signal<FormatExtraction>('csv');
   protected readonly format = this.formatChoisi.asReadonly();
 
-  private readonly dateDebut = signal(dateDecalee(-90));
-  private readonly dateFin = signal(dateDecalee(0));
+  private readonly horloge = inject(Horloge);
+
+  /** Au jour civil local : en UTC, la période par défaut finissait demain dès 19 h au Québec. */
+  private readonly dateDebut = signal(this.horloge.aujourdHui(-90));
+  private readonly dateFin = signal(this.horloge.aujourdHui());
 
   protected readonly debut = this.dateDebut.asReadonly();
   protected readonly fin = this.dateFin.asReadonly();
@@ -349,11 +353,4 @@ export class Extraction implements OnInit {
     }
     await this.service.extraire(nomDuJeu, this.dateDebut(), this.dateFin(), this.formatChoisi());
   }
-}
-
-/** Date au format `AAAA-MM-JJ`, décalée d'un nombre de jours par rapport à aujourd'hui. */
-function dateDecalee(jours: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + jours);
-  return date.toISOString().slice(0, 10);
 }

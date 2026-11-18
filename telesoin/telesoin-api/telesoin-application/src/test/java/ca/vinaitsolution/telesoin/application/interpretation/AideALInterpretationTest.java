@@ -30,6 +30,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -56,6 +57,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
@@ -173,13 +175,17 @@ class AideALInterpretationTest {
     }
 
     private InterpreterLeDossier interpreter() {
+        return interpreter(etablissement -> horloge);
+    }
+
+    private InterpreterLeDossier interpreter(CalendrierDesEtablissements calendrier) {
         return new InterpreterLeDossier(new InterpreterLeDossier.Depots(episodes, mesures, attendues,
                 questionnaires, alertes, protocoles, usagers, consentements), syntheses,
                 consentementsDAide,
                 new ca.vinaitsolution.telesoin.application.sante.ResumerLeDossierDeSante(problemes,
                         allergies, medication,
                         new ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai().consultation()),
-                redacteur, horloge);
+                redacteur, calendrier);
     }
 
     private ConsulterLesSyntheses consulter() {
@@ -298,6 +304,30 @@ class AideALInterpretationTest {
 
             assertThat(redacteur.recu.profil().ageAnnees()).isEqualTo(79);
             assertThat(redacteur.recu.profil().sexe()).isEqualTo("féminin");
+        }
+
+        @Test
+        @DisplayName("compte l'âge au jour civil de l'établissement : à 23 h 30 à Montréal, la veille de l'anniversaire")
+        void ageAuJourDeLEtablissement() {
+            /*
+             * Le 16 novembre à 4 h 30 UTC, il est 23 h 30 le 15 à Montréal : l'usagère, née un
+             * 16 novembre, n'a pas encore 79 ans là où on la soigne. Compté en UTC, son âge
+             * changeait dès 19 h la veille.
+             */
+            dossierGarni();
+            Usager fiche = usagers.contenu.getFirst();
+            usagers.enregistrer(Usager.reconstituer(USAGER, CAPITALE,
+                    new Usager.Identite(NAM, "Tremblay", "Louise", LocalDate.of(1948, 11, 16),
+                            "418-555-0148", null),
+                    fiche.source(), fiche.creeA(), fiche.creePar(), null));
+            Clock soirAMontreal = Clock.fixed(Instant.parse("2027-11-16T04:30:00Z"),
+                    ZoneId.of("America/Toronto"));
+
+            interpreter(etablissement -> soirAMontreal).executer(infirmiere(),
+                    new InterpreterLeDossier.Commande(USAGER,
+                            SyntheseClinique.Declencheur.DEMANDE_PROFESSIONNELLE, 14));
+
+            assertThat(redacteur.recu.profil().ageAnnees()).isEqualTo(78);
         }
 
         @Test

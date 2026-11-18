@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
 
 export interface ModeleDisponible {
@@ -59,6 +60,7 @@ export interface ResultatDeBanc {
 export class ServiceConsole {
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
+  private readonly horloge = inject(Horloge);
 
   private readonly modelesDisponibles = signal<readonly ModeleDisponible[]>([]);
   private readonly derniereSimulation = signal<TrameSimulee | null>(null);
@@ -99,7 +101,7 @@ export class ServiceConsole {
           numeroDeSerie: 'BANC-ESSAI',
           codeModele,
           valeur,
-          priseA: new Date().toISOString(),
+          priseA: this.horloge.maintenant().toISOString(),
         }),
       );
       this.derniereSimulation.set(trame);

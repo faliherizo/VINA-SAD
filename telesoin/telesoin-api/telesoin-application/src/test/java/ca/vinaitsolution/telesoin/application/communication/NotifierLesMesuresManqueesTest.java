@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -94,8 +95,14 @@ class NotifierLesMesuresManqueesTest {
     }
 
     private NotifierLesMesuresManquees a(Instant instant) {
-        return new NotifierLesMesuresManquees(attendues, usagers, reglages, communication,
-                passerelle, Clock.fixed(instant, ZoneOffset.UTC));
+        return a(instant, ZoneId.of("America/Toronto"));
+    }
+
+    private NotifierLesMesuresManquees a(Instant instant, ZoneId fuseauDeLEtablissement) {
+        Clock horloge = Clock.fixed(instant, ZoneOffset.UTC);
+        return new NotifierLesMesuresManquees(attendues, usagers,
+                new HoraireDesRappels(reglages, etablissement -> horloge.withZone(fuseauDeLEtablissement)),
+                communication, passerelle, horloge);
     }
 
     @BeforeEach
@@ -163,13 +170,25 @@ class NotifierLesMesuresManqueesTest {
     }
 
     @Test
+    @DisplayName("sans horaire fixé, rien ne part à 5 h 30 à Vancouver, bien qu'il soit 8 h 30 à Toronto")
+    void defautAuFuseauDeLEtablissement() {
+        // L'ancien défaut lisait la journée à l'heure de l'Est, quel que soit l'établissement.
+        Instant aubeAVancouver = Instant.parse("2027-11-15T13:30:00Z");
+        inscrireAvecCourriel("louise@example.ca");
+        occurrenceEchueA(aubeAVancouver);
+
+        assertThat(a(aubeAVancouver, ZoneId.of("America/Vancouver")).executer()).isZero();
+        assertThat(a(aubeAVancouver, ZoneId.of("America/Toronto")).executer()).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("l'horaire de l'établissement l'emporte sur le défaut")
     void horaireDeLEtablissement() {
         // Un service de nuit existe : la plateforme ne doit pas lui imposer ses heures de bureau.
         Instant troisHeuresDuMatin = Instant.parse("2027-11-15T08:00:00Z");
         inscrireAvecCourriel("louise@example.ca");
         occurrenceEchueA(troisHeuresDuMatin);
-        reglages.enregistrer(ReglageDesRappels.parDefaut(CIUSSS)
+        reglages.enregistrer(ReglageDesRappels.parDefaut(CIUSSS, ZoneId.of("America/Toronto"))
                 .avecHoraire(LocalTime.of(0, 0), LocalTime.of(23, 59)));
 
         assertThat(a(troisHeuresDuMatin).executer())

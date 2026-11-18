@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
 import { VueChamp } from '../exploitation/reglages-module';
 
@@ -160,7 +161,7 @@ export class Parametres implements OnInit {
 
   protected readonly modules = signal<readonly VueModule[]>([]);
   protected readonly chargement = signal(true);
-  protected readonly aujourdHui = new Date().toLocaleDateString('en-CA');
+  protected readonly aujourdHui = inject(Horloge).aujourdHui();
   private readonly saisies = new Map<string, { valeur: string; du: string }>();
 
   ngOnInit(): void {

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMaMessagerie;
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
+import ca.vinaitsolution.telesoin.application.communication.HoraireDesRappels;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
 import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
@@ -441,7 +442,7 @@ class PorteeDuDossierTest {
         @DisplayName("les rappels d'un usager : lus sur son équipe, refusés ailleurs en le disant")
         void rappels() {
             ConsulterMesRappels rappels = new ConsulterMesRappels(new DepotsEnMemoire.MesuresAttendues(), portee,
-                    new DepotsEnMemoire.Reglages(), HORLOGE);
+                    new HoraireDesRappels(new DepotsEnMemoire.Reglages(), etablissement -> HORLOGE), HORLOGE);
 
             decide(cas -> rappels.executer(cas.contexte(), cas.usager()));
             assertThatThrownBy(() -> rappels.executer(dEquipe(), DE_L_OUEST)).hasMessageContaining("vos équipes");

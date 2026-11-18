@@ -10,7 +10,13 @@ export interface VueReglage {
   readonly finDeLaJournee: string;
   readonly avanceEnMinutes: number;
   readonly graceEnMinutes: number;
+  /** Le fuseau effectif, celui dans lequel se lit la journée. */
   readonly fuseau: string;
+  /**
+   * Vrai si le fuseau est propre aux rappels; faux s'il suit celui de l'établissement (DYN-05).
+   * L'écran doit le distinguer : un fuseau imposé ne suit plus un changement de l'établissement.
+   */
+  readonly fuseauImpose: boolean;
   /** Vrai tant qu'aucun réglage n'a été fixé : l'écran doit le dire, non le laisser deviner. */
   readonly parDefaut: boolean;
 }
@@ -48,7 +54,8 @@ export class ServiceReglageRappels {
     }
   }
 
-  async enregistrer(reglage: Omit<VueReglage, 'parDefaut'>): Promise<boolean> {
+  /** Un `fuseau` vide : les rappels suivent le fuseau de l'établissement. */
+  async enregistrer(reglage: Omit<VueReglage, 'parDefaut' | 'fuseauImpose'>): Promise<boolean> {
     this.enregistrementEnCours.set(true);
     try {
       this.reglageCourant.set(

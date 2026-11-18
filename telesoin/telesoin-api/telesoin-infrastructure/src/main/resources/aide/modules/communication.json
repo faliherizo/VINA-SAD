@@ -36,7 +36,7 @@
         },
         {
           "titre": "Régler",
-          "texte": "Début et fin de la journée, fuseau, avance et délai de grâce — en minutes, de 1 à 1440 —, puis « Enregistrer l'horaire ». Tous les champs sont obligatoires."
+          "texte": "Début et fin de la journée, fuseau, avance et délai de grâce — en minutes, de 1 à 1440 —, puis « Enregistrer l'horaire ». Le fuseau est facultatif : « Celui de l'établissement » suit le fuseau fixé dans les paramètres (module plateforme); un fuseau choisi s'impose aux seuls rappels. Les autres champs sont obligatoires."
         },
         {
           "titre": "Règle",

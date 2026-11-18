@@ -128,3 +128,5 @@ databaseChangeLog:
       file: db/changelog/062-historique-clinique-en-ajout-seul.sql
   - include:
       file: db/changelog/063-fuseau-du-journal-d-effacement.sql
+  - include:
+      file: db/changelog/064-fuseau-des-rappels-facultatif.sql

@@ -34,6 +34,14 @@ import java.time.ZonedDateTime;
  * <p>Le fuseau est porté explicitement. Sans lui, « ne rien envoyer avant 8 h » se lirait en temps
  * universel et réveillerait les usagers à trois heures du matin, heure de l'Est — le défaut même
  * que ce réglage existe pour empêcher.
+ *
+ * <p><strong>Quel fuseau</strong> (DYN-05). Par défaut, celui de l'établissement — le même
+ * calendrier que ses dates d'effet et ses échéances : un établissement de Vancouver ne doit pas
+ * recevoir ses rappels à cinq heures du matin parce qu'un défaut supposait l'heure de l'Est. Le
+ * pilotage peut toutefois <em>imposer</em> un fuseau propre aux rappels ({@code fuseauImpose}) :
+ * c'est la surcharge explicite que portaient déjà les réglages enregistrés avant DYN-05, conservée
+ * pour ne changer l'horaire d'aucun établissement qui l'avait fixé. Dans les deux cas,
+ * {@code fuseau} est le fuseau effectif, celui dans lequel se lit la journée.
  */
 public record ReglageDesRappels(
         IdentifiantEtablissement etablissement,
@@ -41,7 +49,8 @@ public record ReglageDesRappels(
         LocalTime finDeLaJournee,
         Duration avance,
         Duration grace,
-        ZoneId fuseau) {
+        ZoneId fuseau,
+        boolean fuseauImpose) {
 
     /** Au-delà, l'usager reçoit un rappel dont il ne se souviendra plus à l'échéance. */
     private static final Duration AVANCE_MAXIMALE = Duration.ofHours(24);
@@ -86,17 +95,26 @@ public record ReglageDesRappels(
         }
     }
 
+    /** Un réglage dont le fuseau est nommé explicitement : il l'impose aux rappels. */
+    public ReglageDesRappels(IdentifiantEtablissement etablissement, LocalTime debutDeLaJournee,
+                             LocalTime finDeLaJournee, Duration avance, Duration grace,
+                             ZoneId fuseau) {
+        this(etablissement, debutDeLaJournee, finDeLaJournee, avance, grace, fuseau, true);
+    }
+
     /**
      * Réglage retenu tant qu'un établissement n'en a pas fixé un.
      *
-     * <p>Huit heures à vingt heures, quatre heures d'avance, six heures de grâce, heure de l'Est.
-     * Ce ne sont pas des valeurs neutres : elles décrivent une journée de service ordinaire au
-     * Québec, et il vaut mieux un défaut discutable et visible qu'une constante enfouie dans le
-     * code, où personne ne sait qu'elle existe.
+     * <p>Huit heures à vingt heures, quatre heures d'avance, six heures de grâce, au fuseau de
+     * l'établissement. Ce ne sont pas des valeurs neutres : elles décrivent une journée de service
+     * ordinaire, et il vaut mieux un défaut discutable et visible qu'une constante enfouie dans le
+     * code, où personne ne sait qu'elle existe. Le fuseau, lui, n'est plus un défaut : c'est celui
+     * que l'établissement a fixé (DYN-05), et non l'heure de l'Est supposée pour tous.
      */
-    public static ReglageDesRappels parDefaut(IdentifiantEtablissement etablissement) {
+    public static ReglageDesRappels parDefaut(IdentifiantEtablissement etablissement,
+                                              ZoneId fuseauDeLEtablissement) {
         return new ReglageDesRappels(etablissement, LocalTime.of(8, 0), LocalTime.of(20, 0),
-                Duration.ofHours(4), Duration.ofHours(6), ZoneId.of("America/Toronto"));
+                Duration.ofHours(4), Duration.ofHours(6), fuseauDeLEtablissement, false);
     }
 
     /**
@@ -125,11 +143,11 @@ public record ReglageDesRappels(
     }
 
     public ReglageDesRappels avecHoraire(LocalTime debut, LocalTime fin) {
-        return new ReglageDesRappels(etablissement, debut, fin, avance, grace, fuseau);
+        return new ReglageDesRappels(etablissement, debut, fin, avance, grace, fuseau, fuseauImpose);
     }
 
     public ReglageDesRappels avecDelais(Duration nouvelleAvance, Duration nouvelleGrace) {
         return new ReglageDesRappels(etablissement, debutDeLaJournee, finDeLaJournee,
-                nouvelleAvance, nouvelleGrace, fuseau);
+                nouvelleAvance, nouvelleGrace, fuseau, fuseauImpose);
     }
 }

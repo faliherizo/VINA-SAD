@@ -101,7 +101,8 @@ public class CommunicationController {
             @NotBlank String finDeLaJournee,
             @Min(1) @Max(1440) int avanceEnMinutes,
             @Min(1) @Max(1440) int graceEnMinutes,
-            @NotBlank String fuseau) {
+            // Facultatif : vide, les rappels suivent le fuseau de l'établissement (DYN-05).
+            String fuseau) {
     }
 
     @GetMapping("/usagers/{identifiantUsager}/rappels")

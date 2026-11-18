@@ -1,9 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { ServiceReglageRappels } from './service-reglage-rappels';
 
-/** Fuseaux offerts. Le Québec en couvre deux — l'Est, et l'extrême est de la Côte-Nord. */
+/**
+ * Fuseaux offerts. Le premier, sans code, suit le fuseau de l'établissement (DYN-05) : c'est le
+ * défaut, et le seul qui suive un changement de ce fuseau. Les autres s'imposent aux rappels; le
+ * Québec en couvre deux — l'Est, et l'extrême est de la Côte-Nord.
+ */
 const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = [
+  { code: '', libelle: 'Celui de l’établissement' },
   { code: 'America/Toronto', libelle: 'Heure de l’Est (Montréal, Québec)' },
   { code: 'America/Blanc-Sablon', libelle: 'Heure de l’Atlantique (Blanc-Sablon)' },
 ];
@@ -70,7 +75,7 @@ const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = 
             <label class="ts-champ__intitule" for="fuseau">Fuseau</label>
             <select id="fuseau" class="ts-champ__controle" [value]="fuseau()"
                     (change)="fuseau.set(valeurDe($event))">
-              @for (choix of fuseaux; track choix.code) {
+              @for (choix of fuseaux(); track choix.code) {
                 <option [value]="choix.code" [selected]="choix.code === fuseau()">
                   {{ choix.libelle }}
                 </option>
@@ -158,13 +163,24 @@ const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = 
 })
 export class ReglageRappels implements OnInit {
   protected readonly service = inject(ServiceReglageRappels);
-  protected readonly fuseaux = FUSEAUX;
+  /**
+   * Les fuseaux offerts, plus celui que l'établissement aurait imposé hors de cette liste : sans
+   * lui, la liste afficherait un autre choix, et enregistrer l'horaire retirerait en silence un
+   * fuseau que personne n'a voulu changer.
+   */
+  protected readonly fuseaux = computed(() => {
+    const reglage = this.service.reglage();
+    const impose = reglage?.fuseauImpose ? reglage.fuseau : '';
+    return FUSEAUX.some((choix) => choix.code === impose)
+      ? FUSEAUX
+      : [...FUSEAUX, { code: impose, libelle: impose }];
+  });
 
   protected readonly debut = signal('08:00');
   protected readonly fin = signal('20:00');
   protected readonly avance = signal(240);
   protected readonly grace = signal(360);
-  protected readonly fuseau = signal('America/Toronto');
+  protected readonly fuseau = signal('');
 
   async ngOnInit(): Promise<void> {
     await this.service.charger();
@@ -174,7 +190,7 @@ export class ReglageRappels implements OnInit {
       this.fin.set(reglage.finDeLaJournee);
       this.avance.set(reglage.avanceEnMinutes);
       this.grace.set(reglage.graceEnMinutes);
-      this.fuseau.set(reglage.fuseau);
+      this.fuseau.set(reglage.fuseauImpose ? reglage.fuseau : '');
     }
   }
 

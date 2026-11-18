@@ -27,17 +27,25 @@ import java.time.format.DateTimeParseException;
 public class ReglerLesRappels {
 
     private final DepotReglageDesRappels depot;
+    private final HoraireDesRappels horaire;
 
-    public ReglerLesRappels(DepotReglageDesRappels depot) {
+    public ReglerLesRappels(DepotReglageDesRappels depot, HoraireDesRappels horaire) {
         this.depot = depot;
+        this.horaire = horaire;
     }
 
+    /**
+     * Un {@code fuseau} vide ou absent signifie « celui de l'établissement » (DYN-05) : seul un
+     * fuseau nommé est imposé aux rappels.
+     */
     public record Commande(String debutDeLaJournee, String finDeLaJournee, int avanceEnMinutes,
                            int graceEnMinutes, String fuseau) {
     }
 
+    /** {@code fuseau} est toujours le fuseau effectif; {@code fuseauImpose} dit s'il est propre aux rappels. */
     public record VueReglage(String debutDeLaJournee, String finDeLaJournee, int avanceEnMinutes,
-                             int graceEnMinutes, String fuseau, boolean parDefaut) {
+                             int graceEnMinutes, String fuseau, boolean fuseauImpose,
+                             boolean parDefaut) {
     }
 
     public VueReglage consulter(ContexteAutorisation contexte) {
@@ -47,21 +55,22 @@ public class ReglerLesRappels {
 
         return depot.reglageDe(contexte)
                 .map(reglage -> versVue(reglage, false))
-                .orElseGet(() -> versVue(ReglageDesRappels.parDefaut(contexte.etablissement()),
-                        true));
+                .orElseGet(() -> versVue(horaire.parDefaut(contexte), true));
     }
 
     @Journalise(ActeJournalise.CONFIGURER_PROTOCOLE)
     public VueReglage enregistrer(ContexteAutorisation contexte, Commande commande) {
         contexte.exigerPermission("communication.rappels.regler", Role.ROLE_TS_PILOTAGE);
 
+        boolean impose = commande.fuseau() != null && !commande.fuseau().isBlank();
         ReglageDesRappels reglage = new ReglageDesRappels(
                 contexte.etablissement(),
                 heure(commande.debutDeLaJournee(), "l'heure d'ouverture"),
                 heure(commande.finDeLaJournee(), "l'heure de fermeture"),
                 Duration.ofMinutes(commande.avanceEnMinutes()),
                 Duration.ofMinutes(commande.graceEnMinutes()),
-                fuseau(commande.fuseau()));
+                impose ? fuseau(commande.fuseau()) : horaire.parDefaut(contexte).fuseau(),
+                impose);
 
         depot.enregistrer(reglage);
         return versVue(reglage, false);
@@ -79,7 +88,7 @@ public class ReglerLesRappels {
     private static ZoneId fuseau(String valeur) {
         try {
             return ZoneId.of(valeur);
-        } catch (DateTimeException | NullPointerException inconnu) {
+        } catch (DateTimeException inconnu) {
             throw new RegleMetierViolee(
                     "Fuseau inconnu : « %s ». Attendu, par exemple, « America/Toronto »."
                             .formatted(valeur));
@@ -93,6 +102,7 @@ public class ReglerLesRappels {
                 (int) reglage.avance().toMinutes(),
                 (int) reglage.grace().toMinutes(),
                 reglage.fuseau().getId(),
+                reglage.fuseauImpose(),
                 parDefaut);
     }
 }

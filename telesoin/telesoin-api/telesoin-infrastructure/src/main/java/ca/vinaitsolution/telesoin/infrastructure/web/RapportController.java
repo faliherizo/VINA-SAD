@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.Writer;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -33,11 +34,13 @@ public class RapportController {
 
     private final ProduireUnRapport produireUnRapport;
     private final FournisseurContexte fournisseurContexte;
+    private final Clock horloge;
 
     public RapportController(ProduireUnRapport produireUnRapport,
-                             FournisseurContexte fournisseurContexte) {
+                             FournisseurContexte fournisseurContexte, Clock horloge) {
         this.produireUnRapport = produireUnRapport;
         this.fournisseurContexte = fournisseurContexte;
+        this.horloge = horloge;
     }
 
     public record VueRapport(String code, String titre, String description, List<String> colonnes,
@@ -103,12 +106,15 @@ public class RapportController {
      * Les bornes explicites l'emportent sur le nombre de jours ; à défaut des deux, trente jours.
      * Aucun repli « depuis le début » : un rapport sans bornes ne se compare pas d'une exécution à
      * l'autre.
+     *
+     * <p>La fin par défaut est l'heure de l'horloge injectée, et non celle du système : c'est la même
+     * que celle du cas d'utilisation qui date le rapport, et un test peut la fixer.
      */
-    private static PortefeuilleRapport portefeuille(Instant debut, Instant fin, Integer jours) {
+    PortefeuilleRapport portefeuille(Instant debut, Instant fin, Integer jours) {
         if (debut != null && fin != null) {
             return new PortefeuilleRapport(debut, fin, null, null);
         }
-        return PortefeuilleRapport.derniersJours(jours == null ? 30 : jours, Instant.now());
+        return PortefeuilleRapport.derniersJours(jours == null ? 30 : jours, horloge.instant());
     }
 
     /** Échappement RFC 4180 : guillemets doublés, champ encadré dès qu'il porte un séparateur. */
