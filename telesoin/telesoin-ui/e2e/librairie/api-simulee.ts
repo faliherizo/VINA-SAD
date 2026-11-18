@@ -1081,6 +1081,39 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     }
     await route.fulfill({ json: action === 'rang' ? valeurs : valeur ?? {} });
   });
+  // DYN-03 — échange CSV : l'export rend la liste; l'import applique la règle du serveur — tout ou
+  // rien, un code mal formé refusé — sur l'état ci-dessus.
+  await page.route('**/api/administration/referentiels/*/export', async (route) => {
+    const type = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
+    const lignes = (referentiels.get(type) ?? []).map((v) => `${v['code']},${v['libelleFrancais']},,${v['active'] ? 'oui' : 'non'},,`);
+    await route.fulfill({ contentType: 'text/csv', headers: { 'Content-Disposition': `attachment; filename="referentiel-${type}.csv"` },
+      body: ['code,libelle_fr,libelle_en,actif,parent,code_externe', ...lignes].join('\r\n') });
+  });
+  await page.route('**/api/administration/referentiels/*/import**', async (route) => {
+    const adresse = new URL(route.request().url());
+    const type = adresse.pathname.split('/').at(-2) ?? '';
+    const simulation = adresse.searchParams.get('simulation') === 'true';
+    const valeursDuType = referentiels.get(type) ?? [];
+    const [, ...corps] = (route.request().postData() ?? '').split(/\r?\n/).filter((ligne) => ligne.trim());
+    const lignes = corps.map((ligne, rang) => {
+      const [code = '', libelle = ''] = ligne.split(';');
+      if (!/^[A-Z0-9][A-Z0-9_-]*$/.test(code)) {
+        return { numero: rang + 2, code, issue: 'REFUSEE', raison: `Code de valeur invalide : « ${code} »`, libelle };
+      }
+      const existante = valeursDuType.find((v) => v['code'] === code);
+      const issue = !existante ? 'CREEE' : existante['libelleFrancais'] === libelle ? 'INCHANGEE' : 'MODIFIEE';
+      return { numero: rang + 2, code, issue, raison: null, libelle };
+    });
+    const applique = !simulation && lignes.every((ligne) => ligne.issue !== 'REFUSEE');
+    if (applique) {
+      for (const ligne of lignes.filter((l) => l.issue === 'CREEE')) {
+        valeursDuType.push({ id: `0000000a-0000-4000-8000-0000000001${String(valeursDuType.length).padStart(2, '0')}`, code: ligne.code,
+          libelleFrancais: ligne.libelle, libelleAnglais: null, ordre: valeursDuType.length, active: true, parent: null, attributs: {}, codeExterne: null });
+      }
+    }
+    await route.fulfill({ json: { applique, lignes: lignes.map(({ libelle: _libelle, ...ligne }) => ligne) } });
+  });
+
   await page.route('**/api/referentiels/*', async (route) => {
     const type = new URL(route.request().url()).pathname.split('/').pop() ?? '';
     const valeurs = (referentiels.get(type) ?? [])

@@ -1,19 +1,65 @@
 {
   "source": "DYN-03, FONC-T03, FONC-T04 — référentiels administrés par l'établissement",
   "types": [
-    { "cle": "type-d-intervention", "libelle": "Types d'intervention", "module": "dossier-sante", "parent": null, "attributs": [] }
+    {
+      "cle": "type-d-intervention",
+      "libelle": "Types d'intervention",
+      "module": "dossier-sante",
+      "parent": null,
+      "attributs": []
+    }
   ],
   "valeurs": {
     "type-d-intervention": [
-      { "id": "0000000a-0000-4000-8000-000000000001", "code": "APPEL_TELEPHONIQUE", "libelleFrancais": "Appel téléphonique", "libelleAnglais": "Phone call", "ordre": 0, "active": true, "parent": null, "attributs": {}, "codeExterne": null },
-      { "id": "0000000a-0000-4000-8000-000000000002", "code": "VISITE_A_DOMICILE", "libelleFrancais": "Visite à domicile", "libelleAnglais": "Home visit", "ordre": 1, "active": true, "parent": null, "attributs": {}, "codeExterne": null },
-      { "id": "0000000a-0000-4000-8000-000000000003", "code": "ENSEIGNEMENT", "libelleFrancais": "Enseignement à l'usager ou au proche", "libelleAnglais": null, "ordre": 2, "active": true, "parent": null, "attributs": {}, "codeExterne": null }
+      {
+        "id": "0000000a-0000-4000-8000-000000000001",
+        "code": "APPEL_TELEPHONIQUE",
+        "libelleFrancais": "Appel téléphonique",
+        "libelleAnglais": "Phone call",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000a-0000-4000-8000-000000000002",
+        "code": "VISITE_A_DOMICILE",
+        "libelleFrancais": "Visite à domicile",
+        "libelleAnglais": "Home visit",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000a-0000-4000-8000-000000000003",
+        "code": "ENSEIGNEMENT",
+        "libelleFrancais": "Enseignement à l'usager ou au proche",
+        "libelleAnglais": null,
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
     ]
   },
   "scenario": {
     "type": "Types d'intervention",
-    "ajout": { "code": "VISITE_CONJOINTE", "libelleFrancais": "Visite conjointe", "libelleAnglais": "Joint visit" },
+    "ajout": {
+      "code": "VISITE_CONJOINTE",
+      "libelleFrancais": "Visite conjointe",
+      "libelleAnglais": "Joint visit"
+    },
     "aDesactiver": "Visite à domicile",
     "usager": "Les personnes suivies"
+  },
+  "echange": {
+    "fichierRefuse": "code;libelle_fr;actif\r\nVISITE_CONJOINTE;Visite conjointe;oui\r\nmauvais code;Erreur;oui\r\n",
+    "fichierValide": "code;libelle_fr;actif\r\nVISITE_CONJOINTE;Visite conjointe;oui\r\nENSEIGNEMENT;Enseignement à l'usager ou au proche;oui\r\n",
+    "refus": "Code de valeur invalide : « mauvais code »",
+    "nouvelle": "Visite conjointe"
   }
 }

@@ -167,4 +167,43 @@ class ReferentielsSurPostgresTest extends SurPostgresReel {
                 .as("une valeur référencée ne se supprime pas, même directement en base")
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
+
+    @Test
+    @DisplayName("export CSV, réimport modifié dans un tableur français; une ligne refusée n'enregistre rien")
+    void echangeCsv() throws Exception {
+        IdentifiantEtablissement etablissement = nouvelEtablissement();
+        String echange = "/api/administration/referentiels/type-d-intervention";
+        String export = mvc.perform(en(get(echange + "/export"), etablissement, "ROLE_TS_ADMINISTRATION"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Content-Disposition", org.hamcrest.Matchers.containsString("referentiel-type-d-intervention.csv")))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(export).startsWith("\uFEFFcode,libelle_fr,libelle_en,actif,parent,code_externe");
+
+        String fichier = "code;libelle_fr;actif\r\nAPPEL_TELEPHONIQUE;Appel au téléphone;oui\r\nCAFE_RENCONTRE;Café-rencontre;oui\r\n";
+        mvc.perform(en(post(echange + "/import").param("simulation", "true"), etablissement, "ROLE_TS_ADMINISTRATION")
+                        .contentType("text/csv").content(fichier))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.applique").value(false))
+                .andExpect(jsonPath("$.lignes[0].issue").value("MODIFIEE"))
+                .andExpect(jsonPath("$.lignes[1].issue").value("CREEE"));
+        mvc.perform(en(post(echange + "/import"), etablissement, "ROLE_TS_ADMINISTRATION")
+                        .contentType("text/csv").content(fichier))
+                .andExpect(jsonPath("$.applique").value(true));
+        assertThat(base.queryForObject("select count(*) from valeur_referentiel where etablissement = ? and code = 'CAFE_RENCONTRE'",
+                Long.class, etablissement.code())).isOne();
+
+        mvc.perform(en(post(echange + "/import"), etablissement, "ROLE_TS_ADMINISTRATION").contentType("text/csv")
+                        .content("code,libelle_fr\nSOUTIEN,Soutien\nmauvais code,X\n"))
+                .andExpect(jsonPath("$.applique").value(false))
+                .andExpect(jsonPath("$.lignes[1].numero").value(3))
+                .andExpect(jsonPath("$.lignes[1].issue").value("REFUSEE"));
+        assertThat(base.queryForObject("select count(*) from valeur_referentiel where etablissement = ? and code = 'SOUTIEN'",
+                Long.class, etablissement.code())).as("tout ou rien").isZero();
+        mvc.perform(en(post(echange + "/import"), etablissement, "ROLE_TS_ADMINISTRATION").contentType("text/csv")
+                        .content("libelle_fr\nX\n"))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(en(get(echange + "/export"), etablissement, "ROLE_TS_INTERVENANT"))
+                .andExpect(status().isForbidden());
+    }
 }

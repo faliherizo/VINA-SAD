@@ -432,6 +432,7 @@ Deux messages, deux causes. « Écran non accessible » : votre habilitation ne 
 - **Ouvert à** : Administration des comptes
 - **À quoi sert l'écran** — Administrer les listes de valeurs proposées dans les écrans de l'établissement. Choisissez une liste à gauche : le nombre de valeurs actives y est indiqué.
 - **Ajouter ou modifier** — « Ajouter une valeur » : libellé français (obligatoire), libellé anglais (facultatif), code, et au besoin un code externe. « Modifier », « Monter » et « Descendre » ajustent une valeur existante et son ordre.
+- **Échanger avec un tableur** — « Exporter (CSV) » télécharge les valeurs du type affiché : code, libellés, actif (oui ou non), parent, code externe et attributs. Corrigez le fichier, puis « Importer un fichier CSV… » : l'écran montre d'abord un aperçu, ligne par ligne (créée, modifiée, inchangée, refusée et pourquoi). Une seule ligne refusée et rien n'est enregistré; sans refus, « Appliquer l'import » enregistre tout. Une valeur absente du fichier reste en place, et « actif » à « non » la désactive : l'import ne supprime jamais.
 - **Règles** — Une valeur ne se supprime pas : désactivée, elle n'est plus proposée, et les données qui la portent restent lisibles. « Réactiver » la propose de nouveau. Le code — majuscules, chiffres, tiret ou soulignement — ne changera plus : il sert aux imports, exports et correspondances.
 - **En cas de difficulté** — « Aucun référentiel pour vos modules » : aucun module actif de l'établissement ne déclare de liste de valeurs.
 

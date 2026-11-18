@@ -164,4 +164,106 @@ describe('Écran des référentiels', () => {
     await stabiliser();
     expect(texte()).toContain('Aucun référentiel pour vos modules.');
   });
+
+  describe('échange CSV (DYN-03)', () => {
+    const importer = `${racine}/categorie/import`;
+    const rapportRefuse = {
+      applique: false,
+      lignes: [
+        { numero: 2, code: 'SOINS', issue: 'INCHANGEE', raison: null },
+        { numero: 3, code: 'mauvais', issue: 'REFUSEE', raison: 'Code de valeur invalide' },
+      ],
+    };
+
+    async function deposer(contenu: string): Promise<void> {
+      const champ = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[type="file"]')!;
+      const fichier = new File([contenu], 'categories.csv', { type: 'text/csv' });
+      Object.defineProperty(champ, 'files', { value: [fichier], configurable: true });
+      champ.dispatchEvent(new Event('change'));
+    }
+
+    /** La lecture du fichier est asynchrone : on attend que la requête parte, au plus une seconde. */
+    async function requeteDImport() {
+      for (let essai = 0; essai < 100; essai++) {
+        const trouvees = http.match((r) => r.url === importer);
+        if (trouvees.length > 0) {
+          return trouvees[0]!;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error('Aucune requête d’import envoyée.');
+    }
+
+    it('simule d’abord; un refus dit de corriger le fichier et n’offre pas d’appliquer', async () => {
+      await chargerLEcran();
+      await deposer('code,libelle_fr\nSOINS,Soins\nmauvais,X');
+      const simulation = await requeteDImport();
+      expect(simulation.request.params.get('simulation')).toBe('true');
+      expect(simulation.request.body).toBe('code,libelle_fr\nSOINS,Soins\nmauvais,X');
+      expect(simulation.request.headers.get('Content-Type')).toBe('text/csv');
+      simulation.flush(rapportRefuse);
+      await stabiliser();
+
+      expect(texte()).toContain('Import de « categories.csv » — aperçu');
+      expect(texte()).toContain('0 créée(s), 0 modifiée(s), 1 inchangée(s), 1 refusée(s).');
+      expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain('Rien n\'a été enregistré');
+      expect(texte()).toContain('Code de valeur invalide');
+      expect(texte()).not.toContain('Appliquer l\'import');
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button').forEach((b) => {
+        if (b.textContent?.includes('Fermer le rapport')) b.click();
+      });
+      await stabiliser();
+      expect(texte()).not.toContain('Import de « categories.csv »');
+    });
+
+    it('sans refus, l’import s’applique sur demande et la liste se recharge', async () => {
+      await chargerLEcran();
+      await deposer('code,libelle_fr\nREPIT,Répit');
+      (await requeteDImport()).flush({ applique: false, lignes: [{ numero: 2, code: 'REPIT', issue: 'CREEE', raison: null }] });
+      await stabiliser();
+      const appliquer = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes('Appliquer l\'import'))!;
+      appliquer.click();
+      const reelle = await requeteDImport();
+      expect(reelle.request.params.get('simulation')).toBe('false');
+      reelle.flush({ applique: true, lignes: [{ numero: 2, code: 'REPIT', issue: 'CREEE', raison: null }] });
+      await rafraichissement();
+      expect(texte()).toContain('— appliqué');
+      expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')?.textContent).toContain('Import appliqué.');
+    });
+
+    it('un fichier illisible ne laisse pas de rapport; sans fichier choisi, rien n’est envoyé', async () => {
+      await chargerLEcran();
+      await deposer('libelle_fr\nX');
+      (await requeteDImport()).flush({ detail: 'Colonne « code » absente du fichier.' }, { status: 422, statusText: 'x' });
+      await stabiliser();
+      expect(texte()).not.toContain('Import de «');
+      const champ = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(champ, 'files', { value: [], configurable: true });
+      champ.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      http.expectNone((r) => r.url === importer);
+    });
+
+    it('exporte le CSV et annonce le fichier téléchargé; un refus ne casse rien', async () => {
+      await chargerLEcran();
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:essai');
+      spyOn(URL, 'revokeObjectURL');
+      const clic = spyOn(HTMLAnchorElement.prototype, 'click');
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes('Exporter (CSV)'))!.click();
+      http.expectOne(`${racine}/categorie/export`).flush(new Blob(['code']), {
+        headers: { 'Content-Disposition': 'attachment; filename="referentiel-categorie.csv"' },
+      });
+      await stabiliser();
+      expect(clic).toHaveBeenCalled();
+      expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')?.textContent).toContain('referentiel-categorie.csv');
+
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes('Exporter (CSV)'))!.click();
+      http.expectOne(`${racine}/categorie/export`).flush(new Blob(['x']), { status: 403, statusText: 'Forbidden' });
+      await stabiliser();
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes('Exporter (CSV)'))!.click();
+      http.expectOne(`${racine}/categorie/export`).flush(new Blob(['code']));
+      await stabiliser();
+      expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')?.textContent).toContain('categorie.csv');
+    });
+  });
 });

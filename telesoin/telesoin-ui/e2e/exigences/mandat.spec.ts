@@ -102,6 +102,31 @@ test.describe('Exigences MANDAT', () => {
     await expect(page.getByText(/existe déjà/).first()).toBeVisible();
   });
 
+  test('DYN-03 — l’administration exporte en CSV et réimporte : aperçu ligne par ligne, tout ou rien', async ({ page }) => {
+    const { echange, scenario } = referentiels;
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/referentiels');
+    await expect(page.getByRole('heading', { name: scenario.type })).toBeVisible();
+
+    const telechargement = page.waitForEvent('download');
+    await page.getByRole('button', { name: /^Exporter \(CSV\)/ }).click();
+    expect((await telechargement).suggestedFilename()).toBe('referentiel-type-d-intervention.csv');
+
+    const fichier = page.locator('input[type="file"]');
+    await fichier.setInputFiles({ name: 'types.csv', mimeType: 'text/csv', buffer: Buffer.from(echange.fichierRefuse) });
+    await expect(page.getByRole('alert').filter({ hasText: 'Rien n' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: echange.refus })).toBeVisible();
+    await expect(page.getByRole('button', { name: "Appliquer l'import" })).toHaveCount(0);
+    await verifierLAccessibilite(page, 'DYN-03 — aperçu d’import refusé');
+
+    await fichier.setInputFiles({ name: 'types.csv', mimeType: 'text/csv', buffer: Buffer.from(echange.fichierValide) });
+    await expect(page.getByText('1 créée(s), 0 modifiée(s), 1 inchangée(s), 0 refusée(s).')).toBeVisible();
+    await page.getByRole('button', { name: "Appliquer l'import" }).click();
+    await expect(page.getByText('— appliqué')).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: echange.nouvelle })).toBeVisible();
+  });
+
   test('DYN-04 — l’administration compose un rôle de permissions et l’attribue; jamais à soi-même', async ({ page }) => {
     const { code, libelle, permission, compte, soiMeme } = roles.scenario;
     await seConnecter(page, 'administration');

@@ -5,6 +5,7 @@ import static ca.vinaitsolution.telesoin.domain.referentiel.SemenceDeValeur.de;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
 import ca.vinaitsolution.telesoin.application.referentiel.AdministrerLesReferentiels;
+import ca.vinaitsolution.telesoin.application.referentiel.EchangerLesReferentiels;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
@@ -69,5 +70,10 @@ public class ConfigurationReferentiels {
                                                                  GardeDesModules garde,
                                                                  TraductionDesLibelles traduction) {
         return new AdministrerLesReferentiels(chargement, garde, traduction);
+    }
+
+    @Bean
+    public EchangerLesReferentiels echangerLesReferentiels(ChargementDesReferentiels chargement, GardeDesModules garde) {
+        return new EchangerLesReferentiels(chargement, garde);
     }
 }

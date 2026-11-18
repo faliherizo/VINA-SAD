@@ -68,6 +68,7 @@ http GET /api/administration/donnees/export
 http GET /api/administration/donnees/paquets
 http GET /api/administration/parametres
 http GET /api/administration/referentiels
+http GET /api/administration/referentiels/{type}/export
 http GET /api/administration/referentiels/{type}/valeurs
 http GET /api/administration/roles
 http GET /api/administration/roles/permissions
@@ -188,6 +189,7 @@ http POST /api/administration/comptes/{identifiant}/reactivation
 http POST /api/administration/comptes/{identifiant}/reinitialisation
 http POST /api/administration/cycles-de-vie/{objet}/versions
 http POST /api/administration/donnees/demandes
+http POST /api/administration/referentiels/{type}/import
 http POST /api/administration/referentiels/{type}/valeurs
 http POST /api/administration/referentiels/{type}/valeurs/{id}/desactivation
 http POST /api/administration/referentiels/{type}/valeurs/{id}/rang

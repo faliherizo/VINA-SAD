@@ -48,6 +48,14 @@ const SAISIE_VIDE: Saisie = {
   attributs: {},
 };
 
+type Issue = 'CREEE' | 'MODIFIEE' | 'INCHANGEE' | 'REFUSEE';
+
+/** Rapport d'un import CSV (DYN-03) : tout ou rien, ligne par ligne. */
+export interface RapportDImport {
+  readonly applique: boolean;
+  readonly lignes: readonly { numero: number; code: string | null; issue: Issue; raison: string | null }[];
+}
+
 /**
  * Référentiels de l'établissement (DYN-03, US-202) — l'administration y gère les listes de valeurs
  * des modules qui lui sont offerts.
@@ -97,10 +105,58 @@ const SAISIE_VIDE: Saisie = {
         <section class="ts-carte valeurs" aria-labelledby="titre-valeurs">
           <div class="ts-carte__entete">
             <h2 id="titre-valeurs">{{ type.libelle }}</h2>
-            <button type="button" class="ts-bouton ts-bouton--principal" (click)="ouvrirLAjout()">
-              Ajouter une valeur
-            </button>
+            <div class="echange">
+              <button type="button" class="ts-bouton" (click)="exporter()">
+                Exporter (CSV)
+              </button>
+              <label class="ts-bouton fichier">
+                Importer un fichier CSV…
+                <input type="file" accept=".csv,text/csv" class="ts-lecteur-ecran" (change)="choisirLeFichier($event)" />
+              </label>
+              <button type="button" class="ts-bouton ts-bouton--principal" (click)="ouvrirLAjout()">
+                Ajouter une valeur
+              </button>
+            </div>
           </div>
+          <p class="ts-lecteur-ecran" role="status">{{ annonceImport() }}</p>
+          @if (rapport(); as r) {
+            <div class="ts-carte__corps rapport" aria-labelledby="titre-rapport">
+              <h3 id="titre-rapport">Import de « {{ nomDuFichier() }} »{{ r.applique ? ' — appliqué' : ' — aperçu' }}</h3>
+              <p>
+                {{ compte(r, 'CREEE') }} créée(s), {{ compte(r, 'MODIFIEE') }} modifiée(s),
+                {{ compte(r, 'INCHANGEE') }} inchangée(s), {{ compte(r, 'REFUSEE') }} refusée(s).
+              </p>
+              @if (compte(r, 'REFUSEE') > 0) {
+                <p class="refus" role="alert">
+                  Rien n'a été enregistré : corrigez les lignes refusées dans le fichier, puis importez-le de nouveau.
+                </p>
+              }
+              <div class="tableau-defilant">
+                <table>
+                  <caption class="ts-lecteur-ecran">Rapport d'import, ligne par ligne</caption>
+                  <thead>
+                    <tr><th scope="col">Ligne</th><th scope="col">Code</th><th scope="col">Résultat</th><th scope="col">Raison</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (ligne of r.lignes; track ligne.numero) {
+                      <tr>
+                        <td>{{ ligne.numero }}</td>
+                        <td>{{ ligne.code ?? '—' }}</td>
+                        <td>{{ LIBELLES_ISSUE[ligne.issue] }}</td>
+                        <td>{{ ligne.raison ?? '' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <div class="pied">
+                <button type="button" class="ts-bouton" (click)="abandonnerLImport()">Fermer le rapport</button>
+                @if (!r.applique && compte(r, 'REFUSEE') === 0) {
+                  <button type="button" class="ts-bouton ts-bouton--principal" (click)="appliquerLImport()">Appliquer l'import</button>
+                }
+              </div>
+            </div>
+          }
           <div class="ts-carte__corps tableau-defilant">
             <table>
               <caption class="ts-lecteur-ecran">Valeurs de {{ type.libelle }}, dans l'ordre proposé</caption>
@@ -347,6 +403,31 @@ const SAISIE_VIDE: Saisie = {
       height: 24px;
     }
 
+    .echange {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2);
+    }
+
+    .fichier {
+      cursor: pointer;
+    }
+
+    .fichier:focus-within {
+      outline: 3px solid var(--ts-focus, currentColor);
+      outline-offset: 2px;
+    }
+
+    .rapport h3 {
+      margin: 0 0 var(--ts-espace-2);
+    }
+
+    .refus {
+      border: 2px solid var(--ts-danger, #b3261e);
+      border-radius: 0.5rem;
+      padding: var(--ts-espace-3);
+    }
+
     .pied {
       display: flex;
       flex-wrap: wrap;
@@ -357,6 +438,17 @@ const SAISIE_VIDE: Saisie = {
   `,
 })
 export class Referentiels implements OnInit {
+  protected readonly LIBELLES_ISSUE: Readonly<Record<Issue, string>> = {
+    CREEE: 'Créée',
+    MODIFIEE: 'Modifiée',
+    INCHANGEE: 'Inchangée',
+    REFUSEE: 'Refusée',
+  };
+  protected readonly rapport = signal<RapportDImport | null>(null);
+  protected readonly nomDuFichier = signal('');
+  protected readonly annonceImport = signal('');
+  private contenuDuFichier = '';
+
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -458,6 +550,85 @@ export class Referentiels implements OnInit {
           : `« ${valeur.libelleFrancais} » est de nouveau proposée.`,
       );
     }
+  }
+
+  protected compte(rapport: RapportDImport, issue: Issue): number {
+    return rapport.lignes.filter((ligne) => ligne.issue === issue).length;
+  }
+
+  /** Le fichier est d'abord simulé : rien ne s'écrit avant que l'administration ait lu le rapport. */
+  protected async choisirLeFichier(evenement: Event): Promise<void> {
+    const champ = evenement.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    champ.value = '';
+    if (!fichier) {
+      return;
+    }
+    this.nomDuFichier.set(fichier.name);
+    this.contenuDuFichier = await fichier.text();
+    await this.importer(true);
+  }
+
+  protected async appliquerLImport(): Promise<void> {
+    await this.importer(false);
+  }
+
+  protected abandonnerLImport(): void {
+    this.rapport.set(null);
+    this.contenuDuFichier = '';
+    this.annonceImport.set('');
+  }
+
+  protected async exporter(): Promise<void> {
+    const type = this.typeCourant();
+    if (!type) {
+      return;
+    }
+    try {
+      const reponse = await firstValueFrom(
+        this.http.get(this.adresseEchange('/export'), { responseType: 'blob', observe: 'response' }),
+      );
+      const nom = /filename="([^"]+)"/.exec(reponse.headers.get('Content-Disposition') ?? '')?.[1] ?? `${type.cle}.csv`;
+      const url = URL.createObjectURL(reponse.body!);
+      try {
+        const lien = document.createElement('a');
+        lien.href = url;
+        lien.download = nom;
+        lien.click();
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      this.annonceImport.set(`Export téléchargé : ${nom}.`);
+    } catch {
+      // Le refus est expliqué par l'intercepteur.
+    }
+  }
+
+  private async importer(simulation: boolean): Promise<void> {
+    try {
+      const rapport = await firstValueFrom(
+        this.http.post<RapportDImport>(this.adresseEchange('/import'), this.contenuDuFichier, {
+          params: { simulation },
+          headers: { 'Content-Type': 'text/csv' },
+        }),
+      );
+      this.rapport.set(rapport);
+      if (rapport.applique) {
+        this.notifications.succes('Import appliqué.');
+        this.annonceImport.set('Import appliqué.');
+        await this.rafraichir();
+      } else {
+        this.annonceImport.set(`Aperçu de l'import : ${this.compte(rapport, 'REFUSEE')} ligne(s) refusée(s).`);
+      }
+    } catch {
+      // Fichier illisible ou colonne obligatoire absente : l'intercepteur en donne la raison.
+      this.rapport.set(null);
+    }
+  }
+
+  private adresseEchange(suite: string): string {
+    const type = this.typeCourant()?.cle ?? '';
+    return urlApi(`/api/administration/referentiels/${encodeURIComponent(type)}${suite}`);
   }
 
   private async agir(action: () => Promise<unknown>): Promise<boolean> {

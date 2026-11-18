@@ -213,4 +213,112 @@ class ReferentielsApplicationTest {
         assertThatThrownBy(() -> garde.exigerActif(ADMINISTRATION, new CleDeModule("rapports")))
                 .isInstanceOf(ModuleInactif.class);
     }
+
+    @org.junit.jupiter.api.Nested
+    @DisplayName("Échange en tableau : export, import tout ou rien (DYN-03)")
+    class Echange {
+
+        private final EchangerLesReferentiels echanger = new EchangerLesReferentiels(chargement, garde);
+
+        private EchangerLesReferentiels.LigneLue ligne(int numero, String... paires) {
+            Map<String, String> champs = new java.util.LinkedHashMap<>();
+            champs.put("code", "");
+            champs.put("libelle_fr", "");
+            for (int i = 0; i < paires.length; i += 2) {
+                champs.put(paires[i], paires[i + 1]);
+            }
+            return new EchangerLesReferentiels.LigneLue(numero, champs);
+        }
+
+        @Test
+        @DisplayName("l'export donne les colonnes fixes, puis les attributs; le parent par son code, l'état en oui/non")
+        void exporter() {
+            administrer.desactiver(ADMINISTRATION, "categorie", id("categorie", "AIDE"));
+            EchangerLesReferentiels.Tableau categories = echanger.exporter(ADMINISTRATION, "categorie");
+            assertThat(categories.entetes()).containsExactly("code", "libelle_fr", "libelle_en", "actif", "parent",
+                    "code_externe", "estClinique");
+            assertThat(categories.lignes()).containsExactly(
+                    List.of("SOINS", "Soins", "", "oui", "", "", "true"),
+                    List.of("AIDE", "Aide", "Help", "non", "", "", "false"));
+            assertThat(echanger.exporter(ADMINISTRATION, "sous-categorie").lignes().getFirst().get(4)).isEqualTo("SOINS");
+        }
+
+        @Test
+        @DisplayName("crée, modifie, laisse tel quel; désactive sans supprimer; la simulation n'écrit rien")
+        void importer() {
+            administrer.types(ADMINISTRATION);
+            int avant = ecritures;
+            List<EchangerLesReferentiels.LigneLue> fichier = List.of(
+                    ligne(2, "code", "SOINS", "libelle_fr", "Soins", "estClinique", "true"),
+                    ligne(3, "code", "AIDE", "libelle_fr", "Aide à domicile", "libelle_en", "Home help", "actif", "non"),
+                    ligne(4, "code", "REPIT", "libelle_fr", "Répit", "estClinique", "false", "code_externe", "R-01"));
+
+            EchangerLesReferentiels.Rapport simulation = echanger.importer(ADMINISTRATION, "categorie", fichier, true);
+            assertThat(simulation.applique()).isFalse();
+            assertThat(simulation.lignes()).extracting(EchangerLesReferentiels.LigneDuRapport::issue).containsExactly(
+                    EchangerLesReferentiels.Issue.INCHANGEE, EchangerLesReferentiels.Issue.MODIFIEE,
+                    EchangerLesReferentiels.Issue.CREEE);
+            assertThat(ecritures).isEqualTo(avant);
+
+            EchangerLesReferentiels.Rapport rapport = echanger.importer(ADMINISTRATION, "categorie", fichier, false);
+            assertThat(rapport.applique()).isTrue();
+            assertThat(rapport.nombre(EchangerLesReferentiels.Issue.CREEE)).isEqualTo(1);
+            List<VueValeur> valeurs = administrer.valeurs(ADMINISTRATION, "categorie");
+            assertThat(valeurs).extracting(VueValeur::code).containsExactly("SOINS", "AIDE", "REPIT");
+            assertThat(valeurs.get(1).active()).isFalse();
+            assertThat(valeurs.get(1).libelleAnglais()).isEqualTo("Home help");
+            assertThat(valeurs.get(2).codeExterne()).isEqualTo("R-01");
+
+            EchangerLesReferentiels.Rapport reactive = echanger.importer(ADMINISTRATION, "categorie",
+                    List.of(ligne(2, "code", "AIDE", "libelle_fr", "Aide à domicile", "libelle_en", "Home help",
+                            "actif", "oui")), false);
+            assertThat(reactive.lignes().getFirst().issue()).isEqualTo(EchangerLesReferentiels.Issue.MODIFIEE);
+            assertThat(administrer.valeurs(ADMINISTRATION, "categorie").get(1).active()).isTrue();
+        }
+
+        @Test
+        @DisplayName("une ligne refusée : rien n'est enregistré, et chaque refus dit sa raison")
+        void toutOuRien() {
+            administrer.types(ADMINISTRATION);
+            int avant = ecritures;
+            EchangerLesReferentiels.Rapport rapport = echanger.importer(ADMINISTRATION, "sous-categorie", List.of(
+                    ligne(2, "code", "BAIN", "libelle_fr", "Bain", "parent", "SOINS"),
+                    ligne(3, "code", "BAIN", "libelle_fr", "Bain encore", "parent", "SOINS"),
+                    ligne(4, "code", "LESSIVE", "libelle_fr", "Lessive", "parent", "MENAGE"),
+                    ligne(5, "code", "VISITE", "libelle_fr", "", "parent", "SOINS"),
+                    ligne(6, "code", "TOILETTE", "libelle_fr", "Toilette", "parent", "SOINS", "actif", "peut-être"),
+                    ligne(7, "code", "soins minuscules", "libelle_fr", "X", "parent", "SOINS")), false);
+
+            assertThat(rapport.applique()).isFalse();
+            assertThat(ecritures).isEqualTo(avant);
+            assertThat(rapport.lignes()).extracting(EchangerLesReferentiels.LigneDuRapport::issue).containsExactly(
+                    EchangerLesReferentiels.Issue.CREEE, EchangerLesReferentiels.Issue.REFUSEE,
+                    EchangerLesReferentiels.Issue.REFUSEE, EchangerLesReferentiels.Issue.REFUSEE,
+                    EchangerLesReferentiels.Issue.REFUSEE, EchangerLesReferentiels.Issue.REFUSEE);
+            assertThat(rapport.lignes()).extracting(EchangerLesReferentiels.LigneDuRapport::raison).containsExactly(
+                    null, "Le code « BAIN » figure deux fois dans le fichier.", "Valeur parente inconnue : « MENAGE ».",
+                    "Le libellé français est obligatoire.", "« actif » vaut « oui » ou « non », non « peut-être ».",
+                    rapport.lignes().get(5).raison());
+            assertThat(rapport.lignes().get(5).raison()).contains("Code de valeur invalide");
+            assertThat(echanger.importer(ADMINISTRATION, "categorie",
+                    List.of(ligne(2, "code", "SOINS", "libelle_fr", "Soins", "estClinique", "peut-être")), false)
+                    .lignes().getFirst().issue()).isEqualTo(EchangerLesReferentiels.Issue.REFUSEE);
+        }
+
+        @Test
+        @DisplayName("refuse un fichier sans colonne obligatoire, un module non offert, un rôle sans la permission")
+        void refus() {
+            Map<String, String> sansLibelle = Map.of("code", "X");
+            assertThatThrownBy(() -> echanger.importer(ADMINISTRATION, "categorie",
+                    List.of(new EchangerLesReferentiels.LigneLue(2, sansLibelle)), false))
+                    .hasMessageContaining("Colonne « libelle_fr » absente");
+            assertThatThrownBy(() -> echanger.importer(ADMINISTRATION, "categorie",
+                    List.of(new EchangerLesReferentiels.LigneLue(2, Map.of("libelle_fr", "X"))), false))
+                    .hasMessageContaining("Colonne « code » absente");
+            assertThatThrownBy(() -> echanger.exporter(ADMINISTRATION, "periode")).isInstanceOf(ModuleInactif.class);
+            assertThatThrownBy(() -> echanger.exporter(en(Role.ROLE_TS_INTERVENANT), "categorie"))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.AccesRefuse.class);
+            assertThat(echanger.importer(ADMINISTRATION, "categorie", List.of(), false).applique()).isTrue();
+        }
+    }
 }
