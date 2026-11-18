@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router, RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur, Role } from '../../noyau/contexte-utilisateur';
+import { EcransOuverts } from '../../noyau/ecrans-ouverts';
 
 /** Un espace de travail, tel qu'il est présenté à qui y a droit. */
 interface Espace {
@@ -101,6 +102,7 @@ interface Espace {
 export class Accueil {
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly routeur = inject(Router);
+  private readonly ecransOuverts = inject(EcransOuverts);
 
   private readonly espaces: readonly Espace[] = [
     {
@@ -162,9 +164,23 @@ export class Accueil {
     },
   ];
 
-  protected readonly espacesAccessibles = computed(() =>
-    this.espaces.filter((espace) => this.contexte.possedeUnDes(...espace.roles)),
-  );
+  /**
+   * Espaces à présenter, sous la décision du serveur (DYN-09, FONC-T06).
+   *
+   * <p>Une carte dont le serveur ferme l'écran — module désactivé, permission absente — n'est pas
+   * montrée : elle conduirait à « Fonction non offerte ». Pour le reste, le rôle oriente chacun vers
+   * <em>son</em> espace, comme avant. Une personne qui ne porte aucun de ces rôles — son rôle
+   * personnalisé lui ouvre des écrans par permission — voit les espaces que le serveur lui ouvre,
+   * plutôt qu'un « aucun espace » démenti par son propre menu.
+   */
+  protected readonly espacesAccessibles = computed(() => {
+    const nonFermes = this.espaces.filter((espace) => this.ecransOuverts.ouvertParLeServeur(espace.chemin) !== false);
+    const parRole = nonFermes.filter((espace) => this.contexte.possedeUnDes(...espace.roles));
+    if (parRole.length > 0) {
+      return parRole;
+    }
+    return nonFermes.filter((espace) => this.ecransOuverts.ouvertParLeServeur(espace.chemin) === true);
+  });
 
   protected readonly presentation = computed(() => {
     const utilisateur = this.contexte.utilisateur();
