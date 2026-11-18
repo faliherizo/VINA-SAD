@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -215,7 +215,7 @@ class GererLeContenuEducatifTest {
                     .isInstanceOf(AccesRefuse.class);
 
             consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("proche.1", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("proche.1", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                             new PorteeConsentement(true, false, false)),
                     MAINTENANT.minus(Duration.ofDays(1)), "inf.tremblay"));
 

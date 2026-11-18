@@ -4,12 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
+import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Clock;
@@ -17,6 +20,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,12 +49,15 @@ class GererConsentementsTest {
     private static final Instant MAINTENANT = Instant.parse("2027-11-15T12:00:00Z");
 
     private DepotsEnMemoire.Consentements consentements;
+    private ReferentielsDEssai referentiels;
     private GererConsentements gerer;
 
     @BeforeEach
     void preparer() {
         consentements = new DepotsEnMemoire.Consentements();
-        gerer = new GererConsentements(consentements, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        referentiels = new ReferentielsDEssai();
+        gerer = new GererConsentements(consentements, referentiels.consultation(),
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
     private ContexteAutorisation contexte(String identifiant, IdentifiantEtablissement etablissement,
@@ -65,8 +72,13 @@ class GererConsentementsTest {
 
     private UUID accorder() {
         return gerer.accorder(intervenante(), new GererConsentements.CommandeOctroi(USAGER,
-                "proche.1", TypeBeneficiaire.PROCHE_AIDANT,
+                "proche.1", TypesDeBeneficiaireDEssai.PROCHE_AIDANT.valeur(),
                 new PorteeConsentement(true, true, false)));
+    }
+
+    private UUID accorderSous(UUID type) {
+        return gerer.accorder(intervenante(), new GererConsentements.CommandeOctroi(USAGER,
+                "proche.2", type, new PorteeConsentement(true, false, false)));
     }
 
     private GererConsentements.VueConsentement seul() {
@@ -81,7 +93,7 @@ class GererConsentementsTest {
         GererConsentements.VueConsentement vue = seul();
         assertThat(vue.identifiant()).isEqualTo(identifiant.toString());
         assertThat(vue.beneficiaire()).isEqualTo("proche.1");
-        assertThat(vue.typeBeneficiaire()).isEqualTo(TypeBeneficiaire.PROCHE_AIDANT.libelle());
+        assertThat(vue.typeBeneficiaire()).as("le libellé de la valeur du référentiel").isEqualTo("Proche aidant");
         assertThat(vue.consultationMesures()).isTrue();
         assertThat(vue.saisieMesures()).isTrue();
         assertThat(vue.receptionNotifications()).isFalse();
@@ -170,7 +182,7 @@ class GererConsentementsTest {
         assertThatThrownBy(() -> gerer.accorder(
                 contexte("pilote.clinique", CAPITALE, Role.ROLE_TS_PILOTAGE),
                 new GererConsentements.CommandeOctroi(USAGER, "proche.1",
-                        TypeBeneficiaire.PROCHE_AIDANT, new PorteeConsentement(true, false, false))))
+                        TypesDeBeneficiaireDEssai.PROCHE_AIDANT.valeur(), new PorteeConsentement(true, false, false))))
                 .as("le pilotage ne rencontre pas les usagers : il ne recueille aucun consentement")
                 .isInstanceOf(AccesRefuse.class);
 
@@ -184,7 +196,49 @@ class GererConsentementsTest {
                 .isInstanceOf(AccesRefuse.class);
         assertThatThrownBy(() -> gerer.accorder(contexte("curieux", CAPITALE),
                 new GererConsentements.CommandeOctroi(USAGER, "proche.1",
-                        TypeBeneficiaire.PROCHE_AIDANT, new PorteeConsentement(true, false, false))))
+                        TypesDeBeneficiaireDEssai.PROCHE_AIDANT.valeur(), new PorteeConsentement(true, false, false))))
                 .isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
+    @DisplayName("un type créé par l'établissement s'accorde et se relit sous son libellé (FONC-T03)")
+    void typeCreeParLEtablissement() {
+        UUID mandataire = referentiels.ajouter(CAPITALE, Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE,
+                "MANDATAIRE", "Mandataire en cas d'inaptitude", Map.of());
+
+        accorderSous(mandataire);
+
+        assertThat(gerer.lister(intervenante(), USAGER))
+                .extracting(GererConsentements.VueConsentement::typeBeneficiaire)
+                .containsExactly("Mandataire en cas d'inaptitude");
+    }
+
+    @Test
+    @DisplayName("un type désactivé ne s'accorde plus; un consentement déjà accordé sous lui le garde")
+    void typeDesactive() {
+        accorder();
+        referentiels.desactiver(CAPITALE, Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE,
+                TypesDeBeneficiaireDEssai.PROCHE_AIDANT.valeur());
+
+        assertThatThrownBy(() -> accorderSous(TypesDeBeneficiaireDEssai.PROCHE_AIDANT.valeur()))
+                .isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining("désactivée");
+        assertThat(seul().typeBeneficiaire()).as("l'historique dit ce qui a été accordé").isEqualTo("Proche aidant");
+    }
+
+    @Test
+    @DisplayName("un type absent de la demande ou inconnu de l'établissement est refusé, après le contrôle d'accès")
+    void typeAbsentOuInconnu() {
+        assertThatThrownBy(() -> accorderSous(null))
+                .isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining("type-de-beneficiaire");
+        assertThatThrownBy(() -> accorderSous(UUID.randomUUID()))
+                .isInstanceOf(RessourceIntrouvable.class);
+        assertThatThrownBy(() -> gerer.accorder(contexte("curieux", CAPITALE),
+                new GererConsentements.CommandeOctroi(USAGER, "proche.1", UUID.randomUUID(),
+                        new PorteeConsentement(true, false, false))))
+                .as("un refus d'accès ne dit rien des types de l'établissement")
+                .isInstanceOf(AccesRefuse.class);
+        assertThat(consentements.deLUsager(intervenante(), USAGER)).isEmpty();
     }
 }

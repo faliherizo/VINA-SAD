@@ -8,7 +8,6 @@ import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
@@ -47,6 +46,8 @@ class MappeursJpaTest {
     private static final IdentifiantUsager USAGER = new IdentifiantUsager(UUID.randomUUID());
     private static final IdentifiantEtablissement CAPITALE = IdentifiantEtablissement.capitaleNationale();
     private static final Instant MAINTENANT = Instant.parse("2027-11-15T12:00:00Z");
+    /** Valeur « PROCHE_AIDANT » du référentiel « type-de-beneficiaire » : le consentement n'en garde que l'identifiant. */
+    private static final IdentifiantValeur PROCHE_AIDANT = new IdentifiantValeur(new UUID(0x4A, 1));
 
     @Nested
     @DisplayName("Mesure")
@@ -225,7 +226,7 @@ class MappeursJpaTest {
         @DisplayName("conserve la portée d'un consentement et sa révocation")
         void conserveLeConsentement() {
             Consentement origine = Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("proche.roy", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("proche.roy", PROCHE_AIDANT,
                             new PorteeConsentement(true, false, true)),
                     MAINTENANT.minus(Duration.ofDays(10)), "inf.tremblay");
             origine.revoquer("Retrait demandé", MAINTENANT);
@@ -234,7 +235,7 @@ class MappeursJpaTest {
 
             assertThat(relu.identifiant()).isEqualTo(origine.identifiant());
             assertThat(relu.beneficiaire()).isEqualTo("proche.roy");
-            assertThat(relu.typeBeneficiaire()).isEqualTo(TypeBeneficiaire.PROCHE_AIDANT);
+            assertThat(relu.typeBeneficiaire()).as("l'identifiant de la valeur, aller-retour").isEqualTo(PROCHE_AIDANT);
             assertThat(relu.portee().consultationMesures()).isTrue();
             assertThat(relu.portee().saisieMesures()).isFalse();
             assertThat(relu.portee().receptionNotifications()).isTrue();

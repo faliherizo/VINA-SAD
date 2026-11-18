@@ -141,7 +141,8 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("usager", VERSION, Set.of("organisation"),
                 Set.of("usager", "consentement", "compte"), false)
                 .avecPermissions("usagers.consulter", "usagers.inscrire", "consentements.gerer",
-                        "consentements.consulter");
+                        "consentements.consulter")
+                .avecReferentiels("type-de-beneficiaire");
     }
 
     @Bean

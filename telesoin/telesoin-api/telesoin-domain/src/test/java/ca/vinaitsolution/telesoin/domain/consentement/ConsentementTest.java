@@ -3,11 +3,13 @@ package ca.vinaitsolution.telesoin.domain.consentement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.domain.communication.RoleCorrespondant;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +24,7 @@ class ConsentementTest {
 
     private Consentement consentement(PorteeConsentement portee) {
         return Consentement.accorder(USAGER, ETABLISSEMENT,
-                new Consentement.Beneficiaire("proche.roy", TypeBeneficiaire.PROCHE_AIDANT, portee),
+                new Consentement.Beneficiaire("proche.roy", TypesDeBeneficiaireDEssai.PROCHE_AIDANT, portee),
                 OCTROI, "inf.tremblay");
     }
 
@@ -95,23 +97,48 @@ class ConsentementTest {
     @DisplayName("exige un bénéficiaire et un intervenant identifiés")
     void exigeLesIdentites() {
         assertThatThrownBy(() -> Consentement.accorder(USAGER, ETABLISSEMENT,
-                new Consentement.Beneficiaire("  ", TypeBeneficiaire.PROCHE_AIDANT,
+                new Consentement.Beneficiaire("  ", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                         PorteeConsentement.consultationSeule()), OCTROI, "inf.tremblay"))
                 .isInstanceOf(RegleMetierViolee.class)
                 .hasMessageContaining("bénéficiaire");
 
         assertThatThrownBy(() -> Consentement.accorder(USAGER, ETABLISSEMENT,
-                new Consentement.Beneficiaire("proche.roy", TypeBeneficiaire.PROCHE_AIDANT,
+                new Consentement.Beneficiaire("proche.roy", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                         PorteeConsentement.consultationSeule()), OCTROI, ""))
                 .isInstanceOf(RegleMetierViolee.class)
                 .hasMessageContaining("recueilli");
     }
 
     @Test
-    @DisplayName("le type de bénéficiaire porte un libellé lisible")
-    void leTypePorteUnLibelle() {
-        assertThat(TypeBeneficiaire.PROCHE_AIDANT.libelle()).isEqualTo("Proche aidant");
-        assertThat(TypeBeneficiaire.PERSONNEL_MILIEU_VIE.libelle())
-                .isEqualTo("Personnel d'une RI ou d'une RPA");
+    @DisplayName("le consentement garde la valeur du référentiel désignant le type de son bénéficiaire")
+    void leTypeEstUneValeurDuReferentiel() {
+        assertThat(consentement(PorteeConsentement.consultationSeule()).typeBeneficiaire())
+                .isEqualTo(TypesDeBeneficiaireDEssai.PROCHE_AIDANT);
+        assertThatThrownBy(() -> Consentement.accorder(USAGER, ETABLISSEMENT,
+                new Consentement.Beneficiaire("proche.roy", null, PorteeConsentement.consultationSeule()),
+                OCTROI, "inf.tremblay"))
+                .isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining("type de bénéficiaire");
+    }
+
+    @Test
+    @DisplayName("le titre de correspondant se lit sur l'attribut du type, jamais sur son code")
+    void leTitreSeLitSurLAttribut() {
+        assertThat(RoleCorrespondant.duTypeDeBeneficiaire(TypesDeBeneficiaireDEssai.VALEUR_PROCHE_AIDANT))
+                .isEqualTo(RoleCorrespondant.PROCHE_AIDANT);
+        assertThat(RoleCorrespondant.duTypeDeBeneficiaire(TypesDeBeneficiaireDEssai.VALEUR_PERSONNEL_MILIEU_VIE))
+                .isEqualTo(RoleCorrespondant.MILIEU_DE_VIE);
+        assertThat(RoleCorrespondant.duTypeDeBeneficiaire(TypesDeBeneficiaireDEssai.nouveau("PROCHE_AIDANT",
+                Map.of(Consentement.TITRE_DU_CORRESPONDANT, Consentement.TITRE_MILIEU_DE_VIE))))
+                .as("un code d'apparence « proche » déclaré milieu de vie est titré milieu de vie")
+                .isEqualTo(RoleCorrespondant.MILIEU_DE_VIE);
+        assertThat(RoleCorrespondant.duTypeDeBeneficiaire(TypesDeBeneficiaireDEssai.nouveau("RTF",
+                Map.of(Consentement.TITRE_DU_CORRESPONDANT, Consentement.TITRE_MILIEU_DE_VIE))))
+                .as("une catégorie créée par l'établissement est titrée comme il l'a déclarée")
+                .isEqualTo(RoleCorrespondant.MILIEU_DE_VIE);
+        assertThat(RoleCorrespondant.duTypeDeBeneficiaire(TypesDeBeneficiaireDEssai.nouveau("MANDATAIRE",
+                Map.of())))
+                .as("sans déclaration, un tiers est de l'entourage, non d'une institution")
+                .isEqualTo(RoleCorrespondant.PROCHE_AIDANT);
     }
 }

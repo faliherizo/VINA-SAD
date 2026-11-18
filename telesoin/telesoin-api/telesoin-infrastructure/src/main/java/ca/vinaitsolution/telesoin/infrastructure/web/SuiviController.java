@@ -3,7 +3,6 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 import ca.vinaitsolution.telesoin.application.consentement.GererConsentements;
 import ca.vinaitsolution.telesoin.application.suivi.GererEpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
@@ -53,8 +52,9 @@ public class SuiviController {
     public record DemandeCloture(@NotNull EtatSuivi motif, String note) {
     }
 
+    /** {@code typeBeneficiaire} : identifiant d'une valeur active du référentiel « type-de-beneficiaire ». */
     public record DemandeConsentement(@NotBlank String beneficiaire,
-                                      @NotNull TypeBeneficiaire typeBeneficiaire,
+                                      @NotNull UUID typeBeneficiaire,
                                       boolean consultationMesures, boolean saisieMesures,
                                       boolean receptionNotifications) {
     }

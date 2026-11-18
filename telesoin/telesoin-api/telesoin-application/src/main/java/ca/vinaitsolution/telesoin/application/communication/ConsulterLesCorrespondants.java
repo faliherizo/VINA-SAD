@@ -5,7 +5,6 @@ import ca.vinaitsolution.telesoin.domain.communication.RoleCorrespondant;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -14,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.profil.DepotProfils;
 import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -181,6 +182,9 @@ public class ConsulterLesCorrespondants {
      * <p>Un consentement révoqué disparaît de la liste au même instant : elle est reconstruite à
      * chaque appel, jamais conservée. C'est la même exigence que pour l'accès au dossier, et pour la
      * même raison — un accès retiré doit produire un effet immédiat.
+     *
+     * <p>Le titre se lit sur l'attribut du type de bénéficiaire (FONC-T03), à chaque appel lui aussi :
+     * un type que l'établissement crée ou reclasse est titré comme il l'a déclaré.
      */
     private List<Correspondant> tiersConsentis(ContexteAutorisation contexte, IdentifiantUsager usager,
                                                Instant maintenant, Set<String> enLigne) {
@@ -192,18 +196,15 @@ public class ConsulterLesCorrespondants {
         }
 
         Set<String> deja = new LinkedHashSet<>();
+        Function<IdentifiantValeur, ValeurDeReferentiel> types = referentiels.resolveur(contexte.etablissement(),
+                Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE);
         return depotConsentements.deLUsager(contexte, usager).stream()
                 .filter(consentement -> consentement.estActifA(maintenant))
                 .filter(consentement -> deja.add(consentement.beneficiaire()))
                 .map(consentement -> versCorrespondant(consentement.beneficiaire(),
-                        roleDe(consentement), enLigne))
+                        RoleCorrespondant.duTypeDeBeneficiaire(types.apply(consentement.typeBeneficiaire())),
+                        enLigne))
                 .toList();
-    }
-
-    private static RoleCorrespondant roleDe(Consentement consentement) {
-        return consentement.typeBeneficiaire() == TypeBeneficiaire.PROCHE_AIDANT
-                ? RoleCorrespondant.PROCHE_AIDANT
-                : RoleCorrespondant.MILIEU_DE_VIE;
     }
 
     private Correspondant versCorrespondant(String identifiant, RoleCorrespondant role,

@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
 import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.application.education.GererLeContenuEducatif;
 import ca.vinaitsolution.telesoin.application.espaceusager.SaisirMesureParUsager;
 import ca.vinaitsolution.telesoin.application.interpretation.ConsulterLesSyntheses;
@@ -34,7 +35,6 @@ import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.interpretation.ConsentementALAideAutomatisee;
 import ca.vinaitsolution.telesoin.domain.interpretation.DonneesAInterpreter;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
@@ -205,7 +205,7 @@ class PorteeDuDossierTest {
             ContexteAutorisation proche = new ContexteAutorisation("louise.proche", CAPITALE, Set.of(),
                     Set.of(Role.ROLE_TS_PROCHE)).avecPermissions(Set.of(MESSAGES));
             consentements.enregistrer(Consentement.accorder(DE_L_OUEST, CAPITALE,
-                    new Consentement.Beneficiaire("louise.proche", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("louise.proche", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                             PorteeConsentement.soutienComplet()),
                     MAINTENANT.minus(Duration.ofDays(1)), "inf.tremblay"));
 
@@ -588,7 +588,7 @@ class PorteeDuDossierTest {
         @BeforeEach
         void consentir() {
             consentements.enregistrer(Consentement.accorder(DE_L_EST, CAPITALE,
-                    new Consentement.Beneficiaire("louise.proche", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("louise.proche", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                             PorteeConsentement.soutienComplet()),
                     MAINTENANT.minus(Duration.ofDays(1)), "inf.tremblay"));
         }

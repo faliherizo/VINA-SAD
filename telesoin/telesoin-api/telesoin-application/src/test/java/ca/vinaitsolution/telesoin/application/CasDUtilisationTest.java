@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.application.espaceusager.ConsulterEspaceUsager;
 import ca.vinaitsolution.telesoin.application.espaceusager.RepondreAuQuestionnaire;
 import ca.vinaitsolution.telesoin.application.espaceusager.SaisirMesureParUsager;
@@ -24,7 +25,6 @@ import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
@@ -732,11 +732,11 @@ class CasDUtilisationTest {
             ouvrirUnEpisode(CAPITALE, "MPOC");
             preparerLeQuestionnaire();
             consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("proche.1", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("proche.1", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                             new PorteeConsentement(true, true, false)),
                     MAINTENANT.minus(Duration.ofDays(1)), "inf.tremblay"));
             consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("rpa.1", TypeBeneficiaire.PERSONNEL_MILIEU_VIE,
+                    new Consentement.Beneficiaire("rpa.1", TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE,
                             new PorteeConsentement(true, true, false)),
                     MAINTENANT.minus(Duration.ofDays(1)), "inf.tremblay"));
 
@@ -874,7 +874,7 @@ class CasDUtilisationTest {
         void ouvreAuProcheConsenti() {
             ouvrirUnEpisode(CAPITALE, "MPOC");
             consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("proche.roy", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("proche.roy", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                             PorteeConsentement.soutienComplet()),
                     MAINTENANT.minus(Duration.ofDays(5)), "inf.tremblay"));
 
@@ -901,7 +901,7 @@ class CasDUtilisationTest {
         void modeSelonLeRole() {
             ouvrirUnEpisode(CAPITALE, "MPOC");
             consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("proche.roy", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("proche.roy", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                             PorteeConsentement.soutienComplet()),
                     MAINTENANT.minus(Duration.ofDays(5)), "inf.tremblay"));
 

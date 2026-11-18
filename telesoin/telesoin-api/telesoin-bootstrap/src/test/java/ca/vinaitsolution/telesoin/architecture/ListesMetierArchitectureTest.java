@@ -89,14 +89,22 @@ class ListesMetierArchitectureTest {
             Map.entry("donnees/PorteeDeLaDestruction", "un usager en cours de contrat, tout l'établissement à son terme : les deux cas du contrat (10.23.06 a et b)"),
             Map.entry("interpretation/SyntheseClinique.Declencheur", "sortie de l'aide à l'interprétation"),
             Map.entry("interpretation/PisteClinique.Certitude", "sortie de l'aide à l'interprétation"),
+            Map.entry("interpretation/NiveauDePreoccupation", "sortie de l'aide à l'interprétation, posée par le"
+                    + " rédacteur — règles de InterpreteCliniqueLocal.niveau, ou schéma imposé au modèle (RedactionJson,"
+                    + " ADR-0020) —, jamais choisie par une personne; chaque valeur porte une règle que le code connaît :"
+                    + " la gravité trie la file de revue (Repositories.enAttenteDeRevue), « à évaluer » exige une"
+                    + " conduite à tenir (SyntheseClinique), le rédacteur local en tire recommandations et résumés, et"
+                    + " l'écran son ton; une valeur ajoutée ne serait ni produite, ni rangée, ni contrôlée, et les"
+                    + " synthèses qui la portent sont en ajout seul (Liquibase 062)"),
             Map.entry("communication/Message.RoleAuteur", "structure d'une conversation"),
             Map.entry("communication/PolitiqueEnregistrement", "règle de sécurité des appels"),
             Map.entry("communication/CanalCommunication", "chaque canal aiguille vers une passerelle d'envoi codée "
                     + "(PasserelleDEnvoi.canal()), et AD-18 fixe ceux qui peuvent porter du clinique : un canal "
                     + "créé par l'établissement n'aurait ni transport ni garantie"),
             Map.entry("communication/RoleCorrespondant", "titre calculé par le code selon la provenance du "
-                    + "correspondant (l'usager, l'équipe de l'épisode, un consentement), jamais saisi : une valeur "
-                    + "ajoutée ne serait attribuée à personne"),
+                    + "correspondant (l'usager, l'équipe de l'épisode, un consentement — par l'attribut "
+                    + "titreDuCorrespondant de son type de bénéficiaire), jamais saisi : une valeur ajoutée ne serait "
+                    + "attribuée à personne"),
             Map.entry("consentement/AccesAuDossier.Action", "actions d'accès contrôlées par le code"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
@@ -121,9 +129,7 @@ class ListesMetierArchitectureTest {
             Map.entry("partage/Role", "US-204 — rôles dynamiques"),
             Map.entry("alerte/NiveauAlerte", "US-203 — attributs rangDeGravite, délai de prise en charge et"
                     + " prioritaire; préalable : rattacher les règles d'alerte à l'établissement — regle_alerte est"
-                    + " commune (MPOC, IC), et une règle commune ne peut désigner la valeur d'un établissement"),
-            Map.entry("consentement/TypeBeneficiaire", "US-203"),
-            Map.entry("interpretation/NiveauDePreoccupation", "US-203"));
+                    + " commune (MPOC, IC), et une règle commune ne peut désigner la valeur d'un établissement"));
 
     /**
      * 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention »;
@@ -135,9 +141,11 @@ class ListesMetierArchitectureTest {
      * {@code SourceUsager} ont été reclassées techniques (provenances posées par le code);
      * {@code Disposition} est devenue le référentiel « motif-de-fermeture-d-alerte » (Liquibase 066),
      * {@code FamilleAppareil} et {@code SerieDeQuestions} ont été reclassées techniques (catalogue de
-     * modèles décodés, gabarits de contenu).
+     * modèles décodés, gabarits de contenu); {@code TypeBeneficiaire} est devenue le référentiel
+     * « type-de-beneficiaire » à attribut titreDuCorrespondant (Liquibase 068), et
+     * {@code NiveauDePreoccupation} a été reclassée technique (sortie de l'aide à l'interprétation).
      */
-    private static final int PLAFOND_A_MIGRER = 4;
+    private static final int PLAFOND_A_MIGRER = 2;
 
     private static Set<String> enumerationsDuDomaine() throws IOException {
         Set<String> trouvees = new TreeSet<>();

@@ -4,9 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -54,7 +55,7 @@ class ConsulterMesAccesTest {
     void preparer() {
         consentements = new DepotsEnMemoire.Consentements();
         episodes = new DepotsEnMemoire.Episodes();
-        consulter = new ConsulterMesAcces(consentements, episodes,
+        consulter = new ConsulterMesAcces(consentements, episodes, new ReferentielsDEssai().consultation(),
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
@@ -66,7 +67,7 @@ class ConsulterMesAccesTest {
     private Consentement accorder(IdentifiantUsager usager, IdentifiantEtablissement etablissement,
                                   PorteeConsentement portee) {
         Consentement consentement = Consentement.accorder(usager, etablissement,
-                new Consentement.Beneficiaire("proche.1", TypeBeneficiaire.PROCHE_AIDANT, portee),
+                new Consentement.Beneficiaire("proche.1", TypesDeBeneficiaireDEssai.PROCHE_AIDANT, portee),
                 MAINTENANT.minus(Duration.ofDays(2)), "inf.tremblay");
         consentements.enregistrer(consentement);
         return consentement;
@@ -87,8 +88,9 @@ class ConsulterMesAccesTest {
         assertThat(consulter.executer(proche())).singleElement().satisfies(acces -> {
             assertThat(acces.usager()).isEqualTo(USAGER.toString());
             assertThat(acces.etablissement()).isEqualTo("SQ-CN");
-            assertThat(acces.typeDeLien()).isEqualTo(TypeBeneficiaire.PROCHE_AIDANT.name());
-            assertThat(acces.libelleLien()).isNotBlank();
+            assertThat(acces.typeDeLien()).as("la valeur du référentiel, non un code")
+                    .isEqualTo(TypesDeBeneficiaireDEssai.PROCHE_AIDANT.valeur().toString());
+            assertThat(acces.libelleLien()).isEqualTo("Proche aidant");
             assertThat(acces.peutSaisir()).isTrue();
             assertThat(acces.recoitDesNotifications()).isTrue();
             assertThat(acces.suiviOuvert()).isTrue();

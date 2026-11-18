@@ -1,15 +1,19 @@
 package ca.vinaitsolution.telesoin.application.espaceusager;
 
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Ce à quoi un proche aidant ou le personnel d'un milieu de vie a accès.
@@ -29,12 +33,14 @@ public class ConsulterMesAcces {
 
     private final DepotConsentements depotConsentements;
     private final DepotEpisodesSuivi depotEpisodes;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
     public ConsulterMesAcces(DepotConsentements depotConsentements, DepotEpisodesSuivi depotEpisodes,
-                             Clock horloge) {
+                             ConsulterLesReferentiels referentiels, Clock horloge) {
         this.depotConsentements = depotConsentements;
         this.depotEpisodes = depotEpisodes;
+        this.referentiels = referentiels;
         this.horloge = horloge;
     }
 
@@ -44,6 +50,7 @@ public class ConsulterMesAcces {
      * @param peutSaisir le consentement autorise-t-il à transmettre une mesure pour elle
      * @param recoitDesNotifications le consentement autorise-t-il à être prévenu
      * @param suiviOuvert le suivi est-il encore actif — un consentement survit à la fin du suivi
+     * @param typeDeLien identifiant de la valeur du référentiel « type-de-beneficiaire »
      */
     public record UsagerAccessible(String usager, String etablissement, String typeDeLien,
                                    String libelleLien, boolean peutSaisir,
@@ -59,6 +66,9 @@ public class ConsulterMesAcces {
         }
 
         Instant maintenant = horloge.instant();
+        // Seuls les consentements de l'établissement de la session sont listés : un seul référentiel.
+        Function<IdentifiantValeur, ValeurDeReferentiel> types = referentiels.resolveur(contexte.etablissement(),
+                Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE);
 
         return depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()).stream()
                 // Un consentement révoqué n'ouvre plus rien : il reste au dossier pour la
@@ -66,13 +76,14 @@ public class ConsulterMesAcces {
                 .filter(consentement -> consentement.autoriseLaConsultationA(maintenant))
                 .filter(consentement ->
                         consentement.etablissement().equals(contexte.etablissement()))
-                .map(consentement -> versVue(contexte, consentement, maintenant))
+                .map(consentement -> versVue(contexte, consentement, types.apply(consentement.typeBeneficiaire()),
+                        maintenant))
                 .sorted(Comparator.comparing(UsagerAccessible::usager))
                 .toList();
     }
 
     private UsagerAccessible versVue(ContexteAutorisation contexte, Consentement consentement,
-                                     Instant maintenant) {
+                                     ValeurDeReferentiel type, Instant maintenant) {
         // Le protocole n'est lisible que si le suivi est ouvert ; un consentement survit à la
         // clôture, et afficher un protocole terminé laisserait croire à un suivi en cours.
         var episode = depotEpisodes.episodeOuvertDe(contexte, consentement.usager());
@@ -80,8 +91,8 @@ public class ConsulterMesAcces {
         return new UsagerAccessible(
                 consentement.usager().toString(),
                 consentement.etablissement().code(),
-                consentement.typeBeneficiaire().name(),
-                consentement.typeBeneficiaire().libelle(),
+                type.id().valeur().toString(),
+                type.libelles().francais(),
                 consentement.autoriseLaSaisieA(maintenant),
                 consentement.autoriseLesNotificationsA(maintenant),
                 episode.isPresent(),

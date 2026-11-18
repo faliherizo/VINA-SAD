@@ -1,19 +1,22 @@
 package ca.vinaitsolution.telesoin.application.consentement;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Octroi, consultation et révocation des consentements donnés à un tiers (section 10.5 de l'avis).
@@ -30,15 +33,19 @@ import java.util.UUID;
 public class GererConsentements {
 
     private final DepotConsentements depotConsentements;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    public GererConsentements(DepotConsentements depotConsentements, Clock horloge) {
+    public GererConsentements(DepotConsentements depotConsentements, ConsulterLesReferentiels referentiels,
+                              Clock horloge) {
         this.depotConsentements = depotConsentements;
+        this.referentiels = referentiels;
         this.horloge = horloge;
     }
 
+    /** {@code typeBeneficiaire} : identifiant d'une valeur active du référentiel « type-de-beneficiaire ». */
     public record CommandeOctroi(IdentifiantUsager usager, String beneficiaire,
-                                 TypeBeneficiaire typeBeneficiaire, PorteeConsentement portee) {
+                                 UUID typeBeneficiaire, PorteeConsentement portee) {
     }
 
     public record VueConsentement(String identifiant, String beneficiaire, String typeBeneficiaire,
@@ -53,11 +60,15 @@ public class GererConsentements {
         contexte.exigerPermission("usager.consentements.gerer",
                 Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
 
+        // Le type est lu dans le référentiel de l'établissement après le contrôle d'accès : un refus
+        // ne dit rien de ses valeurs. Un type désactivé ne s'accorde plus; un consentement déjà
+        // accordé sous lui le garde.
+        ValeurDeReferentiel type = referentiels.exigerActive(contexte.etablissement(),
+                Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE, commande.typeBeneficiaire());
         Consentement consentement = Consentement.accorder(
                 commande.usager(),
                 contexte.etablissement(),
-                new Consentement.Beneficiaire(commande.beneficiaire(), commande.typeBeneficiaire(),
-                        commande.portee()),
+                new Consentement.Beneficiaire(commande.beneficiaire(), type.id(), commande.portee()),
                 horloge.instant(),
                 contexte.identifiantUtilisateur());
 
@@ -101,12 +112,15 @@ public class GererConsentements {
         contexte.exigerPermission("usager.consentements.consulter",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);
         Instant maintenant = horloge.instant();
+        // Chargé une fois pour la liste; un type désactivé depuis l'octroi se relit avec son libellé.
+        Function<IdentifiantValeur, ValeurDeReferentiel> types = referentiels.resolveur(contexte.etablissement(),
+                Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE);
 
         return depotConsentements.deLUsager(contexte, usager).stream()
                 .map(consentement -> new VueConsentement(
                         consentement.identifiant().toString(),
                         consentement.beneficiaire(),
-                        consentement.typeBeneficiaire().libelle(),
+                        types.apply(consentement.typeBeneficiaire()).libelles().francais(),
                         consentement.portee().consultationMesures(),
                         consentement.portee().saisieMesures(),
                         consentement.portee().receptionNotifications(),

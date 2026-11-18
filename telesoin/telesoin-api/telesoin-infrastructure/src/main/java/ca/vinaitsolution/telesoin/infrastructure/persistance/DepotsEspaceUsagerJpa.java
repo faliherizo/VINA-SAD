@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Choix;
@@ -162,7 +163,7 @@ public final class DepotsEspaceUsagerJpa {
         entite.setUsagerId(consentement.usager().valeur());
         entite.setEtablissement(consentement.etablissement().code());
         entite.setBeneficiaire(consentement.beneficiaire());
-        entite.setTypeBeneficiaire(consentement.typeBeneficiaire());
+        entite.setTypeBeneficiaireValeurId(consentement.typeBeneficiaire().valeur());
         entite.setConsultationMesures(consentement.portee().consultationMesures());
         entite.setSaisieMesures(consentement.portee().saisieMesures());
         entite.setReceptionNotifications(consentement.portee().receptionNotifications());
@@ -178,7 +179,8 @@ public final class DepotsEspaceUsagerJpa {
                 entite.getId(),
                 new IdentifiantUsager(entite.getUsagerId()),
                 new IdentifiantEtablissement(entite.getEtablissement()),
-                new Consentement.Beneficiaire(entite.getBeneficiaire(), entite.getTypeBeneficiaire(),
+                new Consentement.Beneficiaire(entite.getBeneficiaire(),
+                        new IdentifiantValeur(entite.getTypeBeneficiaireValeurId()),
                         new PorteeConsentement(entite.isConsultationMesures(), entite.isSaisieMesures(),
                                 entite.isReceptionNotifications())),
                 new Consentement.Octroi(entite.getAccordeA(), entite.getRecueilliPar(),

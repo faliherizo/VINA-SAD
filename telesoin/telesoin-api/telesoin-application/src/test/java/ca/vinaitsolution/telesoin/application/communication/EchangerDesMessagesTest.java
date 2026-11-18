@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.domain.communication.Message;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -16,6 +16,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
 import java.time.Clock;
@@ -85,7 +86,7 @@ class EchangerDesMessagesTest {
                 MAINTENANT.minus(Duration.ofDays(10)), "pilote.clinique"));
     }
 
-    private void consentir(String beneficiaire, TypeBeneficiaire type, boolean lecture) {
+    private void consentir(String beneficiaire, IdentifiantValeur type, boolean lecture) {
         consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
                 new Consentement.Beneficiaire(beneficiaire, type,
                         new PorteeConsentement(lecture, !lecture, false)),
@@ -119,8 +120,8 @@ class EchangerDesMessagesTest {
          * l'usager suivrait une consigne qu'aucun soignant n'a donnée.
          */
         ouvrirUnEpisode();
-        consentir("proche.1", TypeBeneficiaire.PROCHE_AIDANT, true);
-        consentir("rpa.1", TypeBeneficiaire.PERSONNEL_MILIEU_VIE, true);
+        consentir("proche.1", TypesDeBeneficiaireDEssai.PROCHE_AIDANT, true);
+        consentir("rpa.1", TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE, true);
 
         echanger.envoyer(usagerLuiMeme(), USAGER, "Je vais mieux.");
         echanger.envoyer(contexte("proche.1", Role.ROLE_TS_PROCHE), USAGER, "Je l'accompagne.");
@@ -157,7 +158,7 @@ class EchangerDesMessagesTest {
          * quand il ne le peut pas.
          */
         ouvrirUnEpisode();
-        consentir("proche.1", TypeBeneficiaire.PROCHE_AIDANT, true);
+        consentir("proche.1", TypesDeBeneficiaireDEssai.PROCHE_AIDANT, true);
         ContexteAutorisation proche = contexte("proche.1", Role.ROLE_TS_PROCHE);
 
         echanger.envoyer(proche, USAGER, "Il tousse depuis deux jours.");
@@ -169,7 +170,7 @@ class EchangerDesMessagesTest {
     @DisplayName("un proche sans consentement de lecture n'écrit ni ne lit")
     void leProcheSansConsentementDeLecture() {
         ouvrirUnEpisode();
-        consentir("proche.1", TypeBeneficiaire.PROCHE_AIDANT, false);
+        consentir("proche.1", TypesDeBeneficiaireDEssai.PROCHE_AIDANT, false);
         echanger.envoyer(intervenante(), USAGER, "Bonjour.");
         ContexteAutorisation proche = contexte("proche.1", Role.ROLE_TS_PROCHE);
 

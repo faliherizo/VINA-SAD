@@ -30,6 +30,7 @@ interface VueEquipe {
 interface AccesAccorde {
   readonly identifiant: string;
   readonly beneficiaire: string;
+  /** Identifiant de la valeur du référentiel « type-de-beneficiaire »; seul le libellé s'affiche. */
   readonly typeBeneficiaire: string;
   readonly libelleType: string;
   readonly consultation: boolean;

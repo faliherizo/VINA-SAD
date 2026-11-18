@@ -46,7 +46,7 @@ class AccesAuDossierTest {
     private Consentement consentement(IdentifiantUsager usager, IdentifiantEtablissement etablissement,
                                       String beneficiaire, PorteeConsentement portee) {
         return Consentement.accorder(usager, etablissement,
-                new Consentement.Beneficiaire(beneficiaire, TypeBeneficiaire.PROCHE_AIDANT, portee),
+                new Consentement.Beneficiaire(beneficiaire, TypesDeBeneficiaireDEssai.PROCHE_AIDANT, portee),
                 MAINTENANT.minus(Duration.ofDays(30)), "inf.tremblay");
     }
 
@@ -258,7 +258,7 @@ class AccesAuDossierTest {
         void lePersonnelDeMilieuDeVieSuitLaMemeRegle() {
             ContexteAutorisation contexte = contexte("rpa.soleil", CAPITALE, Role.ROLE_TS_MILIEU_VIE);
             Consentement consentement = Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("rpa.soleil", TypeBeneficiaire.PERSONNEL_MILIEU_VIE,
+                    new Consentement.Beneficiaire("rpa.soleil", TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE,
                             PorteeConsentement.soutienComplet()),
                     MAINTENANT.minus(Duration.ofDays(5)), "inf.tremblay");
 
@@ -337,7 +337,7 @@ class AccesAuDossierTest {
             ContexteAutorisation proche = new ContexteAutorisation("louise.proche", CAPITALE, Set.of(),
                     Set.of(Role.ROLE_TS_PROCHE)).avecPermissions(Set.of("communication.messages.echanger"));
             List<Consentement> consentements = List.of(Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("louise.proche", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("louise.proche", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                             PorteeConsentement.soutienComplet()),
                     MAINTENANT.minus(Duration.ofDays(1)), "inf.tremblay"));
 

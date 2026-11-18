@@ -498,8 +498,9 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public GererConsentements gererConsentements(DepotConsentements depotConsentements, Clock horloge) {
-        return new GererConsentements(depotConsentements, horloge);
+    public GererConsentements gererConsentements(DepotConsentements depotConsentements,
+                                                 ConsulterLesReferentiels consulterLesReferentiels, Clock horloge) {
+        return new GererConsentements(depotConsentements, consulterLesReferentiels, horloge);
     }
 
     @Bean
@@ -731,14 +732,16 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public ConsulterMesAcces consulterMesAcces(DepotConsentements depotConsentements,
-                                               DepotEpisodesSuivi depotEpisodes, Clock horloge) {
-        return new ConsulterMesAcces(depotConsentements, depotEpisodes, horloge);
+                                               DepotEpisodesSuivi depotEpisodes,
+                                               ConsulterLesReferentiels consulterLesReferentiels, Clock horloge) {
+        return new ConsulterMesAcces(depotConsentements, depotEpisodes, consulterLesReferentiels, horloge);
     }
 
     @Bean
     public ConsulterMonCompte consulterMonCompte(DepotConsentements depotConsentements,
                                                  DepotOrganisation depotOrganisation,
+                                                 ConsulterLesReferentiels consulterLesReferentiels,
                                                  Clock horloge) {
-        return new ConsulterMonCompte(depotConsentements, depotOrganisation, horloge);
+        return new ConsulterMonCompte(depotConsentements, depotOrganisation, consulterLesReferentiels, horloge);
     }
 }

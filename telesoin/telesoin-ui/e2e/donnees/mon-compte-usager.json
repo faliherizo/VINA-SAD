@@ -13,7 +13,7 @@
     {
       "identifiant": "cc000000-0000-4000-8000-000000000001",
       "beneficiaire": "proche.demonstration",
-      "typeBeneficiaire": "PROCHE_AIDANT",
+      "typeBeneficiaire": "0000004a-0000-4000-8000-000000000001",
       "libelleType": "Proche aidant",
       "consultation": true,
       "saisie": true,
@@ -25,8 +25,8 @@
     {
       "identifiant": "cc000000-0000-4000-8000-000000000002",
       "beneficiaire": "rpa.demonstration",
-      "typeBeneficiaire": "MILIEU_DE_VIE",
-      "libelleType": "Personnel de milieu de vie",
+      "typeBeneficiaire": "0000004a-0000-4000-8000-000000000002",
+      "libelleType": "Personnel d'une RI ou d'une RPA",
       "consultation": true,
       "saisie": false,
       "notifications": false,
