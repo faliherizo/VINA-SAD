@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { ModulesOfferts } from '../../noyau/modules-offerts';
 import { Notifications } from '../../noyau/notifications';
 
 /** Une ligne du parc, telle qu'elle est posée chez l'usager. */
@@ -112,34 +113,37 @@ interface AlerteDuDossier {
         <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
         <div class="grille">
-          <div>
-            <h3>Appareils chez la personne</h3>
-            @if (!peutVoirLeParc()) {
-              <p class="vide">
-                Le détail des appareils posés chez la personne relève de l'équipe de soins et du
-                magasin.
-              </p>
-            } @else if (appareils().length === 0) {
-              <p class="vide">Aucun appareil attribué.</p>
-            } @else {
-              <ul class="liste">
-                @for (appareil of appareils(); track appareil.numeroDeSerie) {
-                  <li class="ligne">
-                    <strong>{{ appareil.libelleFamille }} — {{ appareil.modele }}</strong>
-                    <span class="meta">
-                      N° {{ appareil.numeroDeSerie }} · {{ appareil.libelleEtat }}
-                      @if (appareil.attribueA) {
-                        · posé le {{ appareil.attribueA | date: 'longDate' }}
-                      }
-                      @if (appareil.reattributions > 0) {
-                        · {{ appareil.reattributions }} réattribution(s)
-                      }
-                    </span>
-                  </li>
-                }
-              </ul>
-            }
-          </div>
+          <!-- FONC-T06 : le parc est un module à part; éteint, sa colonne disparaît et les alertes prennent la largeur. -->
+          @if (parcOffert()) {
+            <div>
+              <h3>Appareils chez la personne</h3>
+              @if (!peutVoirLeParc()) {
+                <p class="vide">
+                  Le détail des appareils posés chez la personne relève de l'équipe de soins et du
+                  magasin.
+                </p>
+              } @else if (appareils().length === 0) {
+                <p class="vide">Aucun appareil attribué.</p>
+              } @else {
+                <ul class="liste">
+                  @for (appareil of appareils(); track appareil.numeroDeSerie) {
+                    <li class="ligne">
+                      <strong>{{ appareil.libelleFamille }} — {{ appareil.modele }}</strong>
+                      <span class="meta">
+                        N° {{ appareil.numeroDeSerie }} · {{ appareil.libelleEtat }}
+                        @if (appareil.attribueA) {
+                          · posé le {{ appareil.attribueA | date: 'longDate' }}
+                        }
+                        @if (appareil.reattributions > 0) {
+                          · {{ appareil.reattributions }} réattribution(s)
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
 
           <div>
             <h3>Toutes les alertes du dossier</h3>
@@ -228,17 +232,29 @@ export class GestionDuSuivi {
     this.etatSuivi().toLowerCase().includes('suspendu'),
   );
 
+  private readonly modules = inject(ModulesOfferts);
+
+  /** Le parc relève des objets connectés (FONC-T06) : offert, inconnu, ou en attente. */
+  private readonly offreDuParc = computed(() => this.modules.aMontrer('objets-connectes'));
+
+  protected readonly parcOffert = computed(() => this.offreDuParc() === true);
+
   constructor() {
+    void this.modules.charger();
     effect(() => {
       const usager = this.identifiant();
-      void this.charger(usager);
+      const parc = this.offreDuParc();
+      // L'offre en route, on attend : un refus du parc ferait aussi perdre la liste des alertes.
+      if (parc !== null) {
+        void this.charger(usager, parc);
+      }
     });
   }
 
-  private async charger(usager: string): Promise<void> {
+  private async charger(usager: string, parcOffert: boolean): Promise<void> {
     try {
       const [parc, alertes] = await Promise.all([
-        this.peutVoirLeParc()
+        parcOffert && this.peutVoirLeParc()
           ? firstValueFrom(
               this.http.get<AppareilChezLUsager[]>(urlApi(`/api/parc/usagers/${usager}`)),
             )

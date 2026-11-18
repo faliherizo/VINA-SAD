@@ -14,6 +14,7 @@ import static ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation.mob
 import static ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation.web;
 
 import ca.vinaitsolution.telesoin.application.plateforme.CalculerLaNavigation;
+import ca.vinaitsolution.telesoin.application.plateforme.ConsulterLesModulesOfferts;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
@@ -143,5 +144,14 @@ public class ConfigurationNavigation {
                                                      @Value("${telesoin.fuseau-horaire:America/Toronto}")
                                                      ZoneId fuseau) {
         return new CalculerLaNavigation(plan, catalogue, depot, horloge.withZone(fuseau));
+    }
+
+    /* Même fuseau encore : une sous-partie disparaît de l'écran au moment où son API se ferme. */
+    @Bean
+    public ConsulterLesModulesOfferts consulterLesModulesOfferts(CatalogueDesModules catalogue,
+                                                                 DepotModulesDuTenant depot, Clock horloge,
+                                                                 @Value("${telesoin.fuseau-horaire:America/Toronto}")
+                                                                 ZoneId fuseau) {
+        return new ConsulterLesModulesOfferts(catalogue, depot, horloge.withZone(fuseau));
     }
 }

@@ -74,6 +74,28 @@ class NavigationSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("FONC-T06 — les modules offerts suivent l'établissement, sans écran : l'assistance IA comprise")
+    void modulesOfferts() throws Exception {
+        IdentifiantEtablissement concerne = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+
+        mvc.perform(en(get("/api/navigation/modules"), concerne, "ROLE_TS_USAGER"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasItems("plateforme", "communication", "ia-assistance")));
+
+        // L'assistance IA n'a aucun écran : la navigation ne pouvait pas dire qu'elle s'éteint.
+        desactiver(concerne, "ia-assistance");
+
+        mvc.perform(en(get("/api/navigation/modules"), concerne, "ROLE_TS_USAGER"))
+                .andExpect(jsonPath("$", not(hasItem("ia-assistance"))))
+                .andExpect(jsonPath("$", hasItems("plateforme", "communication")));
+        mvc.perform(en(get("/api/navigation/modules"), voisin, "ROLE_TS_USAGER"))
+                .andExpect(jsonPath("$", hasItem("ia-assistance")));
+        mvc.perform(get("/api/navigation/modules"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @DisplayName("les rôles filtrent; une surface inconnue est refusée; l'anonyme n'obtient rien")
     void rolesEtRefus() throws Exception {
         IdentifiantEtablissement exploitation = IdentifiantEtablissement.capitaleNationale();

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 
+import { SiModuleOffert } from '../noyau/si-module-offert';
 import { ServiceAssistant } from './service-assistant';
 
 /**
@@ -17,6 +18,7 @@ import { ServiceAssistant } from './service-assistant';
 @Component({
   selector: 'ts-assistant',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SiModuleOffert],
   template: `
     <section class="ts-carte assistant" aria-label="Aide automatisée">
       <h2>Une question&nbsp;?</h2>
@@ -62,8 +64,10 @@ import { ServiceAssistant } from './service-assistant';
             <p class="assistant__source">D'après {{ reponse.sources.join(', ') }}.</p>
           }
 
+          <!-- FONC-T06 : la transmission part par la messagerie; sans elle, ne pas promettre un envoi
+               que l'API refuserait — la réponse dit déjà de s'adresser à l'équipe. -->
           @if (reponse.orienteVersLEquipe && reponse.messageProposeALEquipe) {
-            <div class="assistant__transmission">
+            <div class="assistant__transmission" *tsSiModuleOffert="'communication'">
               @if (reponse.motifDOrientation) {
                 <p class="assistant__source">Motif : {{ reponse.motifDOrientation }}.</p>
               }

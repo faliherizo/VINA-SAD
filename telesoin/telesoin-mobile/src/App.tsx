@@ -25,12 +25,13 @@ import { MaSanteEcran } from './ecrans/MaSante';
 import { MesTaches } from './ecrans/MesTaches';
 import { Messagerie } from './ecrans/Messagerie';
 import { MonCompte } from './ecrans/MonCompte';
-import { BarreDOnglets, Onglet, ongletsOfferts } from './navigation';
+import { BarreDOnglets, Onglet, moduleAMontrer, ongletsOfferts } from './navigation';
 import {
   appelAAnnoncer,
   appelsOuverts,
   chargerLesFiches,
   chargerLesMessages,
+  chargerLesModulesOfferts,
   chargerLesOngletsOuverts,
   viderLaFile,
 } from './services/api';
@@ -82,6 +83,8 @@ function Application() {
    */
   const [messageArrive, setMessageArrive] = useState<string | null>(null);
   const [ongletsOuverts, setOngletsOuverts] = useState<ReadonlySet<string> | null>(null);
+  /** `undefined` tant que l'offre est en route; `null` si elle n'a pas pu être lue (FONC-T06). */
+  const [modulesOfferts, setModulesOfferts] = useState<ReadonlySet<string> | null | undefined>(undefined);
 
   /*
    * Les onglets suivent les modules de l'établissement (US-105) : relus à chaque session, oubliés à
@@ -102,6 +105,26 @@ function Application() {
       vivant = false;
     };
   }, [session]);
+
+  // Les modules offerts suivent la session de la même façon (FONC-T06).
+  useEffect(() => {
+    setModulesOfferts(undefined);
+    if (!session) {
+      return;
+    }
+    let vivant = true;
+    void chargerLesModulesOfferts().then((offerts) => {
+      if (vivant) {
+        setModulesOfferts(offerts);
+      }
+    });
+    return () => {
+      vivant = false;
+    };
+  }, [session]);
+
+  const messagerieOfferte = moduleAMontrer(modulesOfferts, 'communication');
+  const fichesOffertes = moduleAMontrer(modulesOfferts, 'education');
 
   useEffect(() => {
     void (async () => {
@@ -133,7 +156,8 @@ function Application() {
    * poussée (lot 7.3) remplacera ce sondage quand elle sera en place.
    */
   useEffect(() => {
-    if (!session) {
+    // L'offre de modules en route, la veille attend : relever un module éteint serait refusé.
+    if (!session || messagerieOfferte === null || fichesOffertes === null) {
       return;
     }
     let vivant = true;
@@ -145,16 +169,23 @@ function Application() {
     let compteConnu: number | null = null;
 
     const veiller = async () => {
-      try {
-        const aAnnoncer = appelAAnnoncer(await appelsOuverts());
-        if (vivant) {
-          setAppelEntrant(aAnnoncer ? aAnnoncer.libelleNature : null);
+      // Les appels passent par la messagerie : éteinte, aucun appel ne peut sonner.
+      if (messagerieOfferte) {
+        try {
+          const aAnnoncer = appelAAnnoncer(await appelsOuverts());
+          if (vivant) {
+            setAppelEntrant(aAnnoncer ? aAnnoncer.libelleNature : null);
+          }
+        } catch {
+          // Sans réseau, on ne prétend pas qu'aucun appel n'arrive : on garde l'état précédent.
         }
-      } catch {
-        // Sans réseau, on ne prétend pas qu'aucun appel n'arrive : on garde l'état précédent.
       }
       try {
-        const [messages, fiches] = await Promise.all([chargerLesMessages(), chargerLesFiches()]);
+        // Un module éteint ne compte rien : son relevé vaut une liste vide, sans requête.
+        const [messages, fiches] = await Promise.all([
+          messagerieOfferte ? chargerLesMessages() : Promise.resolve([]),
+          fichesOffertes ? chargerLesFiches() : Promise.resolve([]),
+        ]);
         if (vivant) {
           const nonLus = messages.filter((message) => !message.lu).length;
           setMessagesNonLus(nonLus);
@@ -183,7 +214,7 @@ function Application() {
       vivant = false;
       clearInterval(minuterie);
     };
-  }, [session]);
+  }, [session, messagerieOfferte, fichesOffertes]);
 
   /*
    * L'avis s'éteint dès qu'on arrive sur les messages, y compris par la barre d'onglets.
@@ -273,7 +304,7 @@ function Application() {
       libelle: 'Messages',
       icone: '💬',
       enAttente: messagesNonLus,
-      rendu: () => <Messagerie />,
+      rendu: () => <Messagerie avecAssistant={moduleAMontrer(modulesOfferts, 'ia-assistance') === true} />,
     },
     {
       cle: 'sante',

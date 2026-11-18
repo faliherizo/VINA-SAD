@@ -129,6 +129,23 @@ export function ongletsOfferts<T extends Onglet>(
   return retenus.length > 0 ? (retenus as unknown as readonly [T, ...T[]]) : onglets;
 }
 
+/**
+ * Faut-il montrer une partie d'écran qui relève de ce module (FONC-T06) ?
+ *
+ * <p>`undefined` : l'offre est en route — on attend (`null`), car montrer la partie lancerait
+ * l'appel qu'il s'agit d'éviter. `null` : l'offre est inconnue — tout se montre, comme avant.
+ * Sinon, la partie n'existe que si son module est offert : absente, non grisée, comme l'onglet.
+ */
+export function moduleAMontrer(
+  offerts: ReadonlySet<string> | null | undefined,
+  module: string,
+): boolean | null {
+  if (offerts === undefined) {
+    return null;
+  }
+  return offerts === null || offerts.has(module);
+}
+
 /** Enveloppe d'écran : titre, défilement, et espace pour la barre d'onglets. */
 export function Ecran({ titre, children }: { titre: string; children: ReactNode }) {
   return (

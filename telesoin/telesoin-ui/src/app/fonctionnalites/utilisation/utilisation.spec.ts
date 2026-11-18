@@ -37,9 +37,21 @@ describe("Écran de l'utilisation", () => {
   };
 
   type Reponse = object | 'refus';
+  const TOUS_LES_MODULES = ['plateforme', 'identite', 'communication', 'dossier-sante'];
 
-  async function repondre(reponses: { releve: Reponse; appels: Reponse; charge: Reponse; licences: Reponse }): Promise<void> {
+  /** Sert l'offre de modules (FONC-T06), puis les lectures que l'écran a alors lancées. */
+  async function repondre(
+    reponses: { releve: Reponse; appels: Reponse; charge: Reponse; licences: Reponse },
+    modules: readonly string[] | 'panne' = TOUS_LES_MODULES,
+  ): Promise<void> {
     await fixture.whenStable();
+    const offre = http.expectOne(urlApi('/api/navigation/modules'));
+    if (modules === 'panne') {
+      offre.flush(null, { status: 503, statusText: 'Indisponible' });
+    } else {
+      offre.flush(modules);
+    }
+    await new Promise((resolution) => setTimeout(resolution, 0));
     const servir = (url: string, reponse: Reponse) =>
       http.match((requete) => requete.url === url).forEach((requete) =>
         reponse === 'refus' ? requete.flush(null, { status: 403, statusText: 'Refusé' }) : requete.flush(reponse),
@@ -103,6 +115,44 @@ describe("Écran de l'utilisation", () => {
     expect(texte()).not.toContain('Utilisation indisponible');
   });
 
+  describe('module non offert (FONC-T06)', () => {
+    function demandees(url: string): number {
+      return http.match((requete) => requete.url === urlApi(url)).length;
+    }
+
+    it('ne demande pas les compteurs d’un module éteint, et ne les annonce pas manquants', async () => {
+      await fixture.whenStable();
+      http.expectOne(urlApi('/api/navigation/modules')).flush(['plateforme', 'identite']);
+      await new Promise((resolution) => setTimeout(resolution, 0));
+
+      expect(demandees('/api/appels/compteurs')).toBe(0);
+      expect(demandees('/api/interventions/charge')).toBe(0);
+      http.expectOne((requete) => requete.url === urlApi('/api/utilisation')).flush(releve);
+      http.expectOne(urlApi('/api/utilisation/licences')).flush(licences);
+      await new Promise((resolution) => setTimeout(resolution, 0));
+      fixture.detectChanges();
+
+      expect(sections()).not.toContain('Appels');
+      expect(sections()).not.toContain("Charge d'intervention");
+      expect(sections()).toContain("Licences d'intervenants");
+      expect(texte()).not.toContain('Certains compteurs ne sont pas affichés');
+    });
+
+    it('un module offert mais refusé par l’habilitation reste annoncé manquant', async () => {
+      await repondre({ releve, appels: 'refus', charge, licences }, ['plateforme', 'communication']);
+
+      expect(sections()).not.toContain('Appels');
+      expect(texte()).toContain('Certains compteurs ne sont pas affichés');
+    });
+
+    it('offre inconnue : tous les compteurs sont demandés, comme avant', async () => {
+      await repondre({ releve, appels, charge, licences }, 'panne');
+
+      expect(sections()).toContain('Appels');
+      expect(sections()).toContain("Charge d'intervention");
+    });
+  });
+
   it('ne divise pas par zéro quand aucun acte n’a été compté', async () => {
     const sansActe: Releve = {
       ...releve,
@@ -129,6 +179,7 @@ describe("Écran de l'utilisation", () => {
     );
     trente?.click();
     fixture.detectChanges();
+    await new Promise((resolution) => setTimeout(resolution, 0));
 
     const requete = http.expectOne((r) => r.url === urlApi('/api/utilisation'));
     expect(requete.request.params.get('joursDeReference')).toBe('30');

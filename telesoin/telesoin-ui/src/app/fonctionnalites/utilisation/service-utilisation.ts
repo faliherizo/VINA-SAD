@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { ModulesOfferts } from '../../noyau/modules-offerts';
 
 export interface LigneActe {
   readonly acte: string;
@@ -59,7 +60,7 @@ export interface DecompteDeLicences {
   readonly definitionRetenue: string;
 }
 
-/** La valeur d'une lecture aboutie; rien pour une lecture refusée ou en échec. */
+/** La valeur d'une lecture aboutie; rien pour une lecture refusée, en échec ou non tentée. */
 function valeurOuRien<T>(lecture: PromiseSettledResult<T>): T | null {
   return lecture.status === 'fulfilled' ? lecture.value : null;
 }
@@ -74,6 +75,7 @@ function valeurOuRien<T>(lecture: PromiseSettledResult<T>): T | null {
 @Injectable({ providedIn: 'root' })
 export class ServiceUtilisation {
   private readonly http = inject(HttpClient);
+  private readonly modules = inject(ModulesOfferts);
 
   private readonly donnees = signal<Utilisation | null>(null);
   private readonly appels = signal<CompteursDAppels | null>(null);
@@ -81,6 +83,8 @@ export class ServiceUtilisation {
   private readonly licencesLues = signal<DecompteDeLicences | null>(null);
   private readonly chargementEnCours = signal(false);
   private readonly jours = signal(7);
+  private readonly appelsOfferts = signal(true);
+  private readonly chargeOfferte = signal(true);
 
   readonly utilisation = this.donnees.asReadonly();
   readonly compteursDAppels = this.appels.asReadonly();
@@ -92,11 +96,16 @@ export class ServiceUtilisation {
   /**
    * Vrai quand le relevé est là mais qu'un compteur complémentaire manque : l'écran le dit, plutôt
    * que de laisser croire que la section n'existe pas.
+   *
+   * <p>Un compteur dont le module n'est pas offert ne « manque » pas : il n'existe pas pour cet
+   * établissement, comme l'entrée de menu de son module (FONC-T06).
    */
   readonly compteursIncomplets = computed(
     () =>
       this.donnees() !== null &&
-      (this.appels() === null || this.charge() === null || this.licencesLues() === null),
+      ((this.appelsOfferts() && this.appels() === null) ||
+        (this.chargeOfferte() && this.charge() === null) ||
+        this.licencesLues() === null),
   );
 
   /** Les actes les plus fréquents d'abord : la longue traîne n'apprend rien. */
@@ -111,6 +120,11 @@ export class ServiceUtilisation {
   async rafraichir(): Promise<void> {
     this.chargementEnCours.set(true);
     try {
+      // Les compteurs d'appels et d'interventions relèvent d'autres modules : ceux que
+      // l'établissement n'offre pas ne sont pas demandés. Offre inconnue : tout est demandé.
+      await this.modules.charger();
+      this.appelsOfferts.set(this.modules.aMontrer('communication') !== false);
+      this.chargeOfferte.set(this.modules.aMontrer('dossier-sante') !== false);
       const parametres = new HttpParams().set('joursDeReference', this.jours());
       const surLaPeriode = new HttpParams().set('jours', this.jours());
       /*
@@ -130,16 +144,20 @@ export class ServiceUtilisation {
         firstValueFrom(
           this.http.get<Utilisation>(urlApi('/api/utilisation'), { params: parametres }),
         ),
-        firstValueFrom(
-          this.http.get<CompteursDAppels>(urlApi('/api/appels/compteurs'), {
-            params: surLaPeriode,
-          }),
-        ),
-        firstValueFrom(
-          this.http.get<ChargeDIntervention>(urlApi('/api/interventions/charge'), {
-            params: surLaPeriode,
-          }),
-        ),
+        this.appelsOfferts()
+          ? firstValueFrom(
+              this.http.get<CompteursDAppels>(urlApi('/api/appels/compteurs'), {
+                params: surLaPeriode,
+              }),
+            )
+          : Promise.resolve(null),
+        this.chargeOfferte()
+          ? firstValueFrom(
+              this.http.get<ChargeDIntervention>(urlApi('/api/interventions/charge'), {
+                params: surLaPeriode,
+              }),
+            )
+          : Promise.resolve(null),
         /*
          * Le décompte des licences ne suit pas la période de l'écran, délibérément.
          *

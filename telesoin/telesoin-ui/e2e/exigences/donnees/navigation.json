@@ -4,13 +4,342 @@
     {
       "titre": "questionnaires et rapports désactivés pour l'établissement du pilote",
       "compte": "pilote",
-      "ecransFermes": ["/questionnaires", "/rapports", "/extraction"],
+      "ecransFermes": [
+        "/questionnaires",
+        "/rapports",
+        "/extraction"
+      ],
       "menu": [
-        { "groupe": "Configuration", "offerts": ["Protocoles", "Organisation"], "retires": ["Questionnaires"] },
-        { "groupe": "Analyse", "offerts": ["Utilisation"], "retires": ["Rapports", "Extraction"] }
+        {
+          "groupe": "Configuration",
+          "offerts": [
+            "Protocoles",
+            "Organisation"
+          ],
+          "retires": [
+            "Questionnaires"
+          ]
+        },
+        {
+          "groupe": "Analyse",
+          "offerts": [
+            "Utilisation"
+          ],
+          "retires": [
+            "Rapports",
+            "Extraction"
+          ]
+        }
       ],
       "groupesDisparus": [],
       "adresseFermee": "/questionnaires"
+    }
+  ],
+  "sousParties": [
+    {
+      "titre": "l'assistant IA quitte l'espace de l'usager",
+      "compte": "usager",
+      "adresse": "/mon-espace/11111111-1111-4111-8111-111111111111",
+      "modulesInactifs": [
+        "ia-assistance"
+      ],
+      "absentes": [
+        {
+          "role": "region",
+          "nom": "Aide automatisée"
+        }
+      ],
+      "presentes": [
+        {
+          "role": "region",
+          "nom": "Messagerie"
+        }
+      ],
+      "appelsInterdits": [
+        "/api/assistant/"
+      ]
+    },
+    {
+      "titre": "la messagerie et les appels quittent l'espace de l'usager et l'en-tête",
+      "compte": "usager",
+      "adresse": "/mon-espace/11111111-1111-4111-8111-111111111111",
+      "modulesInactifs": [
+        "communication"
+      ],
+      "ecransFermes": [
+        "/messagerie",
+        "/horaire-des-rappels"
+      ],
+      "absentes": [
+        {
+          "role": "region",
+          "nom": "Messagerie"
+        },
+        {
+          "role": "region",
+          "nom": "Appel"
+        },
+        {
+          "role": "link",
+          "nom": "Messagerie :"
+        }
+      ],
+      "presentes": [
+        {
+          "role": "region",
+          "nom": "Aide automatisée"
+        }
+      ],
+      "appelsInterdits": [
+        "/api/communication/",
+        "/api/appels/"
+      ]
+    },
+    {
+      "titre": "le dossier de santé quitte l'espace de l'usager",
+      "compte": "usager",
+      "adresse": "/mon-espace/11111111-1111-4111-8111-111111111111",
+      "modulesInactifs": [
+        "dossier-sante",
+        "ia-assistance"
+      ],
+      "ecransFermes": [
+        "/interpretations"
+      ],
+      "absentes": [
+        {
+          "role": "region",
+          "nom": "Ma santé"
+        },
+        {
+          "role": "region",
+          "nom": "Mon rapport de santé"
+        },
+        {
+          "role": "region",
+          "nom": "Aide automatisée"
+        }
+      ],
+      "presentes": [
+        {
+          "role": "region",
+          "nom": "Messagerie"
+        }
+      ],
+      "appelsInterdits": [
+        "/sante",
+        "/rapport-de-sante",
+        "/consentement-aide",
+        "/api/assistant/"
+      ]
+    },
+    {
+      "titre": "les fiches éducatives quittent l'espace de l'usager",
+      "compte": "usager",
+      "adresse": "/mon-espace/11111111-1111-4111-8111-111111111111",
+      "modulesInactifs": [
+        "education",
+        "ia-assistance"
+      ],
+      "absentes": [
+        {
+          "role": "region",
+          "nom": "Contenu éducatif"
+        },
+        {
+          "role": "region",
+          "nom": "Aide automatisée"
+        }
+      ],
+      "presentes": [
+        {
+          "role": "region",
+          "nom": "Messagerie"
+        }
+      ],
+      "appelsInterdits": [
+        "/api/education/",
+        "/api/assistant/"
+      ]
+    },
+    {
+      "titre": "les appareils quittent la fiche d'un usager",
+      "compte": "intervenant",
+      "adresse": "/usagers/44444444-4444-4444-8444-444444444444",
+      "modulesInactifs": [
+        "objets-connectes",
+        "rapports"
+      ],
+      "ecransFermes": [
+        "/parc",
+        "/objets-connectes",
+        "/integration",
+        "/console-objets",
+        "/rapports",
+        "/extraction"
+      ],
+      "absentes": [
+        {
+          "role": "heading",
+          "nom": "Appareils chez la personne"
+        }
+      ],
+      "presentes": [
+        {
+          "role": "heading",
+          "nom": "Toutes les alertes du dossier"
+        }
+      ],
+      "appelsInterdits": [
+        "/api/parc/"
+      ]
+    },
+    {
+      "titre": "les formulaires cliniques quittent la fiche d'un usager",
+      "compte": "intervenant",
+      "adresse": "/usagers/44444444-4444-4444-8444-444444444444",
+      "modulesInactifs": [
+        "questionnaires"
+      ],
+      "ecransFermes": [
+        "/questionnaires"
+      ],
+      "absentes": [
+        {
+          "role": "region",
+          "nom": "Formulaires cliniques"
+        }
+      ],
+      "presentes": [
+        {
+          "role": "region",
+          "nom": "Interventions réalisées"
+        }
+      ],
+      "appelsInterdits": [
+        "/api/formulaires"
+      ]
+    },
+    {
+      "titre": "la messagerie quitte la fiche d'un usager",
+      "compte": "intervenant",
+      "adresse": "/usagers/44444444-4444-4444-8444-444444444444",
+      "modulesInactifs": [
+        "communication"
+      ],
+      "ecransFermes": [
+        "/messagerie",
+        "/horaire-des-rappels"
+      ],
+      "absentes": [
+        {
+          "role": "region",
+          "nom": "Messagerie"
+        },
+        {
+          "role": "region",
+          "nom": "Appel"
+        },
+        {
+          "role": "region",
+          "nom": "Rappels de prise de mesure"
+        }
+      ],
+      "presentes": [
+        {
+          "role": "region",
+          "nom": "Interventions réalisées"
+        }
+      ],
+      "appelsInterdits": [
+        "/api/communication/",
+        "/api/appels/"
+      ]
+    },
+    {
+      "titre": "le contenu éducatif quitte la fiche d'un usager",
+      "compte": "intervenant",
+      "adresse": "/usagers/44444444-4444-4444-8444-444444444444",
+      "modulesInactifs": [
+        "education",
+        "ia-assistance"
+      ],
+      "absentes": [
+        {
+          "role": "region",
+          "nom": "Contenu éducatif"
+        }
+      ],
+      "presentes": [
+        {
+          "role": "region",
+          "nom": "Interventions réalisées"
+        }
+      ],
+      "appelsInterdits": [
+        "/api/education/"
+      ]
+    },
+    {
+      "titre": "le guide automatisé quitte le mode d'emploi",
+      "compte": "pilote",
+      "adresse": "/aide",
+      "modulesInactifs": [
+        "ia-assistance"
+      ],
+      "absentes": [
+        {
+          "role": "region",
+          "nom": "Une question sur l'application ?"
+        }
+      ],
+      "presentes": [
+        {
+          "role": "heading",
+          "nom": "Mode d'emploi"
+        }
+      ],
+      "appelsInterdits": [
+        "/api/aide/questions"
+      ]
+    },
+    {
+      "titre": "les compteurs d'appels et d'interventions quittent l'utilisation, sans avis de manque",
+      "compte": "pilote",
+      "adresse": "/utilisation",
+      "modulesInactifs": [
+        "communication",
+        "dossier-sante",
+        "ia-assistance"
+      ],
+      "ecransFermes": [
+        "/messagerie",
+        "/horaire-des-rappels",
+        "/interpretations"
+      ],
+      "absentes": [
+        {
+          "role": "region",
+          "nom": "Appels"
+        },
+        {
+          "role": "region",
+          "nom": "Charge d'intervention"
+        }
+      ],
+      "presentes": [
+        {
+          "role": "region",
+          "nom": "Indicateurs d'utilisation"
+        }
+      ],
+      "textesAbsents": [
+        "Certains compteurs ne sont pas affichés"
+      ],
+      "appelsInterdits": [
+        "/api/appels/compteurs",
+        "/api/interventions/charge"
+      ]
     }
   ]
 }
