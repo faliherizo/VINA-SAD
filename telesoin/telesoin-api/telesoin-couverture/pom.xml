@@ -45,6 +45,27 @@
 
   <build>
     <plugins>
+      <!-- Vide les classes réunies avant de les réunir à nouveau. Sans cela, une classe supprimée
+           du code restait dans cette sortie d'une construction à l'autre : la porte la mesurait à
+           0 % (« Execution data … does not match ») et échouait sur du code qui n'existe plus.
+           Déclaré avant le dépaquetage : à phase égale, Maven suit l'ordre de déclaration. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-clean-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>vider-les-classes-reunies</id>
+            <phase>verify</phase>
+            <goals><goal>clean</goal></goals>
+            <configuration>
+              <excludeDefaultDirectories>true</excludeDefaultDirectories>
+              <filesets>
+                <fileset><directory>${project.build.outputDirectory}</directory></fileset>
+              </filesets>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <!-- Dépaquette les classes des modules dans la sortie de celui-ci.
            « jacoco:check » n'analyse que les classes du projet courant ; sur un agrégateur vide
            il ne trouvait rien à mesurer et réussissait quelles que soient les données de
