@@ -11,6 +11,7 @@ import donneesModelesComplets from '../exigences/donnees/modeles-complets.json' 
 import donneesContrats from '../exigences/donnees/contrats.json' with { type: 'json' };
 import donneesParametres from '../exigences/donnees/parametres.json' with { type: 'json' };
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
+import configurationVersionnee from '../exigences/donnees/configuration-versionnee.json' with { type: 'json' };
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
 import donneesCyclesDeVie from '../exigences/donnees/cycles-de-vie.json' with { type: 'json' };
@@ -1035,10 +1036,33 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // DYN-04 — rôles (données : e2e/exigences/donnees/roles.json); l'auto-attribution est refusée
   // comme le ferait le serveur.
   const roles = donneesRoles.roles.map((role) => ({ ...role, comptes: [...role.comptes] as string[], permissions: [...role.permissions], portee: 'ETABLISSEMENT' }));
+  // ---------------------------------------- FONC-T05 — configuration versionnée
+  // Comme le serveur (Liquibase 057) : chaque changement effectif d'un rôle publie une version
+  // signée, chaque attribution ou retrait effectif est inscrit; rien ne se réécrit. Les rôles de
+  // départ portent leur version 1, signée par la plateforme. Données : configuration-versionnee.json.
+  type RoleSimule = (typeof roles)[number];
+  const { signataires, publieLe } = configurationVersionnee;
+  const versionsDesRoles = new Map<string, object[]>();
+  const mouvementsDesRoles = new Map<string, object[]>();
+  const contenuDuRole = (role: RoleSimule) =>
+    JSON.stringify([role.code, role.libelle, [...role.permissions].sort(), role.actif, role.portee]);
+  const publierLeRole = (role: RoleSimule, signePar: string) => {
+    const versions = versionsDesRoles.get(role.id) ?? [];
+    const derniere = versions[0] as { contenu?: string } | undefined;
+    if (derniere?.contenu === contenuDuRole(role)) return;
+    versions.unshift({ numero: versions.length + 1, libelle: role.libelle, permissions: [...role.permissions].sort(), actif: role.actif, portee: role.portee, signePar, signeLe: publieLe, contenu: contenuDuRole(role) });
+    versionsDesRoles.set(role.id, versions);
+  };
+  roles.forEach((role) => publierLeRole(role, signataires.plateforme));
   await page.route('**/api/administration/roles**', async (route) => {
     const chemin = new URL(route.request().url()).pathname;
     const methode = route.request().method();
     const [, id, action, compte] = chemin.match(/roles(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? [];
+    if (methode === 'GET' && action === 'historique') {
+      const role = roles.find((candidat) => candidat.id === id);
+      await route.fulfill({ json: { role: id, code: role?.code ?? '', versions: versionsDesRoles.get(id ?? '') ?? [], mouvements: mouvementsDesRoles.get(id ?? '') ?? [] } });
+      return;
+    }
     if (methode === 'GET') {
       await route.fulfill({ json: id === 'permissions' ? donneesRoles.permissions : roles });
       return;
@@ -1047,6 +1071,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     if (methode === 'POST' && !id) {
       const nouveau = { id: `0000000b-0000-4000-8000-00000000${String(roles.length + 10).padStart(4, '0')}`, code: corps.code ?? '', libelle: corps.libelle ?? '', permissions: corps.permissions ?? [], actif: true, deDepart: false, comptes: [] as string[], portee: 'ETABLISSEMENT' };
       roles.push(nouveau);
+      publierLeRole(nouveau, signataires.administration);
       await route.fulfill({ status: 201, json: nouveau });
       return;
     }
@@ -1056,7 +1081,12 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
         await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier', status: 422, detail: "On ne s'attribue ni ne se retire un rôle à soi-même : demandez-le à une autre personne de l'administration." } });
         return;
       }
-      role.comptes = methode === 'DELETE' ? role.comptes.filter((c) => c !== decodeURIComponent(compte)) : [...role.comptes, decodeURIComponent(compte)];
+      const titulaire = decodeURIComponent(compte);
+      const effectif = methode === 'DELETE' ? role.comptes.includes(titulaire) : !role.comptes.includes(titulaire);
+      if (effectif) {
+        mouvementsDesRoles.set(role.id, [{ compte: titulaire, attribution: methode !== 'DELETE', signePar: signataires.administration, signeLe: publieLe }, ...(mouvementsDesRoles.get(role.id) ?? [])]);
+      }
+      role.comptes = methode === 'DELETE' ? role.comptes.filter((c) => c !== titulaire) : [...new Set([...role.comptes, titulaire])];
     } else if (role && action === 'desactivation') {
       role.actif = false;
     } else if (role && action === 'reactivation') {
@@ -1066,6 +1096,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     } else if (role && methode === 'PUT') {
       Object.assign(role, { libelle: corps.libelle, permissions: corps.permissions ?? [] });
     }
+    if (role) publierLeRole(role, signataires.administration);
     await route.fulfill({ json: role ?? {} });
   });
 
@@ -1655,6 +1686,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // DYN-SA-05 — réglages : validés comme le ferait le serveur, sur bornes et choix.
   const reglages = new Map<string, Record<string, string>>();
+  // FONC-T05 — configuration versionnée : un enregistrement qui change une valeur publie une version
+  // signée des réglages, rendue avec eux du plus récent au plus ancien.
+  const versionsDesReglages = new Map<string, { numero: number; valeurs: Record<string, string>; signePar: string; signeLe: string }[]>();
   await page.route('**/api/exploitation/etablissements/*/modules/*/configuration', async (route) => {
     const [, cle] = new URL(route.request().url()).pathname.match(/modules\/([^/]+)\/configuration$/) ?? [];
     const schema = (donneesModules.configuration as Record<string, { champs: { cle: string; minimum: number | null; maximum: number | null; choix: string[] }[]; valeurs: Record<string, string> }>)[cle ?? ''];
@@ -1679,9 +1713,14 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
           return;
         }
       }
-      reglages.set(cle ?? '', { ...courantes, ...saisie });
+      const enregistrees = { ...courantes, ...saisie };
+      reglages.set(cle ?? '', enregistrees);
+      const versions = versionsDesReglages.get(cle ?? '') ?? [];
+      if (JSON.stringify(versions[0]?.valeurs) !== JSON.stringify(enregistrees)) {
+        versionsDesReglages.set(cle ?? '', [{ numero: versions.length + 1, valeurs: enregistrees, signePar: configurationVersionnee.signataires.exploitation, signeLe: configurationVersionnee.publieLe }, ...versions]);
+      }
     }
-    await route.fulfill({ json: { ...schema, valeurs: reglages.get(cle ?? '') ?? courantes } });
+    await route.fulfill({ json: { ...schema, valeurs: reglages.get(cle ?? '') ?? courantes, historique: versionsDesReglages.get(cle ?? '') ?? [] } });
   });
 
   // ------------------------------------------------ FONC-S13 — gouvernance de l'IA

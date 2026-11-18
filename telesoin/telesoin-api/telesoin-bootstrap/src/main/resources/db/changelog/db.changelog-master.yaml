@@ -117,4 +117,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/055-voie-d-administration.sql
   - include:
+      file: db/changelog/057-configuration-versionnee.sql
+  - include:
       file: db/changelog/058-consultations-referentiels.sql

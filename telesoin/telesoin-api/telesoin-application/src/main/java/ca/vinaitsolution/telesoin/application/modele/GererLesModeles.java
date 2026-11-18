@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModeles;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModeleDeParametrage;
@@ -91,7 +92,8 @@ public class GererLesModeles {
                 .orElseThrow(() -> new RessourceIntrouvable("Aucun modèle « %s ».".formatted(modele)));
         List<Ligne> lignes = new ArrayList<>();
         applique.valeurs().forEach(valeur -> lignes.add(appliquerValeur(cible, valeur, aligner)));
-        applique.roles().forEach(role -> lignes.add(appliquerRole(cible, role, aligner)));
+        SignatureDeVersion signature = cibles.roles().signature(contexte);
+        applique.roles().forEach(role -> lignes.add(appliquerRole(cible, role, aligner, signature)));
         applique.parametres().forEach(parametre -> lignes.add(appliquerParametre(contexte, cible, parametre, aligner)));
         VoletDeModele.Application circonstances = new VoletDeModele.Application(aligner, contexte.identifiantUtilisateur());
         applique.cycles().forEach(cycle -> lignes.add(cibles.cycles().appliquer(cible, cycle, circonstances)));
@@ -129,21 +131,22 @@ public class GererLesModeles {
         }
     }
 
-    private Ligne appliquerRole(IdentifiantEtablissement cible, RoleDeModele role, boolean aligner) {
+    private Ligne appliquerRole(IdentifiantEtablissement cible, RoleDeModele role, boolean aligner,
+                                SignatureDeVersion signature) {
         try {
             RolesDEtablissement roles = cibles.roles().charger(cible);
             Optional<RoleDEtablissement> existant = roles.roles().stream()
                     .filter(candidat -> candidat.code().equals(role.code())).findFirst();
             if (existant.isEmpty()) {
                 cibles.roles().enregistrer(roles.creer(new IdentifiantRole(cibles.roles().nouvelIdentifiant()),
-                        role.code(), role.libelle(), role.permissions(), cibles.permissions()));
+                        role.code(), role.libelle(), role.permissions(), cibles.permissions()), signature);
                 return new Ligne(ROLES, role.code(), Issue.AJOUTE, "");
             }
             if (!aligner || existant.get().estDeDepart()) {
                 return new Ligne(ROLES, role.code(), Issue.DEJA_PRESENT, "");
             }
             cibles.roles().enregistrer(roles.modifier(existant.get().id(), role.libelle(), role.permissions(),
-                    cibles.permissions()));
+                    cibles.permissions()), signature);
             return new Ligne(ROLES, role.code(), Issue.ALIGNE, "");
         } catch (RegleMetierViolee refus) {
             return new Ligne(ROLES, role.code(), Issue.REFUSE, refus.getMessage());
@@ -156,12 +159,13 @@ public class GererLesModeles {
         try {
             ParametresDuModule courants = cibles.parametres().charger(cible, parametre.module());
             boolean dejaFixe = courants.historique().stream().anyMatch(valeur -> valeur.cle().equals(parametre.cle()));
-            String enVigueur = courants.enVigueurLe(cibles.parametres().aujourdHui()).valeur(parametre.cle()).orElse(null);
+            String enVigueur = courants.enVigueurLe(cibles.parametres().aujourdHui(cible)).valeur(parametre.cle()).orElse(null);
             if (parametre.valeur().equals(enVigueur) || (dejaFixe && !aligner)) {
                 return new Ligne(PARAMETRES, element, Issue.DEJA_PRESENT, "");
             }
             cibles.depotParametres().ajouter(cible, courants.fixer(parametre.cle(), parametre.valeur(), null,
-                    cibles.parametres().aujourdHui(), contexte.identifiantUtilisateur(), cibles.parametres().maintenant()));
+                    cibles.parametres().aujourdHui(cible), contexte.identifiantUtilisateur(),
+                    cibles.parametres().maintenant()));
             return new Ligne(PARAMETRES, element, dejaFixe ? Issue.ALIGNE : Issue.AJOUTE, "");
         } catch (RegleMetierViolee | RessourceIntrouvable refus) {
             return new Ligne(PARAMETRES, element, Issue.REFUSE, refus.getMessage());
@@ -192,7 +196,7 @@ public class GererLesModeles {
         List<ParametreDeModele> parametres = new ArrayList<>();
         for (DescripteurDeModule module : cibles.parametres().modulesParametres()) {
             ParametresDuModule courants = cibles.parametres().charger(source, module.cle().valeur());
-            Map<String, String> enVigueur = courants.enVigueurLe(cibles.parametres().aujourdHui()).valeurs();
+            Map<String, String> enVigueur = courants.enVigueurLe(cibles.parametres().aujourdHui(source)).valeurs();
             courants.schema().champs().forEach(champ -> {
                 String valeur = enVigueur.get(champ.cle());
                 if (valeur != null && !valeur.equals(champ.defaut())) {

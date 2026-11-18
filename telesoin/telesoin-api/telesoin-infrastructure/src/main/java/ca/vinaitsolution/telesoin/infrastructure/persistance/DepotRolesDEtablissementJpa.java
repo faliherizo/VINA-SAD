@@ -3,10 +3,13 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
+import ca.vinaitsolution.telesoin.domain.identite.MouvementDAttribution;
 import ca.vinaitsolution.telesoin.domain.identite.PorteeDuRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.VersionDeRole;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.List;
 import java.util.Map;
@@ -15,20 +18,26 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Adaptateur JPA des rôles d'établissement et de leurs attributions (DYN-04). */
+/**
+ * Adaptateur JPA des rôles d'établissement et de leurs attributions (DYN-04), avec leur historique
+ * en ajout seul (FONC-T05) écrit dans la même transaction.
+ */
 @Repository
 public class DepotRolesDEtablissementJpa implements DepotRolesDEtablissement, DepotAttributionsDeRoles {
 
     private final Repositories.RoleEtablissementRepository roles;
     private final Repositories.AttributionRoleRepository attributions;
+    private final HistoriqueDesRolesJdbc historique;
 
     public DepotRolesDEtablissementJpa(Repositories.RoleEtablissementRepository roles,
-                                       Repositories.AttributionRoleRepository attributions) {
+                                       Repositories.AttributionRoleRepository attributions, JdbcClient jdbc) {
         this.roles = roles;
         this.attributions = attributions;
+        this.historique = new HistoriqueDesRolesJdbc(jdbc, new JsonFige(), UUID::randomUUID);
     }
 
     @Override
@@ -45,10 +54,11 @@ public class DepotRolesDEtablissementJpa implements DepotRolesDEtablissement, De
     /**
      * Insère ou met à jour chaque rôle; n'en retire aucun. Les lignes existantes sont relues sous
      * verrou : une écriture concurrente attend la précédente et repart de l'état qu'elle a laissé.
+     * Les rôles écrits, puis les versions de ceux qui ont changé, sous ce même verrou.
      */
     @Override
     @Transactional
-    public void enregistrer(RolesDEtablissement aEnregistrer) {
+    public void enregistrer(RolesDEtablissement aEnregistrer, SignatureDeVersion signature) {
         String etablissement = aEnregistrer.etablissement().code();
         Map<UUID, RoleEtablissementJpa> existants = roles.verrouillerParEtablissement(etablissement).stream()
                 .collect(Collectors.toMap(RoleEtablissementJpa::id, Function.identity()));
@@ -59,6 +69,14 @@ public class DepotRolesDEtablissementJpa implements DepotRolesDEtablissement, De
             ligne.porter(role.portee().name());
             roles.save(ligne);
         }
+        roles.flush();
+        historique.publier(aEnregistrer.etablissement(), aEnregistrer.roles(), signature);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VersionDeRole> versions(IdentifiantEtablissement etablissement, IdentifiantRole role) {
+        return historique.versions(etablissement, role);
     }
 
     @Override
@@ -77,15 +95,34 @@ public class DepotRolesDEtablissementJpa implements DepotRolesDEtablissement, De
                 .collect(Collectors.toSet());
     }
 
+    /** N'inscrit un mouvement que si le compte n'avait pas déjà le rôle. */
     @Override
     @Transactional
-    public void attribuer(IdentifiantEtablissement etablissement, String compte, IdentifiantRole role) {
-        attributions.save(new AttributionRoleJpa(etablissement.code(), compte, role.valeur()));
+    public void attribuer(IdentifiantEtablissement etablissement, String compte, IdentifiantRole role,
+                          SignatureDeVersion signature) {
+        if (attributions.existsById(new AttributionRoleJpa.Cle(etablissement.code(), compte, role.valeur()))) {
+            return;
+        }
+        attributions.saveAndFlush(new AttributionRoleJpa(etablissement.code(), compte, role.valeur()));
+        historique.inscrire(etablissement, new MouvementDAttribution(role, compte, true, signature));
+    }
+
+    /** N'inscrit un mouvement que si le compte avait le rôle. */
+    @Override
+    @Transactional
+    public void retirer(IdentifiantEtablissement etablissement, String compte, IdentifiantRole role,
+                        SignatureDeVersion signature) {
+        AttributionRoleJpa.Cle cle = new AttributionRoleJpa.Cle(etablissement.code(), compte, role.valeur());
+        if (!attributions.existsById(cle)) {
+            return;
+        }
+        attributions.deleteById(cle);
+        historique.inscrire(etablissement, new MouvementDAttribution(role, compte, false, signature));
     }
 
     @Override
-    @Transactional
-    public void retirer(IdentifiantEtablissement etablissement, String compte, IdentifiantRole role) {
-        attributions.deleteById(new AttributionRoleJpa.Cle(etablissement.code(), compte, role.valeur()));
+    @Transactional(readOnly = true)
+    public List<MouvementDAttribution> mouvements(IdentifiantEtablissement etablissement, IdentifiantRole role) {
+        return historique.mouvements(etablissement, role);
     }
 }

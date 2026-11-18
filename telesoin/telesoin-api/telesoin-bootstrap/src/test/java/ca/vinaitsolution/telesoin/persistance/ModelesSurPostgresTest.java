@@ -60,7 +60,9 @@ class ModelesSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.roles[0].code").value("COORDINATION"))
                 .andExpect(jsonPath("$.parametres[0].valeur").value("16"));
         mvc.perform(exploitation(get("/api/exploitation/modeles-de-parametrage")))
-                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(9)));
+                // 9 valeurs avant FONC-T03, puis celles des référentiels issus des énumérations migrées :
+                // 9 voies d'administration, 5 types de consultation, 5 voies de mesure.
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(28)));
 
         String application = "/api/exploitation/etablissements/" + cible.code() + "/modeles-de-parametrage/" + code
                 + "/application";

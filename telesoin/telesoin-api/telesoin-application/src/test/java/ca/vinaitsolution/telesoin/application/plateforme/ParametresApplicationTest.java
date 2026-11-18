@@ -129,4 +129,38 @@ class ParametresApplicationTest {
         assertThat(politique.empreinteAcceptable(BSL, "seize-signes-ok!")).isEqualTo("#seize-signes-ok!");
         assertThatThrownBy(() -> politique.exigerAcceptable(GIM, null)).hasMessageContaining("12 caractères");
     }
+
+    @Test
+    @DisplayName("DYN-05 : le fuseau fixé par l'établissement donne son calendrier aux dates d'effet")
+    void fuseauDeLEtablissement() {
+        parametres.avec(BSL, "plateforme", "fuseauHoraire", "Europe/Paris");
+
+        assertThat(parametres.lecture().fuseau(GIM)).as("défaut de la plateforme").isEqualTo(ZoneId.of("America/Toronto"));
+        assertThat(parametres.lecture().aujourdHui(GIM)).isEqualTo(AUJOURDHUI);
+        assertThat(parametres.lecture().fuseau(BSL)).isEqualTo(ZoneId.of("Europe/Paris"));
+        assertThat(parametres.lecture().aujourdHui(BSL)).as("10 h 30 à Paris, le 15").isEqualTo(AUJOURDHUI.plusDays(1));
+
+        ContexteAutorisation administrationParis = new ContexteAutorisation("admin.bsl", BSL, Set.of(),
+                EnumSet.of(Role.ROLE_TS_ADMINISTRATION));
+        assertThatThrownBy(() -> gerer.fixer(administrationParis, "identite", "motDePasseLongueurMinimale", "16",
+                AUJOURDHUI)).as("le 14 est déjà passé à Paris").hasMessageContaining("rétroactivement");
+        assertThat(gerer.fixer(administrationParis, "identite", "motDePasseLongueurMinimale", "16", null).effectifDu())
+                .isEqualTo(AUJOURDHUI.plusDays(1));
+    }
+
+    @Test
+    @DisplayName("DYN-05 : sans module qui déclare le fuseau, le calendrier est celui de la plateforme")
+    void fuseauNonDeclare() {
+        ParametresDEtablissement sansFuseau = new ParametresDEtablissement(
+                ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules.constituer(java.util.List.of(
+                        ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule.declarer("plateforme", "1",
+                                Set.of(), Set.of("plateforme"), true))), parametres, HORLOGE);
+        ParametresDEtablissement sansPlateforme = new ParametresDEtablissement(
+                ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules.constituer(java.util.List.of()),
+                parametres, HORLOGE);
+
+        assertThat(sansFuseau.fuseau(GIM)).isEqualTo(HORLOGE.getZone());
+        assertThat(sansPlateforme.fuseau(GIM)).isEqualTo(HORLOGE.getZone());
+        assertThat(sansPlateforme.aujourdHui(GIM)).isEqualTo(AUJOURDHUI);
+    }
 }

@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.FinsDeContratEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.RolesEnMemoire;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.questionnaire.FormulairesDansLesModeles;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
@@ -95,18 +96,7 @@ class GererLesModelesTest {
             referentiel.valeurs().forEach(valeur -> parId.put(valeur.id().valeur(), valeur));
         }
     };
-    private final Map<String, List<RoleDEtablissement>> roles = new HashMap<>();
-    private final DepotRolesDEtablissement depotRoles = new DepotRolesDEtablissement() {
-        @Override
-        public List<RoleDEtablissement> roles(IdentifiantEtablissement etablissement) {
-            return List.copyOf(roles.getOrDefault(etablissement.code(), List.of()));
-        }
-
-        @Override
-        public void enregistrer(RolesDEtablissement aEnregistrer) {
-            roles.put(aEnregistrer.etablissement().code(), new ArrayList<>(aEnregistrer.roles()));
-        }
-    };
+    private final RolesEnMemoire depotRoles = new RolesEnMemoire();
     private final List<RapportDApplication> rapports = new ArrayList<>();
     private final Map<String, ModeleDeParametrage> modeles = new HashMap<>();
     private final DepotModeles depotModeles = new DepotModeles() {
@@ -140,7 +130,7 @@ class GererLesModelesTest {
             new ChargementDesReferentiels(TYPES, depotReferentiels, () -> new UUID(5, compteur.incrementAndGet()));
     private final ChargementDesRoles chargementRoles = new ChargementDesRoles(
             List.of(ModeleDeRole.de(Role.ROLE_TS_INTERVENANT, "Intervenant", true)), depotRoles,
-            () -> new UUID(6, compteur.incrementAndGet()));
+            () -> new UUID(6, compteur.incrementAndGet()), HORLOGE);
     private final ParametresDEssai parametres = new ParametresDEssai(HORLOGE);
     private final DepotsEnMemoire.Etablissements etablissements = new DepotsEnMemoire.Etablissements();
     private final DepotsEnMemoire.RedactionQuestionnaires redaction = new DepotsEnMemoire.RedactionQuestionnaires();
@@ -167,7 +157,8 @@ class GererLesModelesTest {
                 new SaisieDeValeur("CONJOINTE", new Libelles("Visite conjointe", "Joint visit"), Map.of(), null, null),
                 Optional.empty()));
         chargementRoles.enregistrer(chargementRoles.charger(PILOTE).creer(new IdentifiantRole(UUID.randomUUID()),
-                "COORDINATION", "Coordination", Set.of("sad.visites.planifier"), CatalogueDesPermissions.depuis(MODULES)));
+                "COORDINATION", "Coordination", Set.of("sad.visites.planifier"), CatalogueDesPermissions.depuis(MODULES)),
+                chargementRoles.signature(new ContexteAutorisation("admin.gim", PILOTE, Set.of(), Set.of())));
         parametres.avec(PILOTE, "identite", "motDePasseLongueurMinimale", "16");
     }
 
@@ -213,7 +204,8 @@ class GererLesModelesTest {
         chargementReferentiels.enregistrer(visites.modifier(conjointe.id(), new SaisieDeValeur(null,
                 Libelles.francais("Visite à deux"), Map.of(), null, null), Optional.empty()));
         parametres.ajouter(CIBLE, parametres.lecture().charger(CIBLE, "identite")
-                .fixer("motDePasseLongueurMinimale", "20", null, parametres.lecture().aujourdHui(), "admin", Instant.EPOCH));
+                .fixer("motDePasseLongueurMinimale", "20", null, parametres.lecture().aujourdHui(CIBLE), "admin",
+                        Instant.EPOCH));
 
         gerer.appliquer(EXPLOITANT, "SQ-BSL", "est-du-quebec", false);
         assertThat(chargementReferentiels.charger(CIBLE, "type-de-visite").valeur(conjointe.id()).libelles().francais())

@@ -10,14 +10,21 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ParametresDuModule;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Optional;
 
 /**
  * Lecture typée des paramètres d'un établissement par les cas d'utilisation (DYN-05).
  *
  * <p>La date est celle du calendrier de l'établissement : une valeur fixée « à partir du 1er avril »
- * s'applique à minuit à Québec, non à 20 h la veille en UTC.
+ * s'applique à minuit à l'heure de l'établissement, non à 20 h la veille en UTC. Ce calendrier est
+ * lui-même un paramètre (DYN-05) : le fuseau horaire que fixe l'établissement, celui de la plateforme
+ * à défaut.
  */
 public class ParametresDEtablissement {
+
+    static final String MODULE_DU_FUSEAU = "plateforme";
+    static final String FUSEAU = "fuseauHoraire";
 
     private final CatalogueDesModules catalogue;
     private final DepotParametres depot;
@@ -35,20 +42,39 @@ public class ParametresDEtablissement {
     }
 
     public ConfigurationDeModule enVigueur(IdentifiantEtablissement etablissement, String module) {
-        return charger(etablissement, module).enVigueurLe(aujourdHui());
+        return charger(etablissement, module).enVigueurLe(aujourdHui(etablissement));
     }
 
     public ParametresDuModule charger(IdentifiantEtablissement etablissement, String module) {
-        DescripteurDeModule descripteur = catalogue.modules().stream()
-                .filter(candidat -> candidat.cle().valeur().equals(module))
-                .findFirst()
+        DescripteurDeModule descripteur = descripteur(module)
                 .orElseThrow(() -> new RessourceIntrouvable("Aucun module « %s ».".formatted(module)));
         return new ParametresDuModule(descripteur.cle(), descripteur.parametres(),
                 depot.historique(etablissement, new CleDeModule(module)));
     }
 
-    public LocalDate aujourdHui() {
-        return LocalDate.now(horloge);
+    /**
+     * Le fuseau horaire de l'établissement, ou celui de la plateforme si aucun module ne le déclare.
+     *
+     * <p>La date d'effet du fuseau lui-même se lit au calendrier de la plateforme : il faut bien un
+     * calendrier pour savoir lequel vaut, et c'est le seul qui ne dépende pas de la réponse.
+     */
+    public ZoneId fuseau(IdentifiantEtablissement etablissement) {
+        boolean declare = descripteur(MODULE_DU_FUSEAU)
+                .filter(module -> module.parametres().champ(FUSEAU).isPresent())
+                .isPresent();
+        if (!declare) {
+            return horloge.getZone();
+        }
+        return charger(etablissement, MODULE_DU_FUSEAU).enVigueurLe(LocalDate.now(horloge)).fuseau(FUSEAU);
+    }
+
+    /** Aujourd'hui, au calendrier de l'établissement. */
+    public LocalDate aujourdHui(IdentifiantEtablissement etablissement) {
+        return LocalDate.now(horloge.withZone(fuseau(etablissement)));
+    }
+
+    private Optional<DescripteurDeModule> descripteur(String module) {
+        return catalogue.modules().stream().filter(candidat -> candidat.cle().valeur().equals(module)).findFirst();
     }
 
     public java.time.Instant maintenant() {

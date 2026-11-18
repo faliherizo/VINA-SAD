@@ -1,0 +1,22 @@
+{
+  "source": "FONC-T05 — configuration publiée versionnée et immuable : rôles d'établissement et réglages de modules (Liquibase 057)",
+  "signataires": {
+    "plateforme": "plateforme",
+    "administration": "admin.capitale",
+    "exploitation": "exploitation"
+  },
+  "publieLe": "2026-11-17T15:00:00Z",
+  "role": {
+    "code": "COORDINATION",
+    "libelle": "Coordination",
+    "libelleModifie": "Coordination SAD",
+    "permission": "referentiel.referentiels.administrer",
+    "compte": "inf.tremblay"
+  },
+  "reglages": {
+    "etablissement": "SQ-CN",
+    "module": "Assistance par intelligence artificielle",
+    "reglage": "seuilDeConfiance",
+    "valeur": "85"
+  }
+}

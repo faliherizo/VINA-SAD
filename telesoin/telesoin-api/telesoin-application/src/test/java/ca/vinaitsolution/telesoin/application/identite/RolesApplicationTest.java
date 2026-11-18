@@ -2,8 +2,10 @@ package ca.vinaitsolution.telesoin.application.identite;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.RolesEnMemoire;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
@@ -14,6 +16,7 @@ import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.RoleInvalide;
 import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.VersionDeRole;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -21,7 +24,9 @@ import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -52,54 +57,18 @@ class RolesApplicationTest {
             ModeleDeRole.de(Role.ROLE_TS_ADMINISTRATION, "Administration", true, REFERENTIELS, ROLES),
             ModeleDeRole.de(Role.ROLE_TS_INTERVENANT, "Intervenant", true));
 
-    /** Doubles fidèles aux ports : insertion ou mise à jour, aucune suppression de rôle. */
-    private final Map<String, Map<UUID, RoleDEtablissement>> roles = new HashMap<>();
-    private final Map<String, Set<IdentifiantRole>> attributions = new HashMap<>();
-    private final int[] ecritures = {0};
-    private final DepotRolesDEtablissement depotRoles = new DepotRolesDEtablissement() {
-        @Override
-        public List<RoleDEtablissement> roles(IdentifiantEtablissement etablissement) {
-            return List.copyOf(roles.getOrDefault(etablissement.code(), Map.of()).values());
-        }
-
-        @Override
-        public void enregistrer(RolesDEtablissement aEnregistrer) {
-            ecritures[0]++;
-            Map<UUID, RoleDEtablissement> parId = roles.computeIfAbsent(aEnregistrer.etablissement().code(), cle -> new HashMap<>());
-            aEnregistrer.roles().forEach(role -> parId.put(role.id().valeur(), role));
-        }
-    };
-    private final DepotAttributionsDeRoles depotAttributions = new DepotAttributionsDeRoles() {
-        @Override
-        public Set<IdentifiantRole> rolesDe(IdentifiantEtablissement etablissement, String compte) {
-            return Set.copyOf(attributions.getOrDefault(etablissement.code() + "/" + compte, Set.of()));
-        }
-
-        @Override
-        public Set<String> comptesAyant(IdentifiantEtablissement etablissement, IdentifiantRole role) {
-            return attributions.entrySet().stream()
-                    .filter(entree -> entree.getKey().startsWith(etablissement.code() + "/") && entree.getValue().contains(role))
-                    .map(entree -> entree.getKey().substring(etablissement.code().length() + 1))
-                    .collect(Collectors.toSet());
-        }
-
-        @Override
-        public void attribuer(IdentifiantEtablissement etablissement, String compte, IdentifiantRole role) {
-            attributions.computeIfAbsent(etablissement.code() + "/" + compte, cle -> new HashSet<>()).add(role);
-        }
-
-        @Override
-        public void retirer(IdentifiantEtablissement etablissement, String compte, IdentifiantRole role) {
-            attributions.getOrDefault(etablissement.code() + "/" + compte, new HashSet<>()).remove(role);
-        }
-    };
+    /** Doublure fidèle aux ports : insertion ou mise à jour, versions et mouvements en ajout seul. */
+    private final RolesEnMemoire depot = new RolesEnMemoire();
+    private final DepotRolesDEtablissement depotRoles = depot;
+    private final DepotAttributionsDeRoles depotAttributions = depot;
+    private static final Clock HORLOGE = Clock.fixed(Instant.parse("2026-11-17T15:00:00Z"), ZoneOffset.UTC);
 
     private final DepotsEnMemoire.Comptes comptes = new DepotsEnMemoire.Comptes()
             .avec(compte("inf.liaison", GIM))
             .avec(compte("inf.ailleurs", BSL));
     private final AtomicLong compteur = new AtomicLong();
     private final ChargementDesRoles chargement =
-            new ChargementDesRoles(MODELES, depotRoles, () -> new UUID(9, compteur.incrementAndGet()));
+            new ChargementDesRoles(MODELES, depotRoles, () -> new UUID(9, compteur.incrementAndGet()), HORLOGE);
     private final GererLesRoles gerer = new GererLesRoles(chargement, depotAttributions, comptes, CATALOGUE);
     private final ResoudreLesPermissions resoudre = new ResoudreLesPermissions(chargement, depotAttributions);
 
@@ -188,7 +157,80 @@ class RolesApplicationTest {
     void superAdministrateur() {
         ContexteAutorisation exploitant = en("exploitation", Role.ROLE_TS_SUPER_ADMIN);
         assertThat(resoudre.resoudre(exploitant).permissionsResolues()).isFalse();
-        assertThat(roles).as("aucun rôle semé pour l'exploitation").isEmpty();
+        assertThat(depot.ecritures()).as("aucun rôle semé pour l'exploitation").isZero();
+    }
+
+    @Test
+    @DisplayName("FONC-T05 : chaque changement d'un rôle publie une version signée; l'historique se lit du plus récent")
+    void historiqueDesVersions() {
+        UUID liaison = creerLiaison();
+        gerer.modifier(ADMINISTRATION, liaison, new GererLesRoles.Composition(null, "Liaison", Set.of(REFERENTIELS, ROLES)));
+        gerer.porter(ADMINISTRATION, liaison, PorteeDuRole.EQUIPE);
+        gerer.desactiver(ADMINISTRATION, liaison);
+        gerer.modifier(ADMINISTRATION, liaison, new GererLesRoles.Composition(null, "Liaison", Set.of(REFERENTIELS, ROLES)));
+
+        GererLesRoles.VueHistorique historique = gerer.historique(ADMINISTRATION, liaison);
+
+        assertThat(historique.code()).isEqualTo("LIAISON");
+        assertThat(historique.role()).isEqualTo(liaison.toString());
+        assertThat(historique.versions()).as("une recomposition identique ne publie rien")
+                .extracting(GererLesRoles.VueVersion::numero).containsExactly(4, 3, 2, 1);
+        GererLesRoles.VueVersion premiere = historique.versions().getLast();
+        assertThat(premiere.libelle()).isEqualTo("Infirmière de liaison");
+        assertThat(premiere.permissions()).containsExactly(REFERENTIELS);
+        assertThat(premiere.actif()).isTrue();
+        assertThat(premiere.portee()).isEqualTo("ETABLISSEMENT");
+        assertThat(premiere.signePar()).isEqualTo("admin.gim");
+        assertThat(premiere.signeLe()).isEqualTo(HORLOGE.instant());
+        GererLesRoles.VueVersion derniere = historique.versions().getFirst();
+        assertThat(derniere.libelle()).isEqualTo("Liaison");
+        assertThat(derniere.permissions()).containsExactly(ROLES, REFERENTIELS);
+        assertThat(derniere.portee()).isEqualTo("EQUIPE");
+        assertThat(derniere.actif()).isFalse();
+    }
+
+    @Test
+    @DisplayName("FONC-T05 : les rôles de départ semés sont signés par la plateforme; un réalignement en publie la suite")
+    void versionsDesRolesDeDepart() {
+        UUID intervenant = UUID.fromString(gerer.lister(ADMINISTRATION).get(1).id());
+        assertThat(gerer.historique(ADMINISTRATION, intervenant).versions()).singleElement()
+                .satisfies(version -> assertThat(version.signePar()).isEqualTo("plateforme"));
+
+        new ChargementDesRoles(List.of(ModeleDeRole.de(Role.ROLE_TS_INTERVENANT, "Intervenant", true, REFERENTIELS)),
+                depotRoles, () -> new UUID(9, compteur.incrementAndGet()), HORLOGE).charger(GIM);
+
+        assertThat(depot.versions(GIM, new IdentifiantRole(intervenant)))
+                .extracting(VersionDeRole::numero, version -> version.signature().par(), VersionDeRole::permissions)
+                .containsExactly(tuple(1, "plateforme", Set.of()), tuple(2, "plateforme", Set.of(REFERENTIELS)));
+        assertThat(depot.mouvements(GIM, new IdentifiantRole(intervenant))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("FONC-T05 : attributions et retraits effectifs sont inscrits et signés; un geste sans effet ne l'est pas")
+    void historiqueDesAttributions() {
+        UUID liaison = creerLiaison();
+        gerer.attribuer(ADMINISTRATION, liaison, "inf.liaison");
+        gerer.attribuer(ADMINISTRATION, liaison, "inf.liaison");
+        gerer.retirer(ADMINISTRATION, liaison, "inf.liaison");
+        gerer.retirer(ADMINISTRATION, liaison, "inf.liaison");
+
+        List<GererLesRoles.VueMouvement> mouvements = gerer.historique(ADMINISTRATION, liaison).mouvements();
+        assertThat(mouvements)
+                .extracting(GererLesRoles.VueMouvement::compte, GererLesRoles.VueMouvement::attribution,
+                        GererLesRoles.VueMouvement::signePar)
+                .containsExactly(tuple("inf.liaison", false, "admin.gim"), tuple("inf.liaison", true, "admin.gim"));
+        assertThat(mouvements.getFirst().signeLe()).isEqualTo(HORLOGE.instant());
+    }
+
+    @Test
+    @DisplayName("FONC-T05 : l'historique se refuse sans la permission, et ne lit pas le rôle d'un autre établissement")
+    void historiqueReserve() {
+        UUID liaison = creerLiaison();
+        assertThatThrownBy(() -> gerer.historique(en("inf.liaison", Role.ROLE_TS_INTERVENANT), liaison))
+                .isInstanceOf(AccesRefuse.class);
+        ContexteAutorisation ailleurs = new ContexteAutorisation("admin.bsl", BSL, Set.of(),
+                EnumSet.of(Role.ROLE_TS_ADMINISTRATION));
+        assertThatThrownBy(() -> gerer.historique(ailleurs, liaison)).isInstanceOf(RessourceIntrouvable.class);
     }
 
     @Test
@@ -209,18 +251,20 @@ class RolesApplicationTest {
                 .isInstanceOf(AccesRefuse.class);
         assertThatThrownBy(() -> gerer.lister(en("admin.gim", Role.ROLE_TS_ADMINISTRATION).avecPermissions(Set.of())))
                 .as("résolu sans la permission, le rôle codé ne suffit plus").isInstanceOf(AccesRefuse.class);
-        assertThat(attributions).isEmpty();
+        assertThat(depot.comptesAyant(GIM, new IdentifiantRole(liaison))).isEmpty();
+        assertThat(depot.mouvements(GIM, new IdentifiantRole(liaison))).isEmpty();
     }
 
     @Test
     @DisplayName("une permission ajoutée à un modèle atteint les rôles de départ déjà semés; le personnalisé reste tel quel")
     void alignementSurLesModeles() {
         UUID liaison = creerLiaison();
-        int ecrituresAvant = ecritures[0];
+        int ecrituresAvant = depot.ecritures();
         List<ModeleDeRole> enrichis = List.of(
                 ModeleDeRole.de(Role.ROLE_TS_ADMINISTRATION, "Administration", true, REFERENTIELS, ROLES),
                 ModeleDeRole.de(Role.ROLE_TS_INTERVENANT, "Intervenant", true, REFERENTIELS));
-        ChargementDesRoles apresLivraison = new ChargementDesRoles(enrichis, depotRoles, () -> new UUID(9, compteur.incrementAndGet()));
+        ChargementDesRoles apresLivraison = new ChargementDesRoles(enrichis, depotRoles, () -> new UUID(9, compteur.incrementAndGet()),
+                HORLOGE);
 
         RolesDEtablissement roles = apresLivraison.charger(GIM);
 
@@ -229,8 +273,8 @@ class RolesApplicationTest {
                         org.assertj.core.api.InstanceOfAssertFactories.collection(String.class))
                 .containsExactly(REFERENTIELS);
         assertThat(roles.role(new IdentifiantRole(liaison)).permissions()).containsExactly(REFERENTIELS);
-        assertThat(ecritures[0]).as("un seul enregistrement, pour le rôle changé").isEqualTo(ecrituresAvant + 1);
+        assertThat(depot.ecritures()).as("un seul enregistrement, pour le rôle changé").isEqualTo(ecrituresAvant + 1);
         apresLivraison.charger(GIM);
-        assertThat(ecritures[0]).as("rien à aligner : aucune écriture").isEqualTo(ecrituresAvant + 1);
+        assertThat(depot.ecritures()).as("rien à aligner : aucune écriture").isEqualTo(ecrituresAvant + 1);
     }
 }

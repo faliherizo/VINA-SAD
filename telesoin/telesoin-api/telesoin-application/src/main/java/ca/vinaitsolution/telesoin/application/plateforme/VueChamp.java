@@ -18,7 +18,7 @@ public record VueChamp(String cle, String type, boolean obligatoire, String defa
         String type = switch (champ.type()) {
             case ENTIER -> "integer";
             case BOOLEEN -> "boolean";
-            case TEXTE, CHOIX -> "string";
+            case TEXTE, CHOIX, FUSEAU -> "string";
         };
         return new VueChamp(champ.cle(), type, champ.obligatoire(), champ.defaut(), champ.minimum(),
                 champ.maximum(), champ.choix());

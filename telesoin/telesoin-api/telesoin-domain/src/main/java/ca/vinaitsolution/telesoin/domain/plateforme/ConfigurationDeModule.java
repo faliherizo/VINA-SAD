@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +35,11 @@ public record ConfigurationDeModule(CleDeModule module, SortedMap<String, String
 
     public String texte(String cle) {
         return exiger(cle);
+    }
+
+    /** Lecture typée d'un champ {@link TypeDeChamp#FUSEAU}, déjà validé par le schéma. */
+    public ZoneId fuseau(String cle) {
+        return ZoneId.of(exiger(cle));
     }
 
     private String exiger(String cle) {

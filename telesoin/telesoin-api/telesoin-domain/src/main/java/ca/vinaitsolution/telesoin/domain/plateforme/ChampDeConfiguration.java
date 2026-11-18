@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import java.time.DateTimeException;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -57,6 +59,10 @@ public record ChampDeConfiguration(String cle, TypeDeChamp type, boolean obligat
         return new ChampDeConfiguration(cle, TypeDeChamp.CHOIX, true, defaut, null, null, List.of(choix));
     }
 
+    public static ChampDeConfiguration fuseau(String cle, String defaut) {
+        return new ChampDeConfiguration(cle, TypeDeChamp.FUSEAU, true, defaut, null, null, List.of());
+    }
+
     public static ChampDeConfiguration texteFacultatif(String cle) {
         return new ChampDeConfiguration(cle, TypeDeChamp.TEXTE, false, null, null, null, List.of());
     }
@@ -77,6 +83,7 @@ public record ChampDeConfiguration(String cle, TypeDeChamp type, boolean obligat
             case BOOLEEN -> booleen(cle, valeur);
             case CHOIX -> parmi(cle, choix, valeur);
             case TEXTE -> texte(cle, valeur);
+            case FUSEAU -> fuseauDeRegion(cle, valeur);
         };
     }
 
@@ -107,6 +114,24 @@ public record ChampDeConfiguration(String cle, TypeDeChamp type, boolean obligat
             throw new ConfigurationInvalide("« %s » attend l'une des valeurs %s.".formatted(cle, choix));
         }
         return valeur;
+    }
+
+    /**
+     * Un fuseau de région, jamais un décalage fixe : « -05:00 » ignorerait le passage à l'heure
+     * avancée, et les dates d'effet basculeraient d'une heure la moitié de l'année.
+     */
+    private static String fuseauDeRegion(String cle, String valeur) {
+        ZoneId zone;
+        try {
+            zone = ZoneId.of(valeur);
+        } catch (DateTimeException e) {
+            zone = null;
+        }
+        if (zone == null || !zone.getId().contains("/")) {
+            throw new ConfigurationInvalide(("« %s » attend un fuseau horaire de région, par exemple "
+                    + "America/Toronto, non « %s ».").formatted(cle, valeur));
+        }
+        return zone.getId();
     }
 
     private static String texte(String cle, String valeur) {

@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -19,6 +20,32 @@ interface VueRole {
 }
 
 type Portee = 'ETABLISSEMENT' | 'EQUIPE';
+
+/** FONC-T05 : une version publiée d'un rôle, immuable et signée. */
+interface VueVersion {
+  readonly numero: number;
+  readonly libelle: string;
+  readonly permissions: readonly string[];
+  readonly actif: boolean;
+  readonly portee: Portee;
+  readonly signePar: string;
+  readonly signeLe: string;
+}
+
+/** FONC-T05 : une attribution du rôle à un compte, ou son retrait. */
+interface VueMouvement {
+  readonly compte: string;
+  readonly attribution: boolean;
+  readonly signePar: string;
+  readonly signeLe: string;
+}
+
+interface VueHistorique {
+  readonly role: string;
+  readonly code: string;
+  readonly versions: readonly VueVersion[];
+  readonly mouvements: readonly VueMouvement[];
+}
 
 /** Libellés des portées offertes; l'ordre est celui de la liste déroulante. */
 const PORTEES: readonly { readonly valeur: Portee; readonly libelle: string }[] = [
@@ -42,11 +69,14 @@ interface GroupeDePermissions {
  *
  * <p>Portée (FONC-T01) : un rôle personnalisé peut se limiter aux usagers des équipes dont la
  * personne est membre. Seule l'équipe est offerte — c'est la seule portée que les données fondent.
+ *
+ * <p>Historique (FONC-T05) : chaque changement d'un rôle en publie une version signée, et chaque
+ * attribution ou retrait est inscrit. L'écran les relit, jamais ne les modifie.
  */
 @Component({
   selector: 'ts-roles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dialogue],
+  imports: [Dialogue, DatePipe],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -94,6 +124,9 @@ interface GroupeDePermissions {
                   }
                 </ul>
               </details>
+              <button type="button" class="ts-bouton ts-bouton--compact historique-bouton" (click)="ouvrirLHistorique(role)">
+                Historique<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
+              </button>
               @if (role.deDepart) {
                 <p class="attenue portee">Portée : tout l’établissement.</p>
               } @else {
@@ -193,6 +226,46 @@ interface GroupeDePermissions {
             <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer</button>
           </div>
         </form>
+      }
+    </ts-dialogue>
+
+    <ts-dialogue titre="Historique du rôle" [ouvert]="historique() !== null" (ferme)="historique.set(null)">
+      @if (historique(); as vue) {
+        <p class="attenue">
+          Versions publiées de <span class="ts-chiffres">{{ vue.code }}</span>, de la plus récente à la plus
+          ancienne. Une version ne se modifie plus.
+        </p>
+        <h3 class="sous-titre">Versions</h3>
+        <ul class="versions">
+          @for (version of vue.versions; track version.numero) {
+            <li>
+              <strong>Version {{ version.numero }}</strong> — {{ version.libelle }},
+              {{ version.actif ? 'actif' : 'désactivé' }}, {{ libelleDePortee(version.portee) }};
+              {{ version.permissions.length }} {{ version.permissions.length > 1 ? 'permissions' : 'permission' }}
+              <span class="signature">signée par {{ version.signePar }} le {{ version.signeLe | date: 'medium' }}</span>
+              @if (version.permissions.length > 0) {
+                <ul class="permissions">
+                  @for (permission of version.permissions; track permission) {
+                    <li class="ts-chiffres">{{ permission }}</li>
+                  }
+                </ul>
+              }
+            </li>
+          } @empty {
+            <li class="attenue">Aucune version publiée.</li>
+          }
+        </ul>
+        <h3 class="sous-titre">Attributions</h3>
+        <ul class="mouvements">
+          @for (mouvement of vue.mouvements; track $index) {
+            <li>
+              {{ mouvement.attribution ? 'Attribué à' : 'Retiré à' }} {{ mouvement.compte }}
+              <span class="signature">par {{ mouvement.signePar }} le {{ mouvement.signeLe | date: 'medium' }}</span>
+            </li>
+          } @empty {
+            <li class="attenue">Aucune attribution inscrite.</li>
+          }
+        </ul>
       }
     </ts-dialogue>
 
@@ -317,6 +390,32 @@ interface GroupeDePermissions {
     .ts-champ + .ts-champ {
       margin-top: var(--ts-espace-3);
     }
+
+    .historique-bouton {
+      margin-top: var(--ts-espace-2);
+    }
+
+    .sous-titre {
+      margin: var(--ts-espace-3) 0 var(--ts-espace-1);
+      font-size: var(--ts-taille-m, 1rem);
+    }
+
+    .versions,
+    .mouvements {
+      margin: 0;
+      padding-left: var(--ts-espace-3);
+    }
+
+    .versions > li + li,
+    .mouvements > li + li {
+      margin-top: var(--ts-espace-2);
+    }
+
+    .signature {
+      display: block;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
   `,
 })
 export class Roles implements OnInit {
@@ -343,6 +442,7 @@ export class Roles implements OnInit {
   protected readonly code = signal('');
   protected readonly choisies = signal<ReadonlySet<string>>(new Set());
   protected readonly aAttribuer = signal<VueRole | null>(null);
+  protected readonly historique = signal<VueHistorique | null>(null);
   protected readonly compte = signal('');
 
   ngOnInit(): void {
@@ -368,6 +468,23 @@ export class Roles implements OnInit {
   protected ouvrirLAttribution(role: VueRole): void {
     this.compte.set('');
     this.aAttribuer.set(role);
+  }
+
+  /** FONC-T05 : versions et attributions du rôle; un échec de lecture est affiché par l'intercepteur. */
+  protected async ouvrirLHistorique(role: VueRole): Promise<void> {
+    try {
+      this.historique.set(
+        await firstValueFrom(
+          this.http.get<VueHistorique>(urlApi(`/api/administration/roles/${encodeURIComponent(role.id)}/historique`)),
+        ),
+      );
+    } catch {
+      this.historique.set(null);
+    }
+  }
+
+  protected libelleDePortee(portee: Portee): string {
+    return (PORTEES.find((offerte) => offerte.valeur === portee)?.libelle ?? portee).toLowerCase();
   }
 
   protected fermer(): void {

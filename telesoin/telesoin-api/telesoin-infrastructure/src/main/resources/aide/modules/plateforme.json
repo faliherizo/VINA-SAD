@@ -44,7 +44,7 @@
         },
         {
           "titre": "Règles",
-          "texte": "Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir »."
+          "texte": "Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir ». « fuseauHoraire » (module plateforme) est le fuseau de l'établissement, par exemple America/Toronto : il fixe le jour où une date d'effet commence et les bornes du journal des accès."
         },
         {
           "titre": "En cas de difficulté",
@@ -136,7 +136,7 @@
         },
         {
           "titre": "Pour chaque établissement",
-          "texte": "« Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options."
+          "texte": "« Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options. Dans « Modules », « Régler » ouvre les réglages d'un module ; « Historique des réglages » y liste chaque version enregistrée, signée et datée, qui ne se modifie plus."
         },
         {
           "titre": "Règles",

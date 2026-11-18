@@ -72,6 +72,7 @@ http GET /api/administration/referentiels/{type}/export
 http GET /api/administration/referentiels/{type}/valeurs
 http GET /api/administration/roles
 http GET /api/administration/roles/permissions
+http GET /api/administration/roles/{id}/historique
 http GET /api/aide
 http GET /api/appels/compteurs
 http GET /api/appels/usagers/{identifiantUsager}

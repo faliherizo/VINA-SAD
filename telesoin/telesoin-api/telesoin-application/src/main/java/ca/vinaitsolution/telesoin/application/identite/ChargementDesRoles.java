@@ -4,7 +4,12 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
+import ca.vinaitsolution.telesoin.domain.identite.VersionDeRole;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -14,18 +19,23 @@ import java.util.function.Supplier;
  *
  * <p>Semer à la lecture : un établissement inscrit avant cette version reçoit ses rôles de départ
  * sans migration. Un rôle ne se supprimant jamais, un établissement sans rôle n'a jamais été semé.
+ *
+ * <p>Toute écriture est signée (FONC-T05) : par la personne qui agit, ou par la plateforme quand
+ * c'est elle qui sème ou réaligne les rôles de départ.
  */
 public class ChargementDesRoles {
 
     private final List<ModeleDeRole> modeles;
     private final DepotRolesDEtablissement depot;
     private final Supplier<UUID> identifiants;
+    private final Clock horloge;
 
     public ChargementDesRoles(List<ModeleDeRole> modeles, DepotRolesDEtablissement depot,
-                              Supplier<UUID> identifiants) {
+                              Supplier<UUID> identifiants, Clock horloge) {
         this.modeles = List.copyOf(modeles);
         this.depot = depot;
         this.identifiants = identifiants;
+        this.horloge = horloge;
     }
 
     public RolesDEtablissement charger(IdentifiantEtablissement etablissement) {
@@ -34,7 +44,7 @@ public class ChargementDesRoles {
             return alignerSurLesModeles(etablissement, roles);
         }
         RolesDEtablissement semes = RolesDEtablissement.semer(etablissement, modeles, identifiants);
-        depot.enregistrer(semes);
+        depot.enregistrer(semes, SignatureDeVersion.plateforme(horloge.instant()));
         return semes;
     }
 
@@ -49,7 +59,7 @@ public class ChargementDesRoles {
         List<RoleDEtablissement> alignes = roles.stream().map(this::aligner).toList();
         RolesDEtablissement resultat = RolesDEtablissement.de(etablissement, alignes);
         if (!alignes.equals(roles)) {
-            depot.enregistrer(resultat);
+            depot.enregistrer(resultat, SignatureDeVersion.plateforme(horloge.instant()));
         }
         return resultat;
     }
@@ -64,8 +74,17 @@ public class ChargementDesRoles {
                 .orElse(role);
     }
 
-    public void enregistrer(RolesDEtablissement roles) {
-        depot.enregistrer(roles);
+    public void enregistrer(RolesDEtablissement roles, SignatureDeVersion signature) {
+        depot.enregistrer(roles, signature);
+    }
+
+    /** La signature de qui agit, à l'instant de l'horloge. */
+    public SignatureDeVersion signature(ContexteAutorisation contexte) {
+        return new SignatureDeVersion(contexte.identifiantUtilisateur(), horloge.instant());
+    }
+
+    public List<VersionDeRole> versions(IdentifiantEtablissement etablissement, IdentifiantRole role) {
+        return depot.versions(etablissement, role);
     }
 
     public UUID nouvelIdentifiant() {

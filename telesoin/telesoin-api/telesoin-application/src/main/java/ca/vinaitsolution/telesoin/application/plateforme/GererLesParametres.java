@@ -46,7 +46,7 @@ public class GererLesParametres {
 
     public List<VueModule> lister(ContexteAutorisation contexte) {
         exigerAdministration(contexte);
-        LocalDate aujourdHui = parametres.aujourdHui();
+        LocalDate aujourdHui = parametres.aujourdHui(contexte.etablissement());
         return catalogue.modules().stream()
                 .filter(module -> !module.parametres().champs().isEmpty())
                 .filter(module -> garde.estActif(contexte, module.cle()))
@@ -60,7 +60,7 @@ public class GererLesParametres {
         exigerAdministration(contexte);
         ParametresDuModule courants = parametres.charger(contexte.etablissement(), module);
         garde.exigerActif(contexte, new ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule(module));
-        ValeurDeParametre fixee = courants.fixer(cle, valeur, du, parametres.aujourdHui(),
+        ValeurDeParametre fixee = courants.fixer(cle, valeur, du, parametres.aujourdHui(contexte.etablissement()),
                 contexte.identifiantUtilisateur(), parametres.maintenant());
         depot.ajouter(contexte.etablissement(), fixee);
         return vue(fixee);

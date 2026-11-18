@@ -50,6 +50,12 @@ public class RolesController {
         return gerer.permissionsComposables(fournisseurContexte.depuis(requete));
     }
 
+    /** FONC-T05 : les versions publiées du rôle et ses attributions, du plus récent au plus ancien. */
+    @GetMapping("/{id}/historique")
+    public GererLesRoles.VueHistorique historique(HttpServletRequest requete, @PathVariable UUID id) {
+        return gerer.historique(fournisseurContexte.depuis(requete), id);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public GererLesRoles.VueRole creer(HttpServletRequest requete, @RequestBody DemandeDeRole demande) {

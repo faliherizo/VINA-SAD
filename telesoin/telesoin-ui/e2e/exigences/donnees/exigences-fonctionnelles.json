@@ -684,7 +684,7 @@
     {
       "id": "FONC-T05",
       "titre": "Configuration versionnée",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-207",
       "critere": "Une configuration publiée est versionnée et immuable.",
       "verifications": [

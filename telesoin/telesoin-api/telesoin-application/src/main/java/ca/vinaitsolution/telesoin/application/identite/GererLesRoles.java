@@ -6,14 +6,17 @@ import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
+import ca.vinaitsolution.telesoin.domain.identite.MouvementDAttribution;
 import ca.vinaitsolution.telesoin.domain.identite.PorteeDuRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.RoleInvalide;
 import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.VersionDeRole;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -26,6 +29,9 @@ import java.util.function.UnaryOperator;
  * <p>Deux garde-fous (ADR-0007) : on ne s'attribue jamais un rôle à soi-même — sinon administrer
  * les rôles suffirait pour s'ouvrir n'importe quel dossier —, et toute composition ou attribution
  * est journalisée.
+ *
+ * <p>FONC-T05 : chaque changement d'un rôle en publie une version signée, et chaque attribution ou
+ * retrait est inscrit au registre des mouvements — l'historique se relit, jamais ne se réécrit.
  */
 public class GererLesRoles {
 
@@ -53,6 +59,19 @@ public class GererLesRoles {
     public record Composition(String code, String libelle, Set<String> permissions) {
     }
 
+    /** Une version publiée d'un rôle, telle que l'historique la montre. */
+    public record VueVersion(int numero, String libelle, List<String> permissions, boolean actif, String portee,
+                             String signePar, Instant signeLe) {
+    }
+
+    /** Une attribution ({@code attribution} vrai) ou un retrait du rôle à un compte. */
+    public record VueMouvement(String compte, boolean attribution, String signePar, Instant signeLe) {
+    }
+
+    /** L'historique d'un rôle : ses versions et ses mouvements, du plus récent au plus ancien. */
+    public record VueHistorique(String role, String code, List<VueVersion> versions, List<VueMouvement> mouvements) {
+    }
+
     public List<VueRole> lister(ContexteAutorisation contexte) {
         exigerAdministration(contexte);
         return roles.charger(contexte.etablissement()).roles().stream()
@@ -71,7 +90,7 @@ public class GererLesRoles {
         IdentifiantRole id = new IdentifiantRole(roles.nouvelIdentifiant());
         RolesDEtablissement crees = roles.charger(contexte.etablissement()).creer(id, composition.code(),
                 composition.libelle(), composition.permissions(), catalogue);
-        roles.enregistrer(crees);
+        roles.enregistrer(crees, roles.signature(contexte));
         return versVue(contexte, crees.role(id));
     }
 
@@ -100,15 +119,36 @@ public class GererLesRoles {
     @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
     public VueRole attribuer(ContexteAutorisation contexte, UUID id, String compte) {
         RoleDEtablissement role = personnalise(contexte, id, compte);
-        attributions.attribuer(contexte.etablissement(), compte, role.id());
+        attributions.attribuer(contexte.etablissement(), compte, role.id(), roles.signature(contexte));
         return versVue(contexte, role);
     }
 
     @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
     public VueRole retirer(ContexteAutorisation contexte, UUID id, String compte) {
         RoleDEtablissement role = personnalise(contexte, id, compte);
-        attributions.retirer(contexte.etablissement(), compte, role.id());
+        attributions.retirer(contexte.etablissement(), compte, role.id(), roles.signature(contexte));
         return versVue(contexte, role);
+    }
+
+    /** FONC-T05 : les versions publiées d'un rôle, de départ ou personnalisé, et ses mouvements. */
+    public VueHistorique historique(ContexteAutorisation contexte, UUID id) {
+        exigerAdministration(contexte);
+        RoleDEtablissement role = roles.charger(contexte.etablissement()).role(new IdentifiantRole(id));
+        List<VueVersion> versions = roles.versions(contexte.etablissement(), role.id()).stream()
+                .map(GererLesRoles::vue).toList().reversed();
+        List<VueMouvement> mouvements = attributions.mouvements(contexte.etablissement(), role.id()).stream()
+                .map(GererLesRoles::vue).toList().reversed();
+        return new VueHistorique(role.id().valeur().toString(), role.code(), versions, mouvements);
+    }
+
+    private static VueVersion vue(VersionDeRole version) {
+        return new VueVersion(version.numero(), version.libelle(), List.copyOf(version.permissions()), version.actif(),
+                version.portee().name(), version.signature().par(), version.signature().le());
+    }
+
+    private static VueMouvement vue(MouvementDAttribution mouvement) {
+        return new VueMouvement(mouvement.compte(), mouvement.attribution(), mouvement.signature().par(),
+                mouvement.signature().le());
     }
 
     private RoleDEtablissement personnalise(ContexteAutorisation contexte, UUID id, String compte) {
@@ -131,7 +171,7 @@ public class GererLesRoles {
     private VueRole appliquer(ContexteAutorisation contexte, UUID id, UnaryOperator<RolesDEtablissement> operation) {
         exigerAdministration(contexte);
         RolesDEtablissement modifies = operation.apply(roles.charger(contexte.etablissement()));
-        roles.enregistrer(modifies);
+        roles.enregistrer(modifies, roles.signature(contexte));
         return versVue(contexte, modifies.role(new IdentifiantRole(id)));
     }
 

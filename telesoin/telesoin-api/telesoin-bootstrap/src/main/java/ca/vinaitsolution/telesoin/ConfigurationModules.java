@@ -74,7 +74,10 @@ public class ConfigurationModules {
                         ChampDeConfiguration.entier("securiteFenetreDeDetectionMinutes", 15, 1440, 60),
                         ChampDeConfiguration.entier("securiteSeuilRefusRepetes", 2, 1000, 5),
                         ChampDeConfiguration.entier("securiteSeuilVerrouillages", 1, 100, 1),
-                        ChampDeConfiguration.entier("securiteSeuilTramesInconnues", 1, 1000, 3));
+                        ChampDeConfiguration.entier("securiteSeuilTramesInconnues", 1, 1000, 3),
+                        // DYN-05 — calendrier de l'établissement : dates d'effet des paramètres et
+                        // bornes du journal. Le défaut est celui de la plateforme (telesoin.fuseau-horaire).
+                        ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto"));
     }
 
     /**
@@ -279,8 +282,8 @@ public class ConfigurationModules {
     @Bean
     public ConfigurerUnModule configurerUnModule(DepotEtablissements etablissements,
                                                  CatalogueDesModules catalogue,
-                                                 DepotConfigurationsDesModules depot) {
-        return new ConfigurerUnModule(etablissements, catalogue, depot);
+                                                 DepotConfigurationsDesModules depot, Clock horloge) {
+        return new ConfigurerUnModule(etablissements, catalogue, depot, horloge);
     }
 
     /*

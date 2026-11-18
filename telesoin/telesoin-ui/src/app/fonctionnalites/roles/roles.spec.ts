@@ -149,6 +149,61 @@ describe('Écran des rôles', () => {
     expect(relu.value).toBe('EQUIPE');
   });
 
+  it('FONC-T05 : l’historique d’un rôle montre ses versions signées et ses attributions', async () => {
+    const boutons = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')].filter((b) =>
+      b.textContent?.includes('Historique'),
+    );
+    expect(boutons.map((b) => b.textContent?.trim())).toEqual(['Historique — Intervenant', 'Historique — Liaison']);
+
+    boutons[1].click();
+    http.expectOne(`${racine}/r2/historique`).flush({
+      role: 'r2',
+      code: 'LIAISON',
+      versions: [
+        {
+          numero: 2,
+          libelle: 'Liaison SAD',
+          permissions: ['identite.roles.administrer', 'referentiel.referentiels.administrer'],
+          actif: false,
+          portee: 'EQUIPE',
+          signePar: 'admin.gim',
+          signeLe: '2026-11-17T15:00:00Z',
+        },
+        { numero: 1, libelle: 'Liaison', permissions: [], actif: true, portee: 'ETABLISSEMENT', signePar: 'admin.gim', signeLe: '2026-11-01T15:00:00Z' },
+      ],
+      mouvements: [
+        { compte: 'inf.tremblay', attribution: false, signePar: 'admin.gim', signeLe: '2026-11-17T16:00:00Z' },
+        { compte: 'inf.tremblay', attribution: true, signePar: 'admin.gim', signeLe: '2026-11-02T16:00:00Z' },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(texte()).toContain('Historique du rôle');
+    expect(texte()).toContain('Version 2 — Liaison SAD');
+    expect(texte()).toContain('désactivé, les usagers de ses équipes seulement; 2 permissions');
+    expect(texte()).toContain('Version 1 — Liaison');
+    expect(texte()).toContain('actif, tout l’établissement; 0 permission');
+    expect(texte()).toContain('signée par admin.gim');
+    expect(texte()).toContain('Retiré à inf.tremblay');
+    expect(texte()).toContain('Attribué à inf.tremblay');
+    expect(ecran['libelleDePortee']('INCONNUE' as never)).toBe('inconnue');
+  });
+
+  it('FONC-T05 : un historique vide le dit; un échec de lecture ne laisse rien ouvert', async () => {
+    ecran['ouvrirLHistorique'](depart as never);
+    http.expectOne(`${racine}/r1/historique`).flush({ role: 'r1', code: 'INTERVENANT', versions: [], mouvements: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(texte()).toContain('Aucune version publiée.');
+    expect(texte()).toContain('Aucune attribution inscrite.');
+
+    const echec = ecran['ouvrirLHistorique'](depart as never) as Promise<void>;
+    http.expectOne(`${racine}/r1/historique`).flush('panne', { status: 500, statusText: 'Panne' });
+    await echec;
+    expect((ecran['historique'] as unknown as () => unknown)()).toBeNull();
+  });
+
   it('n’envoie rien sans compte, et dit l’indisponibilité', async () => {
     (ecran['compte'] as unknown as { set(v: string): void }).set('');
     await ecran['attribuer'](liaison as never);

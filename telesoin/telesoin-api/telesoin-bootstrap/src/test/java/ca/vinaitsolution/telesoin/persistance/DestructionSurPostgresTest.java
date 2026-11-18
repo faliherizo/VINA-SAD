@@ -220,9 +220,13 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         for (IdentifiantEtablissement etablissement : List.of(fin, voisin)) {
             mvc.perform(administration(get("/api/administration/cycles-de-vie/tache"), etablissement))
                     .andExpect(status().isOk());
+            // FONC-T05 : la lecture des rôles les sème, et publie leur version 1, protégée en ajout seul (057).
+            mvc.perform(administration(get("/api/administration/roles"), etablissement)).andExpect(status().isOk());
         }
         Map<String, Long> voisinAvant = volumes(voisin);
         assertThat(voisinAvant.get("cycle_de_vie_version")).isEqualTo(1L);
+        assertThat(voisinAvant.get("role_version")).isPositive();
+        assertThat(volumes(fin).get("role_version")).isPositive();
         String corps = """
                 {"portee":"ETABLISSEMENT","donneePar":"Jean Roy, directeur des ressources informationnelles","recueLe":"%s","finDuContrat":"%s"}
                 """.formatted(LocalDate.now(ZoneId.of("America/Toronto")), LocalDate.now(ZoneId.of("America/Toronto")).minusDays(5));
@@ -314,11 +318,12 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "inscription_evenement_securite", "rapport_evenement_securite", "detection_securite",
                         "qualification_detection_securite", "instruction_destruction", "journal_effacement",
                         "journal_effacement_table", "cycle_de_vie_version", "cycle_de_vie_etat",
-                        "cycle_de_vie_transition");
+                        "cycle_de_vie_transition", "role_version", "attribution_role_mouvement",
+                        "reglage_module_version");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
-                + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul')",
-                String.class);
-        assertThat(fonctions).hasSize(3).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
+                + "'configuration_versionnee_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(4).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test
