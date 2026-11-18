@@ -1,10 +1,10 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -34,23 +34,27 @@ import java.util.UUID;
  * <p>La copie est faite à la <em>clôture</em> et non à l'ouverture : entre les deux, l'intervenante
  * consigne souvent un problème ou un médicament qu'elle vient d'apprendre, et le figer trop tôt
  * manquerait précisément ce que la consultation a découvert.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Lire, consigner et clore ne s'exercent, à portée d'équipe,
+ * que sur les usagers dont une équipe active de la personne est responsable.
  */
 public class TenirLesConsultations {
 
     private static final int CONSULTATIONS_MAXIMUM = 50;
+    private static final String CONSIGNER = "dossier-sante.dossier.consigner";
 
     private final DepotConsultations depotConsultations;
     private final DepotProblemes depotProblemes;
     private final DepotMedication depotMedication;
     private final DepotAllergies depotAllergies;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDuDossier portee;
     private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
     /** Les sources du cas d'utilisation, regroupées : six dépendances se permuteraient. */
     public record Sources(DepotConsultations depotConsultations, DepotProblemes depotProblemes,
                           DepotMedication depotMedication, DepotAllergies depotAllergies,
-                          DepotConsentements depotConsentements, ConsulterLesReferentiels referentiels) {
+                          PorteeDuDossier portee, ConsulterLesReferentiels referentiels) {
     }
 
     public TenirLesConsultations(Sources sources, Clock horloge) {
@@ -58,7 +62,7 @@ public class TenirLesConsultations {
         this.depotProblemes = sources.depotProblemes();
         this.depotMedication = sources.depotMedication();
         this.depotAllergies = sources.depotAllergies();
-        this.depotConsentements = sources.depotConsentements();
+        this.portee = sources.portee();
         this.referentiels = sources.referentiels();
         this.horloge = horloge;
     }
@@ -86,6 +90,7 @@ public class TenirLesConsultations {
     public VuesDuDossierDeSante.VueConsultation consigner(ContexteAutorisation contexte,
                                                            Consignation commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        portee.exiger(contexte, CONSIGNER, commande.usager());
         Instant maintenant = horloge.instant();
 
         Consultation rectifiee = commande.consultationRectifiee() == null ? null
@@ -180,12 +185,11 @@ public class TenirLesConsultations {
         Consultation consultation = depotConsultations.parIdentifiant(contexte, identifiant)
                 .orElseThrow(() -> new RessourceIntrouvable("Consultation introuvable."));
         contexte.exigerMemeEtablissement(consultation.etablissement());
+        portee.exiger(contexte, CONSIGNER, consultation.usager());
         return consultation;
     }
 
     private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
-                horloge.instant());
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
     }
 }

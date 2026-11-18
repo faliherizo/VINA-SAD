@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -54,17 +55,17 @@ class ListesDuDossierEnReferentielsTest {
     }
 
     private TenirLesAllergies casDesAllergies() {
-        return new TenirLesAllergies(allergies, consentements, referentiels.consultation(), horloge);
+        return new TenirLesAllergies(allergies, PorteesDEssai.duDossier(consentements, horloge), referentiels.consultation(), horloge);
     }
 
     private TenirLeProfilMedicamenteux casDeLaMedication() {
         return new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(medication, allergies,
-                new DepotsEnMemoire.Produits(), consentements, referentiels.consultation()), horloge);
+                new DepotsEnMemoire.Produits(), PorteesDEssai.duDossier(consentements, horloge), referentiels.consultation()), horloge);
     }
 
     private TenirLesConsultations casDesConsultations() {
         return new TenirLesConsultations(new TenirLesConsultations.Sources(consultations,
-                new DepotsEnMemoire.Problemes(), medication, allergies, consentements, referentiels.consultation()),
+                new DepotsEnMemoire.Problemes(), medication, allergies, PorteesDEssai.duDossier(consentements, horloge), referentiels.consultation()),
                 horloge);
     }
 

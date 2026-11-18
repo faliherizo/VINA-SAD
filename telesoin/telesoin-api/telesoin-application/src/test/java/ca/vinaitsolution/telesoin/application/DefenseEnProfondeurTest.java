@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application;
 
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
@@ -252,8 +253,9 @@ class DefenseEnProfondeurTest {
             }
         };
         DocumenterUneIntervention documenter =
-                new DocumenterUneIntervention(quiFuit, new DepotsEnMemoire.Episodes(),
-                        new ReferentielsDEssai().consultation(), HORLOGE);
+                new DocumenterUneIntervention(new DocumenterUneIntervention.Sources(quiFuit,
+                        new DepotsEnMemoire.Episodes(), new ReferentielsDEssai().consultation()),
+                        PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), HORLOGE);
 
         assertThatThrownBy(() -> documenter.rectifier(capitale(),
                 etrangere.identifiant().toString(), "Résumé corrigé"))
@@ -339,7 +341,7 @@ class DefenseEnProfondeurTest {
             }
         };
         TenirLaListeDesProblemes problemes = new TenirLaListeDesProblemes(quiFuit,
-                new DepotsEnMemoire.Consentements(), HORLOGE);
+                PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), HORLOGE);
 
         assertThatThrownBy(() -> problemes.resoudre(capitale(),
                 new TenirLaListeDesProblemes.Resolution(etranger.identifiant(), MAINTENANT)))
@@ -435,7 +437,7 @@ class DefenseEnProfondeurTest {
         };
 
         assertThatThrownBy(() -> new TenirLesAllergies(quiFuit,
-                new DepotsEnMemoire.Consentements(), referentiels.consultation(), HORLOGE)
+                PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), referentiels.consultation(), HORLOGE)
                 .reviser(capitale(), new TenirLesAllergies.Revision(etrangere.identifiant(),
                         StatutAllergie.INFIRMEE, referentiels.criticite(ABITIBI, "LEGERE"), null, "revue")))
                 .isInstanceOf(AccesRefuse.class);
@@ -466,7 +468,7 @@ class DefenseEnProfondeurTest {
 
         assertThatThrownBy(() -> new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(quiFuit,
                 new DepotsEnMemoire.Allergies(), new DepotsEnMemoire.Produits(),
-                new DepotsEnMemoire.Consentements(), new ReferentielsDEssai().consultation()), HORLOGE)
+                PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), new ReferentielsDEssai().consultation()), HORLOGE)
                 .arreter(capitale(), new TenirLeProfilMedicamenteux.Arret(etrangere.identifiant(),
                         MAINTENANT, "fin de traitement")))
                 .isInstanceOf(AccesRefuse.class);
@@ -489,7 +491,7 @@ class DefenseEnProfondeurTest {
 
         assertThatThrownBy(() -> new TenirLesConsultations(new TenirLesConsultations.Sources(quiFuit,
                 new DepotsEnMemoire.Problemes(), new DepotsEnMemoire.Medication(), new DepotsEnMemoire.Allergies(),
-                new DepotsEnMemoire.Consentements(), new ReferentielsDEssai().consultation()), HORLOGE)
+                PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), new ReferentielsDEssai().consultation()), HORLOGE)
                 .clore(capitale(), new TenirLesConsultations.Cloture(etrangere.identifiant(),
                         "constat", null, "suite")))
                 .isInstanceOf(AccesRefuse.class);

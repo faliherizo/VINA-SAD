@@ -1,8 +1,8 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -31,17 +31,21 @@ import java.util.UUID;
  * <p>Le doublon ne se juge que sur le <em>code</em>. Deux libellés libres identiques sont acceptés :
  * le texte n'est pas une identité, et refuser dessus produirait des faux refus qu'aucune
  * intervenante ne comprendrait.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Lire et consigner ne s'exercent, à portée d'équipe, que sur
+ * les usagers dont une équipe active de la personne est responsable ({@link PorteeDuDossier}).
  */
 public class TenirLaListeDesProblemes {
 
+    private static final String CONSIGNER = "dossier-sante.dossier.consigner";
+
     private final DepotProblemes depotProblemes;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDuDossier portee;
     private final Clock horloge;
 
-    public TenirLaListeDesProblemes(DepotProblemes depotProblemes,
-                                    DepotConsentements depotConsentements, Clock horloge) {
+    public TenirLaListeDesProblemes(DepotProblemes depotProblemes, PorteeDuDossier portee, Clock horloge) {
         this.depotProblemes = depotProblemes;
-        this.depotConsentements = depotConsentements;
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -84,6 +88,7 @@ public class TenirLaListeDesProblemes {
     public VuesDuDossierDeSante.VueProbleme consigner(ContexteAutorisation contexte,
                                                        Consignation commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        portee.exiger(contexte, CONSIGNER, commande.usager());
         Instant maintenant = horloge.instant();
 
         Codification codification = codification(commande);
@@ -154,12 +159,11 @@ public class TenirLaListeDesProblemes {
         ProblemeDeSante probleme = depotProblemes.parIdentifiant(contexte, identifiant)
                 .orElseThrow(() -> new RessourceIntrouvable("Problème de santé introuvable."));
         contexte.exigerMemeEtablissement(probleme.etablissement());
+        portee.exiger(contexte, CONSIGNER, probleme.usager());
         return probleme;
     }
 
     private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
-                horloge.instant());
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
     }
 }

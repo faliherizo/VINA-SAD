@@ -10,9 +10,15 @@ import ca.vinaitsolution.telesoin.domain.communication.Message;
 import ca.vinaitsolution.telesoin.domain.communication.Message.RoleAuteur;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -29,6 +35,8 @@ class DepotCommunicationSurPostgresTest extends SurPostgresReel {
 
     @Autowired
     private DepotCommunication depot;
+    @Autowired
+    private DepotEpisodesSuivi episodes;
 
     private IdentifiantEtablissement etablissement;
     private ContexteAutorisation contexte;
@@ -111,7 +119,7 @@ class DepotCommunicationSurPostgresTest extends SurPostgresReel {
         depot.enregistrerMessage(message(usager, "inf.tremblay", 1, null));
         depot.enregistrerMessage(message(autreUsager, "inf.tremblay", 10, null));
 
-        var fils = depot.conversations(contexte, "inf.tremblay", 50);
+        var fils = depot.conversations(contexte, "inf.tremblay", PorteeDeLecture.toutLEtablissement(), 50);
 
         // Le fil le plus récemment actif vient en premier.
         assertThat(fils).extracting(Conversation::usager).containsExactly(autreUsager, usager);
@@ -120,7 +128,39 @@ class DepotCommunicationSurPostgresTest extends SurPostgresReel {
         assertThat(conversation.messagesNonLus()).isEqualTo(1);
         assertThat(conversation.dernierAuteur()).isEqualTo("inf.tremblay");
         assertThat(conversation.apercu()).isEqualTo("Bonjour 1");
-        assertThat(depot.conversations(contexte, "inf.tremblay", 1)).hasSize(1);
+        assertThat(depot.conversations(contexte, "inf.tremblay", PorteeDeLecture.toutLEtablissement(), 1)).hasSize(1);
+    }
+
+    /** Un usager suivi par cette équipe — ou sans équipe responsable — dont le fil a un message. */
+    private IdentifiantUsager filPour(IdentifiantEquipe equipe, int minutes) {
+        IdentifiantUsager suivi = new IdentifiantUsager(UUID.randomUUID());
+        episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(suivi, etablissement, "MPOC-STD", 1, equipe),
+                t0.minus(Duration.ofDays(5)), "pilote"));
+        depot.enregistrerMessage(message(suivi, "louise.tremblay", minutes, null));
+        return suivi;
+    }
+
+    @Test
+    @DisplayName("FONC-T01 — les conversations ne retiennent, dans la requête, que les usagers de ses équipes")
+    void conversationsALaPorteeDEquipe() {
+        IdentifiantEquipe est = new IdentifiantEquipe(UUID.randomUUID());
+        IdentifiantEquipe ouest = new IdentifiantEquipe(UUID.randomUUID());
+        IdentifiantUsager deLEst = filPour(est, 0);
+        IdentifiantUsager deLOuest = filPour(ouest, 5);
+        IdentifiantUsager sansEquipe = filPour(null, 10);
+        IdentifiantUsager clos = filPour(est, 15);
+        EpisodeSuivi episodeClos = episodes.episodeOuvertDe(contexte, clos).orElseThrow();
+        episodeClos.clore(EtatSuivi.TERMINE_COMME_PREVU, "Fin du suivi", "pilote", t0);
+        episodes.enregistrer(episodeClos);
+
+        assertThat(depot.conversations(contexte, "inf.tremblay", PorteeDeLecture.equipes(Set.of(est)), 50))
+                .extracting(Conversation::usager).containsExactly(deLEst);
+        // La limite s'applique après la portée : les fils plus récents d'autres équipes ne l'épuisent pas.
+        assertThat(depot.conversations(contexte, "inf.tremblay", PorteeDeLecture.equipes(Set.of(est)), 1))
+                .extracting(Conversation::usager).containsExactly(deLEst);
+        assertThat(depot.conversations(contexte, "inf.tremblay", PorteeDeLecture.equipes(Set.of()), 50)).isEmpty();
+        assertThat(depot.conversations(contexte, "inf.tremblay", PorteeDeLecture.toutLEtablissement(), 50))
+                .extracting(Conversation::usager).containsExactly(clos, sansEquipe, deLOuest, deLEst);
     }
 
     @Test

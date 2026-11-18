@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.util.function.Function;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
@@ -32,19 +33,33 @@ import java.util.UUID;
  *
  * <p>Décision AD-24 : une note ne se modifie ni ne s'efface. Une correction s'ajoute et désigne la
  * note qu'elle rectifie.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Consigner, rectifier et lire les notes d'un usager ne
+ * s'exercent, à portée d'équipe, que sur les usagers dont une équipe active de la personne est
+ * responsable. Les notes se lisent usager par usager : refuser l'usager entier suffit à ce que la
+ * page et son total ne comptent que ce qui s'ouvre.
  */
 public class DocumenterUneIntervention {
+
+    private static final String CONSIGNER = "dossier-sante.dossier.consigner";
+    private static final String CONSULTER = "dossier-sante.dossier.consulter";
 
     private final DepotInterventions depot;
     private final DepotEpisodesSuivi depotEpisodes;
     private final ConsulterLesReferentiels referentiels;
+    private final PorteeDuDossier portee;
     private final Clock horloge;
 
-    public DocumenterUneIntervention(DepotInterventions depot, DepotEpisodesSuivi depotEpisodes,
-                                     ConsulterLesReferentiels referentiels, Clock horloge) {
-        this.depot = depot;
-        this.depotEpisodes = depotEpisodes;
-        this.referentiels = referentiels;
+    /** Les sources du cas d'utilisation, regroupées pour que le constructeur reste lisible. */
+    public record Sources(DepotInterventions interventions, DepotEpisodesSuivi episodes,
+                          ConsulterLesReferentiels referentiels) {
+    }
+
+    public DocumenterUneIntervention(Sources sources, PorteeDuDossier portee, Clock horloge) {
+        this.depot = sources.interventions();
+        this.depotEpisodes = sources.episodes();
+        this.referentiels = sources.referentiels();
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -65,6 +80,7 @@ public class DocumenterUneIntervention {
     @Journalise(ActeJournalise.CONSIGNER_INTERVENTION)
     public String consigner(ContexteAutorisation contexte, CommandeNote commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        portee.exiger(contexte, CONSIGNER, commande.usager());
 
         // Une note sur un usager sans suivi ouvert n'appartiendrait à aucun épisode : elle
         // n'apparaîtrait dans aucun rapport et serait, en pratique, perdue.
@@ -94,6 +110,7 @@ public class DocumenterUneIntervention {
         NoteIntervention originale = depot.note(contexte, UUID.fromString(identifiantNote))
                 .orElseThrow(() -> new RessourceIntrouvable("Note introuvable."));
         contexte.exigerMemeEtablissement(originale.etablissement());
+        portee.exiger(contexte, CONSIGNER, originale.usager());
 
         NoteIntervention rectification = originale.rectifier(nouveauResume,
                 contexte.identifiantUtilisateur(), horloge.instant());
@@ -103,8 +120,8 @@ public class DocumenterUneIntervention {
 
     public Page<VueNote> notesDe(ContexteAutorisation contexte, IdentifiantUsager usager,
                                  Pagination pagination) {
-        contexte.exigerPermission("dossier-sante.dossier.consulter",
-                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("dossier-sante.dossier.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        portee.exiger(contexte, CONSULTER, usager);
         Function<IdentifiantValeur, ValeurDeReferentiel> types = referentiels.resolveur(
                 contexte.etablissement(), NoteIntervention.REFERENTIEL_DU_TYPE);
         return depot.notesDe(contexte, usager, pagination)

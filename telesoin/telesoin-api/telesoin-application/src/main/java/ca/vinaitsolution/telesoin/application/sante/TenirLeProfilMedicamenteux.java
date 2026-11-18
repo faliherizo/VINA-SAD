@@ -3,8 +3,8 @@ package ca.vinaitsolution.telesoin.application.sante;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -38,22 +38,26 @@ import java.util.UUID;
  *       <em>motivée</em>. Refuser sèchement serait faux — la désensibilisation existe — mais
  *       laisser passer en silence serait pire.</li>
  * </ul>
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Lire, consigner et arrêter ne s'exercent, à portée d'équipe,
+ * que sur les usagers dont une équipe active de la personne est responsable.
  */
 public class TenirLeProfilMedicamenteux {
 
+    private static final String CONSIGNER = "dossier-sante.dossier.consigner";
     private static final int PRODUITS_PROPOSES = 20;
     private static final int LONGUEUR_MINIMALE_DE_RECHERCHE = 3;
 
     private final DepotMedication depotMedication;
     private final DepotAllergies depotAllergies;
     private final RepertoireDesProduits repertoire;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDuDossier portee;
     private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
     /** Les dépendances, regroupées : le référentiel des voies s'ajoute aux dépôts (FONC-T03). */
     public record Sources(DepotMedication depotMedication, DepotAllergies depotAllergies,
-                          RepertoireDesProduits repertoire, DepotConsentements depotConsentements,
+                          RepertoireDesProduits repertoire, PorteeDuDossier portee,
                           ConsulterLesReferentiels referentiels) {
     }
 
@@ -61,7 +65,7 @@ public class TenirLeProfilMedicamenteux {
         this.depotMedication = sources.depotMedication();
         this.depotAllergies = sources.depotAllergies();
         this.repertoire = sources.repertoire();
-        this.depotConsentements = sources.depotConsentements();
+        this.portee = sources.portee();
         this.referentiels = sources.referentiels();
         this.horloge = horloge;
     }
@@ -114,6 +118,7 @@ public class TenirLeProfilMedicamenteux {
     public List<VuesDuDossierDeSante.VueMedication> consigner(ContexteAutorisation contexte,
                                                                Consignation commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        portee.exiger(contexte, CONSIGNER, commande.usager());
         Instant maintenant = horloge.instant();
 
         String denomination = denomination(commande);
@@ -196,6 +201,7 @@ public class TenirLeProfilMedicamenteux {
         LigneDeMedication ligne = depotMedication.parIdentifiant(contexte, commande.ligne())
                 .orElseThrow(() -> new RessourceIntrouvable("Ligne de médication introuvable."));
         contexte.exigerMemeEtablissement(ligne.etablissement());
+        portee.exiger(contexte, CONSIGNER, ligne.usager());
 
         ligne.arreter(commande.finA(), commande.motif(), contexte.identifiantUtilisateur(),
                 horloge.instant());
@@ -204,8 +210,6 @@ public class TenirLeProfilMedicamenteux {
     }
 
     private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
-                horloge.instant());
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
     }
 }

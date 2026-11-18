@@ -1,7 +1,7 @@
 package ca.vinaitsolution.telesoin.application.interpretation;
 
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
 import ca.vinaitsolution.telesoin.domain.interpretation.NiveauDePreoccupation;
 import ca.vinaitsolution.telesoin.domain.interpretation.Observation;
@@ -28,19 +28,23 @@ import java.util.UUID;
  * <p>À l'<strong>usager</strong>, dans son espace et sur son téléphone, l'extrait que le domaine
  * autorise : seulement après revue, et sans les pistes cliniques
  * ({@link SyntheseClinique#extraitPourLUsager()}).
+ *
+ * <p><strong>Portée</strong> (FONC-T01). À portée d'équipe, une synthèse ne se lit que si une
+ * équipe active de la personne suit l'usager, et la file d'interprétation ne compte que celles-là
+ * — bornée en base, pour qu'une file de dix ne s'arrête pas à deux quand d'autres attendent.
  */
 public class ConsulterLesSyntheses {
 
     private static final int LIMITE_PAR_DEFAUT = 10;
+    private static final String CONSULTER = "dossier-sante.interpretations.consulter";
 
     private final DepotSyntheses depotSyntheses;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDuDossier portee;
     private final Clock horloge;
 
-    public ConsulterLesSyntheses(DepotSyntheses depotSyntheses, DepotConsentements depotConsentements,
-                                 Clock horloge) {
+    public ConsulterLesSyntheses(DepotSyntheses depotSyntheses, PorteeDuDossier portee, Clock horloge) {
         this.depotSyntheses = depotSyntheses;
-        this.depotConsentements = depotConsentements;
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -99,8 +103,7 @@ public class ConsulterLesSyntheses {
      * permission le fait désormais ici, ce qui permet à la porte de ne plus filtrer par rôle codé.
      */
     public VueSynthese parIdentifiant(ContexteAutorisation contexte, UUID identifiant) {
-        contexte.exigerPermission("dossier-sante.interpretations.consulter",
-                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("dossier-sante.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, identifiant)
                 .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));
         exigerLaLecture(contexte, synthese.usager());
@@ -116,10 +119,9 @@ public class ConsulterLesSyntheses {
      * la fonction si elle n'apporte pas.
      */
     public List<VueSynthese> enAttenteDeRevue(ContexteAutorisation contexte, Integer limite) {
-        contexte.exigerPermission("dossier-sante.interpretations.consulter",
-                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("dossier-sante.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         Instant maintenant = horloge.instant();
-        return depotSyntheses.enAttenteDeRevue(contexte, borner(limite)).stream()
+        return depotSyntheses.enAttenteDeRevue(contexte, portee.de(contexte, CONSULTER), borner(limite)).stream()
                 .map(synthese -> versVue(synthese, maintenant))
                 .toList();
     }
@@ -135,9 +137,7 @@ public class ConsulterLesSyntheses {
     }
 
     private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.LIRE_UNE_SYNTHESE,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
-                horloge.instant());
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.LIRE_UNE_SYNTHESE);
     }
 
     private int borner(Integer limite) {

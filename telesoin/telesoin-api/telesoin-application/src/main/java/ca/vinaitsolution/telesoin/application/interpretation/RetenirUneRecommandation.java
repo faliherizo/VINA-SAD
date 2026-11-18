@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.interpretation;
 
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
@@ -34,21 +35,31 @@ import java.util.UUID;
  * <p>La tâche est dédoublonnée sur le couple synthèse-rang : deux soignants qui retiennent la même
  * proposition dans la même minute n'ouvrent qu'une tâche. Sans cela, la file gonflerait de doublons
  * qu'il faudrait ensuite refermer un à un.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). À portée d'équipe, seules se retiennent les suites des
+ * synthèses d'un usager qu'une équipe active de la personne suit.
  */
 public class RetenirUneRecommandation {
+
+    private static final String STATUER = "dossier-sante.interpretations.statuer";
 
     private final DepotSyntheses depotSyntheses;
     private final DepotEpisodesSuivi depotEpisodes;
     private final DepotTaches depotTaches;
     private final CyclesDeVie cycles;
+    private final PorteeDuDossier portee;
     private final Clock horloge;
 
-    public RetenirUneRecommandation(DepotSyntheses depotSyntheses, DepotEpisodesSuivi depotEpisodes,
-                                    DepotTaches depotTaches, CyclesDeVie cycles, Clock horloge) {
+    /** Les dépôts du cas d'utilisation, regroupés pour que le constructeur reste lisible. */
+    public record Depots(DepotSyntheses syntheses, DepotEpisodesSuivi episodes, DepotTaches taches) {
+    }
+
+    public RetenirUneRecommandation(Depots depots, CyclesDeVie cycles, PorteeDuDossier portee, Clock horloge) {
         this.cycles = cycles;
-        this.depotSyntheses = depotSyntheses;
-        this.depotEpisodes = depotEpisodes;
-        this.depotTaches = depotTaches;
+        this.depotSyntheses = depots.syntheses();
+        this.depotEpisodes = depots.episodes();
+        this.depotTaches = depots.taches();
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -66,6 +77,7 @@ public class RetenirUneRecommandation {
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, commande.synthese())
                 .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));
         contexte.exigerMemeEtablissement(synthese.etablissement());
+        portee.exiger(contexte, STATUER, synthese.usager());
 
         Recommandation recommandation = synthese.recommandationARetenir(commande.rang());
         Instant maintenant = horloge.instant();

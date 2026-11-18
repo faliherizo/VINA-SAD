@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
+import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.communication.Conversation;
 import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
@@ -30,6 +31,12 @@ import java.util.stream.Collectors;
  * fil, le proche aidant ceux que le consentement lui ouvre, l'intervenante ceux de son
  * établissement. Faire porter cette règle à une requête SQL la rendrait invisible à la relecture, et
  * impossible à éprouver sans base de données.
+ *
+ * <p><strong>Portée</strong> (FONC-T01) — seule part du filtrage confiée à la requête. Tout fil est
+ * rattaché à un usager; un professionnel le lit au titre de la consultation du dossier. Tenue d'un
+ * rôle limité à l'équipe, cette consultation ne porte que sur les usagers suivis par ses équipes
+ * actives, et la liste est bornée en base avant la limite : filtrée après, elle tairait des fils
+ * que la personne peut ouvrir, et ses compteurs de non-lus mentiraient d'autant.
  */
 public class ConsulterMaMessagerie {
 
@@ -38,14 +45,19 @@ public class ConsulterMaMessagerie {
     private final DepotCommunication depotCommunication;
     private final DepotConsentements depotConsentements;
     private final DepotUsagers depotUsagers;
+    private final PorteeDesEquipes portee;
     private final Clock horloge;
 
-    public ConsulterMaMessagerie(DepotCommunication depotCommunication,
-                                 DepotConsentements depotConsentements, DepotUsagers depotUsagers,
-                                 Clock horloge) {
-        this.depotCommunication = depotCommunication;
-        this.depotConsentements = depotConsentements;
-        this.depotUsagers = depotUsagers;
+    /** Les dépôts lus, regroupés pour que le constructeur reste lisible. */
+    public record Sources(DepotCommunication communication, DepotConsentements consentements,
+                          DepotUsagers usagers) {
+    }
+
+    public ConsulterMaMessagerie(Sources sources, PorteeDesEquipes portee, Clock horloge) {
+        this.depotCommunication = sources.communication();
+        this.depotConsentements = sources.consentements();
+        this.depotUsagers = sources.usagers();
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -68,7 +80,7 @@ public class ConsulterMaMessagerie {
 
         List<Conversation> conversations =
                 depotCommunication.conversations(contexte, contexte.identifiantUtilisateur(),
-                        CONVERSATIONS_MAXIMUM);
+                        portee.de(contexte, "dossier-sante.dossier.consulter"), CONVERSATIONS_MAXIMUM);
 
         List<Conversation> lisibles = conversations.stream()
                 .filter(conversation -> peutLire(contexte, conversation.usager()))
@@ -98,12 +110,16 @@ public class ConsulterMaMessagerie {
      * <p>Le pilotage clinique y figure : il lit les fils pour mesurer la charge de son service, ce
      * que la plateforme lui accorde déjà sur le dossier. Il n'y écrit pas, et l'écran ne lui offre
      * pas de rédiger — le serveur le refuserait de toute façon.
+     *
+     * <p>Le professionnel est qualifié par la permission qui ouvre le dossier, comme au fil lui-même;
+     * à portée d'équipe, la requête n'a rendu que les fils de ses équipes.
      */
     private boolean peutLire(ContexteAutorisation contexte, IdentifiantUsager usager) {
         if (contexte.possede(Role.ROLE_TS_USAGER)) {
             return contexte.identifiantUtilisateur().equals(usager.toString());
         }
-        if (contexte.possedeUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE)) {
+        if (contexte.possedePermission("dossier-sante.dossier.consulter", Role.ROLE_TS_INTERVENANT,
+                Role.ROLE_TS_PILOTAGE)) {
             return true;
         }
         Instant maintenant = horloge.instant();

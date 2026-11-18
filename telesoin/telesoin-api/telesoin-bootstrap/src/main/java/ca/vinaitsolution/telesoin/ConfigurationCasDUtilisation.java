@@ -45,6 +45,7 @@ import org.springframework.beans.factory.annotation.Value;
 import ca.vinaitsolution.telesoin.application.compte.ConsulterMonCompte;
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.cohorte.ConsulterCohorte;
 import ca.vinaitsolution.telesoin.application.identite.GererLesComptes;
 import ca.vinaitsolution.telesoin.application.identite.ListerLesAdministrateursDUnEtablissement;
@@ -188,28 +189,28 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public TenirLaListeDesProblemes tenirLaListeDesProblemes(DepotProblemes depotProblemes,
-                                                             DepotConsentements depotConsentements,
+                                                             PorteeDuDossier porteeDuDossier,
                                                              Clock horloge) {
-        return new TenirLaListeDesProblemes(depotProblemes, depotConsentements, horloge);
+        return new TenirLaListeDesProblemes(depotProblemes, porteeDuDossier, horloge);
     }
 
     @Bean
     public TenirLesAllergies tenirLesAllergies(DepotAllergies depotAllergies,
-                                               DepotConsentements depotConsentements,
+                                               PorteeDuDossier porteeDuDossier,
                                                ConsulterLesReferentiels referentiels,
                                                Clock horloge) {
-        return new TenirLesAllergies(depotAllergies, depotConsentements, referentiels, horloge);
+        return new TenirLesAllergies(depotAllergies, porteeDuDossier, referentiels, horloge);
     }
 
     @Bean
     public TenirLeProfilMedicamenteux tenirLeProfilMedicamenteux(DepotMedication depotMedication,
                                                                  DepotAllergies depotAllergies,
                                                                  RepertoireDesProduits repertoire,
-                                                                 DepotConsentements depotConsentements,
+                                                                 PorteeDuDossier porteeDuDossier,
                                                                  ConsulterLesReferentiels referentiels,
                                                                  Clock horloge) {
         return new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(depotMedication, depotAllergies,
-                repertoire, depotConsentements, referentiels), horloge);
+                repertoire, porteeDuDossier, referentiels), horloge);
     }
 
     @Bean
@@ -217,11 +218,11 @@ public class ConfigurationCasDUtilisation {
                                                        DepotProblemes depotProblemes,
                                                        DepotMedication depotMedication,
                                                        DepotAllergies depotAllergies,
-                                                       DepotConsentements depotConsentements,
+                                                       PorteeDuDossier porteeDuDossier,
                                                        ConsulterLesReferentiels referentiels,
                                                        Clock horloge) {
         return new TenirLesConsultations(new TenirLesConsultations.Sources(depotConsultations, depotProblemes,
-                depotMedication, depotAllergies, depotConsentements, referentiels), horloge);
+                depotMedication, depotAllergies, porteeDuDossier, referentiels), horloge);
     }
 
     @Bean
@@ -232,12 +233,11 @@ public class ConfigurationCasDUtilisation {
                                                          DepotMesures depotMesures,
                                                          DepotAlertes depotAlertes,
                                                          DepotSyntheses depotSyntheses,
-                                                         DepotConsentements depotConsentements,
-                                                         ConsulterLesReferentiels referentiels,
-                                                         Clock horloge) {
+                                                         PorteeDuDossier porteeDuDossier,
+                                                         ConsulterLesReferentiels referentiels) {
         return new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(depotProblemes,
                 depotAllergies, depotMedication, depotConsultations, depotMesures, depotAlertes,
-                depotSyntheses), depotConsentements, referentiels, horloge);
+                depotSyntheses), porteeDuDossier, referentiels);
     }
 
     /**
@@ -258,8 +258,9 @@ public class ConfigurationCasDUtilisation {
     public RetenirUneRecommandation retenirUneRecommandation(DepotSyntheses depotSyntheses,
                                                              DepotEpisodesSuivi depotEpisodes,
                                                              DepotTaches depotTaches, CyclesDeVie cycles,
-                                                             Clock horloge) {
-        return new RetenirUneRecommandation(depotSyntheses, depotEpisodes, depotTaches, cycles, horloge);
+                                                             PorteeDuDossier porteeDuDossier, Clock horloge) {
+        return new RetenirUneRecommandation(new RetenirUneRecommandation.Depots(depotSyntheses, depotEpisodes,
+                depotTaches), cycles, porteeDuDossier, horloge);
     }
 
     @Bean
@@ -271,22 +272,24 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public ConsulterLesSyntheses consulterLesSyntheses(DepotSyntheses depotSyntheses,
-                                                       DepotConsentements depotConsentements,
+                                                       PorteeDuDossier porteeDuDossier,
                                                        Clock horloge) {
-        return new ConsulterLesSyntheses(depotSyntheses, depotConsentements, horloge);
+        return new ConsulterLesSyntheses(depotSyntheses, porteeDuDossier, horloge);
     }
 
     @Bean
-    public StatuerUneSynthese statuerUneSynthese(DepotSyntheses depotSyntheses, Clock horloge) {
-        return new StatuerUneSynthese(depotSyntheses, horloge);
+    public StatuerUneSynthese statuerUneSynthese(DepotSyntheses depotSyntheses, PorteeDuDossier porteeDuDossier,
+                                                 Clock horloge) {
+        return new StatuerUneSynthese(depotSyntheses, porteeDuDossier, horloge);
     }
 
     @Bean
     public ConsulterMaMessagerie consulterMaMessagerie(DepotCommunication depotCommunication,
                                                        DepotConsentements depotConsentements,
-                                                       DepotUsagers depotUsagers, Clock horloge) {
-        return new ConsulterMaMessagerie(depotCommunication, depotConsentements, depotUsagers,
-                horloge);
+                                                       DepotUsagers depotUsagers,
+                                                       PorteeDesEquipes porteeDesEquipes, Clock horloge) {
+        return new ConsulterMaMessagerie(new ConsulterMaMessagerie.Sources(depotCommunication, depotConsentements,
+                depotUsagers), porteeDesEquipes, horloge);
     }
 
     @Bean
@@ -299,6 +302,13 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public PorteeDesEquipes porteeDesEquipes(DepotOrganisation depotOrganisation) {
         return new PorteeDesEquipes(depotOrganisation);
+    }
+
+    /* FONC-T01 : la même portée, rapportée à l'usager (santé, chronologie, notes, messagerie, synthèses). */
+    @Bean
+    public PorteeDuDossier porteeDuDossier(PorteeDesEquipes porteeDesEquipes, DepotEpisodesSuivi depotEpisodes,
+                                           DepotConsentements depotConsentements, Clock horloge) {
+        return new PorteeDuDossier(porteeDesEquipes, depotEpisodes, depotConsentements, horloge);
     }
 
     @Bean
@@ -489,9 +499,9 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public EchangerDesMessages echangerDesMessages(DepotCommunication depotCommunication,
                                                    DepotEpisodesSuivi depotEpisodes,
-                                                   DepotConsentements depotConsentements,
+                                                   PorteeDuDossier porteeDuDossier,
                                                    Clock horloge) {
-        return new EchangerDesMessages(depotCommunication, depotEpisodes, depotConsentements, horloge);
+        return new EchangerDesMessages(depotCommunication, depotEpisodes, porteeDuDossier, horloge);
     }
 
     @Bean
@@ -552,8 +562,10 @@ public class ConfigurationCasDUtilisation {
     public DocumenterUneIntervention documenterUneIntervention(DepotInterventions depot,
                                                                DepotEpisodesSuivi depotEpisodes,
                                                                ConsulterLesReferentiels referentiels,
+                                                               PorteeDuDossier porteeDuDossier,
                                                                Clock horloge) {
-        return new DocumenterUneIntervention(depot, depotEpisodes, referentiels, horloge);
+        return new DocumenterUneIntervention(new DocumenterUneIntervention.Sources(depot, depotEpisodes,
+                referentiels), porteeDuDossier, horloge);
     }
 
     @Bean

@@ -81,9 +81,51 @@ attribution (US-301).
   ne tient sa permission que d'un rôle d'équipe. L'ouvrir ferait de « sans équipe » une équipe dont
   tout le monde est membre. La portée la plus large détenue l'emporte toujours : un rôle de départ
   (portée établissement) n'est pas affecté.
-- **Restent hors portée** : les autres lectures d'un dossier (dossier de santé, chronologie, notes,
-  messagerie, interprétations), la volumétrie (agrégats de l'établissement) et la simulation d'un
-  protocole (configuration de l'établissement).
+- **Restent hors portée** : la volumétrie (agrégats de l'établissement) et la simulation d'un
+  protocole (configuration de l'établissement). Les autres lectures d'un dossier sont portées depuis
+  le 2026-11-18 (section suivante).
+
+## Portée sur le dossier d'un usager (FONC-T01, 2026-11-18)
+
+- **Un usager relève de l'équipe responsable de son épisode ouvert** — celle que vérifie déjà le dossier
+  de télésuivi. `PorteeDuDossier` (contexte `suivi`, module télésurveillance que requièrent le dossier
+  de santé et la communication) la lit pour une lecture ou une écriture unitaire; sans épisode ouvert ni
+  équipe responsable, l'usager reste fermé au rôle d'équipe. L'épisode n'est lu que si la permission
+  est limitée à l'équipe : les rôles de départ ne paient aucune lecture de plus.
+- **Le titre professionnel d'accès au dossier se décide par permission** (`AccesAuDossier.Action`) :
+  consulter le dossier (`dossier-sante.dossier.consulter`) et lire une synthèse
+  (`dossier-sante.interpretations.consulter`), rôles de départ inchangés (intervenant, pilotage;
+  vérifié par `PermissionsDesModelesTest.accesAuDossier`). Sans cela, la portée n'aurait rien eu à
+  restreindre : un rôle personnalisé n'ouvrait aucune de ces lectures. Les actes de soin (saisir une
+  mesure, écrire un message, rejoindre un appel, demander une synthèse) restent qualifiés par le rôle
+  codé : aucune permission ne les dit exactement — la saisie et la messagerie sont aussi celles de
+  l'usager et de ses proches.
+- **La règle du domaine refuse le titre professionnel tenu d'un rôle d'équipe** : elle ne connaît
+  pas l'équipe de l'usager. `PorteeDuDossier.exigerLAcces` l'accorde sur les usagers de ses équipes,
+  là où l'équipe se lit; les titres de l'usager lui-même et du proche consenti ne changent pas. Les
+  lectures non encore portées (rappels, correspondants, appels, éducation, espace usager, assistant)
+  restent donc **fermées** au rôle d'équipe — refus par défaut — plutôt qu'ouvertes à tout
+  l'établissement. Option écartée : passer l'équipe responsable à `AccesAuDossier` (chaque appelant
+  aurait dû lire l'épisode, et un oubli aurait ouvert l'établissement entier).
+- **Appliquée à** : dossier de santé (problèmes, médication, allergies, consultations — lecture,
+  consignation, résolution, arrêt, révision, clôture), chronologie (refusée entière), notes
+  d'intervention (lecture d'un usager, consignation, rectification), messagerie (fil, lecture d'un
+  message, « ma messagerie »), aide à l'interprétation (synthèses d'un usager, synthèse par
+  identifiant, file d'attente de revue, revue, suite retenue). Le résumé du dossier de santé
+  (`LectureDuDossierDeSante`) n'est lu que par la demande d'une synthèse, acte de soin du rôle codé.
+- **Clauses de requête** : la file d'interprétation (`DepotSyntheses.enAttenteDeRevue`) et « ma
+  messagerie » (`DepotCommunication.conversations`) sont bornées par une limite; la portée y est une
+  clause `exists` sur l'épisode ouvert de l'usager, appliquée avant la limite. Les autres lectures sont
+  celles d'un seul usager : le refuser entier suffit à ce que la page et son total ne comptent que ce
+  qui s'ouvre.
+- **Messagerie** : tout fil est rattaché à un usager (`Message.usager` obligatoire) — c'est une donnée
+  de son dossier, lue sous le titre de consultation du dossier, et portée comme lui. La plateforme n'a
+  pas de conversation entre professionnels; si elle en reçoit une, elle ne relèvera pas d'un usager et
+  se portera par ses participants, non par l'équipe.
+- **Hors périmètre** : le territoire (aucune donnée d'usager ne le porte) et la relation de soins
+  (aucune attribution nominative d'un usager à une personne). Les adresses de l'aide à
+  l'interprétation gardent la porte du soin (`InterpretationController`, intervenant ou pilotage) :
+  la portée y est appliquée en profondeur, sans qu'un rôle personnalisé puisse encore les atteindre.
 
 ## Liens
 

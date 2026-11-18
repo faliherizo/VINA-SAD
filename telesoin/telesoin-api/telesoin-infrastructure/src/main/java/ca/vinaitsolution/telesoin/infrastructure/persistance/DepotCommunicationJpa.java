@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
 import ca.vinaitsolution.telesoin.domain.communication.EnvoiNotification;
 import ca.vinaitsolution.telesoin.domain.communication.Message;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
@@ -76,8 +77,10 @@ public class DepotCommunicationJpa implements DepotCommunication {
     @Override
     @Transactional(readOnly = true)
     public List<Conversation> conversations(ContexteAutorisation contexte, String lecteur,
-                                            int limite) {
-        return messages.resumerLesFils(contexte.etablissement().code(), lecteur, Limit.of(limite))
+                                            PorteeDeLecture portee, int limite) {
+        PorteeEnRequete visible = PorteeEnRequete.de(portee);
+        return messages.resumerLesFils(contexte.etablissement().code(), lecteur, visible.limitee(),
+                        visible.equipes(), Limit.of(limite))
                 .stream()
                 .map(resume -> {
                     MessageJpa dernier = messages

@@ -558,6 +558,16 @@ public final class DepotsEnMemoire {
     public static class Syntheses implements DepotSyntheses {
 
         public final List<SyntheseClinique> contenu = new ArrayList<>();
+        private final Episodes episodes;
+
+        public Syntheses() {
+            this(new Episodes());
+        }
+
+        /** Les épisodes disent l'équipe responsable de chaque usager, que consulte la portée d'équipe. */
+        public Syntheses(Episodes episodes) {
+            this.episodes = episodes;
+        }
 
         @Override
         public void enregistrer(SyntheseClinique synthese) {
@@ -595,10 +605,13 @@ public final class DepotsEnMemoire {
         }
 
         @Override
-        public List<SyntheseClinique> enAttenteDeRevue(ContexteAutorisation contexte, int limite) {
+        public List<SyntheseClinique> enAttenteDeRevue(ContexteAutorisation contexte, PorteeDeLecture portee,
+                                                       int limite) {
             return contenu.stream()
                     .filter(synthese -> !synthese.estStatuee())
                     .filter(synthese -> synthese.etablissement().equals(contexte.etablissement()))
+                    .filter(synthese -> portee.couvre(episodes.episodeOuvert(synthese.usager())
+                            .flatMap(EpisodeSuivi::equipeResponsable)))
                     .sorted(Comparator.comparing((SyntheseClinique synthese) ->
                             synthese.niveau().gravite()).reversed()
                             .thenComparing(Comparator.comparing(SyntheseClinique::redigeeA).reversed()))
@@ -1409,6 +1422,16 @@ public final class DepotsEnMemoire {
 
         public final List<Message> messages = new ArrayList<>();
         public final List<EnvoiNotification> envois = new ArrayList<>();
+        private final Episodes episodes;
+
+        public Communication() {
+            this(new Episodes());
+        }
+
+        /** Les épisodes disent l'équipe responsable de chaque usager, que consulte la portée d'équipe. */
+        public Communication(Episodes episodes) {
+            this.episodes = episodes;
+        }
 
         @Override
         public void enregistrerMessage(Message message) {
@@ -1440,10 +1463,13 @@ public final class DepotsEnMemoire {
 
         @Override
         public List<Conversation> conversations(ContexteAutorisation contexte, String lecteur,
-                                                int limite) {
+                                                PorteeDeLecture portee, int limite) {
             return messages.stream()
                     .filter(message -> message.etablissement().equals(contexte.etablissement()))
-                    .map(Message::usager).distinct().limit(limite)
+                    .map(Message::usager).distinct()
+                    .filter(usager -> portee.couvre(episodes.episodeOuvert(usager)
+                            .flatMap(EpisodeSuivi::equipeResponsable)))
+                    .limit(limite)
                     .map(usager -> new Conversation(usager,
                             messagesNonLus(contexte, usager).size(),
                             siens(contexte, usager).getLast().envoyeA(),

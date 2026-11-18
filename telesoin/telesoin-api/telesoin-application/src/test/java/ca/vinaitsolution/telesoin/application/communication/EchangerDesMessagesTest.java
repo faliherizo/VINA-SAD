@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -60,7 +61,8 @@ class EchangerDesMessagesTest {
         communication = new DepotsEnMemoire.Communication();
         episodes = new DepotsEnMemoire.Episodes();
         consentements = new DepotsEnMemoire.Consentements();
-        echanger = new EchangerDesMessages(communication, episodes, consentements,
+        echanger = new EchangerDesMessages(communication, episodes,
+                PorteesDEssai.duDossier(consentements, Clock.fixed(MAINTENANT, ZoneOffset.UTC)),
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 

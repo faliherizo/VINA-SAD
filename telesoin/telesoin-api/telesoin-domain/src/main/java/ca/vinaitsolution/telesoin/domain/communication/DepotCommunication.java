@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.communication;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import java.time.Instant;
@@ -30,8 +31,14 @@ public interface DepotCommunication {
      * <p>Le filtrage par titre d'accès n'est pas fait ici : le dépôt rend ce que l'établissement
      * contient, et c'est le cas d'utilisation qui retire ce que le demandeur n'a pas le droit de
      * voir. Mélanger les deux ferait dépendre une règle d'habilitation d'une requête SQL.
+     *
+     * <p>La portée d'équipe (FONC-T01) fait exception, parce qu'elle borne la liste avant la limite :
+     * filtrée après coup, une messagerie de cinquante fils pris dans tout l'établissement n'en
+     * montrerait que trois à qui n'en lit que ceux de ses équipes, et en tairait d'autres. Elle porte
+     * sur l'équipe responsable de l'épisode ouvert de l'usager du fil.
      */
-    List<Conversation> conversations(ContexteAutorisation contexte, String lecteur, int limite);
+    List<Conversation> conversations(ContexteAutorisation contexte, String lecteur, PorteeDeLecture portee,
+                                     int limite);
 
     void consignerEnvoi(EnvoiNotification envoi);
 

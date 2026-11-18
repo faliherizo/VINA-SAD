@@ -14,6 +14,12 @@ import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
+import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
+import ca.vinaitsolution.telesoin.domain.communication.Message;
+import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
+import ca.vinaitsolution.telesoin.domain.interpretation.NiveauDePreoccupation;
+import ca.vinaitsolution.telesoin.domain.interpretation.Observation;
+import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
@@ -46,7 +52,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * de rôle codé à permission s'ouvre à un rôle personnalisé qui porte la permission, et paraît dans
  * son menu; retirée, elle se referme. Un rôle limité à l'équipe ne traite que les alertes de ses
  * équipes, et ne voit dans ses listes — file d'alertes, cohorte, tâches — que les usagers de ses
- * équipes; l'adresse du dossier d'un autre lui est refusée.
+ * équipes; l'adresse du dossier d'un autre lui est refusée, comme son dossier de santé, sa
+ * chronologie, ses notes et son fil de messages, et sa messagerie ne compte que les fils de ses équipes.
  */
 @AutoConfigureMockMvc
 @DisplayName("Permissions migrées et portée sur PostgreSQL (DYN-04, FONC-T01, DYN-09)")
@@ -65,6 +72,8 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
     @Autowired private DepotAlertes alertes;
     @Autowired private DepotOrganisation organisation;
     @Autowired private DepotEpisodesSuivi episodes;
+    @Autowired private DepotCommunication communication;
+    @Autowired private DepotSyntheses syntheses;
 
     private static MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder requete,
                                                    IdentifiantEtablissement etablissement, String qui, String roles) {
@@ -224,6 +233,94 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.page.total").value(3));
         mvc.perform(en(get("/api/usagers/" + deLOuest + "/dossier"), etablissement, "inf", "ROLE_TS_INTERVENANT"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("portée d'équipe sur le dossier : santé, chronologie, notes, messagerie et interprétations de son équipe seulement")
+    void porteeDuDossier() throws Exception {
+        IdentifiantEtablissement etablissement = nouvelEtablissement();
+        // L'inscription franchit la porte de lecture du dossier de santé sans en tenir la consultation :
+        // seul le rôle d'équipe la lui donne.
+        String agente = compte(etablissement, "inscription.dossier", Role.ROLE_TS_INSCRIPTION);
+        IdentifiantEquipe est = new IdentifiantEquipe(UUID.randomUUID());
+        IdentifiantEquipe ouest = new IdentifiantEquipe(UUID.randomUUID());
+        organisation.enregistrerEquipe(Equipe.constituer(est, etablissement, "PS-EST", "Équipe Est", Set.of(agente)));
+        organisation.enregistrerEquipe(Equipe.constituer(ouest, etablissement, "PS-OUEST", "Équipe Ouest", Set.of("autre")));
+        IdentifiantUsager deLEst = suivi(etablissement, est);
+        IdentifiantUsager deLOuest = suivi(etablissement, ouest);
+        IdentifiantUsager sansEquipe = suivi(etablissement, null);
+        for (IdentifiantUsager usager : List.of(deLEst, deLOuest, sansEquipe)) {
+            communication.enregistrerMessage(Message.envoyer(usager, etablissement, usager.toString(),
+                    Message.RoleAuteur.USAGER, "Bonjour", Instant.now()));
+            aRelire(etablissement, usager);
+        }
+        UUID syntheseDeLOuest = aRelire(etablissement, deLOuest);
+
+        String cree = mvc.perform(en(post(ROLES), etablissement, "admin", ADMIN).content("""
+                        {"code":"DOSSIER_EST","libelle":"Dossier de l'Est","permissions":["dossier-sante.dossier.consulter",
+                        "dossier-sante.dossier.consigner","communication.messages.echanger"]}"""))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = json.readTree(cree).get("id").asText();
+        mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN)
+                        .content("{\"portee\":\"EQUIPE\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(en(put(ROLES + "/" + id + "/comptes/" + agente), etablissement, "admin", ADMIN))
+                .andExpect(status().isOk());
+
+        String inscription = "ROLE_TS_INSCRIPTION";
+        for (String lecture : List.of("/sante", "/sante/chronologie")) {
+            mvc.perform(en(get("/api/usagers/" + deLEst + lecture), etablissement, agente, inscription))
+                    .andExpect(status().isOk());
+            mvc.perform(en(get("/api/usagers/" + deLOuest + lecture), etablissement, agente, inscription))
+                    .andExpect(status().isForbidden());
+            mvc.perform(en(get("/api/usagers/" + sansEquipe + lecture), etablissement, agente, inscription))
+                    .andExpect(status().isForbidden());
+        }
+        String probleme = """
+                {"libelle":"Insuffisance cardiaque","constateA":"2026-01-01T00:00:00Z"}""";
+        mvc.perform(en(post("/api/usagers/" + deLEst + "/sante/problemes"), etablissement, agente, inscription)
+                        .content(probleme))
+                .andExpect(status().is2xxSuccessful());
+        mvc.perform(en(post("/api/usagers/" + deLOuest + "/sante/problemes"), etablissement, agente, inscription)
+                        .content(probleme))
+                .andExpect(status().isForbidden());
+        mvc.perform(en(get("/api/interventions/usagers/" + deLEst), etablissement, agente, inscription))
+                .andExpect(status().isOk());
+        mvc.perform(en(get("/api/interventions/usagers/" + deLOuest), etablissement, agente, inscription))
+                .andExpect(status().isForbidden());
+        mvc.perform(en(get("/api/communication/usagers/" + deLEst + "/messages"), etablissement, agente, inscription))
+                .andExpect(status().isOk());
+        mvc.perform(en(get("/api/communication/usagers/" + deLOuest + "/messages"), etablissement, agente, inscription))
+                .andExpect(status().isForbidden());
+        mvc.perform(en(get("/api/communication/mes-conversations"), etablissement, agente, inscription))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conversations[*].usager").value(contains(deLEst.toString())))
+                .andExpect(jsonPath("$.messagesNonLus").value(1));
+        // Les adresses de l'aide à l'interprétation gardent la porte du soin (InterpretationController) : la
+        // portée de sa file est éprouvée au dépôt (DepotSynthesesSurPostgresTest) et au cas d'utilisation.
+
+        // L'intervenante, rôle de départ, garde la portée de l'établissement entier.
+        String intervenante = "ROLE_TS_INTERVENANT";
+        mvc.perform(en(get("/api/usagers/" + deLOuest + "/sante"), etablissement, "inf", intervenante))
+                .andExpect(status().isOk());
+        mvc.perform(en(get("/api/communication/mes-conversations"), etablissement, "inf", intervenante))
+                .andExpect(jsonPath("$.messagesNonLus").value(3));
+        mvc.perform(en(get("/api/interpretations/en-attente"), etablissement, "inf", intervenante))
+                .andExpect(jsonPath("$.length()").value(4));
+        mvc.perform(en(get("/api/interpretations/" + syntheseDeLOuest), etablissement, "inf", intervenante))
+                .andExpect(status().isOk());
+    }
+
+    /** Une synthèse en attente de revue pour cet usager. */
+    private UUID aRelire(IdentifiantEtablissement etablissement, IdentifiantUsager usager) {
+        Instant maintenant = Instant.now();
+        SyntheseClinique synthese = new SyntheseClinique(UUID.randomUUID(), usager, etablissement,
+                SyntheseClinique.Declencheur.DEMANDE_PROFESSIONNELLE, maintenant, maintenant.minusSeconds(86_400),
+                maintenant, 4, NiveauDePreoccupation.A_SURVEILLER, "Saturation en baisse.",
+                "Vos mesures sont à surveiller.", List.of(new Observation("Saturation", "Baisse", "4 mesures")),
+                List.of(), List.of(), "local-1", null);
+        syntheses.enregistrer(synthese);
+        return synthese.identifiant();
     }
 
     /** Un usager suivi par cette équipe, avec une alerte ouverte. */
