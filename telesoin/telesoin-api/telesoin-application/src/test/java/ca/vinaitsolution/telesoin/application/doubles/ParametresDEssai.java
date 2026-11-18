@@ -24,7 +24,8 @@ public final class ParametresDEssai implements DepotParametres {
 
     public static final CatalogueDesModules CATALOGUE = CatalogueDesModules.constituer(List.of(
             DescripteurDeModule.declarer("plateforme", "1", Set.of(), Set.of("plateforme", "journal"), true)
-                    .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7)),
+                    .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
+                            ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto")),
             DescripteurDeModule.declarer("identite", "1", Set.of("plateforme"), Set.of("identite"), true)
                     .avecParametres(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12))));
 

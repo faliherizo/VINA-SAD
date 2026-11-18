@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
@@ -132,8 +133,8 @@ public class ConfigurationRoles {
     }
 
     @Bean
-    public ChargementDesRoles chargementDesRoles(DepotRolesDEtablissement depot) {
-        return new ChargementDesRoles(modeles(), depot, UUID::randomUUID);
+    public ChargementDesRoles chargementDesRoles(DepotRolesDEtablissement depot, Clock horloge) {
+        return new ChargementDesRoles(modeles(), depot, UUID::randomUUID, horloge);
     }
 
     @Bean

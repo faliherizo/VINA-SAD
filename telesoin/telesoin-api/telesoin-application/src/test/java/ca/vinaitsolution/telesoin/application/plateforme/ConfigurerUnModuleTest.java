@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
@@ -16,8 +17,12 @@ import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationInvalide;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotConfigurationsDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.VersionDeReglages;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -34,8 +39,11 @@ class ConfigurerUnModuleTest {
             DescripteurDeModule.declarer("rapports", "1", Set.of(), Set.of("rapport"), false)
                     .avecConfiguration(ChampDeConfiguration.entier("periodeJours", 7, 366, 30))));
 
-    /** Double fidèle au port : la saisie est rendue telle qu'enregistrée. */
+    private static final Clock HORLOGE = Clock.fixed(Instant.parse("2026-11-17T15:00:00Z"), ZoneOffset.UTC);
+
+    /** Double fidèle au port : la saisie est rendue telle qu'enregistrée; une version par changement. */
     private final Map<String, Map<String, String>> lignes = new HashMap<>();
+    private final Map<String, List<VersionDeReglages>> versions = new HashMap<>();
     private final DepotConfigurationsDesModules depot = new DepotConfigurationsDesModules() {
         @Override
         public Map<String, String> saisieDe(IdentifiantEtablissement etablissement, CleDeModule module) {
@@ -43,12 +51,24 @@ class ConfigurerUnModuleTest {
         }
 
         @Override
-        public void enregistrer(IdentifiantEtablissement etablissement, ConfigurationDeModule configuration) {
-            lignes.put(etablissement.code() + "/" + configuration.module().valeur(), configuration.valeurs());
+        public void enregistrer(IdentifiantEtablissement etablissement, ConfigurationDeModule configuration,
+                                SignatureDeVersion signature) {
+            String cle = etablissement.code() + "/" + configuration.module().valeur();
+            lignes.put(cle, configuration.valeurs());
+            List<VersionDeReglages> publiees = versions.computeIfAbsent(cle, inutile -> new ArrayList<>());
+            VersionDeReglages derniere = publiees.isEmpty() ? null : publiees.getLast();
+            if (derniere == null || !derniere.decrit(configuration)) {
+                publiees.add(VersionDeReglages.publier(configuration, derniere, signature));
+            }
+        }
+
+        @Override
+        public List<VersionDeReglages> versions(IdentifiantEtablissement etablissement, CleDeModule module) {
+            return List.copyOf(versions.getOrDefault(etablissement.code() + "/" + module.valeur(), List.of()));
         }
     };
     private final DepotsEnMemoire.Etablissements etablissements = new DepotsEnMemoire.Etablissements();
-    private final ConfigurerUnModule configurer = new ConfigurerUnModule(etablissements, CATALOGUE, depot);
+    private final ConfigurerUnModule configurer = new ConfigurerUnModule(etablissements, CATALOGUE, depot, HORLOGE);
 
     {
         etablissements.enregistrer(Etablissement.inscrire(GIM, "Gaspésie", "exploitation", Instant.EPOCH));
@@ -68,6 +88,24 @@ class ConfigurerUnModuleTest {
         assertThat(vue.valeurs()).containsEntry("periodeJours", "30");
         assertThat(vue.champs()).containsExactly(
                 new VueChamp("periodeJours", "integer", true, "30", 7L, 366L, List.of()));
+        assertThat(vue.historique()).as("rien de publié tant que rien n'est enregistré").isEmpty();
+    }
+
+    @Test
+    @DisplayName("FONC-T05 : chaque changement publie une version signée; un enregistrement identique n'en publie pas")
+    void versions() {
+        ContexteAutorisation exploitant = en(Role.ROLE_TS_SUPER_ADMIN);
+        configurer.configurer(exploitant, "SQ-GIM", "rapports", Map.of("periodeJours", "90"));
+        configurer.configurer(exploitant, "SQ-GIM", "rapports", Map.of("periodeJours", "90"));
+        ConfigurerUnModule.VueConfiguration vue =
+                configurer.configurer(exploitant, "SQ-GIM", "rapports", Map.of());
+
+        assertThat(vue.historique()).extracting(ConfigurerUnModule.VueVersion::numero).containsExactly(2, 1);
+        assertThat(vue.historique().getFirst().valeurs()).containsExactly(Map.entry("periodeJours", "30"));
+        assertThat(vue.historique().getLast().valeurs()).containsExactly(Map.entry("periodeJours", "90"));
+        assertThat(vue.historique().getLast().signePar()).isEqualTo("essai");
+        assertThat(vue.historique().getLast().signeLe()).isEqualTo(HORLOGE.instant());
+        assertThat(configurer.consulter(exploitant, "SQ-GIM", "rapports").historique()).hasSize(2);
     }
 
     @Test

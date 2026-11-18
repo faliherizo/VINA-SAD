@@ -305,6 +305,7 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Ouvert à** : Administration des comptes
 - **À quoi sert l'écran** — Composer des rôles à partir des permissions des modules, puis les attribuer aux comptes.
 - **Composer et attribuer** — « Créer un rôle » : libellé, code (majuscules, chiffres ou soulignement) et permissions par module, puis « Enregistrer ». « Attribuer » demande l'identifiant du compte ; « Retirer » enlève le rôle à un titulaire ; « Désactiver » et « Réactiver » le mettent hors d'usage ou l'y remettent.
+- **Historique** — « Historique » liste les versions publiées du rôle, de la plus récente à la plus ancienne — libellé, permissions, portée, activation — avec qui l'a signée et quand, puis ses attributions et retraits. Chaque modification publie une nouvelle version ; aucune ne se modifie ni ne s'efface. Les rôles de départ sont signés « plateforme ».
 - **Règle** — Les rôles de départ reprennent les accès d'origine et ne se modifient pas : composez un rôle personnalisé pour un besoin particulier.
 
 ### Écran « Mon compte » — mobile, onglet `compte`
@@ -338,7 +339,7 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Ouvert à** : Administration des comptes
 - **À quoi sert l'écran** — Les réglages datés de l'établissement, présentés par module.
 - **Fixer une valeur** — Saisissez la valeur, la date « À partir du », puis « Fixer ». La valeur en vigueur est rappelée à côté du champ, et « Historique » déplie les valeurs passées.
-- **Règles** — Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir ».
+- **Règles** — Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir ». « fuseauHoraire » (module plateforme) est le fuseau de l'établissement, par exemple America/Toronto : il fixe le jour où une date d'effet commence et les bornes du journal des accès.
 - **En cas de difficulté** — « Aucun paramètre pour vos modules » : aucun module actif de l'établissement ne déclare de paramètre.
 
 ### Écran « Gouvernance de l'IA » — web, `/gouvernance-ia`
@@ -369,7 +370,7 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Ouvert à** : Exploitation de la plateforme
 - **À quoi sert l'écran** — Inscrire, mettre en service, suspendre, réactiver et clôturer les établissements. Ce registre ouvre et ferme des locataires ; il n'entre dans aucun.
 - **Inscrire** — « Code » (définitif) et « Nom », éventuellement « Inscrire en préparation » — fermé aux sessions jusqu'à la mise en service — et un « Modèle de paramétrage », puis « Inscrire ». Le modèle choisi s'applique à l'établissement neuf dans le même geste ; le résumé de son rapport s'affiche sous le formulaire, et le rapport complet se relit dans « Modèles de paramétrage ».
-- **Pour chaque établissement** — « Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options.
+- **Pour chaque établissement** — « Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options. Dans « Modules », « Régler » ouvre les réglages d'un module ; « Historique des réglages » y liste chaque version enregistrée, signée et datée, qui ne se modifie plus.
 - **Règles** — Suspendre n'efface rien. « Engager la clôture » et « Clôturer » demandent une confirmation : la clôture est définitive. Désactiver un module ne supprime aucune donnée : elles reviennent à l'identique s'il est réactivé.
 - **En cas de difficulté** — « Établissement suspendu : réactivez-le avant d'y ouvrir un compte d'administration. » Un module d'IA activé reste non offert tant qu'aucune autorisation d'IA n'est en vigueur.
 

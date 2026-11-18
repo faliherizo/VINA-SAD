@@ -7,12 +7,16 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotConfigurationsDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.VersionDeReglages;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -22,29 +26,39 @@ import java.util.Map;
  *
  * <p>La saisie est validée par le domaine avant d'être enregistrée : une valeur hors bornes, un
  * réglage inconnu du module sont refusés avec leur raison, jamais tronqués ni ignorés.
+ *
+ * <p>FONC-T05 : chaque enregistrement qui change une valeur publie une version signée des réglages;
+ * l'historique accompagne la configuration, du plus récent au plus ancien.
  */
 public class ConfigurerUnModule {
 
     private final DepotEtablissements etablissements;
     private final CatalogueDesModules catalogue;
     private final DepotConfigurationsDesModules depot;
+    private final Clock horloge;
 
     public ConfigurerUnModule(DepotEtablissements etablissements, CatalogueDesModules catalogue,
-                              DepotConfigurationsDesModules depot) {
+                              DepotConfigurationsDesModules depot, Clock horloge) {
         this.etablissements = etablissements;
         this.catalogue = catalogue;
         this.depot = depot;
+        this.horloge = horloge;
     }
 
-    /** Les champs du schéma, et la valeur en vigueur de chacun — saisie ou par défaut. */
-    public record VueConfiguration(String module, List<VueChamp> champs, Map<String, String> valeurs) {
+    /** Une version publiée des réglages : ses valeurs, et qui l'a signée quand. */
+    public record VueVersion(int numero, Map<String, String> valeurs, String signePar, Instant signeLe) {
+    }
+
+    /** Les champs du schéma, la valeur en vigueur de chacun — saisie ou par défaut —, et l'historique. */
+    public record VueConfiguration(String module, List<VueChamp> champs, Map<String, String> valeurs,
+                                   List<VueVersion> historique) {
     }
 
     public VueConfiguration consulter(ContexteAutorisation contexte, String code, String cle) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement etablissement = etablissement(code);
         DescripteurDeModule module = module(cle);
-        return vue(module, enVigueur(etablissement, module));
+        return vue(module, enVigueur(etablissement, module), historique(etablissement, module));
     }
 
     @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
@@ -54,8 +68,9 @@ public class ConfigurerUnModule {
         IdentifiantEtablissement etablissement = etablissement(code);
         DescripteurDeModule module = module(cle);
         ConfigurationDeModule configuration = module.configuration().appliquer(module.cle(), saisie);
-        depot.enregistrer(etablissement, configuration);
-        return vue(module, configuration);
+        depot.enregistrer(etablissement, configuration,
+                new SignatureDeVersion(contexte.identifiantUtilisateur(), horloge.instant()));
+        return vue(module, configuration, historique(etablissement, module));
     }
 
     /**
@@ -71,9 +86,19 @@ public class ConfigurerUnModule {
         return module.configuration().appliquer(module.cle(), depot.saisieDe(etablissement, module.cle()));
     }
 
-    private static VueConfiguration vue(DescripteurDeModule module, ConfigurationDeModule configuration) {
+    private List<VueVersion> historique(IdentifiantEtablissement etablissement, DescripteurDeModule module) {
+        return depot.versions(etablissement, module.cle()).stream().map(ConfigurerUnModule::vue).toList().reversed();
+    }
+
+    private static VueVersion vue(VersionDeReglages version) {
+        return new VueVersion(version.numero(), version.valeurs(), version.signature().par(),
+                version.signature().le());
+    }
+
+    private static VueConfiguration vue(DescripteurDeModule module, ConfigurationDeModule configuration,
+                                        List<VueVersion> historique) {
         return new VueConfiguration(module.cle().valeur(), VueChamp.de(module.configuration()),
-                configuration.valeurs());
+                configuration.valeurs(), historique);
     }
 
     private DescripteurDeModule module(String cle) {

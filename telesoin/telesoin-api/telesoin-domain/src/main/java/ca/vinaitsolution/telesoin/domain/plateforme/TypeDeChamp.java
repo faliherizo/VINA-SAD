@@ -5,5 +5,7 @@ public enum TypeDeChamp {
     ENTIER,
     BOOLEEN,
     TEXTE,
-    CHOIX
+    CHOIX,
+    /** Fuseau horaire IANA d'une région (ex. America/Toronto) : il porte les changements d'heure. */
+    FUSEAU
 }

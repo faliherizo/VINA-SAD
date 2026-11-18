@@ -50,12 +50,20 @@ class SecuriteTest {
                                 }
 
                                 @Override
-                                public void enregistrer(ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement roles) {
+                                public void enregistrer(ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement roles,
+                                                        ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion signature) {
                                     rolesEnBase.clear();
                                     rolesEnBase.addAll(roles.roles());
                                 }
+
+                                @Override
+                                public java.util.List<ca.vinaitsolution.telesoin.domain.identite.VersionDeRole> versions(
+                                        ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement,
+                                        ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole role) {
+                                    throw new UnsupportedOperationException();
+                                }
                             },
-                            java.util.UUID::randomUUID),
+                            java.util.UUID::randomUUID, java.time.Clock.systemUTC()),
                     new ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles() {
                         @Override
                         public java.util.Set<ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole> rolesDe(
@@ -72,13 +80,22 @@ class SecuriteTest {
 
                         @Override
                         public void attribuer(ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement,
-                                              String compte, ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole role) {
+                                              String compte, ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole role,
+                                              ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion signature) {
                             throw new UnsupportedOperationException();
                         }
 
                         @Override
                         public void retirer(ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement,
-                                            String compte, ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole role) {
+                                            String compte, ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole role,
+                                            ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion signature) {
+                            throw new UnsupportedOperationException();
+                        }
+
+                        @Override
+                        public java.util.List<ca.vinaitsolution.telesoin.domain.identite.MouvementDAttribution> mouvements(
+                                ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement,
+                                ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole role) {
                             throw new UnsupportedOperationException();
                         }
                     }));
