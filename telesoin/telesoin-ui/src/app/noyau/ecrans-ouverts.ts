@@ -3,7 +3,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from './configuration';
-import { PLAN_DE_NAVIGATION } from './plan-de-navigation';
+import { Role } from './contexte-utilisateur';
+import { EntreeDeNavigation, PLAN_DE_NAVIGATION } from './plan-de-navigation';
 
 /** Un écran que le serveur déclare ouvert à la personne connectée (US-105). */
 export interface EcranOuvert {
@@ -12,8 +13,8 @@ export interface EcranOuvert {
 }
 
 /**
- * Écrans que le serveur ouvre à la personne connectée — modules actifs de son établissement, et
- * rôles (US-105, DYN-09, FONC-T06).
+ * Écrans que le serveur ouvre à la personne connectée — modules actifs de son établissement, rôles
+ * et permissions (US-105, DYN-09, FONC-T06).
  *
  * <p>Le serveur est la seule source : un module désactivé disparaît du menu au chargement suivant,
  * au lieu d'offrir un écran dont chaque action répondrait « Fonction non offerte ».
@@ -28,10 +29,37 @@ export class EcransOuverts {
   private readonly ouverts = signal<ReadonlySet<string> | null>(null);
   private chargement: Promise<void> | null = null;
 
-  /** Vrai si le serveur ouvre ce chemin, ou si sa réponse n'est pas encore connue. */
-  estOuvert(chemin: string): boolean {
+  /** Décision du serveur pour ce chemin, ou {@code null} tant que sa réponse n'est pas connue. */
+  ouvertParLeServeur(chemin: string): boolean | null {
     const ouverts = this.ouverts();
-    return ouverts === null || ouverts.has(chemin);
+    return ouverts === null ? null : ouverts.has(chemin);
+  }
+
+  /**
+   * Une entrée du menu est-elle à montrer (DYN-09, incrément 2) ?
+   *
+   * <p>La réponse du serveur fait foi : elle tient compte des rôles, des permissions et des modules
+   * actifs — c'est ce qui montre à un rôle personnalisé les écrans de ses permissions, sans rôle
+   * codé. Tant qu'elle n'est pas connue, les rôles du plan servent de premier filtre.
+   *
+   * <p>Un même écran figure parfois dans deux groupes, présenté à deux publics (la messagerie de
+   * l'usager, celle de l'équipe) : chacun voit l'entrée de ses rôles. Qui n'a aucun de ces rôles —
+   * l'écran lui est ouvert par permission — ne le voit qu'une fois, dans le dernier groupe, celui
+   * de l'équipe.
+   */
+  estVisible(entree: EntreeDeNavigation, possede: (roles: readonly Role[]) => boolean): boolean {
+    const servi = this.ouvertParLeServeur(entree.chemin);
+    if (servi === null) {
+      return possede(entree.roles);
+    }
+    if (!servi) {
+      return false;
+    }
+    if (possede(entree.roles)) {
+      return true;
+    }
+    const memeEcran = entreesDuChemin(entree.chemin);
+    return !memeEcran.some((autre) => possede(autre.roles)) && memeEcran.at(-1) === entree;
   }
 
   /** Charge la liste une fois par session; les appels concurrents attendent la même requête. */
@@ -55,6 +83,16 @@ export class EcransOuverts {
     this.ouverts.set(null);
     this.chargement = null;
   }
+}
+
+/** Entrées du plan qui présentent ce chemin, dans l'ordre du plan. */
+export function entreesDuChemin(chemin: string): readonly EntreeDeNavigation[] {
+  return PLAN_DE_NAVIGATION.flatMap((groupe) => groupe.entrees).filter((entree) => entree.chemin === chemin);
+}
+
+/** Rôles qui ouvrent ce chemin d'après le plan, toutes entrées confondues. */
+export function rolesDuChemin(chemin: string): readonly Role[] {
+  return [...new Set(entreesDuChemin(chemin).flatMap((entree) => entree.roles))];
 }
 
 /**

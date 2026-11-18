@@ -1,4 +1,4 @@
-import { Role } from './contexte-utilisateur';
+import type { Role } from './contexte-utilisateur';
 
 /** Une destination de la navigation professionnelle. */
 export interface EntreeDeNavigation {

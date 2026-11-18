@@ -45,7 +45,8 @@ public class ConsulterVolumetrie {
 
     @Journalise(ActeJournalise.CONSULTER_VOLUMETRIE)
     public Volumetrie executer(ContexteAutorisation contexte) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
+        contexte.exigerPermission("rapports.volumetrie.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
 
         long termines = depotEpisodes.compterSuivisDansLEtat(contexte, EtatSuivi.TERMINE_COMME_PREVU);
         long interrompus = 0;

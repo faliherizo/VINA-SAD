@@ -106,7 +106,8 @@ public class ConsulterLesSyntheses {
      * la fonction si elle n'apporte pas.
      */
     public List<VueSynthese> enAttenteDeRevue(ContexteAutorisation contexte, Integer limite) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("dossier-sante.interpretations.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         Instant maintenant = horloge.instant();
         return depotSyntheses.enAttenteDeRevue(contexte, borner(limite)).stream()
                 .map(synthese -> versVue(synthese, maintenant))

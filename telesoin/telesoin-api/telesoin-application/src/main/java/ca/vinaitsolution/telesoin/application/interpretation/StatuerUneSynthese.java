@@ -37,7 +37,7 @@ public class StatuerUneSynthese {
 
     @Journalise(ActeJournalise.STATUER_SYNTHESE)
     public SyntheseClinique executer(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.interpretations.statuer", Role.ROLE_TS_INTERVENANT);
 
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, commande.synthese())
                 .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));

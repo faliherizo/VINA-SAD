@@ -83,7 +83,8 @@ public class GererLeConsentementALAide {
         if (estLUsagerLuiMeme) {
             return;
         }
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("dossier-sante.consentement-aide.gerer",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
     }
 
     private Decision versDecision(IdentifiantUsager usager,

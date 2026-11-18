@@ -780,9 +780,8 @@ export class App implements OnInit {
     this.contexte.utilisateur();
     return PLAN_DE_NAVIGATION.map((groupe) => ({
       ...groupe,
-      entrees: groupe.entrees.filter(
-        (entree) =>
-          this.contexte.possedeUnDes(...entree.roles) && this.ecransOuverts.estOuvert(entree.chemin),
+      entrees: groupe.entrees.filter((entree) =>
+        this.ecransOuverts.estVisible(entree, (roles) => this.contexte.possedeUnDes(...roles)),
       ),
     })).filter((groupe) => groupe.entrees.length > 0);
   });

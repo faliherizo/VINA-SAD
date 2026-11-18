@@ -321,7 +321,7 @@ class DefenseEnProfondeurTest {
                 return Optional.of(etrangere);
             }
         };
-        TraiterAlerte traiter = new TraiterAlerte(quiFuit, HORLOGE);
+        TraiterAlerte traiter = new TraiterAlerte(quiFuit, new DepotsEnMemoire.Organisation(), HORLOGE);
 
         assertThatThrownBy(() -> traiter.prendreEnCharge(capitale(), etrangere.identifiant()))
                 .isInstanceOf(AccesRefuse.class);

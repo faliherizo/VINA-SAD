@@ -79,7 +79,7 @@ public class TenirLesConsultations {
     @Journalise(ActeJournalise.CONSIGNER_CONSULTATION)
     public VuesDuDossierDeSante.VueConsultation consigner(ContexteAutorisation contexte,
                                                            Consignation commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         Instant maintenant = horloge.instant();
 
         Consultation rectifiee = commande.consultationRectifiee() == null ? null
@@ -115,7 +115,7 @@ public class TenirLesConsultations {
     @Journalise(ActeJournalise.CLORE_CONSULTATION)
     public VuesDuDossierDeSante.VueConsultation clore(ContexteAutorisation contexte,
                                                        Cloture commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         Consultation consultation = charger(contexte, commande.consultation());
 
         consultation.clore(

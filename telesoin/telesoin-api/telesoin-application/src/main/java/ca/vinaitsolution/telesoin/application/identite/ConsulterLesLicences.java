@@ -39,7 +39,8 @@ public class ConsulterLesLicences {
 
     @Journalise(ActeJournalise.CONSULTER_LES_LICENCES)
     public DecompteDeLicences executer(ContexteAutorisation contexte, Duration periodeDeReference) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION,
+        contexte.exigerPermission("identite.licences.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION,
                 Role.ROLE_TS_ADMINISTRATION);
 
         Duration periode = periodeDeReference == null ? PERIODE_PAR_DEFAUT : periodeDeReference;

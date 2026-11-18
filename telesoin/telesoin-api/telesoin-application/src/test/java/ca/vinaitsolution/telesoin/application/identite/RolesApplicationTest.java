@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
+import ca.vinaitsolution.telesoin.domain.identite.PorteeDuRole;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.RoleInvalide;
@@ -147,6 +148,27 @@ class RolesApplicationTest {
         gerer.reactiver(ADMINISTRATION, liaison);
         gerer.retirer(ADMINISTRATION, liaison, "inf.liaison");
         assertThat(resoudre.resoudre(intervenante).permissions()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("FONC-T01 : restreint à l'équipe, le rôle limite sa permission dans le contexte résolu")
+    void portee() {
+        UUID liaison = creerLiaison();
+        gerer.attribuer(ADMINISTRATION, liaison, "inf.liaison");
+        ContexteAutorisation intervenante = en("inf.liaison", Role.ROLE_TS_INTERVENANT);
+        assertThat(resoudre.resoudre(intervenante).estLimiteeALEquipe(REFERENTIELS)).isFalse();
+
+        assertThat(gerer.porter(ADMINISTRATION, liaison, PorteeDuRole.EQUIPE).portee()).isEqualTo("EQUIPE");
+        ContexteAutorisation resolue = resoudre.resoudre(intervenante);
+        assertThat(resolue.possedePermission(REFERENTIELS)).isTrue();
+        assertThat(resolue.estLimiteeALEquipe(REFERENTIELS)).isTrue();
+        assertThat(gerer.lister(ADMINISTRATION)).extracting(GererLesRoles.VueRole::portee)
+                .containsExactly("ETABLISSEMENT", "ETABLISSEMENT", "EQUIPE");
+
+        assertThat(gerer.porter(ADMINISTRATION, liaison, PorteeDuRole.ETABLISSEMENT).portee()).isEqualTo("ETABLISSEMENT");
+        assertThat(resoudre.resoudre(intervenante).estLimiteeALEquipe(REFERENTIELS)).isFalse();
+        assertThatThrownBy(() -> gerer.porter(en("inf.liaison", Role.ROLE_TS_INTERVENANT), liaison, PorteeDuRole.EQUIPE))
+                .isInstanceOf(AccesRefuse.class);
     }
 
     @Test

@@ -66,7 +66,7 @@ public class InscrireUsagerAuSuivi {
 
     @Journalise(ActeJournalise.INSCRIRE_USAGER)
     public UUID executer(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("telesurveillance.suivis.inscrire", Role.ROLE_TS_INSCRIPTION);
 
         depotEpisodes.episodeOuvert(commande.usager()).ifPresent(existant -> {
             throw new RegleMetierViolee(

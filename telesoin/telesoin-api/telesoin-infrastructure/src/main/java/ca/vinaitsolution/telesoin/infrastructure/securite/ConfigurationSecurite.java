@@ -195,6 +195,10 @@ public class ConfigurationSecurite {
                         // de l'appairage, jamais fourni par l'appelant.
                         .requestMatchers(org.springframework.http.HttpMethod.POST,
                                 "/api/objets-connectes/trames").authenticated()
+                        // DYN-04 : les appairages décident par permission dans ConnecterUnAppareil.
+                        .requestMatchers("/api/objets-connectes/appairages/**",
+                                "/api/objets-connectes/usagers/*/appairages")
+                            .authenticated()
                         /*
                          * Catalogue, simulation et banc d'essai : ouverts plus largement que le
                          * reste.
@@ -238,7 +242,7 @@ public class ConfigurationSecurite {
                         // un rôle personnalisé qui la porte doit pouvoir y entrer sans le rôle codé.
                         .requestMatchers("/api/administration/roles/**", "/api/administration/referentiels/**",
                                 "/api/administration/parametres/**", "/api/administration/donnees/**",
-                                "/api/administration/cycles-de-vie/**")
+                                "/api/administration/cycles-de-vie/**", "/api/administration/comptes/**")
                             .authenticated()
                         .requestMatchers("/api/administration/**")
                             .hasAuthority("ROLE_TS_ADMINISTRATION")
@@ -256,14 +260,48 @@ public class ConfigurationSecurite {
                         // cas d'utilisation vérifie que le module du référentiel est offert.
                         .requestMatchers("/api/referentiels/**").authenticated()
                         .requestMatchers("/api/mon-compte").authenticated()
-                        // L'inscription y figure pour la cohorte : le cas d'utilisation la lui
-                        // ouvre déjà, et un filtre plus étroit que la règle métier interdit une
-                        // action que le domaine autorise — sans que rien ne le signale, puisque le
-                        // refus survient avant d'atteindre la règle.
-                        .requestMatchers("/api/tableau-bord/**")
+                        /*
+                         * DYN-04 (élément 4) : ces fonctions décident par permission dans leur cas
+                         * d'utilisation. La porte du transport ne peut plus filtrer par rôle codé,
+                         * sinon un rôle personnalisé qui porte la permission resterait dehors.
+                         *
+                         * Les exceptions viennent d'abord, avec leurs rôles d'origine : adresses
+                         * dont rien ne vérifie l'accès au-delà de cette porte (liste des formats,
+                         * des types de question, ses propres équipes), et adresses dont le cas
+                         * d'utilisation ouvre plus large que la porte — les ouvrir étendrait l'accès
+                         * des rôles de départ (catalogue des rapports, compteurs de tâches, charge
+                         * d'intervention). La lecture du dossier de santé suit l'accès au dossier,
+                         * qui admet l'usager lui-même : elle garde la porte du soin.
+                         */
+                        .requestMatchers(HttpMethod.GET, "/api/registre-usagers/import/format")
+                            .hasAnyAuthority("ROLE_TS_INSCRIPTION", "ROLE_TS_INTERVENANT",
+                                    "ROLE_TS_PILOTAGE")
+                        .requestMatchers(HttpMethod.GET, "/api/questionnaires/types-de-question")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT")
+                        .requestMatchers("/api/organisation/mes-equipes")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT",
+                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_PARC")
+                        .requestMatchers(HttpMethod.GET, "/api/rapports")
+                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
+                        .requestMatchers("/api/taches/compteurs")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
-                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_EXTRACTION")
-                        .requestMatchers("/api/alertes/**").hasAuthority("ROLE_TS_INTERVENANT")
+                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_PARC")
+                        .requestMatchers("/api/interventions/charge")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE")
+                        // L'extraction décide dans le flux de la réponse, une fois l'en-tête « 200 »
+                        // parti : seule cette porte peut encore refuser proprement (403).
+                        .requestMatchers("/api/extraction/**")
+                            .hasAnyAuthority("ROLE_TS_EXTRACTION", "ROLE_TS_PILOTAGE")
+                        .requestMatchers(HttpMethod.GET, "/api/usagers/*/sante/**")
+                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
+                                    "ROLE_TS_INSCRIPTION")
+                        .requestMatchers("/api/tableau-bord/**", "/api/alertes/**", "/api/registre-usagers/**",
+                                "/api/appels/compteurs", "/api/communication/reglage-des-rappels",
+                                "/api/parc/**", "/api/protocoles/**", "/api/questionnaires/**",
+                                "/api/organisation/**", "/api/education/**", "/api/interventions/**",
+                                "/api/taches/**", "/api/rapports/**", "/api/utilisation/**",
+                                "/api/suivis/**", "/api/usagers/*/sante/**", "/api/usagers/*/dossier")
+                            .authenticated()
                         // La messagerie sert l'équipe, l'usager et ses proches ; comme pour
                         // l'espace usager, c'est le domaine qui tranche à partir des consentements.
                         // Appels : mêmes titulaires que la messagerie — l'équipe, l'usager et ses
@@ -272,13 +310,6 @@ public class ConfigurationSecurite {
                         // établissement. C'est le cas d'utilisation qui impose la réflexivité de
                         // l'écriture — elle ne s'exprime pas ici, où le titulaire visé n'est pas
                         // connu de l'adresse.
-                        // Registre des usagers : la lecture sert à retrouver quelqu'un dans ses
-                        // écrans, l'écriture relève de l'inscription. Le cas d'utilisation tranche
-                        // entre les deux — le rapatriement et l'import sont réservés à
-                        // l'inscription, la recherche est ouverte à l'équipe clinique.
-                        .requestMatchers("/api/registre-usagers/**")
-                            .hasAnyAuthority("ROLE_TS_INSCRIPTION", "ROLE_TS_INTERVENANT",
-                                    "ROLE_TS_PILOTAGE")
                         .requestMatchers("/api/profils/**").authenticated()
                         .requestMatchers("/api/appels/**")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_USAGER", "ROLE_TS_PROCHE",
@@ -308,92 +339,12 @@ public class ConfigurationSecurite {
                         .requestMatchers("/api/communication/mes-conversations")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
                                     "ROLE_TS_USAGER", "ROLE_TS_PROCHE", "ROLE_TS_MILIEU_VIE")
-                        // Réglage des rappels : la porte du transport dit exactement ce que dit
-                        // ReglerLesRappels — lecture pour qui suit des usagers, écriture pour le
-                        // seul pilotage. L'agent d'inscription y figure parce qu'il constate le
-                        // premier qu'un usager ne reçoit rien ; l'exclure produirait un refus au
-                        // transport là où le domaine, lui, autorise.
-                        .requestMatchers(HttpMethod.PUT, "/api/communication/reglage-des-rappels")
-                            .hasAuthority("ROLE_TS_PILOTAGE")
-                        .requestMatchers("/api/communication/reglage-des-rappels")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT",
-                                    "ROLE_TS_INSCRIPTION")
                         .requestMatchers("/api/communication/**")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_USAGER", "ROLE_TS_PROCHE",
                                     "ROLE_TS_MILIEU_VIE", "ROLE_TS_PILOTAGE")
-                        .requestMatchers("/api/parc/**")
-                            .hasAnyAuthority("ROLE_TS_PARC", "ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
-                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_EXTRACTION")
-                        .requestMatchers("/api/protocoles/**")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT")
-                        // Éditeur de questionnaires : même habilitation que l'éditeur de
-                        // protocoles, puisque c'est le même geste de pilotage clinique.
-                        .requestMatchers("/api/questionnaires/**")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT")
-                        // Territoires, points de service et équipes : la lecture sert à filtrer les
-                        // listes, l'écriture relève du pilotage. Le domaine tranche entre les deux.
-                        .requestMatchers("/api/organisation/**")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT",
-                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_PARC")
-                        // Contenu éducatif : publié par le pilotage, remis par l'intervenant, lu par
-                        // l'usager et ses proches consentis — l'accès au dossier est vérifié dans le
-                        // cas d'utilisation.
-                        .requestMatchers("/api/education/**")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT",
-                                    "ROLE_TS_USAGER", "ROLE_TS_PROCHE", "ROLE_TS_MILIEU_VIE")
-                        // Notes d'intervention : acte clinique, réservé aux intervenants et au
-                        // pilotage en lecture.
-                        .requestMatchers("/api/interventions/**")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE")
-                        .requestMatchers("/api/taches/**")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
-                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_PARC")
-                        // Les rapports agrègent des données de plusieurs usagers : même habilitation
-                        // que l'extraction, jamais accessible à un usager.
-                        .requestMatchers("/api/rapports/**")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
-                        .requestMatchers("/api/extraction/**")
-                            .hasAnyAuthority("ROLE_TS_EXTRACTION", "ROLE_TS_PILOTAGE")
-                        // Le décompte des licences précède le matcher général : c'est le seul
-                        // point de « /api/utilisation » qu'une administratrice de comptes doive
-                        // atteindre — elle ouvre et ferme les accès, donc elle en répond — sans lui
-                        // ouvrir pour autant les indicateurs d'activité clinique qui suivent.
-                        .requestMatchers("/api/utilisation/licences")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION",
-                                    "ROLE_TS_ADMINISTRATION")
-                        // Journal détaillé (FONC-S02) : l'administration répond des accès qu'elle
-                        // ouvre, le pilotage des actes qui s'y font. L'extraction n'y a pas besoin :
-                        // elle produit des jeux pseudonymisés, non la trace nominative des auteurs.
-                        // FONC-S02 : décidé par la permission « plateforme.journal.consulter ».
-                        // L'export et la vérification d'intégrité relèvent de la même permission.
-                        .requestMatchers("/api/utilisation/journal", "/api/utilisation/journal/**")
-                            .authenticated()
-                        .requestMatchers("/api/utilisation/**")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
-                        // Retrait d'un accès : l'usager doit pouvoir retirer le sien. Le domaine
-                        // vérifie qu'il s'agit bien de son propre dossier — la règle ne peut pas
-                        // s'exprimer ici, où l'usager visé n'est pas connu.
-                        .requestMatchers(org.springframework.http.HttpMethod.POST,
-                                "/api/suivis/consentements/*/revocation")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_INSCRIPTION",
-                                    "ROLE_TS_USAGER")
-                        .requestMatchers("/api/suivis/**")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_INSCRIPTION",
-                                    "ROLE_TS_PILOTAGE")
                         // Recueillir la décision d'un usager sur l'aide automatisée fait partie de
                         // l'inscription au suivi autant que du soin — d'où l'habilitation élargie,
                         // déclarée avant la règle générale des dossiers qui, elle, l'exclurait.
-                        // Le dossier de santé suit la règle générale des dossiers : le pilotage
-                        // clinique lit, l'intervenant consigne. La distinction fine — qui peut
-                        // arrêter un traitement, qui peut clore une consultation — est portée par
-                        // le domaine, où l'usager visé est connu.
-                        .requestMatchers("/api/usagers/*/sante/**")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
-                                    // L'agent d'inscription recueille les allergies au moment de
-                                    // l'inscription. Le refuser ici obligerait à rappeler l'usager
-                                    // plus tard pour une question déjà posée — et le domaine, lui,
-                                    // l'autorise : la porte du transport mentirait sur la règle.
-                                    "ROLE_TS_INSCRIPTION")
                         .requestMatchers("/api/usagers/*/consentement-aide")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_INSCRIPTION")
                         .requestMatchers("/api/usagers/**")

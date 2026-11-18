@@ -15,8 +15,6 @@ import java.util.List;
  */
 public class GererLesCyclesDeVie {
 
-    static final String PERMISSION = "plateforme.cycles-de-vie.administrer";
-
     private final CyclesDeVie cycles;
 
     public GererLesCyclesDeVie(CyclesDeVie cycles) {
@@ -29,12 +27,12 @@ public class GererLesCyclesDeVie {
     }
 
     public List<String> objets(ContexteAutorisation contexte) {
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_ADMINISTRATION);
+        contexte.exigerPermission("plateforme.cycles-de-vie.administrer", Role.ROLE_TS_ADMINISTRATION);
         return cycles.objets().stream().map(ObjetACycleDeVie::cle).toList();
     }
 
     public VueObjet consulter(ContexteAutorisation contexte, String objet) {
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_ADMINISTRATION);
+        contexte.exigerPermission("plateforme.cycles-de-vie.administrer", Role.ROLE_TS_ADMINISTRATION);
         ObjetACycleDeVie declaration = cycles.objet(objet);
         return new VueObjet(declaration.cle(), declaration.naturesTriees(),
                 declaration.naturesTerminales().stream().sorted().toList(), declaration.natureInitiale(),
@@ -44,7 +42,7 @@ public class GererLesCyclesDeVie {
     @Journalise(ActeJournalise.PUBLIER_UN_CYCLE_DE_VIE)
     public DefinitionDeCycleDeVie publier(ContexteAutorisation contexte, String objet,
                                           DefinitionDeCycleDeVie.Contenu contenu) {
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_ADMINISTRATION);
+        contexte.exigerPermission("plateforme.cycles-de-vie.administrer", Role.ROLE_TS_ADMINISTRATION);
         return cycles.publier(contexte.etablissement(), objet, contenu, contexte.identifiantUtilisateur());
     }
 }

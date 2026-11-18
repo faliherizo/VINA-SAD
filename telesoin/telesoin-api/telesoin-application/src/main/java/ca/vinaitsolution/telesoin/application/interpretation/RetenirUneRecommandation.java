@@ -61,7 +61,7 @@ public class RetenirUneRecommandation {
 
     @Journalise(ActeJournalise.OUVRIR_TACHE)
     public Resultat executer(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.interpretations.statuer", Role.ROLE_TS_INTERVENANT);
 
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, commande.synthese())
                 .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));

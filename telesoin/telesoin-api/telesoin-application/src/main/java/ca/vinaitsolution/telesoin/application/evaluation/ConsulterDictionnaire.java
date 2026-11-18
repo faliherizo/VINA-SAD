@@ -21,7 +21,8 @@ public class ConsulterDictionnaire {
     }
 
     public List<JeuDecrit> executer(ContexteAutorisation contexte) {
-        contexte.exigerUnDes(Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("rapports.donnees.extraire",
+                Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_PILOTAGE);
 
         return Arrays.stream(JeuDeDonnees.values())
                 .map(jeu -> new JeuDecrit(jeu.nom(), jeu.description(),

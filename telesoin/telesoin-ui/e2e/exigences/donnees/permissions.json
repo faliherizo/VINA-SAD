@@ -1,0 +1,20 @@
+{
+  "source": "DYN-04, FONC-T01, DYN-09 (élément 4) — décisions par permission, portée d'équipe, navigation par permission (ADR-0007, ADR-0008)",
+  "navigation": {
+    "compte": "magasinier",
+    "ecranParPermission": "/journal",
+    "groupe": "Administration",
+    "entree": "Journal des accès",
+    "titre": "Journal des accès",
+    "ecranFerme": "/cohorte",
+    "groupeDeSesRoles": "Équipement",
+    "entreeDeSesRoles": "Parc Appareils, attributions"
+  },
+  "portee": {
+    "code": "VEILLE_EST",
+    "libelle": "Veille de l'équipe Est",
+    "permission": "telesurveillance.alertes.traiter",
+    "porteeChoisie": "EQUIPE",
+    "libellePortee": "les usagers de ses équipes seulement"
+  }
+}

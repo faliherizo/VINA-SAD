@@ -310,6 +310,7 @@ http PUT /api/administration/parametres/{module}/{cle}
 http PUT /api/administration/referentiels/{type}/valeurs/{id}
 http PUT /api/administration/roles/{id}
 http PUT /api/administration/roles/{id}/comptes/{compte}
+http PUT /api/administration/roles/{id}/portee
 http PUT /api/communication/reglage-des-rappels
 http PUT /api/exploitation/etablissements/{code}/contrat
 http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration

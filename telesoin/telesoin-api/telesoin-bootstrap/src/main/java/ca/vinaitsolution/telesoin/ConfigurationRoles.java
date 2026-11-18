@@ -31,9 +31,13 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p>Pour une permission que vérifie un cas d'utilisation, les modèles qui la contiennent doivent
  * être exactement les rôles de départ que cite la vérification — {@code PermissionsDesModelesTest}
- * le contrôle. C'est ce qui garde le comportement constant pendant la migration. Les autres
- * permissions décrivent ce que chaque rôle fait aujourd'hui; elles serviront à mesure que les
- * vérifications par rôle codé seront remplacées.
+ * le contrôle. C'est ce qui garde le comportement constant : depuis l'élément 4, toutes les
+ * vérifications d'établissement décident par permission. Quand la porte du transport ou un cas
+ * d'utilisation n'ouvrait une fonction qu'à une partie des rôles cités, la permission reprend ce
+ * que le cas d'utilisation décide; la porte garde alors son filtre (voir {@code ConfigurationSecurite}).
+ * Les quelques permissions qu'aucune vérification ne cite encore (mesures, assistant, synthèses)
+ * décrivent ce que le rôle fait par d'autres chemins — la qualité de la personne vis-à-vis de
+ * l'usager.
  */
 @Configuration
 public class ConfigurationRoles {
@@ -41,34 +45,74 @@ public class ConfigurationRoles {
     private static final String PROFIL = "identite.profil.modifier";
     private static final String MESSAGES = "communication.messages.echanger";
     private static final String ESPACE = "espace-usager.espace.consulter";
+    private static final String JOURNAL = "plateforme.journal.consulter";
+    private static final String UTILISATION = "plateforme.utilisation.consulter";
+    private static final String LICENCES = "identite.licences.consulter";
+    private static final String TACHES_CONSULTER = "telesurveillance.taches.consulter";
+    private static final String TACHES_GERER = "telesurveillance.taches.gerer";
+    private static final String TACHES_COMPTER = "telesurveillance.taches.compter";
+    private static final String PROTOCOLES_CONSULTER = "telesurveillance.protocoles.consulter";
+    private static final String SUIVIS_GERER = "telesurveillance.suivis.gerer";
+    private static final String DOSSIER_CONSULTER = "dossier-sante.dossier.consulter";
+    private static final String ALLERGIES = "dossier-sante.allergies.consigner";
+    private static final String INTERVENTIONS_COMPTER = "dossier-sante.interventions.compter";
+    private static final String CONSENTEMENT_AIDE = "dossier-sante.consentement-aide.gerer";
+    private static final String USAGERS_CONSULTER = "usager.usagers.consulter";
+    private static final String CONSENTEMENTS_GERER = "usager.consentements.gerer";
+    private static final String CONSENTEMENTS_CONSULTER = "usager.consentements.consulter";
+    private static final String FICHES_REMETTRE = "education.fiches.remettre";
+    private static final String APPELS_COMPTER = "communication.appels.compter";
+    private static final String RAPPELS_CONSULTER = "communication.rappels.consulter";
+    private static final String ORGANISATION_CONSULTER = "organisation.organisation.consulter";
+    private static final String POINTS_DE_SERVICE = "organisation.points-de-service.consulter";
+    private static final String APPAIRER = "objets-connectes.appareils.appairer";
+    private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
+    private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
+    private static final String PARC_SUIVRE = "objets-connectes.parc.suivre";
+    private static final String PARC_COMPTER = "objets-connectes.parc.compter";
+    private static final String QUESTIONNAIRES_CONSULTER = "questionnaires.questionnaires.consulter";
+    private static final String RAPPORTS_PRODUIRE = "rapports.rapports.produire";
+    private static final String RAPPORTS_CONSULTER = "rapports.rapports.consulter";
+    private static final String EXTRAIRE = "rapports.donnees.extraire";
+    private static final String VOLUMETRIE = "rapports.volumetrie.consulter";
 
     public static List<ModeleDeRole> modeles() {
         return List.of(
                 de(ROLE_TS_INTERVENANT, "Intervenant", true, PROFIL, MESSAGES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
-                        "telesurveillance.cohorte.consulter", "telesurveillance.taches.gerer",
-                        "telesurveillance.mesures.saisir", "dossier-sante.dossier.consulter",
-                        "dossier-sante.dossier.consigner", "dossier-sante.interpretations.statuer",
-                        "usager.usagers.consulter", "usager.consentements.gerer", "education.fiches.remettre",
-                        "communication.appels.ouvrir", "communication.rappels.regler",
-                        "organisation.organisation.consulter", "objets-connectes.appareils.appairer",
-                        "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
-                        "questionnaires.formulaires.remplir"),
-                de(ROLE_TS_INSCRIPTION, "Inscription", true, PROFIL, "usager.usagers.consulter",
-                        "usager.usagers.inscrire", "usager.consentements.gerer", "telesurveillance.cohorte.consulter",
-                        "telesurveillance.taches.gerer", "organisation.organisation.consulter",
-                        "communication.rappels.regler", "objets-connectes.appareils.appairer"),
-                de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, PROFIL, MESSAGES, "plateforme.journal.consulter",
+                        "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
+                        TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
+                        DOSSIER_CONSULTER, "dossier-sante.dossier.consigner", ALLERGIES,
+                        "dossier-sante.interpretations.statuer", "dossier-sante.interpretations.consulter",
+                        INTERVENTIONS_COMPTER, CONSENTEMENT_AIDE, USAGERS_CONSULTER, CONSENTEMENTS_GERER,
+                        CONSENTEMENTS_CONSULTER, "education.fiches.consulter", FICHES_REMETTRE,
+                        "communication.appels.ouvrir", APPELS_COMPTER, RAPPELS_CONSULTER, ORGANISATION_CONSULTER,
+                        POINTS_DE_SERVICE, APPAIRER, APPAREILS_CONSULTER, PARC_CONSULTER, PARC_SUIVRE,
+                        PARC_COMPTER, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
+                        "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, RAPPORTS_CONSULTER,
+                        VOLUMETRIE),
+                de(ROLE_TS_INSCRIPTION, "Inscription", true, PROFIL, USAGERS_CONSULTER, "usager.usagers.inscrire",
+                        CONSENTEMENTS_GERER, CONSENTEMENTS_CONSULTER, "telesurveillance.cohorte.consulter",
+                        TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, SUIVIS_GERER, "telesurveillance.suivis.inscrire",
+                        ALLERGIES, CONSENTEMENT_AIDE, ORGANISATION_CONSULTER, POINTS_DE_SERVICE, RAPPELS_CONSULTER,
+                        APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer"),
+                de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, PROFIL, MESSAGES, JOURNAL,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
-                        "telesurveillance.protocoles.configurer", "telesurveillance.taches.gerer",
-                        "questionnaires.questionnaires.configurer", "organisation.organisation.consulter",
-                        "organisation.organisation.gerer", "education.fiches.publier", "dossier-sante.dossier.consulter",
-                        "communication.rappels.regler", "rapports.rapports.produire", "rapports.donnees.extraire"),
+                        "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
+                        TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,
+                        ORGANISATION_CONSULTER, "organisation.organisation.gerer", POINTS_DE_SERVICE,
+                        "education.fiches.publier", "education.fiches.consulter", FICHES_REMETTRE, DOSSIER_CONSULTER,
+                        "dossier-sante.interpretations.consulter", INTERVENTIONS_COMPTER, USAGERS_CONSULTER,
+                        CONSENTEMENTS_CONSULTER, "communication.rappels.regler", RAPPELS_CONSULTER, APPELS_COMPTER,
+                        APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
+                        EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
-                        "objets-connectes.appareils.appairer", "telesurveillance.taches.gerer"),
-                de(ROLE_TS_EXTRACTION, "Extraction", true, PROFIL, "rapports.rapports.produire",
-                        "rapports.donnees.extraire"),
-                de(ROLE_TS_ADMINISTRATION, "Administration de l'établissement", true, PROFIL,
+                        "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
+                        APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE),
+                de(ROLE_TS_EXTRACTION, "Extraction", true, PROFIL, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER, EXTRAIRE,
+                        VOLUMETRIE, UTILISATION, LICENCES, TACHES_COMPTER, PARC_COMPTER, INTERVENTIONS_COMPTER,
+                        APPELS_COMPTER),
+                de(ROLE_TS_ADMINISTRATION, "Administration de l'établissement", true, PROFIL, LICENCES,
                         "identite.comptes.gerer", "identite.roles.administrer", "referentiel.referentiels.administrer",
                         "plateforme.journal.consulter", "plateforme.parametres.administrer",
                         "plateforme.gouvernance-ia.consulter", "plateforme.evenements-securite.consulter",

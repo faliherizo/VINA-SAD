@@ -44,6 +44,16 @@ pour l'ordre ou le regroupement, mais une entrée ne doit pas pouvoir pointer ve
 - E2E Playwright + axe-core : menu correct selon trois jeux (module inactif, permission retirée, complet), à 4 largeurs.
 - Script « adresses orphelines » : chaque point d'entrée déclaré est appelé par une interface.
 
+## Incrément 2 — navigation par permission (2026-11-17)
+
+Un écran dont toutes les adresses décident par permission déclare les permissions qui l'ouvrent
+(`EcranDeNavigation.ouvertPar`) : avec des permissions résolues, elles seules décident; sinon ses rôles.
+`NavigationParPermissionTest` exige que les modèles de ces permissions soient exactement ses rôles
+(menu inchangé pour les rôles de départ). L'interface suit la réponse du serveur — menu et
+`gardeEcranOuvert` — et les routes du plan ne recopient plus de rôles; les rôles du plan ne servent
+plus que de repli quand la réponse manque. Option écartée : recopier les permissions dans l'interface
+(seconde source de vérité, précisément ce que cet ADR voulait éviter).
+
 ## Liens
 
 ADR-0005, ADR-0007 · US-105.

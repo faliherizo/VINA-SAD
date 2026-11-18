@@ -67,7 +67,8 @@ public class ConsulterFileAlertes {
     @Journalise(ActeJournalise.CONSULTER_FILE_ALERTES)
     public FileAlertes executer(ContexteAutorisation contexte,
                                 java.util.Set<NiveauAlerte> niveaux, Pagination pagination) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.alertes.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         Instant maintenant = horloge.instant();
 
         // Le tri par priorité puis ancienneté est appliqué en base : trier la page en mémoire
@@ -85,7 +86,8 @@ public class ConsulterFileAlertes {
     }
 
     public List<LigneFile> parUsager(ContexteAutorisation contexte, IdentifiantUsager usager, int limite) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.alertes.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         Instant maintenant = horloge.instant();
 
         return depotAlertes.parUsager(contexte, usager, limite).stream()

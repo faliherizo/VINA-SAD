@@ -90,7 +90,8 @@ public class TenirLesAllergies {
     public VoletAllergique consigner(ContexteAutorisation contexte, Consignation commande) {
         // L'agent d'inscription recueille les allergies au moment de l'inscription : les lui
         // refuser obligerait à rappeler l'usager plus tard pour une question déjà posée.
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("dossier-sante.allergies.consigner",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
         Instant maintenant = horloge.instant();
 
         AllergieOuIntolerance allergie = AllergieOuIntolerance.consigner(
@@ -108,7 +109,7 @@ public class TenirLesAllergies {
 
     @Journalise(ActeJournalise.CONSIGNER_ALLERGIE)
     public VoletAllergique reviser(ContexteAutorisation contexte, Revision commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         AllergieOuIntolerance allergie = depotAllergies
                 .parIdentifiant(contexte, commande.allergie())
                 .orElseThrow(() -> new RessourceIntrouvable("Allergie introuvable."));
@@ -129,7 +130,8 @@ public class TenirLesAllergies {
     @Journalise(ActeJournalise.DECLARER_STATUT_ALLERGIQUE)
     public VoletAllergique declarerAucuneAllergieConnue(ContexteAutorisation contexte,
                                                         IdentifiantUsager usager) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("dossier-sante.allergies.consigner",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
         if (!depotAllergies.duDossier(contexte, usager).isEmpty()) {
             throw new RegleMetierViolee(
                     "Ce dossier porte déjà au moins une allergie : « aucune allergie connue » le "

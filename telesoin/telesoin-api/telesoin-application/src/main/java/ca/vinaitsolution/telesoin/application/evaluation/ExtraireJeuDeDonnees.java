@@ -36,7 +36,8 @@ public class ExtraireJeuDeDonnees {
     @Journalise(ActeJournalise.EXTRAIRE_DONNEES)
     public void executer(ContexteAutorisation contexte, JeuDeDonnees jeu, PeriodeExtraction periode,
                          Consumer<List<String>> consommateur) {
-        contexte.exigerUnDes(Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("rapports.donnees.extraire",
+                Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_PILOTAGE);
         depotExtraction.parcourir(contexte, jeu, periode, consommateur);
     }
 }

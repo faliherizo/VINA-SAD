@@ -92,7 +92,8 @@ public class TenirLeProfilMedicamenteux {
      * l'autocomplétion devait éviter.
      */
     public List<VueProduit> chercherUnProduit(ContexteAutorisation contexte, String terme) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("dossier-sante.dossier.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         if (terme == null || terme.strip().length() < LONGUEUR_MINIMALE_DE_RECHERCHE) {
             return List.of();
         }
@@ -105,7 +106,7 @@ public class TenirLeProfilMedicamenteux {
     @Journalise(ActeJournalise.CONSIGNER_MEDICATION)
     public List<VuesDuDossierDeSante.VueMedication> consigner(ContexteAutorisation contexte,
                                                                Consignation commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         Instant maintenant = horloge.instant();
 
         String denomination = denomination(commande);
@@ -176,7 +177,7 @@ public class TenirLeProfilMedicamenteux {
     @Journalise(ActeJournalise.ARRETER_MEDICATION)
     public List<VuesDuDossierDeSante.VueMedication> arreter(ContexteAutorisation contexte,
                                                              Arret commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         LigneDeMedication ligne = depotMedication.parIdentifiant(contexte, commande.ligne())
                 .orElseThrow(() -> new RessourceIntrouvable("Ligne de médication introuvable."));
         contexte.exigerMemeEtablissement(ligne.etablissement());

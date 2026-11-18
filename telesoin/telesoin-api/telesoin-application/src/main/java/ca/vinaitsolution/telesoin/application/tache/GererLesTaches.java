@@ -92,7 +92,8 @@ public class GererLesTaches {
 
     @Journalise(ActeJournalise.OUVRIR_TACHE)
     public String ouvrir(ContexteAutorisation contexte, CommandeOuverture commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
+        contexte.exigerPermission("telesurveillance.taches.gerer",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
 
         if (commande.faitDeclencheur() != null) {
             var dejaOuverte = depot.ouverteFor(contexte, commande.faitDeclencheur());
@@ -149,7 +150,8 @@ public class GererLesTaches {
 
     public Page<VueTache> file(ContexteAutorisation contexte, DepotTaches.CritereTaches critere,
                                Pagination pagination) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION,
+        contexte.exigerPermission("telesurveillance.taches.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION,
                 Role.ROLE_TS_PARC);
         Instant maintenant = horloge.instant();
         Page<Tache> page = depot.file(contexte,
@@ -183,13 +185,15 @@ public class GererLesTaches {
     public DepotTaches.CompteursTaches compteurs(ContexteAutorisation contexte) {
         // Mêmes habilitations que la file : montrer une file sans ses compteurs, ou l'inverse,
         // produit un écran dont la moitié est refusée — et l'utilisateur en conclut une panne.
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
+        contexte.exigerPermission("telesurveillance.taches.compter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
                 Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
         return depot.compteurs(contexte);
     }
 
     private Tache charger(ContexteAutorisation contexte, String identifiant) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
+        contexte.exigerPermission("telesurveillance.taches.gerer",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
         UUID cle;
         try {
             cle = UUID.fromString(identifiant);

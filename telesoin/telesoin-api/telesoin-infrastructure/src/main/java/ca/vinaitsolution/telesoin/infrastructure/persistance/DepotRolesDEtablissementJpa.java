@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
+import ca.vinaitsolution.telesoin.domain.identite.PorteeDuRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -37,7 +38,7 @@ public class DepotRolesDEtablissementJpa implements DepotRolesDEtablissement, De
                 .map(ligne -> new RoleDEtablissement(new IdentifiantRole(ligne.id()), etablissement, ligne.code(),
                         ligne.libelle(), new TreeSet<>(ligne.permissions()), ligne.actif(),
                         ligne.roleDeDepart() == null ? null : Role.valueOf(ligne.roleDeDepart()),
-                        ligne.consommeLicence()))
+                        ligne.consommeLicence(), PorteeDuRole.valueOf(ligne.portee())))
                 .toList();
     }
 
@@ -52,6 +53,7 @@ public class DepotRolesDEtablissementJpa implements DepotRolesDEtablissement, De
             RoleEtablissementJpa ligne = existants.computeIfAbsent(role.id().valeur(), id -> new RoleEtablissementJpa(
                     id, etablissement, role.code(), role.depart().map(Role::name).orElse(null), role.consommeLicence()));
             ligne.actualiser(role.libelle(), role.actif(), role.permissions());
+            ligne.porter(role.portee().name());
             roles.save(ligne);
         }
     }

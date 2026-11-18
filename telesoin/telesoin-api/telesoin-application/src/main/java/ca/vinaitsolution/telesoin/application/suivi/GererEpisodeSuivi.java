@@ -60,7 +60,8 @@ public class GererEpisodeSuivi {
     }
 
     private EpisodeSuivi charger(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        contexte.exigerUnDes(Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("telesurveillance.suivis.gerer",
+                Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, usager)
                 .orElseThrow(() -> new RessourceIntrouvable(
                         "Aucun épisode de suivi ouvert pour cet usager dans votre établissement."));

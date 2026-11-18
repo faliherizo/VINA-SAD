@@ -76,7 +76,7 @@ public class GererLesQuestionsDeRecuperation {
      * l'administration de l'établissement.
      */
     public EnoncesDuCompte enoncesPour(ContexteAutorisation contexte, String identifiantCompte) {
-        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION, Role.ROLE_TS_SUPER_ADMIN);
+        exigerLAdministrationDesComptes(contexte);
         QuestionsDeRecuperation questions = depotQuestions.parCompte(identifiantCompte)
                 .orElseThrow(() -> new AccesRefuse(
                         "Cette personne n'a pas rédigé de questions de récupération."));
@@ -94,7 +94,7 @@ public class GererLesQuestionsDeRecuperation {
     @Journalise(ActeJournalise.VERIFIER_L_IDENTITE_PAR_QUESTIONS)
     public boolean verifier(ContexteAutorisation contexte, String identifiantCompte,
                             List<String> reponses) {
-        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION, Role.ROLE_TS_SUPER_ADMIN);
+        exigerLAdministrationDesComptes(contexte);
         QuestionsDeRecuperation questions = depotQuestions.parCompte(identifiantCompte)
                 .orElseThrow(() -> new AccesRefuse(
                         "Cette personne n'a pas rédigé de questions de récupération."));
@@ -104,5 +104,16 @@ public class GererLesQuestionsDeRecuperation {
         // compterait que les échecs de la session en cours, et n'en serait pas un.
         depotQuestions.enregistrer(questions);
         return concordent;
+    }
+
+    /**
+     * L'exploitation agit hors de tout rôle d'établissement (ADR-0007) : ses permissions ne sont
+     * jamais résolues, elle décide donc par son rôle codé. Pour un établissement, c'est la
+     * permission de gérer les comptes qui ouvre ce geste — un rôle personnalisé peut la porter.
+     */
+    private static void exigerLAdministrationDesComptes(ContexteAutorisation contexte) {
+        if (!contexte.possede(Role.ROLE_TS_SUPER_ADMIN)) {
+            contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
+        }
     }
 }

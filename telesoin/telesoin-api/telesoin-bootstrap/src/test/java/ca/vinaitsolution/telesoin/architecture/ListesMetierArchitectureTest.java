@@ -51,6 +51,7 @@ class ListesMetierArchitectureTest {
             Map.entry("rapport/TypeRapport", "chaque rapport est une requête codée"),
             Map.entry("evaluation/JeuDeDonnees", "chaque jeu d'extraction est une requête codée"),
             Map.entry("identite/SecondFacteur.Etat", "sécurité de l'authentification"),
+            Map.entry("identite/PorteeDuRole", "portée que le code d'autorisation sait vérifier (FONC-T01)"),
             Map.entry("partage/ModeCollecte", "provenance d'une mesure, lue par le code"),
             Map.entry("protocole/Unite", "unités normalisées et leurs conversions"),
             Map.entry("protocole/Parametre", "paramètres physiologiques décodés et seuillés par le code"),

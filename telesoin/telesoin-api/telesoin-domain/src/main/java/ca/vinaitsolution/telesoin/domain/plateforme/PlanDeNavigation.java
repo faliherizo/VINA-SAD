@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.Collection;
 import java.util.HashSet;
@@ -46,6 +47,19 @@ public final class PlanDeNavigation {
         return ecrans.stream()
                 .filter(ecran -> ecran.surface() == surface)
                 .filter(ecran -> ecran.estOuvertA(roles))
+                .filter(ecran -> moduleOffert.test(ecran.module()))
+                .toList();
+    }
+
+    /**
+     * Écrans d'une surface ouverts à cette personne — par ses permissions là où l'écran en déclare
+     * (DYN-09, incrément 2) —, parmi ceux dont le module est offert.
+     */
+    public List<EcranDeNavigation> ouverts(Surface surface, ContexteAutorisation contexte,
+                                           Predicate<CleDeModule> moduleOffert) {
+        return ecrans.stream()
+                .filter(ecran -> ecran.surface() == surface)
+                .filter(ecran -> ecran.estOuvertA(contexte))
                 .filter(ecran -> moduleOffert.test(ecran.module()))
                 .toList();
     }

@@ -5,6 +5,9 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.Disposition;
+import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
+import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -14,17 +17,25 @@ import java.util.UUID;
 /**
  * Traitement d'une alerte par un intervenant : consultation, prise en charge, escalade, fermeture.
  *
- * <p>Chaque opération exige le rôle {@link Role#ROLE_TS_INTERVENANT} et vérifie que l'alerte
- * appartient à l'établissement du contexte. Le contexte d'autorisation est un paramètre de méthode,
- * jamais un état implicite : c'est ce qui rend l'oubli du contrôle impossible à écrire.
+ * <p>Chaque opération exige la permission « telesurveillance.alertes.traiter » et vérifie que
+ * l'alerte appartient à l'établissement du contexte. Le contexte d'autorisation est un paramètre de
+ * méthode, jamais un état implicite : c'est ce qui rend l'oubli du contrôle impossible à écrire.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Qui ne tient la permission que d'un rôle limité à
+ * l'équipe ne traite que les alertes dont l'équipe responsable le compte parmi ses membres. Une
+ * alerte sans équipe responsable relève de tout l'établissement : elle lui reste fermée.
  */
 public class TraiterAlerte {
 
+    private static final String TRAITER = "telesurveillance.alertes.traiter";
+
     private final DepotAlertes depotAlertes;
+    private final DepotOrganisation organisation;
     private final Clock horloge;
 
-    public TraiterAlerte(DepotAlertes depotAlertes, Clock horloge) {
+    public TraiterAlerte(DepotAlertes depotAlertes, DepotOrganisation organisation, Clock horloge) {
         this.depotAlertes = depotAlertes;
+        this.organisation = organisation;
         this.horloge = horloge;
     }
 
@@ -59,10 +70,26 @@ public class TraiterAlerte {
     }
 
     private Alerte charger(ContexteAutorisation contexte, UUID identifiantAlerte) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("telesurveillance.alertes.traiter", Role.ROLE_TS_INTERVENANT);
         Alerte alerte = depotAlertes.parIdentifiant(contexte, identifiantAlerte)
                 .orElseThrow(() -> new RessourceIntrouvable("Alerte introuvable : " + identifiantAlerte));
         contexte.exigerMemeEtablissement(alerte.etablissement());
+        exigerLaPortee(contexte, alerte);
         return alerte;
+    }
+
+    private void exigerLaPortee(ContexteAutorisation contexte, Alerte alerte) {
+        if (!contexte.estLimiteeALEquipe(TRAITER)) {
+            return;
+        }
+        boolean deSonEquipe = alerte.equipeResponsable()
+                .flatMap(equipe -> organisation.equipe(contexte, equipe))
+                .filter(Equipe::estActive)
+                .map(equipe -> equipe.compte(contexte.identifiantUtilisateur()))
+                .orElse(false);
+        if (!deSonEquipe) {
+            throw new AccesRefuse("Cette alerte relève d'une équipe dont vous n'êtes pas membre : votre rôle "
+                    + "limite ce geste aux usagers de vos équipes.");
+        }
     }
 }

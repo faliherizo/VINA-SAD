@@ -37,7 +37,8 @@ public class ProduireUnRapport {
     }
 
     public List<VueTypeRapport> catalogue(ContexteAutorisation contexte) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("rapports.rapports.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_INTERVENANT);
         return Arrays.stream(TypeRapport.values())
                 .map(type -> new VueTypeRapport(type.code(), type.titre(), type.description(),
                         type.colonnes().stream()
@@ -50,7 +51,8 @@ public class ProduireUnRapport {
     @Journalise(ActeJournalise.PRODUIRE_RAPPORT)
     public Rapport executer(ContexteAutorisation contexte, TypeRapport type,
                             PortefeuilleRapport portefeuille) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
+        contexte.exigerPermission("rapports.rapports.produire",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
         return depot.produire(contexte, type, portefeuille);
     }
 }

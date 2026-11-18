@@ -65,7 +65,7 @@ public class GererLesComptes {
     }
 
     public List<VueCompte> lister(ContexteAutorisation contexte) {
-        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
         Instant maintenant = horloge.instant();
         return depot.deLEtablissement(contexte, contexte.etablissement()).stream()
                 .map(compte -> versVue(compte, maintenant))
@@ -74,7 +74,7 @@ public class GererLesComptes {
 
     @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
     public VueCompte creer(ContexteAutorisation contexte, Creation creation) {
-        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
         politique.exigerAcceptable(contexte.etablissement(), creation.motDePasseInitial());
 
         depot.parIdentifiantDeConnexion(creation.identifiant()).ifPresent(existant -> {
@@ -124,7 +124,7 @@ public class GererLesComptes {
     @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
     public void reinitialiserLeMotDePasse(ContexteAutorisation contexte, String identifiant,
                                           String motDePasseProvisoire) {
-        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
         politique.exigerAcceptable(contexte.etablissement(), motDePasseProvisoire);
 
         CompteUtilisateur compte = charger(identifiant);
@@ -137,7 +137,7 @@ public class GererLesComptes {
 
     @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
     public void desactiver(ContexteAutorisation contexte, String identifiant) {
-        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
         CompteUtilisateur compte = charger(identifiant);
         exigerLeMemeEtablissement(contexte, compte);
 
@@ -152,7 +152,7 @@ public class GererLesComptes {
 
     @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
     public void reactiver(ContexteAutorisation contexte, String identifiant) {
-        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION);
+        contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
         CompteUtilisateur compte = charger(identifiant);
         exigerLeMemeEtablissement(contexte, compte);
         // Réactiver un compte reprend une licence : le plafond s'applique comme à la création.

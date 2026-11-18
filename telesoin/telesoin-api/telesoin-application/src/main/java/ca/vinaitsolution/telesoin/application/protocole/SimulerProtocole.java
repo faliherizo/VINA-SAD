@@ -67,7 +67,7 @@ public class SimulerProtocole {
     }
 
     public Apercu executer(ContexteAutorisation contexte, String code, Duration fenetre) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.protocoles.configurer", Role.ROLE_TS_PILOTAGE);
 
         BrouillonProtocole brouillon = depotRedaction.brouillon(contexte, code)
                 .orElseThrow(() -> new RessourceIntrouvable("Protocole introuvable : " + code));

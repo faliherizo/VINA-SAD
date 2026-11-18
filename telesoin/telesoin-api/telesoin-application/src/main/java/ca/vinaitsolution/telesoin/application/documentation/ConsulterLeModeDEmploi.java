@@ -42,7 +42,7 @@ public class ConsulterLeModeDEmploi {
     public List<ArticleDAide> executer(ContexteAutorisation contexte) {
         Predicate<CleDeModule> offert = garde.modulesOfferts(contexte);
         List<EcranDeNavigation> ouverts = Arrays.stream(Surface.values())
-                .flatMap(surface -> plan.ouverts(surface, contexte.roles(), offert).stream())
+                .flatMap(surface -> plan.ouverts(surface, contexte, offert).stream())
                 .toList();
         return depot.articles().stream()
                 .filter(article -> article.rattachement().estServi(offert, ouverts))

@@ -13,15 +13,16 @@ import java.util.regex.Pattern;
  * Un rôle d'un établissement : un nom et un ensemble de permissions (DYN-04).
  *
  * <p>Deux sortes. Un rôle <strong>de départ</strong> reprend un rôle codé ({@code roleDeDepart});
- * ses permissions sont celles du modèle et ne se modifient pas tant que des cas d'utilisation
- * décident encore par rôle codé — les changer romprait l'équivalence. Un rôle
- * <strong>personnalisé</strong> se compose librement des permissions offertes.
+ * ses permissions sont celles du modèle et ne se modifient pas — les changer romprait l'équivalence
+ * avec le rôle codé. Un rôle <strong>personnalisé</strong> se compose librement des permissions
+ * offertes, et peut être restreint à une portée (FONC-T01).
  *
  * @param roleDeDepart rôle codé repris, ou {@code null} pour un rôle personnalisé
+ * @param portee       sur quoi s'exercent ses permissions; l'établissement entier par défaut
  */
 public record RoleDEtablissement(IdentifiantRole id, IdentifiantEtablissement etablissement, String code,
                                  String libelle, SortedSet<String> permissions, boolean actif,
-                                 Role roleDeDepart, boolean consommeLicence) {
+                                 Role roleDeDepart, boolean consommeLicence, PorteeDuRole portee) {
 
     private static final Pattern CODE = Pattern.compile("[A-Z][A-Z0-9_]{1,39}");
 
@@ -35,6 +36,15 @@ public record RoleDEtablissement(IdentifiantRole id, IdentifiantEtablissement et
         }
         libelle = libelle.strip();
         permissions = Collections.unmodifiableSortedSet(new TreeSet<>(permissions == null ? Set.of() : permissions));
+        portee = portee == null ? PorteeDuRole.ETABLISSEMENT : portee;
+    }
+
+    /** Un rôle à la portée de l'établissement entier. */
+    public RoleDEtablissement(IdentifiantRole id, IdentifiantEtablissement etablissement, String code,
+                              String libelle, SortedSet<String> permissions, boolean actif,
+                              Role roleDeDepart, boolean consommeLicence) {
+        this(id, etablissement, code, libelle, permissions, actif, roleDeDepart, consommeLicence,
+                PorteeDuRole.ETABLISSEMENT);
     }
 
     static void exigerCode(String code) {
@@ -52,13 +62,22 @@ public record RoleDEtablissement(IdentifiantRole id, IdentifiantEtablissement et
         return Optional.ofNullable(roleDeDepart);
     }
 
+    public boolean estLimiteALEquipe() {
+        return portee == PorteeDuRole.EQUIPE;
+    }
+
     RoleDEtablissement redefinir(String nouveauLibelle, Set<String> nouvellesPermissions) {
         return new RoleDEtablissement(id, etablissement, code, nouveauLibelle, new TreeSet<>(nouvellesPermissions),
-                actif, roleDeDepart, consommeLicence);
+                actif, roleDeDepart, consommeLicence, portee);
     }
 
     RoleDEtablissement activer(boolean etat) {
         return new RoleDEtablissement(id, etablissement, code, libelle, permissions, etat, roleDeDepart,
-                consommeLicence);
+                consommeLicence, portee);
+    }
+
+    RoleDEtablissement porter(PorteeDuRole nouvellePortee) {
+        return new RoleDEtablissement(id, etablissement, code, libelle, permissions, actif, roleDeDepart,
+                consommeLicence, nouvellePortee);
     }
 }
