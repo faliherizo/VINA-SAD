@@ -22,7 +22,6 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
-import ca.vinaitsolution.telesoin.domain.profil.Profession;
 import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
 import ca.vinaitsolution.telesoin.domain.protocole.BrouillonProtocole;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
@@ -227,11 +226,11 @@ class SecondesMoitiesDeGardeTest {
 
             assertThatThrownBy(() -> profil.decrire("Louise Tremblay", null, null, T0))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("profession");
-            assertThatThrownBy(() -> profil.decrire("Louise Tremblay", Profession.AUTRE,
+            assertThatThrownBy(() -> profil.decrire("Louise Tremblay", new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(java.util.UUID.randomUUID()),
                     "P".repeat(121), T0))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("120");
 
-            profil.decrire("Louise Tremblay", Profession.AUTRE, "  ", T0);
+            profil.decrire("Louise Tremblay", new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(java.util.UUID.randomUUID()), "  ", T0);
             assertThat(profil.precisionProfession())
                     .as("une précision blanche vaut absence de précision")
                     .isEmpty();

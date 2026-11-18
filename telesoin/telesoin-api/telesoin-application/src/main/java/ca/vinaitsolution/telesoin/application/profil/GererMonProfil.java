@@ -1,14 +1,17 @@
 package ca.vinaitsolution.telesoin.application.profil;
 
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.profil.DepotProfils;
-import ca.vinaitsolution.telesoin.domain.profil.Profession;
 import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Ce qu'une personne montre d'elle, et qu'elle seule peut changer.
@@ -26,33 +29,43 @@ import java.util.Optional;
 public class GererMonProfil {
 
     private final DepotProfils depot;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    public GererMonProfil(DepotProfils depot, Clock horloge) {
+    public GererMonProfil(DepotProfils depot, ConsulterLesReferentiels referentiels, Clock horloge) {
         this.depot = depot;
+        this.referentiels = referentiels;
         this.horloge = horloge;
     }
 
+    /**
+     * @param profession identifiant de la valeur du référentiel des métiers montrée — la valeur
+     *                   générique tant que rien n'est déclaré —, ou {@code null} s'il n'y en a aucune
+     */
     public record VueProfil(String identifiant, String nomAffichage, String profession,
                             String libelleProfession, String precisionProfession,
                             boolean avecPhoto, Instant modifieA) {
     }
 
-    public record Description(String nomAffichage, Profession profession, String precision) {
+    /** @param profession identifiant d'une valeur active du référentiel des métiers (FONC-T03) */
+    public record Description(String nomAffichage, UUID profession, String precision) {
     }
 
     /** Mon profil, ou celui par défaut si je n'en ai pas encore renseigné. */
     public VueProfil monProfil(ContexteAutorisation contexte) {
-        return versVue(charger(contexte, contexte.identifiantUtilisateur()));
+        return versVue(charger(contexte, contexte.identifiantUtilisateur()), professions(contexte));
     }
 
     public VueProfil profilDe(ContexteAutorisation contexte, String identifiantUtilisateur) {
-        return versVue(charger(contexte, identifiantUtilisateur));
+        return versVue(charger(contexte, identifiantUtilisateur), professions(contexte));
     }
 
     public void decrire(ContexteAutorisation contexte, Description description) {
         ProfilUtilisateur profil = charger(contexte, contexte.identifiantUtilisateur());
-        profil.decrire(description.nomAffichage(), description.profession(), description.precision(),
+        // Un métier désactivé reste lisible sur les profils qui le portent, mais ne se choisit plus.
+        ValeurDeReferentiel profession = referentiels.exigerActive(contexte.etablissement(),
+                ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION, description.profession());
+        profil.decrire(description.nomAffichage(), profession.id(), description.precision(),
                 horloge.instant());
         depot.enregistrer(profil);
     }
@@ -103,9 +116,14 @@ public class GererMonProfil {
                         contexte.etablissement()));
     }
 
-    private static VueProfil versVue(ProfilUtilisateur profil) {
+    private Referentiel professions(ContexteAutorisation contexte) {
+        return referentiels.referentiel(contexte.etablissement(), ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION);
+    }
+
+    private static VueProfil versVue(ProfilUtilisateur profil, Referentiel professions) {
         return new VueProfil(profil.identifiantUtilisateur(), profil.nomAffichage(),
-                profil.profession().name(), profil.libelleProfession(),
+                profil.professionMontree(professions).map(valeur -> valeur.id().valeur().toString()).orElse(null),
+                profil.libelleProfession(professions).orElse(null),
                 profil.precisionProfession().orElse(null), profil.photo().isPresent(),
                 profil.modifieA().orElse(null));
     }

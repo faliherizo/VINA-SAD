@@ -70,6 +70,14 @@ public class ConsulterLesReferentiels {
         return referentiel::valeur;
     }
 
+    /**
+     * Le référentiel entier, pour un cas d'utilisation qui choisit une valeur par attribut (ADR-0004)
+     * en plus d'en résoudre — chargé une fois pour toute la requête.
+     */
+    public Referentiel referentiel(IdentifiantEtablissement etablissement, String type) {
+        return chargement.charger(etablissement, type);
+    }
+
     private Referentiel charger(ContexteAutorisation contexte, String type) {
         garde.exigerActif(contexte, chargement.catalogue().type(type).module());
         return chargement.charger(contexte.etablissement(), type);

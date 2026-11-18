@@ -11,9 +11,11 @@ import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.profil.DepotProfils;
-import ca.vinaitsolution.telesoin.domain.profil.Profession;
 import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import java.time.Clock;
@@ -60,18 +62,22 @@ public class ConsulterLesCorrespondants {
     private final DepotConsentements depotConsentements;
     private final RegistreDePresence presences;
     private final DepotProfils depotProfils;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    public ConsulterLesCorrespondants(DepotEpisodesSuivi depotEpisodes,
-                                      DepotOrganisation depotOrganisation,
-                                      DepotConsentements depotConsentements,
-                                      RegistreDePresence presences, DepotProfils depotProfils,
-                                      Clock horloge) {
-        this.depotEpisodes = depotEpisodes;
-        this.depotOrganisation = depotOrganisation;
-        this.depotConsentements = depotConsentements;
-        this.presences = presences;
-        this.depotProfils = depotProfils;
+    /** Les dépendances, regroupées : le référentiel des métiers s'ajoute aux dépôts (FONC-T03). */
+    public record Sources(DepotEpisodesSuivi depotEpisodes, DepotOrganisation depotOrganisation,
+                          DepotConsentements depotConsentements, RegistreDePresence presences,
+                          DepotProfils depotProfils, ConsulterLesReferentiels referentiels) {
+    }
+
+    public ConsulterLesCorrespondants(Sources sources, Clock horloge) {
+        this.depotEpisodes = sources.depotEpisodes();
+        this.depotOrganisation = sources.depotOrganisation();
+        this.depotConsentements = sources.depotConsentements();
+        this.presences = sources.presences();
+        this.depotProfils = sources.depotProfils();
+        this.referentiels = sources.referentiels();
         this.horloge = horloge;
     }
 
@@ -112,8 +118,11 @@ public class ConsulterLesCorrespondants {
                 .collect(Collectors.toMap(ProfilUtilisateur::identifiantUtilisateur,
                         profil -> profil, (premier, second) -> premier));
 
+        Referentiel professions = referentiels.referentiel(contexte.etablissement(),
+                ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION);
         return retenus.stream()
-                .map(correspondant -> enrichir(correspondant, profils.get(correspondant.identifiant())))
+                .map(correspondant -> enrichir(correspondant, profils.get(correspondant.identifiant()),
+                        professions))
                 .sorted(Comparator.comparing(Correspondant::role)
                         .thenComparing(Correspondant::nomAffichage))
                 .toList();
@@ -124,15 +133,24 @@ public class ConsulterLesCorrespondants {
      *
      * <p>Sans profil renseigné, l'identifiant de connexion reste affiché : c'est laid, et c'est
      * honnête. Inventer un nom à partir de l'identifiant produirait des « Inf Tremblay » là où la
-     * personne s'appelle autrement, et un usager qui appelle se fie à ce nom.
+     * personne s'appelle autrement, et un usager qui appelle se fie à ce nom. Le métier est alors
+     * la valeur générique de l'établissement (« Autre »), comme pour un profil vierge.
      */
-    private static Correspondant enrichir(Correspondant correspondant, ProfilUtilisateur profil) {
+    private static Correspondant enrichir(Correspondant correspondant, ProfilUtilisateur profil,
+                                          Referentiel professions) {
         if (profil == null) {
-            return correspondant;
+            Optional<ValeurDeReferentiel> generique = ProfilUtilisateur.professionGenerique(professions);
+            return new Correspondant(correspondant.identifiant(), correspondant.nomAffichage(),
+                    correspondant.role(), correspondant.libelleRole(),
+                    generique.map(valeur -> valeur.id().valeur().toString()).orElse(null),
+                    generique.map(valeur -> valeur.libelles().francais()).orElse(null),
+                    false, correspondant.enLigne());
         }
         return new Correspondant(correspondant.identifiant(), profil.nomAffichage(),
-                correspondant.role(), correspondant.libelleRole(), profil.profession().name(),
-                profil.libelleProfession(), profil.photo().isPresent(), correspondant.enLigne());
+                correspondant.role(), correspondant.libelleRole(),
+                profil.professionMontree(professions).map(valeur -> valeur.id().valeur().toString()).orElse(null),
+                profil.libelleProfession(professions).orElse(null), profil.photo().isPresent(),
+                correspondant.enLigne());
     }
 
     /**
@@ -190,8 +208,8 @@ public class ConsulterLesCorrespondants {
 
     private Correspondant versCorrespondant(String identifiant, RoleCorrespondant role,
                                             Set<String> enLigne) {
-        return new Correspondant(identifiant, identifiant, role.name(), role.libelle(),
-                Profession.AUTRE.name(), Profession.AUTRE.libelle(), false,
+        // Le métier se complète à l'enrichissement, une fois les profils et le référentiel chargés.
+        return new Correspondant(identifiant, identifiant, role.name(), role.libelle(), null, null, false,
                 enLigne.contains(identifiant));
     }
 }

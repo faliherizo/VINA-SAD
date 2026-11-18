@@ -1,6 +1,13 @@
 package ca.vinaitsolution.telesoin.domain.tache;
 
-/** D'où vient la tâche : de quelqu'un, ou d'un fait observé par la plateforme. */
+/**
+ * D'où vient la tâche : de quelqu'un, ou d'un fait observé par la plateforme.
+ *
+ * <p>Reste une énumération, non un référentiel (FONC-T03) : c'est une provenance que pose le code
+ * qui fait naître la tâche, jamais une valeur qu'une personne choisit. Une origine ajoutée par
+ * l'établissement ne serait posée par rien, et le décompte des tâches retenues d'une synthèse
+ * (AD-30) exige que chaque origine soit celle du code qui l'a produite.
+ */
 public enum OrigineTache {
     MANUELLE("Créée par un intervenant"),
     ALERTE("Dérivée d'une alerte"),

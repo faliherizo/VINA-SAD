@@ -1,13 +1,11 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
-import ca.vinaitsolution.telesoin.domain.profil.Profession;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.UUID;
 
 /** Profil d'utilisateur : ce qu'une personne montre d'elle aux autres. */
 @Entity
@@ -24,9 +22,12 @@ public class ProfilUtilisateurJpa {
     @Column(name = "nom_affichage", nullable = false, length = 120)
     private String nomAffichage;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "profession", nullable = false, length = 32)
-    private Profession profession;
+    /**
+     * Valeur du référentiel des métiers (Liquibase 061, ex-énumération); vide tant que la personne
+     * n'a rien déclaré — le profil montre alors la valeur générique de l'établissement.
+     */
+    @Column(name = "profession_valeur_id")
+    private UUID profession;
 
     @Column(name = "precision_profession", length = 120)
     private String precisionProfession;
@@ -61,8 +62,8 @@ public class ProfilUtilisateurJpa {
     public void setEtablissement(String valeur) { this.etablissement = valeur; }
     public String getNomAffichage() { return nomAffichage; }
     public void setNomAffichage(String valeur) { this.nomAffichage = valeur; }
-    public Profession getProfession() { return profession; }
-    public void setProfession(Profession valeur) { this.profession = valeur; }
+    public UUID getProfession() { return profession; }
+    public void setProfession(UUID valeur) { this.profession = valeur; }
     public String getPrecisionProfession() { return precisionProfession; }
     public void setPrecisionProfession(String valeur) { this.precisionProfession = valeur; }
     public byte[] getPhoto() { return photo; }

@@ -9,6 +9,11 @@ import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
+import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Libelles;
+import ca.vinaitsolution.telesoin.domain.referentiel.SaisieDeValeur;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
@@ -24,6 +29,7 @@ import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -43,7 +49,9 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         CatalogueDesModules modules = CatalogueDesModules.constituer(List.of(
                 DescripteurDeModule.declarer("dossier-sante", "1", Set.of(), Set.of("intervention"), true)
                         .avecReferentiels(NoteIntervention.REFERENTIEL_DU_TYPE, LigneDeMedication.REFERENTIEL_DE_LA_VOIE,
-                                Consultation.REFERENTIEL_DU_TYPE, SignesVitaux.REFERENTIEL_DE_LA_VOIE)));
+                                Consultation.REFERENTIEL_DU_TYPE, SignesVitaux.REFERENTIEL_DE_LA_VOIE),
+                DescripteurDeModule.declarer("identite", "1", Set.of(), Set.of("profil"), true)
+                        .avecReferentiels(ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -55,8 +63,16 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         SemenceDeValeur.de("APPEL_DE_SUIVI", "Appel de suivi"));
         TypeDeReferentiel temperatures = TypeDeReferentiel.declarer(SignesVitaux.REFERENTIEL_DE_LA_VOIE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("AXILLAIRE", "Axillaire"), SemenceDeValeur.de("BUCCALE", "Buccale"));
+        // Les métiers portent les mêmes attributs qu'en production : c'est par eux que le code décide.
+        TypeDeReferentiel professions = TypeDeReferentiel.declarer(ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION, "identite")
+                .attribut(ChampDeConfiguration.booleen(ProfilUtilisateur.ATTRIBUT_SOIGNANTE, false))
+                .attribut(ChampDeConfiguration.booleen(ProfilUtilisateur.ATTRIBUT_GENERIQUE, false))
+                .valeurs(SemenceDeValeur.de("INFIRMIERE", "Infirmière ou infirmier")
+                                .avec(ProfilUtilisateur.ATTRIBUT_SOIGNANTE, "true"),
+                        SemenceDeValeur.de("MEDECIN", "Médecin").avec(ProfilUtilisateur.ATTRIBUT_SOIGNANTE, "true"),
+                        SemenceDeValeur.de("AUTRE", "Autre").avec(ProfilUtilisateur.ATTRIBUT_GENERIQUE, "true"));
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules,
-                List.of(types, voies, consultations, temperatures)),
+                List.of(types, voies, consultations, temperatures, professions)),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {
             @Override
@@ -96,8 +112,28 @@ public final class ReferentielsDEssai implements DepotReferentiels {
 
     /** Désactive une valeur, comme le ferait l'administration de l'établissement. */
     public void desactiver(IdentifiantEtablissement etablissement, UUID id) {
-        Referentiel referentiel = chargement.charger(etablissement, NoteIntervention.REFERENTIEL_DU_TYPE);
-        enregistrer(referentiel.desactiver(new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(id)));
+        desactiver(etablissement, NoteIntervention.REFERENTIEL_DU_TYPE, id);
+    }
+
+    /** Désactive une valeur d'un référentiel quelconque, comme le ferait l'administration. */
+    public void desactiver(IdentifiantEtablissement etablissement, String type, UUID id) {
+        Referentiel referentiel = chargement.charger(etablissement, type);
+        enregistrer(referentiel.desactiver(new IdentifiantValeur(id)));
+    }
+
+    /** Ajoute une valeur, avec ses attributs, comme le ferait l'administration de l'établissement. */
+    public UUID ajouter(IdentifiantEtablissement etablissement, String type, String code, String libelle,
+                        Map<String, String> attributs) {
+        Referentiel referentiel = chargement.charger(etablissement, type);
+        IdentifiantValeur id = new IdentifiantValeur(UUID.randomUUID());
+        enregistrer(referentiel.ajouter(id, new SaisieDeValeur(code, Libelles.francais(libelle), attributs, null, null),
+                Optional.empty()));
+        return id.valeur();
+    }
+
+    /** Identifiant du métier de ce code, semé à la première lecture. */
+    public UUID profession(IdentifiantEtablissement etablissement, String code) {
+        return valeur(etablissement, ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION, code);
     }
 
     @Override

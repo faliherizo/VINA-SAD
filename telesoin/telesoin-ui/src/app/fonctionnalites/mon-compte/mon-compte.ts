@@ -11,6 +11,7 @@ import { urlApi } from '../../noyau/configuration';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
 import { PhotoDeProfil } from '../../partage/photo-de-profil';
+import { SelectionReferentiel } from '../../partage/selection-referentiel';
 import { ServiceProfil } from '../../partage/service-profil';
 import { Session } from '../../noyau/session';
 
@@ -64,7 +65,7 @@ interface MonCompte {
 @Component({
   selector: 'ts-mon-compte',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, PhotoDeProfil, SecondFacteur, QuestionsDeRecuperation],
+  imports: [DatePipe, FormsModule, PhotoDeProfil, SecondFacteur, QuestionsDeRecuperation, SelectionReferentiel],
   template: `
     <section class="entete">
       <div>
@@ -191,18 +192,8 @@ interface MonCompte {
             />
           </label>
 
-          <label class="ts-champ__controle">
-            <span class="ts-champ__intitule">Métier</span>
-            <select
-              class="ts-champ__controle"
-              [value]="professionSaisie()"
-              (change)="professionSaisie.set($any($event.target).value)"
-            >
-              @for (profession of profils.professions(); track profession.code) {
-                <option [value]="profession.code">{{ profession.libelle }}</option>
-              }
-            </select>
-          </label>
+          <!-- Les métiers viennent du référentiel de l'établissement (FONC-T03) : ses valeurs, dans son ordre. -->
+          <ts-selection-referentiel type="profession" libelle="Métier" [(valeur)]="professionSaisie" />
 
           <label class="ts-champ__controle">
             <span class="ts-champ__intitule">Précision <span class="meta">(facultatif)</span></span>
@@ -598,7 +589,8 @@ export class MonCompteEcran implements OnInit {
 
   protected readonly profils = inject(ServiceProfil);
   protected readonly nomSaisi = signal('');
-  protected readonly professionSaisie = signal('AUTRE');
+  /** Identifiant de la valeur du référentiel « profession » ; la liste choisit la première à défaut. */
+  protected readonly professionSaisie = signal<string | null>(null);
   protected readonly precisionSaisie = signal('');
 
   protected readonly enCoursDeRetrait = this.retraitDemande.asReadonly();

@@ -518,7 +518,7 @@ export async function changerMonMotDePasse(ancien: string, nouveau: string): Pro
 // ---------------------------------------------------------------------------- Profil
 
 export async function chargerLesProfessions(): Promise<readonly Profession[]> {
-  return lire<Profession[]>('/api/profils/professions');
+  return lire<Profession[]>('/api/referentiels/profession');
 }
 
 /**

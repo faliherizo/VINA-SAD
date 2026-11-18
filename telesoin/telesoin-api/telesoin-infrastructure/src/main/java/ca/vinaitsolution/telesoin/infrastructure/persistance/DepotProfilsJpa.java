@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.profil.DepotProfils;
 import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +28,7 @@ public class DepotProfilsJpa implements DepotProfils {
         entite.setIdentifiantUtilisateur(profil.identifiantUtilisateur());
         entite.setEtablissement(profil.etablissement().code());
         entite.setNomAffichage(profil.nomAffichage());
-        entite.setProfession(profil.profession());
+        entite.setProfession(profil.profession().map(IdentifiantValeur::valeur).orElse(null));
         entite.setPrecisionProfession(profil.precisionProfession().orElse(null));
         entite.setModifieA(profil.modifieA().orElse(null));
 
@@ -75,6 +76,7 @@ public class DepotProfilsJpa implements DepotProfils {
 
         return ProfilUtilisateur.reconstituer(entite.getIdentifiantUtilisateur(),
                 new IdentifiantEtablissement(entite.getEtablissement()), entite.getNomAffichage(),
-                entite.getProfession(), entite.getPrecisionProfession(), photo, entite.getModifieA());
+                entite.getProfession() == null ? null : new IdentifiantValeur(entite.getProfession()),
+                entite.getPrecisionProfession(), photo, entite.getModifieA());
     }
 }

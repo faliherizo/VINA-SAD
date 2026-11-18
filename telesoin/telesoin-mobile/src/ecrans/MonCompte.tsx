@@ -291,10 +291,10 @@ export function MonCompte({ session, onDeconnexion }: Proprietes) {
                 <Text style={styles.etiquette}>Votre métier, s'il y a lieu</Text>
                 {professions.map((metier) => (
                   <GrosBouton
-                    key={metier.code}
+                    key={metier.id}
                     libelle={metier.libelle}
-                    variante={metierChoisi === metier.code ? 'principal' : 'efface'}
-                    onPress={() => setMetierChoisi(metier.code)}
+                    variante={metierChoisi === metier.id ? 'principal' : 'efface'}
+                    onPress={() => setMetierChoisi(metier.id)}
                   />
                 ))}
               </>
@@ -327,7 +327,7 @@ export function MonCompte({ session, onDeconnexion }: Proprietes) {
             variante="efface"
             onPress={() => {
               setNomSaisi(profil?.nomAffichage ?? session.nomAffichage);
-              setMetierChoisi(profil?.profession ?? professions[0]?.code ?? '');
+              setMetierChoisi(profil?.profession ?? professions[0]?.id ?? '');
               setEchecDescription(false);
               setEnEdition(true);
             }}

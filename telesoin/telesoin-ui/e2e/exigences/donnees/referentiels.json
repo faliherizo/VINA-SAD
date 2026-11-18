@@ -160,6 +160,176 @@
         "attributs": {},
         "codeExterne": null
       }
+    ],
+    "profession": [
+      {
+        "id": "0000000e-0000-4000-8000-000000000001",
+        "code": "INFIRMIERE",
+        "libelleFrancais": "Infirmière ou infirmier",
+        "libelleAnglais": "Nurse",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000002",
+        "code": "MEDECIN",
+        "libelleFrancais": "Médecin",
+        "libelleAnglais": "Physician",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000003",
+        "code": "INHALOTHERAPEUTE",
+        "libelleFrancais": "Inhalothérapeute",
+        "libelleAnglais": "Respiratory therapist",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000004",
+        "code": "TRAVAILLEUR_SOCIAL",
+        "libelleFrancais": "Travailleuse ou travailleur social",
+        "libelleAnglais": "Social worker",
+        "ordre": 3,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000005",
+        "code": "NUTRITIONNISTE",
+        "libelleFrancais": "Nutritionniste",
+        "libelleAnglais": "Dietitian",
+        "ordre": 4,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000006",
+        "code": "PHYSIOTHERAPEUTE",
+        "libelleFrancais": "Physiothérapeute",
+        "libelleAnglais": "Physiotherapist",
+        "ordre": 5,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000007",
+        "code": "PHARMACIEN",
+        "libelleFrancais": "Pharmacienne ou pharmacien",
+        "libelleAnglais": "Pharmacist",
+        "ordre": 6,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000008",
+        "code": "PREPOSE",
+        "libelleFrancais": "Préposé aux bénéficiaires",
+        "libelleAnglais": "Patient care attendant",
+        "ordre": 7,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000009",
+        "code": "ADMINISTRATIF",
+        "libelleFrancais": "Personnel administratif",
+        "libelleAnglais": "Administrative staff",
+        "ordre": 8,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000010",
+        "code": "PROCHE_AIDANT",
+        "libelleFrancais": "Proche aidant",
+        "libelleAnglais": "Caregiver",
+        "ordre": 9,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000011",
+        "code": "USAGER",
+        "libelleFrancais": "Usager suivi",
+        "libelleAnglais": "Patient",
+        "ordre": 10,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "false",
+          "estSoignante": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000012",
+        "code": "AUTRE",
+        "libelleFrancais": "Autre",
+        "libelleAnglais": "Other",
+        "ordre": 11,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estGenerique": "true",
+          "estSoignante": "false"
+        },
+        "codeExterne": null
+      }
     ]
   },
   "scenario": {

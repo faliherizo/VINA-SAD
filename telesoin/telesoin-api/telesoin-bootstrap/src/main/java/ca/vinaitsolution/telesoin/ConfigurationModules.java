@@ -97,7 +97,8 @@ public class ConfigurationModules {
                 Set.of("identite", "profil"), true)
                 .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier", "licences.consulter")
                 // Plancher de la plateforme : 12. Un établissement peut exiger plus, jamais moins.
-                .avecParametres(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12));
+                .avecParametres(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12))
+                .avecReferentiels("profession");
     }
 
     /**

@@ -235,6 +235,16 @@ test.describe('Mon compte — professionnel', () => {
     await expect(page.getByText('CLSC-NORD')).toBeVisible();
   });
 
+  test('FONC-T03 — propose les métiers du référentiel de l’établissement, le sien présélectionné', async ({ page }) => {
+    const metier = page.getByLabel('Métier', { exact: true });
+
+    // Le métier choisi est une valeur du référentiel, transmise par son identifiant : renommée ou
+    // complétée par l'administration, elle paraît ici sans livraison.
+    await expect(metier).toHaveValue('0000000e-0000-4000-8000-000000000001');
+    await expect(metier.getByRole('option', { name: 'Inhalothérapeute' })).toHaveCount(1);
+    await expect(metier.getByRole('option')).toHaveCount(12);
+  });
+
   test('ne montre pas à un professionnel la section réservée à l’usager', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Qui a accès à mon suivi' })).toHaveCount(0);
   });

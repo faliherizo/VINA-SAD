@@ -2,6 +2,9 @@ package ca.vinaitsolution.telesoin.domain.profil;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -16,17 +19,39 @@ import java.util.Optional;
  * <p>C'est pourtant utile, et pas cosmétique. Un usager âgé qui reçoit un appel de
  * « inf.tremblay » ne sait pas qui l'appelle ; un visage et « Infirmière Tremblay, infirmière » le
  * lui disent. C'est la différence entre décrocher et laisser sonner.
+ *
+ * <p>Le métier est une valeur du référentiel « profession » de l'établissement (ex-énumération
+ * {@code Profession}, FONC-T03) : l'établissement ajoute « Ergothérapeute » sans livraison, et le
+ * code ne décide que par attributs (ADR-0004), jamais par code de valeur.
  */
 public final class ProfilUtilisateur {
 
     /** Taille maximale d'une photo, une fois ré-encodée. */
     public static final int OCTETS_MAXIMUM = 512 * 1024;
 
+    /** Référentiel des métiers, déclaré par le module « identite ». */
+    public static final String REFERENTIEL_DE_LA_PROFESSION = "profession";
+
+    /**
+     * Attribut : la valeur ne nomme aucun métier (« Autre »). Deux conséquences, lues ici : une
+     * précision libre la <em>remplace</em> à l'affichage au lieu de s'y ajouter, et c'est elle que
+     * montre un profil qui n'a encore rien déclaré.
+     */
+    public static final String ATTRIBUT_GENERIQUE = "estGenerique";
+
+    /**
+     * Attribut : le métier est soignant. Renseignement d'affichage seulement — l'accès est décidé
+     * par les habilitations et les consentements, jamais par une profession que son titulaire se
+     * donne lui-même.
+     */
+    public static final String ATTRIBUT_SOIGNANTE = "estSoignante";
+
     private final String identifiantUtilisateur;
     private final IdentifiantEtablissement etablissement;
 
     private String nomAffichage;
-    private Profession profession;
+    /** Valeur du référentiel des métiers; absente tant que la personne n'a rien déclaré. */
+    private IdentifiantValeur profession;
     private String precisionProfession;
     private Photo photo;
     private Instant modifieA;
@@ -94,20 +119,19 @@ public final class ProfilUtilisateur {
                                               IdentifiantEtablissement etablissement) {
         ProfilUtilisateur profil = new ProfilUtilisateur(identifiantUtilisateur, etablissement);
         profil.nomAffichage = profil.identifiantUtilisateur;
-        profil.profession = Profession.AUTRE;
         return profil;
     }
 
     /** Reconstitution depuis la persistance — réservée aux adaptateurs. */
     public static ProfilUtilisateur reconstituer(String identifiantUtilisateur,
                                                  IdentifiantEtablissement etablissement,
-                                                 String nomAffichage, Profession profession,
+                                                 String nomAffichage, IdentifiantValeur profession,
                                                  String precisionProfession, Photo photo,
                                                  Instant modifieA) {
         ProfilUtilisateur profil = new ProfilUtilisateur(identifiantUtilisateur, etablissement);
         profil.nomAffichage = nomAffichage == null || nomAffichage.isBlank()
                 ? profil.identifiantUtilisateur : nomAffichage;
-        profil.profession = profession == null ? Profession.AUTRE : profession;
+        profil.profession = profession;
         profil.precisionProfession = precisionProfession;
         profil.photo = photo;
         profil.modifieA = modifieA;
@@ -122,7 +146,7 @@ public final class ProfilUtilisateur {
      * mention du système — « Équipe de soins » suivi d'espaces, par exemple, dans une liste où le
      * titre est affiché à côté.
      */
-    public void decrire(String nouveauNom, Profession nouvelleProfession, String precision,
+    public void decrire(String nouveauNom, IdentifiantValeur nouvelleProfession, String precision,
                         Instant maintenant) {
         if (nouveauNom == null || nouveauNom.isBlank()) {
             throw new RegleMetierViolee("Le nom affiché est obligatoire.");
@@ -136,7 +160,7 @@ public final class ProfilUtilisateur {
                     "Le nom affiché ne peut pas contenir de caractère de mise en forme.");
         }
         if (nouvelleProfession == null) {
-            throw new RegleMetierViolee("La profession est obligatoire ; « Autre » convient.");
+            throw new RegleMetierViolee("La profession est obligatoire ; une valeur générique comme « Autre » convient.");
         }
         if (precision != null && precision.strip().length() > 120) {
             throw new RegleMetierViolee("La précision de profession tient en 120 caractères.");
@@ -180,8 +204,8 @@ public final class ProfilUtilisateur {
         return nomAffichage;
     }
 
-    public Profession profession() {
-        return profession;
+    public Optional<IdentifiantValeur> profession() {
+        return Optional.ofNullable(profession);
     }
 
     public Optional<String> precisionProfession() {
@@ -196,13 +220,41 @@ public final class ProfilUtilisateur {
         return Optional.ofNullable(modifieA);
     }
 
-    /** Libellé complet du métier : la précision l'emporte quand elle existe. */
-    public String libelleProfession() {
-        if (profession == Profession.AUTRE && precisionProfession != null) {
-            return precisionProfession;
+    /**
+     * Le métier montré aux autres : celui déclaré, sinon la valeur générique de l'établissement.
+     *
+     * <p>Une valeur déclarée puis désactivée reste montrée : c'est ce que la personne a dit d'elle.
+     */
+    public Optional<ValeurDeReferentiel> professionMontree(Referentiel professions) {
+        return profession == null ? professionGenerique(professions)
+                : Optional.of(professions.valeur(profession));
+    }
+
+    /**
+     * Libellé complet du métier : la précision s'ajoute au libellé, et le remplace quand la valeur
+     * ne nomme aucun métier — « Autre — Agente de planification » ne dit rien de plus que la
+     * précision, et occupe deux fois la place dans une liste que l'usager parcourt du regard.
+     */
+    public Optional<String> libelleProfession(Referentiel professions) {
+        Optional<ValeurDeReferentiel> montree = professionMontree(professions);
+        if (precisionProfession == null) {
+            return montree.map(valeur -> valeur.libelles().francais());
         }
-        return precisionProfession == null
-                ? profession.libelle()
-                : "%s — %s".formatted(profession.libelle(), precisionProfession);
+        if (montree.isEmpty() || montree.get().attributVrai(ATTRIBUT_GENERIQUE)) {
+            return Optional.of(precisionProfession);
+        }
+        return Optional.of("%s — %s".formatted(montree.get().libelles().francais(), precisionProfession));
+    }
+
+    /**
+     * La valeur active, la première dans l'ordre de l'établissement, qui ne nomme aucun métier :
+     * ce que montre une personne qui n'a encore rien déclaré. Aucune, si l'établissement n'en
+     * désigne pas — on ne prête alors aucun métier plutôt que d'en inventer un.
+     */
+    public static Optional<ValeurDeReferentiel> professionGenerique(Referentiel professions) {
+        return professions.valeurs().stream()
+                .filter(ValeurDeReferentiel::active)
+                .filter(valeur -> valeur.attributVrai(ATTRIBUT_GENERIQUE))
+                .findFirst();
     }
 }

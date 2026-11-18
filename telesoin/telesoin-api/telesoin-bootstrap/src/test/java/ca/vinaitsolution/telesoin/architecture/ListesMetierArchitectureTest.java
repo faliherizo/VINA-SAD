@@ -53,6 +53,11 @@ class ListesMetierArchitectureTest {
             Map.entry("identite/SecondFacteur.Etat", "sécurité de l'authentification"),
             Map.entry("identite/PorteeDuRole", "portée que le code d'autorisation sait vérifier (FONC-T01)"),
             Map.entry("partage/ModeCollecte", "provenance d'une mesure, lue par le code"),
+            Map.entry("tache/OrigineTache", "provenance d'une tâche, posée par le code qui la fait naître"
+                    + " (questionnaire, aide à l'interprétation, saisie : MANUELLE par défaut) et lue par lui"
+                    + " (décompte AD-30, destination du geste); aucun écran n'en fait choisir une"),
+            Map.entry("usager/SourceUsager", "provenance d'une fiche, posée par le cas d'utilisation qui"
+                    + " l'enregistre (saisie, dossier clinique, import de fichier); dit quelle identité croire"),
             Map.entry("protocole/Unite", "unités normalisées et leurs conversions"),
             Map.entry("protocole/Parametre", "paramètres physiologiques décodés et seuillés par le code"),
             Map.entry("questionnaire/TypeQuestion", "types de champ du moteur de questionnaire"),
@@ -98,7 +103,6 @@ class ListesMetierArchitectureTest {
     /** Ne fait que raccourcir : migrer une liste, c'est la retirer d'ici et baisser le plafond. */
     private static final Map<String, String> A_MIGRER = Map.ofEntries(
             Map.entry("partage/Role", "US-204 — rôles dynamiques"),
-            Map.entry("profil/Profession", "US-203 — attribut estSoignante"),
             Map.entry("alerte/NiveauAlerte", "US-203 — attribut rangDeGravite"),
             Map.entry("alerte/Disposition", "US-203"),
             Map.entry("communication/CanalCommunication", "US-203"),
@@ -111,12 +115,10 @@ class ListesMetierArchitectureTest {
             Map.entry("sante/CategorieAllergie", "US-203"),
             Map.entry("sante/Criticite", "US-203 — attribut rang"),
             Map.entry("sante/NiveauDUrgence", "US-203"),
-            Map.entry("sante/SourceDeLaMedication", "US-203"),
-            Map.entry("tache/OrigineTache", "US-203"),
-            Map.entry("usager/SourceUsager", "US-203"));
+            Map.entry("sante/SourceDeLaMedication", "US-203"));
 
     /** 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention ». */
-    private static final int PLAFOND_A_MIGRER = 17;
+    private static final int PLAFOND_A_MIGRER = 14;
 
     private static Set<String> enumerationsDuDomaine() throws IOException {
         Set<String> trouvees = new TreeSet<>();

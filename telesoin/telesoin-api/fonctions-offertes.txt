@@ -137,7 +137,6 @@ http GET /api/parc
 http GET /api/parc/compteurs
 http GET /api/parc/usagers/{identifiantUsager}
 http GET /api/profils/moi
-http GET /api/profils/professions
 http GET /api/profils/{identifiant}
 http GET /api/profils/{identifiant}/photo
 http GET /api/protocoles
@@ -346,3 +345,4 @@ module usager
 retrait http POST /api/taches/{identifiant}/achevement | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
 retrait http POST /api/taches/{identifiant}/annulation | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
 retrait http POST /api/taches/{identifiant}/demarrage | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
+retrait http GET /api/profils/professions | décision : FONC-T03, ADR-0004, ADR-0006 — la liste des métiers devient le référentiel « profession », servie par GET /api/referentiels/{type} (Liquibase 061)
