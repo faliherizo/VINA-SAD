@@ -3,6 +3,8 @@ package ca.vinaitsolution.telesoin.domain.sante;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.text.Normalizer;
 import java.time.Instant;
 import java.util.Locale;
@@ -29,15 +31,41 @@ public final class AllergieOuIntolerance {
     public static final int LONGUEUR_MAXIMALE_DE_LA_SUBSTANCE = 160;
     public static final int LONGUEUR_MAXIMALE_DE_LA_REACTION = 1_000;
 
+    /** Référentiel des catégories de substance (ex-énumération {@code CategorieAllergie}, FONC-T03). */
+    public static final String REFERENTIEL_DE_LA_CATEGORIE = "categorie-d-allergie";
+
+    /**
+     * Attribut booléen d'une catégorie : la substance est un médicament. C'est lui qui permet de
+     * rapprocher l'allergie d'une ligne de médication qu'on s'apprête à consigner (règle M6); sans
+     * lui, il faudrait comparer « arachide » à chaque produit du répertoire.
+     */
+    public static final String EST_MEDICAMENTEUSE = "estMedicamenteuse";
+
+    /** Référentiel des criticités (ex-énumération {@code Criticite}, FONC-T03). */
+    public static final String REFERENTIEL_DE_LA_CRITICITE = "criticite-d-allergie";
+
+    /**
+     * Attribut entier d'une criticité : son rang de gravité, le plus grand étant le plus grave. Il
+     * ordonne le volet — la plus grave d'abord —, ce qu'aucun texte libre ne permettrait.
+     */
+    public static final String RANG_DE_GRAVITE = "rangDeGravite";
+
+    /**
+     * Attribut booléen d'une criticité : la réaction observée doit être décrite. « Potentiellement
+     * fatale » sans description n'aide personne à juger : c'est l'anaphylaxie constatée, l'œdème,
+     * le choc, qui permettent à un soignant de décider.
+     */
+    public static final String EXIGE_LA_REACTION = "exigeLaReaction";
+
     private final UUID identifiant;
     private final IdentifiantUsager usager;
     private final IdentifiantEtablissement etablissement;
     private final String substance;
-    private final CategorieAllergie categorie;
+    private final IdentifiantValeur categorie;
     private final Instant consigneeA;
     private final String consigneePar;
 
-    private Criticite criticite;
+    private IdentifiantValeur criticite;
     private String reaction;
     private StatutAllergie statut;
     private Instant reviseeA;
@@ -59,12 +87,6 @@ public final class AllergieOuIntolerance {
         }
         if (declaration.categorie() == null || declaration.criticite() == null) {
             throw new RegleMetierViolee("La catégorie et la criticité sont obligatoires.");
-        }
-        if (declaration.criticite().exigeLaDescriptionDeLaReaction()
-                && (declaration.reaction() == null || declaration.reaction().isBlank())) {
-            throw new RegleMetierViolee(
-                    "Une allergie potentiellement fatale se consigne avec la réaction observée : "
-                            + "« potentiellement fatale » seul n'aide personne à juger.");
         }
         if (declaration.reaction() != null
                 && declaration.reaction().length() > LONGUEUR_MAXIMALE_DE_LA_REACTION) {
@@ -89,19 +111,43 @@ public final class AllergieOuIntolerance {
     }
 
     public record Declaration(IdentifiantUsager usager, IdentifiantEtablissement etablissement,
-                              String substance, CategorieAllergie categorie, Criticite criticite,
-                              String reaction) {
+                              String substance, IdentifiantValeur categorie,
+                              IdentifiantValeur criticite, String reaction) {
     }
 
-    public static AllergieOuIntolerance consigner(Declaration declaration, String auteur,
-                                                  Instant maintenant) {
-        return new AllergieOuIntolerance(UUID.randomUUID(),
+    /**
+     * Consigne une allergie nouvelle.
+     *
+     * <p>La criticité <em>lue</em> accompagne la déclaration : son attribut
+     * {@link #EXIGE_LA_REACTION} décide à la saisie. Une allergie relue n'est pas rejugée — changer
+     * l'attribut d'une criticité ne rend pas illisibles les allergies déjà consignées.
+     */
+    public static AllergieOuIntolerance consigner(Declaration declaration, ValeurDeReferentiel criticite,
+                                                  String auteur, Instant maintenant) {
+        AllergieOuIntolerance allergie = new AllergieOuIntolerance(UUID.randomUUID(),
                 Objects.requireNonNull(declaration, "La déclaration est obligatoire."), auteur,
                 maintenant);
+        if (ValeurLue.exiger(criticite, allergie.criticite).attributVrai(EXIGE_LA_REACTION)
+                && allergie.reaction == null) {
+            throw new RegleMetierViolee(
+                    "Une allergie « %s » se consigne avec la réaction observée : la criticité seule "
+                            .formatted(enMinuscules(criticite))
+                            + "n'aide personne à juger.");
+        }
+        return allergie;
+    }
+
+    /** Rang de gravité d'une criticité, lu dans son attribut; 0 si l'établissement n'en a fixé aucun. */
+    public static int gravite(ValeurDeReferentiel criticite) {
+        return criticite.attribut(RANG_DE_GRAVITE).map(Integer::parseInt).orElse(0);
+    }
+
+    private static String enMinuscules(ValeurDeReferentiel valeur) {
+        return valeur.libelles().francais().toLowerCase(Locale.FRENCH);
     }
 
     /** État persisté, réservé aux adaptateurs d'infrastructure. */
-    public record EtatPersiste(Criticite criticite, String reaction, StatutAllergie statut,
+    public record EtatPersiste(IdentifiantValeur criticite, String reaction, StatutAllergie statut,
                                Instant reviseeA, String reviseePar, String motifDeRevision) {
     }
 
@@ -125,8 +171,12 @@ public final class AllergieOuIntolerance {
      *
      * <p>Le motif est obligatoire dans les deux cas. Infirmer une allergie sévère sans dire sur quoi
      * l'on se fonde demanderait au soignant suivant de faire confiance à une ligne barrée.
+     *
+     * <p>{@code criticiteRetenue} est la criticité après révision, lue dans le référentiel : la
+     * nouvelle si elle change, l'actuelle sinon — c'est son attribut {@link #EXIGE_LA_REACTION} qui
+     * décide d'une requalification.
      */
-    public void reviser(StatutAllergie nouveauStatut, Criticite nouvelleCriticite,
+    public void reviser(StatutAllergie nouveauStatut, ValeurDeReferentiel criticiteRetenue,
                         String nouvelleReaction, String motif, String auteur, Instant maintenant) {
         if (nouveauStatut == null || nouveauStatut == StatutAllergie.CONFIRMEE) {
             throw new RegleMetierViolee(
@@ -143,20 +193,20 @@ public final class AllergieOuIntolerance {
         if (auteur == null || auteur.isBlank()) {
             throw new RegleMetierViolee("La révision d'une allergie est toujours imputable.");
         }
-        Criticite retenue = nouvelleCriticite == null ? criticite : nouvelleCriticite;
+        Objects.requireNonNull(criticiteRetenue, "La criticité retenue est obligatoire.");
         String reactionRetenue = nouvelleReaction == null || nouvelleReaction.isBlank()
                 ? reaction : nouvelleReaction.strip();
         // `reactionRetenue` est soit la réaction d'origine — déjà validée non vide lorsque la
         // criticité l'exigeait —, soit une nouvelle réaction non vide : seule l'absence complète
         // reste possible ici.
         if (nouveauStatut == StatutAllergie.REQUALIFIEE
-                && retenue.exigeLaDescriptionDeLaReaction()
+                && criticiteRetenue.attributVrai(EXIGE_LA_REACTION)
                 && reactionRetenue == null) {
-            throw new RegleMetierViolee(
-                    "Requalifier en « potentiellement fatale » exige la réaction observée.");
+            throw new RegleMetierViolee("Requalifier en « %s » exige la réaction observée."
+                    .formatted(enMinuscules(criticiteRetenue)));
         }
         this.statut = nouveauStatut;
-        this.criticite = retenue;
+        this.criticite = criticiteRetenue.id();
         this.reaction = reactionRetenue;
         this.motifDeRevision = motif.strip();
         this.reviseePar = auteur.strip();
@@ -170,9 +220,13 @@ public final class AllergieOuIntolerance {
      * limité aux allergies <em>médicamenteuses</em> encore opposables. Il ne remplace pas une base
      * d'interactions : il attrape le cas que le dossier peut trancher seul, celui où l'on
      * s'apprête à consigner exactement ce à quoi la personne a réagi.
+     *
+     * <p>{@code categorie} est la catégorie de l'allergie, lue dans le référentiel : c'est son
+     * attribut {@link #EST_MEDICAMENTEUSE} qui décide, jamais son code.
      */
-    public boolean sOpposeA(String denominationDuProduit) {
-        if (categorie != CategorieAllergie.MEDICAMENT || !statut.estOpposable()) {
+    public boolean sOpposeA(String denominationDuProduit, ValeurDeReferentiel categorie) {
+        if (!ValeurLue.exiger(categorie, this.categorie).attributVrai(EST_MEDICAMENTEUSE)
+                || !statut.estOpposable()) {
             return false;
         }
         String produit = normaliser(denominationDuProduit);
@@ -211,11 +265,11 @@ public final class AllergieOuIntolerance {
         return substance;
     }
 
-    public CategorieAllergie categorie() {
+    public IdentifiantValeur categorie() {
         return categorie;
     }
 
-    public Criticite criticite() {
+    public IdentifiantValeur criticite() {
         return criticite;
     }
 

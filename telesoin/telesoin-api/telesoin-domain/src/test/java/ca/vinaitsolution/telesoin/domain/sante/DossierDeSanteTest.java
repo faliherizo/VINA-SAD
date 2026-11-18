@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -259,15 +260,15 @@ class DossierDeSanteTest {
 
     // ------------------------------------------------------------------ Allergies
 
-    private static AllergieOuIntolerance.Declaration declaration(Criticite criticite,
+    private static AllergieOuIntolerance.Declaration declaration(IdentifiantValeur criticite,
                                                                   String reaction) {
         return new AllergieOuIntolerance.Declaration(USAGER, CAPITALE, "Pénicilline",
-                CategorieAllergie.MEDICAMENT, criticite, reaction);
+                ListesDEssai.MEDICAMENT, criticite, reaction);
     }
 
     private static AllergieOuIntolerance allergie() {
-        return AllergieOuIntolerance.consigner(
-                declaration(Criticite.POTENTIELLEMENT_FATALE, "Œdème de Quincke en 2019"),
+        return ListesDEssai.consigner(
+                declaration(ListesDEssai.POTENTIELLEMENT_FATALE, "Œdème de Quincke en 2019"),
                 "inf.tremblay", MAINTENANT);
     }
 
@@ -281,8 +282,8 @@ class DossierDeSanteTest {
             AllergieOuIntolerance consignee = allergie();
 
             assertThat(consignee.substance()).isEqualTo("Pénicilline");
-            assertThat(consignee.categorie()).isEqualTo(CategorieAllergie.MEDICAMENT);
-            assertThat(consignee.criticite()).isEqualTo(Criticite.POTENTIELLEMENT_FATALE);
+            assertThat(consignee.categorie()).isEqualTo(ListesDEssai.MEDICAMENT);
+            assertThat(consignee.criticite()).isEqualTo(ListesDEssai.POTENTIELLEMENT_FATALE);
             assertThat(consignee.statut()).isEqualTo(StatutAllergie.CONFIRMEE);
             assertThat(consignee.reaction()).contains("Œdème de Quincke en 2019");
             assertThat(consignee.consigneePar()).isEqualTo("inf.tremblay");
@@ -298,47 +299,47 @@ class DossierDeSanteTest {
         @Test
         @DisplayName("potentiellement fatale, exige la réaction observée (A2)")
         void reactionExigee() {
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
-                    declaration(Criticite.POTENTIELLEMENT_FATALE, "  "), "inf.tremblay", MAINTENANT))
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    declaration(ListesDEssai.POTENTIELLEMENT_FATALE, "  "), "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("n'aide personne à juger");
 
-            assertThatCode(() -> AllergieOuIntolerance.consigner(
-                    declaration(Criticite.LEGERE, null), "inf.tremblay", MAINTENANT))
+            assertThatCode(() -> ListesDEssai.consigner(
+                    declaration(ListesDEssai.LEGERE, null), "inf.tremblay", MAINTENANT))
                     .doesNotThrowAnyException();
         }
 
         @Test
         @DisplayName("refuse une déclaration incomplète ou démesurée")
         void declarationsRefusees() {
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new AllergieOuIntolerance.Declaration(null, CAPITALE, "S",
-                            CategorieAllergie.ALIMENT, Criticite.LEGERE, null),
+                            ListesDEssai.ALIMENT, ListesDEssai.LEGERE, null),
                     "inf.tremblay", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new AllergieOuIntolerance.Declaration(USAGER, CAPITALE, " ",
-                            CategorieAllergie.ALIMENT, Criticite.LEGERE, null),
+                            ListesDEssai.ALIMENT, ListesDEssai.LEGERE, null),
                     "inf.tremblay", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new AllergieOuIntolerance.Declaration(USAGER, CAPITALE,
                             "s".repeat(AllergieOuIntolerance.LONGUEUR_MAXIMALE_DE_LA_SUBSTANCE + 1),
-                            CategorieAllergie.ALIMENT, Criticite.LEGERE, null),
+                            ListesDEssai.ALIMENT, ListesDEssai.LEGERE, null),
                     "inf.tremblay", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new AllergieOuIntolerance.Declaration(USAGER, CAPITALE, "S", null,
-                            Criticite.LEGERE, null), "inf.tremblay", MAINTENANT))
+                            ListesDEssai.LEGERE, null), "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
-                    declaration(Criticite.LEGERE,
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    declaration(ListesDEssai.LEGERE,
                             "r".repeat(AllergieOuIntolerance.LONGUEUR_MAXIMALE_DE_LA_REACTION + 1)),
                     "inf.tremblay", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
-                    declaration(Criticite.LEGERE, null), " ", MAINTENANT))
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    declaration(ListesDEssai.LEGERE, null), " ", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
-                    declaration(Criticite.LEGERE, null), "inf.tremblay", null))
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    declaration(ListesDEssai.LEGERE, null), "inf.tremblay", null))
                     .isInstanceOf(NullPointerException.class);
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(null, "inf.tremblay", MAINTENANT))
+            assertThatThrownBy(() -> ListesDEssai.consigner(null, "inf.tremblay", MAINTENANT))
                     .isInstanceOf(NullPointerException.class);
         }
 
@@ -346,7 +347,7 @@ class DossierDeSanteTest {
         @DisplayName("se révise avec un motif, une seule fois (A3)")
         void revision() {
             AllergieOuIntolerance consignee = allergie();
-            consignee.reviser(StatutAllergie.INFIRMEE, null, null,
+            ListesDEssai.reviser(consignee, StatutAllergie.INFIRMEE, null, null,
                     "Bilan allergologique négatif en 2027", "dr.gagnon", MAINTENANT);
 
             assertThat(consignee.statut()).isEqualTo(StatutAllergie.INFIRMEE);
@@ -354,7 +355,7 @@ class DossierDeSanteTest {
             assertThat(consignee.reviseePar()).contains("dr.gagnon");
             assertThat(consignee.reviseeA()).contains(MAINTENANT);
 
-            assertThatThrownBy(() -> consignee.reviser(StatutAllergie.REQUALIFIEE, null, null,
+            assertThatThrownBy(() -> ListesDEssai.reviser(consignee, StatutAllergie.REQUALIFIEE, null, null,
                     "Encore", "dr.gagnon", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("déjà été révisée");
@@ -363,36 +364,36 @@ class DossierDeSanteTest {
         @Test
         @DisplayName("refuse les révisions qui n'en sont pas")
         void revisionsRefusees() {
-            assertThatThrownBy(() -> allergie().reviser(StatutAllergie.CONFIRMEE, null, null,
+            assertThatThrownBy(() -> ListesDEssai.reviser(allergie(), StatutAllergie.CONFIRMEE, null, null,
                     "Motif", "dr.gagnon", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("ne change rien");
-            assertThatThrownBy(() -> allergie().reviser(null, null, null, "Motif", "dr.gagnon",
+            assertThatThrownBy(() -> ListesDEssai.reviser(allergie(), null, null, null, "Motif", "dr.gagnon",
                     MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> allergie().reviser(StatutAllergie.INFIRMEE, null, null, " ",
+            assertThatThrownBy(() -> ListesDEssai.reviser(allergie(), StatutAllergie.INFIRMEE, null, null, " ",
                     "dr.gagnon", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("sur quoi l'on se fonde");
-            assertThatThrownBy(() -> allergie().reviser(StatutAllergie.INFIRMEE, null, null, "Motif",
+            assertThatThrownBy(() -> ListesDEssai.reviser(allergie(), StatutAllergie.INFIRMEE, null, null, "Motif",
                     " ", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
         }
 
         @Test
         @DisplayName("requalifiée en potentiellement fatale, exige toujours la réaction")
         void requalificationExigeante() {
-            AllergieOuIntolerance legere = AllergieOuIntolerance.consigner(
-                    declaration(Criticite.LEGERE, null), "inf.tremblay", MAINTENANT);
+            AllergieOuIntolerance legere = ListesDEssai.consigner(
+                    declaration(ListesDEssai.LEGERE, null), "inf.tremblay", MAINTENANT);
 
-            assertThatThrownBy(() -> legere.reviser(StatutAllergie.REQUALIFIEE,
-                    Criticite.POTENTIELLEMENT_FATALE, null, "Réaction plus grave qu'annoncée",
+            assertThatThrownBy(() -> ListesDEssai.reviser(legere, StatutAllergie.REQUALIFIEE,
+                    ListesDEssai.POTENTIELLEMENT_FATALE, null, "Réaction plus grave qu'annoncée",
                     "dr.gagnon", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("réaction observée");
 
-            legere.reviser(StatutAllergie.REQUALIFIEE, Criticite.POTENTIELLEMENT_FATALE,
+            ListesDEssai.reviser(legere, StatutAllergie.REQUALIFIEE, ListesDEssai.POTENTIELLEMENT_FATALE,
                     "Choc anaphylactique", "Réaction plus grave qu'annoncée", "dr.gagnon",
                     MAINTENANT);
-            assertThat(legere.criticite()).isEqualTo(Criticite.POTENTIELLEMENT_FATALE);
+            assertThat(legere.criticite()).isEqualTo(ListesDEssai.POTENTIELLEMENT_FATALE);
             assertThat(legere.reaction()).contains("Choc anaphylactique");
         }
 
@@ -401,26 +402,92 @@ class DossierDeSanteTest {
         void oppositionAuMedicament() {
             AllergieOuIntolerance penicilline = allergie();
 
-            assertThat(penicilline.sOpposeA("Pénicilline V 300 mg")).isTrue();
-            assertThat(penicilline.sOpposeA("penicilline")).isTrue();
-            assertThat(penicilline.sOpposeA("Metoprolol 50 mg")).isFalse();
-            assertThat(penicilline.sOpposeA(null)).isFalse();
-            assertThat(penicilline.sOpposeA("  ")).isFalse();
+            assertThat(ListesDEssai.sOpposeA(penicilline, "Pénicilline V 300 mg")).isTrue();
+            assertThat(ListesDEssai.sOpposeA(penicilline, "penicilline")).isTrue();
+            assertThat(ListesDEssai.sOpposeA(penicilline, "Metoprolol 50 mg")).isFalse();
+            assertThat(ListesDEssai.sOpposeA(penicilline, null)).isFalse();
+            assertThat(ListesDEssai.sOpposeA(penicilline, "  ")).isFalse();
         }
 
         @Test
         @DisplayName("ne s'oppose plus une fois infirmée, ni si elle n'est pas médicamenteuse")
         void oppositionLeveeOuHorsSujet() {
             AllergieOuIntolerance infirmee = allergie();
-            infirmee.reviser(StatutAllergie.INFIRMEE, null, null, "Bilan négatif", "dr.gagnon",
+            ListesDEssai.reviser(infirmee, StatutAllergie.INFIRMEE, null, null, "Bilan négatif", "dr.gagnon",
                     MAINTENANT);
-            assertThat(infirmee.sOpposeA("Pénicilline V")).isFalse();
+            assertThat(ListesDEssai.sOpposeA(infirmee, "Pénicilline V")).isFalse();
 
-            AllergieOuIntolerance arachide = AllergieOuIntolerance.consigner(
+            AllergieOuIntolerance arachide = ListesDEssai.consigner(
                     new AllergieOuIntolerance.Declaration(USAGER, CAPITALE, "Arachide",
-                            CategorieAllergie.ALIMENT, Criticite.SEVERE, "Urticaire"),
+                            ListesDEssai.ALIMENT, ListesDEssai.SEVERE, "Urticaire"),
                     "inf.tremblay", MAINTENANT);
-            assertThat(arachide.sOpposeA("Arachide")).isFalse();
+            assertThat(ListesDEssai.sOpposeA(arachide, "Arachide")).isFalse();
+        }
+
+        @Test
+        @DisplayName("se rapproche d'un médicament selon l'attribut de sa catégorie, même créée par l'établissement (FONC-T03)")
+        void oppositionSelonLAttribut() {
+            var biologique = ListesDEssai.nouvelle("BIOLOGIQUE", "Produit biologique",
+                    java.util.Map.of(AllergieOuIntolerance.EST_MEDICAMENTEUSE, "true"));
+            var latex = ListesDEssai.nouvelle("LATEX", "Latex",
+                    java.util.Map.of(AllergieOuIntolerance.EST_MEDICAMENTEUSE, "false"));
+            AllergieOuIntolerance auBiologique = ListesDEssai.consigner(new AllergieOuIntolerance.Declaration(
+                    USAGER, CAPITALE, "Adalimumab", biologique.id(), ListesDEssai.SEVERE, "Urticaire"),
+                    "inf.tremblay", MAINTENANT);
+            AllergieOuIntolerance auLatex = ListesDEssai.consigner(new AllergieOuIntolerance.Declaration(
+                    USAGER, CAPITALE, "Latex", latex.id(), ListesDEssai.SEVERE, "Urticaire"),
+                    "inf.tremblay", MAINTENANT);
+
+            assertThat(auBiologique.sOpposeA("Adalimumab 40 mg", biologique)).isTrue();
+            assertThat(auLatex.sOpposeA("Latex", latex)).isFalse();
+            assertThatThrownBy(() -> auLatex.sOpposeA("Latex", biologique))
+                    .as("la catégorie lue doit être celle de l'allergie")
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("exige la réaction selon l'attribut de la criticité, même créée par l'établissement (FONC-T03)")
+        void reactionSelonLAttribut() {
+            var critique = ListesDEssai.nouvelle("CRITIQUE", "Critique",
+                    java.util.Map.of(AllergieOuIntolerance.EXIGE_LA_REACTION, "true",
+                            AllergieOuIntolerance.RANG_DE_GRAVITE, "5"));
+            var benigne = ListesDEssai.nouvelle("BENIGNE", "Bénigne",
+                    java.util.Map.of(AllergieOuIntolerance.EXIGE_LA_REACTION, "false",
+                            AllergieOuIntolerance.RANG_DE_GRAVITE, "1"));
+
+            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(new AllergieOuIntolerance.Declaration(
+                    USAGER, CAPITALE, "Iode", ListesDEssai.MEDICAMENT, critique.id(), " "), critique,
+                    "inf.tremblay", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("« critique » se consigne avec la réaction observée");
+            AllergieOuIntolerance sansReaction = AllergieOuIntolerance.consigner(new AllergieOuIntolerance.Declaration(
+                    USAGER, CAPITALE, "Iode", ListesDEssai.MEDICAMENT, benigne.id(), null), benigne,
+                    "inf.tremblay", MAINTENANT);
+            assertThat(AllergieOuIntolerance.gravite(critique)).isEqualTo(5);
+
+            assertThatThrownBy(() -> sansReaction.reviser(StatutAllergie.REQUALIFIEE, critique, null,
+                    "Réévaluée", "dr.gagnon", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("Requalifier en « critique »");
+            assertThatThrownBy(() -> sansReaction.reviser(StatutAllergie.REQUALIFIEE, null, null,
+                    "Réévaluée", "dr.gagnon", MAINTENANT)).isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(new AllergieOuIntolerance.Declaration(
+                    USAGER, CAPITALE, "Iode", ListesDEssai.MEDICAMENT, benigne.id(), null), critique,
+                    "inf.tremblay", MAINTENANT))
+                    .as("la criticité lue doit être celle de la déclaration")
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("se relit sans être rejugée : une allergie sans réaction reste lisible si sa criticité l'exige depuis")
+        void relueSansEtreRejugee() {
+            AllergieOuIntolerance relue = AllergieOuIntolerance.reconstituer(UUID.randomUUID(),
+                    declaration(ListesDEssai.POTENTIELLEMENT_FATALE, null), "inf.tremblay", MAINTENANT,
+                    new AllergieOuIntolerance.EtatPersiste(ListesDEssai.POTENTIELLEMENT_FATALE, null, null,
+                            null, null, null));
+
+            assertThat(relue.criticite()).isEqualTo(ListesDEssai.POTENTIELLEMENT_FATALE);
+            assertThat(relue.reaction()).isEmpty();
         }
 
         @Test
@@ -428,36 +495,31 @@ class DossierDeSanteTest {
         void reconstitution() {
             UUID identifiant = UUID.randomUUID();
             AllergieOuIntolerance reconstituee = AllergieOuIntolerance.reconstituer(identifiant,
-                    declaration(Criticite.SEVERE, "Urticaire"), "inf.tremblay", MAINTENANT,
-                    new AllergieOuIntolerance.EtatPersiste(Criticite.MODEREE, "Urticaire légère",
+                    declaration(ListesDEssai.SEVERE, "Urticaire"), "inf.tremblay", MAINTENANT,
+                    new AllergieOuIntolerance.EtatPersiste(ListesDEssai.MODEREE, "Urticaire légère",
                             StatutAllergie.REQUALIFIEE, MAINTENANT, "dr.gagnon", "Réévaluée"));
 
             assertThat(reconstituee.identifiant()).isEqualTo(identifiant);
-            assertThat(reconstituee.criticite()).isEqualTo(Criticite.MODEREE);
+            assertThat(reconstituee.criticite()).isEqualTo(ListesDEssai.MODEREE);
             assertThat(reconstituee.statut()).isEqualTo(StatutAllergie.REQUALIFIEE);
             assertThat(reconstituee.motifDeRevision()).contains("Réévaluée");
 
             AllergieOuIntolerance sansStatut = AllergieOuIntolerance.reconstituer(UUID.randomUUID(),
-                    declaration(Criticite.LEGERE, null), "inf.tremblay", MAINTENANT,
-                    new AllergieOuIntolerance.EtatPersiste(Criticite.LEGERE, null, null, null, null,
+                    declaration(ListesDEssai.LEGERE, null), "inf.tremblay", MAINTENANT,
+                    new AllergieOuIntolerance.EtatPersiste(ListesDEssai.LEGERE, null, null, null, null,
                             null));
             assertThat(sansStatut.statut()).isEqualTo(StatutAllergie.CONFIRMEE);
         }
 
         @Test
-        @DisplayName("classe ses criticités, et les nomme toujours en toutes lettres")
+        @DisplayName("classe ses criticités par l'attribut de rang, et nomme ses statuts en toutes lettres")
         void criticitesOrdonnees() {
-            assertThat(Criticite.POTENTIELLEMENT_FATALE.estPlusGraveQue(Criticite.SEVERE)).isTrue();
-            assertThat(Criticite.LEGERE.estPlusGraveQue(Criticite.MODEREE)).isFalse();
-            assertThat(Criticite.POTENTIELLEMENT_FATALE.exigeLaDescriptionDeLaReaction()).isTrue();
-            assertThat(Criticite.SEVERE.exigeLaDescriptionDeLaReaction()).isFalse();
-            for (Criticite criticite : Criticite.values()) {
-                assertThat(criticite.libelle()).isNotBlank();
-                assertThat(criticite.gravite()).isPositive();
-            }
-            for (CategorieAllergie categorie : CategorieAllergie.values()) {
-                assertThat(categorie.libelle()).isNotBlank();
-            }
+            assertThat(AllergieOuIntolerance.gravite(ListesDEssai.lue(ListesDEssai.POTENTIELLEMENT_FATALE)))
+                    .isGreaterThan(AllergieOuIntolerance.gravite(ListesDEssai.lue(ListesDEssai.SEVERE)));
+            assertThat(AllergieOuIntolerance.gravite(ListesDEssai.lue(ListesDEssai.MODEREE)))
+                    .isGreaterThan(AllergieOuIntolerance.gravite(ListesDEssai.lue(ListesDEssai.LEGERE)));
+            assertThat(AllergieOuIntolerance.gravite(ListesDEssai.nouvelle("SANS_RANG", "Sans rang",
+                    java.util.Map.of()))).as("une criticité sans rang se range en dernier").isZero();
             for (StatutAllergie statut : StatutAllergie.values()) {
                 assertThat(statut.libelle()).isNotBlank();
             }

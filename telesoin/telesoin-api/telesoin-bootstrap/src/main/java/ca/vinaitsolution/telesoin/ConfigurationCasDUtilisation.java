@@ -196,8 +196,9 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public TenirLesAllergies tenirLesAllergies(DepotAllergies depotAllergies,
                                                DepotConsentements depotConsentements,
+                                               ConsulterLesReferentiels referentiels,
                                                Clock horloge) {
-        return new TenirLesAllergies(depotAllergies, depotConsentements, horloge);
+        return new TenirLesAllergies(depotAllergies, depotConsentements, referentiels, horloge);
     }
 
     @Bean

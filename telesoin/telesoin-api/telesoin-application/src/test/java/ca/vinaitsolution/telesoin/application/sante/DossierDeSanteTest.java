@@ -23,12 +23,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import ca.vinaitsolution.telesoin.domain.sante.CategorieAllergie;
-import ca.vinaitsolution.telesoin.domain.sante.Criticite;
-import ca.vinaitsolution.telesoin.domain.sante.NiveauDUrgence;
 import ca.vinaitsolution.telesoin.domain.sante.ProduitDuRepertoire;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
-import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.domain.sante.SystemeDeCodage;
 import java.math.BigDecimal;
@@ -118,7 +114,7 @@ class DossierDeSanteTest {
     }
 
     private TenirLesAllergies casDesAllergies() {
-        return new TenirLesAllergies(allergies, consentements, horloge);
+        return new TenirLesAllergies(allergies, consentements, referentiels.consultation(), horloge);
     }
 
     private TenirLeProfilMedicamenteux casDeLaMedication() {
@@ -361,7 +357,7 @@ class DossierDeSanteTest {
         @Test
         @DisplayName("refuse « aucune allergie connue » sur un dossier qui en porte une")
         void contradiction() {
-            casDesAllergies().consigner(infirmiere(), consignation(Criticite.SEVERE, "Urticaire"));
+            casDesAllergies().consigner(infirmiere(), consignation(referentiels.criticite(CAPITALE, "SEVERE"), "Urticaire"));
 
             assertThatThrownBy(() ->
                     casDesAllergies().declarerAucuneAllergieConnue(infirmiere(), USAGER))
@@ -373,7 +369,7 @@ class DossierDeSanteTest {
         @DisplayName("passe à « documenté » sans geste supplémentaire dès qu'une allergie est consignée")
         void passageAutomatique() {
             TenirLesAllergies.VoletAllergique volet = casDesAllergies().consigner(infirmiere(),
-                    consignation(Criticite.POTENTIELLEMENT_FATALE, "Œdème de Quincke"));
+                    consignation(referentiels.criticite(CAPITALE, "POTENTIELLEMENT_FATALE"), "Œdème de Quincke"));
 
             assertThat(volet.statut().etat()).isEqualTo("DOCUMENTE");
             assertThat(volet.allergies()).hasSize(1);
@@ -382,14 +378,17 @@ class DossierDeSanteTest {
         @Test
         @DisplayName("présente la plus grave en premier, avec son libellé en toutes lettres")
         void triParCriticite() {
-            casDesAllergies().consigner(infirmiere(), consignation(Criticite.LEGERE, null));
+            casDesAllergies().consigner(infirmiere(), consignation(referentiels.criticite(CAPITALE, "LEGERE"), null));
             TenirLesAllergies.VoletAllergique volet = casDesAllergies().consigner(infirmiere(),
                     new TenirLesAllergies.Consignation(USAGER, "Pénicilline",
-                            CategorieAllergie.MEDICAMENT, Criticite.POTENTIELLEMENT_FATALE,
+                            referentiels.categorie(CAPITALE, "MEDICAMENT"), referentiels.criticite(CAPITALE, "POTENTIELLEMENT_FATALE"),
                             "Œdème de Quincke"));
 
             assertThat(volet.allergies()).extracting(VuesDuDossierDeSante.VueAllergie::criticite)
-                    .containsExactly("POTENTIELLEMENT_FATALE", "LEGERE");
+                    .containsExactly(referentiels.criticite(CAPITALE, "POTENTIELLEMENT_FATALE").toString(),
+                            referentiels.criticite(CAPITALE, "LEGERE").toString());
+            assertThat(volet.allergies()).extracting(VuesDuDossierDeSante.VueAllergie::gravite)
+                    .containsExactly(4, 1);
             assertThat(volet.allergies().get(0).criticiteLibelle())
                     .isEqualTo("Potentiellement fatale");
         }
@@ -400,17 +399,17 @@ class DossierDeSanteTest {
             ContexteAutorisation inscription =
                     contexte("agent.inscription", CAPITALE, Role.ROLE_TS_INSCRIPTION);
             assertThatCode(() -> casDesAllergies().consigner(inscription,
-                    consignation(Criticite.MODEREE, null))).doesNotThrowAnyException();
+                    consignation(referentiels.criticite(CAPITALE, "MODEREE"), null))).doesNotThrowAnyException();
 
             assertThatThrownBy(() -> casDesAllergies().consigner(pilote(),
-                    consignation(Criticite.MODEREE, null))).isInstanceOf(AccesRefuse.class);
+                    consignation(referentiels.criticite(CAPITALE, "MODEREE"), null))).isInstanceOf(AccesRefuse.class);
         }
 
         @Test
         @DisplayName("se révise avec un motif, et cesse alors d'être opposable si elle est infirmée")
         void revision() {
             TenirLesAllergies.VoletAllergique volet = casDesAllergies().consigner(infirmiere(),
-                    consignation(Criticite.SEVERE, "Urticaire"));
+                    consignation(referentiels.criticite(CAPITALE, "SEVERE"), "Urticaire"));
             UUID identifiant = UUID.fromString(volet.allergies().get(0).identifiant());
 
             TenirLesAllergies.VoletAllergique apres = casDesAllergies().reviser(infirmiere(),
@@ -427,7 +426,7 @@ class DossierDeSanteTest {
         @DisplayName("ne se révise pas depuis un autre établissement")
         void cloisonnement() {
             TenirLesAllergies.VoletAllergique volet = casDesAllergies().consigner(infirmiere(),
-                    consignation(Criticite.SEVERE, "Urticaire"));
+                    consignation(referentiels.criticite(CAPITALE, "SEVERE"), "Urticaire"));
             UUID identifiant = UUID.fromString(volet.allergies().get(0).identifiant());
             ContexteAutorisation ailleurs = contexte("inf.abitibi", ABITIBI, Role.ROLE_TS_INTERVENANT);
 
@@ -436,8 +435,8 @@ class DossierDeSanteTest {
                             "Motif"))).isInstanceOf(RessourceIntrouvable.class);
         }
 
-        private TenirLesAllergies.Consignation consignation(Criticite criticite, String reaction) {
-            return new TenirLesAllergies.Consignation(USAGER, "Arachide", CategorieAllergie.ALIMENT,
+        private TenirLesAllergies.Consignation consignation(UUID criticite, String reaction) {
+            return new TenirLesAllergies.Consignation(USAGER, "Arachide", referentiels.categorie(CAPITALE, "ALIMENT"),
                     criticite, reaction);
         }
     }
@@ -495,7 +494,7 @@ class DossierDeSanteTest {
         @DisplayName("refuse un produit auquel la personne est allergique, sauf dérogation motivée (M6)")
         void rapprochementAvecLesAllergies() {
             casDesAllergies().consigner(infirmiere(), new TenirLesAllergies.Consignation(USAGER,
-                    "Pénicilline", CategorieAllergie.MEDICAMENT, Criticite.POTENTIELLEMENT_FATALE,
+                    "Pénicilline", referentiels.categorie(CAPITALE, "MEDICAMENT"), referentiels.criticite(CAPITALE, "POTENTIELLEMENT_FATALE"),
                     "Œdème de Quincke"));
 
             assertThatThrownBy(() -> casDeLaMedication().consigner(infirmiere(),
@@ -516,7 +515,7 @@ class DossierDeSanteTest {
         void allergieInfirmee() {
             TenirLesAllergies.VoletAllergique volet = casDesAllergies().consigner(infirmiere(),
                     new TenirLesAllergies.Consignation(USAGER, "Pénicilline",
-                            CategorieAllergie.MEDICAMENT, Criticite.SEVERE, "Urticaire"));
+                            referentiels.categorie(CAPITALE, "MEDICAMENT"), referentiels.criticite(CAPITALE, "SEVERE"), "Urticaire"));
             casDesAllergies().reviser(infirmiere(), new TenirLesAllergies.Revision(
                     UUID.fromString(volet.allergies().get(0).identifiant()),
                     StatutAllergie.INFIRMEE, null, null, "Bilan négatif"));
@@ -582,7 +581,7 @@ class DossierDeSanteTest {
                                                                       String derogation) {
             return new TenirLeProfilMedicamenteux.Consignation(USAGER, code, denomination,
                     "1 comprimé par jour", referentiels.voie(CAPITALE, "ORALE"),
-                    SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon", AVANT, derogation);
+                    referentiels.source(CAPITALE, "PRESCRIPTION"), "Dre Gagnon", AVANT, derogation);
         }
     }
 
@@ -615,9 +614,9 @@ class DossierDeSanteTest {
             casDeLaMedication().consigner(infirmiere(),
                     new TenirLeProfilMedicamenteux.Consignation(USAGER, null, "Tiotropium 18 µg",
                             "1 inhalation le matin", referentiels.voie(CAPITALE, "INHALEE"),
-                            SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon", AVANT, null));
+                            referentiels.source(CAPITALE, "PRESCRIPTION"), "Dre Gagnon", AVANT, null));
             casDesAllergies().consigner(infirmiere(), new TenirLesAllergies.Consignation(USAGER,
-                    "Pénicilline", CategorieAllergie.MEDICAMENT, Criticite.POTENTIELLEMENT_FATALE,
+                    "Pénicilline", referentiels.categorie(CAPITALE, "MEDICAMENT"), referentiels.criticite(CAPITALE, "POTENTIELLEMENT_FATALE"),
                     "Œdème"));
 
             VuesDuDossierDeSante.VueConsultation ouverte =
@@ -626,7 +625,7 @@ class DossierDeSanteTest {
 
             VuesDuDossierDeSante.VueConsultation close = casDesConsultations().clore(infirmiere(),
                     new TenirLesConsultations.Cloture(UUID.fromString(ouverte.identifiant()),
-                            "Exacerbation légère", NiveauDUrgence.CONSULTATION_SOUS_24H,
+                            "Exacerbation légère", referentiels.niveauDUrgence(CAPITALE, "CONSULTATION_SOUS_24H"),
                             "Visite demain matin"));
 
             assertThat(close.statut()).isEqualTo("CLOSE");
@@ -647,7 +646,7 @@ class DossierDeSanteTest {
             VuesDuDossierDeSante.VueConsultation ouverte =
                     casDesConsultations().consigner(infirmiere(), consignation(null));
             casDesConsultations().clore(infirmiere(), new TenirLesConsultations.Cloture(
-                    UUID.fromString(ouverte.identifiant()), "Constat", NiveauDUrgence.SURVEILLANCE,
+                    UUID.fromString(ouverte.identifiant()), "Constat", referentiels.niveauDUrgence(CAPITALE, "SURVEILLANCE"),
                     null));
 
             casDesProblemes().resoudre(infirmiere(), new TenirLaListeDesProblemes.Resolution(
@@ -665,7 +664,7 @@ class DossierDeSanteTest {
                     casDesConsultations().consigner(infirmiere(), consignation(null));
             casDesConsultations().clore(infirmiere(), new TenirLesConsultations.Cloture(
                     UUID.fromString(origine.identifiant()), "Constat erroné",
-                    NiveauDUrgence.AUCUNE_URGENCE, null));
+                    referentiels.niveauDUrgence(CAPITALE, "AUCUNE_URGENCE"), null));
 
             VuesDuDossierDeSante.VueConsultation rectification = casDesConsultations()
                     .consigner(infirmiere(), consignation(UUID.fromString(origine.identifiant())));
@@ -733,12 +732,12 @@ class DossierDeSanteTest {
                     UUID.fromString(resolu.identifiant()), MAINTENANT));
 
             casDesAllergies().consigner(infirmiere(), new TenirLesAllergies.Consignation(USAGER,
-                    "Pénicilline", CategorieAllergie.MEDICAMENT, Criticite.POTENTIELLEMENT_FATALE,
+                    "Pénicilline", referentiels.categorie(CAPITALE, "MEDICAMENT"), referentiels.criticite(CAPITALE, "POTENTIELLEMENT_FATALE"),
                     "Œdème"));
             casDeLaMedication().consigner(infirmiere(),
                     new TenirLeProfilMedicamenteux.Consignation(USAGER, null, "Tiotropium 18 µg",
                             "1 inhalation le matin", referentiels.voie(CAPITALE, "INHALEE"),
-                            SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon", AVANT, null));
+                            referentiels.source(CAPITALE, "PRESCRIPTION"), "Dre Gagnon", AVANT, null));
 
             var resume = resumer().resume(infirmiere(), USAGER);
 
@@ -760,19 +759,19 @@ class DossierDeSanteTest {
              * éléments qui changent la lecture d'une bradycardie.
              */
             casDesAllergies().consigner(infirmiere(), new TenirLesAllergies.Consignation(USAGER,
-                    "Pénicilline", CategorieAllergie.MEDICAMENT, Criticite.SEVERE, "Urticaire"));
+                    "Pénicilline", referentiels.categorie(CAPITALE, "MEDICAMENT"), referentiels.criticite(CAPITALE, "SEVERE"), "Urticaire"));
             casDeLaMedication().consigner(infirmiere(),
                     new TenirLeProfilMedicamenteux.Consignation(USAGER, null, "Metoprolol",
                             "1 comprimé", referentiels.voie(CAPITALE, "ORALE"),
-                            SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon", AVANT, null));
+                            referentiels.source(CAPITALE, "PRESCRIPTION"), "Dre Gagnon", AVANT, null));
 
             var resume = resumer().resume(infirmiere(), USAGER);
 
             assertThat(resume.allergies()).singleElement().satisfies(ligne ->
                     assertThat(ligne)
                             .contains("Pénicilline")
-                            .contains(CategorieAllergie.MEDICAMENT.libelle())
-                            .contains(Criticite.SEVERE.libelle()));
+                            .contains("(Médicament)")
+                            .contains("— Sévère"));
             assertThat(resume.medicationActive()).singleElement().satisfies(ligne ->
                     assertThat(ligne)
                             .contains("Metoprolol")
@@ -790,15 +789,15 @@ class DossierDeSanteTest {
              */
             VuesDuDossierDeSante.VueAllergie infirmee = casDesAllergies().consigner(infirmiere(),
                     new TenirLesAllergies.Consignation(USAGER, "Pénicilline",
-                            CategorieAllergie.MEDICAMENT, Criticite.SEVERE, "Urticaire"))
+                            referentiels.categorie(CAPITALE, "MEDICAMENT"), referentiels.criticite(CAPITALE, "SEVERE"), "Urticaire"))
                     .allergies().getFirst();
             casDesAllergies().consigner(infirmiere(), new TenirLesAllergies.Consignation(USAGER,
-                    "Arachide", CategorieAllergie.ALIMENT, Criticite.POTENTIELLEMENT_FATALE,
+                    "Arachide", referentiels.categorie(CAPITALE, "ALIMENT"), referentiels.criticite(CAPITALE, "POTENTIELLEMENT_FATALE"),
                     "Œdème"));
 
             casDesAllergies().reviser(infirmiere(), new TenirLesAllergies.Revision(
                     UUID.fromString(infirmee.identifiant()), StatutAllergie.INFIRMEE,
-                    Criticite.LEGERE, null, "épreuve cutanée négative"));
+                    referentiels.criticite(CAPITALE, "LEGERE"), null, "épreuve cutanée négative"));
 
             assertThat(resumer().resume(infirmiere(), USAGER).allergies())
                     .singleElement()
@@ -867,7 +866,7 @@ class DossierDeSanteTest {
                     USAGER, "MPOC", SystemeDeCodage.CIM_10, "J44",
                     MAINTENANT.minus(Duration.ofDays(300)), null));
             casDesAllergies().consigner(infirmiere(), new TenirLesAllergies.Consignation(USAGER,
-                    "Pénicilline", CategorieAllergie.MEDICAMENT, Criticite.SEVERE, "Urticaire"));
+                    "Pénicilline", referentiels.categorie(CAPITALE, "MEDICAMENT"), referentiels.criticite(CAPITALE, "SEVERE"), "Urticaire"));
             casDesConsultations().consigner(infirmiere(), new TenirLesConsultations.Consignation(
                     USAGER, referentiels.valeur(CAPITALE, Consultation.REFERENTIEL_DU_TYPE, "APPEL_DE_SUIVI"), "Suivi",
                     MAINTENANT.minus(Duration.ofDays(2)), null, null, null, null, null));
@@ -925,7 +924,7 @@ class DossierDeSanteTest {
             List<VuesDuDossierDeSante.VueMedication> profil = casDeLaMedication()
                     .consigner(infirmiere(), new TenirLeProfilMedicamenteux.Consignation(USAGER,
                             null, "Metoprolol", "1 comprimé", referentiels.voie(CAPITALE, "ORALE"),
-                            SourceDeLaMedication.RELEVE_PHARMACIE, null, AVANT, null));
+                            referentiels.source(CAPITALE, "RELEVE_PHARMACIE"), null, AVANT, null));
             casDeLaMedication().arreter(infirmiere(), new TenirLeProfilMedicamenteux.Arret(
                     UUID.fromString(profil.get(0).identifiant()), MAINTENANT, "Bradycardie"));
 

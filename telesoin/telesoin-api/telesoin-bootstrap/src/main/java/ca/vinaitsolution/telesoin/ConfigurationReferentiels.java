@@ -5,6 +5,8 @@ import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
+import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
+import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import static ca.vinaitsolution.telesoin.domain.referentiel.SemenceDeValeur.de;
 
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
@@ -94,6 +96,75 @@ public class ConfigurationReferentiels {
                         de("DEMANDE_DE_LUSAGER", "Demande de l'usager").enAnglais("Patient request").avec(reservee, "false"),
                         de("ACCOMPAGNEMENT", "Accompagnement ou enseignement").enAnglais("Coaching or teaching")
                                 .avec(reservee, "true"));
+    }
+
+    /**
+     * Sources de l'information sur un médicament (ex-énumération SourceDeLaMedication, FONC-T03).
+     * L'attribut décide du prescripteur : exigé si vrai, refusé sinon. Par défaut faux — une source
+     * ajoutée sans réflexion ne fait pas passer une déclaration pour une ordonnance.
+     */
+    @Bean
+    public TypeDeReferentiel sourceDeLaMedication() {
+        return TypeDeReferentiel.declarer(LigneDeMedication.REFERENTIEL_DE_LA_SOURCE, "dossier-sante")
+                .attribut(ChampDeConfiguration.booleen(LigneDeMedication.EXIGE_UN_PRESCRIPTEUR, false))
+                .valeurs(
+                        de("PRESCRIPTION", "Prescription").enAnglais("Prescription")
+                                .avec(LigneDeMedication.EXIGE_UN_PRESCRIPTEUR, "true"),
+                        de("DECLARATION_USAGER", "Déclaré par la personne").enAnglais("Reported by the person"),
+                        de("RELEVE_PHARMACIE", "Relevé de pharmacie").enAnglais("Pharmacy record"));
+    }
+
+    /**
+     * Catégories de substance d'une allergie (ex-énumération CategorieAllergie, FONC-T03). L'attribut
+     * « médicamenteuse » rapproche l'allergie des médicaments consignés (règle M6).
+     */
+    @Bean
+    public TypeDeReferentiel categorieDAllergie() {
+        return TypeDeReferentiel.declarer(AllergieOuIntolerance.REFERENTIEL_DE_LA_CATEGORIE, "dossier-sante")
+                .attribut(ChampDeConfiguration.booleen(AllergieOuIntolerance.EST_MEDICAMENTEUSE, false))
+                .valeurs(
+                        de("MEDICAMENT", "Médicament").enAnglais("Medication")
+                                .avec(AllergieOuIntolerance.EST_MEDICAMENTEUSE, "true"),
+                        de("ALIMENT", "Aliment").enAnglais("Food"),
+                        de("ENVIRONNEMENT", "Environnement").enAnglais("Environment"),
+                        de("AUTRE", "Autre").enAnglais("Other"));
+    }
+
+    /**
+     * Criticités d'une allergie (ex-énumération Criticite, FONC-T03) : le rang ordonne le volet, la
+     * plus grave en tête; l'attribut « exige la réaction » refuse une criticité sans description.
+     */
+    @Bean
+    public TypeDeReferentiel criticiteDAllergie() {
+        return TypeDeReferentiel.declarer(AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE, "dossier-sante")
+                .attribut(ChampDeConfiguration.entier(AllergieOuIntolerance.RANG_DE_GRAVITE, 1, 99, 1))
+                .attribut(ChampDeConfiguration.booleen(AllergieOuIntolerance.EXIGE_LA_REACTION, false))
+                .valeurs(
+                        de("LEGERE", "Légère").enAnglais("Mild").avec(AllergieOuIntolerance.RANG_DE_GRAVITE, "1"),
+                        de("MODEREE", "Modérée").enAnglais("Moderate").avec(AllergieOuIntolerance.RANG_DE_GRAVITE, "2"),
+                        de("SEVERE", "Sévère").enAnglais("Severe").avec(AllergieOuIntolerance.RANG_DE_GRAVITE, "3"),
+                        de("POTENTIELLEMENT_FATALE", "Potentiellement fatale").enAnglais("Potentially fatal")
+                                .avec(AllergieOuIntolerance.RANG_DE_GRAVITE, "4")
+                                .avec(AllergieOuIntolerance.EXIGE_LA_REACTION, "true"));
+    }
+
+    /**
+     * Niveaux d'urgence retenus à la clôture d'une consultation (ex-énumération NiveauDUrgence,
+     * FONC-T03). Par défaut, un niveau exige une suite : un niveau ajouté sans réflexion ne laisse pas
+     * conclure une consultation qui alarme sans rien engager.
+     */
+    @Bean
+    public TypeDeReferentiel niveauDUrgence() {
+        return TypeDeReferentiel.declarer(Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE, "dossier-sante")
+                .attribut(ChampDeConfiguration.booleen(Consultation.EXIGE_UNE_SUITE, true))
+                .valeurs(
+                        de("AUCUNE_URGENCE", "Aucune urgence").enAnglais("No urgency")
+                                .avec(Consultation.EXIGE_UNE_SUITE, "false"),
+                        de("SURVEILLANCE", "À surveiller").enAnglais("Monitor")
+                                .avec(Consultation.EXIGE_UNE_SUITE, "false"),
+                        de("CONSULTATION_SOUS_24H", "Consultation dans les 24 heures").enAnglais("Visit within 24 hours"),
+                        de("CONSULTATION_IMMEDIATE", "Consultation immédiate").enAnglais("Immediate visit"),
+                        de("URGENCE_VITALE", "Urgence vitale").enAnglais("Life-threatening emergency"));
     }
 
     @Bean

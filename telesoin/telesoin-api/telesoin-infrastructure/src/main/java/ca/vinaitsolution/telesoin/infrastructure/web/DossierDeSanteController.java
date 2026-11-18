@@ -9,11 +9,7 @@ import ca.vinaitsolution.telesoin.application.sante.TenirLesConsultations;
 import ca.vinaitsolution.telesoin.application.sante.VuesDuDossierDeSante;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import ca.vinaitsolution.telesoin.domain.sante.CategorieAllergie;
-import ca.vinaitsolution.telesoin.domain.sante.Criticite;
-import ca.vinaitsolution.telesoin.domain.sante.NiveauDUrgence;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
-import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.domain.sante.SystemeDeCodage;
 import jakarta.servlet.http.HttpServletRequest;
@@ -175,10 +171,10 @@ public class DossierDeSanteController {
             String substance,
 
             @NotNull(message = "Indiquez la catégorie.")
-            CategorieAllergie categorie,
+            UUID categorie,
 
             @NotNull(message = "Indiquez la criticité.")
-            Criticite criticite,
+            UUID criticite,
 
             @Size(max = 1000, message = "La description de la réaction est trop longue.")
             String reaction) {
@@ -188,7 +184,7 @@ public class DossierDeSanteController {
             @NotNull(message = "Indiquez si vous infirmez ou requalifiez.")
             StatutAllergie statut,
 
-            Criticite criticite,
+            UUID criticite,
 
             @Size(max = 1000, message = "La description de la réaction est trop longue.")
             String reaction,
@@ -243,7 +239,7 @@ public class DossierDeSanteController {
             UUID voie,
 
             @NotNull(message = "Indiquez d'où vient l'information.")
-            SourceDeLaMedication source,
+            UUID source,
 
             @Size(max = 160, message = "Le nom du prescripteur est trop long.")
             String prescripteur,
@@ -340,7 +336,7 @@ public class DossierDeSanteController {
             String constat,
 
             @NotNull(message = "Indiquez le niveau d'urgence retenu.")
-            NiveauDUrgence niveauDUrgence,
+            UUID niveauDUrgence,
 
             @Size(max = 1000, message = "La suite décidée est trop longue.")
             String suite) {

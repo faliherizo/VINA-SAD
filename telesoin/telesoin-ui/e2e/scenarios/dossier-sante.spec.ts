@@ -81,6 +81,35 @@ test.describe('Dossier de santé', () => {
     await expect(page.getByLabel('Type de consultation').locator('option:checked')).toHaveText('Téléconsultation');
   });
 
+  test('catégories, criticités et sources viennent des référentiels, leurs attributs dictent les champs', async ({ page }) => {
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page);
+    await page.goto(`/usagers/${USAGER}/sante`);
+
+    // FONC-T03 : la criticité « exige la réaction » par son attribut, non par son code.
+    await page.getByRole('tab', { name: /Allergies/ }).click();
+    await page.getByRole('button', { name: 'Consigner une allergie' }).click();
+    await expect(page.getByLabel('Catégorie').locator('option')).toHaveText(['Médicament', 'Aliment', 'Environnement']);
+    await expect(page.getByLabel('Catégorie')).toHaveAccessibleDescription(/catégorie médicamenteuse/);
+    await expect(page.getByLabel('Criticité').locator('option')).toHaveText(['Légère', 'Modérée', 'Sévère', 'Potentiellement fatale']);
+    await expect(page.getByLabel('Réaction observée')).not.toHaveAttribute('required', '');
+    await page.getByLabel('Criticité').selectOption({ label: 'Potentiellement fatale' });
+    await expect(page.getByLabel('Réaction observée')).toHaveAttribute('required', '');
+    await expect(page.getByText(/Obligatoire pour cette criticité/)).toBeVisible();
+    await verifierLAccessibilite(page);
+
+    // La source « exige un prescripteur » par son attribut : le champ n'apparaît qu'alors.
+    await page.getByRole('tab', { name: /Médication/ }).click();
+    await page.getByRole('button', { name: 'Consigner un médicament' }).click();
+    await expect(page.getByLabel("Source de l'information").locator('option')).toHaveText(
+      ['Prescription', 'Déclaré par la personne', 'Relevé de pharmacie'],
+    );
+    await expect(page.getByLabel('Prescripteur')).toBeVisible();
+    await page.getByLabel("Source de l'information").selectOption({ label: 'Déclaré par la personne' });
+    await expect(page.getByLabel('Prescripteur')).toHaveCount(0);
+    await verifierLAccessibilite(page);
+  });
+
   test('la chronologie ordonne sur la survenue et signale les saisies différées', async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);

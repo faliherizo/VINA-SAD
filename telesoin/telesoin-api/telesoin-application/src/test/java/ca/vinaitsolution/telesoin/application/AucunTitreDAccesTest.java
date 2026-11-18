@@ -69,7 +69,7 @@ class AucunTitreDAccesTest {
     @DisplayName("le volet allergique lui est fermé")
     void allergies() {
         TenirLesAllergies allergies = new TenirLesAllergies(new DepotsEnMemoire.Allergies(),
-                consentements, HORLOGE);
+                consentements, new ReferentielsDEssai().consultation(), HORLOGE);
 
         assertThatThrownBy(() -> allergies.consulter(PROCHE_SANS_CONSENTEMENT, USAGER))
                 .isInstanceOf(AccesRefuse.class)
@@ -136,7 +136,7 @@ class AucunTitreDAccesTest {
                 CAPITALE, Set.of(), Set.of(Role.ROLE_TS_USAGER));
 
         TenirLesAllergies allergies = new TenirLesAllergies(new DepotsEnMemoire.Allergies(),
-                consentements, HORLOGE);
+                consentements, new ReferentielsDEssai().consultation(), HORLOGE);
 
         assertThatThrownBy(() -> allergies.consulter(autreUsager, USAGER))
                 .isInstanceOf(AccesRefuse.class);

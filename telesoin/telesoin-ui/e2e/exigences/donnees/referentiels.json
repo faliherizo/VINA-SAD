@@ -214,6 +214,187 @@
         },
         "codeExterne": null
       }
+    ],
+    "source-de-la-medication": [
+      {
+        "id": "0000001a-0000-4000-8000-000000000001",
+        "code": "PRESCRIPTION",
+        "libelleFrancais": "Prescription",
+        "libelleAnglais": "Prescription",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "exigeUnPrescripteur": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000002",
+        "code": "DECLARATION_USAGER",
+        "libelleFrancais": "Déclaré par la personne",
+        "libelleAnglais": "Reported by the person",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "exigeUnPrescripteur": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000003",
+        "code": "RELEVE_PHARMACIE",
+        "libelleFrancais": "Relevé de pharmacie",
+        "libelleAnglais": "Pharmacy record",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "exigeUnPrescripteur": "false"
+        },
+        "codeExterne": null
+      }
+    ],
+    "categorie-d-allergie": [
+      {
+        "id": "0000001b-0000-4000-8000-000000000001",
+        "code": "MEDICAMENT",
+        "libelleFrancais": "Médicament",
+        "libelleAnglais": "Medication",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estMedicamenteuse": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000001b-0000-4000-8000-000000000002",
+        "code": "ALIMENT",
+        "libelleFrancais": "Aliment",
+        "libelleAnglais": "Food",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estMedicamenteuse": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000001b-0000-4000-8000-000000000003",
+        "code": "ENVIRONNEMENT",
+        "libelleFrancais": "Environnement",
+        "libelleAnglais": "Environment",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estMedicamenteuse": "false"
+        },
+        "codeExterne": null
+      }
+    ],
+    "criticite-d-allergie": [
+      {
+        "id": "0000001c-0000-4000-8000-000000000001",
+        "code": "LEGERE",
+        "libelleFrancais": "Légère",
+        "libelleAnglais": "Mild",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "rangDeGravite": "1",
+          "exigeLaReaction": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000002",
+        "code": "MODEREE",
+        "libelleFrancais": "Modérée",
+        "libelleAnglais": "Moderate",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "rangDeGravite": "2",
+          "exigeLaReaction": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000003",
+        "code": "SEVERE",
+        "libelleFrancais": "Sévère",
+        "libelleAnglais": "Severe",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "rangDeGravite": "3",
+          "exigeLaReaction": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000004",
+        "code": "POTENTIELLEMENT_FATALE",
+        "libelleFrancais": "Potentiellement fatale",
+        "libelleAnglais": "Potentially fatal",
+        "ordre": 3,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "rangDeGravite": "4",
+          "exigeLaReaction": "true"
+        },
+        "codeExterne": null
+      }
+    ],
+    "niveau-d-urgence": [
+      {
+        "id": "0000001d-0000-4000-8000-000000000001",
+        "code": "AUCUNE_URGENCE",
+        "libelleFrancais": "Aucune urgence",
+        "libelleAnglais": "No urgency",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "exigeUneSuite": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000001d-0000-4000-8000-000000000002",
+        "code": "SURVEILLANCE",
+        "libelleFrancais": "À surveiller",
+        "libelleAnglais": "Monitor",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "exigeUneSuite": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000001d-0000-4000-8000-000000000003",
+        "code": "CONSULTATION_SOUS_24H",
+        "libelleFrancais": "Consultation dans les 24 heures",
+        "libelleAnglais": "Visit within 24 hours",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "exigeUneSuite": "true"
+        },
+        "codeExterne": null
+      }
     ]
   },
   "scenario": {

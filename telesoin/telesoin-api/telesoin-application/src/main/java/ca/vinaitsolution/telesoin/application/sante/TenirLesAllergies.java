@@ -1,6 +1,8 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
@@ -10,14 +12,11 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
-import ca.vinaitsolution.telesoin.domain.sante.CategorieAllergie;
-import ca.vinaitsolution.telesoin.domain.sante.Criticite;
 import ca.vinaitsolution.telesoin.domain.sante.DepotAllergies;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergiqueDuDossier;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,20 +36,23 @@ public class TenirLesAllergies {
 
     private final DepotAllergies depotAllergies;
     private final DepotConsentements depotConsentements;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
     public TenirLesAllergies(DepotAllergies depotAllergies, DepotConsentements depotConsentements,
-                             Clock horloge) {
+                             ConsulterLesReferentiels referentiels, Clock horloge) {
         this.depotAllergies = depotAllergies;
         this.depotConsentements = depotConsentements;
+        this.referentiels = referentiels;
         this.horloge = horloge;
     }
 
     public record Consignation(IdentifiantUsager usager, String substance,
-                               CategorieAllergie categorie, Criticite criticite, String reaction) {
+                               UUID categorie, UUID criticite, String reaction) {
     }
 
-    public record Revision(UUID allergie, StatutAllergie statut, Criticite criticite,
+    /** {@code criticite} : la nouvelle criticité, ou {@code null} pour garder celle de l'allergie. */
+    public record Revision(UUID allergie, StatutAllergie statut, UUID criticite,
                            String reaction, String motif) {
     }
 
@@ -73,16 +75,12 @@ public class TenirLesAllergies {
      * d'ajouter un doublon.
      */
     private VoletAllergique volet(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        ListesDesAllergies listes = ListesDesAllergies.de(referentiels, contexte.etablissement());
         return new VoletAllergique(
                 VuesDuDossierDeSante.versVue(statutCourant(contexte, usager)),
                 depotAllergies.duDossier(contexte, usager).stream()
-                        // La plus grave d'abord : c'est l'information dont l'omission coûte le plus
-                        // cher, et une liste alphabétique la noierait entre deux intolérances.
-                        .sorted(Comparator
-                                .comparingInt((AllergieOuIntolerance allergie) ->
-                                        allergie.criticite().gravite()).reversed()
-                                .thenComparing(AllergieOuIntolerance::substance))
-                        .map(VuesDuDossierDeSante::versVue)
+                        .sorted(listes.laPlusGraveDAbord())
+                        .map(allergie -> VuesDuDossierDeSante.versVue(allergie, listes))
                         .toList());
     }
 
@@ -94,11 +92,17 @@ public class TenirLesAllergies {
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
         Instant maintenant = horloge.instant();
 
+        // Catégorie et criticité se choisissent parmi les valeurs actives; la criticité lue
+        // accompagne la déclaration, son attribut décide si la réaction doit être décrite.
+        ValeurDeReferentiel criticite = referentiels.exigerActive(contexte.etablissement(),
+                AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE, commande.criticite());
         AllergieOuIntolerance allergie = AllergieOuIntolerance.consigner(
                 new AllergieOuIntolerance.Declaration(commande.usager(), contexte.etablissement(),
-                        commande.substance(), commande.categorie(), commande.criticite(),
-                        commande.reaction()),
-                contexte.identifiantUtilisateur(), maintenant);
+                        commande.substance(),
+                        referentiels.exigerActive(contexte.etablissement(),
+                                AllergieOuIntolerance.REFERENTIEL_DE_LA_CATEGORIE, commande.categorie()).id(),
+                        criticite.id(), commande.reaction()),
+                criticite, contexte.identifiantUtilisateur(), maintenant);
         depotAllergies.enregistrer(allergie);
 
         depotAllergies.enregistrerLeStatut(statutCourant(contexte, commande.usager())
@@ -115,10 +119,23 @@ public class TenirLesAllergies {
                 .orElseThrow(() -> new RessourceIntrouvable("Allergie introuvable."));
         contexte.exigerMemeEtablissement(allergie.etablissement());
 
-        allergie.reviser(commande.statut(), commande.criticite(), commande.reaction(),
-                commande.motif(), contexte.identifiantUtilisateur(), horloge.instant());
+        allergie.reviser(commande.statut(), criticiteRetenue(contexte, allergie, commande),
+                commande.reaction(), commande.motif(), contexte.identifiantUtilisateur(), horloge.instant());
         depotAllergies.enregistrer(allergie);
         return volet(contexte, allergie.usager());
+    }
+
+    /**
+     * La criticité après révision : la nouvelle, choisie parmi les valeurs actives; à défaut celle de
+     * l'allergie, relue même désactivée depuis — garder ce qui était consigné n'est pas un choix.
+     */
+    private ValeurDeReferentiel criticiteRetenue(ContexteAutorisation contexte, AllergieOuIntolerance allergie,
+                                                 Revision commande) {
+        if (commande.criticite() == null) {
+            return ListesDesAllergies.de(referentiels, contexte.etablissement()).criticite(allergie);
+        }
+        return referentiels.exigerActive(contexte.etablissement(),
+                AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE, commande.criticite());
     }
 
     /**

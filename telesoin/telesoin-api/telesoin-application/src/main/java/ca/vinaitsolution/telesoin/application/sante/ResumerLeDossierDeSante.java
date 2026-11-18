@@ -51,9 +51,11 @@ public class ResumerLeDossierDeSante implements LectureDuDossierDeSante {
                 .toList();
 
         List<AllergieOuIntolerance> allergiesDuDossier = depotAllergies.duDossier(contexte, usager);
+        ListesDesAllergies listes = ListesDesAllergies.de(referentiels, contexte.etablissement());
         List<String> allergies = allergiesDuDossier.stream()
                 .filter(allergie -> allergie.statut().estOpposable())
-                .map(this::decrire)
+                .sorted(listes.laPlusGraveDAbord())
+                .map(allergie -> decrire(allergie, listes))
                 .toList();
 
         Function<IdentifiantValeur, ValeurDeReferentiel> voies =
@@ -83,9 +85,9 @@ public class ResumerLeDossierDeSante implements LectureDuDossierDeSante {
                         probleme.constateA().toString().substring(0, 10)));
     }
 
-    private String decrire(AllergieOuIntolerance allergie) {
-        return "%s (%s) — %s".formatted(allergie.substance(), allergie.categorie().libelle(),
-                allergie.criticite().libelle());
+    private static String decrire(AllergieOuIntolerance allergie, ListesDesAllergies listes) {
+        return "%s (%s) — %s".formatted(allergie.substance(), listes.categorie(allergie).libelles().francais(),
+                listes.criticite(allergie).libelles().francais());
     }
 
     private static String decrire(LigneDeMedication ligne, Function<IdentifiantValeur, ValeurDeReferentiel> voies) {

@@ -121,4 +121,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/058-consultations-referentiels.sql
   - include:
+      file: db/changelog/059-listes-du-dossier-referentiels.sql
+  - include:
       file: db/changelog/060-nature-d-appel.sql

@@ -20,7 +20,10 @@ import {
   NatureChronologie,
   Probleme,
   Produit,
-  tonDeCriticite,
+  ListesDuDossier,
+  ValeurAttribuee,
+  attributVrai,
+  tonDeGravite,
 } from '../../partage/modeles-sante';
 import { ServiceSante } from './service-sante';
 import { enInstantDuJour } from '../../partage/dates';
@@ -80,7 +83,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
         <p class="avertissement">
           <strong>Allergies&nbsp;:</strong>
           @for (allergie of allergiesOpposables(); track allergie.identifiant) {
-            <span class="criticite" [class]="'criticite criticite--' + ton(allergie.criticite)">
+            <span class="criticite" [class]="'criticite criticite--' + ton(allergie.gravite)">
               {{ allergie.substance }} — {{ allergie.criticiteLibelle }}
             </span>
           }
@@ -325,39 +328,21 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                     />
                   </div>
 
-                  <div class="champ">
-                    <label for="allergie-categorie">Catégorie</label>
-                    <select
-                      id="allergie-categorie"
-                      class="ts-champ__controle"
-                      name="categorie"
-                      [(ngModel)]="formAllergie.categorie"
-                      aria-describedby="allergie-categorie-aide"
-                    >
-                      <option value="MEDICAMENT">Médicament</option>
-                      <option value="ALIMENT">Aliment</option>
-                      <option value="ENVIRONNEMENT">Environnement</option>
-                      <option value="AUTRE">Autre</option>
-                    </select>
-                    <span class="champ__aide" id="allergie-categorie-aide">
-                      « Médicament » permet d'alerter à la saisie d'un traitement.
-                    </span>
-                  </div>
+                  <!-- Catégories et criticités tirées des référentiels de l'établissement (FONC-T03). -->
+                  <ts-selection-referentiel
+                    class="champ"
+                    type="categorie-d-allergie"
+                    libelle="Catégorie"
+                    aide="Une catégorie médicamenteuse permet d'alerter à la saisie d'un traitement."
+                    [(valeur)]="formAllergie.categorie"
+                  />
 
-                  <div class="champ">
-                    <label for="allergie-criticite">Criticité</label>
-                    <select
-                      id="allergie-criticite"
-                      class="ts-champ__controle"
-                      name="criticite"
-                      [(ngModel)]="formAllergie.criticite"
-                    >
-                      <option value="LEGERE">Légère</option>
-                      <option value="MODEREE">Modérée</option>
-                      <option value="SEVERE">Sévère</option>
-                      <option value="POTENTIELLEMENT_FATALE">Potentiellement fatale</option>
-                    </select>
-                  </div>
+                  <ts-selection-referentiel
+                    class="champ"
+                    type="criticite-d-allergie"
+                    libelle="Criticité"
+                    [(valeur)]="formAllergie.criticite"
+                  />
                 </div>
 
                 <div class="champ">
@@ -369,12 +354,16 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                     rows="2"
                     maxlength="1000"
                     [(ngModel)]="formAllergie.reaction"
-                    [required]="formAllergie.criticite === 'POTENTIELLEMENT_FATALE'"
+                    [required]="reactionExigee()"
                     aria-describedby="allergie-reaction-aide"
                   ></textarea>
                   <span class="champ__aide" id="allergie-reaction-aide">
-                    Obligatoire pour une allergie potentiellement fatale : c'est la réaction qui
-                    permet à un soignant de juger, non l'étiquette.
+                    @if (reactionExigee()) {
+                      Obligatoire pour cette criticité : c'est la réaction qui permet à un soignant
+                      de juger, non l'étiquette.
+                    } @else {
+                      Facultative pour cette criticité, mais toujours utile au soignant suivant.
+                    }
                   </span>
                 </div>
 
@@ -400,7 +389,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                         {{ allergie.substance }}
                         <span
                           class="criticite"
-                          [class]="'criticite criticite--' + ton(allergie.criticite)"
+                          [class]="'criticite criticite--' + ton(allergie.gravite)"
                         >{{ allergie.criticiteLibelle }}</span>
                       </p>
                       @if (allergie.reaction) {
@@ -537,26 +526,16 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                     [(valeur)]="formMedicament.voie"
                   />
 
-                  <div class="champ">
-                    <label for="medicament-source">Source de l'information</label>
-                    <select
-                      id="medicament-source"
-                      class="ts-champ__controle"
-                      name="source"
-                      [(ngModel)]="formMedicament.source"
-                      aria-describedby="medicament-source-aide"
-                    >
-                      <option value="PRESCRIPTION">Prescription</option>
-                      <option value="DECLARATION_USAGER">Déclaré par la personne</option>
-                      <option value="RELEVE_PHARMACIE">Relevé de pharmacie</option>
-                    </select>
-                    <span class="champ__aide" id="medicament-source-aide">
-                      Tenir pour prescrit ce qui a été déclaré de mémoire ferait conclure à tort à
-                      une non-observance.
-                    </span>
-                  </div>
+                  <!-- Sources tirées du référentiel; leur attribut décide du prescripteur (FONC-T03). -->
+                  <ts-selection-referentiel
+                    class="champ"
+                    type="source-de-la-medication"
+                    libelle="Source de l'information"
+                    aide="Tenir pour prescrit ce qui a été déclaré de mémoire ferait conclure à tort à une non-observance."
+                    [(valeur)]="formMedicament.source"
+                  />
 
-                  @if (formMedicament.source === 'PRESCRIPTION') {
+                  @if (prescripteurExige()) {
                     <div class="champ">
                       <label for="medicament-prescripteur">Prescripteur</label>
                       <input
@@ -1032,10 +1011,11 @@ export class DossierSante {
     precision: '',
   };
 
+  /** Catégories et criticités : identifiants de valeurs; chaque liste retient la première à son chargement. */
   protected formAllergie = {
     substance: '',
-    categorie: 'MEDICAMENT',
-    criticite: 'MODEREE',
+    categorie: null as string | null,
+    criticite: null as string | null,
     reaction: '',
   };
 
@@ -1045,7 +1025,7 @@ export class DossierSante {
     posologie: '',
     /** Identifiant d'une valeur du référentiel; la liste retient la première à son chargement. */
     voie: null as string | null,
-    source: 'PRESCRIPTION',
+    source: null as string | null,
     prescripteur: '',
     debutA: this.aujourdHui,
     derogationAllergie: '',
@@ -1092,6 +1072,24 @@ export class DossierSante {
       void this.service.charger(identifiant);
     });
     void this.service.voiesDeTemperature().then((voies) => this.voiesDeTemperature.set(voies));
+    void this.service.listesDuDossier().then((listes) => this.listes.set(listes));
+  }
+
+  /** Listes du dossier avec leurs attributs : l'écran annonce les règles, sans connaître aucun code. */
+  protected readonly listes = signal<ListesDuDossier>({ categories: [], criticites: [], sources: [], niveaux: [] });
+
+  /** La criticité choisie exige-t-elle la réaction ? Son attribut le dit (ADR-0004). */
+  protected reactionExigee(): boolean {
+    return attributVrai(this.valeur(this.listes().criticites, this.formAllergie.criticite), 'exigeLaReaction');
+  }
+
+  /** La source choisie exige-t-elle un prescripteur ? Si non, le champ disparaît : le serveur le refuserait. */
+  protected prescripteurExige(): boolean {
+    return attributVrai(this.valeur(this.listes().sources, this.formMedicament.source), 'exigeUnPrescripteur');
+  }
+
+  private valeur(liste: readonly ValeurAttribuee[], id: string | null): ValeurAttribuee | undefined {
+    return liste.find((valeur) => valeur.id === id);
   }
 
   protected readonly allergiesOpposables = computed(() =>
@@ -1120,8 +1118,8 @@ export class DossierSante {
     return `${nombre} produit(s) proposé(s). Utilisez les flèches pour parcourir la liste.`;
   });
 
-  protected ton(criticite: string): string {
-    return tonDeCriticite(criticite);
+  protected ton(gravite: number): string {
+    return tonDeGravite(gravite);
   }
 
   protected compte(onglet: Onglet): number {
@@ -1256,12 +1254,9 @@ export class DossierSante {
         criticite: this.formAllergie.criticite,
         reaction: this.formAllergie.reaction || null,
       });
-      this.formAllergie = {
-        substance: '',
-        categorie: 'MEDICAMENT',
-        criticite: 'MODEREE',
-        reaction: '',
-      };
+      // Les listes gardent la catégorie et la criticité choisies : la saisie suivante est souvent
+      // de même nature.
+      this.formAllergie = { ...this.formAllergie, substance: '', reaction: '' };
       this.saisieOuverte.set(null);
     });
   }
@@ -1330,8 +1325,10 @@ export class DossierSante {
     if (denomination.length < 3) {
       return false;
     }
+    const categories = this.listes().categories;
     return (this.service.dossier()?.allergies.allergies ?? []).some((allergie) => {
-      if (allergie.categorie !== 'MEDICAMENT' || !allergie.opposable) {
+      const medicamenteuse = attributVrai(this.valeur(categories, allergie.categorie), 'estMedicamenteuse');
+      if (!medicamenteuse || !allergie.opposable) {
         return false;
       }
       const substance = allergie.substance.toLowerCase();
@@ -1347,19 +1344,16 @@ export class DossierSante {
         posologie: this.formMedicament.posologie,
         voie: this.formMedicament.voie,
         source: this.formMedicament.source,
-        prescripteur:
-          this.formMedicament.source === 'PRESCRIPTION'
-            ? this.formMedicament.prescripteur || null
-            : null,
+        prescripteur: this.prescripteurExige() ? this.formMedicament.prescripteur || null : null,
         debutA: enInstantDuJour(this.formMedicament.debutA),
         derogationAllergie: this.formMedicament.derogationAllergie || null,
       });
+      // Voie et source restent celles choisies : ce sont des identifiants du référentiel.
       this.formMedicament = {
+        ...this.formMedicament,
         codeProduit: '',
         denomination: '',
         posologie: '',
-        voie: 'ORALE',
-        source: 'PRESCRIPTION',
         prescripteur: '',
         debutA: this.aujourdHui,
         derogationAllergie: '',
@@ -1420,22 +1414,26 @@ export class DossierSante {
     if (!constat) {
       return;
     }
-    const niveau = window.prompt(
-      'Niveau d’urgence retenu : AUCUNE_URGENCE, SURVEILLANCE, CONSULTATION_SOUS_24H, ' +
-        'CONSULTATION_IMMEDIATE ou URGENCE_VITALE',
-      'SURVEILLANCE',
+    // Les niveaux viennent du référentiel de l'établissement (FONC-T03) : on les propose par leur
+    // numéro et leur libellé, jamais par un code.
+    const niveaux = this.listes().niveaux;
+    const proposition = Math.max(0, niveaux.findIndex((valeur) => !attributVrai(valeur, 'exigeUneSuite'))) + 1;
+    const reponse = window.prompt(
+      'Niveau d’urgence retenu (numéro) : ' +
+        niveaux.map((valeur, rang) => `${rang + 1}. ${valeur.libelle}`).join(' ; '),
+      String(proposition),
     );
+    const niveau = niveaux[Number(reponse) - 1];
     if (!niveau) {
       return;
     }
-    const suite =
-      niveau === 'AUCUNE_URGENCE' || niveau === 'SURVEILLANCE'
-        ? window.prompt('Suite décidée (facultatif)')
-        : window.prompt('Suite décidée (obligatoire à ce niveau d’urgence)');
+    const suite = attributVrai(niveau, 'exigeUneSuite')
+      ? window.prompt('Suite décidée (obligatoire à ce niveau d’urgence)')
+      : window.prompt('Suite décidée (facultatif)');
     await this.avecEnregistrement(() =>
       this.service.cloreUneConsultation(consultation.identifiant, {
         constat,
-        niveauDUrgence: niveau,
+        niveauDUrgence: niveau.id,
         suite: suite || null,
       }),
     );

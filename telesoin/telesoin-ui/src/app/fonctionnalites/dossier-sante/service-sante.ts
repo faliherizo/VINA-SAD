@@ -7,9 +7,11 @@ import {
   Consultation,
   DossierDeSante,
   EntreeChronologie,
+  ListesDuDossier,
   Medicament,
   Probleme,
   Produit,
+  ValeurAttribuee,
   VoletAllergique,
 } from '../../partage/modeles-sante';
 
@@ -120,10 +122,11 @@ export class ServiceSante {
 
   // ------------------------------------------------------------------ Allergies
 
+  /** Catégorie et criticité : identifiants de valeurs des référentiels; le serveur refuse une absence. */
   async consignerUneAllergie(demande: {
     substance: string;
-    categorie: string;
-    criticite: string;
+    categorie: string | null;
+    criticite: string | null;
     reaction?: string | null;
   }): Promise<void> {
     this.majVoletAllergique(
@@ -176,7 +179,8 @@ export class ServiceSante {
     posologie: string;
     /** Identifiant de la valeur du référentiel des voies; le serveur refuse une absence. */
     voie: string | null;
-    source: string;
+    /** Identifiant de la valeur du référentiel des sources; le serveur refuse une absence. */
+    source: string | null;
     prescripteur?: string | null;
     debutA: string;
     derogationAllergie?: string | null;
@@ -197,6 +201,32 @@ export class ServiceSante {
         }),
       ),
     );
+  }
+
+  // ------------------------------------------------------------------ Référentiels
+
+  /**
+   * Catégories, criticités, sources et niveaux d'urgence de l'établissement, avec leurs attributs
+   * (FONC-T03). L'écran en lit les attributs pour annoncer une règle avant l'envoi — réaction
+   * exigée, prescripteur demandé, suite obligatoire —; le serveur reste seul juge.
+   */
+  async listesDuDossier(): Promise<ListesDuDossier> {
+    const [categories, criticites, sources, niveaux] = await Promise.all([
+      this.referentiel('categorie-d-allergie'),
+      this.referentiel('criticite-d-allergie'),
+      this.referentiel('source-de-la-medication'),
+      this.referentiel('niveau-d-urgence'),
+    ]);
+    return { categories, criticites, sources, niveaux };
+  }
+
+  private async referentiel(type: string): Promise<ValeurAttribuee[]> {
+    try {
+      return await firstValueFrom(this.http.get<ValeurAttribuee[]>(urlApi(`/api/referentiels/${type}`)));
+    } catch {
+      // Sans la liste, l'écran n'annonce pas la règle; le serveur la fait respecter quand même.
+      return [];
+    }
   }
 
   // ------------------------------------------------------------------ Consultations

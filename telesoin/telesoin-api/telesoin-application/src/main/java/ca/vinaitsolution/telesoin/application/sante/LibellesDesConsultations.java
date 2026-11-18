@@ -13,11 +13,13 @@ import java.util.function.Function;
  * chargés une fois pour une page, non une fois par ligne.
  */
 record LibellesDesConsultations(Function<IdentifiantValeur, ValeurDeReferentiel> types,
-                                Function<IdentifiantValeur, ValeurDeReferentiel> voies) {
+                                Function<IdentifiantValeur, ValeurDeReferentiel> voies,
+                                Function<IdentifiantValeur, ValeurDeReferentiel> niveaux) {
 
     static LibellesDesConsultations de(ConsulterLesReferentiels referentiels, IdentifiantEtablissement etablissement) {
         return new LibellesDesConsultations(referentiels.resolveur(etablissement, Consultation.REFERENTIEL_DU_TYPE),
-                referentiels.resolveur(etablissement, SignesVitaux.REFERENTIEL_DE_LA_VOIE));
+                referentiels.resolveur(etablissement, SignesVitaux.REFERENTIEL_DE_LA_VOIE),
+                referentiels.resolveur(etablissement, Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE));
     }
 
     String type(IdentifiantValeur type) {
@@ -26,5 +28,9 @@ record LibellesDesConsultations(Function<IdentifiantValeur, ValeurDeReferentiel>
 
     String voie(IdentifiantValeur voie) {
         return voies.apply(voie).libelles().francais();
+    }
+
+    String niveauDUrgence(IdentifiantValeur niveau) {
+        return niveaux.apply(niveau).libelles().francais();
     }
 }

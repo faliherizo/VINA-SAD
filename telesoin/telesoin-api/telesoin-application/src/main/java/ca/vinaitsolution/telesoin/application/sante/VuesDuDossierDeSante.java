@@ -1,8 +1,5 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
-import java.util.function.Function;
-import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
-import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
@@ -86,15 +83,15 @@ public final class VuesDuDossierDeSante {
                 probleme.estActif());
     }
 
-    static VueAllergie versVue(AllergieOuIntolerance allergie) {
+    static VueAllergie versVue(AllergieOuIntolerance allergie, ListesDesAllergies listes) {
         return new VueAllergie(
                 allergie.identifiant().toString(),
                 allergie.substance(),
-                allergie.categorie().name(),
-                allergie.categorie().libelle(),
-                allergie.criticite().name(),
-                allergie.criticite().libelle(),
-                allergie.criticite().gravite(),
+                allergie.categorie().valeur().toString(),
+                listes.categorie(allergie).libelles().francais(),
+                allergie.criticite().valeur().toString(),
+                listes.criticite(allergie).libelles().francais(),
+                listes.gravite(allergie),
                 allergie.reaction().orElse(null),
                 allergie.statut().name(),
                 allergie.statut().libelle(),
@@ -111,16 +108,16 @@ public final class VuesDuDossierDeSante {
                 statut.laQuestionAEtePosee(), statut.declareA(), statut.declarePar());
     }
 
-    static VueMedication versVue(LigneDeMedication ligne, Function<IdentifiantValeur, ValeurDeReferentiel> voies) {
+    static VueMedication versVue(LigneDeMedication ligne, ListesDeLaMedication listes) {
         return new VueMedication(
                 ligne.identifiant().toString(),
                 ligne.codeProduit().orElse(null),
                 ligne.denominationSaisie(),
                 ligne.posologie(),
                 ligne.voie().valeur().toString(),
-                voies.apply(ligne.voie()).libelles().francais(),
-                ligne.source().name(),
-                ligne.source().libelle(),
+                listes.voie(ligne),
+                ligne.source().valeur().toString(),
+                listes.source(ligne),
                 ligne.prescripteur().orElse(null),
                 ligne.debutA(),
                 ligne.finA().orElse(null),
@@ -150,9 +147,8 @@ public final class VuesDuDossierDeSante {
                 consultation.statut().name(),
                 consultation.statut().libelle(),
                 consultation.constat().orElse(null),
-                consultation.niveauDUrgence().map(Enum::name).orElse(null),
-                consultation.niveauDUrgence()
-                        .map(niveau -> niveau.libelle()).orElse(null),
+                consultation.niveauDUrgence().map(niveau -> niveau.valeur().toString()).orElse(null),
+                consultation.niveauDUrgence().map(libelles::niveauDUrgence).orElse(null),
                 consultation.suite().orElse(null),
                 consultation.closeA().orElse(null),
                 consultation.contexteFige().map(Consultation.ContexteFige::problemesActifs)
