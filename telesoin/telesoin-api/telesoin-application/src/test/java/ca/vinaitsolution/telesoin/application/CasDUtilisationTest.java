@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.application.espaceusager.RepondreAuQuestionnai
 import ca.vinaitsolution.telesoin.application.espaceusager.SaisirMesureParUsager;
 import ca.vinaitsolution.telesoin.application.mesure.EchoirOccurrencesAttendues;
 import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
+import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.application.suivi.InscrireUsagerAuSuivi;
 import ca.vinaitsolution.telesoin.application.tableaubord.ConsulterFileAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
@@ -349,7 +350,8 @@ class CasDUtilisationTest {
     class File {
 
         private ConsulterFileAlertes casDUtilisation() {
-            return new ConsulterFileAlertes(alertes, horloge);
+            return new ConsulterFileAlertes(alertes, episodes,
+                    new PorteeDesEquipes(new DepotsEnMemoire.Organisation()), horloge);
         }
 
         @Test
@@ -420,7 +422,9 @@ class CasDUtilisationTest {
     class Dossier {
 
         private ConsulterDossierUsager casDUtilisation() {
-            return new ConsulterDossierUsager(episodes, mesures, attendues, alertes, protocoles, horloge);
+            return new ConsulterDossierUsager(episodes,
+                    new ConsulterDossierUsager.Lectures(mesures, attendues, alertes, protocoles),
+                    new PorteeDesEquipes(new DepotsEnMemoire.Organisation()), horloge);
         }
 
         @Test

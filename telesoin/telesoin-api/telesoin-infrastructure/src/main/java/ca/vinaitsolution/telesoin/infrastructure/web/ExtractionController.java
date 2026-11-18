@@ -69,6 +69,13 @@ public class ExtractionController {
         this.fournisseurContexte = fournisseurContexte;
     }
 
+    /** Le contexte de la requête, refusé avant que la réponse en flux ne parte (403 et non 200 tronqué). */
+    private ContexteAutorisation autoriser(HttpServletRequest requete) {
+        ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
+        extraireJeuDeDonnees.verifierLAcces(contexte);
+        return contexte;
+    }
+
     /** Dictionnaire des données, engendré depuis le catalogue des jeux. */
     @GetMapping("/dictionnaire")
     public List<ConsulterDictionnaire.JeuDecrit> dictionnaire(HttpServletRequest requete) {
@@ -82,7 +89,7 @@ public class ExtractionController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant debut,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant fin) {
 
-        ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
+        ContexteAutorisation contexte = autoriser(requete);
         JeuDeDonnees jeu = JeuDeDonnees.parNom(nomDuJeu);
         PeriodeExtraction periode = new PeriodeExtraction(debut, fin);
 
@@ -126,7 +133,7 @@ public class ExtractionController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant debut,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant fin) {
 
-        ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
+        ContexteAutorisation contexte = autoriser(requete);
         JeuDeDonnees jeu = JeuDeDonnees.parNom(nomDuJeu);
         PeriodeExtraction periode = new PeriodeExtraction(debut, fin);
 
@@ -191,7 +198,7 @@ public class ExtractionController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant debut,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant fin) {
 
-        ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
+        ContexteAutorisation contexte = autoriser(requete);
         JeuDeDonnees jeu = JeuDeDonnees.parNom(nomDuJeu);
         PeriodeExtraction periode = new PeriodeExtraction(debut, fin);
 
@@ -263,7 +270,7 @@ public class ExtractionController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant debut,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant fin) {
 
-        ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
+        ContexteAutorisation contexte = autoriser(requete);
         JeuDeDonnees jeu = JeuDeDonnees.parNom(nomDuJeu);
         PeriodeExtraction periode = new PeriodeExtraction(debut, fin);
         List<String> entetes = jeu.entetes();

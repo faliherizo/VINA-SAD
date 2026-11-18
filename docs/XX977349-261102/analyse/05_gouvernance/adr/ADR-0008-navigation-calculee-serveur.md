@@ -54,6 +54,26 @@ Un écran dont toutes les adresses décident par permission déclare les permiss
 plus que de repli quand la réponse manque. Option écartée : recopier les permissions dans l'interface
 (seconde source de vérité, précisément ce que cet ADR voulait éviter).
 
+## Incrément 3 — écrans restants (2026-11-17)
+
+Les adresses qui ne décidaient qu'à la porte du transport décident désormais dans leur cas
+d'utilisation, pour exactement les rôles que la porte admettait : format d'import du registre,
+types de question, « mes équipes », trames archivées, catalogue des appareils (nouvelle permission
+`objets-connectes.catalogue.consulter`, administration comprise), lecture d'une synthèse
+d'interprétation, extraction (refusée avant l'envoi en flux), permissions exigibles d'un cycle de vie
+(servies par l'écran lui-même). Les compteurs de tâches et la charge d'intervention n'admettent plus
+l'extraction, que la porte refusait déjà : on aligne la décision sur ce qui s'appliquait, sans rien
+rouvrir. Ces adresses passent à `authenticated()`, et 11 écrans de plus s'ouvrent par permission
+(registre, interprétations, tâches, messagerie, organisation, questionnaires, parc, objets connectés,
+intégration, extraction, cycles de vie).
+
+Restent par rôle, avec leur raison : `/utilisation` (sa permission est celle du module plateforme,
+l'écran appartient au module rapports), `/rapports` (le catalogue des rapports s'ouvre plus large
+que sa porte), `/console-objets` (aucune permission n'est détenue par exactement ses quatre rôles),
+les écrans de l'exploitation et les onglets mobiles — qui suivent déjà la navigation servie, mais
+dont l'ouverture qualifie la personne au regard de l'usager (l'usager, son proche, son milieu de vie)
+plutôt qu'elle ne lui accorde un droit.
+
 ## Liens
 
 ADR-0005, ADR-0007 · US-105.

@@ -90,7 +90,17 @@ public class ConsulterLesSyntheses {
                 .toList();
     }
 
+    /**
+     * Une synthèse entière, par son identifiant — la lecture de l'écran des interprétations.
+     *
+     * <p>Exige la consultation des interprétations en plus du titre d'accès au dossier (DYN-09) :
+     * ce titre admet l'usager lui-même et le proche consenti, à qui seul l'extrait relu est destiné
+     * ({@link #pourLUsager}). La porte du transport les tenait à l'écart de cette adresse; la
+     * permission le fait désormais ici, ce qui permet à la porte de ne plus filtrer par rôle codé.
+     */
     public VueSynthese parIdentifiant(ContexteAutorisation contexte, UUID identifiant) {
+        contexte.exigerPermission("dossier-sante.interpretations.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, identifiant)
                 .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));
         exigerLaLecture(contexte, synthese.usager());

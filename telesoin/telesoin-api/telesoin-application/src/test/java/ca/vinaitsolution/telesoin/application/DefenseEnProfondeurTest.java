@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
 import ca.vinaitsolution.telesoin.application.interpretation.GererLeConsentementALAide;
+import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesAllergies;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesConsultations;
@@ -398,8 +399,10 @@ class DefenseEnProfondeurTest {
     @DisplayName("le dossier de télésuivi d'un autre établissement est refusé, même si le dépôt le rend")
     void dossierEtranger() {
         ConsulterDossierUsager consulter = new ConsulterDossierUsager(episodesQuiFuient(),
-                new DepotsEnMemoire.Mesures(), new DepotsEnMemoire.MesuresAttendues(),
-                new DepotsEnMemoire.Alertes(), new DepotsEnMemoire.Protocoles(), HORLOGE);
+                new ConsulterDossierUsager.Lectures(new DepotsEnMemoire.Mesures(),
+                        new DepotsEnMemoire.MesuresAttendues(), new DepotsEnMemoire.Alertes(),
+                        new DepotsEnMemoire.Protocoles()),
+                new PorteeDesEquipes(new DepotsEnMemoire.Organisation()), HORLOGE);
 
         assertThatThrownBy(() -> consulter.executer(capitale(), USAGER))
                 .isInstanceOf(AccesRefuse.class);

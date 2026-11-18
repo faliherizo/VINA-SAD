@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.tache;
 
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
 import ca.vinaitsolution.telesoin.domain.cyclevie.TransitionDuCycle;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
@@ -42,12 +43,16 @@ import java.util.stream.Collectors;
  * <strong>dédupliquées sur ce fait</strong> : réévaluer la même alerte ne crée pas une seconde
  * tâche. Sans cela, la file se remplirait de doublons et cesserait d'être lue, ce qui est la seule
  * façon certaine de rendre une liste de tâches inutile.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). À portée d'équipe, la file et ses compteurs ne portent que
+ * sur les tâches dont l'équipe porteuse est une équipe active de la personne — celle de l'épisode à
+ * l'ouverture de la tâche. Une tâche sans équipe relève de l'établissement et reste hors de vue.
  */
 public class GererLesTaches {
 
     private final DepotTaches depot;
     private final DepotEpisodesSuivi depotEpisodes;
-    private final DepotOrganisation depotOrganisation;
+    private final PorteeDesEquipes portee;
     private final DepotUsagers depotUsagers;
     private final CyclesDeVie cycles;
     private final Clock horloge;
@@ -58,7 +63,7 @@ public class GererLesTaches {
         this.cycles = cycles;
         this.depot = depot;
         this.depotEpisodes = depotEpisodes;
-        this.depotOrganisation = depotOrganisation;
+        this.portee = new PorteeDesEquipes(depotOrganisation);
         this.depotUsagers = depotUsagers;
         this.horloge = horloge;
     }
@@ -155,7 +160,8 @@ public class GererLesTaches {
                 Role.ROLE_TS_PARC);
         Instant maintenant = horloge.instant();
         Page<Tache> page = depot.file(contexte,
-                critere == null ? DepotTaches.CritereTaches.aucun() : critere, pagination);
+                critere == null ? DepotTaches.CritereTaches.aucun() : critere,
+                portee.de(contexte, "telesurveillance.taches.consulter"), pagination);
         Map<IdentifiantUsager, String> noms = nommer(contexte, page.elements());
         Map<Integer, DefinitionDeCycleDeVie> parVersion = new java.util.HashMap<>();
         return page.transformer(tache -> versVue(tache, noms, maintenant, new Cycle(
@@ -185,10 +191,11 @@ public class GererLesTaches {
     public DepotTaches.CompteursTaches compteurs(ContexteAutorisation contexte) {
         // Mêmes habilitations que la file : montrer une file sans ses compteurs, ou l'inverse,
         // produit un écran dont la moitié est refusée — et l'utilisateur en conclut une panne.
+        // L'extraction n'y figure plus (DYN-09) : la porte du transport la lui refusait déjà.
         contexte.exigerPermission("telesurveillance.taches.compter",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
-                Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
-        return depot.compteurs(contexte);
+                Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
+        return depot.compteurs(contexte, portee.de(contexte, "telesurveillance.taches.compter"));
     }
 
     private Tache charger(ContexteAutorisation contexte, String identifiant) {

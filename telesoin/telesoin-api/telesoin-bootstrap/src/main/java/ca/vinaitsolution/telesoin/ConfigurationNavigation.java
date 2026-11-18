@@ -50,32 +50,42 @@ public class ConfigurationNavigation {
                 web("/mon-suivi", "espace-usager", ROLE_TS_USAGER),
                 web("/mes-acces", "espace-usager", ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE),
                 web("/messagerie", "communication", ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE,
-                        ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE),
+                        ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE).ouvertPar("communication.messages.echanger"),
                 web("/tableau-bord", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("telesurveillance.alertes.consulter"),
                 web("/cohorte", TELESURVEILLANCE, ROLE_TS_INSCRIPTION, ROLE_TS_INTERVENANT,
                         ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.cohorte.consulter"),
                 web("/registre-usagers", "usager", ROLE_TS_INSCRIPTION, ROLE_TS_INTERVENANT,
-                        ROLE_TS_PILOTAGE),
-                web("/interpretations", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE),
+                        ROLE_TS_PILOTAGE).ouvertPar("usager.usagers.consulter"),
+                web("/interpretations", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
+                        .ouvertPar("dossier-sante.interpretations.consulter"),
                 web("/taches", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
-                        ROLE_TS_INSCRIPTION, ROLE_TS_PARC),
+                        ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("telesurveillance.taches.consulter"),
                 web("/protocoles", TELESURVEILLANCE, ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.protocoles.configurer"),
                 web("/horaire-des-rappels", "communication", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
                         ROLE_TS_INSCRIPTION).ouvertPar("communication.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
-                        ROLE_TS_INSCRIPTION),
-                web("/questionnaires", "questionnaires", ROLE_TS_PILOTAGE),
-                web("/parc", OBJETS_CONNECTES, ROLE_TS_PARC, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE),
+                        ROLE_TS_INSCRIPTION).ouvertPar("organisation.organisation.consulter"),
+                web("/questionnaires", "questionnaires", ROLE_TS_PILOTAGE)
+                        .ouvertPar("questionnaires.questionnaires.configurer"),
+                web("/parc", OBJETS_CONNECTES, ROLE_TS_PARC, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
+                        .ouvertPar("objets-connectes.parc.consulter"),
                 web("/objets-connectes", OBJETS_CONNECTES, ROLE_TS_PARC, ROLE_TS_INTERVENANT,
-                        ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION),
+                        ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION).ouvertPar("objets-connectes.appareils.consulter"),
                 web("/integration", OBJETS_CONNECTES, ROLE_TS_PARC, ROLE_TS_PILOTAGE,
-                        ROLE_TS_INTERVENANT, ROLE_TS_INSCRIPTION),
+                        ROLE_TS_INTERVENANT, ROLE_TS_INSCRIPTION).ouvertPar("objets-connectes.appareils.consulter"),
+                // Aucune permission n'est détenue par exactement ces quatre rôles (l'administration
+                // éprouve un appareil sans lire le parc) : l'écran décide encore par rôle.
                 web("/console-objets", OBJETS_CONNECTES, ROLE_TS_PARC, ROLE_TS_INTERVENANT,
                         ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION),
+                // L'utilisation se lit sous « plateforme.utilisation.consulter », permission d'un
+                // autre module que celui de l'écran : la déclarer ouvrante ferait dépendre l'entrée
+                // d'un module qui n'est pas le sien (FONC-T06). L'écran décide encore par rôle.
                 web("/utilisation", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION),
+                // Le catalogue des rapports garde sa porte par rôle (ConfigurationSecurite).
                 web("/rapports", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION),
-                web("/extraction", RAPPORTS, ROLE_TS_EXTRACTION, ROLE_TS_PILOTAGE),
+                web("/extraction", RAPPORTS, ROLE_TS_EXTRACTION, ROLE_TS_PILOTAGE)
+                        .ouvertPar("rapports.donnees.extraire"),
                 web("/administration", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.comptes.gerer"),
                 web("/journal", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE)
                         .ouvertPar("plateforme.journal.consulter"),
@@ -83,7 +93,8 @@ public class ConfigurationNavigation {
                         .ouvertPar("referentiel.referentiels.administrer"),
                 web("/roles", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.roles.administrer"),
                 web("/parametres", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.parametres.administrer"),
-                web("/cycles-de-vie", PLATEFORME, ROLE_TS_ADMINISTRATION),
+                web("/cycles-de-vie", PLATEFORME, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("plateforme.cycles-de-vie.administrer"),
                 web("/gouvernance-ia", PLATEFORME, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("plateforme.gouvernance-ia.consulter"),
                 web("/evenements-de-securite", PLATEFORME, ROLE_TS_ADMINISTRATION)

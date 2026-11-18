@@ -16,5 +16,12 @@
     "permission": "telesurveillance.alertes.traiter",
     "porteeChoisie": "EQUIPE",
     "libellePortee": "les usagers de ses équipes seulement"
+  },
+  "ecransRestants": {
+    "compte": "magasinier",
+    "ecrans": [
+      { "chemin": "/registre-usagers", "groupe": "Suivi", "entree": "Usagers", "titre": "Usagers" },
+      { "chemin": "/extraction", "groupe": "Analyse", "entree": "Extraction", "titre": "Extraction des données d'évaluation" }
+    ]
   }
 }

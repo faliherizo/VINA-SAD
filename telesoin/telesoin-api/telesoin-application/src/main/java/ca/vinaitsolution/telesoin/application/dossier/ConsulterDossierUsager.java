@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.dossier;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
@@ -37,6 +38,10 @@ import java.util.Optional;
  * par cause. Une mesure non prise et une mesure prise mais non transmise se ressemblent dans un flux
  * brut ; elles appellent pourtant deux interventions opposées — rappeler l'usager, ou vérifier sa
  * passerelle (questions 7 et 12 de l'avis).
+ *
+ * <p><strong>Portée</strong> (FONC-T01). À portée d'équipe, le dossier ne s'ouvre que si l'équipe
+ * responsable de l'épisode ouvert est une équipe active de la personne : la cohorte ne le montre
+ * pas, son adresse ne doit pas l'ouvrir davantage.
  */
 public class ConsulterDossierUsager {
 
@@ -49,16 +54,22 @@ public class ConsulterDossierUsager {
     private final DepotMesuresAttendues depotMesuresAttendues;
     private final DepotAlertes depotAlertes;
     private final DepotProtocoles depotProtocoles;
+    private final PorteeDesEquipes portee;
     private final Clock horloge;
 
-    public ConsulterDossierUsager(DepotEpisodesSuivi depotEpisodes, DepotMesures depotMesures,
-                                  DepotMesuresAttendues depotMesuresAttendues, DepotAlertes depotAlertes,
-                                  DepotProtocoles depotProtocoles, Clock horloge) {
+    /** Les dépôts lus par le dossier — regroupés pour que le constructeur reste lisible. */
+    public record Lectures(DepotMesures mesures, DepotMesuresAttendues attendues, DepotAlertes alertes,
+                           DepotProtocoles protocoles) {
+    }
+
+    public ConsulterDossierUsager(DepotEpisodesSuivi depotEpisodes, Lectures lectures,
+                                  PorteeDesEquipes portee, Clock horloge) {
         this.depotEpisodes = depotEpisodes;
-        this.depotMesures = depotMesures;
-        this.depotMesuresAttendues = depotMesuresAttendues;
-        this.depotAlertes = depotAlertes;
-        this.depotProtocoles = depotProtocoles;
+        this.depotMesures = lectures.mesures();
+        this.depotMesuresAttendues = lectures.attendues();
+        this.depotAlertes = lectures.alertes();
+        this.depotProtocoles = lectures.protocoles();
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -93,6 +104,7 @@ public class ConsulterDossierUsager {
                 .orElseThrow(() -> new RessourceIntrouvable(
                         "Aucun épisode de suivi ouvert pour cet usager dans votre établissement."));
         contexte.exigerMemeEtablissement(episode.etablissement());
+        portee.exiger(contexte, "dossier-sante.dossier.consulter", episode.equipeResponsable());
 
         Instant maintenant = horloge.instant();
         Optional<JeuDeSeuils> seuils = depotProtocoles.seuilsEnVigueur(usager, maintenant);

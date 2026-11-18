@@ -157,8 +157,17 @@ public class GererLOrganisation {
                 .toList();
     }
 
-    /** Équipes de l'utilisateur courant — sert le filtrage par défaut de ses listes. */
+    /**
+     * Équipes de l'utilisateur courant — sert le filtrage par défaut de ses listes.
+     *
+     * <p>Exige la permission de qui travaille dans un point de service : ce sont exactement les
+     * rôles que la porte du transport admettait (le parc compris), qui ne filtre donc plus par rôle
+     * codé (DYN-09). Sans vérification ici, l'adresse ne pouvait pas quitter cette porte.
+     */
     public List<VueEquipe> mesEquipes(ContexteAutorisation contexte) {
+        contexte.exigerPermission("organisation.points-de-service.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION,
+                Role.ROLE_TS_PARC);
         return depot.equipesDe(contexte, contexte.identifiantUtilisateur()).stream()
                 .map(GererLOrganisation::versVue).toList();
     }

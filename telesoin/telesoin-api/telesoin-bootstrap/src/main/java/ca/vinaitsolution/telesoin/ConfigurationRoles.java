@@ -71,6 +71,8 @@ public class ConfigurationRoles {
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
     private static final String PARC_SUIVRE = "objets-connectes.parc.suivre";
     private static final String PARC_COMPTER = "objets-connectes.parc.compter";
+    /* Catalogue des appareils (DYN-09) : exactement les rôles qu'admettait la porte du transport. */
+    private static final String CATALOGUE = "objets-connectes.catalogue.consulter";
     private static final String QUESTIONNAIRES_CONSULTER = "questionnaires.questionnaires.consulter";
     private static final String RAPPORTS_PRODUIRE = "rapports.rapports.produire";
     private static final String RAPPORTS_CONSULTER = "rapports.rapports.consulter";
@@ -89,14 +91,14 @@ public class ConfigurationRoles {
                         CONSENTEMENTS_CONSULTER, "education.fiches.consulter", FICHES_REMETTRE,
                         "communication.appels.ouvrir", APPELS_COMPTER, RAPPELS_CONSULTER, ORGANISATION_CONSULTER,
                         POINTS_DE_SERVICE, APPAIRER, APPAREILS_CONSULTER, PARC_CONSULTER, PARC_SUIVRE,
-                        PARC_COMPTER, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
+                        PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, RAPPORTS_CONSULTER,
                         VOLUMETRIE),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, PROFIL, USAGERS_CONSULTER, "usager.usagers.inscrire",
                         CONSENTEMENTS_GERER, CONSENTEMENTS_CONSULTER, "telesurveillance.cohorte.consulter",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, SUIVIS_GERER, "telesurveillance.suivis.inscrire",
                         ALLERGIES, CONSENTEMENT_AIDE, ORGANISATION_CONSULTER, POINTS_DE_SERVICE, RAPPELS_CONSULTER,
-                        APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer"),
+                        APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer", CATALOGUE),
                 de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, PROFIL, MESSAGES, JOURNAL,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
@@ -105,20 +107,22 @@ public class ConfigurationRoles {
                         "education.fiches.publier", "education.fiches.consulter", FICHES_REMETTRE, DOSSIER_CONSULTER,
                         "dossier-sante.interpretations.consulter", INTERVENTIONS_COMPTER, USAGERS_CONSULTER,
                         CONSENTEMENTS_CONSULTER, "communication.rappels.regler", RAPPELS_CONSULTER, APPELS_COMPTER,
-                        APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
+                        APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
-                        APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE),
+                        APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,
+                        CATALOGUE),
+                // Ni les compteurs de tâches ni la charge d'intervention (DYN-09) : la porte du
+                // transport les refusait à l'extraction; la permission reprend ce qui s'appliquait.
                 de(ROLE_TS_EXTRACTION, "Extraction", true, PROFIL, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER, EXTRAIRE,
-                        VOLUMETRIE, UTILISATION, LICENCES, TACHES_COMPTER, PARC_COMPTER, INTERVENTIONS_COMPTER,
-                        APPELS_COMPTER),
+                        VOLUMETRIE, UTILISATION, LICENCES, PARC_COMPTER, APPELS_COMPTER),
                 de(ROLE_TS_ADMINISTRATION, "Administration de l'établissement", true, PROFIL, LICENCES,
                         "identite.comptes.gerer", "identite.roles.administrer", "referentiel.referentiels.administrer",
                         "plateforme.journal.consulter", "plateforme.parametres.administrer",
                         "plateforme.gouvernance-ia.consulter", "plateforme.evenements-securite.consulter",
                         "plateforme.evenements-securite.observer", "plateforme.donnees.exporter",
-                        "plateforme.cycles-de-vie.administrer", "plateforme.destructions.consulter"),
+                        "plateforme.cycles-de-vie.administrer", "plateforme.destructions.consulter", CATALOGUE),
                 de(ROLE_TS_USAGER, "Usager", false, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger"),

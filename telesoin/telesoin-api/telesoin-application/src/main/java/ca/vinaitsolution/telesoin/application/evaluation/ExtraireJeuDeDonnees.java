@@ -36,8 +36,19 @@ public class ExtraireJeuDeDonnees {
     @Journalise(ActeJournalise.EXTRAIRE_DONNEES)
     public void executer(ContexteAutorisation contexte, JeuDeDonnees jeu, PeriodeExtraction periode,
                          Consumer<List<String>> consommateur) {
+        verifierLAcces(contexte);
+        depotExtraction.parcourir(contexte, jeu, periode, consommateur);
+    }
+
+    /**
+     * Refuse l'extraction avant tout envoi (DYN-09).
+     *
+     * <p>Une extraction s'écrit en flux : quand {@link #executer} décide, l'en-tête « 200 » est déjà
+     * parti et un refus ne peut plus devenir un 403. L'adresse appelle donc cette vérification
+     * d'abord — c'est ce qui permet à la porte du transport de ne plus filtrer par rôle codé.
+     */
+    public void verifierLAcces(ContexteAutorisation contexte) {
         contexte.exigerPermission("rapports.donnees.extraire",
                 Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_PILOTAGE);
-        depotExtraction.parcourir(contexte, jeu, periode, consommateur);
     }
 }

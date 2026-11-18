@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.application.tableaubord.ConsulterFileAlertes;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
@@ -82,10 +83,13 @@ class GardesDeRoleTest {
         DepotsEnMemoire.Allergies allergies = new DepotsEnMemoire.Allergies();
         DepotsEnMemoire.Medication medication = new DepotsEnMemoire.Medication();
 
+        PorteeDesEquipes portee = new PorteeDesEquipes(new DepotsEnMemoire.Organisation());
         ConsulterDossierUsager dossier = new ConsulterDossierUsager(new DepotsEnMemoire.Episodes(),
-                new DepotsEnMemoire.Mesures(), new DepotsEnMemoire.MesuresAttendues(),
-                new DepotsEnMemoire.Alertes(), new DepotsEnMemoire.Protocoles(), HORLOGE);
-        ConsulterFileAlertes file = new ConsulterFileAlertes(new DepotsEnMemoire.Alertes(), HORLOGE);
+                new ConsulterDossierUsager.Lectures(new DepotsEnMemoire.Mesures(),
+                        new DepotsEnMemoire.MesuresAttendues(), new DepotsEnMemoire.Alertes(),
+                        new DepotsEnMemoire.Protocoles()), portee, HORLOGE);
+        ConsulterFileAlertes file = new ConsulterFileAlertes(new DepotsEnMemoire.Alertes(),
+                new DepotsEnMemoire.Episodes(), portee, HORLOGE);
         /*
          * Dépôt nul, volontairement : le registre des établissements n'a pas de double, et il n'en
          * a pas besoin. Si la garde tient, rien ne sera lu — et si elle cède, l'appel échouera sur

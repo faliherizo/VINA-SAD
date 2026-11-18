@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.objetconnecte.ConnecterUnAppareil;
+import ca.vinaitsolution.telesoin.application.objetconnecte.ConsulterLeCatalogueDesAppareils;
 import ca.vinaitsolution.telesoin.application.objetconnecte.RecevoirUneTrame;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
@@ -19,7 +20,6 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
-import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -61,18 +61,18 @@ public class ObjetConnecteController {
 
     private final ConnecterUnAppareil connecterUnAppareil;
     private final RecevoirUneTrame recevoirUneTrame;
-    private final DepotObjetsConnectes depot;
+    private final ConsulterLeCatalogueDesAppareils catalogue;
     private final FournisseurContexte fournisseurContexte;
     private final java.time.Clock horloge;
 
     public ObjetConnecteController(ConnecterUnAppareil connecterUnAppareil,
                                    RecevoirUneTrame recevoirUneTrame,
-                                   DepotObjetsConnectes depot,
+                                   ConsulterLeCatalogueDesAppareils catalogue,
                                    FournisseurContexte fournisseurContexte,
                                    java.time.Clock horloge) {
         this.connecterUnAppareil = connecterUnAppareil;
         this.recevoirUneTrame = recevoirUneTrame;
-        this.depot = depot;
+        this.catalogue = catalogue;
         this.fournisseurContexte = fournisseurContexte;
         this.horloge = horloge;
     }
@@ -140,7 +140,7 @@ public class ObjetConnecteController {
      */
     @GetMapping("/contrat-d-integration")
     public ContratDIntegration contratDIntegration(HttpServletRequest requete) {
-        fournisseurContexte.depuis(requete);
+        catalogue.exigerLaConsultation(contexte(requete));
         return new ContratDIntegration(
                 java.util.Arrays.stream(ProtocoleTransport.values())
                         .map(protocole -> new VueProtocole(protocole.name(), protocole.libelle(),
@@ -186,22 +186,13 @@ public class ObjetConnecteController {
     @GetMapping("/modeles")
     public List<VueModele> catalogue(HttpServletRequest requete,
                                      @RequestParam(required = false) Boolean sansTelephone) {
-        // La lecture du catalogue n'expose aucune donnée d'usager : elle est ouverte à tout
-        // professionnel authentifié, la chaîne de sécurité ayant déjà filtré les rôles.
-        fournisseurContexte.depuis(requete);
-
-        List<ModeleAppareil> modeles = Boolean.TRUE.equals(sansTelephone)
-                ? CatalogueDesModeles.sansTelephoneNiInternet()
-                : CatalogueDesModeles.tous();
-
-        return modeles.stream().map(ObjetConnecteController::versVue).toList();
+        return catalogue.modeles(contexte(requete), Boolean.TRUE.equals(sansTelephone)).stream()
+                .map(ObjetConnecteController::versVue).toList();
     }
 
     @GetMapping("/modeles/{code}")
     public VueModele modele(HttpServletRequest requete, @PathVariable String code) {
-        fournisseurContexte.depuis(requete);
-        return CatalogueDesModeles.parCode(code).map(ObjetConnecteController::versVue)
-                .orElseThrow(() -> new RessourceIntrouvable("Modèle inconnu : " + code));
+        return versVue(catalogue.modele(contexte(requete), code));
     }
 
     // ------------------------------------------------------------------ Appairage
@@ -261,7 +252,7 @@ public class ObjetConnecteController {
             @RequestParam(required = false) String numeroDeSerie,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer taille) {
-        return depot.trames(contexte(requete), numeroDeSerie, Pagination.de(page, taille));
+        return connecterUnAppareil.trames(contexte(requete), numeroDeSerie, Pagination.de(page, taille));
     }
 
     // ------------------------------------------------------------------ Banc d'essai
@@ -283,7 +274,7 @@ public class ObjetConnecteController {
     @PostMapping("/banc-essai")
     public ResultatDeBanc bancDEssai(HttpServletRequest requete,
                                      @Valid @RequestBody DemandeDeBanc demande) {
-        fournisseurContexte.depuis(requete);
+        catalogue.exigerLaConsultation(contexte(requete));
 
         ModeleAppareil modele = CatalogueDesModeles.parCode(demande.codeModele())
                 .orElseThrow(() -> new RegleMetierViolee(
@@ -359,11 +350,7 @@ public class ObjetConnecteController {
     @PostMapping("/simulation")
     public VueTrameSimulee simuler(HttpServletRequest requete,
                                    @Valid @RequestBody DemandeSimulation demande) {
-        contexte(requete);
-
-        ModeleAppareil modele = CatalogueDesModeles.parCode(demande.codeModele())
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Modèle inconnu : " + demande.codeModele()));
+        ModeleAppareil modele = catalogue.modele(contexte(requete), demande.codeModele());
 
         Instant maintenant = horloge.instant();
         TrameRecue trame = SimulateurDAppareil.simuler(modele, demande.numeroDeSerie(),

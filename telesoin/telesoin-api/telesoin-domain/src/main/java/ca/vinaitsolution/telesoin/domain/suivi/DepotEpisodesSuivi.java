@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.suivi;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import java.util.List;
 import java.util.Optional;
@@ -31,10 +32,11 @@ public interface DepotEpisodesSuivi {
      *
      * <p>Paginée et non bornée par une simple limite : la cohorte cible du projet compte quatre
      * cents usagers, et l'intervenant doit pouvoir la parcourir sans que le serveur ne charge tout
-     * en mémoire ni que le navigateur ne rende quatre cents lignes d'un coup.
+     * en mémoire ni que le navigateur ne rende quatre cents lignes d'un coup. La portée est
+     * appliquée dans la même requête, sur l'équipe responsable de l'épisode.
      */
     Page<EpisodeSuivi> cohorte(ContexteAutorisation contexte, CritereCohorte criteres,
-                               Pagination pagination);
+                               PorteeDeLecture portee, Pagination pagination);
 
     /** Compteurs de volumétrie exigés en temps réel par la section 12 de l'avis. */
     long compterUsagersUniques(ContexteAutorisation contexte);

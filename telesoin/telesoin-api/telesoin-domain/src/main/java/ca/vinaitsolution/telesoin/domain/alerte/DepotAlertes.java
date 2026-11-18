@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.alerte;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import java.util.List;
 import java.util.Optional;
@@ -15,16 +16,17 @@ public interface DepotAlertes {
 
     Optional<Alerte> parIdentifiant(ContexteAutorisation contexte, UUID identifiant);
 
-    /** File de travail de l'intervenant : alertes ouvertes de son établissement, les plus prioritaires d'abord. */
     /**
-     * File paginée, filtrée par niveau en base.
+     * File de travail de l'intervenant : alertes ouvertes de son établissement, les plus prioritaires
+     * d'abord, paginée et filtrée par niveau et par portée en base.
      *
      * <p>Le filtrage doit avoir lieu en base et non sur la page reçue : filtrer vingt-cinq lignes
      * déjà sélectionnées donnerait une liste tantôt vide tantôt incomplète, sans rapport avec le
-     * critère demandé.
+     * critère demandé. La portée l'est pour la même raison : une alerte relève de l'équipe
+     * responsable qu'elle porte, celle que vérifie son traitement.
      */
     Page<Alerte> fileOuverte(ContexteAutorisation contexte, java.util.Set<NiveauAlerte> niveaux,
-                             Pagination pagination);
+                             PorteeDeLecture portee, Pagination pagination);
 
     /**
      * Compteurs de la file entière.
@@ -33,7 +35,7 @@ public interface DepotAlertes {
      * sur l'ensemble des alertes ouvertes, pas sur les vingt-cinq visibles. Une interface qui
      * compterait la page affichée annoncerait « 2 urgentes » là où il y en a quarante.
      */
-    CompteursAlertes compteurs(ContexteAutorisation contexte);
+    CompteursAlertes compteurs(ContexteAutorisation contexte, PorteeDeLecture portee);
 
     /** Photographie chiffrée de la file, calculée en base plutôt qu'en mémoire. */
     record CompteursAlertes(long ouvertes, long prioritaires, long nonConsultees,

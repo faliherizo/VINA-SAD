@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
 import ca.vinaitsolution.telesoin.domain.parc.DepotParc;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
@@ -56,7 +57,9 @@ public class ConsulterVolumetrie {
             }
         }
 
-        DepotAlertes.CompteursAlertes alertes = depotAlertes.compteurs(contexte);
+        // Volumétrie de l'établissement (section 12 de l'avis) : des agrégats, aucun usager nommé.
+        DepotAlertes.CompteursAlertes alertes = depotAlertes.compteurs(contexte,
+                PorteeDeLecture.toutLEtablissement());
         DepotParc.CompteursParc parc = depotParc.compteurs(contexte);
 
         return new Volumetrie(
