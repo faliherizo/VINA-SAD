@@ -108,15 +108,15 @@ class ListesMetierArchitectureTest {
             Map.entry("interpretation/NiveauDePreoccupation", "US-203"),
             Map.entry("parc/FamilleAppareil", "US-203 — paramètres mesurés en attribut"),
             Map.entry("questionnaire/SerieDeQuestions", "US-203"),
-            Map.entry("sante/CategorieAllergie", "US-203"),
-            Map.entry("sante/Criticite", "US-203 — attribut rang"),
-            Map.entry("sante/NiveauDUrgence", "US-203"),
-            Map.entry("sante/SourceDeLaMedication", "US-203"),
             Map.entry("tache/OrigineTache", "US-203"),
             Map.entry("usager/SourceUsager", "US-203"));
 
-    /** 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention ». */
-    private static final int PLAFOND_A_MIGRER = 17;
+    /**
+     * 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention »;
+     * {@code SourceDeLaMedication}, {@code CategorieAllergie}, {@code Criticite} et
+     * {@code NiveauDUrgence} sont devenus des référentiels à attributs (Liquibase 059).
+     */
+    private static final int PLAFOND_A_MIGRER = 13;
 
     private static Set<String> enumerationsDuDomaine() throws IOException {
         Set<String> trouvees = new TreeSet<>();

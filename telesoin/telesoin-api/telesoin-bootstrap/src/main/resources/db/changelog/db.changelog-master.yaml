@@ -120,3 +120,5 @@ databaseChangeLog:
       file: db/changelog/057-configuration-versionnee.sql
   - include:
       file: db/changelog/058-consultations-referentiels.sql
+  - include:
+      file: db/changelog/059-listes-du-dossier-referentiels.sql

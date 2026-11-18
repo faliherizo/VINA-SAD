@@ -231,23 +231,44 @@ export interface TacheRetenue {
 }
 
 /**
- * Couleur d'appui pour une criticité d'allergie.
+ * Couleur d'appui pour une criticité d'allergie, selon son rang de gravité.
+ *
+ * Le rang est un attribut de la criticité, que l'établissement administre (FONC-T03) : l'écran ne
+ * connaît aucun code, et une criticité ajoutée prend la couleur de son rang.
  *
  * La couleur n'est jamais seule à porter l'information : le libellé l'accompagne toujours, à
  * l'écran comme dans le nom accessible. Le critère 1.4.1 de la WCAG l'exige, et une personne
  * daltonienne ne lirait sinon rien de la gravité.
  */
-export function tonDeCriticite(criticite: string): 'neutre' | 'attention' | 'grave' | 'critique' {
-  switch (criticite) {
-    case 'POTENTIELLEMENT_FATALE':
-      return 'critique';
-    case 'SEVERE':
-      return 'grave';
-    case 'MODEREE':
-      return 'attention';
-    default:
-      return 'neutre';
+export function tonDeGravite(gravite: number): 'neutre' | 'attention' | 'grave' | 'critique' {
+  if (gravite >= 4) {
+    return 'critique';
   }
+  if (gravite === 3) {
+    return 'grave';
+  }
+  return gravite === 2 ? 'attention' : 'neutre';
+}
+
+/** Une valeur de référentiel avec ses attributs sémantiques, tels que l'API les rend (ADR-0004). */
+export interface ValeurAttribuee {
+  readonly id: string;
+  readonly code: string;
+  readonly libelle: string;
+  readonly attributs: Readonly<Record<string, string>>;
+}
+
+/** Lecture d'un attribut booléen : seul « true » est vrai, comme côté serveur. */
+export function attributVrai(valeur: ValeurAttribuee | undefined, cle: string): boolean {
+  return valeur?.attributs?.[cle] === 'true';
+}
+
+/** Les listes du dossier de santé dont l'écran lit les attributs, pas seulement les libellés. */
+export interface ListesDuDossier {
+  readonly categories: readonly ValeurAttribuee[];
+  readonly criticites: readonly ValeurAttribuee[];
+  readonly sources: readonly ValeurAttribuee[];
+  readonly niveaux: readonly ValeurAttribuee[];
 }
 
 /** Ton d'appui pour un degré de préoccupation d'une synthèse. */

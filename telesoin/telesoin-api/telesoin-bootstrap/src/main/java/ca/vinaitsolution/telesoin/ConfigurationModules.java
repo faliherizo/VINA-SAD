@@ -173,7 +173,8 @@ public class ConfigurationModules {
                         "interpretations.consulter", "interpretations.statuer", "interventions.compter",
                         "consentement-aide.gerer")
                 .avecReferentiels("type-d-intervention", "voie-d-administration", "type-de-consultation",
-                        "voie-de-temperature");
+                        "voie-de-temperature", "source-de-la-medication", "categorie-d-allergie",
+                        "criticite-d-allergie", "niveau-d-urgence");
     }
 
     @Bean

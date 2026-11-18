@@ -18,7 +18,7 @@ import {
   DossierDeSante,
   ExtraitDeSynthese,
   delaiLisible,
-  tonDeCriticite,
+  tonDeGravite,
   tonDePreoccupation,
 } from '../../partage/modeles-sante';
 import { ServiceInterpretation } from '../interpretation/service-interpretation';
@@ -161,7 +161,7 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
                 <li class="ligne">
                   <strong>
                     {{ allergie.substance }}
-                    <span class="criticite" [class]="'criticite criticite--' + ton(allergie.criticite)">
+                    <span class="criticite" [class]="'criticite criticite--' + ton(allergie.gravite)">
                       {{ allergie.criticiteLibelle }}
                     </span>
                   </strong>
@@ -410,8 +410,8 @@ export class MaSante {
     }
   }
 
-  protected ton(criticite: string): string {
-    return tonDeCriticite(criticite);
+  protected ton(gravite: number): string {
+    return tonDeGravite(gravite);
   }
 
   protected tonNiveau(niveau: string): string {

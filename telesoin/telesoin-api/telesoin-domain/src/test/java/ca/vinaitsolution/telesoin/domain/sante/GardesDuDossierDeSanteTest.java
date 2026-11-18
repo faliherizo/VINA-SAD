@@ -111,36 +111,36 @@ class GardesDuDossierDeSanteTest {
         @Test
         @DisplayName("refuse substance, catégorie, criticité et auteur nuls")
         void champsNuls() {
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
-                    declaration(null, CategorieAllergie.ALIMENT, Criticite.LEGERE),
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    declaration(null, ListesDEssai.ALIMENT, ListesDEssai.LEGERE),
                     "inf.tremblay", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
-                    declaration("Arachide", CategorieAllergie.ALIMENT, null), "inf.tremblay",
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    declaration("Arachide", ListesDEssai.ALIMENT, null), "inf.tremblay",
                     MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
-                    declaration("Arachide", CategorieAllergie.ALIMENT, Criticite.LEGERE), null,
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    declaration("Arachide", ListesDEssai.ALIMENT, ListesDEssai.LEGERE), null,
                     MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new AllergieOuIntolerance.Declaration(USAGER, null, "Arachide",
-                            CategorieAllergie.ALIMENT, Criticite.LEGERE, null),
+                            ListesDEssai.ALIMENT, ListesDEssai.LEGERE, null),
                     "inf.tremblay", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
         }
 
         @Test
         @DisplayName("refuse une réaction nulle pour une criticité qui l'exige")
         void reactionNulle() {
-            assertThatThrownBy(() -> AllergieOuIntolerance.consigner(
-                    declaration("Pénicilline", CategorieAllergie.MEDICAMENT,
-                            Criticite.POTENTIELLEMENT_FATALE), "inf.tremblay", MAINTENANT))
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    declaration("Pénicilline", ListesDEssai.MEDICAMENT,
+                            ListesDEssai.POTENTIELLEMENT_FATALE), "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
         }
 
         @Test
         @DisplayName("accepte une réaction vide pour une criticité qui ne l'exige pas")
         void reactionVideToleree() {
-            AllergieOuIntolerance legere = AllergieOuIntolerance.consigner(
+            AllergieOuIntolerance legere = ListesDEssai.consigner(
                     new AllergieOuIntolerance.Declaration(USAGER, CAPITALE, "Arachide",
-                            CategorieAllergie.ALIMENT, Criticite.LEGERE, "   "),
+                            ListesDEssai.ALIMENT, ListesDEssai.LEGERE, "   "),
                     "inf.tremblay", MAINTENANT);
             assertThat(legere.reaction()).isEmpty();
         }
@@ -148,24 +148,24 @@ class GardesDuDossierDeSanteTest {
         @Test
         @DisplayName("refuse un motif ou un auteur de révision nuls")
         void revisionSansMotifNiAuteur() {
-            assertThatThrownBy(() -> allergie().reviser(StatutAllergie.INFIRMEE, null, null, null,
+            assertThatThrownBy(() -> ListesDEssai.reviser(allergie(), StatutAllergie.INFIRMEE, null, null, null,
                     "dr.gagnon", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> allergie().reviser(StatutAllergie.INFIRMEE, null, null, "Motif",
+            assertThatThrownBy(() -> ListesDEssai.reviser(allergie(), StatutAllergie.INFIRMEE, null, null, "Motif",
                     null, MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
         }
 
         @Test
         @DisplayName("conserve criticité et réaction lorsqu'une révision ne les touche pas")
         void revisionQuiNeToucheRien() {
-            AllergieOuIntolerance severe = AllergieOuIntolerance.consigner(
+            AllergieOuIntolerance severe = ListesDEssai.consigner(
                     new AllergieOuIntolerance.Declaration(USAGER, CAPITALE, "Pénicilline",
-                            CategorieAllergie.MEDICAMENT, Criticite.SEVERE, "Urticaire"),
+                            ListesDEssai.MEDICAMENT, ListesDEssai.SEVERE, "Urticaire"),
                     "inf.tremblay", MAINTENANT);
 
-            severe.reviser(StatutAllergie.REQUALIFIEE, null, "   ", "Intolérance plutôt qu'allergie",
+            ListesDEssai.reviser(severe, StatutAllergie.REQUALIFIEE, null, "   ", "Intolérance plutôt qu'allergie",
                     "dr.gagnon", MAINTENANT);
 
-            assertThat(severe.criticite()).isEqualTo(Criticite.SEVERE);
+            assertThat(severe.criticite()).isEqualTo(ListesDEssai.SEVERE);
             assertThat(severe.reaction()).contains("Urticaire");
         }
 
@@ -173,33 +173,33 @@ class GardesDuDossierDeSanteTest {
         @DisplayName("conserve la réaction quand la révision n'en fournit aucune")
         void revisionSansNouvelleReaction() {
             AllergieOuIntolerance severe = allergie();
-            severe.reviser(StatutAllergie.REQUALIFIEE, Criticite.MODEREE, null, "Réévaluée",
+            ListesDEssai.reviser(severe, StatutAllergie.REQUALIFIEE, ListesDEssai.MODEREE, null, "Réévaluée",
                     "dr.gagnon", MAINTENANT);
             assertThat(severe.reaction()).contains("Urticaire");
-            assertThat(severe.criticite()).isEqualTo(Criticite.MODEREE);
+            assertThat(severe.criticite()).isEqualTo(ListesDEssai.MODEREE);
         }
 
         @Test
         @DisplayName("s'oppose au produit dont la dénomination est plus courte que la substance")
         void oppositionDansLesDeuxSens() {
-            AllergieOuIntolerance precise = AllergieOuIntolerance.consigner(
+            AllergieOuIntolerance precise = ListesDEssai.consigner(
                     new AllergieOuIntolerance.Declaration(USAGER, CAPITALE, "Pénicilline V 300 mg",
-                            CategorieAllergie.MEDICAMENT, Criticite.SEVERE, "Urticaire"),
+                            ListesDEssai.MEDICAMENT, ListesDEssai.SEVERE, "Urticaire"),
                     "inf.tremblay", MAINTENANT);
 
-            assertThat(precise.sOpposeA("Pénicilline")).isTrue();
+            assertThat(ListesDEssai.sOpposeA(precise, "Pénicilline")).isTrue();
         }
 
         private AllergieOuIntolerance allergie() {
-            return AllergieOuIntolerance.consigner(
+            return ListesDEssai.consigner(
                     new AllergieOuIntolerance.Declaration(USAGER, CAPITALE, "Pénicilline",
-                            CategorieAllergie.MEDICAMENT, Criticite.SEVERE, "Urticaire"),
+                            ListesDEssai.MEDICAMENT, ListesDEssai.SEVERE, "Urticaire"),
                     "inf.tremblay", MAINTENANT);
         }
 
         private AllergieOuIntolerance.Declaration declaration(String substance,
-                                                               CategorieAllergie categorie,
-                                                               Criticite criticite) {
+                                                               IdentifiantValeur categorie,
+                                                               IdentifiantValeur criticite) {
             return new AllergieOuIntolerance.Declaration(USAGER, CAPITALE, substance, categorie,
                     criticite, null);
         }
@@ -251,22 +251,22 @@ class GardesDuDossierDeSanteTest {
         @DisplayName("refuse dénomination, posologie, source, auteur et horodatage nuls")
         void champsNuls() {
             assertThatThrownBy(() -> consigner(null, "P", ORALE,
-                    SourceDeLaMedication.RELEVE_PHARMACIE, null, AVANT, "inf.tremblay", MAINTENANT))
+                    ListesDEssai.RELEVE_PHARMACIE, null, AVANT, "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> consigner("M", null, ORALE,
-                    SourceDeLaMedication.RELEVE_PHARMACIE, null, AVANT, "inf.tremblay", MAINTENANT))
+                    ListesDEssai.RELEVE_PHARMACIE, null, AVANT, "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> consigner("M", "P", ORALE, null, null,
                     AVANT, "inf.tremblay", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> consigner("M", "P", ORALE,
-                    SourceDeLaMedication.RELEVE_PHARMACIE, null, AVANT, null, MAINTENANT))
+                    ListesDEssai.RELEVE_PHARMACIE, null, AVANT, null, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> consigner("M", "P", ORALE,
-                    SourceDeLaMedication.RELEVE_PHARMACIE, null, AVANT, "inf.tremblay", null))
+                    ListesDEssai.RELEVE_PHARMACIE, null, AVANT, "inf.tremblay", null))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, null, null, "M", "P",
-                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, ListesDEssai.RELEVE_PHARMACIE, null,
                             AVANT), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
         }
@@ -275,7 +275,7 @@ class GardesDuDossierDeSanteTest {
         @DisplayName("tient un prescripteur vide pour absent")
         void prescripteurVide() {
             assertThatThrownBy(() -> consigner("M", "P", ORALE,
-                    SourceDeLaMedication.PRESCRIPTION, "   ", AVANT, "inf.tremblay", MAINTENANT))
+                    ListesDEssai.PRESCRIPTION, "   ", AVANT, "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("nomme son prescripteur");
         }
@@ -283,9 +283,9 @@ class GardesDuDossierDeSanteTest {
         @Test
         @DisplayName("tient un code de produit vide pour absent, et une dérogation vide pour aucune")
         void codeEtDerogationVides() {
-            LigneDeMedication ligne = LigneDeMedication.consigner(
+            LigneDeMedication ligne = ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, "   ", "M", "P",
-                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, ListesDEssai.RELEVE_PHARMACIE, null,
                             AVANT), "inf.tremblay", MAINTENANT, "   ");
 
             assertThat(ligne.codeProduit()).isEmpty();
@@ -306,7 +306,7 @@ class GardesDuDossierDeSanteTest {
         void reconstitutionSansHorodatage() {
             assertThatThrownBy(() -> LigneDeMedication.reconstituer(UUID.randomUUID(),
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", "P",
-                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, ListesDEssai.RELEVE_PHARMACIE, null,
                             AVANT),
                     new LigneDeMedication.Consignation("inf.tremblay", null, null),
                     new LigneDeMedication.EtatPersiste(null, null, null)))
@@ -317,22 +317,22 @@ class GardesDuDossierDeSanteTest {
         @DisplayName("accepte une date de début absente rejetée plus loin, jamais silencieusement")
         void debutNul() {
             assertThatThrownBy(() -> consigner("M", "P", ORALE,
-                    SourceDeLaMedication.RELEVE_PHARMACIE, null, null, "inf.tremblay", MAINTENANT))
+                    ListesDEssai.RELEVE_PHARMACIE, null, null, "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
         }
 
         private LigneDeMedication ligne() {
-            return LigneDeMedication.consigner(
+            return ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", "P",
-                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, ListesDEssai.RELEVE_PHARMACIE, null,
                             AVANT), "inf.tremblay", MAINTENANT, null);
         }
 
         private LigneDeMedication consigner(String denomination, String posologie,
-                                            IdentifiantValeur voie, SourceDeLaMedication source,
+                                            IdentifiantValeur voie, IdentifiantValeur source,
                                             String prescripteur, Instant debut, String auteur,
                                             Instant maintenant) {
-            return LigneDeMedication.consigner(
+            return ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, denomination,
                             posologie, voie, source, prescripteur, debut),
                     auteur, maintenant, null);
@@ -366,7 +366,7 @@ class GardesDuDossierDeSanteTest {
         @DisplayName("refuse un constat nul comme un constat vide")
         void constatNul() {
             assertThatThrownBy(() -> consultation().clore(new Consultation.Conclusion(null,
-                    NiveauDUrgence.AUCUNE_URGENCE, null), null, MAINTENANT))
+                    ListesDEssai.AUCUNE_URGENCE, null), null, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
         }
 

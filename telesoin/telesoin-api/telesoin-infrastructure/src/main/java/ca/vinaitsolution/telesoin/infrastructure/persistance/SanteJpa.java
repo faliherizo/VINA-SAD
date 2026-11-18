@@ -1,9 +1,5 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
-import ca.vinaitsolution.telesoin.domain.sante.CategorieAllergie;
-import ca.vinaitsolution.telesoin.domain.sante.Criticite;
-import ca.vinaitsolution.telesoin.domain.sante.NiveauDUrgence;
-import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergiqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.sante.StatutConsultation;
@@ -140,13 +136,13 @@ public final class SanteJpa {
         @Column(name = "substance", nullable = false, updatable = false, length = 160)
         private String substance;
 
-        @Enumerated(EnumType.STRING)
-        @Column(name = "categorie", nullable = false, updatable = false, length = 24)
-        private CategorieAllergie categorie;
+        /** Valeur du référentiel des catégories d'allergie (Liquibase 059, ex-énumération). */
+        @Column(name = "categorie_valeur_id", nullable = false, updatable = false)
+        private UUID categorie;
 
-        @Enumerated(EnumType.STRING)
-        @Column(name = "criticite", nullable = false, length = 32)
-        private Criticite criticite;
+        /** Valeur du référentiel des criticités (Liquibase 059, ex-énumération); révisable. */
+        @Column(name = "criticite_valeur_id", nullable = false)
+        private UUID criticite;
 
         @Column(name = "reaction", length = 1000)
         private String reaction;
@@ -178,10 +174,10 @@ public final class SanteJpa {
         public void setEtablissement(String etablissement) { this.etablissement = etablissement; }
         public String getSubstance() { return substance; }
         public void setSubstance(String substance) { this.substance = substance; }
-        public CategorieAllergie getCategorie() { return categorie; }
-        public void setCategorie(CategorieAllergie categorie) { this.categorie = categorie; }
-        public Criticite getCriticite() { return criticite; }
-        public void setCriticite(Criticite criticite) { this.criticite = criticite; }
+        public UUID getCategorie() { return categorie; }
+        public void setCategorie(UUID categorie) { this.categorie = categorie; }
+        public UUID getCriticite() { return criticite; }
+        public void setCriticite(UUID criticite) { this.criticite = criticite; }
         public String getReaction() { return reaction; }
         public void setReaction(String reaction) { this.reaction = reaction; }
         public Instant getConsigneeA() { return consigneeA; }
@@ -259,9 +255,9 @@ public final class SanteJpa {
         @Column(name = "voie_valeur_id", nullable = false, updatable = false)
         private UUID voie;
 
-        @Enumerated(EnumType.STRING)
-        @Column(name = "source", nullable = false, updatable = false, length = 24)
-        private SourceDeLaMedication source;
+        /** Valeur du référentiel des sources de la médication (Liquibase 059, ex-énumération). */
+        @Column(name = "source_valeur_id", nullable = false, updatable = false)
+        private UUID source;
 
         @Column(name = "prescripteur", updatable = false, length = 160)
         private String prescripteur;
@@ -301,8 +297,8 @@ public final class SanteJpa {
         public void setPosologie(String posologie) { this.posologie = posologie; }
         public UUID getVoie() { return voie; }
         public void setVoie(UUID voie) { this.voie = voie; }
-        public SourceDeLaMedication getSource() { return source; }
-        public void setSource(SourceDeLaMedication source) { this.source = source; }
+        public UUID getSource() { return source; }
+        public void setSource(UUID source) { this.source = source; }
         public String getPrescripteur() { return prescripteur; }
         public void setPrescripteur(String prescripteur) { this.prescripteur = prescripteur; }
         public Instant getDebutA() { return debutA; }
@@ -399,9 +395,9 @@ public final class SanteJpa {
         @Column(name = "constat", length = 4000)
         private String constat;
 
-        @Enumerated(EnumType.STRING)
-        @Column(name = "niveau_urgence", length = 32)
-        private NiveauDUrgence niveauDUrgence;
+        /** Valeur du référentiel des niveaux d'urgence (Liquibase 059, ex-énumération); à la clôture. */
+        @Column(name = "niveau_urgence_valeur_id")
+        private UUID niveauDUrgence;
 
         @Column(name = "suite", length = 1000)
         private String suite;
@@ -479,8 +475,8 @@ public final class SanteJpa {
         public void setStatut(StatutConsultation statut) { this.statut = statut; }
         public String getConstat() { return constat; }
         public void setConstat(String constat) { this.constat = constat; }
-        public NiveauDUrgence getNiveauDUrgence() { return niveauDUrgence; }
-        public void setNiveauDUrgence(NiveauDUrgence niveauDUrgence) { this.niveauDUrgence = niveauDUrgence; }
+        public UUID getNiveauDUrgence() { return niveauDUrgence; }
+        public void setNiveauDUrgence(UUID niveauDUrgence) { this.niveauDUrgence = niveauDUrgence; }
         public String getSuite() { return suite; }
         public void setSuite(String suite) { this.suite = suite; }
         public Instant getCloseA() { return closeA; }

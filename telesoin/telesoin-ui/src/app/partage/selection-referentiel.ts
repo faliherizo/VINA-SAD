@@ -34,7 +34,7 @@ let compteur = 0;
       class="ts-champ__controle"
       [id]="identifiant"
       [attr.aria-busy]="enChargement()"
-      [attr.aria-describedby]="erreur() ? identifiant + '-erreur' : null"
+      [attr.aria-describedby]="decritPar()"
       [disabled]="enChargement() || options().length === 0"
       (change)="valeur.set($any($event.target).value)"
     >
@@ -42,6 +42,9 @@ let compteur = 0;
         <option [value]="option.id" [selected]="option.id === valeur()">{{ option.libelle }}</option>
       }
     </select>
+    @if (aide()) {
+      <span class="aide" [id]="identifiant + '-aide'">{{ aide() }}</span>
+    }
     @if (erreur()) {
       <p class="erreur" [id]="identifiant + '-erreur'" role="alert">{{ erreur() }}</p>
     }
@@ -50,6 +53,12 @@ let compteur = 0;
     :host {
       display: flex;
       flex-direction: column;
+    }
+
+    .aide {
+      margin-top: var(--ts-espace-1);
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
     }
 
     .erreur {
@@ -69,11 +78,22 @@ export class SelectionReferentiel {
   readonly parent = input<string | null>(null);
   /** Identifiant de la valeur choisie. */
   readonly valeur = model<string | null>(null);
+  /** Consigne sous le champ, reliée à la liste par {@code aria-describedby} (WCAG 3.3.2). */
+  readonly aide = input<string | null>(null);
 
   protected readonly identifiant = `selection-referentiel-${++compteur}`;
   protected readonly options = signal<readonly ValeurDeReferentiel[]>([]);
   protected readonly enChargement = signal(false);
   protected readonly erreur = signal<string | null>(null);
+
+  /** L'aide, puis l'erreur éventuelle : un lecteur d'écran annonce les deux avec la liste. */
+  protected decritPar(): string | null {
+    const references = [
+      this.aide() ? `${this.identifiant}-aide` : null,
+      this.erreur() ? `${this.identifiant}-erreur` : null,
+    ].filter((reference) => reference !== null);
+    return references.length > 0 ? references.join(' ') : null;
+  }
 
   private readonly chargement = effect(() => {
     void this.charger(this.type(), this.parent());

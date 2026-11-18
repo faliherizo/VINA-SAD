@@ -118,9 +118,10 @@ public final class Repositories {
         Optional<SanteJpa.AllergieJpa> findByIdentifiantAndEtablissement(UUID identifiant,
                                                                          String etablissement);
 
-        // « criticite desc » suit l'ordre de déclaration de l'énumération, de la moins grave à la
-        // plus grave : la plus grave sort donc en tête, ce qu'exige l'écran.
-        List<SanteJpa.AllergieJpa> findByEtablissementAndUsagerIdOrderByCriticiteDesc(
+        // La gravité est un attribut de la criticité, lu dans le référentiel (FONC-T03) : la base
+        // ne sait plus l'ordonner. Les cas d'utilisation rangent la plus grave en tête; l'ordre
+        // alphabétique ne sert qu'à rendre la lecture déterministe.
+        List<SanteJpa.AllergieJpa> findByEtablissementAndUsagerIdOrderBySubstanceAsc(
                 String etablissement, UUID usagerId);
     }
 

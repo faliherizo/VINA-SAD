@@ -9,14 +9,11 @@ import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesAllergies;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesConsultations;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
-import ca.vinaitsolution.telesoin.domain.sante.CategorieAllergie;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
-import ca.vinaitsolution.telesoin.domain.sante.Criticite;
 import ca.vinaitsolution.telesoin.domain.sante.DepotAllergies;
 import ca.vinaitsolution.telesoin.domain.sante.DepotConsultations;
 import ca.vinaitsolution.telesoin.domain.sante.DepotMedication;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
-import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
 import ca.vinaitsolution.telesoin.application.interpretation.InterpreterLeDossier;
@@ -422,10 +419,13 @@ class DefenseEnProfondeurTest {
     @Test
     @DisplayName("une allergie d'un autre établissement ne se révise pas, même si le dépôt la rend")
     void allergieEtrangere() {
+        ReferentielsDEssai referentiels = new ReferentielsDEssai();
+        var severe = referentiels.lue(ABITIBI, AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE, "SEVERE");
         AllergieOuIntolerance etrangere = AllergieOuIntolerance.consigner(
                 new AllergieOuIntolerance.Declaration(USAGER, ABITIBI, "pénicilline",
-                        CategorieAllergie.MEDICAMENT, Criticite.SEVERE, "urticaire"),
-                "inf.abitibi", MAINTENANT);
+                        referentiels.lue(ABITIBI, AllergieOuIntolerance.REFERENTIEL_DE_LA_CATEGORIE, "MEDICAMENT").id(),
+                        severe.id(), "urticaire"),
+                severe, "inf.abitibi", MAINTENANT);
         DepotAllergies quiFuit = new DepotsEnMemoire.Allergies() {
             @Override
             public Optional<AllergieOuIntolerance> parIdentifiant(ContexteAutorisation contexte,
@@ -435,9 +435,9 @@ class DefenseEnProfondeurTest {
         };
 
         assertThatThrownBy(() -> new TenirLesAllergies(quiFuit,
-                new DepotsEnMemoire.Consentements(), HORLOGE)
+                new DepotsEnMemoire.Consentements(), referentiels.consultation(), HORLOGE)
                 .reviser(capitale(), new TenirLesAllergies.Revision(etrangere.identifiant(),
-                        StatutAllergie.INFIRMEE, Criticite.LEGERE, null, "revue")))
+                        StatutAllergie.INFIRMEE, referentiels.criticite(ABITIBI, "LEGERE"), null, "revue")))
                 .isInstanceOf(AccesRefuse.class);
     }
 
@@ -449,11 +449,13 @@ class DefenseEnProfondeurTest {
          * ne divulgue rien, il retire. Personne ne s'en apercevrait avant que l'usager cesse de
          * recevoir ce qu'on lui prescrivait.
          */
+        var prescription = new ReferentielsDEssai().lue(ABITIBI, LigneDeMedication.REFERENTIEL_DE_LA_SOURCE,
+                "PRESCRIPTION");
         LigneDeMedication etrangere = LigneDeMedication.consigner(
                 new LigneDeMedication.Prescription(USAGER, ABITIBI, null, "Salbutamol",
                         "2 inhalations", new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(UUID.randomUUID()),
-                        SourceDeLaMedication.PRESCRIPTION, "dr.abitibi", MAINTENANT),
-                "inf.abitibi", MAINTENANT, null);
+                        prescription.id(), "dr.abitibi", MAINTENANT),
+                prescription, new LigneDeMedication.Consignation("inf.abitibi", MAINTENANT, null));
         DepotMedication quiFuit = new DepotsEnMemoire.Medication() {
             @Override
             public Optional<LigneDeMedication> parIdentifiant(ContexteAutorisation contexte,

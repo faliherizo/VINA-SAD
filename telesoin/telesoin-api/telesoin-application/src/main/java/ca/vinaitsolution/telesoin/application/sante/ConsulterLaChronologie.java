@@ -136,10 +136,11 @@ public class ConsulterLaChronologie {
 
     private void ajouterLesAllergies(ContexteAutorisation contexte, IdentifiantUsager usager,
                                      List<Entree> entrees) {
+        ListesDesAllergies listes = ListesDesAllergies.de(referentiels, contexte.etablissement());
         for (AllergieOuIntolerance allergie : depots.allergies().duDossier(contexte, usager)) {
             entrees.add(new Entree(allergie.identifiant().toString(), Nature.ALLERGIE,
                     Nature.ALLERGIE.libelle(), allergie.substance(),
-                    "%s — %s".formatted(allergie.criticite().libelle(),
+                    "%s — %s".formatted(listes.criticite(allergie).libelles().francais(),
                             allergie.statut().libelle()),
                     allergie.consigneeA(), allergie.consigneeA(), allergie.consigneePar()));
         }

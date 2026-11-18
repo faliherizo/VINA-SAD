@@ -108,7 +108,8 @@ class GardesDeRoleTest {
                 new TenirLaListeDesProblemes(new DepotsEnMemoire.Problemes(), consentements, HORLOGE);
         TenirLeProfilMedicamenteux profil = new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(medication, allergies,
                 new DepotsEnMemoire.Produits(), consentements, new ReferentielsDEssai().consultation()), HORLOGE);
-        TenirLesAllergies volet = new TenirLesAllergies(allergies, consentements, HORLOGE);
+        TenirLesAllergies volet = new TenirLesAllergies(allergies, consentements,
+                new ReferentielsDEssai().consultation(), HORLOGE);
         TenirLesConsultations consultations = new TenirLesConsultations(new TenirLesConsultations.Sources(
                 new DepotsEnMemoire.Consultations(), new DepotsEnMemoire.Problemes(), medication,
                 allergies, consentements, new ReferentielsDEssai().consultation()), HORLOGE);

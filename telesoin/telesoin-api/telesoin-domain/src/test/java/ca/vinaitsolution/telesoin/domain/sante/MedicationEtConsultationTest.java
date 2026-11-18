@@ -49,7 +49,7 @@ class MedicationEtConsultationTest {
     private static final Instant MAINTENANT = Instant.parse("2027-11-15T12:00:00Z");
     private static final Instant IL_Y_A_UN_MOIS = MAINTENANT.minus(Duration.ofDays(30));
 
-    private static LigneDeMedication.Prescription prescription(SourceDeLaMedication source,
+    private static LigneDeMedication.Prescription prescription(IdentifiantValeur source,
                                                                 String prescripteur) {
         return new LigneDeMedication.Prescription(USAGER, CAPITALE, "02245678",
                 "Metoprolol 50 mg", "1 comprimé deux fois par jour", ORALE,
@@ -57,8 +57,8 @@ class MedicationEtConsultationTest {
     }
 
     private static LigneDeMedication ligne() {
-        return LigneDeMedication.consigner(
-                prescription(SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon"), "inf.tremblay",
+        return ListesDEssai.consigner(
+                prescription(ListesDEssai.PRESCRIPTION, "Dre Gagnon"), "inf.tremblay",
                 MAINTENANT, null);
     }
 
@@ -75,7 +75,7 @@ class MedicationEtConsultationTest {
             assertThat(consignee.denominationSaisie()).isEqualTo("Metoprolol 50 mg");
             assertThat(consignee.posologie()).isEqualTo("1 comprimé deux fois par jour");
             assertThat(consignee.voie()).isEqualTo(ORALE);
-            assertThat(consignee.source()).isEqualTo(SourceDeLaMedication.PRESCRIPTION);
+            assertThat(consignee.source()).isEqualTo(ListesDEssai.PRESCRIPTION);
             assertThat(consignee.prescripteur()).contains("Dre Gagnon");
             assertThat(consignee.estActive()).isTrue();
             assertThat(consignee.estDerogee()).isFalse();
@@ -90,10 +90,10 @@ class MedicationEtConsultationTest {
         @Test
         @DisplayName("se saisit librement quand le produit n'est pas au répertoire (M1)")
         void saisieLibre() {
-            LigneDeMedication magistrale = LigneDeMedication.consigner(
+            LigneDeMedication magistrale = ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null,
                             "Préparation magistrale — crème 2 %", "application matin et soir",
-                            CUTANEE, SourceDeLaMedication.PRESCRIPTION,
+                            CUTANEE, ListesDEssai.PRESCRIPTION,
                             "Dre Gagnon", IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null);
 
             assertThat(magistrale.codeProduit()).isEmpty();
@@ -103,74 +103,74 @@ class MedicationEtConsultationTest {
         @Test
         @DisplayName("exige le prescripteur d'une prescription et le refuse ailleurs (M2)")
         void prescripteurSelonLaSource() {
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
-                    prescription(SourceDeLaMedication.PRESCRIPTION, null), "inf.tremblay",
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    prescription(ListesDEssai.PRESCRIPTION, null), "inf.tremblay",
                     MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("nomme son prescripteur");
 
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
-                    prescription(SourceDeLaMedication.DECLARATION_USAGER, "Dre Gagnon"),
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    prescription(ListesDEssai.DECLARATION_USAGER, "Dre Gagnon"),
                     "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("apparence d'une ordonnance");
 
-            assertThatCode(() -> LigneDeMedication.consigner(
-                    prescription(SourceDeLaMedication.RELEVE_PHARMACIE, null), "inf.tremblay",
+            assertThatCode(() -> ListesDEssai.consigner(
+                    prescription(ListesDEssai.RELEVE_PHARMACIE, null), "inf.tremblay",
                     MAINTENANT, null)).doesNotThrowAnyException();
         }
 
         @Test
         @DisplayName("refuse une saisie incomplète, démesurée ou datée du futur")
         void saisiesRefusees() {
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(null, CAPITALE, null, "M", "P",
-                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, ListesDEssai.RELEVE_PHARMACIE, null,
                             IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, " ", "P",
-                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, ListesDEssai.RELEVE_PHARMACIE, null,
                             IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null,
                             "m".repeat(LigneDeMedication.LONGUEUR_MAXIMALE_DE_LA_DENOMINATION + 1),
-                            "P", ORALE, SourceDeLaMedication.RELEVE_PHARMACIE,
+                            "P", ORALE, ListesDEssai.RELEVE_PHARMACIE,
                             null, IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", " ",
-                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, ListesDEssai.RELEVE_PHARMACIE, null,
                             IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("sans dose");
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M",
                             "p".repeat(LigneDeMedication.LONGUEUR_MAXIMALE_DE_LA_POSOLOGIE + 1),
-                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, ListesDEssai.RELEVE_PHARMACIE, null,
                             IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", "P", null,
-                            SourceDeLaMedication.RELEVE_PHARMACIE, null, IL_Y_A_UN_MOIS),
+                            ListesDEssai.RELEVE_PHARMACIE, null, IL_Y_A_UN_MOIS),
                     "inf.tremblay", MAINTENANT, null)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", "P",
-                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, ListesDEssai.RELEVE_PHARMACIE, null,
                             null), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
-                    prescription(SourceDeLaMedication.RELEVE_PHARMACIE, null), " ", MAINTENANT, null))
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    prescription(ListesDEssai.RELEVE_PHARMACIE, null), " ", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
-                    prescription(SourceDeLaMedication.RELEVE_PHARMACIE, null), "inf.tremblay", null,
+            assertThatThrownBy(() -> ListesDEssai.consigner(
+                    prescription(ListesDEssai.RELEVE_PHARMACIE, null), "inf.tremblay", null,
                     null)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> LigneDeMedication.consigner(null, "inf.tremblay", MAINTENANT,
+            assertThatThrownBy(() -> ListesDEssai.consigner(null, "inf.tremblay", MAINTENANT,
                     null)).isInstanceOf(NullPointerException.class);
-            assertThatThrownBy(() -> LigneDeMedication.consigner(
+            assertThatThrownBy(() -> ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", "P",
-                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, ListesDEssai.RELEVE_PHARMACIE, null,
                             MAINTENANT.plusSeconds(1)), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("futur");
@@ -217,8 +217,8 @@ class MedicationEtConsultationTest {
         @Test
         @DisplayName("conserve la dérogation d'allergie, motivée, et la signale (M6)")
         void derogation() {
-            LigneDeMedication derogee = LigneDeMedication.consigner(
-                    prescription(SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon"), "inf.tremblay",
+            LigneDeMedication derogee = ListesDEssai.consigner(
+                    prescription(ListesDEssai.PRESCRIPTION, "Dre Gagnon"), "inf.tremblay",
                     MAINTENANT, "Désensibilisation supervisée en allergologie");
 
             assertThat(derogee.estDerogee()).isTrue();
@@ -231,9 +231,9 @@ class MedicationEtConsultationTest {
         void cleDeDoublon() {
             assertThat(ligne().cleDeDoublon()).isEqualTo("code:02245678");
 
-            LigneDeMedication sansCode = LigneDeMedication.consigner(
+            LigneDeMedication sansCode = ListesDEssai.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "Métoprolol 50 MG",
-                            "P", ORALE, SourceDeLaMedication.RELEVE_PHARMACIE,
+                            "P", ORALE, ListesDEssai.RELEVE_PHARMACIE,
                             null, IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null);
             assertThat(sansCode.cleDeDoublon()).isEqualTo("nom:metoprolol 50 mg");
         }
@@ -243,7 +243,7 @@ class MedicationEtConsultationTest {
         void reconstitution() {
             UUID identifiant = UUID.randomUUID();
             LigneDeMedication reconstituee = LigneDeMedication.reconstituer(identifiant,
-                    prescription(SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon"),
+                    prescription(ListesDEssai.PRESCRIPTION, "Dre Gagnon"),
                     new LigneDeMedication.Consignation("inf.tremblay", MAINTENANT, null),
                     new LigneDeMedication.EtatPersiste(MAINTENANT, "Bradycardie", "dr.gagnon"));
 
@@ -254,13 +254,54 @@ class MedicationEtConsultationTest {
         }
 
         @Test
-        @DisplayName("nomme lisiblement ses sources et ses voies")
-        void libelles() {
-            for (SourceDeLaMedication source : SourceDeLaMedication.values()) {
-                assertThat(source.libelle()).isNotBlank();
-            }
-            assertThat(SourceDeLaMedication.PRESCRIPTION.exigeUnPrescripteur()).isTrue();
-            assertThat(SourceDeLaMedication.DECLARATION_USAGER.exigeUnPrescripteur()).isFalse();
+        @DisplayName("décide du prescripteur par l'attribut de la source, même d'une source créée par l'établissement (FONC-T03)")
+        void prescripteurSelonLAttribut() {
+            var sansPrescripteur = ListesDEssai.nouvelle("AIDANT", "Déclaré par l'aidant",
+                    java.util.Map.of(LigneDeMedication.EXIGE_UN_PRESCRIPTEUR, "false"));
+            var avecPrescripteur = ListesDEssai.nouvelle("ORDONNANCE_HOSPITALIERE", "Ordonnance de départ",
+                    java.util.Map.of(LigneDeMedication.EXIGE_UN_PRESCRIPTEUR, "true"));
+
+            assertThatCode(() -> LigneDeMedication.consigner(prescription(sansPrescripteur.id(), null),
+                    sansPrescripteur, new LigneDeMedication.Consignation("inf.tremblay", MAINTENANT, null)))
+                    .doesNotThrowAnyException();
+            assertThatThrownBy(() -> LigneDeMedication.consigner(prescription(sansPrescripteur.id(), "Dre Gagnon"),
+                    sansPrescripteur, new LigneDeMedication.Consignation("inf.tremblay", MAINTENANT, null)))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("« déclaré par l'aidant »");
+            assertThatThrownBy(() -> LigneDeMedication.consigner(prescription(avecPrescripteur.id(), " "),
+                    avecPrescripteur, new LigneDeMedication.Consignation("inf.tremblay", MAINTENANT, null)))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("nomme son prescripteur");
+            assertThat(LigneDeMedication.consigner(prescription(avecPrescripteur.id(), "Dr Roy"),
+                    avecPrescripteur, new LigneDeMedication.Consignation("inf.tremblay", MAINTENANT, null))
+                    .prescripteur()).contains("Dr Roy");
+        }
+
+        @Test
+        @DisplayName("refuse de décider sur une source qui n'est pas celle que la prescription référence")
+        void sourceLueDiscordante() {
+            assertThatThrownBy(() -> LigneDeMedication.consigner(prescription(ListesDEssai.PRESCRIPTION, "Dre Gagnon"),
+                    ListesDEssai.lue(ListesDEssai.DECLARATION_USAGER),
+                    new LigneDeMedication.Consignation("inf.tremblay", MAINTENANT, null)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> LigneDeMedication.consigner(prescription(ListesDEssai.PRESCRIPTION, "Dre Gagnon"),
+                    null, new LigneDeMedication.Consignation("inf.tremblay", MAINTENANT, null)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> LigneDeMedication.consigner(prescription(ListesDEssai.PRESCRIPTION, "Dre Gagnon"),
+                    ListesDEssai.lue(ListesDEssai.PRESCRIPTION), null))
+                    .isInstanceOf(NullPointerException.class);
+        }
+
+        @Test
+        @DisplayName("se relit sans être rejugée : une ligne consignée avant un changement d'attribut reste lisible")
+        void relueSansEtreRejugee() {
+            LigneDeMedication relue = LigneDeMedication.reconstituer(UUID.randomUUID(),
+                    prescription(ListesDEssai.DECLARATION_USAGER, "Dre Gagnon"),
+                    new LigneDeMedication.Consignation("inf.tremblay", MAINTENANT, null),
+                    new LigneDeMedication.EtatPersiste(null, null, null));
+
+            assertThat(relue.prescripteur()).contains("Dre Gagnon");
+            assertThat(relue.source()).isEqualTo(ListesDEssai.DECLARATION_USAGER);
         }
     }
 
@@ -496,14 +537,14 @@ class MedicationEtConsultationTest {
                     List.of("Pénicilline — potentiellement fatale"));
 
             consignee.clore(new Consultation.Conclusion("Exacerbation probable",
-                    NiveauDUrgence.CONSULTATION_SOUS_24H, "Visite à domicile demain matin"),
+                    ListesDEssai.CONSULTATION_SOUS_24H, "Visite à domicile demain matin"),
                     contexte, MAINTENANT);
 
             assertThat(consignee.statut()).isEqualTo(StatutConsultation.CLOSE);
             assertThat(consignee.estClose()).isTrue();
             assertThat(consignee.faitFoi()).isTrue();
             assertThat(consignee.constat()).contains("Exacerbation probable");
-            assertThat(consignee.niveauDUrgence()).contains(NiveauDUrgence.CONSULTATION_SOUS_24H);
+            assertThat(consignee.niveauDUrgence()).contains(ListesDEssai.CONSULTATION_SOUS_24H.id());
             assertThat(consignee.suite()).contains("Visite à domicile demain matin");
             assertThat(consignee.closeA()).contains(MAINTENANT);
             assertThat(consignee.contexteFige()).contains(contexte);
@@ -513,19 +554,19 @@ class MedicationEtConsultationTest {
         @DisplayName("refuse une conclusion incomplète (C5)")
         void conclusionsRefusees() {
             assertThatThrownBy(() -> consultation().clore(new Consultation.Conclusion(" ",
-                    NiveauDUrgence.SURVEILLANCE, null), null, MAINTENANT))
+                    ListesDEssai.SURVEILLANCE, null), null, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("constat");
             assertThatThrownBy(() -> consultation().clore(new Consultation.Conclusion(
                     "c".repeat(Consultation.LONGUEUR_MAXIMALE_DU_CONSTAT + 1),
-                    NiveauDUrgence.SURVEILLANCE, null), null, MAINTENANT))
+                    ListesDEssai.SURVEILLANCE, null), null, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> consultation().clore(new Consultation.Conclusion("Constat",
                     null, null), null, MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> consultation().clore(null, null, MAINTENANT))
                     .isInstanceOf(NullPointerException.class);
             assertThatThrownBy(() -> consultation().clore(new Consultation.Conclusion("Constat",
-                    NiveauDUrgence.SURVEILLANCE,
+                    ListesDEssai.SURVEILLANCE,
                     "s".repeat(Consultation.LONGUEUR_MAXIMALE_DE_LA_SUITE + 1)), null, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
         }
@@ -534,12 +575,12 @@ class MedicationEtConsultationTest {
         @DisplayName("refuse un niveau d'urgence élevé sans suite décidée")
         void urgenceSansSuite() {
             assertThatThrownBy(() -> consultation().clore(new Consultation.Conclusion("Constat",
-                    NiveauDUrgence.CONSULTATION_IMMEDIATE, "  "), null, MAINTENANT))
+                    ListesDEssai.CONSULTATION_IMMEDIATE, "  "), null, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("alarme sans rien engager");
 
             assertThatCode(() -> consultation().clore(new Consultation.Conclusion("Constat",
-                    NiveauDUrgence.SURVEILLANCE, null), null, MAINTENANT))
+                    ListesDEssai.SURVEILLANCE, null), null, MAINTENANT))
                     .doesNotThrowAnyException();
         }
 
@@ -547,11 +588,11 @@ class MedicationEtConsultationTest {
         @DisplayName("ne se clôt pas deux fois (C6)")
         void clotureUnique() {
             Consultation close = consultation();
-            close.clore(new Consultation.Conclusion("Constat", NiveauDUrgence.AUCUNE_URGENCE, null),
+            close.clore(new Consultation.Conclusion("Constat", ListesDEssai.AUCUNE_URGENCE, null),
                     null, MAINTENANT);
 
             assertThatThrownBy(() -> close.clore(new Consultation.Conclusion("Autre",
-                    NiveauDUrgence.AUCUNE_URGENCE, null), null, MAINTENANT))
+                    ListesDEssai.AUCUNE_URGENCE, null), null, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("déjà close");
         }
@@ -560,7 +601,7 @@ class MedicationEtConsultationTest {
         @DisplayName("se rectifie une fois, et jamais par elle-même (C6)")
         void rectification() {
             Consultation close = consultation();
-            close.clore(new Consultation.Conclusion("Constat", NiveauDUrgence.AUCUNE_URGENCE, null),
+            close.clore(new Consultation.Conclusion("Constat", ListesDEssai.AUCUNE_URGENCE, null),
                     null, MAINTENANT);
             UUID rectification = UUID.randomUUID();
 
@@ -581,7 +622,7 @@ class MedicationEtConsultationTest {
                     .isInstanceOf(NullPointerException.class);
 
             Consultation autre = consultation();
-            autre.clore(new Consultation.Conclusion("Constat", NiveauDUrgence.AUCUNE_URGENCE, null),
+            autre.clore(new Consultation.Conclusion("Constat", ListesDEssai.AUCUNE_URGENCE, null),
                     null, MAINTENANT);
             assertThatThrownBy(() -> autre.marquerRectifieePar(autre.identifiant()))
                     .isInstanceOf(RegleMetierViolee.class)
@@ -598,7 +639,7 @@ class MedicationEtConsultationTest {
             Consultation reconstituee = Consultation.reconstituer(identifiant,
                     ouverture(MAINTENANT.minus(Duration.ofHours(3)), null, null), MAINTENANT,
                     new Consultation.EtatPersiste(StatutConsultation.RECTIFIEE, "Constat",
-                            NiveauDUrgence.SURVEILLANCE, "Suite", MAINTENANT, contexte,
+                            ListesDEssai.SURVEILLANCE.id(), "Suite", MAINTENANT, contexte,
                             rectification));
 
             assertThat(reconstituee.identifiant()).isEqualTo(identifiant);
@@ -621,13 +662,28 @@ class MedicationEtConsultationTest {
             for (StatutConsultation statut : StatutConsultation.values()) {
                 assertThat(statut.libelle()).isNotBlank();
             }
-            for (NiveauDUrgence niveau : NiveauDUrgence.values()) {
-                assertThat(niveau.libelle()).isNotBlank();
-                assertThat(niveau.gravite()).isNotNegative();
-            }
-            assertThat(NiveauDUrgence.AUCUNE_URGENCE.exigeUneSuite()).isFalse();
-            assertThat(NiveauDUrgence.SURVEILLANCE.exigeUneSuite()).isFalse();
-            assertThat(NiveauDUrgence.URGENCE_VITALE.exigeUneSuite()).isTrue();
+        }
+
+        @Test
+        @DisplayName("exige la suite selon l'attribut du niveau, même d'un niveau créé par l'établissement (FONC-T03)")
+        void suiteSelonLAttribut() {
+            var aRappeler = ListesDEssai.nouvelle("RAPPEL_SOUS_72H", "Rappel dans les 72 heures",
+                    java.util.Map.of(Consultation.EXIGE_UNE_SUITE, "true"));
+            var simpleNote = ListesDEssai.nouvelle("NOTE", "Note au dossier",
+                    java.util.Map.of(Consultation.EXIGE_UNE_SUITE, "false"));
+
+            assertThatThrownBy(() -> consultation().clore(new Consultation.Conclusion("Constat", aRappeler, null),
+                    null, MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("« Rappel dans les 72 heures » sans suite décidée");
+            Consultation close = consultation();
+            close.clore(new Consultation.Conclusion("Constat", simpleNote, null), null, MAINTENANT);
+            assertThat(close.niveauDUrgence()).contains(simpleNote.id());
+            assertThat(close.suite()).isEmpty();
+            assertThatCode(() -> consultation().clore(new Consultation.Conclusion("Constat",
+                    ListesDEssai.AUCUNE_URGENCE, null), null, MAINTENANT)).doesNotThrowAnyException();
+            assertThatThrownBy(() -> consultation().clore(new Consultation.Conclusion("Constat",
+                    ListesDEssai.URGENCE_VITALE, null), null, MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
         }
     }
 

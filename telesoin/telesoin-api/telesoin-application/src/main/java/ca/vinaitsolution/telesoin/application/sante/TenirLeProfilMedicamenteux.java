@@ -1,8 +1,6 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
-import java.util.function.Function;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
-import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
@@ -19,7 +17,6 @@ import ca.vinaitsolution.telesoin.domain.sante.DepotMedication;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import ca.vinaitsolution.telesoin.domain.sante.ProduitDuRepertoire;
 import ca.vinaitsolution.telesoin.domain.sante.RepertoireDesProduits;
-import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
@@ -71,7 +68,7 @@ public class TenirLeProfilMedicamenteux {
 
     public record Consignation(IdentifiantUsager usager, String codeProduit, String denomination,
                                String posologie, UUID voie,
-                               SourceDeLaMedication source, String prescripteur, Instant debutA,
+                               UUID source, String prescripteur, Instant debutA,
                                String derogationAllergie) {
     }
 
@@ -84,14 +81,13 @@ public class TenirLeProfilMedicamenteux {
     public List<VuesDuDossierDeSante.VueMedication> consulter(ContexteAutorisation contexte,
                                                                IdentifiantUsager usager) {
         exigerLaLecture(contexte, usager);
-        Function<IdentifiantValeur, ValeurDeReferentiel> voies =
-                referentiels.resolveur(contexte.etablissement(), LigneDeMedication.REFERENTIEL_DE_LA_VOIE);
+        ListesDeLaMedication listes = ListesDeLaMedication.de(referentiels, contexte.etablissement());
         return depotMedication.duDossier(contexte, usager).stream()
                 // Les lignes actives d'abord : c'est ce que la personne prend aujourd'hui, et c'est
                 // la seule question qu'on pose à un profil médicamenteux en situation d'urgence.
                 .sorted(Comparator.comparing(LigneDeMedication::estActive).reversed()
                         .thenComparing(Comparator.comparing(LigneDeMedication::debutA).reversed()))
-                .map(ligne -> VuesDuDossierDeSante.versVue(ligne, voies))
+                .map(ligne -> VuesDuDossierDeSante.versVue(ligne, listes))
                 .toList();
     }
 
@@ -123,14 +119,18 @@ public class TenirLeProfilMedicamenteux {
         String denomination = denomination(commande);
         exigerLAbsenceDAllergie(contexte, commande, denomination);
 
+        // Une voie ou une source désactivée reste lisible sur les lignes passées, mais ne se choisit
+        // plus. La source lue accompagne la prescription : son attribut décide du prescripteur.
+        ValeurDeReferentiel source = referentiels.exigerActive(contexte.etablissement(),
+                LigneDeMedication.REFERENTIEL_DE_LA_SOURCE, commande.source());
         LigneDeMedication ligne = LigneDeMedication.consigner(
                 new LigneDeMedication.Prescription(commande.usager(), contexte.etablissement(),
                         commande.codeProduit(), denomination, commande.posologie(),
-                        // Une voie désactivée reste lisible sur les lignes passées, mais ne se choisit plus.
                         referentiels.exigerActive(contexte.etablissement(), LigneDeMedication.REFERENTIEL_DE_LA_VOIE,
                                 commande.voie()).id(),
-                        commande.source(), commande.prescripteur(), commande.debutA()),
-                contexte.identifiantUtilisateur(), maintenant, commande.derogationAllergie());
+                        source.id(), commande.prescripteur(), commande.debutA()),
+                source, new LigneDeMedication.Consignation(contexte.identifiantUtilisateur(), maintenant,
+                        commande.derogationAllergie()));
 
         exigerLAbsenceDeDoublon(contexte, commande.usager(), ligne);
         depotMedication.enregistrer(ligne);
@@ -155,9 +155,10 @@ public class TenirLeProfilMedicamenteux {
 
     private void exigerLAbsenceDAllergie(ContexteAutorisation contexte, Consignation commande,
                                          String denomination) {
+        ListesDesAllergies listes = ListesDesAllergies.de(referentiels, contexte.etablissement());
         Optional<AllergieOuIntolerance> opposee =
                 depotAllergies.duDossier(contexte, commande.usager()).stream()
-                        .filter(allergie -> allergie.sOpposeA(denomination))
+                        .filter(allergie -> allergie.sOpposeA(denomination, listes.categorie(allergie)))
                         .findFirst();
         if (opposee.isEmpty()) {
             return;
@@ -171,8 +172,8 @@ public class TenirLeProfilMedicamenteux {
         throw new RegleMetierViolee(
                 ("Cette personne présente une allergie à « %s » (%s). Pour consigner ce produit "
                         + "malgré tout, motivez la dérogation.")
-                        .formatted(allergie.substance(),
-                                allergie.criticite().libelle().toLowerCase(java.util.Locale.FRENCH)));
+                        .formatted(allergie.substance(), listes.criticite(allergie).libelles().francais()
+                                .toLowerCase(java.util.Locale.FRENCH)));
     }
 
     private void exigerLAbsenceDeDoublon(ContexteAutorisation contexte, IdentifiantUsager usager,

@@ -4,7 +4,12 @@ import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
+import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Libelles;
+import ca.vinaitsolution.telesoin.domain.referentiel.SaisieDeValeur;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -43,7 +48,10 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         CatalogueDesModules modules = CatalogueDesModules.constituer(List.of(
                 DescripteurDeModule.declarer("dossier-sante", "1", Set.of(), Set.of("intervention"), true)
                         .avecReferentiels(NoteIntervention.REFERENTIEL_DU_TYPE, LigneDeMedication.REFERENTIEL_DE_LA_VOIE,
-                                Consultation.REFERENTIEL_DU_TYPE, SignesVitaux.REFERENTIEL_DE_LA_VOIE)));
+                                Consultation.REFERENTIEL_DU_TYPE, SignesVitaux.REFERENTIEL_DE_LA_VOIE,
+                                LigneDeMedication.REFERENTIEL_DE_LA_SOURCE, AllergieOuIntolerance.REFERENTIEL_DE_LA_CATEGORIE,
+                                AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE,
+                                Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -56,7 +64,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         TypeDeReferentiel temperatures = TypeDeReferentiel.declarer(SignesVitaux.REFERENTIEL_DE_LA_VOIE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("AXILLAIRE", "Axillaire"), SemenceDeValeur.de("BUCCALE", "Buccale"));
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules,
-                List.of(types, voies, consultations, temperatures)),
+                List.of(types, voies, consultations, temperatures, sources(), categories(), criticites(), niveaux())),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {
             @Override
@@ -71,6 +79,47 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         };
         consultation = new ConsulterLesReferentiels(chargement,
                 new GardeDesModules(modules, aucunModule, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)));
+    }
+
+    /** Mêmes valeurs et mêmes attributs que la semence de production (Liquibase 059). */
+    private static TypeDeReferentiel sources() {
+        return TypeDeReferentiel.declarer(LigneDeMedication.REFERENTIEL_DE_LA_SOURCE, "dossier-sante")
+                .attribut(ChampDeConfiguration.booleen(LigneDeMedication.EXIGE_UN_PRESCRIPTEUR, false))
+                .valeurs(SemenceDeValeur.de("PRESCRIPTION", "Prescription")
+                                .avec(LigneDeMedication.EXIGE_UN_PRESCRIPTEUR, "true"),
+                        SemenceDeValeur.de("DECLARATION_USAGER", "Déclaré par la personne"),
+                        SemenceDeValeur.de("RELEVE_PHARMACIE", "Relevé de pharmacie"));
+    }
+
+    private static TypeDeReferentiel categories() {
+        return TypeDeReferentiel.declarer(AllergieOuIntolerance.REFERENTIEL_DE_LA_CATEGORIE, "dossier-sante")
+                .attribut(ChampDeConfiguration.booleen(AllergieOuIntolerance.EST_MEDICAMENTEUSE, false))
+                .valeurs(SemenceDeValeur.de("MEDICAMENT", "Médicament")
+                                .avec(AllergieOuIntolerance.EST_MEDICAMENTEUSE, "true"),
+                        SemenceDeValeur.de("ALIMENT", "Aliment"),
+                        SemenceDeValeur.de("ENVIRONNEMENT", "Environnement"));
+    }
+
+    private static TypeDeReferentiel criticites() {
+        return TypeDeReferentiel.declarer(AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE, "dossier-sante")
+                .attribut(ChampDeConfiguration.entier(AllergieOuIntolerance.RANG_DE_GRAVITE, 1, 99, 1))
+                .attribut(ChampDeConfiguration.booleen(AllergieOuIntolerance.EXIGE_LA_REACTION, false))
+                .valeurs(SemenceDeValeur.de("LEGERE", "Légère").avec(AllergieOuIntolerance.RANG_DE_GRAVITE, "1"),
+                        SemenceDeValeur.de("MODEREE", "Modérée").avec(AllergieOuIntolerance.RANG_DE_GRAVITE, "2"),
+                        SemenceDeValeur.de("SEVERE", "Sévère").avec(AllergieOuIntolerance.RANG_DE_GRAVITE, "3"),
+                        SemenceDeValeur.de("POTENTIELLEMENT_FATALE", "Potentiellement fatale")
+                                .avec(AllergieOuIntolerance.RANG_DE_GRAVITE, "4")
+                                .avec(AllergieOuIntolerance.EXIGE_LA_REACTION, "true"));
+    }
+
+    private static TypeDeReferentiel niveaux() {
+        return TypeDeReferentiel.declarer(Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE, "dossier-sante")
+                .attribut(ChampDeConfiguration.booleen(Consultation.EXIGE_UNE_SUITE, true))
+                .valeurs(SemenceDeValeur.de("AUCUNE_URGENCE", "Aucune urgence").avec(Consultation.EXIGE_UNE_SUITE, "false"),
+                        SemenceDeValeur.de("SURVEILLANCE", "À surveiller").avec(Consultation.EXIGE_UNE_SUITE, "false"),
+                        SemenceDeValeur.de("CONSULTATION_SOUS_24H", "Consultation dans les 24 heures"),
+                        SemenceDeValeur.de("CONSULTATION_IMMEDIATE", "Consultation immédiate"),
+                        SemenceDeValeur.de("URGENCE_VITALE", "Urgence vitale"));
     }
 
     public ConsulterLesReferentiels consultation() {
@@ -92,6 +141,48 @@ public final class ReferentielsDEssai implements DepotReferentiels {
     public UUID voie(IdentifiantEtablissement etablissement, String code) {
         return chargement.charger(etablissement, LigneDeMedication.REFERENTIEL_DE_LA_VOIE).parCode(code)
                 .orElseThrow().id().valeur();
+    }
+
+    /** La valeur de ce code, lue avec ses attributs — ce qu'un cas d'utilisation transmet au domaine. */
+    public ValeurDeReferentiel lue(IdentifiantEtablissement etablissement, String type, String code) {
+        return chargement.charger(etablissement, type).parCode(code).orElseThrow();
+    }
+
+    /** Identifiant de la source de la médication de ce code (ex-énumération SourceDeLaMedication). */
+    public UUID source(IdentifiantEtablissement etablissement, String code) {
+        return valeur(etablissement, LigneDeMedication.REFERENTIEL_DE_LA_SOURCE, code);
+    }
+
+    /** Identifiant de la catégorie d'allergie de ce code (ex-énumération CategorieAllergie). */
+    public UUID categorie(IdentifiantEtablissement etablissement, String code) {
+        return valeur(etablissement, AllergieOuIntolerance.REFERENTIEL_DE_LA_CATEGORIE, code);
+    }
+
+    /** Identifiant de la criticité de ce code (ex-énumération Criticite). */
+    public UUID criticite(IdentifiantEtablissement etablissement, String code) {
+        return valeur(etablissement, AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE, code);
+    }
+
+    /** Identifiant du niveau d'urgence de ce code (ex-énumération NiveauDUrgence). */
+    public UUID niveauDUrgence(IdentifiantEtablissement etablissement, String code) {
+        return valeur(etablissement, Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE, code);
+    }
+
+    /** Désactive une valeur de ce référentiel, comme le ferait l'administration de l'établissement. */
+    public void desactiver(IdentifiantEtablissement etablissement, String type, UUID id) {
+        enregistrer(chargement.charger(etablissement, type).desactiver(new IdentifiantValeur(id)));
+    }
+
+    /**
+     * Ajoute une valeur, avec ses attributs, comme le ferait l'administration de l'établissement : le
+     * code n'en connaît que les attributs.
+     */
+    public UUID ajouter(IdentifiantEtablissement etablissement, String type, String code, String libelle,
+                        Map<String, String> attributs) {
+        IdentifiantValeur id = new IdentifiantValeur(chargement.nouvelIdentifiant());
+        enregistrer(chargement.charger(etablissement, type).ajouter(id,
+                new SaisieDeValeur(code, Libelles.francais(libelle), attributs, null, null), java.util.Optional.empty()));
+        return id.valeur();
     }
 
     /** Désactive une valeur, comme le ferait l'administration de l'établissement. */

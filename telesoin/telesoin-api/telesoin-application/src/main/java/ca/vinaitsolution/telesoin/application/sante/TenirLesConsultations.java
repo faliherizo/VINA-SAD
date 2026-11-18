@@ -10,14 +10,12 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.DepotAllergies;
 import ca.vinaitsolution.telesoin.domain.sante.DepotConsultations;
 import ca.vinaitsolution.telesoin.domain.sante.DepotMedication;
 import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
-import ca.vinaitsolution.telesoin.domain.sante.NiveauDUrgence;
 import ca.vinaitsolution.telesoin.domain.sante.ProblemeDeSante;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import java.time.Clock;
@@ -71,7 +69,7 @@ public class TenirLesConsultations {
                                UUID consultationRectifiee) {
     }
 
-    public record Cloture(UUID consultation, String constat, NiveauDUrgence niveauDUrgence,
+    public record Cloture(UUID consultation, String constat, UUID niveauDUrgence,
                           String suite) {
     }
 
@@ -132,8 +130,12 @@ public class TenirLesConsultations {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         Consultation consultation = charger(contexte, commande.consultation());
 
+        // Le niveau se lit dans le référentiel : son attribut « exige une suite » décide, et une
+        // valeur désactivée ne se choisit plus — elle reste lisible sur les consultations closes.
         consultation.clore(
-                new Consultation.Conclusion(commande.constat(), commande.niveauDUrgence(),
+                new Consultation.Conclusion(commande.constat(),
+                        commande.niveauDUrgence() == null ? null : referentiels.exigerActive(contexte.etablissement(),
+                                Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE, commande.niveauDUrgence()),
                         commande.suite()),
                 figerLeContexte(contexte, consultation.usager()),
                 horloge.instant());
@@ -162,10 +164,13 @@ public class TenirLesConsultations {
                 .map(ligne -> "%s — %s".formatted(ligne.denominationSaisie(), ligne.posologie()))
                 .toList();
 
+        // Le libellé de la criticité est copié tel qu'il est à la clôture : renommé plus tard,
+        // il ne réécrit pas ce qui était su ce jour-là.
+        ListesDesAllergies listes = ListesDesAllergies.de(referentiels, contexte.etablissement());
         List<String> allergies = depotAllergies.duDossier(contexte, usager).stream()
                 .filter(allergie -> allergie.statut().estOpposable())
-                .map(allergie -> "%s — %s".formatted(allergie.substance(),
-                        allergie.criticite().libelle().toLowerCase(java.util.Locale.FRENCH)))
+                .sorted(listes.laPlusGraveDAbord())
+                .map(listes::substanceEtCriticite)
                 .toList();
 
         return new Consultation.ContexteFige(problemes, medication, allergies);

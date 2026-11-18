@@ -95,4 +95,18 @@ describe('Sélection dans un référentiel', () => {
     expect(select().getAttribute('aria-describedby')).toBe(erreur.id);
     expect(fixture.componentInstance.valeur()).toBeNull();
   });
+
+  it('relie la consigne à la liste, puis la consigne et l’erreur ensemble (WCAG 3.3.2)', async () => {
+    fixture.componentRef.setInput('aide', 'Une catégorie médicamenteuse alerte à la saisie d’un traitement.');
+    fixture.detectChanges();
+    const aide = (fixture.nativeElement as HTMLElement).querySelector('.aide')!;
+    expect(aide.textContent).toContain('médicamenteuse');
+    expect(select().getAttribute('aria-describedby')).toBe(aide.id);
+
+    http.expectOne(adresse).flush('panne', { status: 503, statusText: 'Erreur' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const erreur = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')!;
+    expect(select().getAttribute('aria-describedby')).toBe(`${aide.id} ${erreur.id}`);
+  });
 });

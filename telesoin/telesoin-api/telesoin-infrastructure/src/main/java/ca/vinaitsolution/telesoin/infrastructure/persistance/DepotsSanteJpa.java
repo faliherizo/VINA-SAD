@@ -110,8 +110,8 @@ public final class DepotsSanteJpa {
             jpa.setUsagerId(allergie.usager().valeur());
             jpa.setEtablissement(allergie.etablissement().code());
             jpa.setSubstance(allergie.substance());
-            jpa.setCategorie(allergie.categorie());
-            jpa.setCriticite(allergie.criticite());
+            jpa.setCategorie(allergie.categorie().valeur());
+            jpa.setCriticite(allergie.criticite().valeur());
             jpa.setReaction(allergie.reaction().orElse(null));
             jpa.setConsigneeA(allergie.consigneeA());
             jpa.setConsigneePar(allergie.consigneePar());
@@ -134,7 +134,7 @@ public final class DepotsSanteJpa {
         @Transactional(readOnly = true)
         public List<AllergieOuIntolerance> duDossier(ContexteAutorisation contexte,
                                                      IdentifiantUsager usager) {
-            return repository.findByEtablissementAndUsagerIdOrderByCriticiteDesc(
+            return repository.findByEtablissementAndUsagerIdOrderBySubstanceAsc(
                             contexte.etablissement().code(), usager.valeur()).stream()
                     .map(DepotsSanteJpa::versDomaine)
                     .toList();
@@ -185,7 +185,7 @@ public final class DepotsSanteJpa {
             jpa.setDenominationSaisie(ligne.denominationSaisie());
             jpa.setPosologie(ligne.posologie());
             jpa.setVoie(ligne.voie().valeur());
-            jpa.setSource(ligne.source());
+            jpa.setSource(ligne.source().valeur());
             jpa.setPrescripteur(ligne.prescripteur().orElse(null));
             jpa.setDebutA(ligne.debutA());
             jpa.setConsigneeA(ligne.consigneeA());
@@ -259,7 +259,7 @@ public final class DepotsSanteJpa {
 
             jpa.setStatut(consultation.statut());
             jpa.setConstat(consultation.constat().orElse(null));
-            jpa.setNiveauDUrgence(consultation.niveauDUrgence().orElse(null));
+            jpa.setNiveauDUrgence(consultation.niveauDUrgence().map(IdentifiantValeur::valeur).orElse(null));
             jpa.setSuite(consultation.suite().orElse(null));
             jpa.setCloseA(consultation.closeA().orElse(null));
             jpa.setRectifieePar(consultation.rectifieePar().orElse(null));
@@ -339,9 +339,10 @@ public final class DepotsSanteJpa {
         return AllergieOuIntolerance.reconstituer(jpa.getIdentifiant(),
                 new AllergieOuIntolerance.Declaration(new IdentifiantUsager(jpa.getUsagerId()),
                         new IdentifiantEtablissement(jpa.getEtablissement()), jpa.getSubstance(),
-                        jpa.getCategorie(), jpa.getCriticite(), jpa.getReaction()),
+                        new IdentifiantValeur(jpa.getCategorie()), new IdentifiantValeur(jpa.getCriticite()),
+                        jpa.getReaction()),
                 jpa.getConsigneePar(), jpa.getConsigneeA(),
-                new AllergieOuIntolerance.EtatPersiste(jpa.getCriticite(), jpa.getReaction(),
+                new AllergieOuIntolerance.EtatPersiste(new IdentifiantValeur(jpa.getCriticite()), jpa.getReaction(),
                         jpa.getStatut(), jpa.getReviseeA(), jpa.getReviseePar(),
                         jpa.getMotifDeRevision()));
     }
@@ -351,7 +352,7 @@ public final class DepotsSanteJpa {
                 new LigneDeMedication.Prescription(new IdentifiantUsager(jpa.getUsagerId()),
                         new IdentifiantEtablissement(jpa.getEtablissement()), jpa.getProduitCode(),
                         jpa.getDenominationSaisie(), jpa.getPosologie(), new IdentifiantValeur(jpa.getVoie()),
-                        jpa.getSource(), jpa.getPrescripteur(), jpa.getDebutA()),
+                        new IdentifiantValeur(jpa.getSource()), jpa.getPrescripteur(), jpa.getDebutA()),
                 new LigneDeMedication.Consignation(jpa.getConsigneePar(), jpa.getConsigneeA(),
                         jpa.getDerogationAllergie()),
                 new LigneDeMedication.EtatPersiste(jpa.getFinA(), jpa.getMotifArret(),
@@ -381,7 +382,8 @@ public final class DepotsSanteJpa {
                         jpa.getConsultationRectifiee()),
                 jpa.getConsigneeA(),
                 new Consultation.EtatPersiste(jpa.getStatut(), jpa.getConstat(),
-                        jpa.getNiveauDUrgence(), jpa.getSuite(), jpa.getCloseA(), contexte,
+                        jpa.getNiveauDUrgence() == null ? null : new IdentifiantValeur(jpa.getNiveauDUrgence()),
+                        jpa.getSuite(), jpa.getCloseA(), contexte,
                         jpa.getRectifieePar()));
     }
 

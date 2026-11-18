@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -52,6 +53,20 @@ public final class Consultation {
     /** Référentiel des types de consultation (ex-énumération, FONC-T03). */
     public static final String REFERENTIEL_DU_TYPE = "type-de-consultation";
 
+    /**
+     * Référentiel des niveaux d'urgence retenus à la clôture (ex-énumération {@code NiveauDUrgence},
+     * FONC-T03). Distinct des niveaux d'alerte : une alerte est produite par une règle sur un seuil,
+     * ce niveau-ci est le <strong>jugement d'une personne</strong> — une liste que l'établissement
+     * administre, non la sortie d'un algorithme.
+     */
+    public static final String REFERENTIEL_DU_NIVEAU_D_URGENCE = "niveau-d-urgence";
+
+    /**
+     * Attribut booléen d'un niveau d'urgence : une suite doit être décidée. Conclure « consultation
+     * immédiate » et laisser la suite vide produit une consultation qui alarme sans rien engager.
+     */
+    public static final String EXIGE_UNE_SUITE = "exigeUneSuite";
+
     private final IdentifiantValeur type;
     private final String motif;
     private final Instant realiseeA;
@@ -63,7 +78,7 @@ public final class Consultation {
 
     private StatutConsultation statut;
     private String constat;
-    private NiveauDUrgence niveauDUrgence;
+    private IdentifiantValeur niveauDUrgence;
     private String suite;
     private Instant closeA;
     private ContexteFige contexteFige;
@@ -165,7 +180,7 @@ public final class Consultation {
 
     /** État persisté, réservé aux adaptateurs d'infrastructure. */
     public record EtatPersiste(StatutConsultation statut, String constat,
-                               NiveauDUrgence niveauDUrgence, String suite, Instant closeA,
+                               IdentifiantValeur niveauDUrgence, String suite, Instant closeA,
                                ContexteFige contexteFige, UUID rectifieePar) {
     }
 
@@ -207,17 +222,17 @@ public final class Consultation {
             throw new RegleMetierViolee("Le niveau d'urgence retenu est obligatoire.");
         }
         boolean suiteFournie = conclusion.suite() != null && !conclusion.suite().isBlank();
-        if (conclusion.niveauDUrgence().exigeUneSuite() && !suiteFournie) {
+        if (conclusion.niveauDUrgence().attributVrai(EXIGE_UNE_SUITE) && !suiteFournie) {
             throw new RegleMetierViolee(
                     "« %s » sans suite décidée alarme sans rien engager."
-                            .formatted(conclusion.niveauDUrgence().libelle()));
+                            .formatted(conclusion.niveauDUrgence().libelles().francais()));
         }
         if (suiteFournie && conclusion.suite().length() > LONGUEUR_MAXIMALE_DE_LA_SUITE) {
             throw new RegleMetierViolee("La suite décidée ne dépasse pas %d caractères."
                     .formatted(LONGUEUR_MAXIMALE_DE_LA_SUITE));
         }
         this.constat = conclusion.constat().strip();
-        this.niveauDUrgence = conclusion.niveauDUrgence();
+        this.niveauDUrgence = conclusion.niveauDUrgence().id();
         this.suite = suiteFournie ? conclusion.suite().strip() : null;
         this.contexteFige = contexte == null ? new ContexteFige(List.of(), List.of(), List.of())
                 : contexte;
@@ -225,7 +240,11 @@ public final class Consultation {
         this.statut = StatutConsultation.CLOSE;
     }
 
-    public record Conclusion(String constat, NiveauDUrgence niveauDUrgence, String suite) {
+    /**
+     * Ce que la personne conclut. Le niveau d'urgence est la valeur <em>lue</em> du référentiel :
+     * son attribut {@link #EXIGE_UNE_SUITE} décide, et seul son identifiant est conservé.
+     */
+    public record Conclusion(String constat, ValeurDeReferentiel niveauDUrgence, String suite) {
     }
 
     /**
@@ -310,7 +329,7 @@ public final class Consultation {
         return Optional.ofNullable(constat);
     }
 
-    public Optional<NiveauDUrgence> niveauDUrgence() {
+    public Optional<IdentifiantValeur> niveauDUrgence() {
         return Optional.ofNullable(niveauDUrgence);
     }
 
