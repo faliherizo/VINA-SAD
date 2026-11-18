@@ -102,11 +102,11 @@ attribution (US-301).
   l'usager et de ses proches.
 - **La règle du domaine refuse le titre professionnel tenu d'un rôle d'équipe** : elle ne connaît
   pas l'équipe de l'usager. `PorteeDuDossier.exigerLAcces` l'accorde sur les usagers de ses équipes,
-  là où l'équipe se lit; les titres de l'usager lui-même et du proche consenti ne changent pas. Les
-  lectures non encore portées (rappels, correspondants, appels, éducation, espace usager, assistant)
-  restent donc **fermées** au rôle d'équipe — refus par défaut — plutôt qu'ouvertes à tout
-  l'établissement. Option écartée : passer l'équipe responsable à `AccesAuDossier` (chaque appelant
-  aurait dû lire l'épisode, et un oubli aurait ouvert l'établissement entier).
+  là où l'équipe se lit; les titres de l'usager lui-même et du proche consenti ne changent pas. Une
+  lecture non portée reste donc **fermée** au rôle d'équipe — refus par défaut — plutôt qu'ouverte à
+  tout l'établissement (celles qui le restent : section suivante). Option écartée : passer l'équipe
+  responsable à `AccesAuDossier` (chaque appelant aurait dû lire l'épisode, et un oubli aurait ouvert
+  l'établissement entier).
 - **Appliquée à** : dossier de santé (problèmes, médication, allergies, consultations — lecture,
   consignation, résolution, arrêt, révision, clôture), chronologie (refusée entière), notes
   d'intervention (lecture d'un usager, consignation, rectification), messagerie (fil, lecture d'un
@@ -123,9 +123,50 @@ attribution (US-301).
   pas de conversation entre professionnels; si elle en reçoit une, elle ne relèvera pas d'un usager et
   se portera par ses participants, non par l'équipe.
 - **Hors périmètre** : le territoire (aucune donnée d'usager ne le porte) et la relation de soins
-  (aucune attribution nominative d'un usager à une personne). Les adresses de l'aide à
-  l'interprétation gardent la porte du soin (`InterpretationController`, intervenant ou pilotage) :
-  la portée y est appliquée en profondeur, sans qu'un rôle personnalisé puisse encore les atteindre.
+  (aucune attribution nominative d'un usager à une personne).
+
+## Lectures voisines et porte du soin par permission (FONC-T01, DYN-09, 2026-11-18)
+
+- **Portées à l'équipe** (`PorteeDuDossier.exigerLAcces`, titre de consultation du dossier, donc
+  `dossier-sante.dossier.consulter`) : les rappels d'un usager (`ConsulterMesRappels`), l'historique et
+  les appels ouverts d'un usager (`PasserUnAppel`), les fiches remises et leur lecture
+  (`GererLeContenuEducatif`). Remettre une fiche (`education.fiches.remettre`) est porté de même
+  (`exiger`) : la permission, déjà décidée, s'exerçait sur tout l'établissement. L'historique d'appels
+  est une page d'un seul usager, refusée entière : aucune clause de requête n'est ajoutée.
+- **Port du domaine** `PorteeDAccesAuDossier` (contexte consentement), implanté par `PorteeDuDossier` :
+  l'éducation ne requiert que le module usager et ne peut dépendre de la télésurveillance, où se lit
+  l'équipe d'un usager. Option écartée : faire requérir la télésurveillance à l'éducation (change le
+  graphe des modules offert aux établissements, pour une seule vérification).
+- **Porte du soin décidée par permission, non par rôle codé** : la garde de classe
+  d'`InterpretationController` (intervenant ou pilotage) est levée — chaque adresse décidait déjà par
+  permission et portée; elle refusait à un rôle personnalisé la file que son menu lui offre. Le filtre
+  par rôle de `GET /api/usagers/*/sante/**` est levé : la vue d'ensemble (`ConsulterLeDossierDeSante`,
+  nouveau) et la chronologie exigent `dossier-sante.dossier.consulter`, les synthèses d'un usager
+  (`GET /api/usagers/*/interpretations`) `dossier-sante.interpretations.consulter` — ce qui tient
+  l'usager et le proche à l'écart comme le faisait la porte (ils lisent « Ma santé » et l'extrait
+  relu), et laisse l'inscription refusée comme avant. Les lectures d'appels d'un usager
+  (`GET /api/appels/usagers/**`) passent à `authenticated()`. Rôles de départ inchangés
+  (`PermissionsDesModelesTest`), conséquence assumée : un proche consenti ne lit plus la synthèse
+  entière par le cas d'utilisation (la porte la lui refusait déjà).
+- **Interface** : les routes `usagers/:id` et `usagers/:id/sante` sont gardées par
+  `gardePermission('dossier-sante.dossier.consulter', intervenant, pilotage)`; la page du dossier de
+  santé propose consignation, revue et panneau d'interprétation selon leurs permissions; le dossier de
+  télésuivi dit un refus et sa raison au lieu de « Dossier introuvable ».
+- **Restent au rôle codé, faute de permission exacte** (permission à créer pour les ouvrir) : écrire
+  un message (`communication.messages.ecrire-au-dossier`), ouvrir ou rejoindre un appel
+  (`communication.appels.participer`), saisir une mesure pour un usager
+  (`telesurveillance.mesures.saisir-pour-autrui`), demander une synthèse
+  (`dossier-sante.interpretations.demander`). Les permissions voisines existantes ne conviennent pas :
+  `communication.messages.echanger` et `telesurveillance.mesures.saisir` sont aussi celles de l'usager
+  et de ses proches; `communication.appels.ouvrir` ne décide que de la nature réservée à l'équipe.
+- **Restent fermées au rôle d'équipe** : l'espace usager vu par l'équipe (`ConsulterEspaceUsager`; la
+  consultation du dossier l'ouvrirait au pilotage, que sa porte exclut — il faudrait
+  `espace-usager.espace.apercevoir`), l'assistant (fonction du domicile, que sa porte réserve à
+  l'usager, au proche et au milieu de vie : aucune lecture professionnelle n'y correspond), et les
+  correspondants d'un usager (`ConsulterLesCorrespondants`, décidé par le titre d'établissement;
+  sa portée attend la migration de `Profession`, en cours).
+- **Hors portée** : la charge d'intervention (`dossier-sante.interventions.compter`) est un agrégat
+  de l'établissement, comme la volumétrie — aucun usager n'y est lu un à un.
 
 ## Liens
 

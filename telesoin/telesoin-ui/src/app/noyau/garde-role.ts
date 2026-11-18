@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
 
 import { ContexteUtilisateur, Role } from './contexte-utilisateur';
 import { Notifications } from './notifications';
@@ -17,20 +17,32 @@ import { Notifications } from './notifications';
  * seulement de conduire quelqu'un dans une impasse — et le lui dit, au lieu de le laisser deviner.
  */
 export function gardeRoles(...rolesAdmis: readonly Role[]): CanActivateFn {
-  return () => {
-    const contexte = inject(ContexteUtilisateur);
-    const routeur = inject(Router);
-    const notifications = inject(Notifications);
+  return () => (inject(ContexteUtilisateur).possedeUnDes(...rolesAdmis) ? true : refuser());
+}
 
-    if (contexte.possedeUnDes(...rolesAdmis)) {
-      return true;
-    }
+/**
+ * Comme {@link gardeRoles}, mais décidée par permission (DYN-09, FONC-T01), pour les adresses hors du
+ * plan de navigation — le dossier d'un usager.
+ *
+ * <p>Même décision que le cas d'utilisation : la permission dès que la session la rend, les rôles de
+ * départ sinon. Une liste de rôles ici aurait refusé à un rôle personnalisé le dossier que sa
+ * permission lui ouvre. La portée d'équipe, elle, ne se juge qu'au serveur, usager par usager : un
+ * dossier hors de ses équipes s'ouvre donc, puis dit le refus et sa raison.
+ *
+ * @param rolesDeDepart rôles codés dont le modèle contient la permission, recopiés de l'appel
+ *                      {@code exigerPermission} du cas d'utilisation.
+ */
+export function gardePermission(permission: string, ...rolesDeDepart: readonly Role[]): CanActivateFn {
+  return () =>
+    inject(ContexteUtilisateur).possedeLaPermission(permission, ...rolesDeDepart) ? true : refuser();
+}
 
-    notifications.erreur(
-      'Écran non accessible',
-      "Votre habilitation ne permet pas d'ouvrir cet écran. Adressez-vous à la personne qui " +
-        'gère les accès de votre établissement.',
-    );
-    return routeur.createUrlTree(['/accueil']);
-  };
+/** Renvoie à l'accueil en disant pourquoi, plutôt que d'ouvrir un écran dont tout serait refusé. */
+function refuser(): UrlTree {
+  inject(Notifications).erreur(
+    'Écran non accessible',
+    "Votre habilitation ne permet pas d'ouvrir cet écran. Adressez-vous à la personne qui " +
+      'gère les accès de votre établissement.',
+  );
+  return inject(Router).createUrlTree(['/accueil']);
 }

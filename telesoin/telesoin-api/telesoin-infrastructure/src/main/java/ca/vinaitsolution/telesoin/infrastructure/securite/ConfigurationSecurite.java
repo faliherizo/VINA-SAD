@@ -250,10 +250,13 @@ public class ConfigurationSecurite {
                          * d'utilisation. La porte du transport ne peut plus filtrer par rôle codé,
                          * sinon un rôle personnalisé qui porte la permission resterait dehors.
                          *
-                         * Les exceptions viennent d'abord, avec leurs rôles d'origine : la lecture
-                         * du dossier de santé suit l'accès au dossier, qui admet l'usager lui-même :
-                         * elle garde la porte du soin. Le catalogue des rapports n'en est plus une
-                         * (DYN-09) : son cas d'utilisation n'admet plus que les rôles de cette porte.
+                         * La lecture du dossier de santé n'est plus une exception (FONC-T01, DYN-09) :
+                         * sa vue d'ensemble et sa chronologie exigent la consultation du dossier dans
+                         * leur cas d'utilisation, ce qui tient à l'écart l'usager et le proche que le
+                         * titre d'accès admet — comme le faisait cette porte par rôle codé. Le
+                         * catalogue des rapports n'en est plus une non plus : son cas d'utilisation
+                         * n'admet plus que les rôles de cette porte. Les synthèses d'un usager
+                         * exigent de même la consultation des interprétations.
                          *
                          * DYN-09 : les autres exceptions sont levées. Les formats d'import, les types
                          * de question et ses propres équipes décident désormais par permission dans
@@ -261,16 +264,14 @@ public class ConfigurationSecurite {
                          * d'intervention n'admettent plus l'extraction, que cette porte refusait
                          * déjà; l'extraction refuse avant que la réponse en flux ne parte.
                          */
-                        .requestMatchers(HttpMethod.GET, "/api/usagers/*/sante/**")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
-                                    "ROLE_TS_INSCRIPTION")
                         .requestMatchers("/api/tableau-bord/**", "/api/alertes/**", "/api/registre-usagers/**",
                                 "/api/appels/compteurs", "/api/communication/reglage-des-rappels",
                                 "/api/parc/**", "/api/protocoles/**", "/api/questionnaires/**",
                                 "/api/organisation/**", "/api/education/**", "/api/interventions/**",
                                 "/api/taches/**", "/api/rapports/**", "/api/utilisation/**",
                                 "/api/suivis/**", "/api/usagers/*/sante/**", "/api/usagers/*/dossier",
-                                "/api/extraction/**", "/api/interpretations/**")
+                                "/api/extraction/**", "/api/interpretations/**",
+                                "/api/usagers/*/interpretations")
                             .authenticated()
                         // La messagerie sert l'équipe, l'usager et ses proches ; comme pour
                         // l'espace usager, c'est le domaine qui tranche à partir des consentements.
@@ -281,6 +282,11 @@ public class ConfigurationSecurite {
                         // l'écriture — elle ne s'exprime pas ici, où le titulaire visé n'est pas
                         // connu de l'adresse.
                         .requestMatchers("/api/profils/**").authenticated()
+                        // Lectures d'appels d'un usager (FONC-T01) : historique, appels ouverts,
+                        // correspondants décident par le titre d'accès au dossier, que la permission
+                        // de consultation qualifie et que la portée d'équipe borne. Les actes
+                        // (ouvrir, rejoindre) gardent la porte ci-dessous et le rôle codé.
+                        .requestMatchers(HttpMethod.GET, "/api/appels/usagers/**").authenticated()
                         .requestMatchers("/api/appels/**")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_USAGER", "ROLE_TS_PROCHE",
                                     "ROLE_TS_MILIEU_VIE", "ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
@@ -317,9 +323,9 @@ public class ConfigurationSecurite {
                         .requestMatchers("/api/usagers/**")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE")
                         // Aide à l'interprétation : le pilotage lit, l'intervenant statue. Ses
-                        // adresses « /api/interpretations » décident par permission (DYN-09), plus
-                        // haut; celles d'un dossier (« /api/usagers/{u}/interpretation(s) ») gardent
-                        // la porte du soin, leur titre d'accès admettant l'usager et le proche.
+                        // adresses « /api/interpretations » et les synthèses d'un usager décident par
+                        // permission (DYN-09), plus haut; la demande d'une lecture
+                        // (« /api/usagers/{u}/interpretation »), acte de soin, garde cette porte.
                         // L'espace usager sert l'usager, ses proches et le personnel du milieu de
                         // vie ; c'est le domaine qui tranche, à partir des consentements en base.
                         /*

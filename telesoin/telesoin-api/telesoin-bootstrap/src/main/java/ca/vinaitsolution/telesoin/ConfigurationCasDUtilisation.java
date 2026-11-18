@@ -67,6 +67,7 @@ import ca.vinaitsolution.telesoin.application.interpretation.InterpreterLeDossie
 import ca.vinaitsolution.telesoin.application.interpretation.RetenirUneRecommandation;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotConsentementsDAideAutomatisee;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
+import ca.vinaitsolution.telesoin.application.sante.ConsulterLeDossierDeSante;
 import ca.vinaitsolution.telesoin.application.sante.ResumerLeDossierDeSante;
 import ca.vinaitsolution.telesoin.application.sante.TenirLaListeDesProblemes;
 import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
@@ -223,6 +224,14 @@ public class ConfigurationCasDUtilisation {
                                                        Clock horloge) {
         return new TenirLesConsultations(new TenirLesConsultations.Sources(depotConsultations, depotProblemes,
                 depotMedication, depotAllergies, porteeDuDossier, referentiels), horloge);
+    }
+
+    @Bean
+    public ConsulterLeDossierDeSante consulterLeDossierDeSante(TenirLaListeDesProblemes problemes,
+                                                               TenirLesAllergies allergies,
+                                                               TenirLeProfilMedicamenteux medication,
+                                                               TenirLesConsultations consultations) {
+        return new ConsulterLeDossierDeSante(problemes, allergies, medication, consultations);
     }
 
     @Bean
@@ -484,10 +493,10 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public ConsulterMesRappels consulterMesRappels(DepotMesuresAttendues depotMesuresAttendues,
-                                                   DepotConsentements depotConsentements,
+                                                   PorteeDuDossier porteeDuDossier,
                                                    DepotReglageDesRappels depotReglage,
                                                    Clock horloge) {
-        return new ConsulterMesRappels(depotMesuresAttendues, depotConsentements, depotReglage,
+        return new ConsulterMesRappels(depotMesuresAttendues, porteeDuDossier, depotReglage,
                 horloge);
     }
 
@@ -553,9 +562,9 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public GererLeContenuEducatif gererLeContenuEducatif(DepotEducation depotEducation,
-                                                         DepotConsentements depotConsentements,
+                                                         PorteeDuDossier porteeDuDossier,
                                                          Clock horloge) {
-        return new GererLeContenuEducatif(depotEducation, depotConsentements, horloge);
+        return new GererLeContenuEducatif(depotEducation, porteeDuDossier, horloge);
     }
 
     @Bean
@@ -689,10 +698,11 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public PasserUnAppel passerUnAppel(DepotAppels depotAppels,
                                        DepotConsentements depotConsentements,
+                                       PorteeDuDossier porteeDuDossier,
                                        EmetteurJetonMedia emetteurJetonMedia,
                                        ConsulterLesReferentiels consulterLesReferentiels, Clock horloge) {
-        return new PasserUnAppel(new PasserUnAppel.Sources(depotAppels, depotConsentements, emetteurJetonMedia,
-                consulterLesReferentiels), horloge);
+        return new PasserUnAppel(new PasserUnAppel.Sources(depotAppels, depotConsentements, porteeDuDossier,
+                emetteurJetonMedia, consulterLesReferentiels), horloge);
     }
 
     @Bean

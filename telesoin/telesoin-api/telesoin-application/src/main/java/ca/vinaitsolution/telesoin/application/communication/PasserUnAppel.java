@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.communication;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.communication.DepotAppels;
 import ca.vinaitsolution.telesoin.domain.communication.EmetteurJetonMedia;
 import ca.vinaitsolution.telesoin.domain.communication.EtatAppel;
@@ -35,6 +36,11 @@ import java.util.function.Function;
  *
  * <p>C'est ce partage qui permet d'employer un serveur média du commerce sans lui confier la moindre
  * règle de confidentialité.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). L'historique et les appels ouverts d'un usager se lisent
+ * sous le titre de consultation de son dossier, porté par l'équipe : un rôle limité à l'équipe ne
+ * les lit que pour les usagers de ses équipes. Ouvrir ou rejoindre un appel reste un acte de soin,
+ * qualifié par le rôle codé.
  */
 public class PasserUnAppel {
 
@@ -43,18 +49,20 @@ public class PasserUnAppel {
 
     private final DepotAppels depot;
     private final DepotConsentements depotConsentements;
+    private final PorteeDuDossier portee;
     private final EmetteurJetonMedia emetteurDeJetons;
     private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    /** Les sources du cas d'utilisation, regroupées : quatre dépendances se permuteraient. */
-    public record Sources(DepotAppels depot, DepotConsentements depotConsentements,
+    /** Les sources du cas d'utilisation, regroupées : cinq dépendances se permuteraient. */
+    public record Sources(DepotAppels depot, DepotConsentements depotConsentements, PorteeDuDossier portee,
                           EmetteurJetonMedia emetteurDeJetons, ConsulterLesReferentiels referentiels) {
     }
 
     public PasserUnAppel(Sources sources, Clock horloge) {
         this.depot = sources.depot();
         this.depotConsentements = sources.depotConsentements();
+        this.portee = sources.portee();
         this.emetteurDeJetons = sources.emetteurDeJetons();
         this.referentiels = sources.referentiels();
         this.horloge = horloge;
@@ -171,8 +179,7 @@ public class PasserUnAppel {
      */
     public List<VueAppel> appelsOuvertsDe(ContexteAutorisation contexte, IdentifiantUsager usager) {
         Instant maintenant = horloge.instant();
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
 
         Function<IdentifiantValeur, ValeurDeReferentiel> natures = libellesDesNatures(contexte);
         return depot.appelsOuvertsDe(contexte, usager).stream()
@@ -226,9 +233,7 @@ public class PasserUnAppel {
 
     public Page<VueAppel> historique(ContexteAutorisation contexte, IdentifiantUsager usager,
                                      Pagination pagination) {
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
-                horloge.instant());
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
         Function<IdentifiantValeur, ValeurDeReferentiel> natures = libellesDesNatures(contexte);
         return depot.historique(contexte, usager, pagination)
                 .transformer(session -> versVue(session, natures));

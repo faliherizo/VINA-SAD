@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -16,7 +17,7 @@ import java.util.Optional;
 
 /**
  * Portée d'équipe sur le dossier d'un usager (FONC-T01, ADR-0007) : santé, chronologie, notes
- * d'intervention, messagerie, aide à l'interprétation.
+ * d'intervention, messagerie, rappels, appels, éducation, aide à l'interprétation.
  *
  * <p>Un usager relève de l'équipe responsable de son épisode de suivi ouvert — celle que vérifient
  * déjà le dossier de télésuivi et ses alertes. Sans épisode ouvert, ou sans équipe responsable, il
@@ -26,7 +27,7 @@ import java.util.Optional;
  * <p>L'épisode n'est lu que si la permission est limitée à l'équipe : les rôles de départ, qui
  * s'exercent sur l'établissement entier, ne paient aucune lecture de plus.
  */
-public class PorteeDuDossier {
+public class PorteeDuDossier implements PorteeDAccesAuDossier {
 
     private final PorteeDesEquipes equipes;
     private final DepotEpisodesSuivi episodes;
@@ -50,6 +51,7 @@ public class PorteeDuDossier {
      * d'équipe, faute de connaître l'équipe; c'est ici, où elle se lit, qu'il s'accorde — et que son
      * refus dit pourquoi.
      */
+    @Override
     public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,
                              AccesAuDossier.Action action) {
         List<Consentement> dontBeneficie = consentements.dontBeneficie(contexte.identifiantUtilisateur());
@@ -65,6 +67,7 @@ public class PorteeDuDossier {
      * Refuse une lecture ou une écriture décidée par cette permission sur un usager qu'aucune des
      * équipes actives de la personne ne suit — si la permission est limitée à l'équipe.
      */
+    @Override
     public void exiger(ContexteAutorisation contexte, String permission, IdentifiantUsager usager) {
         if (contexte.estLimiteeALEquipe(permission)) {
             equipes.exiger(contexte, permission, equipeResponsable(contexte, usager));

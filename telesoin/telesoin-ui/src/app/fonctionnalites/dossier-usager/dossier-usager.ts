@@ -50,6 +50,12 @@ import { ServiceDossier } from './service-dossier';
 
     @if (service.enChargement()) {
       <div class="ts-squelette squelette"></div>
+    } @else if (service.refus(); as raison) {
+      <div class="ts-carte ts-etat-vide" role="status">
+        <strong>Accès refusé</strong>
+        <span>{{ raison }}</span>
+        <a routerLink="/accueil" class="ts-bouton ts-bouton--compact">Revenir à l'accueil</a>
+      </div>
     } @else if (service.estIntrouvable() || !service.dossier()) {
       <div class="ts-carte ts-etat-vide">
         <strong>Dossier introuvable</strong>

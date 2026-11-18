@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.mesure.DepotMesures;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.DepotAllergies;
@@ -42,6 +43,11 @@ import java.util.List;
  * <p><strong>Portée</strong> (FONC-T01). Ses sept sources se lisent sous le même titre : à portée
  * d'équipe, la chronologie d'un usager qu'aucune équipe active de la personne ne suit est refusée
  * entière, plutôt que de montrer ce qu'un volet aurait caché.
+ *
+ * <p><strong>Porte du soin</strong> (DYN-09). Elle exige la consultation du dossier en plus du titre
+ * d'accès : ce titre admet l'usager lui-même et le proche consenti, à qui ne sont destinées ni les
+ * alertes ni les lectures non relues qu'elle rassemble. La porte du transport les tenait à l'écart;
+ * la permission le fait ici, ce qui ouvre l'adresse à un rôle personnalisé qui la porte.
  */
 public class ConsulterLaChronologie {
 
@@ -100,6 +106,7 @@ public class ConsulterLaChronologie {
 
     @Journalise(ActeJournalise.CONSULTER_DOSSIER_DE_SANTE)
     public List<Entree> executer(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        contexte.exigerPermission("dossier-sante.dossier.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
 
         List<Entree> entrees = new ArrayList<>();

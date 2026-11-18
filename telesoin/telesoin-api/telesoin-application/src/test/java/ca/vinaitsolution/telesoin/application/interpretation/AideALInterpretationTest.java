@@ -579,7 +579,7 @@ class AideALInterpretationTest {
         }
 
         @Test
-        @DisplayName("un proche aidant consenti lit, mais ne provoque jamais de lecture")
+        @DisplayName("un proche aidant consenti lit l'extrait relu, ni la synthèse entière ni ne provoque de lecture")
         void procheLitSansProvoquer() {
             dossierGarni();
             produire();
@@ -589,7 +589,12 @@ class AideALInterpretationTest {
                     MAINTENANT.minus(Duration.ofDays(5)), "inf.tremblay"));
             ContexteAutorisation proche = contexte("proche.fille", CAPITALE, Role.ROLE_TS_PROCHE);
 
-            assertThat(consulter().deLUsager(proche, USAGER, 5)).hasSize(1);
+            // Son titre d'accès vaut pour l'extrait qui lui est destiné, une fois relu; la synthèse
+            // entière exige la consultation des interprétations, qu'il n'a pas (DYN-09).
+            assertThatCode(() -> consulter().pourLUsager(proche, USAGER, 5)).doesNotThrowAnyException();
+            assertThatThrownBy(() -> consulter().deLUsager(proche, USAGER, 5))
+                    .isInstanceOf(AccesRefuse.class)
+                    .hasMessageContaining("dossier-sante.interpretations.consulter");
             assertThatThrownBy(() -> interpreter().executer(proche,
                     new InterpreterLeDossier.Commande(USAGER,
                             SyntheseClinique.Declencheur.DEMANDE_PROFESSIONNELLE, 14)))

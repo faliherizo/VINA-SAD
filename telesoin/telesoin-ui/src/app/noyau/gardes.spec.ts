@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 
 import { ContexteUtilisateur, Utilisateur } from './contexte-utilisateur';
 import { gardeAuthentification } from './garde-authentification';
-import { gardeRoles } from './garde-role';
+import { gardePermission, gardeRoles } from './garde-role';
 import { Notifications } from './notifications';
 
 /**
@@ -86,6 +86,40 @@ describe('Gardes de navigation', () => {
     it("refuse aussi une personne non connectée, sans planter", () => {
       const garde = gardeRoles('ROLE_TS_PILOTAGE');
 
+      expect(executer(() => garde({} as never, {} as never))).toBeInstanceOf(UrlTree);
+    });
+  });
+
+  /*
+   * FONC-T01, DYN-09 : le dossier d'un usager s'ouvre comme ses adresses, par permission dès que la
+   * session la rend, par les rôles de départ sinon.
+   */
+  describe('garde de permission', () => {
+    const garde = gardePermission('dossier-sante.dossier.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE');
+    const magasinier: Utilisateur = { ...intervenante, identifiant: 'magasin.parc', roles: ['ROLE_TS_PARC'] };
+
+    it('ouvre à un rôle personnalisé qui porte la permission, sans rôle codé', () => {
+      contexte.definir({ ...magasinier, permissions: ['dossier-sante.dossier.consulter'] });
+
+      expect(executer(() => garde({} as never, {} as never))).toBeTrue();
+      expect(notifications.messages().length).toBe(0);
+    });
+
+    it('refuse à qui ne la porte pas, même tenant un rôle de départ, et dit pourquoi', () => {
+      contexte.definir({ ...intervenante, permissions: ['communication.messages.echanger'] });
+
+      const resultat = executer(() => garde({} as never, {} as never));
+
+      expect(resultat).toBeInstanceOf(UrlTree);
+      expect(routeur.serializeUrl(resultat as UrlTree)).toBe('/accueil');
+      expect(notifications.messages()[0].titre).toBe('Écran non accessible');
+    });
+
+    it('décide par les rôles de départ quand la session ne rend pas les permissions', () => {
+      contexte.definir(intervenante);
+      expect(executer(() => garde({} as never, {} as never))).toBeTrue();
+
+      contexte.definir(magasinier);
       expect(executer(() => garde({} as never, {} as never))).toBeInstanceOf(UrlTree);
     });
   });

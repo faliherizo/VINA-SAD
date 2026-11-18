@@ -85,8 +85,16 @@ public class ConsulterLesSyntheses {
                              String commentaireDuRelecteur) {
     }
 
+    /**
+     * Les synthèses entières d'un usager — le panneau de son dossier de santé.
+     *
+     * <p>Exige la consultation des interprétations en plus du titre d'accès, comme
+     * {@link #parIdentifiant} : l'usager et le proche consenti ne lisent que l'extrait relu
+     * ({@link #pourLUsager}). C'est ce qui ouvre l'adresse à un rôle personnalisé sans l'ouvrir à eux.
+     */
     public List<VueSynthese> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager,
                                        Integer limite) {
+        contexte.exigerPermission("dossier-sante.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         exigerLaLecture(contexte, usager);
         Instant maintenant = horloge.instant();
         return depotSyntheses.parUsager(contexte, usager, borner(limite)).stream()

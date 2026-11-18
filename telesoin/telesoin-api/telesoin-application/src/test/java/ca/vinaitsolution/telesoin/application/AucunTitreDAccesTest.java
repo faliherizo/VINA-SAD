@@ -153,7 +153,7 @@ class AucunTitreDAccesTest {
          * information sur lui.
          */
         PasserUnAppel appels = new PasserUnAppel(new PasserUnAppel.Sources(new DepotsEnMemoire.Appels(),
-                consentements, new DepotsEnMemoire.JetonsMedia(), new ReferentielsDEssai().consultation()), HORLOGE);
+                consentements, PorteesDEssai.duDossier(consentements, HORLOGE), new DepotsEnMemoire.JetonsMedia(), new ReferentielsDEssai().consultation()), HORLOGE);
 
         assertThatThrownBy(() -> appels.appelsOuvertsDe(PROCHE_SANS_CONSENTEMENT, USAGER))
                 .isInstanceOf(AccesRefuse.class);
@@ -175,7 +175,7 @@ class AucunTitreDAccesTest {
                 .marquerLu(PROCHE_SANS_CONSENTEMENT, UUID.randomUUID()))
                 .isInstanceOf(RuntimeException.class);
 
-        assertThatThrownBy(() -> new GererLeContenuEducatif(education, consentements, HORLOGE)
+        assertThatThrownBy(() -> new GererLeContenuEducatif(education, PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE)
                 .marquerLue(PROCHE_SANS_CONSENTEMENT, UUID.randomUUID().toString()))
                 .isInstanceOf(RuntimeException.class);
     }

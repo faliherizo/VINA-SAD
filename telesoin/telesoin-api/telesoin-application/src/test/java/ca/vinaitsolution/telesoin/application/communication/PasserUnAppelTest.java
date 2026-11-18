@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.domain.communication.EtatAppel;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
@@ -75,7 +76,9 @@ class PasserUnAppelTest {
     }
 
     private PasserUnAppel.Sources sources() {
-        return new PasserUnAppel.Sources(appels, consentements, new DepotsEnMemoire.JetonsMedia(),
+        return new PasserUnAppel.Sources(appels, consentements,
+                PorteesDEssai.duDossier(consentements, Clock.fixed(MAINTENANT, ZoneOffset.UTC)),
+                new DepotsEnMemoire.JetonsMedia(),
                 referentiels.consultation());
     }
 

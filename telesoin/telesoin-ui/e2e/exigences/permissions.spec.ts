@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
-import { NomDeCompte, seConnecter } from '../librairie/connexion';
+import { NomDeCompte, compte, seConnecter } from '../librairie/connexion';
 import permissions from './donnees/permissions.json' with { type: 'json' };
 
 /**
@@ -119,4 +119,72 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
     await expect(page.getByText(dossierHorsEquipe.contenuProtege)).toHaveCount(0);
     await verifierLAccessibilite(page, 'FONC-T01 — dossier de santé hors de ses équipes');
   });
+
+  /*
+   * Le dossier de télésuivi ne prend plus un refus pour une absence : « Dossier introuvable » sur un
+   * dossier qui existe ferait chercher une erreur de saisie là où il fallait s'adresser à son équipe.
+   */
+  test('FONC-T01 — le dossier de télésuivi d’un usager hors de ses équipes dit le refus, non l’absence', async ({ page }) => {
+    const { dossierHorsEquipe } = permissions;
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page);
+    await page.route('**/api/usagers/*/dossier', async (route) => {
+      await route.fulfill({
+        status: 403,
+        contentType: 'application/problem+json',
+        json: { title: 'Accès refusé', status: 403, detail: dossierHorsEquipe.raison },
+      });
+    });
+    await page.goto(`/usagers/${dossierHorsEquipe.usager}`);
+
+    await expect(page.getByRole('status').filter({ hasText: dossierHorsEquipe.raison }).first()).toBeVisible();
+    await expect(page.getByText('Dossier introuvable')).toHaveCount(0);
+    await verifierLAccessibilite(page, 'FONC-T01 — dossier de télésuivi hors de ses équipes');
+  });
+
+  /*
+   * Les routes du dossier suivent la permission que décident ses adresses, non une liste de rôles
+   * (DYN-09) : un compte du parc à qui un rôle personnalisé donne la consultation ouvre le dossier de
+   * santé et la file d'interprétation; sans elle, l'adresse est refusée avant tout appel.
+   */
+  test('DYN-09 — un rôle personnalisé ouvre le dossier de santé et la file d’interprétation par permission', async ({ page }) => {
+    const { dossierParPermission } = permissions;
+    await seConnecter(page, dossierParPermission.compte as NomDeCompte);
+    await accorderLesPermissions(page, dossierParPermission.compte as NomDeCompte, dossierParPermission.permissions);
+    await simulerLApi(page, { ecransParPermission: ['/interpretations'] });
+
+    await page.goto(`/usagers/${dossierParPermission.usager}/sante`);
+    await expect(page.getByRole('heading', { level: 1, name: dossierParPermission.titre })).toBeVisible();
+    await expect(page.getByText('Écran non accessible')).toHaveCount(0);
+    await verifierLAccessibilite(page, 'DYN-09 — dossier de santé ouvert par permission');
+
+    await page.goto('/interpretations');
+    await expect(page.getByRole('heading', { level: 1, name: dossierParPermission.titreDeLaFile })).toBeVisible();
+    await verifierLAccessibilite(page, 'DYN-09 — file d’interprétation ouverte par permission');
+  });
+
+  test('DYN-09 — sans la consultation du dossier, son adresse est refusée, avec la raison', async ({ page }) => {
+    const { dossierParPermission } = permissions;
+    await seConnecter(page, dossierParPermission.compte as NomDeCompte);
+    await accorderLesPermissions(page, dossierParPermission.compte as NomDeCompte, ['identite.profil.modifier']);
+    await simulerLApi(page);
+
+    await page.goto(`/usagers/${dossierParPermission.usager}/sante`);
+    await expect(page).toHaveURL(/\/accueil$/);
+    await expect(page.getByText('Écran non accessible').first()).toBeVisible();
+    await verifierLAccessibilite(page, 'DYN-09 — dossier refusé faute de permission');
+  });
 });
+
+/**
+ * Session d'un rôle personnalisé : les permissions que le serveur résout et rend avec la session.
+ * Le double d'API relit la session de la page; l'écrire ici suffit à ce qu'il la rende.
+ */
+async function accorderLesPermissions(page: Page, nom: NomDeCompte, accordees: readonly string[]): Promise<void> {
+  await page.addInitScript(
+    ([cle, charge]) => {
+      window.sessionStorage.setItem(cle as string, charge as string);
+    },
+    ['telesoin.session', JSON.stringify({ ...compte(nom), permissions: accordees })] as const,
+  );
+}

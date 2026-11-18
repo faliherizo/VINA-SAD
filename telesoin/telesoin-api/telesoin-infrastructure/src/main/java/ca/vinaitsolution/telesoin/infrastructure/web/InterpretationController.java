@@ -31,15 +31,16 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Aide à l'interprétation, côté personnel soignant : demander une lecture, la consulter, la statuer.
  *
- * <p>Le contrôle d'accès du transport est volontairement <em>large</em> — intervenant ou pilotage —
- * et c'est le domaine qui tranche finement, action par action : le pilotage lit et ne demande pas,
- * un proche aidant lit sous consentement et ne demande jamais. Redire ici la règle du domaine
- * produirait deux vérités à maintenir, dont l'une finirait par mentir.
+ * <p>Aucune garde de rôle sur la classe (DYN-09) : chaque lecture et chaque revue décide dans son cas
+ * d'utilisation, par permission ({@code dossier-sante.interpretations.consulter}, {@code .statuer})
+ * puis par portée d'équipe ({@code PorteeDuDossier}). Une garde « intervenant ou pilotage » ici
+ * aurait refusé à un rôle personnalisé la file que son menu lui offre. La demande d'une lecture reste
+ * un acte de soin du rôle codé, que la porte des dossiers et le domaine jugent; le consentement à
+ * l'aide garde sa propre garde, qui reprend la règle de son cas d'utilisation.
  */
 @RestController
 @RequestMapping("/api")
 @Validated
-@PreAuthorize("hasAnyAuthority('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')")
 public class InterpretationController {
 
     private final InterpreterLeDossier interpreterLeDossier;
