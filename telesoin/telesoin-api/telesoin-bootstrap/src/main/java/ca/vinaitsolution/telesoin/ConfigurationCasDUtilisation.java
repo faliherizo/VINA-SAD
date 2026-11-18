@@ -33,6 +33,7 @@ import ca.vinaitsolution.telesoin.domain.usager.AnnuaireDossierClinique;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
 import ca.vinaitsolution.telesoin.application.objetconnecte.ConnecterUnAppareil;
+import ca.vinaitsolution.telesoin.application.objetconnecte.ConsulterLeCatalogueDesAppareils;
 import ca.vinaitsolution.telesoin.application.objetconnecte.RecevoirUneTrame;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.DepotObjetsConnectes;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
@@ -43,6 +44,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import ca.vinaitsolution.telesoin.application.compte.ConsulterMonCompte;
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
+import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.application.cohorte.ConsulterCohorte;
 import ca.vinaitsolution.telesoin.application.identite.GererLesComptes;
 import ca.vinaitsolution.telesoin.application.identite.ListerLesAdministrateursDUnEtablissement;
@@ -288,9 +290,16 @@ public class ConfigurationCasDUtilisation {
         return new TraiterAlerte(depotAlertes, depotOrganisation, horloge);
     }
 
+    /* FONC-T01 : portée d'équipe des listes et des lectures, même règle que le traitement d'une alerte. */
     @Bean
-    public ConsulterFileAlertes consulterFileAlertes(DepotAlertes depotAlertes, Clock horloge) {
-        return new ConsulterFileAlertes(depotAlertes, horloge);
+    public PorteeDesEquipes porteeDesEquipes(DepotOrganisation depotOrganisation) {
+        return new PorteeDesEquipes(depotOrganisation);
+    }
+
+    @Bean
+    public ConsulterFileAlertes consulterFileAlertes(DepotAlertes depotAlertes, DepotEpisodesSuivi depotEpisodes,
+                                                     PorteeDesEquipes porteeDesEquipes, Clock horloge) {
+        return new ConsulterFileAlertes(depotAlertes, depotEpisodes, porteeDesEquipes, horloge);
     }
 
     @Bean
@@ -437,9 +446,9 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public ConsulterCohorte consulterCohorte(DepotEpisodesSuivi depotEpisodes,
-                                             DepotUsagers depotUsagers, Clock horloge) {
-        return new ConsulterCohorte(depotEpisodes, depotUsagers, horloge);
+    public ConsulterCohorte consulterCohorte(DepotEpisodesSuivi depotEpisodes, DepotUsagers depotUsagers,
+                                             PorteeDesEquipes porteeDesEquipes, Clock horloge) {
+        return new ConsulterCohorte(depotEpisodes, depotUsagers, porteeDesEquipes, horloge);
     }
 
     @Bean
@@ -492,9 +501,10 @@ public class ConfigurationCasDUtilisation {
                                                          DepotMesuresAttendues depotMesuresAttendues,
                                                          DepotAlertes depotAlertes,
                                                          DepotProtocoles depotProtocoles,
+                                                         PorteeDesEquipes porteeDesEquipes,
                                                          Clock horloge) {
-        return new ConsulterDossierUsager(depotEpisodes, depotMesures, depotMesuresAttendues,
-                depotAlertes, depotProtocoles, horloge);
+        return new ConsulterDossierUsager(depotEpisodes, new ConsulterDossierUsager.Lectures(depotMesures,
+                depotMesuresAttendues, depotAlertes, depotProtocoles), porteeDesEquipes, horloge);
     }
 
     // --- Lot G : les six manques relevés à la section 8 de l'avis.
@@ -628,6 +638,11 @@ public class ConfigurationCasDUtilisation {
     public ConnecterUnAppareil connecterUnAppareil(DepotObjetsConnectes depot,
                                                    DepotEpisodesSuivi depotEpisodes, Clock horloge) {
         return new ConnecterUnAppareil(depot, depotEpisodes, horloge);
+    }
+
+    @Bean
+    public ConsulterLeCatalogueDesAppareils consulterLeCatalogueDesAppareils() {
+        return new ConsulterLeCatalogueDesAppareils();
     }
 
     @Bean

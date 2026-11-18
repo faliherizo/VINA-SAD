@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.tableaubord;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
@@ -10,8 +11,11 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
+import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -25,14 +29,25 @@ import java.util.List;
  *
  * <p>Le tri n'est pas cosmétique : c'est la priorisation clinique demandée à la section 10.1 de
  * l'avis. Une alerte critique de dix minutes passe avant une alerte de vigilance de deux jours.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Qui ne tient la consultation que d'un rôle limité à
+ * l'équipe ne voit que les alertes de ses équipes actives, et les indicateurs ne comptent qu'elles :
+ * des compteurs sur tout l'établissement annonceraient des urgences qu'il ne peut pas ouvrir.
  */
 public class ConsulterFileAlertes {
 
+    private static final String CONSULTER = "telesurveillance.alertes.consulter";
+
     private final DepotAlertes depotAlertes;
+    private final DepotEpisodesSuivi depotEpisodes;
+    private final PorteeDesEquipes portee;
     private final Clock horloge;
 
-    public ConsulterFileAlertes(DepotAlertes depotAlertes, Clock horloge) {
+    public ConsulterFileAlertes(DepotAlertes depotAlertes, DepotEpisodesSuivi depotEpisodes,
+                                PorteeDesEquipes portee, Clock horloge) {
         this.depotAlertes = depotAlertes;
+        this.depotEpisodes = depotEpisodes;
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -70,13 +85,14 @@ public class ConsulterFileAlertes {
         contexte.exigerPermission("telesurveillance.alertes.consulter",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         Instant maintenant = horloge.instant();
+        PorteeDeLecture visible = portee.de(contexte, CONSULTER);
 
         // Le tri par priorité puis ancienneté est appliqué en base : trier la page en mémoire
         // n'ordonnerait que les vingt-cinq lignes déjà sélectionnées, ce qui n'a aucun sens.
-        Page<LigneFile> page = depotAlertes.fileOuverte(contexte, niveaux, pagination)
+        Page<LigneFile> page = depotAlertes.fileOuverte(contexte, niveaux, visible, pagination)
                 .transformer(alerte -> versLigne(alerte, maintenant));
 
-        var compteurs = depotAlertes.compteurs(contexte);
+        var compteurs = depotAlertes.compteurs(contexte, visible);
         long anciennete = compteurs.plusAnciennementGenereeA() == null
                 ? 0
                 : java.time.Duration.between(compteurs.plusAnciennementGenereeA(), maintenant).toMinutes();
@@ -85,9 +101,18 @@ public class ConsulterFileAlertes {
                 compteurs.nonConsultees(), anciennete));
     }
 
+    /**
+     * Alertes d'un usager, pour son dossier. À portée d'équipe, l'usager doit relever d'une équipe
+     * de la personne par son épisode ouvert, comme pour la lecture du dossier : l'adresse saisie à la
+     * main n'ouvre pas ce que la cohorte a caché.
+     */
     public List<LigneFile> parUsager(ContexteAutorisation contexte, IdentifiantUsager usager, int limite) {
         contexte.exigerPermission("telesurveillance.alertes.consulter",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        if (contexte.estLimiteeALEquipe(CONSULTER)) {
+            portee.exiger(contexte, CONSULTER, depotEpisodes.episodeOuvertDe(contexte, usager)
+                    .flatMap(EpisodeSuivi::equipeResponsable));
+        }
         Instant maintenant = horloge.instant();
 
         return depotAlertes.parUsager(contexte, usager, limite).stream()

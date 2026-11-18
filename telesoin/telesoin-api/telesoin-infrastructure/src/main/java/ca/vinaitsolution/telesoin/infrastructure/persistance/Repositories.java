@@ -202,39 +202,51 @@ public final class Repositories {
                 select a from AlerteJpa a
                 where a.etablissement = :etablissement and a.etat <> ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.FERMEE
                   and (:filtrerParNiveau = false or a.niveau in :niveaux)
+                  and (:limitee = false or a.equipeId in :equipes)
                 order by a.niveau desc, a.genereeA asc
                 """)
         Page<AlerteJpa> fileOuverte(@Param("etablissement") String etablissement,
                                     @Param("filtrerParNiveau") boolean filtrerParNiveau,
                                     @Param("niveaux") Collection<NiveauAlerte> niveaux,
+                                    @Param("limitee") boolean limitee,
+                                    @Param("equipes") Collection<UUID> equipes,
                                     Pageable pagination);
 
         @Query("""
                 select count(a) from AlerteJpa a
                 where a.etablissement = :etablissement and a.etat <> ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.FERMEE
+                  and (:limitee = false or a.equipeId in :equipes)
                 """)
-        long compterOuvertes(@Param("etablissement") String etablissement);
+        long compterOuvertes(@Param("etablissement") String etablissement, @Param("limitee") boolean limitee,
+                             @Param("equipes") Collection<UUID> equipes);
 
         @Query("""
                 select count(a) from AlerteJpa a
                 where a.etablissement = :etablissement and a.etat <> ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.FERMEE
                   and a.niveau in (ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte.URGENTE,
                                    ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte.CRITIQUE)
+                  and (:limitee = false or a.equipeId in :equipes)
                 """)
-        long compterPrioritaires(@Param("etablissement") String etablissement);
+        long compterPrioritaires(@Param("etablissement") String etablissement, @Param("limitee") boolean limitee,
+                                 @Param("equipes") Collection<UUID> equipes);
 
         @Query("""
                 select count(a) from AlerteJpa a
                 where a.etablissement = :etablissement
                   and a.etat = ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.GENEREE
+                  and (:limitee = false or a.equipeId in :equipes)
                 """)
-        long compterNonConsultees(@Param("etablissement") String etablissement);
+        long compterNonConsultees(@Param("etablissement") String etablissement, @Param("limitee") boolean limitee,
+                                  @Param("equipes") Collection<UUID> equipes);
 
         @Query("""
                 select min(a.genereeA) from AlerteJpa a
                 where a.etablissement = :etablissement and a.etat <> ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.FERMEE
+                  and (:limitee = false or a.equipeId in :equipes)
                 """)
-        Instant plusAnciennementGenereeA(@Param("etablissement") String etablissement);
+        Instant plusAnciennementGenereeA(@Param("etablissement") String etablissement,
+                                         @Param("limitee") boolean limitee,
+                                         @Param("equipes") Collection<UUID> equipes);
 
         List<AlerteJpa> findByUsagerIdAndEtablissementOrderByGenereeADesc(UUID usagerId,
                                                                          String etablissement,
@@ -279,6 +291,7 @@ public final class Repositories {
                   and (lower(e.codeProtocole) like :motif
                        or lower(cast(e.usagerId as string)) like :motif
                        or (:rechercheParIdentifiant = true and e.usagerId = :usagerExact))
+                  and (:limitee = false or e.equipeId in :equipes)
                 order by e.activeA desc
                 """)
         Page<EpisodeSuiviJpa> cohorte(@Param("etablissement") String etablissement,
@@ -288,6 +301,8 @@ public final class Repositories {
                                       @Param("motif") String motif,
                                       @Param("rechercheParIdentifiant") boolean rechercheParIdentifiant,
                                       @Param("usagerExact") java.util.UUID usagerExact,
+                                      @Param("limitee") boolean limitee,
+                                      @Param("equipes") Collection<UUID> equipes,
                                       Pageable pagination);
 
         @Query("""
@@ -722,6 +737,7 @@ public final class Repositories {
                   and (:sansFiltreAssigne = true or t.assigneA = :assigneA)
                   and (:seulementEnRetard = false
                        or (t.echeance < :maintenant and t.etat in ('A_FAIRE', 'EN_COURS')))
+                  and (:limitee = false or t.equipeAssignee in :equipes)
                 order by t.echeance asc
                 """)
         Page<TacheJpa> file(@Param("etablissement") String etablissement,
@@ -732,7 +748,9 @@ public final class Repositories {
                             @Param("sansFiltreAssigne") boolean sansFiltreAssigne,
                             @Param("assigneA") String assigneA,
                             @Param("seulementEnRetard") boolean seulementEnRetard,
-                            @Param("maintenant") Instant maintenant, Pageable pageable);
+                            @Param("maintenant") Instant maintenant,
+                            @Param("limitee") boolean limitee,
+                            @Param("equipes") Collection<UUID> equipes, Pageable pageable);
 
         @Query("""
                 select t from TacheJpa t
@@ -742,23 +760,33 @@ public final class Repositories {
         List<TacheJpa> ouvertesPourLeFait(@Param("etablissement") String etablissement,
                                           @Param("fait") UUID fait);
 
-        long countByEtablissementAndEtat(String etablissement, EtatTache etat);
+        @Query("""
+                select count(t) from TacheJpa t
+                where t.etablissement = :etablissement and t.etat in ('A_FAIRE', 'EN_COURS')
+                  and (:limitee = false or t.equipeAssignee in :equipes)
+                """)
+        long compterOuvertes(@Param("etablissement") String etablissement, @Param("limitee") boolean limitee,
+                             @Param("equipes") Collection<UUID> equipes);
 
         @Query("""
                 select count(t) from TacheJpa t
                 where t.etablissement = :etablissement and t.echeance < :maintenant
                   and t.etat in ('A_FAIRE', 'EN_COURS')
+                  and (:limitee = false or t.equipeAssignee in :equipes)
                 """)
         long compterEnRetard(@Param("etablissement") String etablissement,
-                             @Param("maintenant") Instant maintenant);
+                             @Param("maintenant") Instant maintenant, @Param("limitee") boolean limitee,
+                             @Param("equipes") Collection<UUID> equipes);
 
         @Query("""
                 select count(t) from TacheJpa t
                 where t.etablissement = :etablissement and t.etat = 'FAITE'
                   and t.clotureeA >= :depuis
+                  and (:limitee = false or t.equipeAssignee in :equipes)
                 """)
         long compterFaitesDepuis(@Param("etablissement") String etablissement,
-                                 @Param("depuis") Instant depuis);
+                                 @Param("depuis") Instant depuis, @Param("limitee") boolean limitee,
+                                 @Param("equipes") Collection<UUID> equipes);
     }
 
     /**

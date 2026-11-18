@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -46,6 +47,7 @@ class ConsulterCohorteTest {
 
     private DepotsEnMemoire.Episodes episodes;
     private DepotsEnMemoire.Usagers usagers;
+    private DepotsEnMemoire.Organisation organisation;
     private ConsulterCohorte consulter;
 
     private static ContexteAutorisation contexte(Role... roles) {
@@ -72,7 +74,8 @@ class ConsulterCohorteTest {
     void preparer() {
         episodes = new DepotsEnMemoire.Episodes();
         usagers = new DepotsEnMemoire.Usagers();
-        consulter = new ConsulterCohorte(episodes, usagers,
+        organisation = new DepotsEnMemoire.Organisation();
+        consulter = new ConsulterCohorte(episodes, usagers, new PorteeDesEquipes(organisation),
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 

@@ -195,31 +195,16 @@ public class ConfigurationSecurite {
                         // de l'appairage, jamais fourni par l'appelant.
                         .requestMatchers(org.springframework.http.HttpMethod.POST,
                                 "/api/objets-connectes/trames").authenticated()
-                        // DYN-04 : les appairages décident par permission dans ConnecterUnAppareil.
-                        .requestMatchers("/api/objets-connectes/appairages/**",
-                                "/api/objets-connectes/usagers/*/appairages")
-                            .authenticated()
                         /*
-                         * Catalogue, simulation et banc d'essai : ouverts plus largement que le
-                         * reste.
-                         *
-                         * Aucun des trois ne touche à un dossier : le catalogue décrit des
-                         * produits, la simulation fabrique une charge, le banc la décode et
-                         * n'enregistre rien. L'administration des accès peut donc éprouver un
-                         * appareil sans qu'aucune donnée de santé ne lui soit ouverte — ce que
-                         * les appairages et les trames, eux, feraient.
+                         * DYN-04, DYN-09 : toutes les adresses des objets connectés décident par
+                         * permission dans leur cas d'utilisation — appairages et trames
+                         * (ConnecterUnAppareil), catalogue, contrat d'intégration, simulation et banc
+                         * d'essai (ConsulterLeCatalogueDesAppareils). Le catalogue reste ouvert plus
+                         * largement que les appairages : l'administration éprouve un appareil sans
+                         * qu'aucune donnée de santé ne lui soit ouverte; c'est la permission qui le
+                         * dit désormais, non cette porte.
                          */
-                        .requestMatchers("/api/objets-connectes/modeles",
-                                "/api/objets-connectes/modeles/**",
-                                "/api/objets-connectes/simulation",
-                                "/api/objets-connectes/contrat-d-integration",
-                                "/api/objets-connectes/banc-essai")
-                            .hasAnyAuthority("ROLE_TS_PARC", "ROLE_TS_INTERVENANT",
-                                    "ROLE_TS_PILOTAGE", "ROLE_TS_INSCRIPTION",
-                                    "ROLE_TS_ADMINISTRATION")
-                        .requestMatchers("/api/objets-connectes/**")
-                            .hasAnyAuthority("ROLE_TS_PARC", "ROLE_TS_INTERVENANT",
-                                    "ROLE_TS_PILOTAGE", "ROLE_TS_INSCRIPTION")
+                        .requestMatchers("/api/objets-connectes/**").authenticated()
                         /*
                          * Exploitation de la plateforme : le registre des établissements.
                          *
@@ -265,33 +250,20 @@ public class ConfigurationSecurite {
                          * d'utilisation. La porte du transport ne peut plus filtrer par rôle codé,
                          * sinon un rôle personnalisé qui porte la permission resterait dehors.
                          *
-                         * Les exceptions viennent d'abord, avec leurs rôles d'origine : adresses
-                         * dont rien ne vérifie l'accès au-delà de cette porte (liste des formats,
-                         * des types de question, ses propres équipes), et adresses dont le cas
-                         * d'utilisation ouvre plus large que la porte — les ouvrir étendrait l'accès
-                         * des rôles de départ (catalogue des rapports, compteurs de tâches, charge
-                         * d'intervention). La lecture du dossier de santé suit l'accès au dossier,
-                         * qui admet l'usager lui-même : elle garde la porte du soin.
+                         * Les exceptions viennent d'abord, avec leurs rôles d'origine : le catalogue
+                         * des rapports, dont le cas d'utilisation ouvre plus large que la porte — l'y
+                         * ouvrir étendrait l'accès d'un rôle de départ. La lecture du dossier de
+                         * santé suit l'accès au dossier, qui admet l'usager lui-même : elle garde la
+                         * porte du soin.
+                         *
+                         * DYN-09 : les autres exceptions sont levées. Les formats d'import, les types
+                         * de question et ses propres équipes décident désormais par permission dans
+                         * leur cas d'utilisation; les compteurs de tâches et la charge
+                         * d'intervention n'admettent plus l'extraction, que cette porte refusait
+                         * déjà; l'extraction refuse avant que la réponse en flux ne parte.
                          */
-                        .requestMatchers(HttpMethod.GET, "/api/registre-usagers/import/format")
-                            .hasAnyAuthority("ROLE_TS_INSCRIPTION", "ROLE_TS_INTERVENANT",
-                                    "ROLE_TS_PILOTAGE")
-                        .requestMatchers(HttpMethod.GET, "/api/questionnaires/types-de-question")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT")
-                        .requestMatchers("/api/organisation/mes-equipes")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_INTERVENANT",
-                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_PARC")
                         .requestMatchers(HttpMethod.GET, "/api/rapports")
                             .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
-                        .requestMatchers("/api/taches/compteurs")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
-                                    "ROLE_TS_INSCRIPTION", "ROLE_TS_PARC")
-                        .requestMatchers("/api/interventions/charge")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE")
-                        // L'extraction décide dans le flux de la réponse, une fois l'en-tête « 200 »
-                        // parti : seule cette porte peut encore refuser proprement (403).
-                        .requestMatchers("/api/extraction/**")
-                            .hasAnyAuthority("ROLE_TS_EXTRACTION", "ROLE_TS_PILOTAGE")
                         .requestMatchers(HttpMethod.GET, "/api/usagers/*/sante/**")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
                                     "ROLE_TS_INSCRIPTION")
@@ -300,7 +272,8 @@ public class ConfigurationSecurite {
                                 "/api/parc/**", "/api/protocoles/**", "/api/questionnaires/**",
                                 "/api/organisation/**", "/api/education/**", "/api/interventions/**",
                                 "/api/taches/**", "/api/rapports/**", "/api/utilisation/**",
-                                "/api/suivis/**", "/api/usagers/*/sante/**", "/api/usagers/*/dossier")
+                                "/api/suivis/**", "/api/usagers/*/sante/**", "/api/usagers/*/dossier",
+                                "/api/extraction/**", "/api/interpretations/**")
                             .authenticated()
                         // La messagerie sert l'équipe, l'usager et ses proches ; comme pour
                         // l'espace usager, c'est le domaine qui tranche à partir des consentements.
@@ -333,15 +306,12 @@ public class ConfigurationSecurite {
                         // dossier qu'il a pourtant le droit de consulter. Ce qu'il ne peut pas
                         // faire — écrire, rejoindre un appel — est refusé par le domaine, où la
                         // règle est lisible et éprouvée.
-                        // Ma messagerie : ouverte à tout profil qui correspond — l'usager, ses
-                        // proches, le milieu de vie, l'équipe. Le cas d'utilisation refuse ensuite
-                        // les profils qui n'ont pas de correspondance, en le disant.
-                        .requestMatchers("/api/communication/mes-conversations")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
-                                    "ROLE_TS_USAGER", "ROLE_TS_PROCHE", "ROLE_TS_MILIEU_VIE")
-                        .requestMatchers("/api/communication/**")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_USAGER", "ROLE_TS_PROCHE",
-                                    "ROLE_TS_MILIEU_VIE", "ROLE_TS_PILOTAGE")
+                        // Ma messagerie (DYN-09) : la permission d'échanger des messages décide dans
+                        // le cas d'utilisation, pour exactement les profils que cette porte admettait.
+                        // Le fil, la lecture et les rappels d'un usager décident par le titre d'accès
+                        // au dossier (AccesAuDossier : l'usager lui-même, l'équipe, le proche
+                        // consenti), plus étroit que l'ancienne porte : l'ouvrir n'élargit rien.
+                        .requestMatchers("/api/communication/**").authenticated()
                         // Recueillir la décision d'un usager sur l'aide automatisée fait partie de
                         // l'inscription au suivi autant que du soin — d'où l'habilitation élargie,
                         // déclarée avant la règle générale des dossiers qui, elle, l'exclurait.
@@ -349,11 +319,10 @@ public class ConfigurationSecurite {
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_INSCRIPTION")
                         .requestMatchers("/api/usagers/**")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE")
-                        // Aide à l'interprétation : le pilotage lit, l'intervenant statue. La
-                        // distinction ne peut pas s'exprimer ici — l'usager visé n'est pas connu
-                        // d'une adresse de synthèse —, elle est portée par le domaine.
-                        .requestMatchers("/api/interpretations/**")
-                            .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE")
+                        // Aide à l'interprétation : le pilotage lit, l'intervenant statue. Ses
+                        // adresses « /api/interpretations » décident par permission (DYN-09), plus
+                        // haut; celles d'un dossier (« /api/usagers/{u}/interpretation(s) ») gardent
+                        // la porte du soin, leur titre d'accès admettant l'usager et le proche.
                         // L'espace usager sert l'usager, ses proches et le personnel du milieu de
                         // vie ; c'est le domaine qui tranche, à partir des consentements en base.
                         /*

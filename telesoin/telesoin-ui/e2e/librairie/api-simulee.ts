@@ -1315,6 +1315,10 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await page.route('**/api/administration/cycles-de-vie', async (route) => {
     await route.fulfill({ json: [donneesCyclesDeVie.objet.cle] });
   });
+  // DYN-09 : l'écran lit les permissions exigibles sous sa propre permission, non sous celle des rôles.
+  await page.route('**/api/administration/cycles-de-vie/permissions-exigibles', async (route) => {
+    await route.fulfill({ json: donneesRoles.permissions });
+  });
   await page.route('**/api/administration/cycles-de-vie/tache', async (route) => {
     await route.fulfill({ json: cycleDesTaches });
   });

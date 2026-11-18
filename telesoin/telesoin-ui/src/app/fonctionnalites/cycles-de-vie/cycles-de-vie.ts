@@ -349,7 +349,7 @@ export class CyclesDeVie implements OnInit {
   private async chargerLesPermissions(): Promise<void> {
     try {
       this.permissions.set(
-        await firstValueFrom(this.http.get<string[]>(urlApi('/api/administration/roles/permissions'))),
+        await firstValueFrom(this.http.get<string[]>(urlApi('/api/administration/cycles-de-vie/permissions-exigibles'))),
       );
     } catch {
       // Sans la liste, la permission se saisit librement; le serveur refuse celle qu'aucun module ne déclare.

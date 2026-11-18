@@ -41,6 +41,12 @@ public class CyclesDeVieController {
         return gerer.objets(fournisseurContexte.depuis(requete));
     }
 
+    /* Déclarée avant « /{objet} » par lisibilité; Spring préfère de toute façon le chemin littéral. */
+    @GetMapping("/permissions-exigibles")
+    public List<String> permissionsExigibles(HttpServletRequest requete) {
+        return gerer.permissionsExigibles(fournisseurContexte.depuis(requete));
+    }
+
     @GetMapping("/{objet}")
     public GererLesCyclesDeVie.VueObjet consulter(HttpServletRequest requete, @PathVariable String objet) {
         return gerer.consulter(fournisseurContexte.depuis(requete), objet);

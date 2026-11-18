@@ -184,6 +184,16 @@ public class RedigerQuestionnaire {
     }
 
     /**
+     * Types de question offerts à la rédaction. Ouverts à qui consulte les questionnaires, comme
+     * les séries : la porte du transport ne filtre plus par rôle codé (DYN-09).
+     */
+    public List<TypeQuestion> typesDeQuestion(ContexteAutorisation contexte) {
+        contexte.exigerPermission("questionnaires.questionnaires.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        return List.of(TypeQuestion.values());
+    }
+
+    /**
      * Insère une série dans un brouillon, à la suite des questions déjà présentes.
      *
      * <p>Les questions dont le code entre en collision avec l'existant sont écartées plutôt que

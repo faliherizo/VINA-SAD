@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.persistance;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -23,9 +24,13 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.Seuil;
+import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -40,7 +45,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * DYN-04, FONC-T01, DYN-09 (élément 4) — sur la vraie base, à travers HTTP : une fonction migrée
  * de rôle codé à permission s'ouvre à un rôle personnalisé qui porte la permission, et paraît dans
  * son menu; retirée, elle se referme. Un rôle limité à l'équipe ne traite que les alertes de ses
- * équipes.
+ * équipes, et ne voit dans ses listes — file d'alertes, cohorte, tâches — que les usagers de ses
+ * équipes; l'adresse du dossier d'un autre lui est refusée.
  */
 @AutoConfigureMockMvc
 @DisplayName("Permissions migrées et portée sur PostgreSQL (DYN-04, FONC-T01, DYN-09)")
@@ -49,6 +55,8 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
     private static final String ROLES = "/api/administration/roles";
     private static final String ADMIN = "ROLE_TS_ADMINISTRATION";
     private static final String PARC = "ROLE_TS_PARC";
+    /* Rôle de départ qui ne lit aucune liste clinique : seul le rôle d'équipe les lui ouvre. */
+    private static final String EXTRACTION = "ROLE_TS_EXTRACTION";
     private static final String NAVIGATION = "/api/navigation?surface=WEB";
 
     @Autowired private MockMvc mvc;
@@ -56,6 +64,7 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
     @Autowired private DepotComptes comptes;
     @Autowired private DepotAlertes alertes;
     @Autowired private DepotOrganisation organisation;
+    @Autowired private DepotEpisodesSuivi episodes;
 
     private static MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder requete,
                                                    IdentifiantEtablissement etablissement, String qui, String roles) {
@@ -66,9 +75,13 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
     }
 
     private String compteDuParc(IdentifiantEtablissement etablissement, String prefixe) {
+        return compte(etablissement, prefixe, Role.ROLE_TS_PARC);
+    }
+
+    private String compte(IdentifiantEtablissement etablissement, String prefixe, Role role) {
         String compte = prefixe + "." + etablissement.code().toLowerCase();
         comptes.enregistrer(CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(compte, null, etablissement,
-                "Technicienne du parc", Set.of(Role.ROLE_TS_PARC), "empreinte", false), Instant.now()));
+                "Compte d'essai", Set.of(role), "empreinte", false), Instant.now()));
         return compte;
     }
 
@@ -148,6 +161,80 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                 .andExpect(status().is2xxSuccessful());
         mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN).content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("portée d'équipe sur les listes : file, cohorte et tâches ne montrent que son équipe, le dossier d'une autre est refusé")
+    void porteeDesListes() throws Exception {
+        IdentifiantEtablissement etablissement = nouvelEtablissement();
+        String analyste = compte(etablissement, "extraction.listes", Role.ROLE_TS_EXTRACTION);
+        IdentifiantEquipe est = new IdentifiantEquipe(UUID.randomUUID());
+        IdentifiantEquipe ouest = new IdentifiantEquipe(UUID.randomUUID());
+        organisation.enregistrerEquipe(Equipe.constituer(est, etablissement, "PS-EST", "Équipe Est", Set.of(analyste)));
+        organisation.enregistrerEquipe(Equipe.constituer(ouest, etablissement, "PS-OUEST", "Équipe Ouest", Set.of("autre")));
+        IdentifiantUsager deLEst = suivi(etablissement, est);
+        IdentifiantUsager deLOuest = suivi(etablissement, ouest);
+        IdentifiantUsager sansEquipe = suivi(etablissement, null);
+        for (IdentifiantUsager usager : List.of(deLEst, deLOuest, sansEquipe)) {
+            mvc.perform(en(post("/api/taches"), etablissement, "inf", "ROLE_TS_INTERVENANT").content("""
+                            {"usager":"%s","libelle":"Rappeler","echeance":"2099-01-01T00:00:00Z"}"""
+                            .formatted(usager.valeur())))
+                    .andExpect(status().isCreated());
+        }
+
+        String cree = mvc.perform(en(post(ROLES), etablissement, "admin", ADMIN).content("""
+                        {"code":"SUIVI_EST","libelle":"Suivi de l'Est","permissions":["telesurveillance.alertes.consulter",
+                        "telesurveillance.cohorte.consulter","telesurveillance.taches.consulter",
+                        "dossier-sante.dossier.consulter"]}"""))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = json.readTree(cree).get("id").asText();
+        mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN)
+                        .content("{\"portee\":\"EQUIPE\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(en(put(ROLES + "/" + id + "/comptes/" + analyste), etablissement, "admin", ADMIN))
+                .andExpect(status().isOk());
+
+        String deSonEquipe = deLEst.toString();
+        mvc.perform(en(get("/api/tableau-bord/alertes"), etablissement, analyste, EXTRACTION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.elements[*].usager").value(contains(deSonEquipe)))
+                .andExpect(jsonPath("$.page.total").value(1))
+                .andExpect(jsonPath("$.indicateurs.total").value(1));
+        mvc.perform(en(get("/api/tableau-bord/cohorte"), etablissement, analyste, EXTRACTION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.elements[*].usager").value(contains(deSonEquipe)))
+                .andExpect(jsonPath("$.total").value(1));
+        mvc.perform(en(get("/api/taches"), etablissement, analyste, EXTRACTION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.elements[*].usager").value(contains(deSonEquipe)))
+                .andExpect(jsonPath("$.total").value(1));
+        mvc.perform(en(get("/api/usagers/" + deLEst + "/dossier"), etablissement, analyste, EXTRACTION))
+                .andExpect(status().isOk());
+        mvc.perform(en(get("/api/usagers/" + deLOuest + "/dossier"), etablissement, analyste, EXTRACTION))
+                .andExpect(status().isForbidden());
+        mvc.perform(en(get("/api/usagers/" + sansEquipe + "/dossier"), etablissement, analyste, EXTRACTION))
+                .andExpect(status().isForbidden());
+        mvc.perform(en(get("/api/tableau-bord/usagers/" + deLOuest + "/alertes"), etablissement, analyste, EXTRACTION))
+                .andExpect(status().isForbidden());
+
+        // L'intervenante, rôle de départ, garde la portée de l'établissement entier.
+        mvc.perform(en(get("/api/tableau-bord/cohorte"), etablissement, "inf", "ROLE_TS_INTERVENANT"))
+                .andExpect(jsonPath("$.total").value(3));
+        mvc.perform(en(get("/api/tableau-bord/alertes"), etablissement, "inf", "ROLE_TS_INTERVENANT"))
+                .andExpect(jsonPath("$.page.total").value(3));
+        mvc.perform(en(get("/api/usagers/" + deLOuest + "/dossier"), etablissement, "inf", "ROLE_TS_INTERVENANT"))
+                .andExpect(status().isOk());
+    }
+
+    /** Un usager suivi par cette équipe, avec une alerte ouverte. */
+    private IdentifiantUsager suivi(IdentifiantEtablissement etablissement, IdentifiantEquipe equipe) {
+        IdentifiantUsager usager = new IdentifiantUsager(UUID.randomUUID());
+        episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(usager, etablissement, "MPOC-STD", 1, equipe),
+                Instant.now().minusSeconds(3600), "pilote"));
+        alertes.enregistrer(Alerte.generer(new SignalementAlerte(usager, etablissement, "SPO2-BAS", "Saturation basse",
+                NiveauAlerte.URGENTE, Parametre.SATURATION_OXYGENE, new BigDecimal("87"), Seuil.auMoins(92), 1,
+                UUID.randomUUID(), equipe), Instant.now()));
+        return usager;
     }
 
     private UUID alerteDe(IdentifiantEtablissement etablissement, IdentifiantEquipe equipe) {

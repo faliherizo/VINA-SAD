@@ -47,7 +47,7 @@ describe('Cycles de vie', () => {
 
   async function demarrer(permissions: string[] | null = [PERMISSION]): Promise<void> {
     fixture.detectChanges();
-    const liste = http.expectOne(urlApi('/api/administration/roles/permissions'));
+    const liste = http.expectOne(urlApi('/api/administration/cycles-de-vie/permissions-exigibles'));
     if (permissions) {
       liste.flush(permissions);
     } else {
@@ -164,7 +164,7 @@ describe('Cycles de vie', () => {
 
     const autre = TestBed.createComponent(CyclesDeVie);
     autre.detectChanges();
-    http.expectOne(urlApi('/api/administration/roles/permissions')).flush([]);
+    http.expectOne(urlApi('/api/administration/cycles-de-vie/permissions-exigibles')).flush([]);
     http.expectOne(ADRESSE).flush('refus', { status: 403, statusText: 'Forbidden' });
     await autre.whenStable();
     autre.detectChanges();

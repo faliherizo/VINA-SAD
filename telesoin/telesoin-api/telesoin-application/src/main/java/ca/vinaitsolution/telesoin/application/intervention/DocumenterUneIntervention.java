@@ -111,10 +111,17 @@ public class DocumenterUneIntervention {
                 .transformer(note -> versVue(note, types.apply(note.type())));
     }
 
-    /** Charge d'intervention de l'établissement sur une période — alimente la section 12. */
+    /**
+     * Charge d'intervention de l'établissement sur une période — alimente la section 12.
+     *
+     * <p>L'extraction n'y figure plus (DYN-09) : la porte du transport la lui refusait déjà, si bien
+     * que le cas d'utilisation l'admettait sans qu'elle y ait jamais eu accès. Aligner la décision sur
+     * ce qui s'appliquait réellement ne retire rien et permet d'ouvrir l'adresse à la permission
+     * plutôt que de la rouvrir à un rôle de départ.
+     */
     public DepotInterventions.ChargeIntervention charge(ContexteAutorisation contexte, int jours) {
         contexte.exigerPermission("dossier-sante.interventions.compter",
-                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_EXTRACTION);
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
         Instant fin = horloge.instant();
         return depot.charge(contexte, fin.minus(Duration.ofDays(jours)), fin);
     }

@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.mesure.DepotMesures;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.protocole.BrouillonProtocole;
@@ -108,6 +109,9 @@ public class SimulerProtocole {
 
         for (EpisodeSuivi episode : depotEpisodes.cohorte(contexte,
                 new CritereCohorte(null, java.util.Set.of(), code),
+                // La simulation éprouve un protocole de l'établissement, sur tous ceux qu'il suit :
+                // sa configuration n'est pas un geste de soin d'équipe.
+                PorteeDeLecture.toutLEtablissement(),
                 new Pagination(0, USAGERS_MAXIMUM)).elements()) {
 
             JeuDeSeuils seuils = depotProtocoles.seuilsEnVigueur(episode.usager(), fin).orElse(null);

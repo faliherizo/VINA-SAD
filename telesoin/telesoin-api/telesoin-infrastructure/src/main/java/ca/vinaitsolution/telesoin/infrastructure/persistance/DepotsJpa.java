@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.suivi.CritereCohorte;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
 import ca.vinaitsolution.telesoin.domain.protocole.DepotProtocoles;
@@ -171,14 +172,16 @@ public final class DepotsJpa {
         @Transactional(readOnly = true)
         public Page<Alerte> fileOuverte(ContexteAutorisation contexte,
                                         java.util.Set<ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte> niveaux,
-                                        Pagination pagination) {
+                                        PorteeDeLecture portee, Pagination pagination) {
             boolean filtrer = niveaux != null && !niveaux.isEmpty();
+            PorteeEnRequete visible = PorteeEnRequete.de(portee);
             var resultat = repository.fileOuverte(
                     contexte.etablissement().code(),
                     filtrer,
                     // Collection non vide exigée par la clause « in », neutralisée par le drapeau.
                     filtrer ? niveaux
                             : java.util.Set.of(ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte.CRITIQUE),
+                    visible.limitee(), visible.equipes(),
                     PageRequest.of(pagination.numeroPage(), pagination.taillePage()));
 
             return Page.de(resultat.getContent().stream().map(MappeursJpa::versDomaine).toList(),
@@ -187,13 +190,14 @@ public final class DepotsJpa {
 
         @Override
         @Transactional(readOnly = true)
-        public CompteursAlertes compteurs(ContexteAutorisation contexte) {
+        public CompteursAlertes compteurs(ContexteAutorisation contexte, PorteeDeLecture portee) {
             String etablissement = contexte.etablissement().code();
+            PorteeEnRequete visible = PorteeEnRequete.de(portee);
             return new CompteursAlertes(
-                    repository.compterOuvertes(etablissement),
-                    repository.compterPrioritaires(etablissement),
-                    repository.compterNonConsultees(etablissement),
-                    repository.plusAnciennementGenereeA(etablissement));
+                    repository.compterOuvertes(etablissement, visible.limitee(), visible.equipes()),
+                    repository.compterPrioritaires(etablissement, visible.limitee(), visible.equipes()),
+                    repository.compterNonConsultees(etablissement, visible.limitee(), visible.equipes()),
+                    repository.plusAnciennementGenereeA(etablissement, visible.limitee(), visible.equipes()));
         }
 
         @Override
@@ -248,7 +252,8 @@ public final class DepotsJpa {
         @Override
         @Transactional(readOnly = true)
         public Page<EpisodeSuivi> cohorte(ContexteAutorisation contexte, CritereCohorte criteres,
-                                          Pagination pagination) {
+                                          PorteeDeLecture portee, Pagination pagination) {
+            PorteeEnRequete visible = PorteeEnRequete.de(portee);
             var resultat = repository.cohorte(
                     contexte.etablissement().code(),
                     criteres.filtreParEtat(),
@@ -260,6 +265,7 @@ public final class DepotsJpa {
                     criteres.termeEventuel().map(terme -> "%" + terme.toLowerCase() + "%").orElse("%"),
                     criteres.usagerExact().isPresent(),
                     criteres.usagerExact().orElse(IDENTIFIANT_NEUTRE),
+                    visible.limitee(), visible.equipes(),
                     PageRequest.of(pagination.numeroPage(), pagination.taillePage()));
 
             return Page.de(resultat.getContent().stream().map(MappeursJpa::versDomaine).toList(),

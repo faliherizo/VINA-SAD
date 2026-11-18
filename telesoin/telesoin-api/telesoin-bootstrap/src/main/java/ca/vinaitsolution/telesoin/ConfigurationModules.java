@@ -191,7 +191,7 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("objets-connectes", VERSION, Set.of("telesurveillance"),
                 Set.of("objetconnecte", "parc"), false)
                 .avecPermissions("parc.consulter", "parc.gerer", "parc.attribuer", "parc.suivre", "parc.compter",
-                        "appareils.consulter", "appareils.appairer");
+                        "appareils.consulter", "appareils.appairer", "catalogue.consulter");
     }
 
     @Bean

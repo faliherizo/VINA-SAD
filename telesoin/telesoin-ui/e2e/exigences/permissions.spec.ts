@@ -12,7 +12,9 @@ import permissions from './donnees/permissions.json' with { type: 'json' };
  * navigation que sert le serveur, de sorte qu'un rôle personnalisé voit et ouvre l'écran de sa
  * permission sans rôle codé; et l'administration restreint un rôle à l'équipe. La décision
  * elle-même — permission, portée, équivalence des rôles de départ — est prouvée sur PostgreSQL
- * (PermissionsDynamiquesSurPostgresTest) et par les tests d'architecture.
+ * (PermissionsDynamiquesSurPostgresTest) et par les tests d'architecture; la portée d'équipe des
+ * listes (file d'alertes, cohorte, tâches) et du dossier l'est aussi, parce que c'est une clause de
+ * requête qu'une API simulée ne ferait que recopier.
  */
 test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
   const { navigation, portee } = permissions;
@@ -46,6 +48,25 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
     await expect(page).toHaveURL(/\/accueil$/);
     await expect(page.getByText('Écran non accessible').first()).toBeVisible();
     await verifierLAccessibilite(page, 'DYN-09 — adresse refusée faute de permission');
+  });
+
+  test('DYN-09 — les écrans professionnels naguère réservés par rôle s’ouvrent aussi par permission', async ({ page }) => {
+    const { compte, ecrans } = permissions.ecransRestants;
+    await seConnecter(page, compte as NomDeCompte);
+    await simulerLApi(page, { ecransParPermission: ecrans.map((ecran) => ecran.chemin) });
+    await page.goto('/accueil');
+
+    for (const ecran of ecrans) {
+      await page.getByRole('button', { name: ecran.groupe, exact: true }).click();
+      const entree = page.getByRole('link', { name: new RegExp(`^${ecran.entree}`) });
+      await expect(entree).toBeVisible();
+      await verifierLAccessibilite(page, `DYN-09 — menu ouvert par permission (${ecran.chemin})`);
+      await entree.click();
+
+      await expect(page).toHaveURL(new RegExp(`${ecran.chemin}$`));
+      await expect(page.getByRole('heading', { level: 1, name: ecran.titre })).toBeVisible();
+      await verifierLAccessibilite(page, `DYN-09 — écran ouvert par permission (${ecran.chemin})`);
+    }
   });
 
   test('FONC-T01 — l’administration restreint un rôle personnalisé aux usagers de ses équipes', async ({ page }) => {

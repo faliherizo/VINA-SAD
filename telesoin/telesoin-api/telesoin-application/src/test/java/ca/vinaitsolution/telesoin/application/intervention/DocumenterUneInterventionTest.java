@@ -229,9 +229,9 @@ class DocumenterUneInterventionTest {
         consigner("Appel de suivi.", 12);
         assertThat(documenter.notesDe(pilote, USAGER, Pagination.premiere()).elements())
                 .hasSize(1);
-        assertThat(documenter.charge(contexte(CAPITALE, Role.ROLE_TS_EXTRACTION), 30))
-                .as("l'évaluation mesure la charge sans lire le détail des soins")
-                .isNotNull();
+        assertThatThrownBy(() -> documenter.charge(contexte(CAPITALE, Role.ROLE_TS_EXTRACTION), 30))
+                .as("l'adresse de la charge n'a jamais été ouverte à l'extraction : DYN-09 aligne la décision")
+                .isInstanceOf(AccesRefuse.class);
     }
 
     @Test

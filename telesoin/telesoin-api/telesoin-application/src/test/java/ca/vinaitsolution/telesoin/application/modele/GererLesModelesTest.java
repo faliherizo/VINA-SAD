@@ -271,7 +271,7 @@ class GererLesModelesTest {
         redaction.enregistrerBrouillon(suivi);
         redaction.publier(ContexteAutorisation.systeme(PILOTE), suivi.publier(1, Instant.EPOCH));
         DefinitionDeCycleDeVie.Contenu defaut = CycleDeVieDesTaches.DECLARATION.parDefaut();
-        new GererLesCyclesDeVie(cycles.cycles()).publier(new ContexteAutorisation("admin.gim", PILOTE, Set.of(),
+        new GererLesCyclesDeVie(cycles.cycles(), cycles.permissions()).publier(new ContexteAutorisation("admin.gim", PILOTE, Set.of(),
                 EnumSet.of(Role.ROLE_TS_ADMINISTRATION)), CycleDeVieDesTaches.OBJET, new DefinitionDeCycleDeVie.Contenu(
                 "A_FAIRE", defaut.etats(), defaut.transitions().subList(0, defaut.transitions().size() - 1)));
     }

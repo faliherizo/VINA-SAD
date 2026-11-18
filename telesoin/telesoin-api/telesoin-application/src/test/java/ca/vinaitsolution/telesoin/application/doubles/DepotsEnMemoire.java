@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.suivi.CritereCohorte;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
 import ca.vinaitsolution.telesoin.domain.protocole.DepotProtocoles;
@@ -278,10 +279,11 @@ public final class DepotsEnMemoire {
         @Override
         public Page<Alerte> fileOuverte(ContexteAutorisation contexte,
                                         java.util.Set<ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte> niveaux,
-                                        Pagination pagination) {
+                                        PorteeDeLecture portee, Pagination pagination) {
             List<Alerte> ouvertes = contenu.stream()
                     .filter(alerte -> alerte.etablissement().equals(contexte.etablissement()))
                     .filter(alerte -> !alerte.etat().estTerminal())
+                    .filter(alerte -> portee.couvre(alerte.equipeResponsable()))
                     .filter(alerte -> niveaux == null || niveaux.isEmpty()
                             || niveaux.contains(alerte.niveau()))
                     .sorted(java.util.Comparator
@@ -299,10 +301,11 @@ public final class DepotsEnMemoire {
         }
 
         @Override
-        public CompteursAlertes compteurs(ContexteAutorisation contexte) {
+        public CompteursAlertes compteurs(ContexteAutorisation contexte, PorteeDeLecture portee) {
             List<Alerte> ouvertes = contenu.stream()
                     .filter(alerte -> alerte.etablissement().equals(contexte.etablissement()))
                     .filter(alerte -> !alerte.etat().estTerminal())
+                    .filter(alerte -> portee.couvre(alerte.equipeResponsable()))
                     .toList();
 
             return new CompteursAlertes(
@@ -372,9 +375,10 @@ public final class DepotsEnMemoire {
 
         @Override
         public Page<EpisodeSuivi> cohorte(ContexteAutorisation contexte, CritereCohorte criteres,
-                                          Pagination pagination) {
+                                          PorteeDeLecture portee, Pagination pagination) {
             List<EpisodeSuivi> retenus = contenu.stream()
                     .filter(episode -> episode.etablissement().equals(contexte.etablissement()))
+                    .filter(episode -> portee.couvre(episode.equipeResponsable()))
                     .filter(episode -> !criteres.filtreParEtat()
                             || criteres.etats().contains(episode.etat()))
                     .filter(episode -> criteres.protocoleEventuel()
@@ -960,9 +964,10 @@ public final class DepotsEnMemoire {
 
         @Override
         public Page<Tache> file(ContexteAutorisation contexte, CritereTaches critere,
-                                Pagination pagination) {
+                                PorteeDeLecture portee, Pagination pagination) {
             List<Tache> retenues = contenu.stream()
                     .filter(tache -> tache.etablissement().equals(contexte.etablissement()))
+                    .filter(tache -> portee.couvre(tache.equipeAssignee()))
                     .filter(tache -> critere.etat() == null || tache.etat() == critere.etat())
                     .filter(tache -> critere.usager() == null
                             || tache.usager().equals(critere.usager()))
@@ -989,8 +994,9 @@ public final class DepotsEnMemoire {
         }
 
         @Override
-        public CompteursTaches compteurs(ContexteAutorisation contexte) {
-            return new CompteursTaches(contenu.size(), 0, 0);
+        public CompteursTaches compteurs(ContexteAutorisation contexte, PorteeDeLecture portee) {
+            return new CompteursTaches(contenu.stream().filter(tache -> portee.couvre(tache.equipeAssignee())).count(),
+                    0, 0);
         }
     }
 

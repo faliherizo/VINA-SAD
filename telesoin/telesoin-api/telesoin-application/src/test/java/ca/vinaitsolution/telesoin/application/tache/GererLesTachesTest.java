@@ -404,9 +404,9 @@ class GererLesTachesTest {
                 assertThat(gerer.compteurs(contexte(CAPITALE, role)))
                         .as("compteurs pour %s", role).isNotNull();
             }
-            assertThat(gerer.compteurs(contexte(CAPITALE, Role.ROLE_TS_EXTRACTION)))
-                    .as("l'évaluation compte les tâches sans les lire")
-                    .isNotNull();
+            assertThatThrownBy(() -> gerer.compteurs(contexte(CAPITALE, Role.ROLE_TS_EXTRACTION)))
+                    .as("l'adresse des compteurs n'a jamais été ouverte à l'extraction : DYN-09 aligne la décision")
+                    .isInstanceOf(AccesRefuse.class);
         }
 
         @Test
@@ -424,7 +424,8 @@ class GererLesTachesTest {
     @DisplayName("Cycle de vie configuré par l'établissement (DYN-08)")
     class CycleConfigure {
 
-        private final GererLesCyclesDeVie administrer = new GererLesCyclesDeVie(cyclesDEssai.cycles());
+        private final GererLesCyclesDeVie administrer = new GererLesCyclesDeVie(cyclesDEssai.cycles(),
+                cyclesDEssai.permissions());
         private final ContexteAutorisation administration = contexte(CAPITALE, Role.ROLE_TS_ADMINISTRATION);
 
         /** Une validation réservée à la permission médicale s'insère avant la fin. */

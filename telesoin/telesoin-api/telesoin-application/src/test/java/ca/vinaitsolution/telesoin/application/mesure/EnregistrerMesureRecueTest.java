@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.suivi.CritereCohorte;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -503,7 +504,7 @@ class EnregistrerMesureRecueTest {
         @Override
         public Page<Alerte> fileOuverte(ContexteAutorisation contexte,
                                         java.util.Set<ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte> niveaux,
-                                        Pagination pagination) {
+                                        PorteeDeLecture portee, Pagination pagination) {
             List<Alerte> ouvertes = contenu.stream()
                     .filter(alerte -> alerte.etablissement().equals(contexte.etablissement()))
                     .filter(alerte -> !alerte.etat().estTerminal())
@@ -512,7 +513,7 @@ class EnregistrerMesureRecueTest {
         }
 
         @Override
-        public CompteursAlertes compteurs(ContexteAutorisation contexte) {
+        public CompteursAlertes compteurs(ContexteAutorisation contexte, PorteeDeLecture portee) {
             return new CompteursAlertes(contenu.size(), 0, contenu.size(), null);
         }
 
@@ -556,7 +557,7 @@ class EnregistrerMesureRecueTest {
 
         @Override
         public Page<EpisodeSuivi> cohorte(ContexteAutorisation contexte, CritereCohorte criteres,
-                                          Pagination pagination) {
+                                          PorteeDeLecture portee, Pagination pagination) {
             return Page.de(contenu, pagination, contenu.size());
         }
 

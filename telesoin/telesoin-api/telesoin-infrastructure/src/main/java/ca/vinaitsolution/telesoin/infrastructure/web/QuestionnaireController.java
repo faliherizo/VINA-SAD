@@ -89,8 +89,8 @@ public class QuestionnaireController {
 
     /** Types offerts au pilote, avec leur libellé : l'écran n'a pas à les recopier. */
     @GetMapping("/types-de-question")
-    public List<VueTypeQuestion> typesDeQuestion() {
-        return java.util.Arrays.stream(TypeQuestion.values())
+    public List<VueTypeQuestion> typesDeQuestion(HttpServletRequest requete) {
+        return redigerQuestionnaire.typesDeQuestion(contexte(requete)).stream()
                 .map(type -> new VueTypeQuestion(type.name(), type.libelle(), type.exigeDesChoix()))
                 .toList();
     }

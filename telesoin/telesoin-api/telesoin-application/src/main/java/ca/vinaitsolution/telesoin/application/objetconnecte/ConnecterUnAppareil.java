@@ -101,6 +101,19 @@ public class ConnecterUnAppareil {
                 .map(appairage -> versVue(appairage, maintenant)).toList();
     }
 
+    /**
+     * Trames archivées, pour le diagnostic de l'intégration. La consultation des appareils décide
+     * ici (DYN-09) : l'adresse lisait le dépôt sans rien vérifier, la porte du transport filtrant
+     * seule par rôle codé.
+     */
+    public Page<DepotObjetsConnectes.TrameArchivee> trames(ContexteAutorisation contexte, String numeroDeSerie,
+                                                           Pagination pagination) {
+        contexte.exigerPermission("objets-connectes.appareils.consulter",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
+                Role.ROLE_TS_INSCRIPTION);
+        return depot.trames(contexte, numeroDeSerie, pagination);
+    }
+
     public Page<VueAppairage> lister(ContexteAutorisation contexte, Pagination pagination) {
         // L'inscription y figure parce qu'elle apparie : refuser la liste à qui peut apparier
         // produit un écran dont la seule action possible est aveugle — et c'est ce qui se

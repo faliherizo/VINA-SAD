@@ -172,6 +172,19 @@ public class GererLesUsagers {
     // ------------------------------------------------------------------- Import de fichier
 
     /**
+     * Colonnes qu'attend l'import, telles que l'écran du registre les documente.
+     *
+     * <p>Aucune donnée d'usager n'y figure, mais l'adresse sert l'écran du registre : elle s'ouvre à
+     * qui consulte le registre, ce qui permet à la porte du transport de ne plus filtrer par rôle
+     * codé (DYN-09) sans ouvrir l'écran à quiconque a une session.
+     */
+    public List<String> colonnesDImport(ContexteAutorisation contexte) {
+        contexte.exigerPermission("usager.usagers.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);
+        return LectureDeFichierDUsagers.colonnesAttendues();
+    }
+
+    /**
      * Importe un fichier d'usagers.
      *
      * <p>Le compte rendu distingue trois issues par ligne, et c'est ce qui rend l'import utilisable :

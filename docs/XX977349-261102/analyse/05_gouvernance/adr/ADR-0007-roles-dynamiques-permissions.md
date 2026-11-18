@@ -66,6 +66,25 @@ attribution (US-301).
 - **Adresses** : passées à `authenticated()` seulement quand chacun de leurs cas d'utilisation décide
   par permission; les autres gardent leur filtre par rôle (voir `ConfigurationSecurite`).
 
+## Portée sur les listes et les lectures (FONC-T01, 2026-11-17)
+
+- **Règle** : celle du traitement d'une alerte — la personne est membre de l'équipe responsable, et
+  l'équipe est active. `PorteeDesEquipes` lit ses équipes actives une fois par requête et en fait une
+  `PorteeDeLecture`, donnée au dépôt qui filtre **dans la requête** : la page, son total et les
+  indicateurs ne portent que sur ce qu'elle peut ouvrir (filtrer la page en mémoire ferait mentir
+  la pagination).
+- **Appliquée à** : la file d'alertes et ses indicateurs (équipe portée par l'alerte, celle que
+  vérifie son traitement), la cohorte (équipe de l'épisode), la file des tâches et ses compteurs
+  (équipe porteuse de la tâche), la lecture du dossier de télésuivi et des alertes d'un usager
+  (équipe de l'épisode ouvert : l'adresse saisie à la main est refusée, 403).
+- **Sans équipe responsable** : la donnée relève de l'établissement entier; elle reste fermée à qui
+  ne tient sa permission que d'un rôle d'équipe. L'ouvrir ferait de « sans équipe » une équipe dont
+  tout le monde est membre. La portée la plus large détenue l'emporte toujours : un rôle de départ
+  (portée établissement) n'est pas affecté.
+- **Restent hors portée** : les autres lectures d'un dossier (dossier de santé, chronologie, notes,
+  messagerie, interprétations), la volumétrie (agrégats de l'établissement) et la simulation d'un
+  protocole (configuration de l'établissement).
+
 ## Liens
 
 ADR-0005, ADR-0008 · US-204.

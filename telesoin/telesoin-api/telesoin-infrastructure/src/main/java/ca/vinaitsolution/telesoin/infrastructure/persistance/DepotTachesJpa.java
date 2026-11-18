@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
 import ca.vinaitsolution.telesoin.domain.tache.EtatTache;
 import ca.vinaitsolution.telesoin.domain.tache.Tache;
@@ -74,7 +75,8 @@ public class DepotTachesJpa implements DepotTaches {
     @Override
     @Transactional(readOnly = true)
     public Page<Tache> file(ContexteAutorisation contexte, CritereTaches critere,
-                            Pagination pagination) {
+                            PorteeDeLecture portee, Pagination pagination) {
+        PorteeEnRequete visible = PorteeEnRequete.de(portee);
         boolean sansEtat = critere.etat() == null;
         boolean sansUsager = critere.usager() == null;
         boolean sansAssigne = critere.assigneA() == null || critere.assigneA().isBlank();
@@ -83,7 +85,7 @@ public class DepotTachesJpa implements DepotTaches {
                 sansEtat, sansEtat ? EtatTache.A_FAIRE : critere.etat(),
                 sansUsager, sansUsager ? IDENTIFIANT_NEUTRE : critere.usager().valeur(),
                 sansAssigne, sansAssigne ? "" : critere.assigneA(),
-                critere.seulementEnRetard(), horloge.instant(),
+                critere.seulementEnRetard(), horloge.instant(), visible.limitee(), visible.equipes(),
                 PageRequest.of(pagination.numeroPage(), pagination.taillePage()));
 
         return Page.de(resultat.getContent().stream().map(DepotTachesJpa::versDomaine).toList(),
@@ -99,14 +101,15 @@ public class DepotTachesJpa implements DepotTaches {
 
     @Override
     @Transactional(readOnly = true)
-    public CompteursTaches compteurs(ContexteAutorisation contexte) {
+    public CompteursTaches compteurs(ContexteAutorisation contexte, PorteeDeLecture portee) {
         String etablissement = contexte.etablissement().code();
         Instant maintenant = horloge.instant();
+        PorteeEnRequete visible = PorteeEnRequete.de(portee);
         return new CompteursTaches(
-                taches.countByEtablissementAndEtat(etablissement, EtatTache.A_FAIRE)
-                        + taches.countByEtablissementAndEtat(etablissement, EtatTache.EN_COURS),
-                taches.compterEnRetard(etablissement, maintenant),
-                taches.compterFaitesDepuis(etablissement, maintenant.minus(Duration.ofDays(30))));
+                taches.compterOuvertes(etablissement, visible.limitee(), visible.equipes()),
+                taches.compterEnRetard(etablissement, maintenant, visible.limitee(), visible.equipes()),
+                taches.compterFaitesDepuis(etablissement, maintenant.minus(Duration.ofDays(30)),
+                        visible.limitee(), visible.equipes()));
     }
 
     private static Tache versDomaine(TacheJpa entite) {

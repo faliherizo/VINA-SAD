@@ -32,7 +32,7 @@ class CyclesDeVieApplicationTest {
 
     private final CyclesDeVieDEssai essai = new CyclesDeVieDEssai();
     private final CyclesDeVie cycles = essai.cycles();
-    private final GererLesCyclesDeVie gerer = new GererLesCyclesDeVie(cycles);
+    private final GererLesCyclesDeVie gerer = new GererLesCyclesDeVie(cycles, essai.permissions());
 
     private static ContexteAutorisation en(Role role) {
         return new ContexteAutorisation("admin.gim", GIM, Set.of(), EnumSet.of(role));
@@ -81,6 +81,18 @@ class CyclesDeVieApplicationTest {
     }
 
     @Test
+    @DisplayName("DYN-09 : l'écran lit les permissions exigibles sous sa propre permission, non sous celle des rôles")
+    void permissionsExigibles() {
+        ContexteAutorisation sansAdministrerLesRoles = en(Role.ROLE_TS_PARC)
+                .avecPermissions(Set.of("plateforme.cycles-de-vie.administrer"));
+
+        assertThat(gerer.permissionsExigibles(sansAdministrerLesRoles))
+                .containsExactly(CyclesDeVieDEssai.PERMISSION_MEDICALE, CyclesDeVieDEssai.PERMISSION_DES_TACHES);
+        assertThatThrownBy(() -> gerer.permissionsExigibles(en(Role.ROLE_TS_INTERVENANT)))
+                .isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
     @DisplayName("deux publications simultanées : la seconde est refusée; deux semis simultanés : le second relit")
     void concurrence() {
         DepotCyclesDeVie quiRefuse = new DepotCyclesDeVie() {
@@ -108,7 +120,7 @@ class CyclesDeVieApplicationTest {
                 Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
 
         assertThat(enConcurrence.enVigueur(GIM, TACHE).version()).isEqualTo(1);
-        assertThatThrownBy(() -> new GererLesCyclesDeVie(enConcurrence).publier(en(Role.ROLE_TS_ADMINISTRATION), TACHE,
+        assertThatThrownBy(() -> new GererLesCyclesDeVie(enConcurrence, essai.permissions()).publier(en(Role.ROLE_TS_ADMINISTRATION), TACHE,
                 defaut())).isInstanceOf(CycleDeVieInvalide.class).hasMessageContaining("rechargez");
     }
 }

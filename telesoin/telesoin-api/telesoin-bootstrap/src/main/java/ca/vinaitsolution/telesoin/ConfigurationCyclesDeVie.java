@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVieDansLesModeles;
 import ca.vinaitsolution.telesoin.application.cyclevie.GererLesCyclesDeVie;
 import ca.vinaitsolution.telesoin.domain.cyclevie.DepotCyclesDeVie;
+import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import java.time.Clock;
@@ -24,8 +25,8 @@ public class ConfigurationCyclesDeVie {
     }
 
     @Bean
-    public GererLesCyclesDeVie gererLesCyclesDeVie(CyclesDeVie cycles) {
-        return new GererLesCyclesDeVie(cycles);
+    public GererLesCyclesDeVie gererLesCyclesDeVie(CyclesDeVie cycles, CatalogueDesPermissions catalogue) {
+        return new GererLesCyclesDeVie(cycles, catalogue::composables);
     }
 
     /** Volet des modèles de paramétrage (DYN-06) : les cycles configurés se capturent et se publient. */

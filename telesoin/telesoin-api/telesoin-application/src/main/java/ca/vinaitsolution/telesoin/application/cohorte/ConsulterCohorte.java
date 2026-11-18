@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.cohorte;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
@@ -26,17 +27,25 @@ import java.util.stream.Collectors;
  *
  * <p>La lecture est paginée en base. À quatre cents usagers, tout charger tiendrait encore en
  * mémoire ; c'est justement pourquoi il faut le décider maintenant, tant que le volume pardonne.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). À portée d'équipe, la cohorte ne compte que les épisodes
+ * dont l'équipe responsable est une équipe active de la personne, filtrés dans la même requête que
+ * la page : le total affiché est celui des usagers qu'elle peut ouvrir.
  */
 public class ConsulterCohorte {
 
+    private static final String CONSULTER = "telesurveillance.cohorte.consulter";
+
     private final DepotEpisodesSuivi depotEpisodes;
     private final DepotUsagers depotUsagers;
+    private final PorteeDesEquipes portee;
     private final Clock horloge;
 
     public ConsulterCohorte(DepotEpisodesSuivi depotEpisodes, DepotUsagers depotUsagers,
-                            Clock horloge) {
+                            PorteeDesEquipes portee, Clock horloge) {
         this.depotEpisodes = depotEpisodes;
         this.depotUsagers = depotUsagers;
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -60,7 +69,8 @@ public class ConsulterCohorte {
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);
         Instant maintenant = horloge.instant();
 
-        Page<EpisodeSuivi> page = depotEpisodes.cohorte(contexte, criteres, pagination);
+        Page<EpisodeSuivi> page = depotEpisodes.cohorte(contexte, criteres,
+                portee.de(contexte, CONSULTER), pagination);
 
         // Les noms sont lus en une fois pour la page entière : une lecture par ligne produirait
         // vingt-cinq allers-retours pour afficher un écran.

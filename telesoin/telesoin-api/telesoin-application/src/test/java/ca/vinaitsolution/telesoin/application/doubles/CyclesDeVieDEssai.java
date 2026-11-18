@@ -1,8 +1,10 @@
 package ca.vinaitsolution.telesoin.application.doubles;
 
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
+import ca.vinaitsolution.telesoin.application.cyclevie.PermissionsExigibles;
 import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
 import ca.vinaitsolution.telesoin.domain.cyclevie.DepotCyclesDeVie;
+import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
@@ -30,6 +32,7 @@ public final class CyclesDeVieDEssai implements DepotCyclesDeVie {
 
     private final List<Ligne> lignes = new ArrayList<>();
     private final CyclesDeVie cycles;
+    private final PermissionsExigibles permissions;
 
     public CyclesDeVieDEssai() {
         this(Clock.fixed(Instant.parse("2027-01-01T00:00:00Z"), ZoneOffset.UTC));
@@ -42,10 +45,16 @@ public final class CyclesDeVieDEssai implements DepotCyclesDeVie {
                 DescripteurDeModule.declarer("dossier-sante", "1", Set.of(), Set.of("sante"), true)
                         .avecPermissions("dossier.consigner")));
         cycles = new CyclesDeVie(List.of(CycleDeVieDesTaches.DECLARATION), this, modules, horloge);
+        permissions = CatalogueDesPermissions.depuis(modules)::composables;
     }
 
     public CyclesDeVie cycles() {
         return cycles;
+    }
+
+    /** Les permissions qu'un rôle d'établissement peut porter, tirées des mêmes modules. */
+    public PermissionsExigibles permissions() {
+        return permissions;
     }
 
     @Override

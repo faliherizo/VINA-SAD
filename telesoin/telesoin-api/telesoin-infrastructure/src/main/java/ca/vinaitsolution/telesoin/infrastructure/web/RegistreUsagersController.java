@@ -6,7 +6,6 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
-import ca.vinaitsolution.telesoin.domain.usager.LectureDeFichierDUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.RapprochementUsager;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
@@ -114,8 +113,8 @@ public class RegistreUsagersController {
 
     /** Ce que le fichier doit contenir, tel qu'on le documente à l'écran. */
     @GetMapping("/import/format")
-    public VueColonnes format() {
-        return new VueColonnes(LectureDeFichierDUsagers.colonnesAttendues(),
+    public VueColonnes format(HttpServletRequest requete) {
+        return new VueColonnes(gererLesUsagers.colonnesDImport(contexte(requete)),
                 "nam;nom;prenom;dateDeNaissance;telephone;courriel");
     }
 
