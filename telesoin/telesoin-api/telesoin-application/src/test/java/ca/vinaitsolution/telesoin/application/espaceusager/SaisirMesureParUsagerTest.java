@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
 import java.math.BigDecimal;
@@ -72,7 +73,7 @@ class SaisirMesureParUsagerTest {
         return new ContexteAutorisation(utilisateur, CIUSSS, Set.of(), Set.of(roles));
     }
 
-    private void consentir(String beneficiaire, TypeBeneficiaire type) {
+    private void consentir(String beneficiaire, IdentifiantValeur type) {
         consentements.enregistrer(Consentement.accorder(USAGER, CIUSSS,
                 new Consentement.Beneficiaire(beneficiaire, type,
                         PorteeConsentement.soutienComplet()),
@@ -100,7 +101,7 @@ class SaisirMesureParUsagerTest {
     @Test
     @DisplayName("un proche consenti saisit, et la mesure porte « saisie proche »")
     void saisieParLeProche() {
-        consentir("proche.demonstration", TypeBeneficiaire.PROCHE_AIDANT);
+        consentir("proche.demonstration", TypesDeBeneficiaireDEssai.PROCHE_AIDANT);
 
         saisir.executer(contexte("proche.demonstration", Role.ROLE_TS_PROCHE),
                 commande(MAINTENANT.minus(Duration.ofMinutes(10))));
@@ -113,7 +114,7 @@ class SaisirMesureParUsagerTest {
     @Test
     @DisplayName("le personnel du milieu de vie saisit, et la mesure porte « saisie milieu de vie »")
     void saisieParLeMilieuDeVie() {
-        consentir("rpa.demonstration", TypeBeneficiaire.PERSONNEL_MILIEU_VIE);
+        consentir("rpa.demonstration", TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE);
 
         saisir.executer(contexte("rpa.demonstration", Role.ROLE_TS_MILIEU_VIE),
                 commande(MAINTENANT.minus(Duration.ofMinutes(10))));

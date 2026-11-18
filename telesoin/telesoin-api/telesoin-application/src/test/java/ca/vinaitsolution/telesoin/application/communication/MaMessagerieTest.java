@@ -4,13 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.domain.communication.Conversation;
 import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
 import ca.vinaitsolution.telesoin.domain.communication.EnvoiNotification;
 import ca.vinaitsolution.telesoin.domain.communication.Message;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -94,7 +94,7 @@ class MaMessagerieTest {
     private void accorderAuProche(IdentifiantUsager usager, IdentifiantEtablissement etablissement,
                                   Instant accordeA) {
         consentements.enregistrer(Consentement.accorder(usager, etablissement,
-                new Consentement.Beneficiaire("proche.demonstration", TypeBeneficiaire.PROCHE_AIDANT,
+                new Consentement.Beneficiaire("proche.demonstration", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                         PorteeConsentement.soutienComplet()),
                 accordeA, "inf.tremblay"));
     }

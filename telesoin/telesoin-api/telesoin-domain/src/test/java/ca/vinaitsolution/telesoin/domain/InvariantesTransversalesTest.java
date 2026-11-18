@@ -7,7 +7,7 @@ import ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.TransitionAlerte;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
+import ca.vinaitsolution.telesoin.domain.consentement.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.domain.education.FicheEducative;
 import ca.vinaitsolution.telesoin.domain.education.RemiseFiche;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
@@ -21,6 +21,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
 import ca.vinaitsolution.telesoin.domain.suivi.TransitionSuivi;
@@ -57,7 +58,7 @@ class InvariantesTransversalesTest {
         private final PorteeConsentement lecture = new PorteeConsentement(true, false, false);
 
         private Consentement accorder(IdentifiantUsager usager,
-                IdentifiantEtablissement etablissement, String beneficiaire, TypeBeneficiaire type,
+                IdentifiantEtablissement etablissement, String beneficiaire, IdentifiantValeur type,
                 PorteeConsentement portee, Instant accordeA, String recueilliPar) {
             return Consentement.accorder(usager, etablissement,
                     new Consentement.Beneficiaire(beneficiaire, type, portee), accordeA,
@@ -68,17 +69,17 @@ class InvariantesTransversalesTest {
         @DisplayName("il porte son usager, son établissement et son bénéficiaire")
         void exigeSonRattachement() {
             assertThatThrownBy(() -> accorder(null, CIUSSS, "proche.1",
-                    TypeBeneficiaire.PROCHE_AIDANT, lecture, T0, "inf.tremblay"))
+                    TypesDeBeneficiaireDEssai.PROCHE_AIDANT, lecture, T0, "inf.tremblay"))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("usager");
             assertThatThrownBy(() -> accorder(USAGER, null, "proche.1",
-                    TypeBeneficiaire.PROCHE_AIDANT, lecture, T0, "inf.tremblay"))
+                    TypesDeBeneficiaireDEssai.PROCHE_AIDANT, lecture, T0, "inf.tremblay"))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> accorder(USAGER, CIUSSS, null,
-                    TypeBeneficiaire.PROCHE_AIDANT, lecture, T0, "inf.tremblay"))
+                    TypesDeBeneficiaireDEssai.PROCHE_AIDANT, lecture, T0, "inf.tremblay"))
                     .as("un consentement accordé à personne n'ouvre aucun droit vérifiable")
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> accorder(USAGER, CIUSSS, "  ",
-                    TypeBeneficiaire.PROCHE_AIDANT, lecture, T0, "inf.tremblay"))
+                    TypesDeBeneficiaireDEssai.PROCHE_AIDANT, lecture, T0, "inf.tremblay"))
                     .isInstanceOf(RegleMetierViolee.class);
         }
 
@@ -89,16 +90,16 @@ class InvariantesTransversalesTest {
                     "inf.tremblay"))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("bénéficiaire");
             assertThatThrownBy(() -> accorder(USAGER, CIUSSS, "proche.1",
-                    TypeBeneficiaire.PROCHE_AIDANT, null, T0, "inf.tremblay"))
+                    TypesDeBeneficiaireDEssai.PROCHE_AIDANT, null, T0, "inf.tremblay"))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> accorder(USAGER, CIUSSS, "proche.1",
-                    TypeBeneficiaire.PROCHE_AIDANT, lecture, null, "inf.tremblay"))
+                    TypesDeBeneficiaireDEssai.PROCHE_AIDANT, lecture, null, "inf.tremblay"))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("octroi");
             assertThatThrownBy(() -> accorder(USAGER, CIUSSS, "proche.1",
-                    TypeBeneficiaire.PROCHE_AIDANT, lecture, T0, null))
+                    TypesDeBeneficiaireDEssai.PROCHE_AIDANT, lecture, T0, null))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> accorder(USAGER, CIUSSS, "proche.1",
-                    TypeBeneficiaire.PROCHE_AIDANT, lecture, T0, " "))
+                    TypesDeBeneficiaireDEssai.PROCHE_AIDANT, lecture, T0, " "))
                     .isInstanceOf(RegleMetierViolee.class);
         }
 
@@ -115,10 +116,10 @@ class InvariantesTransversalesTest {
         @DisplayName("la consultation des mesures exige à la fois un consentement actif et la portée")
         void consultationExigeLesDeux() {
             Consentement sansLecture = accorder(USAGER, CIUSSS, "proche.1",
-                    TypeBeneficiaire.PROCHE_AIDANT, new PorteeConsentement(false, true, false),
+                    TypesDeBeneficiaireDEssai.PROCHE_AIDANT, new PorteeConsentement(false, true, false),
                     T0, "inf.tremblay");
             Consentement avecLecture = accorder(USAGER, CIUSSS, "proche.1",
-                    TypeBeneficiaire.PROCHE_AIDANT, lecture, T0, "inf.tremblay");
+                    TypesDeBeneficiaireDEssai.PROCHE_AIDANT, lecture, T0, "inf.tremblay");
 
             assertThat(sansLecture.autoriseLaConsultationA(T0)).isFalse();
             assertThat(avecLecture.autoriseLaConsultationA(T0)).isTrue();

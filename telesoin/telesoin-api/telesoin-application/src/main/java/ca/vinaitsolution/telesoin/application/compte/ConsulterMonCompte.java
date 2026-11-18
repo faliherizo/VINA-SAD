@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.compte;
 
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
@@ -7,10 +8,13 @@ import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Ce que la plateforme sait de la personne connectée.
@@ -31,12 +35,14 @@ public class ConsulterMonCompte {
 
     private final DepotConsentements depotConsentements;
     private final DepotOrganisation depotOrganisation;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    public ConsulterMonCompte(DepotConsentements depotConsentements,
-                              DepotOrganisation depotOrganisation, Clock horloge) {
+    public ConsulterMonCompte(DepotConsentements depotConsentements, DepotOrganisation depotOrganisation,
+                              ConsulterLesReferentiels referentiels, Clock horloge) {
         this.depotConsentements = depotConsentements;
         this.depotOrganisation = depotOrganisation;
+        this.referentiels = referentiels;
         this.horloge = horloge;
     }
 
@@ -46,7 +52,10 @@ public class ConsulterMonCompte {
     public record VueEquipe(String identifiant, String libelle, String pointDeService) {
     }
 
-    /** Un accès accordé par l'usager à un tiers, tel qu'il doit pouvoir le relire et le retirer. */
+    /**
+     * Un accès accordé par l'usager à un tiers, tel qu'il doit pouvoir le relire et le retirer;
+     * {@code typeBeneficiaire} est l'identifiant de la valeur du référentiel « type-de-beneficiaire ».
+     */
     public record AccesAccorde(String identifiant, String beneficiaire, String typeBeneficiaire,
                                String libelleType, boolean consultation, boolean saisie,
                                boolean notifications, Instant accordeA, Instant revoqueA,
@@ -103,18 +112,22 @@ public class ConsulterMonCompte {
             return List.of();
         }
 
+        // Un type désactivé depuis l'octroi se relit avec son libellé : l'usager doit reconnaître
+        // ce qu'il a accordé, même sous une catégorie que l'établissement n'offre plus.
+        Function<IdentifiantValeur, ValeurDeReferentiel> types = referentiels.resolveur(contexte.etablissement(),
+                Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE);
         return depotConsentements.deLUsager(contexte, usager).stream()
-                .map(consentement -> versVue(consentement, maintenant))
+                .map(consentement -> versVue(consentement, types.apply(consentement.typeBeneficiaire()), maintenant))
                 .sorted(Comparator.comparing(AccesAccorde::beneficiaire))
                 .toList();
     }
 
-    private static AccesAccorde versVue(Consentement consentement, Instant maintenant) {
+    private static AccesAccorde versVue(Consentement consentement, ValeurDeReferentiel type, Instant maintenant) {
         return new AccesAccorde(
                 consentement.identifiant().toString(),
                 consentement.beneficiaire(),
-                consentement.typeBeneficiaire().name(),
-                consentement.typeBeneficiaire().libelle(),
+                type.id().valeur().toString(),
+                type.libelles().francais(),
                 consentement.autoriseLaConsultationA(maintenant),
                 consentement.autoriseLaSaisieA(maintenant),
                 consentement.autoriseLesNotificationsA(maintenant),

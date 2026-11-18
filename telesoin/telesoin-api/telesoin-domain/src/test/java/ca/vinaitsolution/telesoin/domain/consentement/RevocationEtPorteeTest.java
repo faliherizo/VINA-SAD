@@ -29,7 +29,7 @@ class RevocationEtPorteeTest {
 
     private static Consentement accorde(PorteeConsentement portee) {
         return Consentement.accorder(USAGER, CAPITALE,
-                new Consentement.Beneficiaire("proche.demonstration", TypeBeneficiaire.PROCHE_AIDANT,
+                new Consentement.Beneficiaire("proche.demonstration", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                         portee),
                 ACCORD, "inf.tremblay");
     }

@@ -7,12 +7,12 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.interpretation.ConsentementALAideAutomatisee;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
 import java.util.Optional;
@@ -574,7 +574,7 @@ class AideALInterpretationTest {
         void procheExclu() {
             dossierGarni();
             consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("proche.fille", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("proche.fille", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                             PorteeConsentement.soutienComplet()),
                     MAINTENANT.minus(Duration.ofDays(5)), "inf.tremblay"));
             GererLeConsentementALAide gestion =
@@ -787,7 +787,7 @@ class AideALInterpretationTest {
             dossierGarni();
             produire();
             consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("proche.fille", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("proche.fille", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                             PorteeConsentement.soutienComplet()),
                     MAINTENANT.minus(Duration.ofDays(5)), "inf.tremblay"));
             ContexteAutorisation proche = contexte("proche.fille", CAPITALE, Role.ROLE_TS_PROCHE);

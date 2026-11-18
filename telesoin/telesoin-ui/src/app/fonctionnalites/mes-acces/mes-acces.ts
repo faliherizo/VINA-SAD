@@ -10,6 +10,7 @@ import { urlApi } from '../../noyau/configuration';
 export interface UsagerAccessible {
   readonly usager: string;
   readonly etablissement: string;
+  /** Identifiant de la valeur du référentiel « type-de-beneficiaire »; seul le libellé s'affiche. */
   readonly typeDeLien: string;
   readonly libelleLien: string;
   readonly peutSaisir: boolean;

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.application.interpretation.GererLeConsentementALAide;
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
@@ -32,7 +33,6 @@ import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
 import ca.vinaitsolution.telesoin.domain.sante.ProblemeDeSante;
@@ -362,7 +362,7 @@ class DefenseEnProfondeurTest {
          * fermer sans explication.
          */
         Consentement etranger = Consentement.accorder(USAGER, ABITIBI,
-                new Consentement.Beneficiaire("proche.abitibi", TypeBeneficiaire.PROCHE_AIDANT,
+                new Consentement.Beneficiaire("proche.abitibi", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                         PorteeConsentement.consultationSeule()),
                 MAINTENANT, "agent.abitibi");
         DepotConsentements quiFuit = new DepotsEnMemoire.Consentements() {
@@ -373,7 +373,7 @@ class DefenseEnProfondeurTest {
             }
         };
 
-        assertThatThrownBy(() -> new GererConsentements(quiFuit, HORLOGE)
+        assertThatThrownBy(() -> new GererConsentements(quiFuit, new ReferentielsDEssai().consultation(), HORLOGE)
                 .revoquer(capitale(), etranger.identifiant(), "motif"))
                 .isInstanceOf(AccesRefuse.class);
     }

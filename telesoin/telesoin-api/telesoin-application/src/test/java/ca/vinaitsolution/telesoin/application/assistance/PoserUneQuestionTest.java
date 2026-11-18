@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.domain.assistance.AssistanceIndisponible;
 import ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDuDomicile;
@@ -280,7 +281,7 @@ class PoserUneQuestionTest {
                 ca.vinaitsolution.telesoin.domain.consentement.Consentement.accorder(USAGER, CIUSSS,
                         new ca.vinaitsolution.telesoin.domain.consentement.Consentement.Beneficiaire(
                                 "proche.demonstration",
-                                ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire.PROCHE_AIDANT,
+                                TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                                 ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement
                                         .consultationSeule()),
                         MAINTENANT.minus(Duration.ofDays(5)), "agent.inscription"));
@@ -368,8 +369,7 @@ class PoserUneQuestionTest {
                 ca.vinaitsolution.telesoin.domain.consentement.Consentement.accorder(USAGER, CIUSSS,
                         new ca.vinaitsolution.telesoin.domain.consentement.Consentement.Beneficiaire(
                                 "rpa.demonstration",
-                                ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire
-                                        .PERSONNEL_MILIEU_VIE,
+                                TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE,
                                 ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement
                                         .consultationSeule()),
                         MAINTENANT.minus(Duration.ofDays(5)), "agent.inscription"));

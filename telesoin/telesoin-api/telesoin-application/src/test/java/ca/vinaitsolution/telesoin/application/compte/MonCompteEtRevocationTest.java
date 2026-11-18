@@ -6,9 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.consentement.GererConsentements;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.PointDeService;
@@ -59,8 +61,9 @@ class MonCompteEtRevocationTest {
         Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
         consentements = new DepotsEnMemoire.Consentements();
         organisation = new OrganisationEnMemoire();
-        consulterMonCompte = new ConsulterMonCompte(consentements, organisation, horloge);
-        gererConsentements = new GererConsentements(consentements, horloge);
+        ConsulterLesReferentiels referentiels = new ReferentielsDEssai().consultation();
+        consulterMonCompte = new ConsulterMonCompte(consentements, organisation, referentiels, horloge);
+        gererConsentements = new GererConsentements(consentements, referentiels, horloge);
     }
 
     private ContexteAutorisation contexte(String utilisateur, Role... roles) {
@@ -69,7 +72,7 @@ class MonCompteEtRevocationTest {
 
     private UUID accorderUnAccesAuProche() {
         Consentement consentement = Consentement.accorder(USAGER, ETABLISSEMENT,
-                new Consentement.Beneficiaire("proche.demonstration", TypeBeneficiaire.PROCHE_AIDANT,
+                new Consentement.Beneficiaire("proche.demonstration", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                         PorteeConsentement.soutienComplet()),
                 MAINTENANT.minusSeconds(86_400), "inf.tremblay");
         consentements.enregistrer(consentement);
@@ -111,7 +114,7 @@ class MonCompteEtRevocationTest {
         void accesAccordes() {
             UUID accorde = accorderUnAccesAuProche();
             Consentement retire = Consentement.accorder(USAGER, ETABLISSEMENT,
-                    new Consentement.Beneficiaire("rpa.demonstration", TypeBeneficiaire.PERSONNEL_MILIEU_VIE,
+                    new Consentement.Beneficiaire("rpa.demonstration", TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE,
                             PorteeConsentement.consultationSeule()),
                     MAINTENANT.minusSeconds(200_000), "inf.tremblay");
             retire.revoquer("Déménagement", MAINTENANT.minusSeconds(100_000));
@@ -134,7 +137,14 @@ class MonCompteEtRevocationTest {
             assertThat(compte.accesAccordes())
                     .filteredOn(acces -> !acces.actif())
                     .singleElement()
-                    .satisfies(acces -> assertThat(acces.revoqueA()).isNotNull());
+                    .satisfies(acces -> {
+                        assertThat(acces.revoqueA()).isNotNull();
+                        // Le type se relit dans le référentiel de l'établissement : son identifiant
+                        // et son libellé, jamais un code figé dans le programme.
+                        assertThat(acces.typeBeneficiaire())
+                                .isEqualTo(TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE.valeur().toString());
+                        assertThat(acces.libelleType()).isEqualTo("Personnel d'une RI ou d'une RPA");
+                    });
         }
 
         @Test

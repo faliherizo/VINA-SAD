@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferenti
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
+import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
@@ -30,6 +31,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,6 +45,16 @@ import java.util.concurrent.atomic.AtomicLong;
  * retire jamais rien.
  */
 public final class ReferentielsDEssai implements DepotReferentiels {
+
+    /** Mêmes types et même attribut que la semence de production (Liquibase 068). */
+    private static final TypeDeReferentiel TYPES_DE_BENEFICIAIRE = TypeDeReferentiel
+            .declarer(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE, "usager")
+            .attribut(ChampDeConfiguration.choix(Consentement.TITRE_DU_CORRESPONDANT, Consentement.TITRE_PROCHE_AIDANT,
+                    Consentement.TITRE_PROCHE_AIDANT, Consentement.TITRE_MILIEU_DE_VIE))
+            .valeurs(SemenceDeValeur.de("PROCHE_AIDANT", "Proche aidant")
+                            .avec(Consentement.TITRE_DU_CORRESPONDANT, Consentement.TITRE_PROCHE_AIDANT),
+                    SemenceDeValeur.de("PERSONNEL_MILIEU_VIE", "Personnel d'une RI ou d'une RPA")
+                            .avec(Consentement.TITRE_DU_CORRESPONDANT, Consentement.TITRE_MILIEU_DE_VIE));
 
     private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
     private final ChargementDesReferentiels chargement;
@@ -61,7 +73,9 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 DescripteurDeModule.declarer("identite", "1", Set.of(), Set.of("profil"), true)
                         .avecReferentiels(ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION),
                 DescripteurDeModule.declarer("telesurveillance", "1", Set.of(), Set.of("alerte"), false)
-                        .avecReferentiels(Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE)));
+                        .avecReferentiels(Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE),
+                DescripteurDeModule.declarer("usager", "1", Set.of(), Set.of("consentement"), false)
+                        .avecReferentiels(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -90,7 +104,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         SemenceDeValeur.de("AUTRE", "Autre").avec(ProfilUtilisateur.ATTRIBUT_GENERIQUE, "true"));
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules,
                 List.of(types, voies, consultations, temperatures, natures, sources(), categories(), criticites(),
-                        niveaux(), professions, motifsDeFermeture())),
+                        niveaux(), professions, motifsDeFermeture(), TYPES_DE_BENEFICIAIRE)),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {
             @Override
@@ -242,8 +256,19 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         return valeur(etablissement, ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION, code);
     }
 
+    /**
+     * Les types de bénéficiaire sont semés sous des identifiants fixes ({@link TypesDeBeneficiaireDEssai}) :
+     * un consentement ne porte que l'identifiant de son type, et la plupart des essais en accordent
+     * sans jamais lire le référentiel — ils désignent alors le type par ces constantes.
+     */
     @Override
     public List<ValeurDeReferentiel> valeurs(IdentifiantEtablissement etablissement, String type) {
+        if (type.equals(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE)
+                && !lignes.containsKey(etablissement.code() + "/" + type)) {
+            Iterator<UUID> fixes = List.of(TypesDeBeneficiaireDEssai.PROCHE_AIDANT.valeur(),
+                    TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE.valeur()).iterator();
+            enregistrer(Referentiel.semer(TYPES_DE_BENEFICIAIRE, etablissement, fixes::next, Optional.empty()));
+        }
         return List.copyOf(lignes.getOrDefault(etablissement.code() + "/" + type, Map.of()).values());
     }
 

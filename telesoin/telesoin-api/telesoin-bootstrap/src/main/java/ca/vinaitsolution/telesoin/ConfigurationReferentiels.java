@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
+import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
@@ -241,6 +242,28 @@ public class ConfigurationReferentiels {
                         de("PROCHE_AIDANT", "Proche aidant").enAnglais("Caregiver"),
                         de("USAGER", "Usager suivi").enAnglais("Patient"),
                         de("AUTRE", "Autre").enAnglais("Other").avec(ProfilUtilisateur.ATTRIBUT_GENERIQUE, "true"));
+    }
+
+    /**
+     * Types de bénéficiaire d'un consentement (ex-énumération TypeBeneficiaire, FONC-T03, section 10.5
+     * de l'avis).
+     *
+     * <p>Le code ne lit que l'attribut « titre du correspondant », qui dit sous quel titre le tiers
+     * figure parmi les correspondants de l'usager. Son défaut est « proche aidant » : un type créé sans
+     * se prononcer ne prête pas à l'établissement un lien institutionnel qu'il n'a pas déclaré.
+     */
+    @Bean
+    public TypeDeReferentiel typeDeBeneficiaire() {
+        String titre = Consentement.TITRE_DU_CORRESPONDANT;
+        return TypeDeReferentiel.declarer(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE, "usager")
+                .attribut(ChampDeConfiguration.choix(titre, Consentement.TITRE_PROCHE_AIDANT,
+                        Consentement.TITRE_PROCHE_AIDANT, Consentement.TITRE_MILIEU_DE_VIE))
+                .valeurs(
+                        de("PROCHE_AIDANT", "Proche aidant").enAnglais("Caregiver")
+                                .avec(titre, Consentement.TITRE_PROCHE_AIDANT),
+                        de("PERSONNEL_MILIEU_VIE", "Personnel d'une RI ou d'une RPA")
+                                .enAnglais("Staff of an intermediate resource or private seniors' residence")
+                                .avec(titre, Consentement.TITRE_MILIEU_DE_VIE));
     }
 
     private static SemenceDeValeur soignante(SemenceDeValeur semence) {

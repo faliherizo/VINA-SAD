@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
@@ -16,7 +17,6 @@ import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -246,7 +246,7 @@ class DossierDeSanteTest {
             assertThat(casDesProblemes().consulter(luiMeme, USAGER)).hasSize(1);
 
             consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
-                    new Consentement.Beneficiaire("proche.fille", TypeBeneficiaire.PROCHE_AIDANT,
+                    new Consentement.Beneficiaire("proche.fille", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                             PorteeConsentement.consultationSeule()),
                     AVANT, "inf.tremblay"));
             ContexteAutorisation proche = contexte("proche.fille", CAPITALE, Role.ROLE_TS_PROCHE);

@@ -328,10 +328,10 @@ class ParcoursHttpCompletTest {
         void consentements() {
             ResponseEntity<String> octroi = post("/api/suivis/" + USAGER + "/consentements",
                     intervenant(), """
-                    {"beneficiaire":"proche.essai","typeBeneficiaire":"PROCHE_AIDANT",
+                    {"beneficiaire":"proche.essai","typeBeneficiaire":"%s",
                      "consultationMesures":true,"saisieMesures":false,
                      "receptionNotifications":true}
-                    """);
+                    """.formatted(valeurDuReferentiel("type-de-beneficiaire", "PROCHE_AIDANT")));
             assertThat(octroi.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
             HttpHeaders proche = entetes("proche.essai", "ROLE_TS_PROCHE");
@@ -1667,10 +1667,11 @@ class ParcoursHttpCompletTest {
         void revocationParDelete() {
             String identifiant = valeur(post("/api/suivis/" + USAGER + "/consentements",
                     intervenant(), """
-                    {"beneficiaire":"proche.revoque","typeBeneficiaire":"PROCHE_AIDANT",
+                    {"beneficiaire":"proche.revoque","typeBeneficiaire":"%s",
                      "consultationMesures":true,"saisieMesures":false,
                      "receptionNotifications":false}
-                    """).getBody(), "identifiant");
+                    """.formatted(valeurDuReferentiel("type-de-beneficiaire", "PROCHE_AIDANT"))).getBody(),
+                    "identifiant");
             HttpHeaders proche = entetes("proche.revoque", "ROLE_TS_PROCHE");
             assertThat(get("/api/communication/usagers/" + USAGER + "/rappels", proche)
                     .getStatusCode()).isEqualTo(HttpStatus.OK);

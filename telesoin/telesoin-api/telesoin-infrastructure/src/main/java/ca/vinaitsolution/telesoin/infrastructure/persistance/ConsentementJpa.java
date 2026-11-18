@@ -1,10 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -27,9 +24,9 @@ public class ConsentementJpa {
     @Column(name = "beneficiaire", nullable = false, length = 128)
     private String beneficiaire;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "type_beneficiaire", nullable = false, length = 32)
-    private TypeBeneficiaire typeBeneficiaire;
+    /** Type de bénéficiaire : valeur du référentiel « type-de-beneficiaire » (FONC-T03), jamais le code. */
+    @Column(name = "type_beneficiaire_valeur_id", nullable = false)
+    private UUID typeBeneficiaireValeurId;
 
     @Column(name = "consultation_mesures", nullable = false)
     private boolean consultationMesures;
@@ -60,8 +57,8 @@ public class ConsentementJpa {
     public void setEtablissement(String etablissement) { this.etablissement = etablissement; }
     public String getBeneficiaire() { return beneficiaire; }
     public void setBeneficiaire(String beneficiaire) { this.beneficiaire = beneficiaire; }
-    public TypeBeneficiaire getTypeBeneficiaire() { return typeBeneficiaire; }
-    public void setTypeBeneficiaire(TypeBeneficiaire type) { this.typeBeneficiaire = type; }
+    public UUID getTypeBeneficiaireValeurId() { return typeBeneficiaireValeurId; }
+    public void setTypeBeneficiaireValeurId(UUID valeur) { this.typeBeneficiaireValeurId = valeur; }
     public boolean isConsultationMesures() { return consultationMesures; }
     public void setConsultationMesures(boolean valeur) { this.consultationMesures = valeur; }
     public boolean isSaisieMesures() { return saisieMesures; }

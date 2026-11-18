@@ -90,12 +90,18 @@ test('l’espace de la personne suivie', async ({ page }) => {
    */
   const intervenante = await ouvrirUneSessionApi('intervenante');
   const beneficiaire = `demo.retrait.${Date.now().toString(36)}`;
+  // Le type est une valeur du référentiel de l'établissement (FONC-T03) : l'API en reçoit l'identifiant.
+  const types = (await (
+    await fetch(`${BASE}/api/referentiels/type-de-beneficiaire`, { headers: entetesDEcriture(intervenante) })
+  ).json()) as { id: string; code: string }[];
+  const procheAidant = types.find((type) => type.code === 'PROCHE_AIDANT')?.id;
+  expect(procheAidant, 'le type « proche aidant » doit être offert').toBeTruthy();
   const octroi = await fetch(`${BASE}/api/suivis/${USAGERE}/consentements`, {
     method: 'POST',
     headers: entetesDEcriture(intervenante),
     body: JSON.stringify({
       beneficiaire,
-      typeBeneficiaire: 'PROCHE_AIDANT',
+      typeBeneficiaire: procheAidant,
       consultationMesures: true,
       saisieMesures: false,
       receptionNotifications: true,

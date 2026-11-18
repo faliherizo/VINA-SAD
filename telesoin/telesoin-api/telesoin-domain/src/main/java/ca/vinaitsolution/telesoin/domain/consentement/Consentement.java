@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.consentement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -21,11 +22,34 @@ import java.util.UUID;
  */
 public final class Consentement {
 
+    /**
+     * Référentiel des types de bénéficiaire, administré par l'établissement (FONC-T03, ex-énumération
+     * {@code TypeBeneficiaire}) : à quel titre un tiers reçoit l'accès. La distinction n'est pas
+     * cosmétique : le personnel d'une ressource intermédiaire ou d'une résidence privée pour aînés
+     * n'est ni employé de l'établissement ni professionnel de la santé, et sa rotation est élevée — la
+     * traçabilité par catégorie d'utilisateur est demandée à la section 10.5 de l'avis. Un
+     * établissement peut y ajouter ses propres catégories (mandataire, ressource de type familial…).
+     */
+    public static final String REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE = "type-de-beneficiaire";
+
+    /**
+     * Attribut « choix » d'un type de bénéficiaire : le titre sous lequel le tiers figure parmi les
+     * correspondants de l'usager, {@link #TITRE_PROCHE_AIDANT} ou {@link #TITRE_MILIEU_DE_VIE}. C'est
+     * la seule décision que le code tire du type : il ne lit jamais le code de la valeur.
+     */
+    public static final String TITRE_DU_CORRESPONDANT = "titreDuCorrespondant";
+
+    /** Le tiers est une personne de l'entourage de l'usager. Défaut de l'attribut. */
+    public static final String TITRE_PROCHE_AIDANT = "PROCHE_AIDANT";
+
+    /** Le tiers est du personnel d'un milieu de vie (RI, RPA, RTF…), non un proche. */
+    public static final String TITRE_MILIEU_DE_VIE = "MILIEU_DE_VIE";
+
     private final UUID identifiant;
     private final IdentifiantUsager usager;
     private final IdentifiantEtablissement etablissement;
     private final String beneficiaire;
-    private final TypeBeneficiaire typeBeneficiaire;
+    private final IdentifiantValeur typeBeneficiaire;
     private final PorteeConsentement portee;
     private final Instant accordeA;
     private final String recueilliPar;
@@ -35,7 +59,7 @@ public final class Consentement {
 
     private Consentement(UUID identifiant, IdentifiantUsager usager,
                          IdentifiantEtablissement etablissement, String beneficiaire,
-                         TypeBeneficiaire typeBeneficiaire, PorteeConsentement portee,
+                         IdentifiantValeur typeBeneficiaire, PorteeConsentement portee,
                          Instant accordeA, String recueilliPar) {
         this.identifiant = Objects.requireNonNull(identifiant);
         if (usager == null || etablissement == null) {
@@ -81,8 +105,11 @@ public final class Consentement {
         return consentement;
     }
 
-    /** Bénéficiaire et étendue de son autorisation. */
-    public record Beneficiaire(String identifiant, TypeBeneficiaire type, PorteeConsentement portee) {
+    /**
+     * Bénéficiaire et étendue de son autorisation; {@code type} est une valeur du référentiel
+     * {@link #REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE}.
+     */
+    public record Beneficiaire(String identifiant, IdentifiantValeur type, PorteeConsentement portee) {
     }
 
     /** Circonstances de l'octroi et, le cas échéant, de la révocation. */
@@ -136,7 +163,8 @@ public final class Consentement {
         return beneficiaire;
     }
 
-    public TypeBeneficiaire typeBeneficiaire() {
+    /** Valeur du référentiel {@link #REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE}. */
+    public IdentifiantValeur typeBeneficiaire() {
         return typeBeneficiaire;
     }
 

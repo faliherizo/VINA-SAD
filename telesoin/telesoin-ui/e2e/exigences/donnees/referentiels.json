@@ -671,6 +671,34 @@
         },
         "codeExterne": null
       }
+    ],
+    "type-de-beneficiaire": [
+      {
+        "id": "0000004a-0000-4000-8000-000000000001",
+        "code": "PROCHE_AIDANT",
+        "libelleFrancais": "Proche aidant",
+        "libelleAnglais": "Caregiver",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "titreDuCorrespondant": "PROCHE_AIDANT"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000004a-0000-4000-8000-000000000002",
+        "code": "PERSONNEL_MILIEU_VIE",
+        "libelleFrancais": "Personnel d'une RI ou d'une RPA",
+        "libelleAnglais": "Staff of an intermediate resource or private seniors' residence",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "titreDuCorrespondant": "MILIEU_DE_VIE"
+        },
+        "codeExterne": null
+      }
     ]
   },
   "scenario": {

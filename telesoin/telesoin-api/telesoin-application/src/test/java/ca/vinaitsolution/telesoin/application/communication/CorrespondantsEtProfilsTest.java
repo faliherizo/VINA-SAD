@@ -5,11 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.application.profil.GererMonProfil;
 import ca.vinaitsolution.telesoin.domain.communication.RegistreDePresence;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
-import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.PointDeService;
@@ -104,7 +104,7 @@ class CorrespondantsEtProfilsTest {
 
     private void accorderAuProche() {
         consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
-                new Consentement.Beneficiaire("proche.demonstration", TypeBeneficiaire.PROCHE_AIDANT,
+                new Consentement.Beneficiaire("proche.demonstration", TypesDeBeneficiaireDEssai.PROCHE_AIDANT,
                         PorteeConsentement.soutienComplet()),
                 MAINTENANT.minusSeconds(3600), "inf.tremblay"));
     }
@@ -144,6 +144,34 @@ class CorrespondantsEtProfilsTest {
 
             assertThat(liste).extracting(ConsulterLesCorrespondants.Correspondant::identifiant)
                     .contains("proche.demonstration");
+        }
+
+        @Test
+        @DisplayName("chaque tiers est titré selon l'attribut de son type, y compris un type créé par l'établissement")
+        void titreSelonLeType() {
+            accorderAuProche();
+            UUID ressourceDeTypeFamilial = referentiels.ajouter(CAPITALE,
+                    Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE, "RTF", "Ressource de type familial",
+                    Map.of(Consentement.TITRE_DU_CORRESPONDANT, Consentement.TITRE_MILIEU_DE_VIE));
+            for (var tiers : Map.of("rpa.soleil", TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE,
+                    "rtf.lacroix", new IdentifiantValeur(ressourceDeTypeFamilial)).entrySet()) {
+                consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
+                        new Consentement.Beneficiaire(tiers.getKey(), tiers.getValue(),
+                                PorteeConsentement.consultationSeule()),
+                        MAINTENANT.minusSeconds(3600), "inf.tremblay"));
+            }
+
+            List<ConsulterLesCorrespondants.Correspondant> liste = correspondants.executer(
+                    contexte("inf.tremblay", Role.ROLE_TS_INTERVENANT), USAGER);
+
+            assertThat(liste).filteredOn(correspondant -> !correspondant.role().equals("EQUIPE_DE_SOINS")
+                            && !correspondant.role().equals("USAGER"))
+                    .extracting(ConsulterLesCorrespondants.Correspondant::identifiant,
+                            ConsulterLesCorrespondants.Correspondant::role)
+                    .containsExactlyInAnyOrder(
+                            org.assertj.core.groups.Tuple.tuple("proche.demonstration", "PROCHE_AIDANT"),
+                            org.assertj.core.groups.Tuple.tuple("rpa.soleil", "MILIEU_DE_VIE"),
+                            org.assertj.core.groups.Tuple.tuple("rtf.lacroix", "MILIEU_DE_VIE"));
         }
 
         @Test
