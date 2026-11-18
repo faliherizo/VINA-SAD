@@ -244,7 +244,8 @@ async function ecrire<T>(chemin: string, corps: unknown, methode = 'POST'): Prom
 
 /**
  * Onglets que le serveur ouvre à la personne connectée : modules actifs de son établissement, et
- * rôle (US-105, FONC-T06).
+ * permission « domicile » de chaque module (US-105, FONC-T06, DYN-09). L'application ne décide
+ * d'aucun onglet par le rôle : un rôle personnalisé reçoit exactement les onglets de ses permissions.
  *
  * <p>`null` quand la réponse n'est pas exploitable — réseau absent, serveur plus ancien : on
  * n'escamote alors aucun onglet. Masquer toute l'application faute de réseau priverait l'usager de

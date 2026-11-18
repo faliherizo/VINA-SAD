@@ -95,7 +95,8 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleIdentite() {
         return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme", "referentiel"),
                 Set.of("identite", "profil"), true)
-                .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier", "licences.consulter")
+                .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier", "licences.consulter",
+                        "domicile.consulter")
                 // Plancher de la plateforme : 12. Un établissement peut exiger plus, jamais moins.
                 .avecParametres(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12));
     }
@@ -146,7 +147,7 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("questionnaires", VERSION, Set.of("usager"),
                 Set.of("questionnaire"), false)
                 .avecPermissions("questionnaires.configurer", "questionnaires.consulter", "questionnaires.repondre",
-                        "formulaires.remplir");
+                        "formulaires.remplir", "domicile.consulter");
     }
 
     @Bean
@@ -157,7 +158,7 @@ public class ConfigurationModules {
                 false)
                 .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer",
                         "protocoles.consulter", "taches.consulter", "taches.gerer", "taches.compter", "mesures.saisir",
-                        "suivis.gerer", "suivis.inscrire");
+                        "suivis.gerer", "suivis.inscrire", "domicile.consulter");
     }
 
     /**
@@ -171,7 +172,7 @@ public class ConfigurationModules {
                 Set.of("sante", "dossier", "intervention", "interpretation"), false)
                 .avecPermissions("dossier.consulter", "dossier.consigner", "allergies.consigner",
                         "interpretations.consulter", "interpretations.statuer", "interventions.compter",
-                        "consentement-aide.gerer")
+                        "consentement-aide.gerer", "domicile.consulter")
                 .avecReferentiels("type-d-intervention", "voie-d-administration", "type-de-consultation",
                         "voie-de-temperature", "source-de-la-medication", "categorie-d-allergie",
                         "criticite-d-allergie", "niveau-d-urgence");
@@ -181,7 +182,7 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleEducation() {
         return DescripteurDeModule.declarer("education", VERSION, Set.of("usager"),
                 Set.of("education"), false)
-                .avecPermissions("fiches.consulter", "fiches.publier", "fiches.remettre");
+                .avecPermissions("fiches.consulter", "fiches.publier", "fiches.remettre", "domicile.consulter");
     }
 
     @Bean
@@ -196,7 +197,7 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("objets-connectes", VERSION, Set.of("telesurveillance"),
                 Set.of("objetconnecte", "parc"), false)
                 .avecPermissions("parc.consulter", "parc.gerer", "parc.attribuer", "parc.suivre", "parc.compter",
-                        "appareils.consulter", "appareils.appairer", "catalogue.consulter");
+                        "appareils.consulter", "appareils.appairer", "catalogue.consulter", "console.utiliser");
     }
 
     @Bean
@@ -204,7 +205,7 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("communication", VERSION, Set.of("telesurveillance"),
                 Set.of("communication"), false)
                 .avecPermissions("messages.echanger", "appels.ouvrir", "appels.compter", "rappels.consulter",
-                        "rappels.regler")
+                        "rappels.regler", "domicile.consulter")
                 .avecReferentiels("nature-d-appel");
     }
 

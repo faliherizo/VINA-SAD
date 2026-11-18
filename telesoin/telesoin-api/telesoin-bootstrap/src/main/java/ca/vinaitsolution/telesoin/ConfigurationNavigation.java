@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.application.plateforme.CalculerLaNavigation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation;
 import ca.vinaitsolution.telesoin.domain.plateforme.PlanDeNavigation;
 import java.time.Clock;
 import java.time.ZoneId;
@@ -74,16 +75,18 @@ public class ConfigurationNavigation {
                         ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION).ouvertPar("objets-connectes.appareils.consulter"),
                 web("/integration", OBJETS_CONNECTES, ROLE_TS_PARC, ROLE_TS_PILOTAGE,
                         ROLE_TS_INTERVENANT, ROLE_TS_INSCRIPTION).ouvertPar("objets-connectes.appareils.consulter"),
-                // Aucune permission n'est détenue par exactement ces quatre rôles (l'administration
-                // éprouve un appareil sans lire le parc) : l'écran décide encore par rôle.
+                // La console a sa propre permission : le catalogue s'ouvre aussi à l'inscription, qui
+                // n'a pas la console; la console s'ouvre à l'administration, qui n'a pas le parc.
                 web("/console-objets", OBJETS_CONNECTES, ROLE_TS_PARC, ROLE_TS_INTERVENANT,
-                        ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION),
-                // L'utilisation se lit sous « plateforme.utilisation.consulter », permission d'un
-                // autre module que celui de l'écran : la déclarer ouvrante ferait dépendre l'entrée
-                // d'un module qui n'est pas le sien (FONC-T06). L'écran décide encore par rôle.
-                web("/utilisation", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION),
-                // Le catalogue des rapports garde sa porte par rôle (ConfigurationSecurite).
-                web("/rapports", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION),
+                        ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION).ouvertPar("objets-connectes.console.utiliser"),
+                // L'écran appartient à la plateforme, non aux rapports : il se lit dans le journal,
+                // socle de toute offre, et la section 17.3 l'exige même sans module de rapports. Les
+                // compteurs d'appels, d'interventions et de licences qu'il ajoute viennent d'autres
+                // modules; l'écran s'en passe quand ils lui sont refusés.
+                web("/utilisation", PLATEFORME, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION)
+                        .ouvertPar("plateforme.utilisation.consulter"),
+                web("/rapports", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION)
+                        .ouvertPar("rapports.rapports.consulter"),
                 web("/extraction", RAPPORTS, ROLE_TS_EXTRACTION, ROLE_TS_PILOTAGE)
                         .ouvertPar("rapports.donnees.extraire"),
                 web("/administration", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.comptes.gerer"),
@@ -109,13 +112,27 @@ public class ConfigurationNavigation {
                 web("/exploitation/evenements-de-securite", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/destructions", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modeles-de-parametrage", "modele", ROLE_TS_SUPER_ADMIN),
-                mobile("taches", TELESURVEILLANCE, ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE),
-                mobile("questionnaires", "questionnaires", ROLE_TS_USAGER, ROLE_TS_PROCHE,
-                        ROLE_TS_MILIEU_VIE),
-                mobile("messages", "communication", ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE),
-                mobile("sante", "dossier-sante", ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE),
-                mobile("fiches", "education", ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE),
-                mobile("compte", "identite", ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE)));
+                /*
+                 * Onglets de l'application du domicile : chacun s'ouvre par la permission « domicile »
+                 * de son module, de sorte qu'un rôle personnalisé (un proche limité aux messages, par
+                 * exemple) n'en reçoive qu'une partie. Ce qu'on y lit reste décidé, adresse par
+                 * adresse, par le titre d'accès au dossier — soi-même ou le proche consenti.
+                 */
+                domicile("taches", TELESURVEILLANCE),
+                domicile("questionnaires", "questionnaires"),
+                domicile("messages", "communication"),
+                domicile("sante", "dossier-sante"),
+                domicile("fiches", "education"),
+                domicile("compte", "identite")));
+    }
+
+    /**
+     * Onglet mobile ouvert par la permission « domicile » de son module; ses rôles sont ceux qui
+     * l'ouvraient avant elle, et qui décident encore quand les permissions ne sont pas résolues.
+     */
+    private static EcranDeNavigation domicile(String onglet, String module) {
+        return mobile(onglet, module, ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE)
+                .ouvertPar(module + ".domicile.consulter");
     }
 
     /* Même fuseau que la garde des modules : le menu et l'API basculent au même instant. */

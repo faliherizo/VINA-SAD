@@ -50,24 +50,30 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
     await verifierLAccessibilite(page, 'DYN-09 — adresse refusée faute de permission');
   });
 
-  test('DYN-09 — les écrans professionnels naguère réservés par rôle s’ouvrent aussi par permission', async ({ page }) => {
-    const { compte, ecrans } = permissions.ecransRestants;
-    await seConnecter(page, compte as NomDeCompte);
-    await simulerLApi(page, { ecransParPermission: ecrans.map((ecran) => ecran.chemin) });
-    await page.goto('/accueil');
+  /*
+   * Un compte dont les rôles n'ouvrent pas ces écrans les reçoit de la navigation servie, comme un
+   * rôle personnalisé qui en porte la permission. L'utilisation, les rapports et la console d'essai
+   * (DYN-09) en sont : la console se prouve sur l'inscription, le magasinier l'ouvrant déjà par rôle.
+   */
+  for (const { compte, ecrans } of permissions.ecransRestants) {
+    test(`DYN-09 — les écrans professionnels naguère réservés par rôle s’ouvrent aussi par permission (${compte})`, async ({ page }) => {
+      await seConnecter(page, compte as NomDeCompte);
+      await simulerLApi(page, { ecransParPermission: ecrans.map((ecran) => ecran.chemin) });
+      await page.goto('/accueil');
 
-    for (const ecran of ecrans) {
-      await page.getByRole('button', { name: ecran.groupe, exact: true }).click();
-      const entree = page.getByRole('link', { name: new RegExp(`^${ecran.entree}`) });
-      await expect(entree).toBeVisible();
-      await verifierLAccessibilite(page, `DYN-09 — menu ouvert par permission (${ecran.chemin})`);
-      await entree.click();
+      for (const ecran of ecrans) {
+        await page.getByRole('button', { name: ecran.groupe, exact: true }).click();
+        const entree = page.getByRole('link', { name: new RegExp(`^${ecran.entree}`) });
+        await expect(entree).toBeVisible();
+        await verifierLAccessibilite(page, `DYN-09 — menu ouvert par permission (${ecran.chemin})`);
+        await entree.click();
 
-      await expect(page).toHaveURL(new RegExp(`${ecran.chemin}$`));
-      await expect(page.getByRole('heading', { level: 1, name: ecran.titre })).toBeVisible();
-      await verifierLAccessibilite(page, `DYN-09 — écran ouvert par permission (${ecran.chemin})`);
-    }
-  });
+        await expect(page).toHaveURL(new RegExp(`${ecran.chemin}$`));
+        await expect(page.getByRole('heading', { level: 1, name: ecran.titre })).toBeVisible();
+        await verifierLAccessibilite(page, `DYN-09 — écran ouvert par permission (${ecran.chemin})`);
+      }
+    });
+  }
 
   test('FONC-T01 — l’administration restreint un rôle personnalisé aux usagers de ses équipes', async ({ page }) => {
     await seConnecter(page, 'administration');

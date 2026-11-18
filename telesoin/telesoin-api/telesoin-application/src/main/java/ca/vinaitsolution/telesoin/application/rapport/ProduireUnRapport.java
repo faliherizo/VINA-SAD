@@ -36,9 +36,13 @@ public class ProduireUnRapport {
     public record VueColonne(String nom, String description, String type) {
     }
 
+    /**
+     * Le catalogue ouvre l'écran des rapports (DYN-09). Il admettait aussi l'intervenante, mais la
+     * porte du transport la refusait : la permission reprend ce qui s'appliquait, sans rien rouvrir.
+     */
     public List<VueTypeRapport> catalogue(ContexteAutorisation contexte) {
         contexte.exigerPermission("rapports.rapports.consulter",
-                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION, Role.ROLE_TS_INTERVENANT);
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
         return Arrays.stream(TypeRapport.values())
                 .map(type -> new VueTypeRapport(type.code(), type.titre(), type.description(),
                         type.colonnes().stream()

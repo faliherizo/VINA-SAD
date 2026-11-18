@@ -60,7 +60,7 @@ import { ServiceUtilisation } from './service-utilisation';
       </section>
 
       @if (service.chargeDIntervention(); as charge) {
-        <section class="indicateurs" aria-label="Charge d'intervention et appels">
+        <section class="indicateurs" aria-label="Charge d'intervention">
           <ts-tuile-indicateur
             intitule="Notes d'intervention"
             [valeur]="charge.nombreDeNotes"
@@ -76,25 +76,39 @@ import { ServiceUtilisation } from './service-utilisation';
             [valeur]="charge.usagersRejoints"
             precision="personnes distinctes"
           />
-          @if (service.compteursDAppels(); as appels) {
-            <ts-tuile-indicateur
-              intitule="Appels aboutis"
-              [valeur]="appels.aboutis"
-              precision="sur {{ appels.ouverts }} ouverts"
-            />
-            <ts-tuile-indicateur
-              intitule="Appels manqués"
-              [valeur]="appels.manques"
-              [saillante]="appels.manques > appels.aboutis"
-              precision="sans réponse ou annulés"
-            />
-            <ts-tuile-indicateur
-              intitule="Temps d'appel"
-              [valeur]="appels.dureeTotaleMinutes + ' min'"
-              precision="cumulé sur la période"
-            />
-          }
         </section>
+      }
+
+      <!--
+        Les appels ont leur propre section : imbriqués dans la charge d'intervention, ils
+        disparaissaient avec elle, alors qu'ils relèvent d'une autre permission.
+      -->
+      @if (service.compteursDAppels(); as appels) {
+        <section class="indicateurs" aria-label="Appels">
+          <ts-tuile-indicateur
+            intitule="Appels aboutis"
+            [valeur]="appels.aboutis"
+            precision="sur {{ appels.ouverts }} ouverts"
+          />
+          <ts-tuile-indicateur
+            intitule="Appels manqués"
+            [valeur]="appels.manques"
+            [saillante]="appels.manques > appels.aboutis"
+            precision="sans réponse ou annulés"
+          />
+          <ts-tuile-indicateur
+            intitule="Temps d'appel"
+            [valeur]="appels.dureeTotaleMinutes + ' min'"
+            precision="cumulé sur la période"
+          />
+        </section>
+      }
+
+      @if (service.compteursIncomplets()) {
+        <p class="definition" role="note">
+          Certains compteurs ne sont pas affichés : ils relèvent d'une fonction qui n'est pas
+          offerte à votre établissement ou que votre habilitation n'ouvre pas.
+        </p>
       }
 
       <!--

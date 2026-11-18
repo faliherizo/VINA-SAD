@@ -27,8 +27,9 @@ import org.junit.jupiter.params.provider.EnumSource;
  * <p>Deux habilitations différentes pour deux gestes qui se ressemblent, et c'est le cœur de ce qui
  * est vérifié ici : <strong>consulter le catalogue</strong> n'expose aucune donnée — seulement les
  * titres et les colonnes des rapports possibles —, tandis que <strong>produire</strong> un rapport
- * agrège les données de plusieurs usagers. L'intervenante peut donc voir ce qui existe sans pouvoir
- * l'obtenir. Confondre les deux ouvrirait l'agrégat par la porte du catalogue.
+ * agrège les données de plusieurs usagers. Confondre les deux ouvrirait l'agrégat par la porte du
+ * catalogue. Le catalogue ouvre l'écran des rapports (DYN-09) : il n'admet donc que les rôles qui
+ * ouvraient l'écran, comme le faisait déjà la porte du transport.
  */
 @DisplayName("Rapports")
 class ProduireUnRapportTest {
@@ -112,12 +113,25 @@ class ProduireUnRapportTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Role.class, names = {"ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION",
-            "ROLE_TS_INTERVENANT"})
-    @DisplayName("le catalogue est ouvert à l'intervenante : il ne montre aucune donnée")
-    void catalogueOuvertPlusLargement(Role role) {
+    @EnumSource(value = Role.class, names = {"ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION"})
+    @DisplayName("le catalogue s'ouvre aux rôles de l'écran des rapports")
+    void catalogueOuvertAuxRolesDeLEcran(Role role) {
         assertThat(new ProduireUnRapport(new RapportsEnMemoire()).catalogue(contexte(role)))
                 .isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("un rôle personnalisé qui porte la consultation des rapports lit le catalogue, sans produire")
+    void catalogueParPermission() {
+        RapportsEnMemoire depot = new RapportsEnMemoire();
+        ContexteAutorisation personnalise = contexte(Role.ROLE_TS_PROCHE)
+                .avecPermissions(Set.of("rapports.rapports.consulter"));
+
+        assertThat(new ProduireUnRapport(depot).catalogue(personnalise)).hasSize(TypeRapport.values().length);
+        assertThatThrownBy(() -> new ProduireUnRapport(depot).executer(personnalise,
+                TypeRapport.ACTIVITE_CLINIQUE, PORTEFEUILLE)).isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> new ProduireUnRapport(depot).catalogue(contexte(Role.ROLE_TS_PILOTAGE)
+                .avecPermissions(Set.of("rapports.rapports.produire")))).isInstanceOf(AccesRefuse.class);
     }
 
     @Test
@@ -139,7 +153,7 @@ class ProduireUnRapportTest {
 
     @ParameterizedTest
     @EnumSource(value = Role.class, names = {"ROLE_TS_USAGER", "ROLE_TS_PROCHE",
-            "ROLE_TS_MILIEU_VIE", "ROLE_TS_PARC", "ROLE_TS_ADMINISTRATION"})
+            "ROLE_TS_MILIEU_VIE", "ROLE_TS_PARC", "ROLE_TS_ADMINISTRATION", "ROLE_TS_INTERVENANT"})
     @DisplayName("ni le catalogue ni la production ne sont ouverts au reste")
     void toutRefuseAuReste(Role role) {
         RapportsEnMemoire depot = new RapportsEnMemoire();

@@ -74,6 +74,37 @@ les écrans de l'exploitation et les onglets mobiles — qui suivent déjà la n
 dont l'ouverture qualifie la personne au regard de l'usager (l'usager, son proche, son milieu de vie)
 plutôt qu'elle ne lui accorde un droit.
 
+## Incrément 4 — derniers écrans et onglets mobiles (2026-11-18)
+
+Les trois écrans web restants s'ouvrent par permission, et les onglets mobiles aussi :
+
+- `/utilisation` est rattaché au module **plateforme** et s'ouvre par `plateforme.utilisation.consulter`.
+  Son adresse propre (`/api/utilisation`) est servie par le journal, contexte de la plateforme, et la
+  garde des modules la rattache déjà à ce module; la section 17.3 exige l'indicateur même sans module
+  de rapports, et le module de rapports, qui requiert les objets connectés, pouvait le faire
+  disparaître. Option écartée : une permission `rapports.utilisation.consulter`, qui aurait fait
+  vérifier par le journal une permission d'un module qu'il ne connaît pas. Les compteurs d'appels,
+  d'interventions et de licences que l'écran ajoute relèvent d'autres modules : chacun est lu pour
+  lui-même et l'écran s'en passe quand il est refusé (l'extraction, qui n'a pas la charge
+  d'intervention, voyait jusqu'ici l'écran entier tomber en « indisponible »).
+- `/rapports` s'ouvre par `rapports.rapports.consulter`, que vérifie le catalogue. Le catalogue
+  admettait aussi l'intervenante, que la porte du transport refusait : la permission reprend ce qui
+  s'appliquait (son modèle ne la porte plus) et la porte passe à `authenticated()`.
+- `/console-objets` s'ouvre par une permission nouvelle, `objets-connectes.console.utiliser`, portée
+  par exactement ses quatre rôles. Elle ouvre aussi les lectures du catalogue que la console fait
+  (modèles, simulation, banc d'essai) : un rôle qui la porte seule ne bute sur aucun refus.
+  L'inscription garde ces lectures par la consultation du catalogue.
+- Onglets mobiles : chaque module d'un onglet déclare `<module>.domicile.consulter`, portée par
+  l'usager, le proche et le milieu de vie. Un rôle personnalisé (un proche limité aux messages) ne
+  reçoit que les onglets de ses permissions; l'application suivait déjà la navigation servie.
+
+Ce qui reste de la qualité de la personne, et pourquoi : à la connexion mobile, l'usager ouvre son
+propre dossier, les autres choisissent qui ils accompagnent parmi les accès consentis que sert le
+serveur. Ce choix ne donne aucun droit, il désigne le dossier — « c'est le mien » n'est pas une
+permission. Et ce qu'un onglet lit reste décidé par le titre d'accès au dossier (l'usager lui-même,
+le proche consenti, l'équipe), non par la permission qui ouvre l'onglet. Les écrans de
+l'exploitation restent au super-administrateur, hors catalogue des rôles d'établissement.
+
 ## Liens
 
 ADR-0005, ADR-0007 · US-105.

@@ -59,6 +59,11 @@ export interface DecompteDeLicences {
   readonly definitionRetenue: string;
 }
 
+/** La valeur d'une lecture aboutie; rien pour une lecture refusée ou en échec. */
+function valeurOuRien<T>(lecture: PromiseSettledResult<T>): T | null {
+  return lecture.status === 'fulfilled' ? lecture.value : null;
+}
+
 /**
  * Utilisation réelle de la plateforme, lue depuis le journal (lot A).
  *
@@ -84,6 +89,16 @@ export class ServiceUtilisation {
   readonly enChargement = this.chargementEnCours.asReadonly();
   readonly joursDeReference = this.jours.asReadonly();
 
+  /**
+   * Vrai quand le relevé est là mais qu'un compteur complémentaire manque : l'écran le dit, plutôt
+   * que de laisser croire que la section n'existe pas.
+   */
+  readonly compteursIncomplets = computed(
+    () =>
+      this.donnees() !== null &&
+      (this.appels() === null || this.charge() === null || this.licencesLues() === null),
+  );
+
   /** Les actes les plus fréquents d'abord : la longue traîne n'apprend rien. */
   readonly repartitionTriee = computed(() =>
     [...(this.donnees()?.repartition ?? [])].sort((a, b) => b.occurrences - a.occurrences),
@@ -99,13 +114,19 @@ export class ServiceUtilisation {
       const parametres = new HttpParams().set('joursDeReference', this.jours());
       const surLaPeriode = new HttpParams().set('jours', this.jours());
       /*
-       * Trois lectures en parallèle plutôt qu'une agrégation côté serveur.
+       * Quatre lectures en parallèle plutôt qu'une agrégation côté serveur.
        *
-       * Les trois indicateurs viennent de trois contextes qui ne se connaissent pas — journal,
-       * appels, interventions — et les fondre en une réponse obligerait l'un d'eux à lire chez les
-       * autres. Trois requêtes concurrentes coûtent moins qu'un couplage.
+       * Les indicateurs viennent de contextes qui ne se connaissent pas — journal, appels,
+       * interventions, licences — et les fondre en une réponse obligerait l'un d'eux à lire chez les
+       * autres. Quatre requêtes concurrentes coûtent moins qu'un couplage.
+       *
+       * Chacune aboutit ou échoue pour elle-même (DYN-09) : l'écran s'ouvre par la permission de
+       * la plateforme, qui sert le relevé du journal; les compteurs d'appels, d'interventions et de
+       * licences relèvent d'autres modules et d'autres permissions. Un refus de l'un d'eux — rôle
+       * personnalisé, module non offert, extraction sans la charge d'intervention — retire sa
+       * section, il ne fait pas disparaître le relevé.
        */
-      const [utilisation, compteurs, charge, licences] = await Promise.all([
+      const [utilisation, compteurs, charge, licences] = await Promise.allSettled([
         firstValueFrom(
           this.http.get<Utilisation>(urlApi('/api/utilisation'), { params: parametres }),
         ),
@@ -131,15 +152,10 @@ export class ServiceUtilisation {
           this.http.get<DecompteDeLicences>(urlApi('/api/utilisation/licences')),
         ),
       ]);
-      this.donnees.set(utilisation);
-      this.appels.set(compteurs);
-      this.charge.set(charge);
-      this.licencesLues.set(licences);
-    } catch {
-      this.donnees.set(null);
-      this.appels.set(null);
-      this.charge.set(null);
-      this.licencesLues.set(null);
+      this.donnees.set(valeurOuRien(utilisation));
+      this.appels.set(valeurOuRien(compteurs));
+      this.charge.set(valeurOuRien(charge));
+      this.licencesLues.set(valeurOuRien(licences));
     } finally {
       this.chargementEnCours.set(false);
     }

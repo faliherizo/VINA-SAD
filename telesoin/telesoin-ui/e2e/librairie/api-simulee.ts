@@ -909,6 +909,12 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     await route.fulfill({ json: parcCompteurs as object });
   });
 
+  // Catalogue des rapports : vide suffit à ouvrir l'écran; les scénarios qui produisent un rapport
+  // posent le leur, plus récent, donc prioritaire.
+  await page.route('**/api/rapports', async (route) => {
+    await route.fulfill({ json: [] });
+  });
+
   await page.route('**/api/utilisation**', async (route) => {
     await route.fulfill({ json: utilisation as object });
   });
