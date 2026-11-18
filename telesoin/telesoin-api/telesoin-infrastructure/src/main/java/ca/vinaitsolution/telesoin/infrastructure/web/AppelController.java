@@ -3,7 +3,6 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 import ca.vinaitsolution.telesoin.application.communication.ConsulterLesCorrespondants;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.domain.communication.DepotAppels;
-import ca.vinaitsolution.telesoin.domain.communication.NatureAppel;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
@@ -54,7 +53,8 @@ public class AppelController {
         this.fournisseurContexte = fournisseurContexte;
     }
 
-    public record DemandeAppel(@NotNull UUID usager, @NotNull NatureAppel nature,
+    /** {@code nature} : identifiant d'une valeur active du référentiel « nature-d-appel ». */
+    public record DemandeAppel(@NotNull UUID usager, @NotNull UUID nature,
                                boolean avecVideo, UUID alerteLiee) {
     }
 

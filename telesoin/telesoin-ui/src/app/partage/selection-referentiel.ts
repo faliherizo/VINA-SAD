@@ -11,6 +11,8 @@ export interface ValeurDeReferentiel {
   readonly libelle: string;
   readonly active: boolean;
   readonly parent: string | null;
+  /** Attributs sémantiques de la valeur (ADR-0004), sous leur forme canonique textuelle. */
+  readonly attributs?: Readonly<Record<string, string>>;
 }
 
 let compteur = 0;
@@ -69,6 +71,12 @@ export class SelectionReferentiel {
   readonly parent = input<string | null>(null);
   /** Identifiant de la valeur choisie. */
   readonly valeur = model<string | null>(null);
+  /**
+   * Ne propose que les valeurs qui satisfont ce critère, lu sur leurs attributs — jamais sur leur
+   * code. Le serveur refuse de toute façon une valeur qui ne convient pas : le filtre évite d'offrir
+   * un choix qui serait aussitôt refusé.
+   */
+  readonly retenir = input<(valeur: ValeurDeReferentiel) => boolean>(() => true);
 
   protected readonly identifiant = `selection-referentiel-${++compteur}`;
   protected readonly options = signal<readonly ValeurDeReferentiel[]>([]);
@@ -76,19 +84,24 @@ export class SelectionReferentiel {
   protected readonly erreur = signal<string | null>(null);
 
   private readonly chargement = effect(() => {
-    void this.charger(this.type(), this.parent());
+    void this.charger(this.type(), this.parent(), this.retenir());
   });
 
-  private async charger(type: string, parent: string | null): Promise<void> {
+  private async charger(
+    type: string,
+    parent: string | null,
+    retenir: (valeur: ValeurDeReferentiel) => boolean,
+  ): Promise<void> {
     this.enChargement.set(true);
     this.erreur.set(null);
     try {
       const parametres = parent ? new HttpParams().set('parent', parent) : undefined;
-      const options = await firstValueFrom(
+      const recues = await firstValueFrom(
         this.http.get<ValeurDeReferentiel[]>(urlApi(`/api/referentiels/${encodeURIComponent(type)}`), {
           params: parametres,
         }),
       );
+      const options = recues.filter(retenir);
       this.options.set(options);
       if (!options.some((option) => option.id === this.valeur())) {
         this.valeur.set(options[0]?.id ?? null);

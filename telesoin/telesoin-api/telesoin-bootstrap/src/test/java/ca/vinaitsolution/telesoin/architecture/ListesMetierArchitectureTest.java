@@ -76,6 +76,12 @@ class ListesMetierArchitectureTest {
             Map.entry("interpretation/PisteClinique.Certitude", "sortie de l'aide à l'interprétation"),
             Map.entry("communication/Message.RoleAuteur", "structure d'une conversation"),
             Map.entry("communication/PolitiqueEnregistrement", "règle de sécurité des appels"),
+            Map.entry("communication/CanalCommunication", "chaque canal aiguille vers une passerelle d'envoi codée "
+                    + "(PasserelleDEnvoi.canal()), et AD-18 fixe ceux qui peuvent porter du clinique : un canal "
+                    + "créé par l'établissement n'aurait ni transport ni garantie"),
+            Map.entry("communication/RoleCorrespondant", "titre calculé par le code selon la provenance du "
+                    + "correspondant (l'usager, l'équipe de l'épisode, un consentement), jamais saisi : une valeur "
+                    + "ajoutée ne serait attribuée à personne"),
             Map.entry("consentement/AccesAuDossier.Action", "actions d'accès contrôlées par le code"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
@@ -101,9 +107,6 @@ class ListesMetierArchitectureTest {
             Map.entry("profil/Profession", "US-203 — attribut estSoignante"),
             Map.entry("alerte/NiveauAlerte", "US-203 — attribut rangDeGravite"),
             Map.entry("alerte/Disposition", "US-203"),
-            Map.entry("communication/CanalCommunication", "US-203"),
-            Map.entry("communication/NatureAppel", "US-203"),
-            Map.entry("communication/RoleCorrespondant", "US-203"),
             Map.entry("consentement/TypeBeneficiaire", "US-203"),
             Map.entry("interpretation/NiveauDePreoccupation", "US-203"),
             Map.entry("parc/FamilleAppareil", "US-203 — paramètres mesurés en attribut"),
@@ -115,8 +118,12 @@ class ListesMetierArchitectureTest {
             Map.entry("tache/OrigineTache", "US-203"),
             Map.entry("usager/SourceUsager", "US-203"));
 
-    /** 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention ». */
-    private static final int PLAFOND_A_MIGRER = 17;
+    /**
+     * 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention »;
+     * {@code NatureAppel} le référentiel « nature-d-appel », {@code CanalCommunication} et
+     * {@code RoleCorrespondant} ont été reclassées techniques.
+     */
+    private static final int PLAFOND_A_MIGRER = 14;
 
     private static Set<String> enumerationsDuDomaine() throws IOException {
         Set<String> trouvees = new TreeSet<>();

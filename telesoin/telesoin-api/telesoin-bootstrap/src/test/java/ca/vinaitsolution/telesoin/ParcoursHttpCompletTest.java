@@ -87,6 +87,24 @@ class ParcoursHttpCompletTest {
         return client.exchange(chemin, HttpMethod.DELETE, new HttpEntity<>(entetes), String.class);
     }
 
+    /**
+     * Identifiant d'une nature d'appel du référentiel de l'établissement, lu comme l'écran le lit :
+     * l'API ne connaît plus de code de nature, seulement des valeurs (FONC-T03).
+     */
+    private String natureDAppel(String code) {
+        try {
+            for (com.fasterxml.jackson.databind.JsonNode valeur : new com.fasterxml.jackson.databind.ObjectMapper()
+                    .readTree(get("/api/referentiels/nature-d-appel", intervenant()).getBody())) {
+                if (valeur.get("code").asText().equals(code)) {
+                    return valeur.get("id").asText();
+                }
+            }
+        } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
+            throw new AssertionError(illisible);
+        }
+        throw new AssertionError("nature absente : " + code);
+    }
+
     /** Extraction naïve d'une valeur de chaîne : suffisant pour lire un identifiant renvoyé. */
     private static String valeur(String json, String cle) {
         String motif = "\"" + cle + "\":\"";
@@ -1362,8 +1380,8 @@ class ParcoursHttpCompletTest {
         @DisplayName("ouvre un appel et rend un jeton d'accès au serveur média")
         void ouvertureEtJeton() {
             ResponseEntity<String> reponse = post("/api/appels", intervenant(), """
-                    {"usager":"%s","nature":"SUIVI_PROGRAMME","avecVideo":true}
-                    """.formatted(USAGER));
+                    {"usager":"%s","nature":"%s","avecVideo":true}
+                    """.formatted(USAGER, natureDAppel("SUIVI_PROGRAMME")));
 
             assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
             assertThat(reponse.getBody())
@@ -1383,8 +1401,8 @@ class ParcoursHttpCompletTest {
         @DisplayName("le jeton n'accorde jamais l'autorisation d'enregistrer")
         void aucunEnregistrement() {
             String corps = post("/api/appels", intervenant(), """
-                    {"usager":"%s","nature":"SUIVI_PROGRAMME","avecVideo":false}
-                    """.formatted(USAGER)).getBody();
+                    {"usager":"%s","nature":"%s","avecVideo":false}
+                    """.formatted(USAGER, natureDAppel("SUIVI_PROGRAMME"))).getBody();
 
             String jeton = valeur(corps, "jeton");
             String charge = new String(java.util.Base64.getUrlDecoder()
@@ -1403,8 +1421,8 @@ class ParcoursHttpCompletTest {
         @DisplayName("passe en cours quand le second participant entre")
         void entreeDuCorrespondant() {
             String appel = valeur(post("/api/appels", intervenant(), """
-                    {"usager":"%s","nature":"SUIVI_PROGRAMME","avecVideo":true}
-                    """.formatted(USAGER)).getBody(), "identifiant");
+                    {"usager":"%s","nature":"%s","avecVideo":true}
+                    """.formatted(USAGER, natureDAppel("SUIVI_PROGRAMME"))).getBody(), "identifiant");
 
             ResponseEntity<String> entree =
                     post("/api/appels/" + appel + "/entree", lUsager(), "");
@@ -1421,8 +1439,8 @@ class ParcoursHttpCompletTest {
         @DisplayName("réserve à l'équipe les appels que l'usager ne doit pas ouvrir")
         void natureReservee() {
             ResponseEntity<String> reponse = post("/api/appels", lUsager(), """
-                    {"usager":"%s","nature":"SUIVI_PROGRAMME","avecVideo":false}
-                    """.formatted(USAGER));
+                    {"usager":"%s","nature":"%s","avecVideo":false}
+                    """.formatted(USAGER, natureDAppel("SUIVI_PROGRAMME")));
 
             assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
             assertThat(reponse.getBody()).contains("demander à être rappelé");
@@ -1433,8 +1451,8 @@ class ParcoursHttpCompletTest {
         @DisplayName("laisse l'usager demander à être rappelé")
         void demandeDeLUsager() {
             ResponseEntity<String> reponse = post("/api/appels", lUsager(), """
-                    {"usager":"%s","nature":"DEMANDE_DE_LUSAGER","avecVideo":false}
-                    """.formatted(USAGER));
+                    {"usager":"%s","nature":"%s","avecVideo":false}
+                    """.formatted(USAGER, natureDAppel("DEMANDE_DE_LUSAGER")));
 
             assertThat(reponse.getStatusCode())
                     .as("interdire à l'usager d'appeler ferait de la plateforme un canal à sens unique")
@@ -1446,8 +1464,8 @@ class ParcoursHttpCompletTest {
         @DisplayName("refuse de constater un appel manqué tant qu'il sonne encore")
         void appelQuiSonneEncore() {
             String appel = valeur(post("/api/appels", intervenant(), """
-                    {"usager":"%s","nature":"SUIVI_PROGRAMME","avecVideo":false}
-                    """.formatted(USAGER)).getBody(), "identifiant");
+                    {"usager":"%s","nature":"%s","avecVideo":false}
+                    """.formatted(USAGER, natureDAppel("SUIVI_PROGRAMME"))).getBody(), "identifiant");
 
             assertThat(post("/api/appels/" + appel + "/sans-reponse", intervenant(), "")
                     .getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
@@ -1477,8 +1495,8 @@ class ParcoursHttpCompletTest {
             HttpHeaders inconnu = entetes("proche.sans.titre", "ROLE_TS_PROCHE");
 
             assertThat(post("/api/appels", inconnu, """
-                    {"usager":"%s","nature":"DEMANDE_DE_LUSAGER","avecVideo":false}
-                    """.formatted(USAGER)).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+                    {"usager":"%s","nature":"%s","avecVideo":false}
+                    """.formatted(USAGER, natureDAppel("DEMANDE_DE_LUSAGER"))).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         }
     }
 
@@ -1667,8 +1685,8 @@ class ParcoursHttpCompletTest {
         @DisplayName("un participant quitte un appel en cours; les correspondants se consultent")
         void sortieDUnAppelEnCours() {
             String appel = valeur(post("/api/appels", intervenant(), """
-                    {"usager":"%s","nature":"SUIVI_PROGRAMME","avecVideo":false}
-                    """.formatted(USAGER)).getBody(), "identifiant");
+                    {"usager":"%s","nature":"%s","avecVideo":false}
+                    """.formatted(USAGER, natureDAppel("SUIVI_PROGRAMME"))).getBody(), "identifiant");
             post("/api/appels/" + appel + "/entree", entetes(USAGER, "ROLE_TS_USAGER"), "");
 
             assertThat(post("/api/appels/" + appel + "/sortie", intervenant(), "")

@@ -19,12 +19,19 @@ const USAGERE = '11111111-1111-4111-8111-111111111111';
 async function ouvrirUnAppel(): Promise<void> {
   // Ouvert par une autre intervenante que celle qui regarde : un appel que l'on a soi-même ouvert
   // ne se signale pas à soi, et l'essai ne montrerait alors aucune bannière.
+  const entetes = entetesDEcriture(await ouvrirUneSessionApi('intervenante'));
+  // La nature est une valeur du référentiel de l'établissement (FONC-T03) : on la lit comme
+  // l'écran, par l'API, plutôt que d'en supposer l'identifiant.
+  const natures = (await (await fetch(`${BASE}/api/referentiels/nature-d-appel`, { headers: entetes })).json()) as {
+    id: string;
+    code: string;
+  }[];
+  const suivi = natures.find((nature) => nature.code === 'SUIVI_PROGRAMME');
+  expect(suivi, 'la nature « suivi programmé » est semée par la migration 060').toBeDefined();
   const reponse = await fetch(`${BASE}/api/appels`, {
     method: 'POST',
-    headers: {
-      ...entetesDEcriture(await ouvrirUneSessionApi('intervenante')),
-    },
-    body: JSON.stringify({ usager: USAGERE, nature: 'SUIVI_PROGRAMME', avecVideo: true }),
+    headers: entetes,
+    body: JSON.stringify({ usager: USAGERE, nature: suivi!.id, avecVideo: true }),
   });
   expect(reponse.status, "l'appel de démonstration doit s'ouvrir").toBe(201);
 }

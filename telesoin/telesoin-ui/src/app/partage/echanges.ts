@@ -65,7 +65,7 @@ import { ServiceTempsReel } from './service-temps-reel';
            d'ouvrir un appel. -->
       <ts-appel
         [identifiantUsager]="identifiantUsager()"
-        [nature]="avecRappels() ? 'SUIVI_PROGRAMME' : 'DEMANDE_DE_LUSAGER'"
+        [parLEquipe]="avecRappels()"
         [peutAppeler]="peutEcrire()"
         (ecrire)="allerAlaRedaction()"
       />

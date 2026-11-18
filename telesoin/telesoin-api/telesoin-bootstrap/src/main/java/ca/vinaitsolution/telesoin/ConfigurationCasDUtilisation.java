@@ -676,8 +676,10 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public PasserUnAppel passerUnAppel(DepotAppels depotAppels,
                                        DepotConsentements depotConsentements,
-                                       EmetteurJetonMedia emetteurJetonMedia, Clock horloge) {
-        return new PasserUnAppel(depotAppels, depotConsentements, emetteurJetonMedia, horloge);
+                                       EmetteurJetonMedia emetteurJetonMedia,
+                                       ConsulterLesReferentiels consulterLesReferentiels, Clock horloge) {
+        return new PasserUnAppel(new PasserUnAppel.Sources(depotAppels, depotConsentements, emetteurJetonMedia,
+                consulterLesReferentiels), horloge);
     }
 
     @Bean

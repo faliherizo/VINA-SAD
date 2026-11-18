@@ -49,7 +49,6 @@ import ca.vinaitsolution.telesoin.application.protocole.RedigerProtocole;
 import ca.vinaitsolution.telesoin.application.suivi.GererEpisodeSuivi;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
 import ca.vinaitsolution.telesoin.domain.communication.DepotAppels;
-import ca.vinaitsolution.telesoin.domain.communication.NatureAppel;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.education.DepotEducation;
 import ca.vinaitsolution.telesoin.domain.education.FicheEducative;
@@ -205,15 +204,16 @@ class DefenseEnProfondeurTest {
     @DisplayName("un appel d'un autre établissement est refusé, même si le dépôt le rend")
     void appelEtranger() {
         SessionAppel etranger = SessionAppel.ouvrir(new SessionAppel.Ouverture(USAGER, ABITIBI,
-                NatureAppel.SUIVI_PROGRAMME, true, "inf.abitibi", null), MAINTENANT);
+                new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(UUID.randomUUID()), true, "inf.abitibi", null), MAINTENANT);
         DepotAppels quiFuit = new DepotsEnMemoire.Appels() {
             @Override
             public Optional<SessionAppel> appel(ContexteAutorisation contexte, UUID identifiant) {
                 return Optional.of(etranger);
             }
         };
-        PasserUnAppel passer = new PasserUnAppel(quiFuit, new DepotsEnMemoire.Consentements(),
-                new DepotsEnMemoire.JetonsMedia(), HORLOGE);
+        PasserUnAppel passer = new PasserUnAppel(new PasserUnAppel.Sources(quiFuit,
+                new DepotsEnMemoire.Consentements(), new DepotsEnMemoire.JetonsMedia(),
+                new ReferentielsDEssai().consultation()), HORLOGE);
 
         assertThatThrownBy(() -> passer.terminer(capitale(),
                 etranger.identifiant().toString()))

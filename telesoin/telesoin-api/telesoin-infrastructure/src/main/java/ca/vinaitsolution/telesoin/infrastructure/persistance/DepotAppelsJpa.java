@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.communication.DepotAppels;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -35,7 +36,7 @@ public class DepotAppelsJpa implements DepotAppels {
         entite.setIdentifiant(session.identifiant());
         entite.setUsagerId(session.usager().valeur());
         entite.setEtablissement(session.etablissement().code());
-        entite.setNature(session.nature());
+        entite.setNatureValeurId(session.nature().valeur());
         entite.setAvecVideo(session.avecVideo());
         entite.setOuvertPar(session.ouvertPar());
         entite.setOuvertA(session.ouvertA());
@@ -121,7 +122,8 @@ public class DepotAppelsJpa implements DepotAppels {
     private static SessionAppel versDomaine(SessionAppelJpa entite) {
         return SessionAppel.reconstituer(entite.getIdentifiant(),
                 new IdentifiantUsager(entite.getUsagerId()),
-                new IdentifiantEtablissement(entite.getEtablissement()), entite.getNature(),
+                new IdentifiantEtablissement(entite.getEtablissement()),
+                new IdentifiantValeur(entite.getNatureValeurId()),
                 entite.isAvecVideo(), entite.getOuvertPar(), entite.getOuvertA(),
                 entite.getAlerteLiee(),
                 new SessionAppel.EtatPersisteAppel(entite.getEtat(), entite.getParticipants(),

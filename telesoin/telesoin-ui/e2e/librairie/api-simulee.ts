@@ -93,7 +93,8 @@ const APPEL_SIMULE = {
   appel: {
     identifiant: 'ap000000-0000-4000-8000-000000000001',
     usager: '11111111-1111-4111-8111-111111111111',
-    nature: 'SUIVI_PROGRAMME',
+    // Valeur « SUIVI_PROGRAMME » du référentiel nature-d-appel (exigences/donnees/referentiels.json).
+    nature: '0000000e-0000-4000-8000-000000000001',
     libelleNature: 'Suivi programmé',
     avecVideo: true,
     etat: 'OUVERT',

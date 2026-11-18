@@ -1,7 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
 import ca.vinaitsolution.telesoin.domain.communication.EtatAppel;
-import ca.vinaitsolution.telesoin.domain.communication.NatureAppel;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -38,9 +37,9 @@ public class SessionAppelJpa {
     @Column(name = "etablissement", nullable = false, updatable = false, length = 32)
     private String etablissement;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "nature", nullable = false, updatable = false, length = 32)
-    private NatureAppel nature;
+    /** Valeur du référentiel « nature-d-appel » (FONC-T03) : l'identifiant, jamais le code. */
+    @Column(name = "nature_valeur_id", nullable = false, updatable = false)
+    private UUID natureValeurId;
 
     @Column(name = "avec_video", nullable = false, updatable = false)
     private boolean avecVideo;
@@ -76,8 +75,8 @@ public class SessionAppelJpa {
     public void setUsagerId(UUID usagerId) { this.usagerId = usagerId; }
     public String getEtablissement() { return etablissement; }
     public void setEtablissement(String etablissement) { this.etablissement = etablissement; }
-    public NatureAppel getNature() { return nature; }
-    public void setNature(NatureAppel nature) { this.nature = nature; }
+    public UUID getNatureValeurId() { return natureValeurId; }
+    public void setNatureValeurId(UUID natureValeurId) { this.natureValeurId = natureValeurId; }
     public boolean isAvecVideo() { return avecVideo; }
     public void setAvecVideo(boolean avecVideo) { this.avecVideo = avecVideo; }
     public String getOuvertPar() { return ouvertPar; }

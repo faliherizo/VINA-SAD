@@ -3,6 +3,8 @@ package ca.vinaitsolution.telesoin.domain.communication;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashSet;
@@ -55,10 +57,27 @@ public final class SessionAppel {
      */
     public static final Duration DUREE_MAXIMALE = Duration.ofHours(2);
 
+    /**
+     * Référentiel des natures d'appel, administré par l'établissement (FONC-T03, ex-énumération
+     * {@code NatureAppel}).
+     *
+     * <p>La nature décide de qui peut ouvrir l'appel; un appel de télésurveillance programmé et un
+     * appel déclenché par une alerte critique n'appellent ni la même urgence de réponse, ni la même
+     * trace au dossier. L'établissement en nomme d'autres; le code n'en lit que l'attribut
+     * {@link #ATTRIBUT_RESERVEE_A_L_EQUIPE}.
+     */
+    public static final String REFERENTIEL_DE_LA_NATURE = "nature-d-appel";
+
+    /**
+     * Attribut sémantique d'une nature : seule l'équipe clinique peut ouvrir un appel de cette
+     * nature (ADR-0004).
+     */
+    public static final String ATTRIBUT_RESERVEE_A_L_EQUIPE = "reserveeALEquipe";
+
     private final UUID identifiant;
     private final IdentifiantUsager usager;
     private final IdentifiantEtablissement etablissement;
-    private final NatureAppel nature;
+    private final IdentifiantValeur nature;
     private final boolean avecVideo;
     private final String ouvertPar;
     private final Instant ouvertA;
@@ -70,7 +89,7 @@ public final class SessionAppel {
     private Instant termineA;
 
     private SessionAppel(UUID identifiant, IdentifiantUsager usager,
-                         IdentifiantEtablissement etablissement, NatureAppel nature,
+                         IdentifiantEtablissement etablissement, IdentifiantValeur nature,
                          boolean avecVideo, String ouvertPar, Instant ouvertA, UUID alerteLiee) {
         this.identifiant = identifiant;
         this.usager = usager;
@@ -84,7 +103,7 @@ public final class SessionAppel {
 
     /** Ce qu'il faut pour ouvrir un appel, en un objet — la signature resterait sinon illisible. */
     public record Ouverture(IdentifiantUsager usager, IdentifiantEtablissement etablissement,
-                            NatureAppel nature, boolean avecVideo, String ouvertPar,
+                            IdentifiantValeur nature, boolean avecVideo, String ouvertPar,
                             UUID alerteLiee) {
     }
 
@@ -116,7 +135,7 @@ public final class SessionAppel {
 
     public static SessionAppel reconstituer(UUID identifiant, IdentifiantUsager usager,
                                             IdentifiantEtablissement etablissement,
-                                            NatureAppel nature, boolean avecVideo, String ouvertPar,
+                                            IdentifiantValeur nature, boolean avecVideo, String ouvertPar,
                                             Instant ouvertA, UUID alerteLiee,
                                             EtatPersisteAppel persiste) {
         SessionAppel session = new SessionAppel(identifiant, usager, etablissement, nature,
@@ -257,8 +276,21 @@ public final class SessionAppel {
         return etablissement;
     }
 
-    public NatureAppel nature() {
+    /** Valeur du référentiel {@link #REFERENTIEL_DE_LA_NATURE}. */
+    public IdentifiantValeur nature() {
         return nature;
+    }
+
+    /**
+     * Seule l'équipe clinique peut-elle ouvrir un appel de cette nature ?
+     *
+     * <p>Lu sur l'attribut, jamais sur le code de la valeur. Une nature qui ne porte pas l'attribut
+     * est <strong>réservée</strong> : la porter à l'usager est une décision de l'établissement, non
+     * l'effet d'un oubli. Laisser l'usager ouvrir un « suivi programmé » ferait de chaque appel
+     * entrant une consultation non planifiée.
+     */
+    public static boolean estReserveeALEquipe(ValeurDeReferentiel nature) {
+        return nature.attribut(ATTRIBUT_RESERVEE_A_L_EQUIPE).map(Boolean::parseBoolean).orElse(true);
     }
 
     public boolean avecVideo() {

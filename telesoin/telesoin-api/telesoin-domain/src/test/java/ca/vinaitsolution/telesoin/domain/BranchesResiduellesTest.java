@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
-import ca.vinaitsolution.telesoin.domain.communication.NatureAppel;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.mesure.EtatPersisteOccurrence;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
@@ -261,7 +261,7 @@ class BranchesResiduellesTest {
     class Appel {
 
         private SessionAppel.Ouverture ouverture(String ouvertPar) {
-            return new SessionAppel.Ouverture(USAGER, CIUSSS, NatureAppel.SUIVI_PROGRAMME, true,
+            return new SessionAppel.Ouverture(USAGER, CIUSSS, new IdentifiantValeur(new java.util.UUID(0xC, 1)), true,
                     ouvertPar, null);
         }
 

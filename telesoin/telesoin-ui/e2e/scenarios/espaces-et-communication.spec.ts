@@ -147,6 +147,50 @@ test.describe('Appel audio et vidéo', () => {
 
     await verifierLAccessibilite(page, 'Dossier — appel et messagerie');
   });
+
+  test('tire la nature de l’appel du référentiel, et l’envoie par son identifiant (FONC-T03)', async ({ page }) => {
+    const nature = page.getByLabel('Nature de l\'appel');
+    // L'équipe se voit offrir toutes les natures actives; la première, « suivi programmé », est
+    // celle que l'écran ouvrait d'office avant la migration.
+    await expect(nature.locator('option')).toHaveText([
+      'Suivi programmé',
+      'Réponse à une alerte',
+      'Demande de l\'usager',
+      'Accompagnement ou enseignement',
+    ]);
+
+    await nature.selectOption({ label: 'Accompagnement ou enseignement' });
+    const ouverture = page.waitForRequest(
+      (requete) => requete.method() === 'POST' && new URL(requete.url()).pathname.endsWith('/api/appels'),
+    );
+    await page.getByRole('button', { name: 'Appel audio' }).click();
+
+    expect((await ouverture).postDataJSON()).toEqual(
+      expect.objectContaining({ nature: '0000000e-0000-4000-8000-000000000004', avecVideo: false }),
+    );
+  });
+});
+
+test.describe('Appel depuis l’espace de l’usager', () => {
+  const USAGER = '11111111-1111-4111-8111-111111111111';
+
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'usager');
+    await simulerLApi(page);
+    await page.goto(`/mon-espace/${USAGER}`);
+  });
+
+  test('n’offre que les natures que l’établissement ouvre à l’usager', async ({ page }) => {
+    // Lu sur l'attribut « réservée à l'équipe », jamais sur le code : le serveur refuserait un
+    // suivi programmé ouvert par l'usager, l'écran ne le propose donc pas.
+    await expect(page.getByLabel('Nature de l\'appel').locator('option')).toHaveText(['Demande de l\'usager']);
+  });
+
+  test("respecte l'accessibilité WCAG 2.2 AA", async ({ page }) => {
+    await expect(page.getByLabel('Nature de l\'appel')).toBeVisible();
+
+    await verifierLAccessibilite(page, 'Espace de l’usager — appel');
+  });
 });
 
 test.describe('Qui est joignable, avant d’appeler', () => {

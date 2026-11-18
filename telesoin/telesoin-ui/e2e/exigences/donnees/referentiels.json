@@ -160,6 +160,60 @@
         "attributs": {},
         "codeExterne": null
       }
+    ],
+    "nature-d-appel": [
+      {
+        "id": "0000000e-0000-4000-8000-000000000001",
+        "code": "SUIVI_PROGRAMME",
+        "libelleFrancais": "Suivi programmé",
+        "libelleAnglais": "Scheduled follow-up",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "reserveeALEquipe": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000002",
+        "code": "REPONSE_A_UNE_ALERTE",
+        "libelleFrancais": "Réponse à une alerte",
+        "libelleAnglais": "Alert response",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "reserveeALEquipe": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000003",
+        "code": "DEMANDE_DE_LUSAGER",
+        "libelleFrancais": "Demande de l'usager",
+        "libelleAnglais": "Patient request",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "reserveeALEquipe": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000004",
+        "code": "ACCOMPAGNEMENT",
+        "libelleFrancais": "Accompagnement ou enseignement",
+        "libelleAnglais": "Coaching or teaching",
+        "ordre": 3,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "reserveeALEquipe": "true"
+        },
+        "codeExterne": null
+      }
     ]
   },
   "scenario": {
