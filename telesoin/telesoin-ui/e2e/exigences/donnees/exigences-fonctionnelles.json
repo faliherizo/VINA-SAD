@@ -185,7 +185,7 @@
     {
       "id": "FONC-S13",
       "titre": "Gouvernance de l'IA",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-310",
       "critere": "L'aide automatisée exige le consentement et une revue humaine; le module se désactive par établissement.",
       "verifications": [
@@ -414,7 +414,7 @@
     {
       "id": "DYN-09",
       "titre": "Navigation calculée par le serveur",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-105",
       "critere": "Le menu ne propose que les écrans des modules actifs pour lesquels la personne a une permission.",
       "verifications": [
@@ -628,7 +628,7 @@
     {
       "id": "FONC-T02",
       "titre": "Auteur, horodatage, provenance",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-301",
       "critere": "Chaque acte journalisé porte son auteur et son horodatage.",
       "verifications": [
