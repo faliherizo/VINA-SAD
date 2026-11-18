@@ -659,7 +659,13 @@ export class ObjetsConnectes implements OnInit {
    * refusé » apprendrait à ignorer les refus.
    */
   protected readonly peutChercherUnUsager = computed(() =>
-    this.contexte.possedeUnDes('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION'),
+    // Même permission que ConsulterCohorte (DYN-09).
+    this.contexte.possedeLaPermission(
+      'telesurveillance.cohorte.consulter',
+      'ROLE_TS_INTERVENANT',
+      'ROLE_TS_PILOTAGE',
+      'ROLE_TS_INSCRIPTION',
+    ),
   );
 
   private readonly champUsager = viewChild<ElementRef<HTMLInputElement>>('usager');

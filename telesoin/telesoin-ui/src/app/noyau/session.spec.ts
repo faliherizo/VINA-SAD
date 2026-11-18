@@ -133,6 +133,34 @@ describe('Session', () => {
     expect(contexte.possedeUnDes('ROLE_TS_PILOTAGE')).toBeTrue();
   });
 
+  it('retient les permissions résolues que rend le serveur, et ne les invente pas quand il n’en rend pas', async () => {
+    session.demarrer();
+    serveur.expectOne('/api/session').flush({
+      ...identiteComplete,
+      roles: [],
+      permissions: ['objets-connectes.parc.gerer'],
+      motDePasseAChanger: false,
+    });
+    await Promise.resolve();
+    expect(contexte.possedeLaPermission('objets-connectes.parc.gerer', 'ROLE_TS_PARC')).toBeTrue();
+    expect(sessionStorage.getItem('telesoin.session')).toContain('objets-connectes.parc.gerer');
+
+    const promesse = session.ouvrirParMotDePasse('inf.tremblay', 'Telesoin2026!');
+    serveur.expectOne('/api/session').flush({ ...identiteComplete, motDePasseAChanger: false });
+    await promesse;
+    // Un champ vide inventé se lirait « aucune permission » et retirerait les gestes des rôles de départ.
+    expect(contexte.utilisateur()?.permissions).toBeUndefined();
+  });
+
+  it('écarte une session stockée dont les permissions sont mal formées', () => {
+    sessionStorage.setItem('telesoin.session', JSON.stringify({ ...identiteComplete, permissions: 'toutes' }));
+
+    session.demarrer();
+
+    expect(contexte.estAuthentifie()).toBeFalse();
+    serveur.expectOne('/api/session').flush({}, { status: 401, statusText: 'Unauthorized' });
+  });
+
   it('ouvre une session par mot de passe et la conserve pour le rechargement', async () => {
     const promesse = session.ouvrirParMotDePasse('inf.tremblay', 'Telesoin2026!');
 

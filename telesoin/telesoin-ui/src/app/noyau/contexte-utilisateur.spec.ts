@@ -67,6 +67,32 @@ describe('ContexteUtilisateur', () => {
     expect(contexte.possedeUnDes('ROLE_TS_INTERVENANT')).toBeFalse();
   });
 
+  describe('décision par permission (ADR-0007, DYN-09)', () => {
+    it('sans identité, aucune permission', () => {
+      expect(contexte.possedeLaPermission('objets-connectes.parc.gerer', 'ROLE_TS_PARC')).toBeFalse();
+    });
+
+    it('sans permissions rendues, les rôles de départ décident, comme le serveur', () => {
+      contexte.definir(intervenante);
+      expect(contexte.possedeLaPermission('usager.usagers.inscrire', 'ROLE_TS_INSCRIPTION')).toBeTrue();
+      expect(contexte.possedeLaPermission('objets-connectes.parc.gerer', 'ROLE_TS_PARC')).toBeFalse();
+    });
+
+    it("une permission sans rôle de départ n'est ouverte à personne tant que la session ne la rend pas", () => {
+      // possedeUnDes() sans rôle répond « oui » ; ici, ce serait ouvrir le geste à tout le monde.
+      contexte.definir(intervenante);
+      expect(contexte.possedeLaPermission('plateforme.nouvelle.permission')).toBeFalse();
+    });
+
+    it('les permissions rendues font foi : elles ouvrent à un rôle personnalisé et ferment à un rôle de départ', () => {
+      contexte.definir({ ...intervenante, roles: [], permissions: ['objets-connectes.parc.gerer'] });
+      expect(contexte.possedeLaPermission('objets-connectes.parc.gerer', 'ROLE_TS_PARC')).toBeTrue();
+
+      contexte.definir({ ...intervenante, roles: ['ROLE_TS_PARC'], permissions: [] });
+      expect(contexte.possedeLaPermission('objets-connectes.parc.gerer', 'ROLE_TS_PARC')).toBeFalse();
+    });
+  });
+
   it("un rôle d'exploitant ne confère pas les rôles d'établissement", () => {
     // Le super administrateur traverse les établissements, mais n'accède à aucune donnée de
     // santé : lui ouvrir les écrans cliniques donnerait des pages que le serveur refuse.

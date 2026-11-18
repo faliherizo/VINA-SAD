@@ -112,7 +112,8 @@ export class FileInterpretation {
 
   /** Le pilotage lit la file pour juger de l'outil ; statuer sur une situation est un acte de soin. */
   protected readonly peutStatuer = computed(() =>
-    this.contexte.possedeUnDes('ROLE_TS_INTERVENANT'),
+    // Même permission que StatuerUneSynthese et RetenirUneRecommandation (DYN-09).
+    this.contexte.possedeLaPermission('dossier-sante.interpretations.statuer', 'ROLE_TS_INTERVENANT'),
   );
 
   constructor() {

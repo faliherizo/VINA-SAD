@@ -21,6 +21,8 @@ interface VueSession {
   readonly etablissement: string;
   readonly nomEtablissement: string;
   readonly roles: readonly string[];
+  /** Permissions résolues (ADR-0007); absentes d'un serveur qui ne les rend pas encore. */
+  readonly permissions?: readonly string[];
   readonly motDePasseAChanger: boolean;
   /** Vrai quand le mot de passe ne suffit pas : la session n'est pas encore ouverte. */
   readonly secondFacteurExige?: boolean;
@@ -126,13 +128,7 @@ export class Session {
       const session = await firstValueFrom(
         this.http.get<VueSession>(urlApi('/api/session')),
       );
-      const utilisateur: Utilisateur = {
-        identifiant: session.identifiant,
-        nomAffichage: session.nomAffichage,
-        etablissement: session.etablissement,
-        nomEtablissement: session.nomEtablissement,
-        roles: session.roles as readonly Role[],
-      };
+      const utilisateur = versUtilisateur(session);
       sessionStorage.setItem(CLE_SESSION, JSON.stringify(utilisateur));
       this.contexte.definir(utilisateur);
     } catch {
@@ -194,14 +190,7 @@ export class Session {
       return session;
     }
 
-    const utilisateur: Utilisateur = {
-      identifiant: session.identifiant,
-      nomAffichage: session.nomAffichage,
-      etablissement: session.etablissement,
-      nomEtablissement: session.nomEtablissement,
-      roles: session.roles as readonly Role[],
-    };
-    this.ouvrir(utilisateur);
+    this.ouvrir(versUtilisateur(session));
     return session;
   }
 
@@ -217,13 +206,7 @@ export class Session {
       this.http.post<VueSession>(urlApi('/api/session/second-facteur'), { code, codeDeSecours }),
     );
 
-    this.ouvrir({
-      identifiant: session.identifiant,
-      nomAffichage: session.nomAffichage,
-      etablissement: session.etablissement,
-      nomEtablissement: session.nomEtablissement,
-      roles: session.roles as readonly Role[],
-    });
+    this.ouvrir(versUtilisateur(session));
     return session;
   }
 
@@ -257,14 +240,37 @@ export class Session {
   }
 }
 
+/**
+ * L'identité que l'interface retient d'une réponse du serveur.
+ *
+ * <p>Les permissions ne sont recopiées que si le serveur les rend : un champ vide inventé ici se
+ * lirait « aucune permission », et retirerait à chacun les gestes que ses rôles de départ ouvrent.
+ */
+function versUtilisateur(session: VueSession): Utilisateur {
+  return {
+    identifiant: session.identifiant,
+    nomAffichage: session.nomAffichage,
+    etablissement: session.etablissement,
+    nomEtablissement: session.nomEtablissement,
+    roles: session.roles as readonly Role[],
+    ...(session.permissions ? { permissions: session.permissions } : {}),
+  };
+}
+
+function estUneListeDeTextes(valeur: unknown): boolean {
+  return Array.isArray(valeur) && valeur.every((element) => typeof element === 'string');
+}
+
 function estUneIdentiteComplete(candidat: Partial<Utilisateur>): candidat is Utilisateur {
   return (
     typeof candidat.identifiant === 'string' &&
     typeof candidat.nomAffichage === 'string' &&
     typeof candidat.etablissement === 'string' &&
     typeof candidat.nomEtablissement === 'string' &&
-    Array.isArray(candidat.roles) &&
-    candidat.roles.every((role) => typeof role === 'string')
+    estUneListeDeTextes(candidat.roles) &&
+    // Des permissions mal formées ne valent ni « toutes » ni « aucune » : la session est écartée,
+    // et le serveur, interrogé juste après, rend l'identité qui fait foi.
+    (candidat.permissions === undefined || estUneListeDeTextes(candidat.permissions))
   );
 }
 
