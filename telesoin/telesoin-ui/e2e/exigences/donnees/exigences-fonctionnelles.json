@@ -316,7 +316,7 @@
     {
       "id": "DYN-04",
       "titre": "Rôles dynamiques",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-204",
       "critere": "L'administration compose ses rôles à partir des permissions déclarées par les modules.",
       "verifications": [
