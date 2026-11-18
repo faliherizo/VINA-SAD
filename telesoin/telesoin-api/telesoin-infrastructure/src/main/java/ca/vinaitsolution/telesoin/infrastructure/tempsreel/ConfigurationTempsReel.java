@@ -67,15 +67,17 @@ public class ConfigurationTempsReel implements WebSocketMessageBrokerConfigurer 
     private final PoigneeDeMainAuthentifiee poigneeDeMain;
     private final IdentiteDeLaSessionStomp identite;
     private final AutorisationDesDestinations destinations;
+    private final RevalidationDesDiffusions diffusions;
 
     private final List<String> originesAutorisees;
 
     public ConfigurationTempsReel(PoigneeDeMainAuthentifiee poigneeDeMain, IdentiteDeLaSessionStomp identite,
-                                  AutorisationDesDestinations destinations,
+                                  AutorisationDesDestinations destinations, RevalidationDesDiffusions diffusions,
                                   @Value("${telesoin.tempsreel.origines:}") List<String> origines) {
         this.poigneeDeMain = poigneeDeMain;
         this.identite = identite;
         this.destinations = destinations;
+        this.diffusions = diffusions;
         this.originesAutorisees = origines == null ? List.of()
                 : origines.stream().map(String::trim).filter(valeur -> !valeur.isEmpty()).toList();
     }
@@ -87,6 +89,15 @@ public class ConfigurationTempsReel implements WebSocketMessageBrokerConfigurer 
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
         registration.interceptors(identite, destinations);
+    }
+
+    /**
+     * Un abonnement accordé ne vaut pas pour toujours : chaque diffusion revalide le droit de son
+     * destinataire, et ferme la connexion qui l'a perdu (ADR-0022).
+     */
+    @Override
+    public void configureClientOutboundChannel(ChannelRegistration registration) {
+        registration.interceptors(diffusions);
     }
 
     /**

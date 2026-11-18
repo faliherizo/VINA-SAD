@@ -4,7 +4,7 @@ import ca.vinaitsolution.telesoin.application.donnees.ConsulterLesDestructions;
 import ca.vinaitsolution.telesoin.application.donnees.DetruireLesDonnees;
 import ca.vinaitsolution.telesoin.application.donnees.Horodatage;
 import ca.vinaitsolution.telesoin.application.donnees.PortesDeLaDestruction;
-import ca.vinaitsolution.telesoin.application.donnees.ComptesEnVigueur;
+import ca.vinaitsolution.telesoin.application.donnees.ComptesSubsistants;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotDestructions;
 import ca.vinaitsolution.telesoin.domain.donnees.EffaceurDeDonnees;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
@@ -36,7 +36,7 @@ public class ConfigurationDestruction {
     @Bean
     public DetruireLesDonnees detruireLesDonnees(DepotEtablissements etablissements, DepotContrats contrats,
                                                  DepotDestructions registre, EffaceurDeDonnees effaceur,
-                                                 ComptesEnVigueur comptes) {
+                                                 ComptesSubsistants comptes) {
         return new DetruireLesDonnees(etablissements, contrats, new PortesDeLaDestruction(registre, effaceur, comptes),
                 horodatage);
     }
@@ -44,7 +44,7 @@ public class ConfigurationDestruction {
     @Bean
     public ConsulterLesDestructions consulterLesDestructions(DepotEtablissements etablissements,
                                                              DepotDestructions registre, EffaceurDeDonnees effaceur,
-                                                             ComptesEnVigueur comptes) {
+                                                             ComptesSubsistants comptes) {
         return new ConsulterLesDestructions(etablissements, new PortesDeLaDestruction(registre, effaceur, comptes),
                 horodatage);
     }

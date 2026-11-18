@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import ca.vinaitsolution.telesoin.application.communication.SuivreUnDossierEnDirect;
-import ca.vinaitsolution.telesoin.application.donnees.ComptesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -20,6 +19,8 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import ca.vinaitsolution.telesoin.infrastructure.securite.UtilisateurTelesoin;
 import java.security.Principal;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -35,6 +36,8 @@ import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.http.server.ServletServerHttpResponse;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageBuilder;
@@ -45,14 +48,18 @@ import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketHandler;
+import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
 /**
  * Sécurité de la voie temps réel (ADR-0022).
  *
  * <p>Ce qui est protégé : l'identité d'une connexion est celle de la session HTTP qui l'ouvre — jamais
- * celle qu'un client déclare —; la session d'un compte détruit ne demande plus rien; on ne s'abonne
- * qu'aux dossiers qu'on peut lire, et l'on n'écrit qu'à l'application, jamais directement au courtier.
+ * celle qu'un client déclare —; la session close ou d'un compte qui n'est plus en vigueur ne demande
+ * plus rien; on ne s'abonne qu'aux dossiers qu'on peut lire, et l'on n'écrit qu'à l'application, jamais
+ * directement au courtier; enfin, chaque diffusion revalide le droit de son destinataire, et ferme la
+ * connexion qui l'a perdu.
  */
 @DisplayName("Sécurité de la voie temps réel")
 class SecuriteDeLaVoieTempsReelTest {
@@ -65,8 +72,26 @@ class SecuriteDeLaVoieTempsReelTest {
         return new UtilisateurTelesoin(identifiant, CAPITALE, Set.of(Role.ROLE_TS_INTERVENANT));
     }
 
+    /**
+     * L'horloge du système, et non une horloge figée : la session de démonstration date sa dernière
+     * requête sur elle, et l'écart compté est celui de l'expiration.
+     */
+    private static final Clock HORLOGE = Clock.systemUTC();
+
+    /** Session telle qu'une connexion la laisse, à délai d'inactivité de trente minutes. */
+    private static MockHttpSession sessionHttp() {
+        MockHttpSession session = new MockHttpSession();
+        session.setMaxInactiveInterval(1800);
+        return session;
+    }
+
     private static Message<byte[]> trame(StompCommand commande, Principal qui, String destination) {
+        return trame(commande, qui, destination, null);
+    }
+
+    private static Message<byte[]> trame(StompCommand commande, Principal qui, String destination, String connexion) {
         StompHeaderAccessor entetes = StompHeaderAccessor.create(commande);
+        entetes.setSessionId(connexion);
         entetes.setUser(qui);
         if (destination != null) {
             entetes.setDestination(destination);
@@ -203,50 +228,104 @@ class SecuriteDeLaVoieTempsReelTest {
 
         private final Set<String> comptesPresents = new HashSet<>(Set.of("inf.tremblay"));
         private final List<String> questions = new ArrayList<>();
-        private final IdentiteDeLaSessionStomp intercepteur = new IdentiteDeLaSessionStomp(new ComptesEnVigueur() {
-            @Override
-            public boolean enVigueur(String identite, IdentifiantEtablissement etablissement) {
-                questions.add(identite);
-                return comptesPresents.contains(identite);
-            }
+        private final ConnexionsTempsReel connexions = new ConnexionsTempsReel();
+        private final IdentiteDeLaSessionStomp intercepteur = new IdentiteDeLaSessionStomp((identite, etablissement) -> {
+            questions.add(identite);
+            return comptesPresents.contains(identite);
+        }, connexions, HORLOGE);
 
-            @Override
-            public boolean auMoinsUnDans(IdentifiantEtablissement etablissement) {
-                throw new AssertionError("seul le compte de la session est relu");
-            }
-        });
-
-        private final UtilisateurTempsReel deSession = new UtilisateurTempsReel(utilisateur("inf.tremblay"), true);
+        private final MockHttpSession sessionHttp = sessionHttp();
+        private final UtilisateurTempsReel deSession =
+                UtilisateurTempsReel.deLaSession(utilisateur("inf.tremblay"), sessionHttp);
 
         @Test
         @DisplayName("une connexion, un abonnement, un envoi relisent le compte de la session")
         void compteRelu() {
             for (StompCommand commande : List.of(StompCommand.CONNECT, StompCommand.STOMP,
                     StompCommand.SUBSCRIBE, StompCommand.SEND)) {
-                Message<byte[]> message = trame(commande, deSession, null);
+                Message<byte[]> message = trame(commande, deSession, null, "connexion");
                 assertThat(intercepteur.preSend(message, CANAL)).isSameAs(message);
             }
             assertThat(questions).hasSize(4).containsOnly("inf.tremblay");
         }
 
         @Test
-        @DisplayName("le compte détruit pendant la connexion ne demande plus rien (FONC-S06, FONC-S07)")
-        void compteDetruit() {
+        @DisplayName("le compte qui n'est plus en vigueur ne demande plus rien (détruit, désactivé, établissement fermé)")
+        void compteHorsVigueur() {
             comptesPresents.clear();
 
             assertThatThrownBy(() -> intercepteur.preSend(trame(StompCommand.SUBSCRIBE, deSession, null), CANAL))
                     .isInstanceOf(AccesRefuse.class)
-                    .hasMessageContaining("n'existe plus");
+                    .hasMessageContaining("n'est plus en vigueur");
+        }
+
+        @Test
+        @DisplayName("la session HTTP invalidée (déconnexion) ferme la voie, sans même relire le compte")
+        void sessionInvalidee() {
+            sessionHttp.invalidate();
+
+            assertThatThrownBy(() -> intercepteur.preSend(trame(StompCommand.SEND, deSession, null), CANAL))
+                    .isInstanceOf(AccesRefuse.class)
+                    .hasMessageContaining("session");
+            assertThat(questions).isEmpty();
+        }
+
+        @Test
+        @DisplayName("la session HTTP expirée ferme la voie, même avant que le conteneur ne la ramasse")
+        void sessionExpiree() {
+            sessionHttp.setMaxInactiveInterval(60);
+            IdentiteDeLaSessionStomp uneHeurePlusTard = new IdentiteDeLaSessionStomp((identite, etablissement) -> true,
+                    connexions, Clock.offset(HORLOGE, Duration.ofHours(1)));
+
+            assertThatThrownBy(() -> uneHeurePlusTard.preSend(trame(StompCommand.SEND, deSession, null), CANAL))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(deSession.sessionEnCours(HORLOGE.instant())).isTrue();
+        }
+
+        @Test
+        @DisplayName("une session sans délai d'inactivité ne s'expire pas d'elle-même")
+        void sessionSansDelai() {
+            sessionHttp.setMaxInactiveInterval(0);
+
+            assertThat(deSession.sessionEnCours(HORLOGE.instant().plus(Duration.ofDays(30)))).isTrue();
+        }
+
+        @Test
+        @DisplayName("la connexion acceptée est inscrite au registre, et en sort à la fermeture")
+        void inscriptionAuRegistre() {
+            intercepteur.preSend(trame(StompCommand.SUBSCRIBE, deSession, null, "s-abonnement"), CANAL);
+            assertThat(connexions.de("s-abonnement")).as("seule la connexion s'inscrit").isEmpty();
+
+            intercepteur.preSend(trame(StompCommand.CONNECT, deSession, null, "s-1"), CANAL);
+            intercepteur.preSend(trame(StompCommand.STOMP, deSession, null, "s-2"), CANAL);
+            assertThat(connexions.de("s-1")).contains(deSession);
+            assertThat(connexions.de("s-2")).contains(deSession);
+
+            connexions.onApplicationEvent(new SessionDisconnectEvent(this,
+                    trame(StompCommand.DISCONNECT, deSession, null, "s-1"), "s-1", CloseStatus.NORMAL));
+            assertThat(connexions.de("s-1")).isEmpty();
+            assertThat(connexions.de(null)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("une connexion refusée n'est pas inscrite")
+        void connexionRefuseeNonInscrite() {
+            comptesPresents.clear();
+
+            assertThatThrownBy(() -> intercepteur.preSend(trame(StompCommand.CONNECT, deSession, null, "s-1"), CANAL))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(connexions.de("s-1")).isEmpty();
         }
 
         @Test
         @DisplayName("une identité de développement ne désigne aucun compte : elle n'est pas relue")
         void identiteDeDeveloppement() {
-            UtilisateurTempsReel dev = new UtilisateurTempsReel(utilisateur("inf.dev"), false);
+            UtilisateurTempsReel dev = UtilisateurTempsReel.deDeveloppement(utilisateur("inf.dev"));
 
             intercepteur.preSend(trame(StompCommand.SEND, dev, null), CANAL);
 
             assertThat(questions).isEmpty();
+            assertThat(dev.sessionEnCours(HORLOGE.instant())).isTrue();
         }
 
         @Test
@@ -279,7 +358,7 @@ class SecuriteDeLaVoieTempsReelTest {
         private final FournisseurContexte contextes = mock(FournisseurContexte.class);
         private final SuivreUnDossierEnDirect suivre = mock(SuivreUnDossierEnDirect.class);
         private final AutorisationDesDestinations autorisation = new AutorisationDesDestinations(contextes, suivre);
-        private final UtilisateurTempsReel qui = new UtilisateurTempsReel(utilisateur("inf.tremblay"), true);
+        private final UtilisateurTempsReel qui = UtilisateurTempsReel.deLaSession(utilisateur("inf.tremblay"), sessionHttp());
         private final ContexteAutorisation contexte =
                 new ContexteAutorisation("inf.tremblay", CAPITALE, Set.of(), Set.of(Role.ROLE_TS_INTERVENANT));
 
@@ -360,6 +439,127 @@ class SecuriteDeLaVoieTempsReelTest {
                 autorisation.preSend(trame(StompCommand.UNSUBSCRIBE, null, null), CANAL);
                 autorisation.preSend(MessageBuilder.withPayload("interne").build(), CANAL);
             }).doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    @DisplayName("Diffusions sortantes, revalidées à chaque remise")
+    class Diffusions {
+
+        private static final String CONNEXION = "connexion-1";
+        private static final String FIL = "/topic/usagers/%s/messages".formatted(USAGER);
+
+        private final Set<String> comptesPresents = new HashSet<>(Set.of("inf.tremblay"));
+        private final ConnexionsTempsReel connexions = new ConnexionsTempsReel();
+        private final IdentiteDeLaSessionStomp identites = new IdentiteDeLaSessionStomp(
+                (identite, etablissement) -> comptesPresents.contains(identite), connexions, HORLOGE);
+        private final FournisseurContexte contextes = mock(FournisseurContexte.class);
+        private final SuivreUnDossierEnDirect suivre = mock(SuivreUnDossierEnDirect.class);
+        private final RevalidationDesDiffusions revalidation = new RevalidationDesDiffusions(connexions, identites,
+                new AutorisationDesDestinations(contextes, suivre));
+        private final MockHttpSession sessionHttp = sessionHttp();
+        private final UtilisateurTempsReel destinataire =
+                UtilisateurTempsReel.deLaSession(utilisateur("inf.tremblay"), sessionHttp);
+        private final ContexteAutorisation contexte =
+                new ContexteAutorisation("inf.tremblay", CAPITALE, Set.of(), Set.of(Role.ROLE_TS_INTERVENANT));
+
+        /**
+         * Diffusion telle que le courtier la remet : l'identifiant de la connexion destinataire, et les
+         * en-têtes recopiés du message diffusé — dont le principal de son auteur, qui n'est pas le
+         * destinataire et ne doit rien décider.
+         */
+        private Message<byte[]> diffusion(String destination, String destinationDemandee) {
+            SimpMessageHeaderAccessor entetes = SimpMessageHeaderAccessor.create(SimpMessageType.MESSAGE);
+            entetes.setSessionId(CONNEXION);
+            entetes.setDestination(destination);
+            entetes.setUser(UtilisateurTempsReel.deDeveloppement(utilisateur("auteur.du.message")));
+            if (destinationDemandee != null) {
+                entetes.setNativeHeader(SimpMessageHeaderAccessor.ORIGINAL_DESTINATION, destinationDemandee);
+            }
+            return MessageBuilder.createMessage(new byte[] {1}, entetes.getMessageHeaders());
+        }
+
+        private void assertFermee(Message<?> remis, String motif) {
+            StompHeaderAccessor entetes = StompHeaderAccessor.wrap(remis);
+            assertThat(entetes.getCommand()).as("le message est remplacé par une trame ERROR").isEqualTo(StompCommand.ERROR);
+            assertThat(entetes.getSessionId()).as("adressée à la seule connexion visée").isEqualTo(CONNEXION);
+            assertThat(entetes.getMessage()).contains(motif);
+            assertThat((byte[]) remis.getPayload()).as("rien du message retenu ne part").isEmpty();
+        }
+
+        @Test
+        @DisplayName("le destinataire toujours en droit reçoit le message, décidé sous son identité et non celle de l'auteur")
+        void remis() {
+            connexions.inscrire(CONNEXION, destinataire);
+            when(contextes.de(destinataire.utilisateur())).thenReturn(contexte);
+            Message<byte[]> message = diffusion(FIL, null);
+
+            assertThat(revalidation.preSend(message, CANAL)).isSameAs(message);
+
+            verify(suivre).exigerLAbonnement(contexte, IdentifiantUsager.de(USAGER));
+        }
+
+        @Test
+        @DisplayName("droit retiré sur le dossier (consentement, équipe) : rien n'est remis, la connexion est fermée")
+        void droitRetire() {
+            connexions.inscrire(CONNEXION, destinataire);
+            when(contextes.de(any())).thenReturn(contexte);
+            doThrow(new AccesRefuse("Aucun titre ne permet cet accès au dossier."))
+                    .when(suivre).exigerLAbonnement(any(), any());
+
+            assertFermee(revalidation.preSend(diffusion(FIL, null), CANAL), "Aucun titre");
+        }
+
+        @Test
+        @DisplayName("compte qui n'est plus en vigueur : rien n'est remis, pas même sa file individuelle")
+        void compteHorsVigueur() {
+            connexions.inscrire(CONNEXION, destinataire);
+            comptesPresents.clear();
+
+            assertFermee(revalidation.preSend(diffusion("/queue/refus-user" + CONNEXION, "/user/queue/refus"), CANAL),
+                    "n'est plus en vigueur");
+            verifyNoInteractions(suivre);
+        }
+
+        @Test
+        @DisplayName("session HTTP close : rien n'est remis")
+        void sessionClose() {
+            connexions.inscrire(CONNEXION, destinataire);
+            sessionHttp.invalidate();
+
+            assertFermee(revalidation.preSend(diffusion(FIL, null), CANAL), "session");
+        }
+
+        @Test
+        @DisplayName("la file individuelle se juge sous sa forme demandée, non sous sa forme résolue")
+        void fileIndividuelle() {
+            connexions.inscrire(CONNEXION, destinataire);
+            Message<byte[]> refus = diffusion("/queue/refus-user" + CONNEXION, "/user/queue/refus");
+
+            assertThat(revalidation.preSend(refus, CANAL)).isSameAs(refus);
+            verifyNoInteractions(suivre, contextes);
+        }
+
+        @Test
+        @DisplayName("refus par défaut : connexion inconnue, ou destination hors liste ou absente")
+        void refusParDefaut() {
+            assertFermee(revalidation.preSend(diffusion(FIL, null), CANAL), "inconnue");
+
+            connexions.inscrire(CONNEXION, destinataire);
+            assertFermee(revalidation.preSend(diffusion("/topic/etablissements/SQ-CN", null), CANAL), "inconnue");
+            assertFermee(revalidation.preSend(diffusion(null, null), CANAL), "inconnue");
+        }
+
+        @Test
+        @DisplayName("les trames de service ne portent aucune donnée et passent sans examen")
+        void tramesDeService() {
+            SimpMessageHeaderAccessor connecte = SimpMessageHeaderAccessor.create(SimpMessageType.CONNECT_ACK);
+            Message<byte[]> accuse = MessageBuilder.createMessage(new byte[0], connecte.getMessageHeaders());
+            Message<String> interne = MessageBuilder.withPayload("interne").build();
+
+            assertThat(revalidation.preSend(accuse, CANAL)).isSameAs(accuse);
+            assertThat(revalidation.preSend(interne, CANAL)).isSameAs(interne);
+            verifyNoInteractions(suivre, contextes);
         }
     }
 }

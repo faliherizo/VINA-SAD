@@ -3,7 +3,9 @@ package ca.vinaitsolution.telesoin.persistance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.domain.communication.RegistreDePresence;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
@@ -16,13 +18,16 @@ import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.DiffuseurTempsReel;
 import java.lang.reflect.Type;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
@@ -36,6 +41,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -77,6 +83,7 @@ class VoieTempsReelAuthentifieeSurPostgresTest extends SurPostgresReel {
     @Autowired private RegistreDePresence presences;
     @Autowired private DiffuseurTempsReel diffuseur;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private GererLesEtablissements etablissements;
 
     /** Session observée : rend la première trame ERROR, ou la perte de la connexion qui la suit. */
     private static final class SessionObservee extends StompSessionHandlerAdapter {
@@ -105,11 +112,59 @@ class VoieTempsReelAuthentifieeSurPostgresTest extends SurPostgresReel {
     }
 
     private String compte(IdentifiantEtablissement ou, String prefixe) {
+        return compte(ou, prefixe, Role.ROLE_TS_INTERVENANT);
+    }
+
+    private String compte(IdentifiantEtablissement ou, String prefixe, Role role) {
         String identifiant = prefixe + "." + ou.code().toLowerCase();
         comptes.enregistrer(CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(identifiant, null, ou,
-                "Compte d'essai", Set.of(Role.ROLE_TS_INTERVENANT), empreintes.calculer(MOT_DE_PASSE), false),
+                "Compte d'essai", Set.of(role), empreintes.calculer(MOT_DE_PASSE), false),
                 Instant.now()));
         return identifiant;
+    }
+
+    /** Statut d'une lecture authentifiée par ce seul témoin : 200 tant que la session agit, 401 sinon. */
+    private HttpStatusCode lire(String temoin, String adresse) {
+        HttpHeaders entetes = new HttpHeaders();
+        entetes.add(HttpHeaders.COOKIE, temoin);
+        return http.exchange(adresse, HttpMethod.GET, new HttpEntity<>(entetes), String.class).getStatusCode();
+    }
+
+    /**
+     * Abonnement en cours, dont on constate qu'il reçoit réellement : sans cette première remise, ne
+     * plus rien recevoir ensuite ne prouverait rien.
+     */
+    private BlockingQueue<Object> suivreLeFil(StompSession session, IdentifiantUsager usager) throws Exception {
+        BlockingQueue<Object> recus = new LinkedBlockingQueue<>();
+        session.subscribe("/topic/usagers/%s/messages".formatted(usager), new StompFrameHandler() {
+            @Override
+            public Type getPayloadType(StompHeaders entetes) {
+                return Map.class;
+            }
+
+            @Override
+            public void handleFrame(StompHeaders entetes, Object charge) {
+                recus.add(charge);
+            }
+        });
+        Thread.sleep(500);
+        diffuseur.diffuserUnMessage(usager.toString(), Map.of("contenu", "Avant"));
+        assertThat(recus.poll(10, TimeUnit.SECONDS)).as("l'abonnement reçoit bien, avant").isEqualTo(Map.of("contenu", "Avant"));
+        return recus;
+    }
+
+    /**
+     * Après la perte du droit, sans que le client ne demande plus rien, la diffusion suivante ne lui
+     * parvient pas, et la connexion est fermée par une trame ERROR qui en dit la raison.
+     */
+    private void constaterQueLaVoieEstFermee(StompSession session, SessionObservee observee, BlockingQueue<Object> recus,
+                                             IdentifiantUsager usager, String... motif) throws Exception {
+        diffuseur.diffuserUnMessage(usager.toString(), Map.of("contenu", "Après"));
+        assertThat(observee.refus.get(10, TimeUnit.SECONDS)).containsAnyOf(motif);
+        diffuseur.diffuserUnMessage(usager.toString(), Map.of("contenu", "Encore après"));
+        assertThat(recus.poll(1, TimeUnit.SECONDS))
+                .as("rien ne parvient plus à une connexion qui a perdu son droit").isNull();
+        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> !session.isConnected());
     }
 
     private IdentifiantUsager usagerDe(IdentifiantEtablissement ou) {
@@ -267,5 +322,146 @@ class VoieTempsReelAuthentifieeSurPostgresTest extends SurPostgresReel {
             ecouter(session, destination);
             assertThat(observee.refus.get(10, TimeUnit.SECONDS)).as(destination).isNotBlank();
         }
+    }
+
+    @Test
+    @Timeout(60)
+    @DisplayName("compte désactivé : la connexion ouverte ne reçoit plus rien, la session HTTP reçoit 401, la voie ne se rouvre pas")
+    void compteDesactive() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        String desactivee = compte(ici, "inf.desactivee");
+        IdentifiantUsager usager = usagerDe(ici);
+        String temoin = temoinDeSession(desactivee);
+        SessionObservee observee = new SessionObservee();
+        StompSession ouverte = connecter(temoin, observee);
+        BlockingQueue<Object> fil = suivreLeFil(ouverte, usager);
+
+        jdbc.update("update compte_utilisateur set actif = false where identifiant = ?", desactivee);
+
+        constaterQueLaVoieEstFermee(ouverte, observee, fil, usager, "n'est plus en vigueur");
+        assertThat(lire(temoin, "/api/session")).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThatThrownBy(() -> connecter(temoin, new SessionObservee())).hasStackTraceContaining("401");
+    }
+
+    @Test
+    @Timeout(60)
+    @DisplayName("compte supprimé : la connexion ouverte et abonnée ne reçoit plus rien (FONC-S06)")
+    void compteSupprimeSansNouvelleDemande() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        String supprime = compte(ici, "inf.supprime");
+        IdentifiantUsager usager = usagerDe(ici);
+        SessionObservee observee = new SessionObservee();
+        StompSession ouverte = connecter(temoinDeSession(supprime), observee);
+        BlockingQueue<Object> fil = suivreLeFil(ouverte, usager);
+
+        jdbc.update("delete from compte_utilisateur where identifiant = ?", supprime);
+
+        constaterQueLaVoieEstFermee(ouverte, observee, fil, usager, "n'est plus en vigueur");
+    }
+
+    @Test
+    @Timeout(60)
+    @DisplayName("déconnexion HTTP : la connexion temps réel ouverte par cette session ne reçoit plus rien")
+    void sessionHttpFermee() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        String intervenante = compte(ici, "inf.deconnexion");
+        IdentifiantUsager usager = usagerDe(ici);
+        String temoin = temoinDeSession(intervenante);
+        SessionObservee observee = new SessionObservee();
+        StompSession ouverte = connecter(temoin, observee);
+        BlockingQueue<Object> fil = suivreLeFil(ouverte, usager);
+
+        // Se déconnecter comme le navigateur : le jeton anti-rejeu, lu dans son témoin, revient en en-tête.
+        HttpHeaders lecture = new HttpHeaders();
+        lecture.add(HttpHeaders.COOKIE, temoin);
+        String jeton = http.exchange("/api/session", HttpMethod.GET, new HttpEntity<>(lecture), String.class)
+                .getHeaders().get(HttpHeaders.SET_COOKIE).stream()
+                .map(valeur -> valeur.split(";", 2)[0])
+                .filter(valeur -> valeur.startsWith("XSRF-TOKEN="))
+                .map(valeur -> valeur.substring("XSRF-TOKEN=".length()))
+                .findFirst().orElseThrow();
+        HttpHeaders fermeture = new HttpHeaders();
+        fermeture.add(HttpHeaders.COOKIE, temoin + "; XSRF-TOKEN=" + jeton);
+        fermeture.add("X-XSRF-TOKEN", jeton);
+        assertThat(http.exchange("/api/session", HttpMethod.DELETE, new HttpEntity<>(fermeture), String.class)
+                .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
+        // Tomcat ferme de lui-même les connexions WebSocket authentifiées d'une session HTTP qu'on
+        // invalide; la revalidation des diffusions ne fait que le garantir, quel que soit le conteneur.
+        // L'une ou l'autre fermeture convient : ce qui compte est que plus rien ne parvienne.
+        constaterQueLaVoieEstFermee(ouverte, observee, fil, usager, "session", "Connection closed");
+    }
+
+    @Test
+    @Timeout(90)
+    @DisplayName("clôture engagée : les sessions existantes de l'établissement cessent; l'exploitation et le voisin agissent encore")
+    void clotureEngagee() throws Exception {
+        IdentifiantEtablissement enCloture = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+        IdentifiantEtablissement exploitant = nouvelEtablissement();
+        String intervenante = compte(enCloture, "inf.cloture");
+        IdentifiantUsager usager = usagerDe(enCloture);
+        String temoinDeLIntervenante = temoinDeSession(intervenante);
+        String temoinDuVoisin = temoinDeSession(compte(voisin, "inf.voisin"));
+        String temoinDeLExploitation = temoinDeSession(compte(exploitant, "exploitation", Role.ROLE_TS_SUPER_ADMIN));
+        SessionObservee observee = new SessionObservee();
+        StompSession ouverte = connecter(temoinDeLIntervenante, observee);
+        BlockingQueue<Object> fil = suivreLeFil(ouverte, usager);
+
+        etablissements.engagerLaCloture(new ContexteAutorisation("exploitation." + exploitant.code().toLowerCase(),
+                exploitant, Set.of(), Set.of(Role.ROLE_TS_SUPER_ADMIN)), enCloture.code());
+
+        constaterQueLaVoieEstFermee(ouverte, observee, fil, usager, "n'est plus en vigueur");
+        assertThat(lire(temoinDeLIntervenante, "/api/session"))
+                .as("« les sessions de l'établissement cessent » : dès l'engagement, non à la reconnexion")
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThatThrownBy(() -> connecter(temoinDeLIntervenante, new SessionObservee())).hasStackTraceContaining("401");
+
+        assertThat(lire(temoinDuVoisin, "/api/session")).as("le voisin n'est pas touché").isEqualTo(HttpStatus.OK);
+        assertThat(lire(temoinDeLExploitation,
+                "/api/exploitation/etablissements/%s/fin-de-contrat".formatted(enCloture.code())))
+                .as("l'exploitation, hébergée ailleurs, conduit l'extraction de l'établissement en clôture")
+                .isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    @Timeout(60)
+    @DisplayName("retrait du consentement : le proche abonné au fil ne reçoit plus rien, sa connexion est fermée")
+    void consentementRetire() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        String proche = compte(ici, "proche.retrait", Role.ROLE_TS_PROCHE);
+        IdentifiantUsager usager = usagerDe(ici);
+        UUID consentement = consentir(ici, usager, proche);
+        SessionObservee observee = new SessionObservee();
+        StompSession ouverte = connecter(temoinDeSession(proche), observee);
+        BlockingQueue<Object> fil = suivreLeFil(ouverte, usager);
+
+        jdbc.update("update consentement set revoque_a = ?, motif_revocation = 'Retrait par l''usager' where id = ?",
+                Timestamp.from(Instant.now().minusMillis(1)), consentement);
+
+        constaterQueLaVoieEstFermee(ouverte, observee, fil, usager, "Aucun titre");
+    }
+
+    /** Consentement de consultation accordé par l'usager à ce proche, au titre de proche aidant. */
+    private UUID consentir(IdentifiantEtablissement ou, IdentifiantUsager usager, String proche) {
+        jdbc.update("""
+                insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif)
+                select gen_random_uuid(), ?, 'type-de-beneficiaire', 'PROCHE_AIDANT', null, 0, true
+                where not exists (select 1 from valeur_referentiel
+                                  where etablissement = ? and type_cle = 'type-de-beneficiaire' and code = 'PROCHE_AIDANT')""",
+                ou.code(), ou.code());
+        UUID type = jdbc.queryForObject("""
+                select id from valeur_referentiel
+                where etablissement = ? and type_cle = 'type-de-beneficiaire' and code = 'PROCHE_AIDANT'""",
+                UUID.class, ou.code());
+        UUID consentement = UUID.randomUUID();
+        jdbc.update("""
+                insert into consentement (id, usager_id, etablissement, beneficiaire, type_beneficiaire_valeur_id,
+                                          consultation_mesures, saisie_mesures, reception_notifications,
+                                          accorde_a, recueilli_par)
+                values (?, ?, ?, ?, ?, true, false, false, ?, 'inf.essai')""",
+                consentement, UUID.fromString(usager.toString()), ou.code(), proche, type,
+                Timestamp.from(Instant.now().minusSeconds(60)));
+        return consentement;
     }
 }

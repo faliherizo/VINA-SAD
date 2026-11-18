@@ -460,8 +460,8 @@ class DestructionApplicationTest {
         }
     }
 
-    /** Comptes en vigueur, interrogés en notant s'ils le sont dans l'unité de l'effacement. */
-    private static final class ComptesDEssai implements ComptesEnVigueur {
+    /** Comptes subsistants, interrogés en notant s'ils le sont dans l'unité de l'effacement. */
+    private static final class ComptesDEssai implements ComptesSubsistants {
         private final RegistreEnMemoire registre;
         private final Set<String> enVigueur = new java.util.HashSet<>();
         private final Set<IdentifiantEtablissement> etablissementsPeuples = new java.util.HashSet<>();
@@ -472,7 +472,7 @@ class DestructionApplicationTest {
         }
 
         @Override
-        public boolean enVigueur(String identite, IdentifiantEtablissement etablissement) {
+        public boolean subsiste(String identite, IdentifiantEtablissement etablissement) {
             String cle = etablissement.code() + "/" + identite;
             questions.add(cle + unite());
             return enVigueur.contains(cle);

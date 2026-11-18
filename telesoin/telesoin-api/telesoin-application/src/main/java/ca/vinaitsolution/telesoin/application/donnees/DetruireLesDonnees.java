@@ -137,7 +137,7 @@ public class DetruireLesDonnees {
     private boolean compteVisePresent(InstructionDeDestruction instruction) {
         IdentifiantEtablissement etablissement = instruction.consignation().etablissement();
         return instruction.termes().cible().usager()
-                .map(usager -> portes.comptes().enVigueur(usager.toString(), etablissement))
+                .map(usager -> portes.comptes().subsiste(usager.toString(), etablissement))
                 .orElseGet(() -> portes.comptes().auMoinsUnDans(etablissement));
     }
 

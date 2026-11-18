@@ -13,13 +13,17 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Refuse la requête d'une session dont le compte a disparu (FONC-S06, FONC-S07; annexe 10.23.06 A).
+ * Refuse la requête d'une session dont le compte n'est plus en vigueur (FONC-S06, FONC-S07; annexe
+ * 10.23.06 A; DYN-SA-02).
  *
  * <p>La session garde côté serveur l'identité déposée à son ouverture ({@link EtablirLaSessionHttp}),
- * et rien ne l'avertissait que le compte venait d'être détruit : l'usager effacé sur instruction, ou
- * le personnel d'un établissement détruit au terme du contrat, continuait d'agir jusqu'à l'expiration
- * de la session. Chaque requête relit donc son compte; s'il n'existe plus, la session est invalidée
- * et la requête reçoit 401, sans atteindre aucun contrôleur.
+ * et rien ne l'avertissait que le compte venait d'être détruit ou désactivé, ni que son établissement
+ * était suspendu ou entrait en clôture : l'usager effacé sur instruction, la personne dont
+ * l'administration venait de fermer le compte, le personnel d'un établissement dont le contrat
+ * prenait fin, tous continuaient d'agir jusqu'à l'expiration de la session. Chaque requête relit donc
+ * son compte ({@link ComptesEnVigueur} : existant, actif, établissement actif — les conditions de la
+ * connexion); sinon, la session est invalidée et la requête reçoit 401, sans atteindre aucun
+ * contrôleur.
  *
  * <p>Seule l'identité <em>déposée dans la session</em> est contrôlée : celle des en-têtes de
  * développement ({@link FiltreIdentite}) ne correspond à aucun compte, et ne vit que le temps d'une
