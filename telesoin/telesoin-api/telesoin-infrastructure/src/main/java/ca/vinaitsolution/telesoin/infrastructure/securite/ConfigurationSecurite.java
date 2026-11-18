@@ -250,11 +250,10 @@ public class ConfigurationSecurite {
                          * d'utilisation. La porte du transport ne peut plus filtrer par rôle codé,
                          * sinon un rôle personnalisé qui porte la permission resterait dehors.
                          *
-                         * Les exceptions viennent d'abord, avec leurs rôles d'origine : le catalogue
-                         * des rapports, dont le cas d'utilisation ouvre plus large que la porte — l'y
-                         * ouvrir étendrait l'accès d'un rôle de départ. La lecture du dossier de
-                         * santé suit l'accès au dossier, qui admet l'usager lui-même : elle garde la
-                         * porte du soin.
+                         * Les exceptions viennent d'abord, avec leurs rôles d'origine : la lecture
+                         * du dossier de santé suit l'accès au dossier, qui admet l'usager lui-même :
+                         * elle garde la porte du soin. Le catalogue des rapports n'en est plus une
+                         * (DYN-09) : son cas d'utilisation n'admet plus que les rôles de cette porte.
                          *
                          * DYN-09 : les autres exceptions sont levées. Les formats d'import, les types
                          * de question et ses propres équipes décident désormais par permission dans
@@ -262,8 +261,6 @@ public class ConfigurationSecurite {
                          * d'intervention n'admettent plus l'extraction, que cette porte refusait
                          * déjà; l'extraction refuse avant que la réponse en flux ne parte.
                          */
-                        .requestMatchers(HttpMethod.GET, "/api/rapports")
-                            .hasAnyAuthority("ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
                         .requestMatchers(HttpMethod.GET, "/api/usagers/*/sante/**")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE",
                                     "ROLE_TS_INSCRIPTION")

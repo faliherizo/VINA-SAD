@@ -2,26 +2,6 @@
   "ecrans": [
     {
       "surface": "WEB",
-      "chemin": "/utilisation",
-      "titre": "Utilisation de la plateforme",
-      "pourQui": "Pilote clinique, évaluation",
-      "etapes": [
-        {
-          "titre": "À quoi sert l'écran",
-          "texte": "Ce que la plateforme sert réellement à faire, mesuré depuis le journal des actes : intervenants actifs, actes, notes et temps d'intervention, appels, et postes ouverts, occupés ou inutilisés."
-        },
-        {
-          "titre": "Choisir la période",
-          "texte": "« 7 jours », « 30 jours » ou « 90 jours »."
-        },
-        {
-          "titre": "En cas de difficulté",
-          "texte": "« Aucun acte journalisé sur la période » : choisissez une période plus longue."
-        }
-      ]
-    },
-    {
-      "surface": "WEB",
       "chemin": "/rapports",
       "titre": "Rapports",
       "pourQui": "Pilote clinique, évaluation",

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.evaluation.ExtraireJeuDeDonnees;
 import ca.vinaitsolution.telesoin.application.interpretation.ConsulterLesSyntheses;
+import ca.vinaitsolution.telesoin.application.journal.ConsulterUtilisation;
 import ca.vinaitsolution.telesoin.application.objetconnecte.ConnecterUnAppareil;
 import ca.vinaitsolution.telesoin.application.objetconnecte.ConsulterLeCatalogueDesAppareils;
 import ca.vinaitsolution.telesoin.application.organisation.GererLOrganisation;
@@ -122,6 +123,35 @@ class EcransParPermissionTest {
         assertThatThrownBy(() -> catalogue.modeles(en(Role.ROLE_TS_EXTRACTION), false))
                 .isInstanceOf(AccesRefuse.class);
         assertThatThrownBy(() -> catalogue.exigerLaConsultation(en(Role.ROLE_TS_USAGER)))
+                .isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
+    @DisplayName("console d'essai : sa seule permission ouvre le catalogue et le banc; l'inscription garde le catalogue")
+    void console() {
+        ConsulterLeCatalogueDesAppareils catalogue = new ConsulterLeCatalogueDesAppareils();
+        ContexteAutorisation console = personnalise("objets-connectes.console.utiliser");
+
+        assertThat(catalogue.modeles(console, false)).isEqualTo(CatalogueDesModeles.tous());
+        catalogue.exigerLaConsultation(console);
+        catalogue.exigerLaConsultation(en(Role.ROLE_TS_ADMINISTRATION));
+        catalogue.exigerLaConsultation(en(Role.ROLE_TS_INSCRIPTION));
+
+        assertThatThrownBy(() -> catalogue.exigerLaConsultation(personnalise("objets-connectes.parc.consulter")))
+                .isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
+    @DisplayName("utilisation : l'écran se lit sous la permission de la plateforme qui le sert")
+    void utilisation() {
+        ConsulterUtilisation consulter = new ConsulterUtilisation(new DepotsEnMemoire.Journal(), HORLOGE);
+
+        assertThat(consulter.executer(personnalise("plateforme.utilisation.consulter"), null).joursDeReference())
+                .isEqualTo(7);
+        assertThat(consulter.executer(en(Role.ROLE_TS_EXTRACTION), null).actesTotaux()).isZero();
+        assertThatThrownBy(() -> consulter.executer(personnalise("rapports.rapports.consulter"), null))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> consulter.executer(en(Role.ROLE_TS_INTERVENANT), null))
                 .isInstanceOf(AccesRefuse.class);
     }
 

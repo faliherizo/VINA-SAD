@@ -31,8 +31,18 @@ public class ConsulterLeCatalogueDesAppareils {
                 .orElseThrow(() -> new RessourceIntrouvable("Modèle inconnu : " + code));
     }
 
-    /** Pour le contrat d'intégration et le banc d'essai, qui lisent le catalogue sans en rendre une fiche. */
+    /**
+     * Pour le contrat d'intégration et le banc d'essai, qui lisent le catalogue sans en rendre une fiche.
+     *
+     * <p>La console d'essai a sa propre permission (DYN-09), qui ouvre aussi ces lectures : elle ne
+     * fait rien d'autre que choisir un modèle du catalogue et l'éprouver. Sans cela, un rôle
+     * personnalisé à qui l'on confie la console la verrait s'ouvrir sur un refus.
+     */
     public void exigerLaConsultation(ContexteAutorisation contexte) {
+        if (contexte.possedePermission("objets-connectes.console.utiliser", Role.ROLE_TS_PARC,
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION)) {
+            return;
+        }
         contexte.exigerPermission("objets-connectes.catalogue.consulter", Role.ROLE_TS_PARC,
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION,
                 Role.ROLE_TS_ADMINISTRATION);

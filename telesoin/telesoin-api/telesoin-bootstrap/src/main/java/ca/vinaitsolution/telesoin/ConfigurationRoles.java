@@ -21,8 +21,10 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -78,6 +80,16 @@ public class ConfigurationRoles {
     private static final String RAPPORTS_CONSULTER = "rapports.rapports.consulter";
     private static final String EXTRAIRE = "rapports.donnees.extraire";
     private static final String VOLUMETRIE = "rapports.volumetrie.consulter";
+    /* Console d'essai des objets (DYN-09) : exactement les rôles qui ouvraient l'écran. */
+    private static final String CONSOLE = "objets-connectes.console.utiliser";
+    /*
+     * Onglets de l'application du domicile (DYN-09) : une permission par module, portée par
+     * exactement les rôles qui les ouvraient, pour qu'un rôle personnalisé puisse n'en recevoir
+     * qu'une partie.
+     */
+    private static final List<String> DOMICILE = List.of("telesurveillance.domicile.consulter",
+            "questionnaires.domicile.consulter", "communication.domicile.consulter",
+            "dossier-sante.domicile.consulter", "education.domicile.consulter", "identite.domicile.consulter");
 
     public static List<ModeleDeRole> modeles() {
         return List.of(
@@ -92,8 +104,7 @@ public class ConfigurationRoles {
                         "communication.appels.ouvrir", APPELS_COMPTER, RAPPELS_CONSULTER, ORGANISATION_CONSULTER,
                         POINTS_DE_SERVICE, APPAIRER, APPAREILS_CONSULTER, PARC_CONSULTER, PARC_SUIVRE,
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
-                        "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, RAPPORTS_CONSULTER,
-                        VOLUMETRIE),
+                        "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, PROFIL, USAGERS_CONSULTER, "usager.usagers.inscrire",
                         CONSENTEMENTS_GERER, CONSENTEMENTS_CONSULTER, "telesurveillance.cohorte.consulter",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, SUIVIS_GERER, "telesurveillance.suivis.inscrire",
@@ -108,11 +119,11 @@ public class ConfigurationRoles {
                         "dossier-sante.interpretations.consulter", INTERVENTIONS_COMPTER, USAGERS_CONSULTER,
                         CONSENTEMENTS_CONSULTER, "communication.rappels.regler", RAPPELS_CONSULTER, APPELS_COMPTER,
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
-                        EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES),
+                        EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,
-                        CATALOGUE),
+                        CATALOGUE, CONSOLE),
                 // Ni les compteurs de tâches ni la charge d'intervention (DYN-09) : la porte du
                 // transport les refusait à l'extraction; la permission reprend ce qui s'appliquait.
                 de(ROLE_TS_EXTRACTION, "Extraction", true, PROFIL, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER, EXTRAIRE,
@@ -122,13 +133,19 @@ public class ConfigurationRoles {
                         "plateforme.journal.consulter", "plateforme.parametres.administrer",
                         "plateforme.gouvernance-ia.consulter", "plateforme.evenements-securite.consulter",
                         "plateforme.evenements-securite.observer", "plateforme.donnees.exporter",
-                        "plateforme.cycles-de-vie.administrer", "plateforme.destructions.consulter", CATALOGUE),
-                de(ROLE_TS_USAGER, "Usager", false, PROFIL, MESSAGES, ESPACE,
+                        "plateforme.cycles-de-vie.administrer", "plateforme.destructions.consulter", CATALOGUE,
+                        CONSOLE),
+                de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
-                        "ia-assistance.assistant.interroger"),
-                de(ROLE_TS_PROCHE, "Proche aidant", false, PROFIL, MESSAGES, ESPACE),
-                de(ROLE_TS_MILIEU_VIE, "Milieu de vie", true, PROFIL, MESSAGES, ESPACE,
-                        "telesurveillance.mesures.saisir"));
+                        "ia-assistance.assistant.interroger")),
+                de(ROLE_TS_PROCHE, "Proche aidant", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE)),
+                de(ROLE_TS_MILIEU_VIE, "Milieu de vie", true, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
+                        "telesurveillance.mesures.saisir")));
+    }
+
+    private static String[] avec(List<String> communes, String... propres) {
+        return Stream.concat(communes.stream(), Arrays.stream(propres))
+                .toArray(String[]::new);
     }
 
     @Bean

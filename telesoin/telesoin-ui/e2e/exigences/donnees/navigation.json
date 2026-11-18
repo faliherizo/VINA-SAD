@@ -4,11 +4,12 @@
     {
       "titre": "questionnaires et rapports désactivés pour l'établissement du pilote",
       "compte": "pilote",
-      "ecransFermes": ["/questionnaires", "/rapports", "/utilisation", "/extraction"],
+      "ecransFermes": ["/questionnaires", "/rapports", "/extraction"],
       "menu": [
-        { "groupe": "Configuration", "offerts": ["Protocoles", "Organisation"], "retires": ["Questionnaires"] }
+        { "groupe": "Configuration", "offerts": ["Protocoles", "Organisation"], "retires": ["Questionnaires"] },
+        { "groupe": "Analyse", "offerts": ["Utilisation"], "retires": ["Rapports", "Extraction"] }
       ],
-      "groupesDisparus": ["Analyse"],
+      "groupesDisparus": [],
       "adresseFermee": "/questionnaires"
     }
   ]

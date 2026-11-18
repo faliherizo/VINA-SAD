@@ -87,6 +87,26 @@ class NavigationParPermissionTest {
     }
 
     @Test
+    @DisplayName("un rôle personnalisé voit l'écran de sa seule permission, et ne le voit plus sans elle")
+    void rolePersonnalise() throws Exception {
+        PlanDeNavigation plan = plan(declarations());
+        List<EcranDeNavigation> ecrans = ecransParPermission(plan);
+        ContexteAutorisation sansRoleUtile = new ContexteAutorisation("p", CAPITALE, Set.of(),
+                Set.of(Role.ROLE_TS_PROCHE));
+
+        assertThat(ecrans).extracting(EcranDeNavigation::chemin)
+                .contains("/utilisation", "/rapports", "/console-objets", "taches", "messages", "compte");
+        for (EcranDeNavigation ecran : ecrans) {
+            for (String permission : ecran.permissions()) {
+                assertThat(plan.ouverts(ecran.surface(), sansRoleUtile.avecPermissions(Set.of(permission)),
+                        module -> true)).as("%s par %s", ecran.chemin(), permission).contains(ecran);
+            }
+            assertThat(plan.ouverts(ecran.surface(), sansRoleUtile.avecPermissions(Set.of("identite.profil.modifier")),
+                    module -> true)).as("%s sans sa permission", ecran.chemin()).doesNotContain(ecran);
+        }
+    }
+
+    @Test
     @DisplayName("chaque rôle de départ, ses permissions résolues, voit exactement les écrans de ses rôles")
     void memeMenuPourLesRolesDeDepart() throws Exception {
         PlanDeNavigation plan = plan(declarations());

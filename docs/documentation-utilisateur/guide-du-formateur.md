@@ -267,62 +267,6 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 
 Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est branchée si le modèle en exige une, et que sa date est à l'heure : une date fausse de plus de cinq minutes fait refuser ses mesures.
 
-## Rapports, volumétrie et évaluation (module `rapports`)
-
-### Écran « Utilisation de la plateforme » — web, `/utilisation`
-
-- **Ouvert à** : Pilotage clinique, Extraction des données
-- **À quoi sert l'écran** — Ce que la plateforme sert réellement à faire, mesuré depuis le journal des actes : intervenants actifs, actes, notes et temps d'intervention, appels, et postes ouverts, occupés ou inutilisés.
-- **Choisir la période** — « 7 jours », « 30 jours » ou « 90 jours ».
-- **En cas de difficulté** — « Aucun acte journalisé sur la période » : choisissez une période plus longue.
-
-### Écran « Rapports » — web, `/rapports`
-
-- **Ouvert à** : Pilotage clinique, Extraction des données
-- **À quoi sert l'écran** — Des agrégations des mêmes faits que l'extraction d'évaluation : les chiffres ne peuvent pas diverger.
-- **Produire un rapport** — Choisissez la période (de 7 jours à 1 an), puis le rapport. « Exporter en CSV » l'enregistre ; « Que compte chaque colonne ? » explique chaque colonne.
-- **En cas de difficulté** — « Aucune donnée sur cette période » n'est pas un résultat nul : c'est l'absence de résultat.
-
-### Écran « Extraction des données d'évaluation » — web, `/extraction`
-
-- **Ouvert à** : Pilotage clinique, Extraction des données
-- **À quoi sert l'écran** — Télécharger les jeux de données d'évaluation, en format ouvert, colonnes documentées, identifiants pseudonymisés de façon stable d'une extraction à l'autre.
-- **Extraire** — « Début » et « Fin » de la période, le format de chaque jeu — CSV, classeur, JSON ou PDF —, puis « Extraire ».
-- **Règle** — La période doit être renseignée, ordonnée, et ne pas dépasser quinze mois.
-
-## Identité et accès (module `identite`)
-
-### Écran « Comptes de l'établissement » — web, `/administration`
-
-- **Ouvert à** : Administration des comptes
-- **À quoi sert l'écran** — Ouvrir, fermer et dépanner les comptes de votre établissement, et de lui seul. Ce rôle ne donne accès à aucune donnée de santé.
-- **Ouvrir un compte** — « Identifiant de connexion », « Nom affiché », « Mot de passe initial » (12 caractères au moins) et au moins une habilitation, puis « Ouvrir le compte ». Le mot de passe initial est connu de deux personnes : la plateforme exige qu'il soit changé à la première connexion.
-- **Dépanner** — « Fermer » et « Rouvrir » un compte. « Réinitialiser… » attribue un mot de passe provisoire que la personne devra changer à sa prochaine connexion. « Vérifier l'identité… » compare ses réponses aux questions de récupération ; la vérification est consignée au journal. « Désarmer le second facteur » le retire.
-- **En cas de difficulté** — « Les réponses ne concordent pas » : n'ouvrez pas l'accès sur cette base. Une personne qui n'a pas rédigé de questions de récupération doit être identifiée autrement.
-
-### Écran « Rôles » — web, `/roles`
-
-- **Ouvert à** : Administration des comptes
-- **À quoi sert l'écran** — Composer des rôles à partir des permissions des modules, puis les attribuer aux comptes.
-- **Composer et attribuer** — « Créer un rôle » : libellé, code (majuscules, chiffres ou soulignement) et permissions par module, puis « Enregistrer ». « Attribuer » demande l'identifiant du compte ; « Retirer » enlève le rôle à un titulaire ; « Désactiver » et « Réactiver » le mettent hors d'usage ou l'y remettent.
-- **Historique** — « Historique » liste les versions publiées du rôle, de la plus récente à la plus ancienne — libellé, permissions, portée, activation — avec qui l'a signée et quand, puis ses attributions et retraits. Chaque modification publie une nouvelle version ; aucune ne se modifie ni ne s'efface. Les rôles de départ sont signés « plateforme ».
-- **Règle** — Les rôles de départ reprennent les accès d'origine et ne se modifient pas : composez un rôle personnalisé pour un besoin particulier.
-
-### Écran « Mon compte » — mobile, onglet `compte`
-
-- **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
-- **Qui je suis** — Votre photo, votre nom et votre établissement. « Modifier mon nom et mon métier » change ce que votre équipe voit.
-- **Qui a accès à mes données** — La liste des personnes que vous avez autorisées. « Retirer cet accès » vous demande pourquoi, puis le retire ; un accès retiré reste affiché avec sa date.
-- **Mot de passe** — « Si j'oublie mon mot de passe » : rédigez vos questions de récupération. « Changer mon mot de passe » le remplace.
-- **Mode d'emploi** — Le mode d'emploi de l'application s'ouvre depuis cet onglet.
-- **Fermer la session** — « Me déconnecter ». Les mesures prises sans réseau restent conservées sur l'appareil et partiront à votre prochaine ouverture.
-
-### Parcours : Ouvrir et fermer les accès
-
-- **Pour** : Administration des comptes
-- **Créer un compte** — L'établissement est le vôtre, il ne se choisit pas. Le mot de passe initial est provisoire : la personne devra le changer à sa première connexion.
-- **Désactiver plutôt que supprimer** — Un compte supprimé rendrait illisible le journal d'utilisation, qui désigne ses actes. Il se désactive, et ses actes restent attribuables.
-
 ## Socle de la plateforme (module `plateforme`)
 
 ### Écran « Journal des accès » — web, `/journal`
@@ -333,6 +277,13 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Exporter** — « Exporter la période (CSV) » reprend exactement la période affichée, à remettre à l'organisme sur demande ; l'export est lui-même journalisé.
 - **Vérifier l'intégrité** — « Vérifier de nouveau » recalcule la chaîne d'empreintes. Notez l'empreinte de tête hors de la plateforme. Si la chaîne est rompue, l'écran indique l'entrée en cause : signalez-le au responsable de la sécurité.
 - **En cas de difficulté** — « Aucun acte sur cette période » : élargissez la période. « La vérification n'a pas pu être faite » : réessayez dans un moment. Les entrées antérieures au scellement restent exportables, mais ne sont pas vérifiables.
+
+### Écran « Utilisation de la plateforme » — web, `/utilisation`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données
+- **À quoi sert l'écran** — Ce que la plateforme sert réellement à faire, mesuré depuis le journal des actes : intervenants actifs, actes, notes et temps d'intervention, appels, et postes ouverts, occupés ou inutilisés.
+- **Choisir la période** — « 7 jours », « 30 jours » ou « 90 jours ».
+- **En cas de difficulté** — « Aucun acte journalisé sur la période » : choisissez une période plus longue.
 
 ### Écran « Paramètres » — web, `/parametres`
 
@@ -425,6 +376,55 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 ### Dépannage : Pourquoi un écran m'est-il refusé ?
 
 Deux messages, deux causes. « Écran non accessible » : votre habilitation ne l'ouvre pas. « Fonction non offerte à votre établissement » : le module de cet écran n'est pas activé pour votre établissement. Dans les deux cas, adressez-vous à la personne qui gère les accès de votre établissement. Un écran absent de votre barre de navigation ne vous est pas caché par erreur, et son mode d'emploi n'est pas affiché non plus.
+
+## Rapports, volumétrie et évaluation (module `rapports`)
+
+### Écran « Rapports » — web, `/rapports`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données
+- **À quoi sert l'écran** — Des agrégations des mêmes faits que l'extraction d'évaluation : les chiffres ne peuvent pas diverger.
+- **Produire un rapport** — Choisissez la période (de 7 jours à 1 an), puis le rapport. « Exporter en CSV » l'enregistre ; « Que compte chaque colonne ? » explique chaque colonne.
+- **En cas de difficulté** — « Aucune donnée sur cette période » n'est pas un résultat nul : c'est l'absence de résultat.
+
+### Écran « Extraction des données d'évaluation » — web, `/extraction`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données
+- **À quoi sert l'écran** — Télécharger les jeux de données d'évaluation, en format ouvert, colonnes documentées, identifiants pseudonymisés de façon stable d'une extraction à l'autre.
+- **Extraire** — « Début » et « Fin » de la période, le format de chaque jeu — CSV, classeur, JSON ou PDF —, puis « Extraire ».
+- **Règle** — La période doit être renseignée, ordonnée, et ne pas dépasser quinze mois.
+
+## Identité et accès (module `identite`)
+
+### Écran « Comptes de l'établissement » — web, `/administration`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Ouvrir, fermer et dépanner les comptes de votre établissement, et de lui seul. Ce rôle ne donne accès à aucune donnée de santé.
+- **Ouvrir un compte** — « Identifiant de connexion », « Nom affiché », « Mot de passe initial » (12 caractères au moins) et au moins une habilitation, puis « Ouvrir le compte ». Le mot de passe initial est connu de deux personnes : la plateforme exige qu'il soit changé à la première connexion.
+- **Dépanner** — « Fermer » et « Rouvrir » un compte. « Réinitialiser… » attribue un mot de passe provisoire que la personne devra changer à sa prochaine connexion. « Vérifier l'identité… » compare ses réponses aux questions de récupération ; la vérification est consignée au journal. « Désarmer le second facteur » le retire.
+- **En cas de difficulté** — « Les réponses ne concordent pas » : n'ouvrez pas l'accès sur cette base. Une personne qui n'a pas rédigé de questions de récupération doit être identifiée autrement.
+
+### Écran « Rôles » — web, `/roles`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Composer des rôles à partir des permissions des modules, puis les attribuer aux comptes.
+- **Composer et attribuer** — « Créer un rôle » : libellé, code (majuscules, chiffres ou soulignement) et permissions par module, puis « Enregistrer ». « Attribuer » demande l'identifiant du compte ; « Retirer » enlève le rôle à un titulaire ; « Désactiver » et « Réactiver » le mettent hors d'usage ou l'y remettent.
+- **Historique** — « Historique » liste les versions publiées du rôle, de la plus récente à la plus ancienne — libellé, permissions, portée, activation — avec qui l'a signée et quand, puis ses attributions et retraits. Chaque modification publie une nouvelle version ; aucune ne se modifie ni ne s'efface. Les rôles de départ sont signés « plateforme ».
+- **Règle** — Les rôles de départ reprennent les accès d'origine et ne se modifient pas : composez un rôle personnalisé pour un besoin particulier.
+
+### Écran « Mon compte » — mobile, onglet `compte`
+
+- **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
+- **Qui je suis** — Votre photo, votre nom et votre établissement. « Modifier mon nom et mon métier » change ce que votre équipe voit.
+- **Qui a accès à mes données** — La liste des personnes que vous avez autorisées. « Retirer cet accès » vous demande pourquoi, puis le retire ; un accès retiré reste affiché avec sa date.
+- **Mot de passe** — « Si j'oublie mon mot de passe » : rédigez vos questions de récupération. « Changer mon mot de passe » le remplace.
+- **Mode d'emploi** — Le mode d'emploi de l'application s'ouvre depuis cet onglet.
+- **Fermer la session** — « Me déconnecter ». Les mesures prises sans réseau restent conservées sur l'appareil et partiront à votre prochaine ouverture.
+
+### Parcours : Ouvrir et fermer les accès
+
+- **Pour** : Administration des comptes
+- **Créer un compte** — L'établissement est le vôtre, il ne se choisit pas. Le mot de passe initial est provisoire : la personne devra le changer à sa première connexion.
+- **Désactiver plutôt que supprimer** — Un compte supprimé rendrait illisible le journal d'utilisation, qui désigne ses actes. Il se désactive, et ses actes restent attribuables.
 
 ## Référentiels (listes de valeurs de l'établissement) (module `referentiel`)
 

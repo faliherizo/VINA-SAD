@@ -17,11 +17,21 @@
     "porteeChoisie": "EQUIPE",
     "libellePortee": "les usagers de ses équipes seulement"
   },
-  "ecransRestants": {
-    "compte": "magasinier",
-    "ecrans": [
-      { "chemin": "/registre-usagers", "groupe": "Suivi", "entree": "Usagers", "titre": "Usagers" },
-      { "chemin": "/extraction", "groupe": "Analyse", "entree": "Extraction", "titre": "Extraction des données d'évaluation" }
-    ]
-  }
+  "ecransRestants": [
+    {
+      "compte": "magasinier",
+      "ecrans": [
+        { "chemin": "/registre-usagers", "groupe": "Suivi", "entree": "Usagers", "titre": "Usagers" },
+        { "chemin": "/extraction", "groupe": "Analyse", "entree": "Extraction", "titre": "Extraction des données d'évaluation" },
+        { "chemin": "/utilisation", "groupe": "Analyse", "entree": "Utilisation", "titre": "Utilisation de la plateforme" },
+        { "chemin": "/rapports", "groupe": "Analyse", "entree": "Rapports", "titre": "Rapports" }
+      ]
+    },
+    {
+      "compte": "inscription",
+      "ecrans": [
+        { "chemin": "/console-objets", "groupe": "Équipement", "entree": "Console d'essai", "titre": "Console d'essai" }
+      ]
+    }
+  ]
 }
