@@ -153,7 +153,7 @@ class AucunTitreDAccesTest {
          * information sur lui.
          */
         PasserUnAppel appels = new PasserUnAppel(new PasserUnAppel.Sources(new DepotsEnMemoire.Appels(),
-                consentements, PorteesDEssai.duDossier(consentements, HORLOGE), new DepotsEnMemoire.JetonsMedia(), new ReferentielsDEssai().consultation()), HORLOGE);
+                PorteesDEssai.duDossier(consentements, HORLOGE), new DepotsEnMemoire.JetonsMedia(), new ReferentielsDEssai().consultation()), HORLOGE);
 
         assertThatThrownBy(() -> appels.appelsOuvertsDe(PROCHE_SANS_CONSENTEMENT, USAGER))
                 .isInstanceOf(AccesRefuse.class);

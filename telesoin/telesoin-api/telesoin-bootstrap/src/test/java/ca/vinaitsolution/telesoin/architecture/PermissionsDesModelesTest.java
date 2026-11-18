@@ -120,9 +120,11 @@ class PermissionsDesModelesTest {
     }
 
     /**
-     * FONC-T01 — le titre professionnel d'accès au dossier se décide par permission pour la lecture
-     * du dossier et des synthèses. La règle vit dans le domaine, hors de la couche que lit
-     * {@link #equivalence()} : elle déclare ses rôles de départ, vérifiés ici de la même façon.
+     * FONC-T01 — le titre professionnel d'accès au dossier se décide par permission pour chaque
+     * action : lire le dossier et les synthèses, et les quatre actes de soin (écrire au dossier,
+     * participer à un appel, saisir une mesure pour autrui, demander une synthèse). La règle vit dans
+     * le domaine, hors de la couche que lit {@link #equivalence()} : elle déclare ses rôles de
+     * départ, vérifiés ici de la même façon.
      */
     @Test
     @DisplayName("l'accès au dossier qualifié par permission cite exactement les rôles de départ dont le modèle l'a")
@@ -130,10 +132,7 @@ class PermissionsDesModelesTest {
         Set<String> declarees = permissionsDeclarees();
         int parPermission = 0;
         for (AccesAuDossier.Action action : AccesAuDossier.Action.values()) {
-            if (action.permission().isEmpty()) {
-                continue;
-            }
-            String permission = action.permission().get();
+            String permission = action.permission();
             Set<Role> modelesQuiLaContiennent = ConfigurationRoles.modeles().stream()
                     .filter(modele -> modele.permissions().contains(permission))
                     .map(ModeleDeRole::roleDeDepart)
@@ -143,7 +142,7 @@ class PermissionsDesModelesTest {
             assertThat(declarees).contains(permission);
             parPermission++;
         }
-        assertThat(parPermission).as("actions décidées par permission").isEqualTo(2);
+        assertThat(parPermission).as("actions décidées par permission").isEqualTo(6);
     }
 
     @Test

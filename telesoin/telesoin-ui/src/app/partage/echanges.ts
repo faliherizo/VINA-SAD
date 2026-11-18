@@ -8,6 +8,7 @@ import { Appel } from './appel';
 import { AppelEntrant } from './appel-entrant';
 import { ChargeurProgressif } from './chargeur-progressif';
 import { ServiceCommunication, VueMessage } from './service-communication';
+import { peutAccomplirAuDossier } from '../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ServiceTempsReel } from './service-temps-reel';
 
@@ -66,7 +67,7 @@ import { ServiceTempsReel } from './service-temps-reel';
       <ts-appel
         [identifiantUsager]="identifiantUsager()"
         [parLEquipe]="avecRappels()"
-        [peutAppeler]="peutEcrire()"
+        [peutAppeler]="peutAppeler()"
         (ecrire)="allerAlaRedaction()"
       />
       <ts-appel-entrant
@@ -334,18 +335,18 @@ export class Echanges {
   /**
    * Cette personne peut-elle écrire dans le fil ?
    *
-   * <p>La liste reproduit celle qu'applique le serveur, et c'est lui qui décide : ce calcul
+   * <p>La règle reproduit celle qu'applique le serveur, et c'est lui qui décide : ce calcul
    * n'autorise rien, il évite seulement d'offrir une action que la requête suivante refuserait.
-   * Un pilote clinique lit les dossiers pour régler les protocoles ; il n'a pas de relation
-   * clinique avec l'usager, et n'a donc rien à lui écrire.
+   * L'équipe écrit par la permission d'écrire au dossier (FONC-T01) — un pilote clinique, qui lit
+   * sans soigner, ne la porte pas; l'usager et ses proches écrivent à leur propre titre.
    */
   protected readonly peutEcrire = computed(() =>
-    this.contexte.possedeUnDes(
-      'ROLE_TS_INTERVENANT',
-      'ROLE_TS_USAGER',
-      'ROLE_TS_PROCHE',
-      'ROLE_TS_MILIEU_VIE',
-    ),
+    peutAccomplirAuDossier(this.contexte, 'ecrireAuDossier'),
+  );
+
+  /** Ouvrir un appel est un acte de soin distinct de l'écriture : sa propre permission en décide. */
+  protected readonly peutAppeler = computed(() =>
+    peutAccomplirAuDossier(this.contexte, 'participerAUnAppel'),
   );
 
   private readonly zoneDeRedaction = viewChild<ElementRef<HTMLTextAreaElement>>('redaction');

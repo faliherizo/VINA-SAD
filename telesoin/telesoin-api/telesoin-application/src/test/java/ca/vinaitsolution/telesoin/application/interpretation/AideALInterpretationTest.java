@@ -223,7 +223,8 @@ class AideALInterpretationTest {
 
     private InterpreterLeDossier interpreter(CalendrierDesEtablissements calendrier) {
         return new InterpreterLeDossier(new InterpreterLeDossier.Depots(episodes, mesures, attendues,
-                questionnaires, alertes, protocoles, usagers, consentements), syntheses,
+                questionnaires, alertes, protocoles, usagers, PorteesDEssai.duDossier(consentements, horloge)),
+                syntheses,
                 consentementsDAide,
                 new ca.vinaitsolution.telesoin.application.sante.ResumerLeDossierDeSante(problemes,
                         allergies, medication,

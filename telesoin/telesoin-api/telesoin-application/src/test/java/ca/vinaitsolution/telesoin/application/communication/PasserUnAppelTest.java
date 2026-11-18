@@ -76,7 +76,7 @@ class PasserUnAppelTest {
     }
 
     private PasserUnAppel.Sources sources() {
-        return new PasserUnAppel.Sources(appels, consentements,
+        return new PasserUnAppel.Sources(appels,
                 PorteesDEssai.duDossier(consentements, Clock.fixed(MAINTENANT, ZoneOffset.UTC)),
                 new DepotsEnMemoire.JetonsMedia(),
                 referentiels.consultation());

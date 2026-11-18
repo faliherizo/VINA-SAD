@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { peutAccomplirAuDossier } from '../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ServiceAppels, VueAppel } from './service-appels';
 import { ServiceTempsReel } from './service-temps-reel';
@@ -123,13 +124,12 @@ export class AppelEntrant {
   /**
    * Cette personne peut-elle entrer dans l'appel ?
    *
-   * <p>La liste reproduit celle que le serveur applique : rejoindre est un acte de soin, et un
-   * appel vidéo entre dans le domicile. Un pilote clinique voit qu'un appel est en cours au
+   * <p>La règle reproduit celle que le serveur applique : rejoindre est un acte de soin, décidé par
+   * la permission de participer aux appels (FONC-T01), et un appel vidéo entre dans le domicile. Un pilote clinique voit qu'un appel est en cours au
    * dossier — c'est une information de suivi — sans se voir proposer d'y entrer.
    */
   protected readonly peutRejoindre = computed(() =>
-    this.contexte.possedeUnDes('ROLE_TS_INTERVENANT', 'ROLE_TS_USAGER', 'ROLE_TS_PROCHE',
-      'ROLE_TS_MILIEU_VIE'),
+    peutAccomplirAuDossier(this.contexte, 'participerAUnAppel'),
   );
 
   protected titre(appel: VueAppel): string {

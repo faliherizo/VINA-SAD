@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
@@ -64,7 +65,7 @@ class SaisirMesureParUsagerTest {
         saisir = new SaisirMesureParUsager(new EnregistrerMesureRecue(mesures,
                 new DepotsEnMemoire.MesuresAttendues(), new DepotsEnMemoire.Alertes(), episodes,
                 new DepotsEnMemoire.Protocoles(), horloge, new DepotsEnMemoire.Questionnaires()),
-                consentements, horloge);
+                PorteesDEssai.duDossier(consentements, horloge), horloge);
     }
 
     private static ContexteAutorisation contexte(String utilisateur, Role... roles) {

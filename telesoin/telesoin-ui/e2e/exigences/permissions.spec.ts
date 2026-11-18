@@ -174,6 +174,42 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
     await expect(page.getByText('Écran non accessible').first()).toBeVisible();
     await verifierLAccessibilite(page, 'DYN-09 — dossier refusé faute de permission');
   });
+
+  /*
+   * FONC-T01 — les actes de soin suivent leur permission, comme au serveur (AccesAuDossier) : un rôle
+   * personnalisé qui porte l'écriture au dossier et la participation aux appels se les voit offrir;
+   * qui ne tient que la lecture voit la note de lecture seule, sans rédaction ni appel. La portée
+   * d'équipe, elle, se décide au serveur (PermissionsDynamiquesSurPostgresTest.porteeDesActesDeSoin).
+   */
+  test('FONC-T01 — un rôle personnalisé qui porte les actes de soin écrit et appelle depuis le dossier', async ({ page }) => {
+    const { actesDeSoin } = permissions;
+    await seConnecter(page, actesDeSoin.compte as NomDeCompte);
+    await accorderLesPermissions(page, actesDeSoin.compte as NomDeCompte, [...actesDeSoin.lecture, ...actesDeSoin.actes]);
+    await simulerLApi(page);
+
+    await page.goto(`/usagers/${actesDeSoin.usager}`);
+    await expect(page.getByRole('button', { name: actesDeSoin.envoyer })).toBeVisible();
+    await expect(page.getByLabel(actesDeSoin.natureDAppel)).toBeVisible();
+    await expect(page.getByText(actesDeSoin.lectureSeule)).toHaveCount(0);
+    await verifierLAccessibilite(page, 'FONC-T01 — actes de soin offerts par permission');
+  });
+
+  test('FONC-T01 — sans la permission de l’acte, le dossier se lit sans rédaction, appel ni demande de lecture', async ({ page }) => {
+    const { actesDeSoin } = permissions;
+    await seConnecter(page, actesDeSoin.compte as NomDeCompte);
+    await accorderLesPermissions(page, actesDeSoin.compte as NomDeCompte, actesDeSoin.lecture);
+    await simulerLApi(page);
+
+    await page.goto(`/usagers/${actesDeSoin.usager}`);
+    await expect(page.getByText(actesDeSoin.lectureSeule)).toBeVisible();
+    await expect(page.getByRole('button', { name: actesDeSoin.envoyer })).toHaveCount(0);
+    await expect(page.getByLabel(actesDeSoin.natureDAppel)).toHaveCount(0);
+    await verifierLAccessibilite(page, 'FONC-T01 — dossier en lecture seule faute de permission');
+
+    await page.goto(`/usagers/${actesDeSoin.usager}/sante`);
+    await expect(page.getByRole('heading', { level: 1, name: permissions.dossierParPermission.titre })).toBeVisible();
+    await expect(page.getByRole('button', { name: actesDeSoin.demander })).toHaveCount(0);
+  });
 });
 
 /**

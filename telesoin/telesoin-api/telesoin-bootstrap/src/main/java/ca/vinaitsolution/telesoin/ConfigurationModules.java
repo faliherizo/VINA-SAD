@@ -160,7 +160,7 @@ public class ConfigurationModules {
                 false)
                 .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer",
                         "protocoles.consulter", "taches.consulter", "taches.gerer", "taches.compter", "mesures.saisir",
-                        "suivis.gerer", "suivis.inscrire", "domicile.consulter");
+                        "mesures.saisir-pour-autrui", "suivis.gerer", "suivis.inscrire", "domicile.consulter");
     }
 
     /**
@@ -173,8 +173,8 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("dossier-sante", VERSION, Set.of("telesurveillance"),
                 Set.of("sante", "dossier", "intervention", "interpretation"), false)
                 .avecPermissions("dossier.consulter", "dossier.consigner", "allergies.consigner",
-                        "interpretations.consulter", "interpretations.statuer", "interventions.compter",
-                        "consentement-aide.gerer", "domicile.consulter")
+                        "interpretations.consulter", "interpretations.statuer", "interpretations.demander",
+                        "interventions.compter", "consentement-aide.gerer", "domicile.consulter")
                 .avecReferentiels("type-d-intervention", "voie-d-administration", "type-de-consultation",
                         "voie-de-temperature", "source-de-la-medication", "categorie-d-allergie",
                         "criticite-d-allergie", "niveau-d-urgence");
@@ -206,8 +206,8 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleCommunication() {
         return DescripteurDeModule.declarer("communication", VERSION, Set.of("telesurveillance"),
                 Set.of("communication"), false)
-                .avecPermissions("messages.echanger", "appels.ouvrir", "appels.compter", "rappels.consulter",
-                        "rappels.regler", "domicile.consulter")
+                .avecPermissions("messages.echanger", "messages.ecrire-au-dossier", "appels.ouvrir", "appels.participer",
+                        "appels.compter", "rappels.consulter", "rappels.regler", "domicile.consulter")
                 .avecReferentiels("nature-d-appel");
     }
 

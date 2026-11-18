@@ -128,7 +128,7 @@ Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au s
 - **Commencer par le tableau de bord** — La file d'alertes, la plus prioritaire d'abord. Chaque alerte affiche la valeur qui l'a déclenchée et le seuil qui s'appliquait ce jour-là.
 - **Regarder aussi qui ne dit rien** — Écran Cohorte. La personne la plus préoccupante est parfois celle qui ne déclenche rien — précisément parce qu’elle ne transmet plus.
 - **Ouvrir le dossier, documenter sur place** — Mesures, tendance, seuils appliqués, appareils connectés. L'intervention se consigne au bas du dossier : une note ne s'efface pas, une correction est une nouvelle ligne qui désigne la précédente.
-- **Appeler, écrire, enseigner** — Message, appel audio ou vidéo, remise d'une fiche d'enseignement — tout depuis le dossier. Aucun appel n'est enregistré, jamais.
+- **Appeler, écrire, enseigner** — Message, appel audio ou vidéo, remise d'une fiche d'enseignement — tout depuis le dossier. Aucun appel n'est enregistré, jamais. Écrire, appeler, saisir une mesure ou demander une lecture sont des actes de soin : ils s'offrent selon les permissions de votre rôle et, si votre rôle est limité à vos équipes, pour leurs usagers seulement.
 
 ### Parcours : Régler les protocoles et les questionnaires
 

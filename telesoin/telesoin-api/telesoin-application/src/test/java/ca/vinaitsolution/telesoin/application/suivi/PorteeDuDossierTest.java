@@ -13,13 +13,18 @@ import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.education.GererLeContenuEducatif;
+import ca.vinaitsolution.telesoin.application.espaceusager.SaisirMesureParUsager;
 import ca.vinaitsolution.telesoin.application.interpretation.ConsulterLesSyntheses;
+import ca.vinaitsolution.telesoin.application.interpretation.InterpreterLeDossier;
+import ca.vinaitsolution.telesoin.application.interpretation.RedacteurSousAutorisation;
 import ca.vinaitsolution.telesoin.application.interpretation.RetenirUneRecommandation;
 import ca.vinaitsolution.telesoin.application.interpretation.StatuerUneSynthese;
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
+import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLeDossierDeSante;
+import ca.vinaitsolution.telesoin.application.sante.ResumerLeDossierDeSante;
 import ca.vinaitsolution.telesoin.application.sante.TenirLaListeDesProblemes;
 import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesAllergies;
@@ -30,6 +35,9 @@ import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
+import ca.vinaitsolution.telesoin.domain.interpretation.ConsentementALAideAutomatisee;
+import ca.vinaitsolution.telesoin.domain.interpretation.DonneesAInterpreter;
+import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
 import ca.vinaitsolution.telesoin.domain.interpretation.NiveauDePreoccupation;
 import ca.vinaitsolution.telesoin.domain.interpretation.Observation;
 import ca.vinaitsolution.telesoin.domain.interpretation.RevueProfessionnelle;
@@ -43,9 +51,11 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -208,7 +218,7 @@ class PorteeDuDossierTest {
         }
 
         @Test
-        @DisplayName("un acte de soin sans permission reste jugé par le rôle codé")
+        @DisplayName("un acte de soin ne s'accomplit pas avec les seules permissions de lecture")
         void acteDeSoin() {
             assertThatThrownBy(() -> portee.exigerLAcces(dEquipe(), DE_L_EST, AccesAuDossier.Action.ECRIRE_UN_MESSAGE))
                     .isInstanceOf(AccesRefuse.class);
@@ -424,7 +434,7 @@ class PorteeDuDossierTest {
         private final DepotsEnMemoire.Education education = new DepotsEnMemoire.Education();
 
         private PasserUnAppel appels() {
-            return new PasserUnAppel(new PasserUnAppel.Sources(new DepotsEnMemoire.Appels(), consentements, portee,
+            return new PasserUnAppel(new PasserUnAppel.Sources(new DepotsEnMemoire.Appels(), portee,
                     new DepotsEnMemoire.JetonsMedia(), referentiels.consultation()), HORLOGE);
         }
 
@@ -456,7 +466,7 @@ class PorteeDuDossierTest {
         }
 
         @Test
-        @DisplayName("ouvrir un appel reste un acte de soin du rôle codé, même sur son équipe")
+        @DisplayName("ouvrir un appel ne s'accomplit pas avec les seules permissions de lecture, même sur son équipe")
         void ouvrirUnAppel() {
             UUID nature = referentiels.valeur(CAPITALE, SessionAppel.REFERENTIEL_DE_LA_NATURE, "SUIVI_PROGRAMME");
 
@@ -557,6 +567,181 @@ class PorteeDuDossierTest {
             assertThatCode(() -> consulter.pourLUsager(luiMeme, DE_L_EST, 10)).doesNotThrowAnyException();
             assertThatCode(() -> consulter.deLUsager(deDepart(Role.ROLE_TS_PILOTAGE), DE_L_OUEST, 10))
                     .doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    @DisplayName("Actes de soin : chacun sa permission, bornée à l'équipe (FONC-T01)")
+    class ActesDeSoin {
+
+        private static final String ECRIRE = "communication.messages.ecrire-au-dossier";
+        private static final String PARTICIPER = "communication.appels.participer";
+        private static final String SAISIR = "telesurveillance.mesures.saisir-pour-autrui";
+        private static final String DEMANDER = "dossier-sante.interpretations.demander";
+
+        private final DepotsEnMemoire.Appels depotAppels = new DepotsEnMemoire.Appels();
+        private final ContexteAutorisation luiMeme = new ContexteAutorisation(DE_L_EST.toString(), CAPITALE,
+                Set.of(), Set.of(Role.ROLE_TS_USAGER)).avecPermissions(Set.of(MESSAGES));
+        private final ContexteAutorisation proche = new ContexteAutorisation("louise.proche", CAPITALE, Set.of(),
+                Set.of(Role.ROLE_TS_PROCHE)).avecPermissions(Set.of(MESSAGES));
+
+        @BeforeEach
+        void consentir() {
+            consentements.enregistrer(Consentement.accorder(DE_L_EST, CAPITALE,
+                    new Consentement.Beneficiaire("louise.proche", TypeBeneficiaire.PROCHE_AIDANT,
+                            PorteeConsentement.soutienComplet()),
+                    MAINTENANT.minus(Duration.ofDays(1)), "inf.tremblay"));
+        }
+
+        /** Un rôle personnalisé qui ne porte que la permission de cet acte, limité ou non à ses équipes. */
+        private static ContexteAutorisation avecLActe(String permission, boolean limiteALEquipe) {
+            ContexteAutorisation resolu = new ContexteAutorisation("parc.roy", CAPITALE, Set.of(),
+                    Set.of(Role.ROLE_TS_PARC)).avecPermissions(Set.of(permission));
+            return limiteALEquipe ? resolu.avecPortee(Set.of(permission)) : resolu;
+        }
+
+        private static ContexteAutorisation intervenante() {
+            return new ContexteAutorisation("inf.tremblay", CAPITALE, Set.of(), Set.of(Role.ROLE_TS_INTERVENANT));
+        }
+
+        /**
+         * L'acte s'accomplit sur l'usager de son équipe, se refuse ailleurs en disant pourquoi, se refuse
+         * sans la permission — même aux permissions de lecture du dossier; l'intervenante, rôle de départ,
+         * l'accomplit partout, et le rôle personnalisé d'établissement aussi.
+         */
+        private void decideLActe(String permission, Consumer<ContexteAutorisationEtUsager> acte) {
+            assertThatCode(() -> acte.accept(new ContexteAutorisationEtUsager(avecLActe(permission, true), DE_L_EST)))
+                    .doesNotThrowAnyException();
+            for (IdentifiantUsager ailleurs : HORS_DE_SES_EQUIPES) {
+                assertThatThrownBy(() -> acte.accept(new ContexteAutorisationEtUsager(avecLActe(permission, true),
+                        ailleurs))).as("usager %s", ailleurs).isInstanceOf(AccesRefuse.class)
+                        .hasMessageContaining("vos équipes");
+            }
+            assertThatThrownBy(() -> acte.accept(new ContexteAutorisationEtUsager(dEquipe(), DE_L_EST)))
+                    .as("sans la permission").isInstanceOf(AccesRefuse.class).hasMessageContaining("Aucun titre");
+            assertThatThrownBy(() -> acte.accept(new ContexteAutorisationEtUsager(dEtablissement(), DE_L_OUEST)))
+                    .as("sans la permission, à l'établissement").isInstanceOf(AccesRefuse.class);
+            assertThatCode(() -> acte.accept(new ContexteAutorisationEtUsager(avecLActe(permission, false),
+                    DE_L_OUEST))).doesNotThrowAnyException();
+            assertThatCode(() -> acte.accept(new ContexteAutorisationEtUsager(intervenante(), DE_L_OUEST)))
+                    .doesNotThrowAnyException();
+        }
+
+        private PasserUnAppel appels() {
+            return new PasserUnAppel(new PasserUnAppel.Sources(depotAppels, portee, new DepotsEnMemoire.JetonsMedia(),
+                    referentiels.consultation()), HORLOGE);
+        }
+
+        private UUID nature(String code) {
+            return referentiels.valeur(CAPITALE, SessionAppel.REFERENTIEL_DE_LA_NATURE, code);
+        }
+
+        @Test
+        @DisplayName("écrire au dossier : communication.messages.ecrire-au-dossier, sur son équipe seulement")
+        void ecrire() {
+            EchangerDesMessages echanger = new EchangerDesMessages(communication, episodes, portee, HORLOGE);
+
+            decideLActe(ECRIRE, cas -> echanger.envoyer(cas.contexte(), cas.usager(), "Bonjour"));
+            assertThatCode(() -> echanger.envoyer(luiMeme, DE_L_EST, "Merci")).doesNotThrowAnyException();
+            assertThatCode(() -> echanger.envoyer(proche, DE_L_EST, "Merci")).doesNotThrowAnyException();
+            assertThat(communication.messages).extracting(Message::roleAuteur)
+                    .contains(Message.RoleAuteur.USAGER, Message.RoleAuteur.PROCHE_AIDANT);
+        }
+
+        @Test
+        @DisplayName("ouvrir et rejoindre un appel : communication.appels.participer, sur son équipe seulement")
+        void participer() {
+            UUID suivi = nature("SUIVI_PROGRAMME");
+            decideLActe(PARTICIPER, cas -> appels().ouvrir(cas.contexte(), cas.usager(), nature("DEMANDE_DE_LUSAGER"),
+                    false, null));
+            decideLActe(PARTICIPER, cas -> appels().rejoindre(cas.contexte(),
+                    appels().ouvrir(intervenante(), cas.usager(), suivi, true, null).appel().identifiant()));
+
+            // La nature réservée à l'équipe reste décidée par communication.appels.ouvrir.
+            assertThatThrownBy(() -> appels().ouvrir(avecLActe(PARTICIPER, true), DE_L_EST, suivi, false, null))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("rappelé");
+            String deLEst = appels().ouvrir(intervenante(), DE_L_EST, suivi, true, null).appel().identifiant();
+            assertThatCode(() -> appels().rejoindre(luiMeme, deLEst)).doesNotThrowAnyException();
+            assertThatCode(() -> appels().rejoindre(proche, deLEst)).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("saisir une mesure pour autrui : telesurveillance.mesures.saisir-pour-autrui, sur son équipe seulement")
+        void saisir() {
+            SaisirMesureParUsager saisie = new SaisirMesureParUsager(new EnregistrerMesureRecue(
+                    new DepotsEnMemoire.Mesures(), new DepotsEnMemoire.MesuresAttendues(), new DepotsEnMemoire.Alertes(),
+                    episodes, new DepotsEnMemoire.Protocoles(), HORLOGE, new DepotsEnMemoire.Questionnaires()),
+                    portee, HORLOGE);
+
+            decideLActe(SAISIR, cas -> saisie.executer(cas.contexte(), mesure(cas.usager())));
+            assertThatCode(() -> saisie.executer(luiMeme, mesure(DE_L_EST))).doesNotThrowAnyException();
+            assertThatCode(() -> saisie.executer(proche, mesure(DE_L_EST))).doesNotThrowAnyException();
+        }
+
+        private SaisirMesureParUsager.Commande mesure(IdentifiantUsager usager) {
+            return new SaisirMesureParUsager.Commande(usager, Parametre.SATURATION_OXYGENE, new BigDecimal("95"), null);
+        }
+
+        @Test
+        @DisplayName("demander une synthèse : dossier-sante.interpretations.demander, sur son équipe seulement")
+        void demander() {
+            InterpreterLeDossier interpreter = interpreter();
+            for (IdentifiantUsager usager : List.of(DE_L_EST, DE_L_OUEST, SANS_EQUIPE, SANS_SUIVI)) {
+                consentementsDAide.enregistrer(new ConsentementALAideAutomatisee(usager, CAPITALE, true, true,
+                        MAINTENANT.minus(Duration.ofDays(2)), "inf.tremblay", null));
+            }
+            // Le titre accordé, la demande va jusqu'aux données : il n'y a rien à interpréter.
+            Consumer<ContexteAutorisationEtUsager> demande = cas -> {
+                try {
+                    interpreter.executer(cas.contexte(), new InterpreterLeDossier.Commande(cas.usager(),
+                            SyntheseClinique.Declencheur.DEMANDE_PROFESSIONNELLE, 14));
+                } catch (RegleMetierViolee rienAInterpreter) {
+                    assertThat(rienAInterpreter).hasMessageContaining("rien à interpréter");
+                }
+            };
+
+            decideLActe(DEMANDER, demande);
+            assertThatCode(() -> demande.accept(new ContexteAutorisationEtUsager(luiMeme, DE_L_EST)))
+                    .doesNotThrowAnyException();
+            assertThatThrownBy(() -> demande.accept(new ContexteAutorisationEtUsager(proche, DE_L_EST)))
+                    .as("un tiers ne provoque pas de lecture").isInstanceOf(AccesRefuse.class);
+        }
+
+        private final DepotsEnMemoire.ConsentementsDAide consentementsDAide = new DepotsEnMemoire.ConsentementsDAide();
+
+        private InterpreterLeDossier interpreter() {
+            return new InterpreterLeDossier(new InterpreterLeDossier.Depots(episodes, new DepotsEnMemoire.Mesures(),
+                    new DepotsEnMemoire.MesuresAttendues(), new DepotsEnMemoire.Questionnaires(),
+                    new DepotsEnMemoire.Alertes(), new DepotsEnMemoire.Protocoles(), new DepotsEnMemoire.Usagers(),
+                    portee), syntheses, consentementsDAide,
+                    new ResumerLeDossierDeSante(new DepotsEnMemoire.Problemes(), new DepotsEnMemoire.Allergies(),
+                            new DepotsEnMemoire.Medication(), referentiels.consultation()),
+                    new RedacteurSousAutorisation(new ReglesLocales(), null, etablissement -> HORLOGE),
+                    etablissement -> HORLOGE);
+        }
+    }
+
+    /** Rédacteur local, hors du registre d'IA : la demande n'y arrive jamais faute de données. */
+    private static final class ReglesLocales implements InterpreteClinique {
+
+        @Override
+        public SyntheseClinique.Redaction rediger(DonneesAInterpreter donnees) {
+            throw new AssertionError("aucune donnée : rien ne doit être rédigé");
+        }
+
+        @Override
+        public String signature() {
+            return "règles locales";
+        }
+
+        @Override
+        public boolean transmetHorsDuParc() {
+            return false;
+        }
+
+        @Override
+        public boolean estFondeSurUnModele() {
+            return false;
         }
     }
 }

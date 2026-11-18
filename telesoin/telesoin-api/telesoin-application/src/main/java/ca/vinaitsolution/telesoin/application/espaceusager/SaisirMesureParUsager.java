@@ -4,7 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -26,19 +26,23 @@ import java.time.Instant;
  * client : une saisie ne doit pas pouvoir se faire passer pour une mesure instrumentale, sans quoi
  * l'analyse de l'évaluation confondrait valeur mesurée et valeur déclarée.
  *
+ * <p>Un professionnel saisit pour l'usager par {@code telesurveillance.mesures.saisir-pour-autrui}
+ * (FONC-T01) : tenue d'un rôle d'équipe, sur les seuls usagers de ses équipes. L'usager, son proche
+ * et le milieu de vie consentis saisissent à leur propre titre, sans cette permission.
+ *
  * <p>Le reste du traitement — rapprochement avec l'occurrence attendue, évaluation des seuils,
  * génération d'alertes — est celui de toute mesure : il n'existe pas de chemin parallèle.
  */
 public class SaisirMesureParUsager {
 
     private final EnregistrerMesureRecue enregistrerMesureRecue;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDAccesAuDossier acces;
     private final Clock horloge;
 
     public SaisirMesureParUsager(EnregistrerMesureRecue enregistrerMesureRecue,
-                                 DepotConsentements depotConsentements, Clock horloge) {
+                                 PorteeDAccesAuDossier acces, Clock horloge) {
         this.enregistrerMesureRecue = enregistrerMesureRecue;
-        this.depotConsentements = depotConsentements;
+        this.acces = acces;
         this.horloge = horloge;
     }
 
@@ -50,8 +54,7 @@ public class SaisirMesureParUsager {
     public EnregistrerMesureRecue.Resultat executer(ContexteAutorisation contexte, Commande commande) {
         Instant maintenant = horloge.instant();
 
-        AccesAuDossier.exiger(contexte, commande.usager(), AccesAuDossier.Action.SAISIR_UNE_MESURE,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
+        acces.exigerLAcces(contexte, commande.usager(), AccesAuDossier.Action.SAISIR_UNE_MESURE);
 
         Instant priseA = commande.priseA() != null ? commande.priseA() : maintenant;
         // Même tolérance que pour un appareil : l'horloge d'un téléphone dérive elle aussi, et
