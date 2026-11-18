@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -183,7 +184,7 @@ public final class DepotsSanteJpa {
             jpa.setProduitCode(ligne.codeProduit().orElse(null));
             jpa.setDenominationSaisie(ligne.denominationSaisie());
             jpa.setPosologie(ligne.posologie());
-            jpa.setVoie(ligne.voie());
+            jpa.setVoie(ligne.voie().valeur());
             jpa.setSource(ligne.source());
             jpa.setPrescripteur(ligne.prescripteur().orElse(null));
             jpa.setDebutA(ligne.debutA());
@@ -349,7 +350,7 @@ public final class DepotsSanteJpa {
         return LigneDeMedication.reconstituer(jpa.getIdentifiant(),
                 new LigneDeMedication.Prescription(new IdentifiantUsager(jpa.getUsagerId()),
                         new IdentifiantEtablissement(jpa.getEtablissement()), jpa.getProduitCode(),
-                        jpa.getDenominationSaisie(), jpa.getPosologie(), jpa.getVoie(),
+                        jpa.getDenominationSaisie(), jpa.getPosologie(), new IdentifiantValeur(jpa.getVoie()),
                         jpa.getSource(), jpa.getPrescripteur(), jpa.getDebutA()),
                 new LigneDeMedication.Consignation(jpa.getConsigneePar(), jpa.getConsigneeA(),
                         jpa.getDerogationAllergie()),

@@ -176,7 +176,8 @@ class AideALInterpretationTest {
                 questionnaires, alertes, protocoles, usagers, consentements), syntheses,
                 consentementsDAide,
                 new ca.vinaitsolution.telesoin.application.sante.ResumerLeDossierDeSante(problemes,
-                        allergies, medication),
+                        allergies, medication,
+                        new ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai().consultation()),
                 redacteur, horloge);
     }
 

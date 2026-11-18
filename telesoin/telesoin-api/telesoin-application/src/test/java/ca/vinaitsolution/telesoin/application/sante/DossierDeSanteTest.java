@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,7 +30,6 @@ import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.domain.sante.SystemeDeCodage;
 import ca.vinaitsolution.telesoin.domain.sante.TypeDeConsultation;
-import ca.vinaitsolution.telesoin.domain.sante.VoieDAdministration;
 import ca.vinaitsolution.telesoin.domain.sante.VoieDeTemperature;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -56,6 +56,8 @@ import org.junit.jupiter.api.Test;
  */
 @DisplayName("Dossier de santé — cas d'utilisation")
 class DossierDeSanteTest {
+
+    private final ReferentielsDEssai referentiels = new ReferentielsDEssai();
 
     private static final IdentifiantUsager USAGER =
             IdentifiantUsager.de("11111111-1111-4111-8111-111111111111");
@@ -120,8 +122,8 @@ class DossierDeSanteTest {
     }
 
     private TenirLeProfilMedicamenteux casDeLaMedication() {
-        return new TenirLeProfilMedicamenteux(medication, allergies, produits, consentements,
-                horloge);
+        return new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(medication, allergies,
+                produits, consentements, referentiels.consultation()), horloge);
     }
 
     private TenirLesConsultations casDesConsultations() {
@@ -579,7 +581,7 @@ class DossierDeSanteTest {
                                                                       String denomination,
                                                                       String derogation) {
             return new TenirLeProfilMedicamenteux.Consignation(USAGER, code, denomination,
-                    "1 comprimé par jour", VoieDAdministration.ORALE,
+                    "1 comprimé par jour", referentiels.voie(CAPITALE, "ORALE"),
                     SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon", AVANT, derogation);
         }
     }
@@ -610,7 +612,7 @@ class DossierDeSanteTest {
                     USAGER, "MPOC", SystemeDeCodage.CIM_10, "J44", AVANT, null));
             casDeLaMedication().consigner(infirmiere(),
                     new TenirLeProfilMedicamenteux.Consignation(USAGER, null, "Tiotropium 18 µg",
-                            "1 inhalation le matin", VoieDAdministration.INHALEE,
+                            "1 inhalation le matin", referentiels.voie(CAPITALE, "INHALEE"),
                             SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon", AVANT, null));
             casDesAllergies().consigner(infirmiere(), new TenirLesAllergies.Consignation(USAGER,
                     "Pénicilline", CategorieAllergie.MEDICAMENT, Criticite.POTENTIELLEMENT_FATALE,
@@ -712,7 +714,7 @@ class DossierDeSanteTest {
     class Resume {
 
         private ResumerLeDossierDeSante resumer() {
-            return new ResumerLeDossierDeSante(problemes, allergies, medication);
+            return new ResumerLeDossierDeSante(problemes, allergies, medication, referentiels.consultation());
         }
 
         @Test
@@ -731,7 +733,7 @@ class DossierDeSanteTest {
                     "Œdème"));
             casDeLaMedication().consigner(infirmiere(),
                     new TenirLeProfilMedicamenteux.Consignation(USAGER, null, "Tiotropium 18 µg",
-                            "1 inhalation le matin", VoieDAdministration.INHALEE,
+                            "1 inhalation le matin", referentiels.voie(CAPITALE, "INHALEE"),
                             SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon", AVANT, null));
 
             var resume = resumer().resume(infirmiere(), USAGER);
@@ -757,7 +759,7 @@ class DossierDeSanteTest {
                     "Pénicilline", CategorieAllergie.MEDICAMENT, Criticite.SEVERE, "Urticaire"));
             casDeLaMedication().consigner(infirmiere(),
                     new TenirLeProfilMedicamenteux.Consignation(USAGER, null, "Metoprolol",
-                            "1 comprimé", VoieDAdministration.ORALE,
+                            "1 comprimé", referentiels.voie(CAPITALE, "ORALE"),
                             SourceDeLaMedication.PRESCRIPTION, "Dre Gagnon", AVANT, null));
 
             var resume = resumer().resume(infirmiere(), USAGER);
@@ -771,8 +773,7 @@ class DossierDeSanteTest {
                     assertThat(ligne)
                             .contains("Metoprolol")
                             .contains("1 comprimé")
-                            .contains(VoieDAdministration.ORALE.libelle()
-                                    .toLowerCase(java.util.Locale.FRENCH)));
+                            .contains("voie orale"));
         }
 
         @Test
@@ -918,7 +919,7 @@ class DossierDeSanteTest {
 
             List<VuesDuDossierDeSante.VueMedication> profil = casDeLaMedication()
                     .consigner(infirmiere(), new TenirLeProfilMedicamenteux.Consignation(USAGER,
-                            null, "Metoprolol", "1 comprimé", VoieDAdministration.ORALE,
+                            null, "Metoprolol", "1 comprimé", referentiels.voie(CAPITALE, "ORALE"),
                             SourceDeLaMedication.RELEVE_PHARMACIE, null, AVANT, null));
             casDeLaMedication().arreter(infirmiere(), new TenirLeProfilMedicamenteux.Arret(
                     UUID.fromString(profil.get(0).identifiant()), MAINTENANT, "Bradycardie"));

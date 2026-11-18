@@ -10,7 +10,6 @@ import ca.vinaitsolution.telesoin.domain.sante.StatutConsultation;
 import ca.vinaitsolution.telesoin.domain.sante.StatutProbleme;
 import ca.vinaitsolution.telesoin.domain.sante.SystemeDeCodage;
 import ca.vinaitsolution.telesoin.domain.sante.TypeDeConsultation;
-import ca.vinaitsolution.telesoin.domain.sante.VoieDAdministration;
 import ca.vinaitsolution.telesoin.domain.sante.VoieDeTemperature;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -258,9 +257,9 @@ public final class SanteJpa {
         @Column(name = "posologie", nullable = false, updatable = false, length = 240)
         private String posologie;
 
-        @Enumerated(EnumType.STRING)
-        @Column(name = "voie", nullable = false, updatable = false, length = 24)
-        private VoieDAdministration voie;
+        /** Valeur du référentiel des voies d'administration (Liquibase 055, ex-énumération). */
+        @Column(name = "voie_valeur_id", nullable = false, updatable = false)
+        private UUID voie;
 
         @Enumerated(EnumType.STRING)
         @Column(name = "source", nullable = false, updatable = false, length = 24)
@@ -302,8 +301,8 @@ public final class SanteJpa {
         public void setDenominationSaisie(String denominationSaisie) { this.denominationSaisie = denominationSaisie; }
         public String getPosologie() { return posologie; }
         public void setPosologie(String posologie) { this.posologie = posologie; }
-        public VoieDAdministration getVoie() { return voie; }
-        public void setVoie(VoieDAdministration voie) { this.voie = voie; }
+        public UUID getVoie() { return voie; }
+        public void setVoie(UUID voie) { this.voie = voie; }
         public SourceDeLaMedication getSource() { return source; }
         public void setSource(SourceDeLaMedication source) { this.source = source; }
         public String getPrescripteur() { return prescripteur; }

@@ -81,6 +81,16 @@ class DossierDeSanteHttpTest {
         return entetes(identifiant, "SQ-CN", "ROLE_TS_USAGER");
     }
 
+    /** La voie orale du référentiel de l'établissement (FONC-T03) : on transmet son identifiant. */
+    private String voieOrale() throws Exception {
+        for (JsonNode valeur : JSON.readTree(get("/api/referentiels/voie-d-administration", infirmiere()).getBody())) {
+            if (valeur.get("code").asText().equals("ORALE")) {
+                return valeur.get("id").asText();
+            }
+        }
+        throw new AssertionError("voie orale absente du référentiel");
+    }
+
     private ResponseEntity<String> get(String chemin, HttpHeaders entetes) {
         return client.exchange(chemin, HttpMethod.GET, new HttpEntity<>(entetes), String.class);
     }
@@ -302,14 +312,27 @@ class DossierDeSanteHttpTest {
     }
 
     @Test
+    @Order(29)
+    @DisplayName("la médication de démonstration, consignée par code de voie, se relit avec le libellé du référentiel (Liquibase 055)")
+    void voiesMigreesSansPerte() throws Exception {
+        JsonNode dossier = corps(get("/api/usagers/" + LOUISE + "/sante", infirmiere()));
+        JsonNode tiotropium = dossier.findParents("denomination").stream()
+                .filter(ligne -> ligne.get("denomination").asText().startsWith("Tiotropium"))
+                .findFirst().orElse(null);
+        assertThat(tiotropium).as("ligne de démonstration").isNotNull();
+        assertThat(tiotropium.get("voieLibelle").asText()).isEqualTo("Voie inhalée");
+        assertThat(tiotropium.get("voie").asText()).matches("[0-9a-f-]{36}");
+    }
+
+    @Test
     @Order(31)
     @DisplayName("un médicament se consigne, se refuse en double, et s'arrête avec son motif")
     void cycleDUnMedicament() throws Exception {
         ResponseEntity<String> consignation = post("/api/usagers/" + MARGUERITE + "/sante/medication",
                 """
                 {"codeProduit":"02198765","denomination":"Ramipril","posologie":"1 capsule le matin",
-                 "voie":"ORALE","source":"PRESCRIPTION","prescripteur":"Dre Gagnon","debutA":"%s"}
-                """.formatted(hier()), infirmiere());
+                 "voie":"@VOIE_ORALE@","source":"PRESCRIPTION","prescripteur":"Dre Gagnon","debutA":"%s"}
+                """.formatted(hier()).replace("@VOIE_ORALE@", voieOrale()), infirmiere());
 
         assertThat(consignation.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode profil = corps(consignation);
@@ -320,8 +343,8 @@ class DossierDeSanteHttpTest {
         ResponseEntity<String> doublon = post("/api/usagers/" + MARGUERITE + "/sante/medication",
                 """
                 {"codeProduit":"02198765","denomination":"Ramipril","posologie":"1 capsule",
-                 "voie":"ORALE","source":"RELEVE_PHARMACIE","debutA":"%s"}
-                """.formatted(hier()), infirmiere());
+                 "voie":"@VOIE_ORALE@","source":"RELEVE_PHARMACIE","debutA":"%s"}
+                """.formatted(hier()).replace("@VOIE_ORALE@", voieOrale()), infirmiere());
         assertThat(doublon.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(corps(doublon).get("detail").asText()).contains("dose double");
 
@@ -344,8 +367,8 @@ class DossierDeSanteHttpTest {
         ResponseEntity<String> refus = post("/api/usagers/" + LOUISE + "/sante/medication",
                 """
                 {"codeProduit":"02330044","denomination":"Pénicilline V","posologie":"1 comprimé",
-                 "voie":"ORALE","source":"PRESCRIPTION","prescripteur":"Dre Gagnon","debutA":"%s"}
-                """.formatted(hier()), infirmiere());
+                 "voie":"@VOIE_ORALE@","source":"PRESCRIPTION","prescripteur":"Dre Gagnon","debutA":"%s"}
+                """.formatted(hier()).replace("@VOIE_ORALE@", voieOrale()), infirmiere());
 
         assertThat(refus.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(corps(refus).get("detail").asText())
@@ -354,9 +377,9 @@ class DossierDeSanteHttpTest {
         ResponseEntity<String> derogation = post("/api/usagers/" + LOUISE + "/sante/medication",
                 """
                 {"codeProduit":"02330044","denomination":"Pénicilline V","posologie":"1 comprimé",
-                 "voie":"ORALE","source":"PRESCRIPTION","prescripteur":"Dre Gagnon","debutA":"%s",
+                 "voie":"@VOIE_ORALE@","source":"PRESCRIPTION","prescripteur":"Dre Gagnon","debutA":"%s",
                  "derogationAllergie":"Désensibilisation supervisée en allergologie."}
-                """.formatted(hier()), infirmiere());
+                """.formatted(hier()).replace("@VOIE_ORALE@", voieOrale()), infirmiere());
 
         assertThat(derogation.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(corps(derogation)).anyMatch(ligne -> ligne.get("derogee").asBoolean());
@@ -368,9 +391,9 @@ class DossierDeSanteHttpTest {
     void prescripteurHorsPrescription() throws Exception {
         ResponseEntity<String> reponse = post("/api/usagers/" + MARGUERITE + "/sante/medication",
                 """
-                {"denomination":"Vitamine D","posologie":"1000 UI par jour","voie":"ORALE",
+                {"denomination":"Vitamine D","posologie":"1000 UI par jour","voie":"@VOIE_ORALE@",
                  "source":"DECLARATION_USAGER","prescripteur":"Dre Gagnon","debutA":"%s"}
-                """.formatted(hier()), infirmiere());
+                """.formatted(hier()).replace("@VOIE_ORALE@", voieOrale()), infirmiere());
 
         assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(corps(reponse).get("detail").asText()).contains("apparence d'une ordonnance");

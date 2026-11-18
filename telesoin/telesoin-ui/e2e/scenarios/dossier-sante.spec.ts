@@ -160,6 +160,10 @@ test.describe('Dossier de santé', () => {
 
     // La liste déroulante ne recouvre rien : elle a poussé le contenu, pas masqué le champ suivant.
     await expect(page.getByLabel('Posologie')).toBeVisible();
+    // FONC-T03 : les voies viennent du référentiel de l'établissement, la première retenue d'office.
+    const voie = page.getByLabel("Voie d'administration");
+    await expect(voie.locator('option')).toHaveText(['Voie orale', 'Voie inhalée', 'Voie sous-cutanée', 'Autre voie']);
+    await expect(voie.locator('option:checked')).toHaveText('Voie orale');
     await verifierLAccessibilite(page);
   });
 });

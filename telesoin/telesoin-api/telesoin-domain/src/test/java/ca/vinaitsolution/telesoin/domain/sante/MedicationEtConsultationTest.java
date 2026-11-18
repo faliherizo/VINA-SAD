@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,6 +29,10 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Médication et consultations")
 class MedicationEtConsultationTest {
 
+    /** Voies du référentiel de l'établissement (ex-énumération), désignées par leur identifiant. */
+    private static final IdentifiantValeur ORALE = new IdentifiantValeur(new java.util.UUID(0xB, 1));
+    private static final IdentifiantValeur CUTANEE = new IdentifiantValeur(new java.util.UUID(0xB, 2));
+
     private static final IdentifiantUsager USAGER =
             IdentifiantUsager.de("11111111-1111-4111-8111-111111111111");
     private static final IdentifiantEtablissement CAPITALE =
@@ -38,7 +43,7 @@ class MedicationEtConsultationTest {
     private static LigneDeMedication.Prescription prescription(SourceDeLaMedication source,
                                                                 String prescripteur) {
         return new LigneDeMedication.Prescription(USAGER, CAPITALE, "02245678",
-                "Metoprolol 50 mg", "1 comprimé deux fois par jour", VoieDAdministration.ORALE,
+                "Metoprolol 50 mg", "1 comprimé deux fois par jour", ORALE,
                 source, prescripteur, IL_Y_A_UN_MOIS);
     }
 
@@ -60,7 +65,7 @@ class MedicationEtConsultationTest {
             assertThat(consignee.codeProduit()).contains("02245678");
             assertThat(consignee.denominationSaisie()).isEqualTo("Metoprolol 50 mg");
             assertThat(consignee.posologie()).isEqualTo("1 comprimé deux fois par jour");
-            assertThat(consignee.voie()).isEqualTo(VoieDAdministration.ORALE);
+            assertThat(consignee.voie()).isEqualTo(ORALE);
             assertThat(consignee.source()).isEqualTo(SourceDeLaMedication.PRESCRIPTION);
             assertThat(consignee.prescripteur()).contains("Dre Gagnon");
             assertThat(consignee.estActive()).isTrue();
@@ -79,7 +84,7 @@ class MedicationEtConsultationTest {
             LigneDeMedication magistrale = LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null,
                             "Préparation magistrale — crème 2 %", "application matin et soir",
-                            VoieDAdministration.CUTANEE, SourceDeLaMedication.PRESCRIPTION,
+                            CUTANEE, SourceDeLaMedication.PRESCRIPTION,
                             "Dre Gagnon", IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null);
 
             assertThat(magistrale.codeProduit()).isEmpty();
@@ -111,30 +116,30 @@ class MedicationEtConsultationTest {
         void saisiesRefusees() {
             assertThatThrownBy(() -> LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(null, CAPITALE, null, "M", "P",
-                            VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
                             IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, " ", "P",
-                            VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
                             IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null,
                             "m".repeat(LigneDeMedication.LONGUEUR_MAXIMALE_DE_LA_DENOMINATION + 1),
-                            "P", VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE,
+                            "P", ORALE, SourceDeLaMedication.RELEVE_PHARMACIE,
                             null, IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", " ",
-                            VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
                             IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("sans dose");
             assertThatThrownBy(() -> LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M",
                             "p".repeat(LigneDeMedication.LONGUEUR_MAXIMALE_DE_LA_POSOLOGIE + 1),
-                            VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
                             IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> LigneDeMedication.consigner(
@@ -143,7 +148,7 @@ class MedicationEtConsultationTest {
                     "inf.tremblay", MAINTENANT, null)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", "P",
-                            VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
                             null), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> LigneDeMedication.consigner(
@@ -156,7 +161,7 @@ class MedicationEtConsultationTest {
                     null)).isInstanceOf(NullPointerException.class);
             assertThatThrownBy(() -> LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", "P",
-                            VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
                             MAINTENANT.plusSeconds(1)), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("futur");
@@ -219,7 +224,7 @@ class MedicationEtConsultationTest {
 
             LigneDeMedication sansCode = LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "Métoprolol 50 MG",
-                            "P", VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE,
+                            "P", ORALE, SourceDeLaMedication.RELEVE_PHARMACIE,
                             null, IL_Y_A_UN_MOIS), "inf.tremblay", MAINTENANT, null);
             assertThat(sansCode.cleDeDoublon()).isEqualTo("nom:metoprolol 50 mg");
         }
@@ -244,9 +249,6 @@ class MedicationEtConsultationTest {
         void libelles() {
             for (SourceDeLaMedication source : SourceDeLaMedication.values()) {
                 assertThat(source.libelle()).isNotBlank();
-            }
-            for (VoieDAdministration voie : VoieDAdministration.values()) {
-                assertThat(voie.libelle()).isNotBlank();
             }
             assertThat(SourceDeLaMedication.PRESCRIPTION.exigeUnPrescripteur()).isTrue();
             assertThat(SourceDeLaMedication.DECLARATION_USAGER.exigeUnPrescripteur()).isFalse();

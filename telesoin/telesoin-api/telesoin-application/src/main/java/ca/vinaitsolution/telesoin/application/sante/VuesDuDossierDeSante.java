@@ -1,5 +1,8 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import java.util.function.Function;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
@@ -108,14 +111,14 @@ public final class VuesDuDossierDeSante {
                 statut.laQuestionAEtePosee(), statut.declareA(), statut.declarePar());
     }
 
-    static VueMedication versVue(LigneDeMedication ligne) {
+    static VueMedication versVue(LigneDeMedication ligne, Function<IdentifiantValeur, ValeurDeReferentiel> voies) {
         return new VueMedication(
                 ligne.identifiant().toString(),
                 ligne.codeProduit().orElse(null),
                 ligne.denominationSaisie(),
                 ligne.posologie(),
-                ligne.voie().name(),
-                ligne.voie().libelle(),
+                ligne.voie().valeur().toString(),
+                voies.apply(ligne.voie()).libelles().francais(),
                 ligne.source().name(),
                 ligne.source().libelle(),
                 ligne.prescripteur().orElse(null),

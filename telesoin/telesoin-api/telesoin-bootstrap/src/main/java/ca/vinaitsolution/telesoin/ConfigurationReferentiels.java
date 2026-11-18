@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import static ca.vinaitsolution.telesoin.domain.referentiel.SemenceDeValeur.de;
 
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
@@ -33,6 +34,21 @@ public class ConfigurationReferentiels {
      * Ex-énumération {@code TypeIntervention}; les mêmes codes, pour que la migration 037 rattache
      * chaque note existante à sa valeur.
      */
+    /** Voies d'administration d'un médicament (ex-énumération VoieDAdministration, FONC-T03). */
+    @Bean
+    public TypeDeReferentiel voieDAdministration() {
+        return TypeDeReferentiel.declarer(LigneDeMedication.REFERENTIEL_DE_LA_VOIE, "dossier-sante").valeurs(
+                de("ORALE", "Voie orale").enAnglais("Oral"),
+                de("SOUS_CUTANEE", "Voie sous-cutanée").enAnglais("Subcutaneous"),
+                de("INTRAMUSCULAIRE", "Voie intramusculaire").enAnglais("Intramuscular"),
+                de("INTRAVEINEUSE", "Voie intraveineuse").enAnglais("Intravenous"),
+                de("INHALEE", "Voie inhalée").enAnglais("Inhaled"),
+                de("CUTANEE", "Voie cutanée").enAnglais("Topical"),
+                de("OPHTALMIQUE", "Voie ophtalmique").enAnglais("Ophthalmic"),
+                de("RECTALE", "Voie rectale").enAnglais("Rectal"),
+                de("AUTRE", "Autre voie").enAnglais("Other route"));
+    }
+
     @Bean
     public TypeDeReferentiel typeDIntervention() {
         return TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante").valeurs(

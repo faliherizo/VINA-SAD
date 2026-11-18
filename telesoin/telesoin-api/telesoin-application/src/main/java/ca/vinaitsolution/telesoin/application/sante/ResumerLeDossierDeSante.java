@@ -1,5 +1,9 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import java.util.function.Function;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
@@ -29,9 +33,11 @@ public class ResumerLeDossierDeSante implements LectureDuDossierDeSante {
     private final DepotProblemes depotProblemes;
     private final DepotAllergies depotAllergies;
     private final DepotMedication depotMedication;
+    private final ConsulterLesReferentiels referentiels;
 
     public ResumerLeDossierDeSante(DepotProblemes depotProblemes, DepotAllergies depotAllergies,
-                                   DepotMedication depotMedication) {
+                                   DepotMedication depotMedication, ConsulterLesReferentiels referentiels) {
+        this.referentiels = referentiels;
         this.depotProblemes = depotProblemes;
         this.depotAllergies = depotAllergies;
         this.depotMedication = depotMedication;
@@ -50,9 +56,11 @@ public class ResumerLeDossierDeSante implements LectureDuDossierDeSante {
                 .map(this::decrire)
                 .toList();
 
+        Function<IdentifiantValeur, ValeurDeReferentiel> voies =
+                referentiels.resolveur(contexte.etablissement(), LigneDeMedication.REFERENTIEL_DE_LA_VOIE);
         List<String> medication = depotMedication.duDossier(contexte, usager).stream()
                 .filter(LigneDeMedication::estActive)
-                .map(this::decrire)
+                .map(ligne -> decrire(ligne, voies))
                 .toList();
 
         return new ResumeSante(problemes, allergies, medication,
@@ -80,9 +88,9 @@ public class ResumerLeDossierDeSante implements LectureDuDossierDeSante {
                 allergie.criticite().libelle());
     }
 
-    private String decrire(LigneDeMedication ligne) {
+    private static String decrire(LigneDeMedication ligne, Function<IdentifiantValeur, ValeurDeReferentiel> voies) {
         return "%s — %s, %s, depuis le %s".formatted(ligne.denominationSaisie(), ligne.posologie(),
-                ligne.voie().libelle().toLowerCase(java.util.Locale.FRENCH),
+                voies.apply(ligne.voie()).libelles().francais().toLowerCase(java.util.Locale.FRENCH),
                 ligne.debutA().toString().substring(0, 10));
     }
 }

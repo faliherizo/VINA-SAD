@@ -44,6 +44,52 @@
         "attributs": {},
         "codeExterne": null
       }
+    ],
+    "voie-d-administration": [
+      {
+        "id": "0000000b-0000-4000-8000-000000000001",
+        "code": "ORALE",
+        "libelleFrancais": "Voie orale",
+        "libelleAnglais": "Oral",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000b-0000-4000-8000-000000000002",
+        "code": "INHALEE",
+        "libelleFrancais": "Voie inhalée",
+        "libelleAnglais": "Inhaled",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000b-0000-4000-8000-000000000003",
+        "code": "SOUS_CUTANEE",
+        "libelleFrancais": "Voie sous-cutanée",
+        "libelleAnglais": "Subcutaneous",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000b-0000-4000-8000-000000000004",
+        "code": "AUTRE",
+        "libelleFrancais": "Autre voie",
+        "libelleAnglais": "Other route",
+        "ordre": 3,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
     ]
   },
   "scenario": {

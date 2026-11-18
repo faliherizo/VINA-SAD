@@ -113,13 +113,12 @@ class ListesMetierArchitectureTest {
             Map.entry("sante/NiveauDUrgence", "US-203"),
             Map.entry("sante/SourceDeLaMedication", "US-203"),
             Map.entry("sante/TypeDeConsultation", "US-203"),
-            Map.entry("sante/VoieDAdministration", "US-203"),
             Map.entry("sante/VoieDeTemperature", "US-203"),
             Map.entry("tache/OrigineTache", "US-203"),
             Map.entry("usager/SourceUsager", "US-203"));
 
     /** 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention ». */
-    private static final int PLAFOND_A_MIGRER = 20;
+    private static final int PLAFOND_A_MIGRER = 19;
 
     private static Set<String> enumerationsDuDomaine() throws IOException {
         Set<String> trouvees = new TreeSet<>();

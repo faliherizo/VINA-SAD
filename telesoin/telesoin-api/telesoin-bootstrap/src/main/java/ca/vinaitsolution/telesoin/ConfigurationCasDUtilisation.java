@@ -203,9 +203,10 @@ public class ConfigurationCasDUtilisation {
                                                                  DepotAllergies depotAllergies,
                                                                  RepertoireDesProduits repertoire,
                                                                  DepotConsentements depotConsentements,
+                                                                 ConsulterLesReferentiels referentiels,
                                                                  Clock horloge) {
-        return new TenirLeProfilMedicamenteux(depotMedication, depotAllergies, repertoire,
-                depotConsentements, horloge);
+        return new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(depotMedication, depotAllergies,
+                repertoire, depotConsentements, referentiels), horloge);
     }
 
     @Bean
@@ -243,8 +244,9 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public LectureDuDossierDeSante lectureDuDossierDeSante(DepotProblemes depotProblemes,
                                                            DepotAllergies depotAllergies,
-                                                           DepotMedication depotMedication) {
-        return new ResumerLeDossierDeSante(depotProblemes, depotAllergies, depotMedication);
+                                                           DepotMedication depotMedication,
+                                                           ConsulterLesReferentiels referentiels) {
+        return new ResumerLeDossierDeSante(depotProblemes, depotAllergies, depotMedication, referentiels);
     }
 
     @Bean

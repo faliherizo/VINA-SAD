@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application;
 
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
@@ -83,9 +84,9 @@ class AucunTitreDAccesTest {
          * personne prend, donc ce dont elle souffre. Un proche que l'usager n'a pas désigné n'y a
          * pas accès, même s'il est bel et bien proche de quelqu'un d'autre.
          */
-        TenirLeProfilMedicamenteux medication = new TenirLeProfilMedicamenteux(
+        TenirLeProfilMedicamenteux medication = new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(
                 new DepotsEnMemoire.Medication(), new DepotsEnMemoire.Allergies(),
-                new DepotsEnMemoire.Produits(), consentements, HORLOGE);
+                new DepotsEnMemoire.Produits(), consentements, new ReferentielsDEssai().consultation()), HORLOGE);
 
         assertThatThrownBy(() -> medication.consulter(PROCHE_SANS_CONSENTEMENT, USAGER))
                 .isInstanceOf(AccesRefuse.class);

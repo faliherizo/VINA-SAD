@@ -16,7 +16,6 @@ import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.domain.sante.SystemeDeCodage;
 import ca.vinaitsolution.telesoin.domain.sante.TypeDeConsultation;
-import ca.vinaitsolution.telesoin.domain.sante.VoieDAdministration;
 import ca.vinaitsolution.telesoin.domain.sante.VoieDeTemperature;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -242,7 +241,7 @@ public class DossierDeSanteController {
             String posologie,
 
             @NotNull(message = "Indiquez la voie d'administration.")
-            VoieDAdministration voie,
+            UUID voie,
 
             @NotNull(message = "Indiquez d'où vient l'information.")
             SourceDeLaMedication source,

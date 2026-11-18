@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application;
 
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -101,8 +102,8 @@ class GardesDeRoleTest {
                 new DepotsEnMemoire.Taches(), new CyclesDeVieDEssai().cycles(), HORLOGE);
         TenirLaListeDesProblemes problemes =
                 new TenirLaListeDesProblemes(new DepotsEnMemoire.Problemes(), consentements, HORLOGE);
-        TenirLeProfilMedicamenteux profil = new TenirLeProfilMedicamenteux(medication, allergies,
-                new DepotsEnMemoire.Produits(), consentements, HORLOGE);
+        TenirLeProfilMedicamenteux profil = new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(medication, allergies,
+                new DepotsEnMemoire.Produits(), consentements, new ReferentielsDEssai().consultation()), HORLOGE);
         TenirLesAllergies volet = new TenirLesAllergies(allergies, consentements, HORLOGE);
         TenirLesConsultations consultations = new TenirLesConsultations(
                 new DepotsEnMemoire.Consultations(), new DepotsEnMemoire.Problemes(), medication,

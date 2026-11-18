@@ -174,7 +174,8 @@ export class ServiceSante {
     codeProduit?: string | null;
     denomination: string;
     posologie: string;
-    voie: string;
+    /** Identifiant de la valeur du référentiel des voies; le serveur refuse une absence. */
+    voie: string | null;
     source: string;
     prescripteur?: string | null;
     debutA: string;

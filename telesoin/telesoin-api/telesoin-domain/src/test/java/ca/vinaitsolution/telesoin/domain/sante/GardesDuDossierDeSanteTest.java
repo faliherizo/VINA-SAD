@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,6 +30,9 @@ import org.junit.jupiter.api.Test;
  */
 @DisplayName("Dossier de santé — les gardes, des deux côtés")
 class GardesDuDossierDeSanteTest {
+
+    /** Voies du référentiel de l'établissement (ex-énumération), désignées par leur identifiant. */
+    private static final IdentifiantValeur ORALE = new IdentifiantValeur(new java.util.UUID(0xB, 1));
 
     private static final IdentifiantUsager USAGER =
             IdentifiantUsager.de("11111111-1111-4111-8111-111111111111");
@@ -239,23 +243,23 @@ class GardesDuDossierDeSanteTest {
         @Test
         @DisplayName("refuse dénomination, posologie, source, auteur et horodatage nuls")
         void champsNuls() {
-            assertThatThrownBy(() -> consigner(null, "P", VoieDAdministration.ORALE,
+            assertThatThrownBy(() -> consigner(null, "P", ORALE,
                     SourceDeLaMedication.RELEVE_PHARMACIE, null, AVANT, "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> consigner("M", null, VoieDAdministration.ORALE,
+            assertThatThrownBy(() -> consigner("M", null, ORALE,
                     SourceDeLaMedication.RELEVE_PHARMACIE, null, AVANT, "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> consigner("M", "P", VoieDAdministration.ORALE, null, null,
+            assertThatThrownBy(() -> consigner("M", "P", ORALE, null, null,
                     AVANT, "inf.tremblay", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> consigner("M", "P", VoieDAdministration.ORALE,
+            assertThatThrownBy(() -> consigner("M", "P", ORALE,
                     SourceDeLaMedication.RELEVE_PHARMACIE, null, AVANT, null, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> consigner("M", "P", VoieDAdministration.ORALE,
+            assertThatThrownBy(() -> consigner("M", "P", ORALE,
                     SourceDeLaMedication.RELEVE_PHARMACIE, null, AVANT, "inf.tremblay", null))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, null, null, "M", "P",
-                            VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
                             AVANT), "inf.tremblay", MAINTENANT, null))
                     .isInstanceOf(RegleMetierViolee.class);
         }
@@ -263,7 +267,7 @@ class GardesDuDossierDeSanteTest {
         @Test
         @DisplayName("tient un prescripteur vide pour absent")
         void prescripteurVide() {
-            assertThatThrownBy(() -> consigner("M", "P", VoieDAdministration.ORALE,
+            assertThatThrownBy(() -> consigner("M", "P", ORALE,
                     SourceDeLaMedication.PRESCRIPTION, "   ", AVANT, "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("nomme son prescripteur");
@@ -274,7 +278,7 @@ class GardesDuDossierDeSanteTest {
         void codeEtDerogationVides() {
             LigneDeMedication ligne = LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, "   ", "M", "P",
-                            VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
                             AVANT), "inf.tremblay", MAINTENANT, "   ");
 
             assertThat(ligne.codeProduit()).isEmpty();
@@ -295,7 +299,7 @@ class GardesDuDossierDeSanteTest {
         void reconstitutionSansHorodatage() {
             assertThatThrownBy(() -> LigneDeMedication.reconstituer(UUID.randomUUID(),
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", "P",
-                            VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
                             AVANT),
                     new LigneDeMedication.Consignation("inf.tremblay", null, null),
                     new LigneDeMedication.EtatPersiste(null, null, null)))
@@ -305,7 +309,7 @@ class GardesDuDossierDeSanteTest {
         @Test
         @DisplayName("accepte une date de début absente rejetée plus loin, jamais silencieusement")
         void debutNul() {
-            assertThatThrownBy(() -> consigner("M", "P", VoieDAdministration.ORALE,
+            assertThatThrownBy(() -> consigner("M", "P", ORALE,
                     SourceDeLaMedication.RELEVE_PHARMACIE, null, null, "inf.tremblay", MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
         }
@@ -313,12 +317,12 @@ class GardesDuDossierDeSanteTest {
         private LigneDeMedication ligne() {
             return LigneDeMedication.consigner(
                     new LigneDeMedication.Prescription(USAGER, CAPITALE, null, "M", "P",
-                            VoieDAdministration.ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
+                            ORALE, SourceDeLaMedication.RELEVE_PHARMACIE, null,
                             AVANT), "inf.tremblay", MAINTENANT, null);
         }
 
         private LigneDeMedication consigner(String denomination, String posologie,
-                                            VoieDAdministration voie, SourceDeLaMedication source,
+                                            IdentifiantValeur voie, SourceDeLaMedication source,
                                             String prescripteur, Instant debut, String auteur,
                                             Instant maintenant) {
             return LigneDeMedication.consigner(

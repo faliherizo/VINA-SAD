@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { SelectionReferentiel } from '../../partage/selection-referentiel';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -47,7 +48,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
 @Component({
   selector: 'ts-dossier-sante',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormsModule, DatePipe],
+  imports: [RouterLink, FormsModule, DatePipe, SelectionReferentiel],
   styleUrl: './dossier-sante.css',
   template: `
     <nav class="fil" aria-label="Fil d'Ariane">
@@ -528,14 +529,13 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                     />
                   </div>
 
-                  <div class="champ">
-                    <label for="medicament-voie">Voie d'administration</label>
-                    <select id="medicament-voie" class="ts-champ__controle" name="voie" [(ngModel)]="formMedicament.voie">
-                      @for (voie of voies; track voie.code) {
-                        <option [value]="voie.code">{{ voie.libelle }}</option>
-                      }
-                    </select>
-                  </div>
+                  <!-- Liste tirée du référentiel de l'établissement (FONC-T03) : ses valeurs, dans son ordre. -->
+                  <ts-selection-referentiel
+                    class="champ"
+                    type="voie-d-administration"
+                    libelle="Voie d'administration"
+                    [(valeur)]="formMedicament.voie"
+                  />
 
                   <div class="champ">
                     <label for="medicament-source">Source de l'information</label>
@@ -1013,18 +1013,6 @@ export class DossierSante {
     { cle: 'chronologie', libelle: 'Chronologie' },
   ];
 
-  protected readonly voies = [
-    { code: 'ORALE', libelle: 'Voie orale' },
-    { code: 'INHALEE', libelle: 'Voie inhalée' },
-    { code: 'SOUS_CUTANEE', libelle: 'Voie sous-cutanée' },
-    { code: 'INTRAMUSCULAIRE', libelle: 'Voie intramusculaire' },
-    { code: 'INTRAVEINEUSE', libelle: 'Voie intraveineuse' },
-    { code: 'CUTANEE', libelle: 'Voie cutanée' },
-    { code: 'OPHTALMIQUE', libelle: 'Voie ophtalmique' },
-    { code: 'RECTALE', libelle: 'Voie rectale' },
-    { code: 'AUTRE', libelle: 'Autre voie' },
-  ];
-
   protected readonly typesDeConsultation = [
     { code: 'TELECONSULTATION', libelle: 'Téléconsultation' },
     { code: 'APPEL_DE_SUIVI', libelle: 'Appel de suivi' },
@@ -1062,7 +1050,8 @@ export class DossierSante {
     codeProduit: '',
     denomination: '',
     posologie: '',
-    voie: 'ORALE',
+    /** Identifiant d'une valeur du référentiel; la liste retient la première à son chargement. */
+    voie: null as string | null,
     source: 'PRESCRIPTION',
     prescripteur: '',
     debutA: this.aujourdHui,

@@ -1,5 +1,9 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import java.util.function.Function;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
@@ -16,7 +20,6 @@ import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import ca.vinaitsolution.telesoin.domain.sante.ProduitDuRepertoire;
 import ca.vinaitsolution.telesoin.domain.sante.RepertoireDesProduits;
 import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
-import ca.vinaitsolution.telesoin.domain.sante.VoieDAdministration;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
@@ -48,20 +51,26 @@ public class TenirLeProfilMedicamenteux {
     private final DepotAllergies depotAllergies;
     private final RepertoireDesProduits repertoire;
     private final DepotConsentements depotConsentements;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    public TenirLeProfilMedicamenteux(DepotMedication depotMedication, DepotAllergies depotAllergies,
-                                      RepertoireDesProduits repertoire,
-                                      DepotConsentements depotConsentements, Clock horloge) {
-        this.depotMedication = depotMedication;
-        this.depotAllergies = depotAllergies;
-        this.repertoire = repertoire;
-        this.depotConsentements = depotConsentements;
+    /** Les dépendances, regroupées : le référentiel des voies s'ajoute aux dépôts (FONC-T03). */
+    public record Sources(DepotMedication depotMedication, DepotAllergies depotAllergies,
+                          RepertoireDesProduits repertoire, DepotConsentements depotConsentements,
+                          ConsulterLesReferentiels referentiels) {
+    }
+
+    public TenirLeProfilMedicamenteux(Sources sources, Clock horloge) {
+        this.depotMedication = sources.depotMedication();
+        this.depotAllergies = sources.depotAllergies();
+        this.repertoire = sources.repertoire();
+        this.depotConsentements = sources.depotConsentements();
+        this.referentiels = sources.referentiels();
         this.horloge = horloge;
     }
 
     public record Consignation(IdentifiantUsager usager, String codeProduit, String denomination,
-                               String posologie, VoieDAdministration voie,
+                               String posologie, UUID voie,
                                SourceDeLaMedication source, String prescripteur, Instant debutA,
                                String derogationAllergie) {
     }
@@ -75,12 +84,14 @@ public class TenirLeProfilMedicamenteux {
     public List<VuesDuDossierDeSante.VueMedication> consulter(ContexteAutorisation contexte,
                                                                IdentifiantUsager usager) {
         exigerLaLecture(contexte, usager);
+        Function<IdentifiantValeur, ValeurDeReferentiel> voies =
+                referentiels.resolveur(contexte.etablissement(), LigneDeMedication.REFERENTIEL_DE_LA_VOIE);
         return depotMedication.duDossier(contexte, usager).stream()
                 // Les lignes actives d'abord : c'est ce que la personne prend aujourd'hui, et c'est
                 // la seule question qu'on pose à un profil médicamenteux en situation d'urgence.
                 .sorted(Comparator.comparing(LigneDeMedication::estActive).reversed()
                         .thenComparing(Comparator.comparing(LigneDeMedication::debutA).reversed()))
-                .map(VuesDuDossierDeSante::versVue)
+                .map(ligne -> VuesDuDossierDeSante.versVue(ligne, voies))
                 .toList();
     }
 
@@ -114,7 +125,10 @@ public class TenirLeProfilMedicamenteux {
 
         LigneDeMedication ligne = LigneDeMedication.consigner(
                 new LigneDeMedication.Prescription(commande.usager(), contexte.etablissement(),
-                        commande.codeProduit(), denomination, commande.posologie(), commande.voie(),
+                        commande.codeProduit(), denomination, commande.posologie(),
+                        // Une voie désactivée reste lisible sur les lignes passées, mais ne se choisit plus.
+                        referentiels.exigerActive(contexte.etablissement(), LigneDeMedication.REFERENTIEL_DE_LA_VOIE,
+                                commande.voie()).id(),
                         commande.source(), commande.prescripteur(), commande.debutA()),
                 contexte.identifiantUtilisateur(), maintenant, commande.derogationAllergie());
 

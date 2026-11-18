@@ -18,7 +18,6 @@ import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.domain.sante.TypeDeConsultation;
-import ca.vinaitsolution.telesoin.domain.sante.VoieDAdministration;
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
 import ca.vinaitsolution.telesoin.application.interpretation.InterpreterLeDossier;
 import ca.vinaitsolution.telesoin.application.protocole.SimulerProtocole;
@@ -450,7 +449,7 @@ class DefenseEnProfondeurTest {
          */
         LigneDeMedication etrangere = LigneDeMedication.consigner(
                 new LigneDeMedication.Prescription(USAGER, ABITIBI, null, "Salbutamol",
-                        "2 inhalations", VoieDAdministration.INHALEE,
+                        "2 inhalations", new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(UUID.randomUUID()),
                         SourceDeLaMedication.PRESCRIPTION, "dr.abitibi", MAINTENANT),
                 "inf.abitibi", MAINTENANT, null);
         DepotMedication quiFuit = new DepotsEnMemoire.Medication() {
@@ -461,9 +460,9 @@ class DefenseEnProfondeurTest {
             }
         };
 
-        assertThatThrownBy(() -> new TenirLeProfilMedicamenteux(quiFuit,
+        assertThatThrownBy(() -> new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(quiFuit,
                 new DepotsEnMemoire.Allergies(), new DepotsEnMemoire.Produits(),
-                new DepotsEnMemoire.Consentements(), HORLOGE)
+                new DepotsEnMemoire.Consentements(), new ReferentielsDEssai().consultation()), HORLOGE)
                 .arreter(capitale(), new TenirLeProfilMedicamenteux.Arret(etrangere.identifiant(),
                         MAINTENANT, "fin de traitement")))
                 .isInstanceOf(AccesRefuse.class);

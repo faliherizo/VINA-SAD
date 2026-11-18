@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -22,6 +23,12 @@ import java.util.UUID;
  */
 public final class LigneDeMedication {
 
+    /**
+     * Référentiel des voies d'administration (ex-énumération, FONC-T03) : une valeur de
+     * l'établissement, référencée par son identifiant; le code ne lit jamais son code (ADR-0004).
+     */
+    public static final String REFERENTIEL_DE_LA_VOIE = "voie-d-administration";
+
     public static final int LONGUEUR_MAXIMALE_DE_LA_DENOMINATION = 240;
     public static final int LONGUEUR_MAXIMALE_DE_LA_POSOLOGIE = 240;
 
@@ -31,7 +38,7 @@ public final class LigneDeMedication {
     private final String codeProduit;
     private final String denominationSaisie;
     private final String posologie;
-    private final VoieDAdministration voie;
+    private final IdentifiantValeur voie;
     private final SourceDeLaMedication source;
     private final String prescripteur;
     private final Instant debutA;
@@ -108,7 +115,7 @@ public final class LigneDeMedication {
     /** Ce que la ligne énonce. Le code du produit est facultatif : la saisie libre reste possible. */
     public record Prescription(IdentifiantUsager usager, IdentifiantEtablissement etablissement,
                                String codeProduit, String denominationSaisie, String posologie,
-                               VoieDAdministration voie, SourceDeLaMedication source,
+                               IdentifiantValeur voie, SourceDeLaMedication source,
                                String prescripteur, Instant debutA) {
     }
 
@@ -224,7 +231,7 @@ public final class LigneDeMedication {
         return posologie;
     }
 
-    public VoieDAdministration voie() {
+    public IdentifiantValeur voie() {
         return voie;
     }
 
