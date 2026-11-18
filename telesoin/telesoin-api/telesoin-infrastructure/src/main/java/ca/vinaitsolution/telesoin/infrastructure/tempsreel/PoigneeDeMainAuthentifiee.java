@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.tempsreel;
 
 import ca.vinaitsolution.telesoin.infrastructure.securite.EtablirLaSessionHttp;
 import ca.vinaitsolution.telesoin.infrastructure.securite.UtilisateurTelesoin;
+import jakarta.servlet.http.HttpSession;
 import java.security.Principal;
 import java.util.Map;
 import java.util.Optional;
@@ -80,14 +81,14 @@ public class PoigneeDeMainAuthentifiee extends DefaultHandshakeHandler implement
         if (!(requete instanceof ServletServerHttpRequest servlet)) {
             return Optional.empty();
         }
-        Optional<UtilisateurTelesoin> deLaSession =
-                EtablirLaSessionHttp.identiteOuverteParConnexion(servlet.getServletRequest().getSession(false));
+        HttpSession session = servlet.getServletRequest().getSession(false);
+        Optional<UtilisateurTelesoin> deLaSession = EtablirLaSessionHttp.identiteOuverteParConnexion(session);
         if (deLaSession.isPresent()) {
-            return deLaSession.map(utilisateur -> new UtilisateurTempsReel(utilisateur, true));
+            return deLaSession.map(utilisateur -> UtilisateurTempsReel.deLaSession(utilisateur, session));
         }
         return requete.getPrincipal() instanceof Authentication authentification
                 && authentification.getPrincipal() instanceof UtilisateurTelesoin deDeveloppement
-                ? Optional.of(new UtilisateurTempsReel(deDeveloppement, false))
+                ? Optional.of(UtilisateurTempsReel.deDeveloppement(deDeveloppement))
                 : Optional.empty();
     }
 }

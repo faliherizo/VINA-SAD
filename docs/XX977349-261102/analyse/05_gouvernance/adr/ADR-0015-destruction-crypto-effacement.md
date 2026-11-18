@@ -95,9 +95,13 @@ sessions à invalider.
 - `FiltreSessionEnVigueur`, placé juste après le chargement du contexte de sécurité : seule
   l'identité *déposée dans la session* est contrôlée; compte disparu → session invalidée, 401, aucun
   contrôleur atteint.
-- La destruction pose **la même question**, dans sa transaction, après l'effacement : l'UUID de
+- La destruction pose la question de l'existence, dans sa transaction, après l'effacement : l'UUID de
   l'usager (portée USAGER) ou tout compte de l'établissement (portée ETABLISSEMENT). S'il en reste un,
-  rien n'est inscrit (`EffacementIncomplet`). Sinon le journal inscrit `sessions = REFUSEES`
+  rien n'est inscrit (`EffacementIncomplet`). *Complément ADR-0022 (2026-11-18)* : la question des
+  sessions est devenue plus stricte (compte actif, établissement actif); la destruction passe donc par
+  un port distinct, `ComptesSubsistants`, qui ne demande que l'existence — un établissement en clôture
+  n'a plus aucun compte « en vigueur », et la question des sessions conclurait à tort à l'effacement.
+  Rien ne subsiste → aucune session ne peut agir : l'inscription `REFUSEES` reste exacte. Sinon le journal inscrit `sessions = REFUSEES`
   (`journal_effacement.sessions`, 069); les journaux antérieurs reçoivent `NON_TRAITEES`, et leur
   attestation continue de dire que les sessions n'ont **pas** été fermées.
 - Attestation et compte rendu : ligne « Sessions ouvertes par les comptes effacés » reprise du
@@ -114,8 +118,9 @@ Conséquences : une lecture indexée par requête authentifiée par session. Les
 milieu de vie ne sont pas visés par une destruction ciblée : ils demeurent, et perdent l'accès à
 l'usager avec ses données. **Hors de ce traitement** : les jetons LiveKit déjà émis (5 minutes). Les
 connexions STOMP sont désormais authentifiées par la session HTTP et relisent le compte à chaque
-connexion, abonnement et envoi (ADR-0022); seule la réception des diffusions d'un abonnement accordé
-avant la destruction se poursuit jusqu'à la déconnexion.
+connexion, abonnement et envoi (ADR-0022); depuis le complément de l'ADR-0022, chaque diffusion
+revalide aussi le droit de son destinataire et ferme la connexion d'un compte qui n'existe plus — la
+réception sur un abonnement accordé avant la destruction ne se poursuit plus.
 
 Conformité : `FiltreSessionEnVigueurTest`; `DestructionApplicationTest` (compte subsistant → rien
 d'inscrit); `DestructionSurPostgresTest` — sur PostgreSQL, une session ouverte par la vraie porte

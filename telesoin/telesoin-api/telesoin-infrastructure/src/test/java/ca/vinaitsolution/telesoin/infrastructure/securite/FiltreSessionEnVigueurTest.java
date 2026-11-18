@@ -2,7 +2,6 @@ package ca.vinaitsolution.telesoin.infrastructure.securite;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ca.vinaitsolution.telesoin.application.donnees.ComptesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.ArrayList;
@@ -37,17 +36,9 @@ class FiltreSessionEnVigueurTest {
     /** Comptes présents, sous la forme « établissement/identité ». */
     private final Set<String> presents = new java.util.HashSet<>(Set.of("SQ-AT/" + USAGER, "SQ-CN/inf.tremblay"));
     private final List<String> questions = new ArrayList<>();
-    private final FiltreSessionEnVigueur filtre = new FiltreSessionEnVigueur(new ComptesEnVigueur() {
-        @Override
-        public boolean enVigueur(String identite, IdentifiantEtablissement etablissement) {
-            questions.add(etablissement.code() + "/" + identite);
-            return presents.contains(etablissement.code() + "/" + identite);
-        }
-
-        @Override
-        public boolean auMoinsUnDans(IdentifiantEtablissement etablissement) {
-            throw new AssertionError("le filtre ne pose que la question du compte de la session");
-        }
+    private final FiltreSessionEnVigueur filtre = new FiltreSessionEnVigueur((identite, etablissement) -> {
+        questions.add(etablissement.code() + "/" + identite);
+        return presents.contains(etablissement.code() + "/" + identite);
     });
 
     @AfterEach

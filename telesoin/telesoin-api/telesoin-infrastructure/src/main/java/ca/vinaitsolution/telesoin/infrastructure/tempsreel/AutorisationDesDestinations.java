@@ -60,14 +60,21 @@ public class AutorisationDesDestinations implements ChannelInterceptor {
         }
         String destination = accesseur.getDestination() == null ? "" : accesseur.getDestination();
         if (StompCommand.SUBSCRIBE.equals(accesseur.getCommand())) {
-            autoriserLAbonnement(UtilisateurTempsReel.de(accesseur.getUser()), destination);
+            exigerLaLecture(UtilisateurTempsReel.de(accesseur.getUser()), destination);
         } else if (StompCommand.SEND.equals(accesseur.getCommand()) && !destination.startsWith(PREFIXE_APPLICATION)) {
             throw new AccesRefuse("Envoi refusé : seules les destinations de l'application sont admises.");
         }
         return message;
     }
 
-    private void autoriserLAbonnement(UtilisateurTempsReel identite, String destination) {
+    /**
+     * Refuse la lecture d'une destination — à l'abonnement, puis à chaque diffusion
+     * ({@link RevalidationDesDiffusions}) : un droit accordé une fois ne vaut pas pour la suite.
+     *
+     * @param destination la destination telle que le client l'a demandée (forme {@code /user/...}
+     *                    pour une file individuelle)
+     */
+    void exigerLaLecture(UtilisateurTempsReel identite, String destination) {
         if (destination.startsWith(PREFIXE_INDIVIDUEL)) {
             return;
         }
