@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.JournalDEffacement;
 import ca.vinaitsolution.telesoin.domain.donnees.OperationDEffacement;
 import ca.vinaitsolution.telesoin.domain.donnees.PorteeDeLaDestruction;
 import ca.vinaitsolution.telesoin.domain.donnees.SituationDeLInstruction;
+import ca.vinaitsolution.telesoin.domain.donnees.SortDesSessions;
 import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -69,7 +70,8 @@ class DestructionApplicationTest {
     private final ContratsEnMemoire contrats = new ContratsEnMemoire();
     private final RegistreEnMemoire registre = new RegistreEnMemoire();
     private final EffaceurDEssai effaceur = new EffaceurDEssai(registre);
-    private final PortesDeLaDestruction portes = new PortesDeLaDestruction(registre, effaceur);
+    private final ComptesDEssai comptes = new ComptesDEssai(registre);
+    private final PortesDeLaDestruction portes = new PortesDeLaDestruction(registre, effaceur, comptes);
     private final DetruireLesDonnees detruire = new DetruireLesDonnees(etablissements, contrats, portes, horodatage);
     private final ConsulterLesDestructions consulter = new ConsulterLesDestructions(etablissements, portes, horodatage);
 
@@ -220,6 +222,9 @@ class DestructionApplicationTest {
             assertThat(vue.execution().conserverJusquAu()).isEqualTo(LocalDate.of(2029, 11, 17));
             assertThat(vue.execution().methode()).isEqualTo(JournalDEffacement.METHODE);
             assertThat(effaceur.inscritDansLUnite).isTrue();
+            assertThat(registre.journaux.get(instruction).sessions()).isEqualTo(SortDesSessions.REFUSEES);
+            assertThat(comptes.questions).as("le compte de l'usager, relu dans l'unité de l'effacement")
+                    .containsExactly("SQ-CN/" + USAGER + " (dans l'unité)");
             assertThatThrownBy(() -> detruire.executer(EXPLOITATION, "SQ-CN", instruction))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà été exécutée");
             assertThat(effaceur.effacements).isEqualTo(1);
@@ -234,6 +239,33 @@ class DestructionApplicationTest {
             assertThatThrownBy(() -> detruire.executer(EXPLOITATION, "SQ-CN", instruction))
                     .isInstanceOf(EffacementIncomplet.class);
             assertThat(registre.journaux).isEmpty();
+        }
+
+        @Test
+        @DisplayName("le compte de l'usager subsiste après l'effacement : ses sessions resteraient ouvertes, rien n'est inscrit")
+        void compteDeLUsagerSubsistant() {
+            UUID instruction = detruire.consigner(EXPLOITATION, "SQ-CN", surUsager(USAGER)).identifiant();
+            comptes.enVigueur.add("SQ-CN/" + USAGER);
+
+            assertThatThrownBy(() -> detruire.executer(EXPLOITATION, "SQ-CN", instruction))
+                    .isInstanceOf(EffacementIncomplet.class).hasMessageContaining("sessions");
+            assertThat(registre.journaux).isEmpty();
+        }
+
+        @Test
+        @DisplayName("au terme du contrat, aucun compte de l'établissement ne doit rester; sinon rien n'est inscrit")
+        void finDeContratSansCompteRestant() {
+            UUID instruction = detruire.consigner(EXPLOITATION, "SQ-AT", finDeContrat(LocalDate.of(2026, 11, 1))).identifiant();
+            comptes.etablissementsPeuples.add(ABITIBI);
+
+            assertThatThrownBy(() -> detruire.executer(EXPLOITATION, "SQ-AT", instruction))
+                    .isInstanceOf(EffacementIncomplet.class);
+            assertThat(registre.journaux).isEmpty();
+
+            comptes.etablissementsPeuples.clear();
+            detruire.executer(EXPLOITATION, "SQ-AT", instruction);
+            assertThat(registre.journaux.get(instruction).sessions()).isEqualTo(SortDesSessions.REFUSEES);
+            assertThat(comptes.questions).containsExactly("SQ-AT/* (dans l'unité)", "SQ-AT/* (dans l'unité)");
         }
 
         @Test
@@ -425,6 +457,35 @@ class DestructionApplicationTest {
             } finally {
                 registre.dansLUnite = false;
             }
+        }
+    }
+
+    /** Comptes en vigueur, interrogés en notant s'ils le sont dans l'unité de l'effacement. */
+    private static final class ComptesDEssai implements ComptesEnVigueur {
+        private final RegistreEnMemoire registre;
+        private final Set<String> enVigueur = new java.util.HashSet<>();
+        private final Set<IdentifiantEtablissement> etablissementsPeuples = new java.util.HashSet<>();
+        private final List<String> questions = new ArrayList<>();
+
+        ComptesDEssai(RegistreEnMemoire registre) {
+            this.registre = registre;
+        }
+
+        @Override
+        public boolean enVigueur(String identite, IdentifiantEtablissement etablissement) {
+            String cle = etablissement.code() + "/" + identite;
+            questions.add(cle + unite());
+            return enVigueur.contains(cle);
+        }
+
+        @Override
+        public boolean auMoinsUnDans(IdentifiantEtablissement etablissement) {
+            questions.add(etablissement.code() + "/*" + unite());
+            return etablissementsPeuples.contains(etablissement);
+        }
+
+        private String unite() {
+            return registre.dansLUnite ? " (dans l'unité)" : " (hors de l'unité)";
         }
     }
 }

@@ -76,8 +76,91 @@ reste « Proposé » pour sa part cryptographique.
 **Non livré** : chiffrement des colonnes par clé d'établissement et destruction de la clé
 (effacement cryptographique); effacement des sauvegardes, WAL et répliques; réécriture NIST 800-88
 des supports; journaux d'infrastructure, caches hors base, préproduction; invalidation des sessions
-HTTP ouvertes d'un compte détruit; transmission du journal en 10 jours ouvrables (le journal est
-consultable et téléchargeable, sans circuit de demande dédié).
+HTTP ouvertes d'un compte détruit (livrée le 2026-11-18, ci-dessous); transmission du journal en 10
+jours ouvrables (le journal est consultable et téléchargeable, sans circuit de demande dédié).
+
+## Mise en œuvre — sessions ouvertes des comptes détruits (FONC-S06, FONC-S07), 2026-11-18
+
+Constat : la session HTTP (conteneur de servlets, en mémoire, sans Spring Session) garde l'identité
+déposée à l'ouverture (`EtablirLaSessionHttp`) et ne relisait jamais le compte. Un usager détruit sur
+instruction, ou le personnel d'un établissement détruit au terme du contrat, continuait d'agir jusqu'à
+l'expiration de la session.
+
+Décision : **chaque requête d'une session relit son compte** plutôt que de tenir un registre des
+sessions à invalider.
+
+- Port de lecture `ComptesEnVigueur` (application), adaptateur `ComptesEnVigueurJdbc` : le compte
+  existe-t-il encore sous cette identité métier dans cet établissement ? Index
+  `idx_compte_identite_metier` (Liquibase 069).
+- `FiltreSessionEnVigueur`, placé juste après le chargement du contexte de sécurité : seule
+  l'identité *déposée dans la session* est contrôlée; compte disparu → session invalidée, 401, aucun
+  contrôleur atteint.
+- La destruction pose **la même question**, dans sa transaction, après l'effacement : l'UUID de
+  l'usager (portée USAGER) ou tout compte de l'établissement (portée ETABLISSEMENT). S'il en reste un,
+  rien n'est inscrit (`EffacementIncomplet`). Sinon le journal inscrit `sessions = REFUSEES`
+  (`journal_effacement.sessions`, 069); les journaux antérieurs reçoivent `NON_TRAITEES`, et leur
+  attestation continue de dire que les sessions n'ont **pas** été fermées.
+- Attestation et compte rendu : ligne « Sessions ouvertes par les comptes effacés » reprise du
+  journal; « Effacement cryptographique (ADR-0015) : NON effectué »; connexions temps réel et jetons
+  média déjà émis déclarés non révoqués.
+
+Options écartées : registre en mémoire des sessions par compte (`SessionRegistry`) — propre à
+l'instance qui détruit, il laisse ouvertes les sessions tenues par les autres instances; Spring
+Session en base — invalidation explicite possible, mais nouveau stockage de sessions, migration du
+témoin et du renouvellement contre la fixation, pour un gain nul tant que le compte est relu; table de
+révocation — redondante, le compte effacé suffit à refuser.
+
+Conséquences : une lecture indexée par requête authentifiée par session. Les comptes des proches et du
+milieu de vie ne sont pas visés par une destruction ciblée : ils demeurent, et perdent l'accès à
+l'usager avec ses données. **Hors de ce traitement** : les connexions STOMP déjà établies (l'identité
+y est déclarée par la trame CONNECT, sans lien avec la session HTTP; l'autorisation y est faite message
+par message, sur des données désormais effacées) et les jetons LiveKit déjà émis (5 minutes).
+
+Conformité : `FiltreSessionEnVigueurTest`; `DestructionApplicationTest` (compte subsistant → rien
+d'inscrit); `DestructionSurPostgresTest` — sur PostgreSQL, une session ouverte par la vraie porte
+(`POST /api/session`) est refusée après la destruction, celle d'un autre usager, d'un intervenant, ou
+de la même identité dans un autre établissement ne l'est pas; au terme du contrat, toutes les sessions
+de l'établissement le sont, pas celles du voisin.
+
+## Évaluation de l'effacement cryptographique, 2026-11-18 — non réalisé dans ce lot
+
+L'option 1 reste la cible; elle n'est **pas** réalisée, et l'attestation déclare « NON effectué ». Elle
+ne tient pas dans un lot pour les raisons suivantes, qui sont autant de décisions à prendre :
+
+1. **Périmètre** : plus de 60 tables sont effacées au terme du contrat. Chiffrer « les colonnes
+   sensibles » suppose d'abord un inventaire colonne par colonne (identité de l'usager, NAM, réponses,
+   mesures, synthèses, messages, notes, pièces et photos `bytea`), validé par le responsable PRP de
+   l'organisme : une colonne oubliée reste lisible dans les sauvegardes, et l'effacement cryptographique
+   n'est alors plus démontrable.
+2. **Recherche et tri** : la recherche par NAM et par nom, les tris par nom, les filtres SQL sur des
+   valeurs cliniques (règles d'alerte, cohortes, indicateurs) cessent de fonctionner sur un champ
+   chiffré. Il faut un index aveugle (HMAC par établissement) pour l'égalité, et renoncer au tri et aux
+   recherches partielles côté base — ou les déplacer dans l'application.
+3. **Clés** : une clé de données par établissement, enveloppée par une clé maîtresse dans un KMS
+   hébergé au Canada (choix du fournisseur KMS, séquestre, rotation, double contrôle pour la
+   destruction); la perte de la clé maîtresse est la perte de toutes les données. Aucune infrastructure
+   KMS n'existe aujourd'hui dans le dépôt.
+4. **Reprise des données existantes** : il faut réécrire chaque ligne en clair en ligne chiffrée. Or
+   les tables en ajout seul (journal 041, registre de sécurité 046, cycles de vie 048, historique
+   clinique 062, historique des tâches 067) refusent toute mise à jour par déclencheur : la reprise
+   exige une levée encadrée de ces verrous, analogue à celle de la destruction — et, si des colonnes
+   du journal (041) sont retenues, le recalcul de sa chaîne d'empreintes, qui scelle le contenu en clair.
+5. **Sauvegardes antérieures** : les sauvegardes écrites avant la reprise contiennent les données en
+   clair; l'effacement cryptographique ne les couvre qu'après expiration de la rétention de ces
+   sauvegardes. La politique de rétention est une décision d'exploitation.
+6. **Performance** : chiffrement et déchiffrement AES-GCM par champ à chaque lecture et écriture JPA
+   et JDBC (convertisseurs JPA, adaptateurs JDBC, export ADR-0014, effaceur et son empreinte SHA-256
+   calculée sur le contenu). À mesurer sur les écrans de liste (file de revue, cohortes).
+
+Plan proposé : (a) inventaire des colonnes et décision PRP; (b) choix du KMS et procédure de
+séquestre/destruction de clé (ADR à part); (c) port `CoffreDeCles` (application) et adaptateur KMS,
+plus un adaptateur local pour les essais, couverts par une même suite de contrat; (d) chiffrement
+enveloppe AES-256-GCM par établissement dans des convertisseurs JPA et les adaptateurs JDBC, avec
+index aveugles; (e) reprise par lots sous levée encadrée des verrous en ajout seul, réversible
+jusqu'à validation; (f) à la destruction de fin de contrat, destruction de la clé dans le KMS
+consignée au journal d'effacement (nouvelle valeur, attestation alors « effectué » pour cette ligne);
+(g) essai de conformité : restaurer une sauvegarde antérieure à la destruction et constater
+l'illisibilité.
 
 ## Liens
 

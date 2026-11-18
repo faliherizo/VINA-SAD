@@ -281,13 +281,34 @@ class DestructionTest {
         void incompletALaConstruction() {
             Effacement complet = effacement(0);
             LocalDate jusquau = LocalDate.of(2029, 11, 17);
-            assertThatThrownBy(() -> new JournalDEffacement(null, "e", complet, jusquau, QUEBEC)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", null, jusquau, QUEBEC)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", complet, null, QUEBEC)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", complet, jusquau, null))
+            SortDesSessions refusees = SortDesSessions.REFUSEES;
+            assertThatThrownBy(() -> new JournalDEffacement(null, "e", complet, jusquau, QUEBEC, refusees))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", null, jusquau, QUEBEC, refusees))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", complet, null, QUEBEC, refusees))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", complet, jusquau, null, refusees))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("fuseau");
-            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), null, complet, jusquau, QUEBEC)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), " ", complet, jusquau, QUEBEC)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", complet, jusquau, QUEBEC, null))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("sessions");
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), null, complet, jusquau, QUEBEC, refusees))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), " ", complet, jusquau, QUEBEC, refusees))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("les sessions ne sont déclarées refusées que si aucun compte visé ne subsiste; sinon rien n'est inscrit")
+        void sessionsVerifiees() {
+            JournalDEffacement etabli = JournalDEffacement.etablir(ciblee(), "exploitation", effacement(0), QUEBEC);
+
+            assertThat(etabli.sessions()).as("rien n'est affirmé avant vérification").isEqualTo(SortDesSessions.NON_TRAITEES);
+            JournalDEffacement verifie = etabli.sessionsVerifiees(false);
+            assertThat(verifie.sessions()).isEqualTo(SortDesSessions.REFUSEES);
+            assertThat(verifie).usingRecursiveComparison().ignoringFields("sessions").isEqualTo(etabli);
+            assertThatThrownBy(() -> etabli.sessionsVerifiees(true))
+                    .isInstanceOf(EffacementIncomplet.class).hasMessageContaining("sessions resteraient ouvertes");
         }
 
         @Test
@@ -362,8 +383,33 @@ class DestructionTest {
                             "[ ] par destruction logique et effacement physique en utilisant un logiciel de réécriture : NON effectué",
                             "42 ligne(s) effacée(s) dans 2 table(s)", "mesure : 41 ligne(s), empreinte SHA-256 " + EMPREINTE,
                             "journal_utilisation : chaîne d'empreintes", "Sauvegardes", "aucun effacement NIST SP 800-88",
-                            "Clés de chiffrement", "qui prend fin le 2026-10-31", "Signature de l'employé(e)",
+                            "Aucune clé de chiffrement propre", "qui prend fin le 2026-10-31", "Signature de l'employé(e)",
                             "Début : 2026-11-17 10:00:00", "Durée : 2000 ms", "conservé jusqu'au 2029-11-17");
+        }
+
+        @Test
+        @DisplayName("le sort des sessions est celui du journal : refusées si constaté, NON fermées sinon")
+        void sortDesSessions() {
+            JournalDEffacement nonTraitees = JournalDEffacement.etablir(DestructionTest.finDeContrat(), "exploitation",
+                    effacement(0), QUEBEC);
+
+            assertThat(texte(AttestationDeDestruction.de("Capitale-Nationale", nonTraitees)))
+                    .contains("Sessions ouvertes par les comptes effacés : NON fermées par ce traitement")
+                    .doesNotContain("refusées dès leur requête suivante");
+            assertThat(texte(AttestationDeDestruction.de("Capitale-Nationale", nonTraitees.sessionsVerifiees(false))))
+                    .contains("Sessions ouvertes par les comptes effacés : refusées dès leur requête suivante",
+                            "aucun compte visé ne subsiste")
+                    .doesNotContain("NON fermées");
+        }
+
+        @Test
+        @DisplayName("l'effacement cryptographique de l'ADR-0015 est déclaré NON effectué, temps réel et jetons média non révoqués")
+        void effacementCryptographiqueNonEffectue() {
+            JournalDEffacement journal = journal(DestructionTest.ciblee(), FIN).sessionsVerifiees(false);
+
+            assertThat(texte(AttestationDeDestruction.de("Capitale-Nationale", journal)))
+                    .contains("Effacement cryptographique (ADR-0015) : NON effectué",
+                            "Connexions temps réel (WebSocket) déjà établies et jetons d'accès média déjà émis : non révoqués");
         }
 
         @Test

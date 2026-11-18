@@ -15,8 +15,10 @@ import java.util.List;
  * <p>Le document ne dit que ce qui a été fait. Sur les trois cases de l'annexe C, il coche « autre
  * mode » et le décrit; il laisse vide celle de l'effacement physique par réécriture, que
  * l'application ne fait pas. Une rubrique énumère ce que le traitement ne couvre pas — sauvegardes,
- * journaux d'infrastructure, clés —, pour que personne ne signe en croyant le contraire. Les champs
- * propres au signataire restent à remplir : seule une personne autorisée désignée signe (10.23.06 b) iv)).
+ * journaux d'infrastructure, clés, effacement cryptographique —, pour que personne ne signe en
+ * croyant le contraire. Le sort des sessions ouvertes est repris du journal, tel qu'il a été
+ * constaté. Les champs propres au signataire restent à remplir : seule une personne autorisée
+ * désignée signe (10.23.06 b) iv)).
  */
 public record AttestationDeDestruction(String titre, List<Rubrique> rubriques) {
 
@@ -85,7 +87,8 @@ public record AttestationDeDestruction(String titre, List<Rubrique> rubriques) {
                 "Outil : traitement d'effacement de la plateforme Télésoin (PostgreSQL, SQL DELETE)",
                 "Méthode : " + JournalDEffacement.METHODE,
                 "Journal d'effacement conservé jusqu'au " + journal.conserverJusquAu()
-                        + " au moins (annexe 10.23.06 A : 3 ans minimum)"));
+                        + " au moins (annexe 10.23.06 A : 3 ans minimum)",
+                "Sessions ouvertes par les comptes effacés : " + journal.sessions().constat()));
     }
 
     private static Rubrique modes() {
@@ -118,7 +121,10 @@ public record AttestationDeDestruction(String titre, List<Rubrique> rubriques) {
         return new Rubrique("Hors de ce traitement (annexe 10.23.06 A) — à traiter et attester séparément", List.of(
                 "Sauvegardes, journaux de transactions (WAL) et répliques de la base : non touchés par ce traitement.",
                 "Espace libéré dans les fichiers de la base : non réécrit; aucun effacement NIST SP 800-88 n'a été fait.",
-                "Clés de chiffrement et secrets : aucune clé propre à l'établissement n'existe; rien n'a été remplacé ni détruit.",
+                "Effacement cryptographique (ADR-0015) : NON effectué. Aucune clé de chiffrement propre à "
+                        + "l'établissement n'existe; rien n'a été remplacé ni détruit.",
+                "Connexions temps réel (WebSocket) déjà établies et jetons d'accès média déjà émis : non révoqués; "
+                        + "ils cessent à leur fermeture ou à leur expiration.",
                 "Journaux d'infrastructure (serveur d'application, mandataire, conteneurs) et environnements de préproduction : non touchés.",
                 "Caches hors de la base (navigateurs, appareils mobiles), messagerie, outils de partage et billetterie : non touchés.",
                 "Fichiers hors de la base : la plateforme ne garde aucun paquet d'export; les photos de profil sont en base et suivent leur table."));

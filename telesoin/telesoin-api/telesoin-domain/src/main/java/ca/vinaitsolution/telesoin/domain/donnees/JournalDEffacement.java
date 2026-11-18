@@ -18,11 +18,15 @@ import java.time.ZoneId;
  * efface les paramètres de l'établissement — son fuseau compris —; relu plus tard, le journal ne doit
  * pas changer de jour avec le fuseau de la plateforme.
  *
+ * <p>Le sort des sessions ouvertes par les comptes effacés y est inscrit aussi : un journal ne dit
+ * qu'elles sont refusées que si cela a été vérifié à son exécution ({@link #sessionsVerifiees}).
+ *
  * @param executeePar compte de l'exploitation qui a exécuté la destruction
  * @param fuseau      fuseau de l'établissement au moment de l'exécution
+ * @param sessions    sort des sessions ouvertes par les comptes effacés
  */
 public record JournalDEffacement(InstructionDeDestruction instruction, String executeePar, Effacement effacement,
-                                 LocalDate conserverJusquAu, ZoneId fuseau) {
+                                 LocalDate conserverJusquAu, ZoneId fuseau, SortDesSessions sessions) {
 
     public static final int ANNEES_DE_CONSERVATION = 3;
 
@@ -41,9 +45,10 @@ public record JournalDEffacement(InstructionDeDestruction instruction, String ex
     public static final String SYSTEME = "Base de données PostgreSQL de production de la plateforme (schéma applicatif).";
 
     public JournalDEffacement {
-        if (instruction == null || effacement == null || conserverJusquAu == null || fuseau == null) {
-            throw new RegleMetierViolee(
-                    "Un journal d'effacement porte son instruction, son effacement, sa conservation et son fuseau.");
+        if (instruction == null || effacement == null || conserverJusquAu == null || fuseau == null
+                || sessions == null) {
+            throw new RegleMetierViolee("Un journal d'effacement porte son instruction, son effacement, sa "
+                    + "conservation, son fuseau et le sort des sessions.");
         }
         if (executeePar == null || executeePar.isBlank()) {
             throw new RegleMetierViolee("Un journal d'effacement nomme qui a exécuté la destruction.");
@@ -52,6 +57,9 @@ public record JournalDEffacement(InstructionDeDestruction instruction, String ex
 
     /**
      * Établit le journal d'un effacement achevé.
+     *
+     * <p>Les sessions y sont d'abord « non traitées » : rien n'est affirmé de ce qui n'a pas été
+     * vérifié. Seul {@link #sessionsVerifiees} les déclare refusées.
      *
      * @throws EffacementIncomplet si le recomptage a encore trouvé une ligne : on n'inscrit pas une
      *                             destruction qui n'a pas eu lieu
@@ -63,7 +71,25 @@ public record JournalDEffacement(InstructionDeDestruction instruction, String ex
         }
         LocalDate executeLe = LocalDate.ofInstant(effacement.fin(), fuseau);
         return new JournalDEffacement(instruction, executeePar, effacement, executeLe.plusYears(ANNEES_DE_CONSERVATION),
-                fuseau);
+                fuseau, SortDesSessions.NON_TRAITEES);
+    }
+
+    /**
+     * Constate, après l'effacement et dans sa transaction, qu'aucun compte visé ne subsiste : chaque
+     * requête relisant son compte, toute session ouverte par l'un d'eux est refusée à la suivante.
+     *
+     * @param compteVisePresent un compte visé est-il encore trouvé, par la question même que pose
+     *                          chaque requête ?
+     * @throws EffacementIncomplet s'il en reste un : ses sessions resteraient ouvertes, et l'on
+     *                             n'inscrit pas une destruction qui laisse son titulaire agir
+     */
+    public JournalDEffacement sessionsVerifiees(boolean compteVisePresent) {
+        if (compteVisePresent) {
+            throw new EffacementIncomplet(
+                    "Un compte visé subsiste après l'effacement : ses sessions resteraient ouvertes; rien n'est inscrit.");
+        }
+        return new JournalDEffacement(instruction, executeePar, effacement, conserverJusquAu, fuseau,
+                SortDesSessions.REFUSEES);
     }
 
     /** Le jour civil de l'exécution, au calendrier de l'établissement. */

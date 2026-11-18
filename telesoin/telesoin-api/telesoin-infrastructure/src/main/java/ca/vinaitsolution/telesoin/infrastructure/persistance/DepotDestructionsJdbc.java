@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.InstructionDeDestruction;
 import ca.vinaitsolution.telesoin.domain.donnees.JournalDEffacement;
 import ca.vinaitsolution.telesoin.domain.donnees.OperationDEffacement;
 import ca.vinaitsolution.telesoin.domain.donnees.PorteeDeLaDestruction;
+import ca.vinaitsolution.telesoin.domain.donnees.SortDesSessions;
 import ca.vinaitsolution.telesoin.domain.donnees.TermesDeLInstruction;
 import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -64,10 +65,10 @@ public class DepotDestructionsJdbc implements DepotDestructions {
         Consignation instruction = journal.instruction().consignation();
         Effacement effacement = journal.effacement();
         jdbc.sql("insert into journal_effacement (instruction, etablissement, executee_par, debut, fin, methode, "
-                        + "conserver_jusqu_au, fuseau) values (?, ?, ?, ?, ?, ?, ?, ?)")
+                        + "conserver_jusqu_au, fuseau, sessions) values (?, ?, ?, ?, ?, ?, ?, ?, ?)")
                 .params(instruction.identifiant(), instruction.etablissement().code(), journal.executeePar(),
                         utc(effacement.debut()), utc(effacement.fin()), JournalDEffacement.METHODE, journal.conserverJusquAu(),
-                        journal.fuseau().getId())
+                        journal.fuseau().getId(), journal.sessions().name())
                 .update();
         String insertion = "insert into journal_effacement_table (instruction, etablissement, nom_table, sort, lignes, "
                 + "empreinte, restantes, motif) values (?, ?, ?, ?, ?, ?, ?, ?)";
@@ -119,12 +120,13 @@ public class DepotDestructionsJdbc implements DepotDestructions {
                         conservations.add(new Conservation(ligne.getString("nom_table"), ligne.getString("motif")));
                     }
                 });
-        return jdbc.sql("select executee_par, debut, fin, conserver_jusqu_au, fuseau from journal_effacement "
+        return jdbc.sql("select executee_par, debut, fin, conserver_jusqu_au, fuseau, sessions from journal_effacement "
                         + "where instruction = ?")
                 .param(identifiant)
                 .query((ligne, rang) -> new JournalDEffacement(instruction, ligne.getString("executee_par"),
                         new Effacement(operations, conservations, instant(ligne, "debut"), instant(ligne, "fin")),
-                        ligne.getObject("conserver_jusqu_au", LocalDate.class), ZoneId.of(ligne.getString("fuseau"))))
+                        ligne.getObject("conserver_jusqu_au", LocalDate.class), ZoneId.of(ligne.getString("fuseau")),
+                        SortDesSessions.valueOf(ligne.getString("sessions"))))
                 .optional();
     }
 

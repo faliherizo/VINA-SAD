@@ -138,3 +138,5 @@ databaseChangeLog:
       file: db/changelog/067-historique-des-taches.sql
   - include:
       file: db/changelog/068-type-de-beneficiaire.sql
+  - include:
+      file: db/changelog/069-sessions-des-comptes-detruits.sql

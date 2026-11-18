@@ -113,6 +113,7 @@ class ListesMetierArchitectureTest {
             Map.entry("donnees/SituationDeLaDemande", "position d'une demande par rapport au délai de l'organisme, calculée"),
             Map.entry("donnees/SituationDeLExtraction", "position de l'extraction de fin de contrat par rapport au délai de 30 jours (Contrat 10.06), calculée"),
             Map.entry("donnees/SituationDeLInstruction", "position d'une instruction de destruction par rapport à son échéance, calculée"),
+            Map.entry("donnees/SortDesSessions", "constat inscrit au journal d'effacement par la destruction elle-même (FONC-S06, FONC-S07), non une saisie : ses deux valeurs disent ce que le traitement a fait"),
             Map.entry("suivi/EtatSuivi", "US-208"),
             Map.entry("tache/EtatTache", "US-208"),
             Map.entry("mesure/StatutMesureAttendue", "US-208"),
