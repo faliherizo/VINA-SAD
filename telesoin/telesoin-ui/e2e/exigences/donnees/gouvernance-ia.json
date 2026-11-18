@@ -8,7 +8,8 @@
       "sources": "Prochaines mesures, messages de l'équipe et fiches remises, sous réserve du consentement à l'aide automatisée.",
       "moteur": "Assistant local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
       "transmetHorsDuParc": false,
-      "soumisALAutorisation": true
+      "soumisALAutorisation": true,
+      "assujettissement": "PAR_SON_MODULE"
     },
     {
       "cle": "guide",
@@ -17,7 +18,8 @@
       "sources": "Mode d'emploi de l'application seulement; aucun dossier d'usager.",
       "moteur": "Guide local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
       "transmetHorsDuParc": false,
-      "soumisALAutorisation": true
+      "soumisALAutorisation": true,
+      "assujettissement": "PAR_SON_MODULE"
     },
     {
       "cle": "interpretation",
@@ -26,7 +28,8 @@
       "sources": "Mesures et observations d'une période bornée, dépouillées de tout identifiant direct.",
       "moteur": "Règles locales VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
       "transmetHorsDuParc": false,
-      "soumisALAutorisation": false
+      "soumisALAutorisation": false,
+      "assujettissement": "AUCUN_REGLES_DETERMINISTES"
     }
   ],
   "etablissement": {

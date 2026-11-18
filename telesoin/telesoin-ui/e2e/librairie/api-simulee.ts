@@ -548,6 +548,7 @@ const CONSENTEMENT_SIMULE = {
   note: 'Explication donnée au domicile.',
   redacteurConfigure: 'Règles locales VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc',
   redacteurTransmetHorsDuParc: false,
+  redacteurFondeSurUnModele: false,
   lectureActuellementPossible: true,
 };
 
@@ -634,6 +635,11 @@ interface Options {
    * appels de la sous-partie qu'il vérifie absents.
    */
   readonly modulesInactifs?: readonly string[];
+  /**
+   * Décision d'aide automatisée rendue au dossier et à l'espace de l'usager; à défaut, un consentement
+   * accordé sous un rédacteur à règles. FONC-S13 : un modèle sans autorisation se simule ici.
+   */
+  readonly consentementAide?: unknown;
 }
 
 /** Modules que la version déclare (ConfigurationModules), socle compris. */
@@ -2294,11 +2300,11 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   });
 
   await page.route('**/api/usagers/*/consentement-aide', async (route) => {
-    await route.fulfill({ json: CONSENTEMENT_SIMULE as object });
+    await route.fulfill({ json: (options.consentementAide ?? CONSENTEMENT_SIMULE) as object });
   });
 
   await page.route('**/api/espace-usager/*/consentement-aide', async (route) => {
-    await route.fulfill({ json: CONSENTEMENT_SIMULE as object });
+    await route.fulfill({ json: (options.consentementAide ?? CONSENTEMENT_SIMULE) as object });
   });
 
   await page.route('**/api/espace-usager/*/rapport-de-sante', async (route) => {

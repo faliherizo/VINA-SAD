@@ -81,6 +81,52 @@ public final class RegistreDesAutorisationsIa {
                         "Aucune autorisation « %s » au registre de « %s ».".formatted(identifiant, etablissement)));
     }
 
+    /**
+     * Exige une autorisation en vigueur pour un usage d'IA qu'aucun module soumis ne porte — l'aide à
+     * l'interprétation quand un modèle la rédige (ADR-0020).
+     *
+     * <p>Sans règle de continuité : celle-ci ne vaut que pour un module d'IA activé avant le registre
+     * (migration 035). Un tel usage n'a jamais été activé par personne; le laisser servir sur un registre
+     * vide reviendrait à présumer une autorisation.
+     *
+     * @param usage ce qui est refusé, dit à la personne qui le demande
+     * @throws AutorisationIaRequise avec la raison : jamais inscrite, retirée, expirée ou pas encore en vigueur
+     */
+    public void exigerPourLUsageLe(LocalDate jour, String usage) {
+        Optional<String> empechement = empechementLe(jour);
+        if (empechement.isPresent()) {
+            throw new AutorisationIaRequise("%s : %s (Contrat 10.26).".formatted(usage, empechement.get()));
+        }
+    }
+
+    /**
+     * Pourquoi aucune autorisation n'est en vigueur ce jour-là; vide si l'une l'est.
+     *
+     * <p>La raison se lit sur la dernière autorisation inscrite : c'est elle que l'établissement
+     * reconnaîtra (« celle de mars a été retirée »), non la plus ancienne.
+     */
+    public Optional<String> empechementLe(LocalDate jour) {
+        if (enVigueurLe(jour).isPresent()) {
+            return Optional.empty();
+        }
+        if (estVide()) {
+            return Optional.of("aucune autorisation écrite de l'organisme n'est inscrite au registre");
+        }
+        AutorisationIa derniere = autorisations.getFirst();
+        String reference = derniere.termes().ecrit().reference();
+        EtatDeLAutorisationIa etat = derniere.etatLe(jour);
+        if (etat == EtatDeLAutorisationIa.RETIREE) {
+            return Optional.of("l'autorisation « %s » a été retirée".formatted(reference));
+        }
+        if (etat == EtatDeLAutorisationIa.A_VENIR) {
+            return Optional.of("l'autorisation « %s » n'entre en vigueur que le %s"
+                    .formatted(reference, derniere.termes().periode().du()));
+        }
+        // Seule reste l'expiration : une période ouverte n'expire jamais, la fin est donc présente.
+        return Optional.of("l'autorisation « %s » a expiré le %s"
+                .formatted(reference, derniere.termes().periode().au()));
+    }
+
     /** @param moduleActive un module soumis à l'autorisation est activé ce jour-là, autorisé ou non */
     public SituationDeLIa situationLe(LocalDate jour, boolean moduleActive) {
         if (enVigueurLe(jour).isPresent()) {

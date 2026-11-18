@@ -47,6 +47,15 @@ public class InterpreteCliniqueLocal implements InterpreteClinique {
         return false;
     }
 
+    /**
+     * Des comptes, des écarts aux seuils publiés et une table d'associations déclarée : rien n'est
+     * appris ni inféré, ce n'est pas un système d'IA au sens de 10.26 (ADR-0020).
+     */
+    @Override
+    public boolean estFondeSurUnModele() {
+        return false;
+    }
+
     @Override
     public SyntheseClinique.Redaction rediger(DonneesAInterpreter donnees) {
         Map<String, List<DonneesAInterpreter.PointObserve>> ecarts = ecartsParParametre(donnees);

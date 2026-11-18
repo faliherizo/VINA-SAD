@@ -247,7 +247,11 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
             </button>
           } @else {
             <p class="vide">
-              @if (!decision.sollicite) {
+              @if (decision.empechementDeLAutorisationIa) {
+                <!-- Ni refus de sa part ni question oubliée : la personne ne doit pas croire l'un ou l'autre. -->
+                Votre établissement n'offre pas en ce moment les rapports rédigés par intelligence
+                artificielle. Les rapports déjà relus par votre équipe restent ci-dessous.
+              } @else if (!decision.sollicite) {
                 Votre équipe de soins ne vous a pas encore posé la question de l'aide automatisée.
               } @else {
                 Vous avez refusé qu'une aide automatisée relise votre dossier. Vous pouvez changer

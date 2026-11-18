@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.plateforme.AssujettissementALAutorisationIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa;
@@ -35,13 +36,15 @@ public class ConfigurationGouvernanceIa {
                                          GuideDeLApplication guide, InterpreteClinique interprete,
                                          TraductionDesLibelles traduction) {
         CleDeModule assistance = new CleDeModule("ia-assistance");
-        // L'aide à l'interprétation relève encore du dossier de santé (voir moduleDossierSante) : déclarée
-        // telle quelle, elle paraît « non soumise » au registre plutôt que d'en être omise.
+        // L'aide à l'interprétation relève du dossier de santé : c'est son moteur, non son module, qui la
+        // soumet à l'autorisation (ADR-0020). Rédigée par des règles, elle figure au registre comme
+        // n'étant pas de l'IA, plutôt que d'en être omise.
         return new PerimetreDeLIa(catalogue, List.of(
                 new SystemeDIa("assistant", assistance, assistant.signature(), assistant.transmetHorsDuParc()),
                 new SystemeDIa("guide", assistance, guide.signature(), guide.transmetHorsDuParc()),
                 new SystemeDIa("interpretation", new CleDeModule("dossier-sante"), interprete.signature(),
-                        interprete.transmetHorsDuParc())),
+                        interprete.transmetHorsDuParc(),
+                        AssujettissementALAutorisationIa.selonSonMoteur(interprete.estFondeSurUnModele()))),
                 traduction);
     }
 

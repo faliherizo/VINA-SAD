@@ -66,6 +66,8 @@ class ListesMetierArchitectureTest {
             Map.entry("plateforme/NatureDeLaDecisionIa", "restriction ou retrait, prévus au contrat (10.26.03)"),
             Map.entry("plateforme/EtatDeLAutorisationIa", "état calculé d'une autorisation, non saisi"),
             Map.entry("plateforme/SituationDeLIa", "situation calculée d'un établissement au regard de l'IA"),
+            Map.entry("plateforme/AssujettissementALAutorisationIa",
+                    "déduit du code en service (module ou moteur déclaré), jamais saisi (ADR-0020)"),
             Map.entry("securite/EtatDeLaMesure", "mesure prise ou envisagée, les deux cas du contrat (10.23.05 b vi)"),
             Map.entry("securite/RubriqueDuSignalement", "rubriques i à vi du signalement, fixées par le contrat (10.23.05 b)"),
             Map.entry("securite/EtapeDeLEvenement", "étape calculée de ce qui est inscrit, non saisie"),

@@ -3,9 +3,9 @@ package ca.vinaitsolution.telesoin.application.interpretation;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.interpretation.ConsentementALAideAutomatisee;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotConsentementsDAideAutomatisee;
-import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -27,12 +27,12 @@ public class GererLeConsentementALAide {
 
     private final DepotConsentementsDAideAutomatisee depot;
     private final DepotEpisodesSuivi depotEpisodes;
-    private final InterpreteClinique interprete;
+    private final RedacteurSousAutorisation interprete;
     private final Clock horloge;
 
     public GererLeConsentementALAide(DepotConsentementsDAideAutomatisee depot,
                                      DepotEpisodesSuivi depotEpisodes,
-                                     InterpreteClinique interprete, Clock horloge) {
+                                     RedacteurSousAutorisation interprete, Clock horloge) {
         this.depot = depot;
         this.depotEpisodes = depotEpisodes;
         this.interprete = interprete;
@@ -44,10 +44,15 @@ public class GererLeConsentementALAide {
      *
      * <p>{@code sollicite} distingue « jamais demandé » de « refusé » : le premier appelle une
      * question à poser, le second appelle qu'on n'y revienne pas.
+     *
+     * <p>{@code empechementDeLAutorisationIa} dit pourquoi un modèle ne peut pas rédiger ici (aucune
+     * autorisation, retirée, expirée — FONC-S13); absent, rien ne l'empêche. L'écran doit le dire tel
+     * quel : « refusé par la personne » serait faux, et pousserait à la solliciter de nouveau.
      */
     public record Decision(String usager, boolean sollicite, boolean accorde,
                            boolean autoriseLeRedacteurDistant, Instant decideA, String recueilliPar,
                            String note, String redacteurConfigure, boolean redacteurTransmetHorsDuParc,
+                           boolean redacteurFondeSurUnModele, String empechementDeLAutorisationIa,
                            boolean lectureActuellementPossible) {
     }
 
@@ -57,7 +62,7 @@ public class GererLeConsentementALAide {
 
     public Decision consulter(ContexteAutorisation contexte, IdentifiantUsager usager) {
         exigerLeTitre(contexte, usager);
-        return versDecision(usager, depot.pour(contexte, usager));
+        return versDecision(contexte.etablissement(), usager, depot.pour(contexte, usager));
     }
 
     @Journalise(ActeJournalise.ACCORDER_CONSENTEMENT)
@@ -74,7 +79,7 @@ public class GererLeConsentementALAide {
                 commande.autoriseLeRedacteurDistant(), horloge.instant(),
                 contexte.identifiantUtilisateur(), commande.note());
         depot.enregistrer(decision);
-        return versDecision(commande.usager(), Optional.of(decision));
+        return versDecision(episode.etablissement(), commande.usager(), Optional.of(decision));
     }
 
     private void exigerLeTitre(ContexteAutorisation contexte, IdentifiantUsager usager) {
@@ -87,15 +92,17 @@ public class GererLeConsentementALAide {
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
     }
 
-    private Decision versDecision(IdentifiantUsager usager,
+    private Decision versDecision(IdentifiantEtablissement etablissement, IdentifiantUsager usager,
                                   Optional<ConsentementALAideAutomatisee> consignee) {
         boolean transmet = interprete.transmetHorsDuParc();
+        boolean modele = interprete.estFondeSurUnModele();
+        String empechement = interprete.empechementPour(etablissement).orElse(null);
         return consignee
                 .map(decision -> new Decision(usager.toString(), true, decision.accorde(),
                         decision.autoriseLeRedacteurDistant(), decision.decideA(),
                         decision.recueilliPar(), decision.note(), interprete.signature(), transmet,
-                        decision.autorise(transmet)))
+                        modele, empechement, empechement == null && decision.autorise(transmet)))
                 .orElseGet(() -> new Decision(usager.toString(), false, false, false, null, null,
-                        null, interprete.signature(), transmet, false));
+                        null, interprete.signature(), transmet, modele, empechement, false));
     }
 }

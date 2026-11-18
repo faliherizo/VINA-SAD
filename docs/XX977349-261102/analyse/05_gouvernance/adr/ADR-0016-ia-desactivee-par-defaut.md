@@ -71,9 +71,11 @@ vérifiée par le fournisseur.
 - **Registre des usages** (10.26.04 c) : `PerimetreDeLIa` décrit les systèmes en service à partir des
   beans réellement injectés (signature du moteur, sortie du parc) et des libellés `ia.systeme.*`.
 - **Non réalisé** : la vérification que l'autorisation « couvre la finalité » d'un module (une
-  autorisation en vigueur vaut pour tous les modules soumis); l'aide à l'interprétation, qui relève
-  encore de `dossier-sante`, est décrite au registre des usages mais n'est pas gardée par l'autorisation
-  (séparation US-310); le test d'architecture « adaptateurs IA appelés seulement par le module IA ».
+  autorisation en vigueur vaut pour tous les modules soumis); le test d'architecture « adaptateurs IA
+  appelés seulement par le module IA ».
+- **Aide à l'interprétation** (2026-11-18) : qualifiée par [ADR-0020](ADR-0020-qualification-aide-interpretation-ia.md)
+  — rédigée par un modèle, sa production est gardée par ce registre (sans règle de continuité); rédigée
+  par des règles déterministes (défaut), elle n'est pas de l'IA et le registre des usages le dit.
 
 ## Liens
 

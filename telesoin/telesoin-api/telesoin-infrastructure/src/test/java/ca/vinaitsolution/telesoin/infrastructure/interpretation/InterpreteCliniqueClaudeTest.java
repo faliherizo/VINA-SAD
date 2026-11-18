@@ -133,11 +133,12 @@ class InterpreteCliniqueClaudeTest {
     }
 
     @Test
-    @DisplayName("prend le modèle par défaut si aucun n'est configuré, et se déclare hors du parc")
+    @DisplayName("prend le modèle par défaut si aucun n'est configuré, se déclare hors du parc et fondé sur un modèle")
     void modeleParDefaut() {
         InterpreteCliniqueClaude interprete = new InterpreteCliniqueClaude(serveur.client(), "");
 
         assertThat(interprete.signature()).contains(InterpreteCliniqueClaude.MODELE);
         assertThat(interprete.transmetHorsDuParc()).isTrue();
+        assertThat(interprete.estFondeSurUnModele()).as("soumis à l'autorisation d'IA (ADR-0020)").isTrue();
     }
 }

@@ -64,6 +64,7 @@ import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
 import ca.vinaitsolution.telesoin.application.interpretation.ConsulterLesSyntheses;
 import ca.vinaitsolution.telesoin.application.interpretation.GererLeConsentementALAide;
 import ca.vinaitsolution.telesoin.application.interpretation.InterpreterLeDossier;
+import ca.vinaitsolution.telesoin.application.interpretation.RedacteurSousAutorisation;
 import ca.vinaitsolution.telesoin.application.interpretation.RetenirUneRecommandation;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotConsentementsDAideAutomatisee;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
@@ -82,6 +83,7 @@ import ca.vinaitsolution.telesoin.domain.sante.RepertoireDesProduits;
 import ca.vinaitsolution.telesoin.application.interpretation.StatuerUneSynthese;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa;
 import ca.vinaitsolution.telesoin.application.evaluation.ConsulterDictionnaire;
 import ca.vinaitsolution.telesoin.application.evaluation.ExtraireJeuDeDonnees;
 import ca.vinaitsolution.telesoin.application.assistance.PoserUneQuestion;
@@ -180,12 +182,23 @@ public class ConfigurationCasDUtilisation {
                                                      DepotSyntheses depotSyntheses,
                                                      DepotConsentementsDAideAutomatisee depotConsentementsDAide,
                                                      LectureDuDossierDeSante dossierDeSante,
-                                                     InterpreteClinique interpreteClinique,
+                                                     RedacteurSousAutorisation redacteur,
                                                      CalendrierDesEtablissements calendrier) {
         return new InterpreterLeDossier(new InterpreterLeDossier.Depots(depotEpisodes, depotMesures,
                 depotMesuresAttendues, depotQuestionnaires, depotAlertes, depotProtocoles,
                 depotUsagers, depotConsentements), depotSyntheses, depotConsentementsDAide,
-                dossierDeSante, interpreteClinique, calendrier);
+                dossierDeSante, redacteur, calendrier);
+    }
+
+    /*
+     * FONC-S13 (ADR-0020) : le rédacteur n'est servi aux cas d'utilisation qu'à travers le registre des
+     * autorisations d'IA, au jour de l'établissement — même calendrier que la garde des modules.
+     */
+    @Bean
+    public RedacteurSousAutorisation redacteurSousAutorisation(InterpreteClinique interpreteClinique,
+                                                               DepotAutorisationsIa autorisations,
+                                                               CalendrierDesEtablissements calendrier) {
+        return new RedacteurSousAutorisation(interpreteClinique, autorisations, calendrier);
     }
 
     // ------------------------------------------------------------------ Dossier de santé
@@ -277,8 +290,8 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public GererLeConsentementALAide gererLeConsentementALAide(
             DepotConsentementsDAideAutomatisee depot, DepotEpisodesSuivi depotEpisodes,
-            InterpreteClinique interpreteClinique, Clock horloge) {
-        return new GererLeConsentementALAide(depot, depotEpisodes, interpreteClinique, horloge);
+            RedacteurSousAutorisation redacteur, Clock horloge) {
+        return new GererLeConsentementALAide(depot, depotEpisodes, redacteur, horloge);
     }
 
     @Bean

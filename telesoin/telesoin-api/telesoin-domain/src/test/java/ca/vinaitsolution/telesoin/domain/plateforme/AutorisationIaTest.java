@@ -239,5 +239,29 @@ class AutorisationIaTest {
         assertThatThrownBy(() -> new SystemeDIa("a", null, "m", false)).isInstanceOf(AutorisationIaInvalide.class);
         assertThatThrownBy(() -> new SystemeDIa("a", module, null, false)).isInstanceOf(AutorisationIaInvalide.class);
         assertThatThrownBy(() -> new SystemeDIa("a", module, " ", false)).isInstanceOf(AutorisationIaInvalide.class);
+        assertThatThrownBy(() -> new SystemeDIa("a", module, "m", false, null))
+                .isInstanceOf(AutorisationIaInvalide.class);
+        assertThat(systeme.assujettissement()).isEqualTo(AssujettissementALAutorisationIa.PAR_SON_MODULE);
+    }
+
+    @Test
+    @DisplayName("ADR-0020 : un modèle est soumis quel que soit son module; des règles ne le sont jamais")
+    void assujettissement() {
+        CleDeModule dossier = new CleDeModule("dossier-sante");
+        SystemeDIa parUnModele = new SystemeDIa("interpretation", dossier, "Modèle m", true,
+                AssujettissementALAutorisationIa.selonSonMoteur(true));
+        SystemeDIa parDesRegles = new SystemeDIa("interpretation", dossier, "Règles locales", false,
+                AssujettissementALAutorisationIa.selonSonMoteur(false));
+        SystemeDIa parSonModule = new SystemeDIa("assistant", new CleDeModule("ia-assistance"), "m", false);
+
+        assertThat(parUnModele.assujettissement()).isEqualTo(AssujettissementALAutorisationIa.PAR_SON_MOTEUR);
+        assertThat(parUnModele.estSoumisALAutorisation(false)).as("module ordinaire, moteur appris").isTrue();
+        assertThat(parUnModele.estSoumisALAutorisation(true)).isTrue();
+        assertThat(parDesRegles.assujettissement())
+                .isEqualTo(AssujettissementALAutorisationIa.AUCUN_REGLES_DETERMINISTES);
+        assertThat(parDesRegles.estSoumisALAutorisation(false)).isFalse();
+        assertThat(parDesRegles.estSoumisALAutorisation(true)).as("des règles ne sont pas de l'IA").isFalse();
+        assertThat(parSonModule.estSoumisALAutorisation(true)).isTrue();
+        assertThat(parSonModule.estSoumisALAutorisation(false)).isFalse();
     }
 }

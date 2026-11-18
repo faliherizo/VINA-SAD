@@ -206,11 +206,7 @@ export function MaSanteEcran() {
           onPress={() => void demander()}
         />
       ) : (
-        <Text style={styles.vide}>
-          {decision && !decision.sollicite
-            ? "Votre équipe de soins ne vous a pas encore posé la question de l'aide automatisée."
-            : 'Vous avez refusé cette aide. Vous pouvez changer d’avis ci-dessous.'}
-        </Text>
+        <Text style={styles.vide}>{raisonSansRapport(decision)}</Text>
       )}
 
       {rapports.map((rapport) => (
@@ -275,6 +271,21 @@ export function MaSanteEcran() {
       ) : null}
     </Ecran>
   );
+}
+
+/**
+ * Pourquoi aucun rapport ne peut être demandé. L'établissement non autorisé à l'IA passe en premier
+ * (FONC-S13) : sinon la personne lirait qu'elle a refusé, ce qu'elle n'a pas fait.
+ */
+function raisonSansRapport(decision: DecisionDAide | null): string {
+  if (decision?.empechementDeLAutorisationIa) {
+    return "Votre établissement n'offre pas en ce moment les rapports rédigés par intelligence artificielle. "
+      + 'Les rapports déjà relus par votre équipe restent ci-dessous.';
+  }
+  if (decision && !decision.sollicite) {
+    return "Votre équipe de soins ne vous a pas encore posé la question de l'aide automatisée.";
+  }
+  return 'Vous avez refusé cette aide. Vous pouvez changer d’avis ci-dessous.';
 }
 
 function criticiteStyle(allergie: AllergieDeclaree) {

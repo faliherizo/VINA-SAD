@@ -104,6 +104,49 @@ class RegistreDesAutorisationsIaTest {
     }
 
     @Nested
+    @DisplayName("usage hors module soumis (ADR-0020) : refusé avec sa raison, sans continuité")
+    class UsageHorsModule {
+
+        private static final String USAGE = "Aucune lecture";
+
+        @Test
+        @DisplayName("en vigueur : aucun empêchement, l'usage passe")
+        void enVigueur() {
+            RegistreDesAutorisationsIa enVigueur = registre(autorisation(JANVIER, null, null));
+            assertThat(enVigueur.empechementLe(MARS)).isEmpty();
+            enVigueur.exigerPourLUsageLe(MARS, USAGE);
+        }
+
+        @Test
+        @DisplayName("registre vide : refusé, la continuité du module d'IA ne s'étend pas à cet usage")
+        void vide() {
+            RegistreDesAutorisationsIa vide = RegistreDesAutorisationsIa.vide(GIM);
+            assertThat(vide.permetLUsageLe(MARS)).as("continuité du module").isTrue();
+            assertThatThrownBy(() -> vide.exigerPourLUsageLe(MARS, USAGE))
+                    .isInstanceOf(AutorisationIaRequise.class)
+                    .hasMessage("Aucune lecture : aucune autorisation écrite de l'organisme n'est inscrite au "
+                            + "registre (Contrat 10.26).");
+        }
+
+        @Test
+        @DisplayName("retirée, expirée ou à venir : la raison nomme la dernière autorisation inscrite")
+        void raisons() {
+            AutorisationIa retiree = autorisation(JANVIER, null, null)
+                    .decider(decision(NatureDeLaDecisionIa.RETRAIT, MARS, "Retrait"), MARS);
+            assertThat(registre(retiree).empechementLe(MARS))
+                    .contains("l'autorisation « LET-2027-01 » a été retirée");
+            assertThat(registre(retiree).empechementLe(JANVIER)).as("avant l'effet du retrait").isEmpty();
+            assertThat(registre(autorisation(JANVIER, MARS, null)).empechementLe(DECEMBRE))
+                    .contains("l'autorisation « LET-2027-01 » a expiré le 2027-03-01");
+            assertThat(registre(autorisation(DECEMBRE, null, null)).empechementLe(MARS))
+                    .contains("l'autorisation « LET-2027-01 » n'entre en vigueur que le 2027-12-31");
+            assertThatThrownBy(() -> registre(retiree).exigerPourLUsageLe(MARS, USAGE))
+                    .isInstanceOf(AutorisationIaRequise.class)
+                    .hasMessage("Aucune lecture : l'autorisation « LET-2027-01 » a été retirée (Contrat 10.26).");
+        }
+    }
+
+    @Nested
     @DisplayName("modules d'IA de l'établissement")
     class Modules {
 

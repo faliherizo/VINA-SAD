@@ -43,4 +43,15 @@ public interface InterpreteClinique {
      * exprimé.
      */
     boolean transmetHorsDuParc();
+
+    /**
+     * Ce rédacteur est-il un modèle appris, plutôt qu'un jeu de règles déclarées ?
+     *
+     * <p>Distinct de {@link #transmetHorsDuParc()} : un modèle hébergé dans l'établissement reste un
+     * système d'intelligence artificielle. C'est cette déclaration, et elle seule, qui soumet la
+     * rédaction à l'autorisation écrite de l'organisme (Contrat 10.26, ADR-0020) — déclarée par le
+     * rédacteur pour la même raison que sa sortie du parc : un nouveau moteur ne peut pas s'y
+     * soustraire par la configuration.
+     */
+    boolean estFondeSurUnModele();
 }

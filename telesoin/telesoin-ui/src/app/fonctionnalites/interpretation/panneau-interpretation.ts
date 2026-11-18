@@ -71,6 +71,10 @@ import { ServiceInterpretation } from './service-interpretation';
                   @if (!decision.sollicite) {
                     La question n'a jamais été posée à cette personne. Aucune lecture ne sera
                     produite tant qu'elle ne l'aura pas été.
+                  } @else if (decision.empechementDeLAutorisationIa && decision.accorde) {
+                    <!-- Le consentement n'est pas en cause : le dire, sinon on la solliciterait de nouveau. -->
+                    Cette personne accepte une relecture automatisée; c'est l'établissement qui n'est
+                    pas autorisé à la faire rédiger par un modèle d'IA.
                   } @else if (!decision.lectureActuellementPossible && decision.accorde) {
                     Cette personne accepte une relecture, mais refuse que ses données sortent de
                     l'établissement. Le rédacteur configuré transmet hors du parc.
@@ -85,7 +89,18 @@ import { ServiceInterpretation } from './service-interpretation';
                   } @else {
                     — aucune donnée ne sort du parc
                   }
+                  @if (decision.redacteurFondeSurUnModele) {
+                    · modèle d'intelligence artificielle, soumis à l'autorisation de l'organisme
+                  } @else {
+                    · règles déterministes, qui ne sont pas de l'intelligence artificielle
+                  }
                 </p>
+                @if (decision.empechementDeLAutorisationIa; as empechement) {
+                  <p class="ts-avis ts-avis--avertissement" role="status">
+                    Aucune nouvelle lecture ne peut être demandée&nbsp;: {{ empechement }} (Contrat 10.26).
+                    Les lectures déjà produites restent consultables et se relisent comme avant.
+                  </p>
+                }
               </div>
 
               @if (peutRecueillir()) {
