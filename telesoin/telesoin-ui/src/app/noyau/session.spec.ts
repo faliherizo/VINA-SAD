@@ -4,6 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 
 import { ContexteUtilisateur } from './contexte-utilisateur';
 import { Session } from './session';
@@ -200,5 +201,42 @@ describe('Session', () => {
     serveur.expectOne('/api/session').flush({}, { status: 500, statusText: 'x' });
 
     expect(contexte.estAuthentifie()).toBeFalse();
+  });
+
+  describe('vérification demandée par la voie temps réel', () => {
+    it('une session qui tient ne change rien', async () => {
+      contexte.definir({ ...identiteComplete, roles: ['ROLE_TS_INTERVENANT'] });
+
+      const verdict = session.verifierLaSession();
+      serveur.expectOne('/api/session').flush({ ...identiteComplete, motDePasseAChanger: false });
+
+      expect(await verdict).toBe('ouverte');
+      expect(contexte.utilisateur()?.identifiant).toBe('inf.tremblay');
+    });
+
+    it('une session close (401) suit la fin de session commune : identité effacée, retour à la connexion', async () => {
+      const routeur = TestBed.inject(Router);
+      const navigation = spyOn(routeur, 'navigate').and.resolveTo(true);
+      sessionStorage.setItem('telesoin.session', JSON.stringify(identiteComplete));
+      contexte.definir({ ...identiteComplete, roles: ['ROLE_TS_INTERVENANT'] });
+
+      const verdict = session.verifierLaSession();
+      serveur.expectOne('/api/session').flush({}, { status: 401, statusText: 'Unauthorized' });
+
+      expect(await verdict).toBe('close');
+      expect(contexte.estAuthentifie()).toBeFalse();
+      expect(sessionStorage.getItem('telesoin.session')).toBeNull();
+      expect(navigation).toHaveBeenCalledOnceWith(['/connexion']);
+    });
+
+    it('un serveur injoignable ne déconnecte pas : un hoquet du réseau ne dit rien de la session', async () => {
+      contexte.definir({ ...identiteComplete, roles: ['ROLE_TS_INTERVENANT'] });
+
+      const verdict = session.verifierLaSession();
+      serveur.expectOne('/api/session').error(new ProgressEvent('error'), { status: 0 });
+
+      expect(await verdict).toBe('injoignable');
+      expect(contexte.estAuthentifie()).toBeTrue();
+    });
   });
 });

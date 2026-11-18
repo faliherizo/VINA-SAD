@@ -94,6 +94,13 @@ import { ServiceTempsReel } from './service-temps-reel';
           La liaison instantanée n'a pas pu s'établir — votre réseau la bloque peut-être. Les
           messages continuent d'arriver, mais à l'ouverture de l'écran plutôt qu'aussitôt.
         </p>
+      } @else if (tempsReel.etat() === 'retire') {
+        <!-- Sans rôle « status » : l'avis l'a déjà annoncé une fois, le répéter ici le ferait lire
+             deux fois. Ce rappel reste à l'écran après que l'avis s'est effacé. -->
+        <p class="precision precision--degrade">
+          Les mises à jour en direct de ce dossier sont interrompues, car votre accès a changé. Les
+          nouveaux messages ne s'afficheront plus d'eux-mêmes.
+        </p>
       }
 
       @if (service.enChargement() && service.messages().length === 0) {

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { DONNEES, simulerLApi } from '../librairie/api-simulee';
 import { seConnecter, seDeconnecter } from '../librairie/connexion';
+import { verifierAucunRecouvrementGeneral } from '../librairie/mise-en-page';
 import { simulerLeTempsReel } from '../librairie/temps-reel-simule';
 
 /**
@@ -424,11 +425,43 @@ test.describe('Messagerie et appel, côté navigateur', () => {
 
     // Un usager qui ignore que sa voie est coupée croit que personne ne lui écrit.
     await expect(page.getByText(/La liaison instantanée n'a pas pu s'établir/)).toBeVisible({
-      // Trois tentatives séparées par le délai de reconnexion du client : la bascule prend une
-      // vingtaine de secondes, et c'est voulu — basculer au premier hoquet afficherait une panne
+      // Trois tentatives séparées par un délai qui double (deux, puis quatre secondes) : la bascule
+      // prend quelques secondes, et c'est voulu — basculer au premier hoquet afficherait une panne
       // là où il n'y a qu'un changement de réseau.
       timeout: 45_000,
     });
+  });
+
+  test('un droit retiré arrête la voie, le dit une fois, et ne se reconnecte pas en boucle', async ({
+    page,
+  }) => {
+    await seConnecter(page, 'usager');
+    await simulerLApi(page, { monCompte: DONNEES.monCompteUsager });
+    const courtier = await simulerLeTempsReel(page);
+    await page.goto(`/mon-espace/${USAGER}`);
+    await courtier.attendreLAbonnement(`/topic/usagers/${USAGER}/messages`);
+
+    // Ce que fait le serveur quand le consentement est retiré : ERROR, puis fermeture (ADR-0022).
+    courtier.retirerLeDroit('Lecture du dossier refusée.');
+
+    const avis = page.getByRole('region', { name: 'Messages' });
+    await expect(avis.getByText('Mises à jour en direct interrompues')).toBeVisible();
+    await expect(
+      page.getByText(/Les mises à jour en direct de ce dossier sont interrompues/),
+    ).toBeVisible();
+    // L'explication par le réseau serait fausse : rien n'y est en panne.
+    await expect(page.getByText(/La liaison instantanée n'a pas pu s'établir/)).toHaveCount(0);
+    // L'avis ne vole pas le focus : la personne reste où elle était.
+    await expect(avis.locator(':focus')).toHaveCount(0);
+
+    // Au-delà des délais de reprise d'une panne : une boucle aurait déjà rouvert la connexion.
+    await page.waitForTimeout(8_000);
+    const connexions = courtier.envoisDuClient().filter((trame) => trame.commande === 'CONNECT');
+    expect(connexions.length).toBe(1);
+    await expect(avis.getByText('Mises à jour en direct interrompues')).toHaveCount(1);
+
+    await verifierAucunRecouvrementGeneral(page, 'Mon espace — temps réel retiré');
+    await verifierLAccessibilite(page, 'Mon espace — temps réel retiré');
   });
 });
 
