@@ -301,19 +301,20 @@ public class ConfigurationSecurite {
                         .requestMatchers("/api/appels/**")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_USAGER", "ROLE_TS_PROCHE",
                                     "ROLE_TS_MILIEU_VIE", "ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
-                        // Poignée de main du temps réel.
-                        //
-                        // Ouverte, et il faut dire pourquoi : un navigateur ne peut poser aucun
-                        // en-tête sur une requête WebSocket — l'API du langage ne l'expose pas.
-                        // L'identité ne peut donc pas voyager là où le filtre d'identité la lit.
-                        // Elle voyage dans la trame STOMP « CONNECT », et l'autorisation est
-                        // appliquée MESSAGE PAR MESSAGE par le domaine : consentement, appartenance
-                        // à l'établissement, rôle. Ouvrir une connexion ne donne accès à rien.
-                        //
-                        // Ce n'est pas la cible. Avec OpenID Connect (lot 7.2), le témoin de
-                        // session authentifiera la poignée de main elle-même, comme il le fera pour
-                        // les requêtes HTTP. Seule cette ligne changera.
-                        .requestMatchers("/ws/**").permitAll()
+                        /*
+                         * Poignée de main du temps réel : authentifiée, comme toute autre requête.
+                         *
+                         * Elle était ouverte, et l'identité se lisait ensuite dans la trame STOMP
+                         * « CONNECT », écrite par le client : n'importe qui pouvait s'y déclarer
+                         * n'importe quel utilisateur, de n'importe quel établissement, avec
+                         * n'importe quels rôles (ADR-0022). Or un navigateur joint de lui-même le
+                         * témoin de session à la poignée de main, qui est une requête HTTP : la
+                         * session l'authentifie ici, et la session d'un compte détruit y est refusée
+                         * par FiltreSessionEnVigueur, comme partout ailleurs. L'identité de la voie
+                         * temps réel est celle de cette requête, et aucune autre
+                         * (PoigneeDeMainAuthentifiee).
+                         */
+                        .requestMatchers("/ws/**").authenticated()
                         // Le pilotage y figure parce qu'il *lit* : le dossier de télésuivi lui
                         // présente le fil et les rappels, et ce filtre les refusait avant même que
                         // le domaine se prononce — l'écran affichait deux « Accès refusé » sur un

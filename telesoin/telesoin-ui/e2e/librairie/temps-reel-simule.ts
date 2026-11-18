@@ -6,9 +6,9 @@ import { Page, WebSocketRoute } from '@playwright/test';
  * <p>Sans lui, la moitié de la communication resterait invisible aux scénarios : un appel entrant,
  * une notification, un refus n'arrivent <em>que</em> par cette voie. Les intercepter au niveau du
  * service Angular n'éprouverait rien — c'est précisément la trame STOMP, son abonnement et son
- * aiguillage qui sont en cause, et c'est là qu'un défaut se loge (les en-têtes d'identité voyagent
- * sur la trame CONNECT, une seule fois : une erreur à cet endroit ne produit aucun message
- * d'erreur, seulement un silence).
+ * aiguillage qui sont en cause, et c'est là qu'un défaut se loge (une erreur d'abonnement ne produit
+ * aucun message d'erreur, seulement un silence). La trame CONNECT ne porte plus d'identité : la
+ * session, jointe par le navigateur à la poignée de main, en tient lieu (ADR-0022).
  *
  * <p>Le courtier n'est donc pas un bouchon posé devant le client STOMP : c'est un serveur STOMP
  * minimal, qui parle le protocole. Le client réel s'y connecte, s'y abonne, et reçoit de vraies

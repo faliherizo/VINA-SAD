@@ -44,8 +44,27 @@ public class ChargementDesRoles {
             return alignerSurLesModeles(etablissement, roles);
         }
         RolesDEtablissement semes = RolesDEtablissement.semer(etablissement, modeles, identifiants);
-        depot.enregistrer(semes, SignatureDeVersion.plateforme(horloge.instant()));
+        try {
+            depot.enregistrer(semes, SignatureDeVersion.plateforme(horloge.instant()));
+        } catch (RuntimeException semeEntreTemps) {
+            return dejaSemes(etablissement, semeEntreTemps);
+        }
         return semes;
+    }
+
+    /**
+     * Deux lectures simultanées d'un établissement jamais semé sèment chacune, et la seconde heurte
+     * l'unicité du code de rôle. Le cas est ordinaire depuis que la voie temps réel résout les
+     * permissions de plusieurs trames en parallèle : une connexion qui s'abonne et envoie à la fois
+     * voyait l'une de ses trames échouer. Si les rôles existent désormais, l'autre fil a semé : on lit
+     * les siens. Sinon, l'échec est réel et remonte tel quel.
+     */
+    private RolesDEtablissement dejaSemes(IdentifiantEtablissement etablissement, RuntimeException echec) {
+        List<RoleDEtablissement> roles = depot.roles(etablissement);
+        if (roles.isEmpty()) {
+            throw echec;
+        }
+        return alignerSurLesModeles(etablissement, roles);
     }
 
     /**

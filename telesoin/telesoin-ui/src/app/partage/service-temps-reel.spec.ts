@@ -72,17 +72,15 @@ describe('ServiceTempsReel', () => {
     };
   });
 
-  it("porte l'identité dans les en-têtes de connexion, sur la même origine que l'application", () => {
+  it("se connecte sur la même origine, sans déclarer aucune identité dans la trame de connexion", () => {
     service.ouvrir('U-1');
 
     expect(service.etat()).toBe('ouverture');
     expect(dernier().activations.nombre).toBe(1);
+    // Même origine : le navigateur joint le témoin de session à la poignée de main, et c'est lui
+    // qui fait foi (ADR-0022). Une identité déclarée par le client ne serait pas lue.
     expect(adresses[0]).toBe(`ws://${window.location.host}/ws/telesoin`);
-    expect(dernier().connectHeaders).toEqual({
-      'X-Telesoin-Utilisateur': 'inf.tremblay',
-      'X-Telesoin-Etablissement': 'SQ-CN',
-      'X-Telesoin-Roles': 'ROLE_TS_INTERVENANT,ROLE_TS_PILOTAGE',
-    });
+    expect(dernier().connectHeaders).toEqual({});
   });
 
   it("sans identité, n'ouvre rien et annonce le mode dégradé", () => {

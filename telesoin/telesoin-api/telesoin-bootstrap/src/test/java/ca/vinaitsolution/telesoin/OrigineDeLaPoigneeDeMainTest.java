@@ -55,13 +55,13 @@ class OrigineDeLaPoigneeDeMainTest {
             poigneeDeMain.setOrigin(origine);
         }
 
-        StompHeaders identite = new StompHeaders();
-        identite.add("X-Telesoin-Utilisateur", "inf.tremblay");
-        identite.add("X-Telesoin-Etablissement", "SQ-CN");
-        identite.add("X-Telesoin-Roles", "ROLE_TS_INTERVENANT");
+        // L'identité voyage sur la poignée de main, seule lue (ADR-0022).
+        poigneeDeMain.add("X-Telesoin-Utilisateur", "inf.tremblay");
+        poigneeDeMain.add("X-Telesoin-Etablissement", "SQ-CN");
+        poigneeDeMain.add("X-Telesoin-Roles", "ROLE_TS_INTERVENANT");
 
         return client.connectAsync("ws://localhost:%d/ws/telesoin".formatted(port),
-                        poigneeDeMain, identite, new StompSessionHandlerAdapter() { })
+                        poigneeDeMain, new StompHeaders(), new StompSessionHandlerAdapter() { })
                 .get(10, TimeUnit.SECONDS);
     }
 
@@ -93,7 +93,7 @@ class OrigineDeLaPoigneeDeMainTest {
     void sansOrigine() throws Exception {
         // Les clients non navigateurs — application mobile, sonde de supervision — n'envoient pas
         // d'en-tête d'origine. Les refuser n'apporterait aucune sécurité : l'en-tête n'est
-        // contraignant que dans un navigateur, et c'est le jeton qui autorise, pas l'origine.
+        // contraignant que dans un navigateur, et c'est la session qui autorise, pas l'origine.
         StompSession session = ouvrirDepuis(null);
 
         assertThat(session.isConnected()).isTrue();

@@ -7,8 +7,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -35,6 +37,9 @@ public class EtablirLaSessionHttp {
      * juste une connexion qui « recommence depuis le début ».
      */
     public static final String COMPTE_EN_ATTENTE = "telesoin.second-facteur.compte";
+
+    /** Marque d'une session dont l'identité a été déposée par une connexion, non par un en-tête. */
+    static final String OUVERTE_PAR_CONNEXION = "telesoin.session.ouverte-par-connexion";
 
     /**
      * Dépôt du contexte de sécurité.
@@ -75,5 +80,38 @@ public class EtablirLaSessionHttp {
                 utilisateur.autorites()));
         SecurityContextHolder.setContext(contexte);
         depotDeContexte.saveContext(contexte, requete, reponse);
+        requete.getSession(true).setAttribute(OUVERTE_PAR_CONNEXION, Boolean.TRUE);
+    }
+
+    /**
+     * L'identité de cette session vient-elle d'une connexion — mot de passe ou fédération — et donc
+     * d'un compte ?
+     *
+     * <p>Le contexte rangé en session ne suffit pas à le dire : en développement, la gestion de
+     * session de Spring Security y range aussi l'identité des en-têtes, qui ne correspond à aucun
+     * compte. La voie temps réel, qui relit le compte à chaque trame, refuserait alors toute identité
+     * de développement. Seul ce geste-ci pose la marque.
+     */
+    public static Optional<UtilisateurTelesoin> identiteOuverteParConnexion(HttpSession session) {
+        return session != null && Boolean.TRUE.equals(session.getAttribute(OUVERTE_PAR_CONNEXION))
+                ? identiteDeposee(session)
+                : Optional.empty();
+    }
+
+    /**
+     * Relit l'identité déposée dans une session — et elle seule.
+     *
+     * <p>Le contexte courant de la requête ne convient pas à qui doit savoir <em>d'où</em> vient
+     * l'identité. Les gardes qui relisent le compte s'appliquent à l'identité de session.
+     */
+    public static Optional<UtilisateurTelesoin> identiteDeposee(HttpSession session) {
+        if (session == null || !(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)
+                instanceof SecurityContext contexte)) {
+            return Optional.empty();
+        }
+        Authentication authentification = contexte.getAuthentication();
+        return authentification != null && authentification.getPrincipal() instanceof UtilisateurTelesoin utilisateur
+                ? Optional.of(utilisateur)
+                : Optional.empty();
     }
 }

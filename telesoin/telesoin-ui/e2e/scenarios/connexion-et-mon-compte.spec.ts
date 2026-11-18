@@ -361,7 +361,7 @@ test.describe('Messagerie et appel, côté navigateur', () => {
     expect(courtier.envoisDuClient().filter((trame) => trame.commande === 'SEND')).toEqual([]);
   });
 
-  test('porte l’identité dans la trame de connexion, non dans les messages', async ({ page }) => {
+  test('ne déclare aucune identité dans la trame de connexion : la session fait foi', async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     const courtier = await simulerLeTempsReel(page);
@@ -371,10 +371,10 @@ test.describe('Messagerie et appel, côté navigateur', () => {
 
     const connexion = courtier.envoisDuClient().find((trame) => trame.commande === 'CONNECT');
 
-    // Un client qui déclarerait son identité message par message pourrait écrire au nom d'un autre.
-    expect(connexion?.entetes['X-Telesoin-Utilisateur']).toBe('inf.tremblay');
-    expect(connexion?.entetes['X-Telesoin-Etablissement']).toBe('SQ-CN');
-    expect(connexion?.entetes['X-Telesoin-Roles']).toContain('ROLE_TS_INTERVENANT');
+    // ADR-0022 : une identité déclarée par le client permettait de se faire passer pour n'importe
+    // qui. Le témoin de session, joint par le navigateur à la poignée de main, en tient lieu.
+    expect(connexion).toBeDefined();
+    expect(Object.keys(connexion?.entetes ?? {}).filter((nom) => nom.startsWith('X-Telesoin'))).toEqual([]);
   });
 
   test('affiche un message reçu sans que la page soit rechargée', async ({ page }) => {
