@@ -363,7 +363,7 @@
     {
       "id": "DYN-06",
       "titre": "Modèles de tenant",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-106",
       "critere": "Un modèle de référentiels, rôles et formulaires s'applique à l'ouverture d'un tenant.",
       "verifications": [
