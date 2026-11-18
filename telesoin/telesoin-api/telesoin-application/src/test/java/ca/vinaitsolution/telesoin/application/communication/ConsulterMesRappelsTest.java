@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
@@ -61,8 +62,12 @@ class ConsulterMesRappelsTest {
         attendues = new DepotsEnMemoire.MesuresAttendues();
         consentements = new DepotsEnMemoire.Consentements();
         reglages = new DepotsEnMemoire.Reglages();
-        consulter = new ConsulterMesRappels(attendues, consentements, reglages,
-                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        consulter = rappelsA(MAINTENANT);
+    }
+
+    private ConsulterMesRappels rappelsA(Instant instant) {
+        Clock horloge = Clock.fixed(instant, ZoneOffset.UTC);
+        return new ConsulterMesRappels(attendues, PorteesDEssai.duDossier(consentements, horloge), reglages, horloge);
     }
 
     private ContexteAutorisation usagerLuiMeme() {
@@ -155,8 +160,7 @@ class ConsulterMesRappelsTest {
          */
         occurrence(Parametre.POIDS, NUIT.plus(Duration.ofHours(2)),
                 StatutMesureAttendue.PLANIFIEE);
-        ConsulterMesRappels laNuit = new ConsulterMesRappels(attendues, consentements, reglages,
-                Clock.fixed(NUIT, ZoneOffset.UTC));
+        ConsulterMesRappels laNuit = rappelsA(NUIT);
 
         assertThat(laNuit.executer(usagerLuiMeme(), USAGER)).isEmpty();
     }
@@ -170,8 +174,7 @@ class ConsulterMesRappelsTest {
                 StatutMesureAttendue.PLANIFIEE);
         reglages.enregistrer(ReglageDesRappels.parDefaut(CAPITALE)
                 .avecHoraire(java.time.LocalTime.of(0, 0), java.time.LocalTime.of(23, 59)));
-        ConsulterMesRappels laNuit = new ConsulterMesRappels(attendues, consentements, reglages,
-                Clock.fixed(NUIT, ZoneOffset.UTC));
+        ConsulterMesRappels laNuit = rappelsA(NUIT);
 
         assertThat(laNuit.executer(usagerLuiMeme(), USAGER)).hasSize(1);
     }

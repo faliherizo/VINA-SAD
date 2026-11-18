@@ -5,21 +5,26 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMaMessagerie;
+import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
+import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
 import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.application.education.GererLeContenuEducatif;
 import ca.vinaitsolution.telesoin.application.interpretation.ConsulterLesSyntheses;
 import ca.vinaitsolution.telesoin.application.interpretation.RetenirUneRecommandation;
 import ca.vinaitsolution.telesoin.application.interpretation.StatuerUneSynthese;
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
+import ca.vinaitsolution.telesoin.application.sante.ConsulterLeDossierDeSante;
 import ca.vinaitsolution.telesoin.application.sante.TenirLaListeDesProblemes;
 import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesAllergies;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesConsultations;
 import ca.vinaitsolution.telesoin.domain.communication.Message;
+import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
@@ -55,7 +60,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * FONC-T01 — portée d'équipe sur les autres lectures du dossier d'un usager : santé, chronologie,
- * notes d'intervention, messagerie, aide à l'interprétation.
+ * notes d'intervention, messagerie, rappels, appels, éducation, aide à l'interprétation.
  *
  * <p>Chaque lecture est éprouvée sur les quatre mêmes usagers : celui de l'équipe de la personne (lu),
  * celui d'une autre équipe (refusé, ou absent de la liste et de ses compteurs), celui qu'aucune équipe
@@ -82,7 +87,9 @@ class PorteeDuDossierTest {
     private static final String LIRE_LES_SYNTHESES = "dossier-sante.interpretations.consulter";
     private static final String STATUER = "dossier-sante.interpretations.statuer";
     private static final String MESSAGES = "communication.messages.echanger";
-    private static final Set<String> PERMISSIONS = Set.of(CONSULTER, CONSIGNER, ALLERGIES, LIRE_LES_SYNTHESES, STATUER, MESSAGES);
+    private static final String REMETTRE = "education.fiches.remettre";
+    private static final Set<String> PERMISSIONS = Set.of(CONSULTER, CONSIGNER, ALLERGIES, LIRE_LES_SYNTHESES, STATUER,
+            MESSAGES, REMETTRE);
 
     private final ReferentielsDEssai referentiels = new ReferentielsDEssai();
     private DepotsEnMemoire.Episodes episodes;
@@ -406,6 +413,149 @@ class PorteeDuDossierTest {
                     .isInstanceOf(RegleMetierViolee.class);
             assertThat(statuer.executer(dEquipe(), new StatuerUneSynthese.Commande(deLEst,
                     RevueProfessionnelle.Statut.VALIDEE, null)).estStatuee()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("Rappels, appels et éducation d'un usager")
+    class LecturesVoisines {
+
+        private final DepotsEnMemoire.Education education = new DepotsEnMemoire.Education();
+
+        private PasserUnAppel appels() {
+            return new PasserUnAppel(new PasserUnAppel.Sources(new DepotsEnMemoire.Appels(), consentements, portee,
+                    new DepotsEnMemoire.JetonsMedia(), referentiels.consultation()), HORLOGE);
+        }
+
+        private GererLeContenuEducatif fiches() {
+            return new GererLeContenuEducatif(education, portee, HORLOGE);
+        }
+
+        /** Une fiche publiée par le pilotage, rôle de départ aux permissions non résolues. */
+        private void publier() {
+            fiches().publier(new ContexteAutorisation("pilote", CAPITALE, Set.of(), Set.of(Role.ROLE_TS_PILOTAGE)),
+                    new GererLeContenuEducatif.CommandePublication("MPOC-SOUFFLE", "Souffle", "Résumé", "Texte", "fr"));
+        }
+
+        @Test
+        @DisplayName("les rappels d'un usager : lus sur son équipe, refusés ailleurs en le disant")
+        void rappels() {
+            ConsulterMesRappels rappels = new ConsulterMesRappels(new DepotsEnMemoire.MesuresAttendues(), portee,
+                    new DepotsEnMemoire.Reglages(), HORLOGE);
+
+            decide(cas -> rappels.executer(cas.contexte(), cas.usager()));
+            assertThatThrownBy(() -> rappels.executer(dEquipe(), DE_L_OUEST)).hasMessageContaining("vos équipes");
+        }
+
+        @Test
+        @DisplayName("l'historique et les appels ouverts d'un usager : sur son équipe seulement")
+        void appelsDUnUsager() {
+            decide(cas -> appels().historique(cas.contexte(), cas.usager(), Pagination.premiere()));
+            decide(cas -> appels().appelsOuvertsDe(cas.contexte(), cas.usager()));
+        }
+
+        @Test
+        @DisplayName("ouvrir un appel reste un acte de soin du rôle codé, même sur son équipe")
+        void ouvrirUnAppel() {
+            UUID nature = referentiels.valeur(CAPITALE, SessionAppel.REFERENTIEL_DE_LA_NATURE, "SUIVI_PROGRAMME");
+
+            assertThatThrownBy(() -> appels().ouvrir(dEquipe(), DE_L_EST, nature, false, null))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> appels().ouvrir(dEtablissement(), DE_L_EST, nature, false, null))
+                    .isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("les fiches remises d'un usager, et leur lecture : sur son équipe seulement")
+        void fichesRemises() {
+            publier();
+            String deLOuest = fiches().remettre(dEtablissement(), DE_L_OUEST, "MPOC-SOUFFLE");
+
+            decide(cas -> fiches().mesFiches(cas.contexte(), cas.usager()));
+            assertThat(fiches().mesFiches(dEtablissement(), DE_L_OUEST)).hasSize(1);
+            assertThatThrownBy(() -> fiches().marquerLue(dEquipe(), deLOuest)).hasMessageContaining("vos équipes");
+            assertThatCode(() -> fiches().marquerLue(dEtablissement(), deLOuest)).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("remettre une fiche : à l'usager de son équipe seulement")
+        void remettre() {
+            publier();
+
+            assertThat(fiches().remettre(dEquipe(), DE_L_EST, "MPOC-SOUFFLE")).isNotBlank();
+            for (IdentifiantUsager ailleurs : HORS_DE_SES_EQUIPES) {
+                assertThatThrownBy(() -> fiches().remettre(dEquipe(), ailleurs, "MPOC-SOUFFLE"))
+                        .as("usager %s", ailleurs).isInstanceOf(AccesRefuse.class);
+            }
+            assertThat(fiches().remettre(dEtablissement(), SANS_SUIVI, "MPOC-SOUFFLE")).isNotBlank();
+        }
+    }
+
+    @Nested
+    @DisplayName("Porte du soin : les vues de l'équipe exigent leur permission")
+    class PorteDuSoin {
+
+        private final DepotsEnMemoire.Problemes problemes = new DepotsEnMemoire.Problemes();
+        private final DepotsEnMemoire.Allergies allergies = new DepotsEnMemoire.Allergies();
+        private final DepotsEnMemoire.Medication medication = new DepotsEnMemoire.Medication();
+        private final ContexteAutorisation luiMeme = new ContexteAutorisation(DE_L_EST.toString(), CAPITALE, Set.of(),
+                Set.of(Role.ROLE_TS_USAGER));
+
+        private TenirLaListeDesProblemes listeDesProblemes() {
+            return new TenirLaListeDesProblemes(problemes, portee, HORLOGE);
+        }
+
+        private ConsulterLeDossierDeSante dossierDeSante() {
+            return new ConsulterLeDossierDeSante(listeDesProblemes(),
+                    new TenirLesAllergies(allergies, portee, referentiels.consultation(), HORLOGE),
+                    new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(medication, allergies,
+                            new DepotsEnMemoire.Produits(), portee, referentiels.consultation()), HORLOGE),
+                    new TenirLesConsultations(new TenirLesConsultations.Sources(new DepotsEnMemoire.Consultations(),
+                            problemes, medication, allergies, portee, referentiels.consultation()), HORLOGE));
+        }
+
+        private static ContexteAutorisation deDepart(Role role) {
+            return new ContexteAutorisation("compte." + role.name(), CAPITALE, Set.of(), Set.of(role));
+        }
+
+        @Test
+        @DisplayName("le dossier de santé : lu sur son équipe, refusé ailleurs, rôles de départ inchangés")
+        void vueDEnsemble() {
+            decide(cas -> dossierDeSante().executer(cas.contexte(), cas.usager()));
+
+            assertThat(dossierDeSante().executer(deDepart(Role.ROLE_TS_INTERVENANT), DE_L_OUEST).problemes()).isEmpty();
+            assertThatCode(() -> dossierDeSante().executer(deDepart(Role.ROLE_TS_PILOTAGE), SANS_SUIVI))
+                    .doesNotThrowAnyException();
+            assertThatThrownBy(() -> dossierDeSante().executer(deDepart(Role.ROLE_TS_INSCRIPTION), DE_L_EST))
+                    .isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("l'usager lit ses volets dans « Ma santé », non la vue de l'équipe ni sa chronologie")
+        void usagerLuiMeme() {
+            ConsulterLaChronologie chronologie = new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(
+                    problemes, allergies, medication, new DepotsEnMemoire.Consultations(), new DepotsEnMemoire.Mesures(),
+                    new DepotsEnMemoire.Alertes(), syntheses), portee, referentiels.consultation());
+
+            assertThatCode(() -> listeDesProblemes().consulter(luiMeme, DE_L_EST)).doesNotThrowAnyException();
+            assertThatThrownBy(() -> dossierDeSante().executer(luiMeme, DE_L_EST))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining(CONSULTER);
+            assertThatThrownBy(() -> chronologie.executer(luiMeme, DE_L_EST))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining(CONSULTER);
+            assertThatCode(() -> chronologie.executer(deDepart(Role.ROLE_TS_PILOTAGE), DE_L_EST))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("les synthèses entières d'un usager ne s'ouvrent pas à l'usager lui-même")
+        void synthesesEntieres() {
+            ConsulterLesSyntheses consulter = new ConsulterLesSyntheses(syntheses, portee, HORLOGE);
+
+            assertThatThrownBy(() -> consulter.deLUsager(luiMeme, DE_L_EST, 10))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining(LIRE_LES_SYNTHESES);
+            assertThatCode(() -> consulter.pourLUsager(luiMeme, DE_L_EST, 10)).doesNotThrowAnyException();
+            assertThatCode(() -> consulter.deLUsager(deDepart(Role.ROLE_TS_PILOTAGE), DE_L_OUEST, 10))
+                    .doesNotThrowAnyException();
         }
     }
 }

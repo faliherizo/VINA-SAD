@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
+import ca.vinaitsolution.telesoin.application.sante.ConsulterLeDossierDeSante;
 import ca.vinaitsolution.telesoin.application.sante.TenirLaListeDesProblemes;
 import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesAllergies;
@@ -36,16 +37,17 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Dossier de santé d'un usager : problèmes, allergies, médication, consultations, chronologie.
  *
- * <p>Le contrôle d'accès du transport est volontairement large — les rôles qui peuvent atteindre un
- * dossier — et c'est le domaine qui tranche finement : lire, consigner, arrêter et clore n'ont pas
- * les mêmes titulaires, et un proche aidant consenti lit sans jamais écrire. Redire la règle du
- * domaine ici produirait deux vérités à maintenir, dont l'une finirait par mentir.
+ * <p>Le transport n'exige qu'une session (DYN-09) : chaque cas d'utilisation tranche, par permission
+ * et portée d'équipe — lire, consigner, arrêter et clore n'ont pas les mêmes titulaires, et la vue
+ * d'ensemble comme la chronologie sont celles de l'équipe, non de l'usager ni de son proche. Redire
+ * la règle ici produirait deux vérités à maintenir, dont l'une finirait par mentir.
  */
 @RestController
 @RequestMapping("/api/usagers/{identifiantUsager}/sante")
 @Validated
 public class DossierDeSanteController {
 
+    private final ConsulterLeDossierDeSante dossierDeSante;
     private final TenirLaListeDesProblemes problemes;
     private final TenirLesAllergies allergies;
     private final TenirLeProfilMedicamenteux medication;
@@ -53,11 +55,12 @@ public class DossierDeSanteController {
     private final ConsulterLaChronologie chronologie;
     private final FournisseurContexteDeSante fournisseurContexte;
 
-    public DossierDeSanteController(TenirLaListeDesProblemes problemes, TenirLesAllergies allergies,
-                                    TenirLeProfilMedicamenteux medication,
+    public DossierDeSanteController(ConsulterLeDossierDeSante dossierDeSante, TenirLaListeDesProblemes problemes,
+                                    TenirLesAllergies allergies, TenirLeProfilMedicamenteux medication,
                                     TenirLesConsultations consultations,
                                     ConsulterLaChronologie chronologie,
                                     ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte fournisseur) {
+        this.dossierDeSante = dossierDeSante;
         this.problemes = problemes;
         this.allergies = allergies;
         this.medication = medication;
@@ -74,27 +77,11 @@ public class DossierDeSanteController {
 
     // ------------------------------------------------------------------ Vue d'ensemble
 
-    /**
-     * Le dossier entier, en une réponse.
-     *
-     * <p>Cinq volets s'affichent ensemble : cinq requêtes produiraient cinq états de chargement
-     * décalés, et l'écran clignoterait. Le dossier d'un usager tient largement dans une réponse.
-     */
-    public record VueDossier(List<VuesDuDossierDeSante.VueProbleme> problemes,
-                             TenirLesAllergies.VoletAllergique allergies,
-                             List<VuesDuDossierDeSante.VueMedication> medication,
-                             List<VuesDuDossierDeSante.VueConsultation> consultations) {
-    }
-
+    /** Le dossier entier, en une réponse (voir {@link ConsulterLeDossierDeSante}). */
     @GetMapping
-    public VueDossier dossier(HttpServletRequest requete, @PathVariable UUID identifiantUsager) {
-        ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
-        IdentifiantUsager usager = new IdentifiantUsager(identifiantUsager);
-        return new VueDossier(
-                problemes.consulter(contexte, usager),
-                allergies.consulter(contexte, usager),
-                medication.consulter(contexte, usager),
-                consultations.consulter(contexte, usager));
+    public ConsulterLeDossierDeSante.VueDossier dossier(HttpServletRequest requete,
+                                                         @PathVariable UUID identifiantUsager) {
+        return dossierDeSante.executer(fournisseurContexte.depuis(requete), new IdentifiantUsager(identifiantUsager));
     }
 
     @GetMapping("/chronologie")

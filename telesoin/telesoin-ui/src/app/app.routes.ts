@@ -2,7 +2,14 @@ import { Routes } from '@angular/router';
 
 import { gardeAuthentification } from './noyau/garde-authentification';
 import { gardeEcranOuvert } from './noyau/garde-ecran-ouvert';
-import { gardeRoles } from './noyau/garde-role';
+import { gardePermission, gardeRoles } from './noyau/garde-role';
+
+/** Recopie l'appel {@code exigerPermission} de la consultation du dossier (ConsulterDossierUsager). */
+const gardeConsultationDuDossier = gardePermission(
+  'dossier-sante.dossier.consulter',
+  'ROLE_TS_INTERVENANT',
+  'ROLE_TS_PILOTAGE',
+);
 
 /**
  * Routage de l'application.
@@ -170,9 +177,12 @@ const declarees: Routes = [
       import('./fonctionnalites/extraction/extraction').then((module) => module.Extraction),
   },
   {
+    // FONC-T01, DYN-09 : le dossier d'un usager s'ouvre par la consultation du dossier, comme ses
+    // adresses — un rôle personnalisé qui la porte l'ouvre sans rôle codé; sa portée d'équipe se
+    // juge au serveur, qui dit la raison d'un refus.
     path: 'usagers/:identifiant',
     title: 'Dossier de télésuivi — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification, gardeConsultationDuDossier],
     loadComponent: () =>
       import('./fonctionnalites/dossier-usager/dossier-usager').then((module) => module.DossierUsager),
   },
@@ -181,7 +191,7 @@ const declarees: Routes = [
     // et deux entrées de menu concurrentes feraient hésiter sur laquelle ouvrir.
     path: 'usagers/:identifiant/sante',
     title: 'Dossier de santé — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification, gardeConsultationDuDossier],
     loadComponent: () =>
       import('./fonctionnalites/dossier-sante/page-dossier-sante').then(
         (module) => module.PageDossierSante,
@@ -429,8 +439,9 @@ const declarees: Routes = [
  *
  * <p>DYN-09, incrément 2 : pour les écrans du plan, c'est elle qui décide, d'après la navigation
  * que sert le serveur — rôles, permissions et modules actifs. Les routes ne recopient plus de liste
- * de rôles : elle aurait refusé à un rôle personnalisé l'écran que ses permissions lui ouvrent. Seules
- * les adresses hors du plan (un dossier, l'espace d'un usager) gardent la leur.
+ * de rôles : elle aurait refusé à un rôle personnalisé l'écran que ses permissions lui ouvrent. Les
+ * adresses hors du plan gardent la leur : le dossier d'un usager par permission (FONC-T01), l'espace
+ * d'un usager par qualité — l'usager, son proche, son milieu de vie.
  */
 export const routes: Routes = declarees.map((route) =>
   route.canActivate ? { ...route, canActivate: [...route.canActivate, gardeEcranOuvert] } : route,

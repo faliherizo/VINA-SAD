@@ -1,9 +1,9 @@
 package ca.vinaitsolution.telesoin.application;
 
-import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.interpretation.GererLeConsentementALAide;
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
@@ -210,7 +210,8 @@ class DefenseEnProfondeurTest {
             }
         };
         PasserUnAppel passer = new PasserUnAppel(new PasserUnAppel.Sources(quiFuit,
-                new DepotsEnMemoire.Consentements(), new DepotsEnMemoire.JetonsMedia(),
+                new DepotsEnMemoire.Consentements(),
+                PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), new DepotsEnMemoire.JetonsMedia(),
                 new ReferentielsDEssai().consultation()), HORLOGE);
 
         assertThatThrownBy(() -> passer.terminer(capitale(),
@@ -275,7 +276,7 @@ class DefenseEnProfondeurTest {
             }
         };
         GererLeContenuEducatif gerer = new GererLeContenuEducatif(quiFuit,
-                new DepotsEnMemoire.Consentements(), HORLOGE);
+                PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), HORLOGE);
 
         assertThatThrownBy(() -> gerer.remettre(capitale(), USAGER, "MPOC-SOUFFLE"))
                 .isInstanceOf(AccesRefuse.class);

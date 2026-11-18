@@ -1,10 +1,10 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.communication.Rappel;
 import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.mesure.DepotMesuresAttendues;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
 import ca.vinaitsolution.telesoin.domain.mesure.StatutMesureAttendue;
@@ -24,21 +24,25 @@ import java.util.List;
  *
  * <p>Seuls les rappels pertinents sont renvoyés — ni trop tôt, où ils sont oubliés, ni trop tard, où
  * ils deviennent une réprimande.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Les rappels d'un usager se lisent sous le titre de
+ * consultation de son dossier : un rôle limité à l'équipe ne les lit que pour les usagers de ses
+ * équipes, comme le reste du dossier — refusés entiers ailleurs, avec la raison.
  */
 public class ConsulterMesRappels {
 
     private static final int OCCURRENCES_EXAMINEES = 40;
 
     private final DepotMesuresAttendues depotMesuresAttendues;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDuDossier portee;
     private final DepotReglageDesRappels depotReglage;
     private final Clock horloge;
 
     public ConsulterMesRappels(DepotMesuresAttendues depotMesuresAttendues,
-                               DepotConsentements depotConsentements,
+                               PorteeDuDossier portee,
                                DepotReglageDesRappels depotReglage, Clock horloge) {
         this.depotMesuresAttendues = depotMesuresAttendues;
-        this.depotConsentements = depotConsentements;
+        this.portee = portee;
         this.depotReglage = depotReglage;
         this.horloge = horloge;
     }
@@ -50,8 +54,7 @@ public class ConsulterMesRappels {
     public List<VueRappel> executer(ContexteAutorisation contexte, IdentifiantUsager usager) {
         Instant maintenant = horloge.instant();
 
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
 
         // L'absence de réglage vaut « le défaut », jamais « pas de rappels » : un établissement
         // qui n'a rien fixé doit tout de même en recevoir.

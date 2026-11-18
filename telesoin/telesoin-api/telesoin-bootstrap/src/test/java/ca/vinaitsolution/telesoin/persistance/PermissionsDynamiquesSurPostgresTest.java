@@ -54,6 +54,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * équipes, et ne voit dans ses listes — file d'alertes, cohorte, tâches — que les usagers de ses
  * équipes; l'adresse du dossier d'un autre lui est refusée, comme son dossier de santé, sa
  * chronologie, ses notes et son fil de messages, et sa messagerie ne compte que les fils de ses équipes.
+ * Les lectures voisines — synthèses, rappels, appels, fiches remises — s'ouvrent par permission à un
+ * compte sans rôle clinique, et se bornent de même.
  */
 @AutoConfigureMockMvc
 @DisplayName("Permissions migrées et portée sur PostgreSQL (DYN-04, FONC-T01, DYN-09)")
@@ -296,8 +298,8 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversations[*].usager").value(contains(deLEst.toString())))
                 .andExpect(jsonPath("$.messagesNonLus").value(1));
-        // Les adresses de l'aide à l'interprétation gardent la porte du soin (InterpretationController) : la
-        // portée de sa file est éprouvée au dépôt (DepotSynthesesSurPostgresTest) et au cas d'utilisation.
+        // Les adresses de l'aide à l'interprétation décident par permission depuis que la garde de rôle de
+        // InterpretationController est levée : éprouvées par porteeDesLecturesVoisines.
 
         // L'intervenante, rôle de départ, garde la portée de l'établissement entier.
         String intervenante = "ROLE_TS_INTERVENANT";
@@ -309,6 +311,79 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.length()").value(4));
         mvc.perform(en(get("/api/interpretations/" + syntheseDeLOuest), etablissement, "inf", intervenante))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("portée d'équipe sur les lectures voisines : santé, synthèses, rappels, appels et fiches ouverts par permission")
+    void porteeDesLecturesVoisines() throws Exception {
+        IdentifiantEtablissement etablissement = nouvelEtablissement();
+        // Le parc ne tient aucune lecture clinique : seules les permissions du rôle d'équipe les lui ouvrent,
+        // ce que la porte du transport par rôle codé interdisait jusqu'ici.
+        String technicienne = compteDuParc(etablissement, "parc.voisines");
+        IdentifiantEquipe est = new IdentifiantEquipe(UUID.randomUUID());
+        IdentifiantEquipe ouest = new IdentifiantEquipe(UUID.randomUUID());
+        organisation.enregistrerEquipe(Equipe.constituer(est, etablissement, "PS-EST", "Équipe Est", Set.of(technicienne)));
+        organisation.enregistrerEquipe(Equipe.constituer(ouest, etablissement, "PS-OUEST", "Équipe Ouest", Set.of("autre")));
+        IdentifiantUsager deLEst = suivi(etablissement, est);
+        IdentifiantUsager deLOuest = suivi(etablissement, ouest);
+        IdentifiantUsager sansEquipe = suivi(etablissement, null);
+        UUID syntheseDeLEst = aRelire(etablissement, deLEst);
+        UUID syntheseDeLOuest = aRelire(etablissement, deLOuest);
+        aRelire(etablissement, sansEquipe);
+
+        mvc.perform(en(get("/api/interpretations/en-attente"), etablissement, technicienne, PARC))
+                .andExpect(status().isForbidden());
+        String cree = mvc.perform(en(post(ROLES), etablissement, "admin", ADMIN).content("""
+                        {"code":"LECTURES_EST","libelle":"Lectures de l'Est","permissions":["dossier-sante.dossier.consulter",
+                        "dossier-sante.interpretations.consulter"]}"""))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = json.readTree(cree).get("id").asText();
+        mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN)
+                        .content("{\"portee\":\"EQUIPE\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(en(put(ROLES + "/" + id + "/comptes/" + technicienne), etablissement, "admin", ADMIN))
+                .andExpect(status().isOk());
+
+        for (String lecture : List.of("/api/usagers/%s/sante", "/api/usagers/%s/sante/chronologie",
+                "/api/usagers/%s/interpretations", "/api/communication/usagers/%s/rappels", "/api/appels/usagers/%s",
+                "/api/appels/usagers/%s/ouverts", "/api/education/usagers/%s/remises")) {
+            mvc.perform(en(get(lecture.formatted(deLEst)), etablissement, technicienne, PARC))
+                    .andExpect(status().isOk());
+            for (IdentifiantUsager ailleurs : List.of(deLOuest, sansEquipe)) {
+                mvc.perform(en(get(lecture.formatted(ailleurs)), etablissement, technicienne, PARC))
+                        .andExpect(status().isForbidden())
+                        .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("vos équipes")));
+            }
+        }
+        mvc.perform(en(get("/api/interpretations/en-attente"), etablissement, technicienne, PARC))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].usager").value(contains(deLEst.toString())));
+        mvc.perform(en(get("/api/interpretations/" + syntheseDeLEst), etablissement, technicienne, PARC))
+                .andExpect(status().isOk());
+        mvc.perform(en(get("/api/interpretations/" + syntheseDeLOuest), etablissement, technicienne, PARC))
+                .andExpect(status().isForbidden());
+
+        // La porte du soin tient sans rôle codé : l'usager lui-même ne lit ni la chronologie ni les synthèses
+        // entières de l'équipe; l'inscription, sans la consultation du dossier, reste dehors.
+        String usager = "ROLE_TS_USAGER";
+        mvc.perform(en(get("/api/usagers/" + deLEst + "/sante/chronologie"), etablissement, deLEst.toString(), usager))
+                .andExpect(status().isForbidden());
+        mvc.perform(en(get("/api/usagers/" + deLEst + "/interpretations"), etablissement, deLEst.toString(), usager))
+                .andExpect(status().isForbidden());
+        mvc.perform(en(get("/api/usagers/" + deLEst + "/sante"), etablissement, "ins", "ROLE_TS_INSCRIPTION"))
+                .andExpect(status().isForbidden());
+
+        // Les rôles de départ gardent la portée de l'établissement entier.
+        for (String lecture : List.of("/api/usagers/%s/sante", "/api/usagers/%s/sante/chronologie",
+                "/api/usagers/%s/interpretations", "/api/communication/usagers/%s/rappels", "/api/appels/usagers/%s",
+                "/api/education/usagers/%s/remises")) {
+            mvc.perform(en(get(lecture.formatted(deLOuest)), etablissement, "inf", "ROLE_TS_INTERVENANT"))
+                    .andExpect(status().isOk());
+        }
+        mvc.perform(en(get("/api/usagers/" + sansEquipe + "/sante"), etablissement, "pil", "ROLE_TS_PILOTAGE"))
+                .andExpect(status().isOk());
+        mvc.perform(en(get("/api/interpretations/en-attente"), etablissement, "pil", "ROLE_TS_PILOTAGE"))
+                .andExpect(jsonPath("$.length()").value(3));
     }
 
     /** Une synthèse en attente de revue pour cet usager. */

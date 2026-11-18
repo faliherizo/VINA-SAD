@@ -21,16 +21,18 @@ import { DossierSante } from './dossier-sante';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DossierSante, PanneauInterpretation],
   template: `
-    <ts-dossier-sante [identifiant]="identifiant()" [peutEcrire]="estIntervenante()" />
+    <ts-dossier-sante [identifiant]="identifiant()" [peutEcrire]="peutConsigner()" />
 
-    <div id="interpretation" class="apres-le-dossier">
-      <ts-panneau-interpretation
-        [identifiant]="identifiant()"
-        [peutDemander]="estIntervenante()"
-        [peutStatuer]="estIntervenante()"
-        [peutRecueillir]="peutRecueillirLeConsentement()"
-      />
-    </div>
+    @if (peutLireLesInterpretations()) {
+      <div id="interpretation" class="apres-le-dossier">
+        <ts-panneau-interpretation
+          [identifiant]="identifiant()"
+          [peutDemander]="estIntervenante()"
+          [peutStatuer]="peutStatuer()"
+          [peutRecueillir]="peutRecueillirLeConsentement()"
+        />
+      </div>
+    }
   `,
   styles: `
     /* Le jeton, non une valeur en dur : l'aide à l'interprétation doit se détacher du dossier
@@ -46,9 +48,34 @@ export class PageDossierSante {
 
   private readonly contexte = inject(ContexteUtilisateur);
 
-  /** Le pilotage clinique lit et ne soigne pas : il voit tout, ne consigne rien. */
+  /**
+   * Demander une lecture est un acte de soin : aucune permission ne le dit, le rôle codé en décide
+   * comme au serveur (InterpreterLeDossier).
+   */
   protected readonly estIntervenante = computed(() =>
     this.contexte.possedeUnDes('ROLE_TS_INTERVENANT'),
+  );
+
+  /*
+   * FONC-T01, DYN-09 : les gestes qui se décident par permission au serveur se décident de même ici,
+   * de sorte qu'un rôle personnalisé voie ce que ses permissions lui ouvrent. Le pilotage clinique,
+   * qui lit et ne soigne pas, n'a ni la consignation ni la revue : il voit tout, ne consigne rien.
+   */
+  protected readonly peutConsigner = computed(() =>
+    this.contexte.possedeLaPermission('dossier-sante.dossier.consigner', 'ROLE_TS_INTERVENANT'),
+  );
+
+  protected readonly peutStatuer = computed(() =>
+    this.contexte.possedeLaPermission('dossier-sante.interpretations.statuer', 'ROLE_TS_INTERVENANT'),
+  );
+
+  /** Sans la consultation des interprétations, le panneau ne recevrait qu'un refus. */
+  protected readonly peutLireLesInterpretations = computed(() =>
+    this.contexte.possedeLaPermission(
+      'dossier-sante.interpretations.consulter',
+      'ROLE_TS_INTERVENANT',
+      'ROLE_TS_PILOTAGE',
+    ),
   );
 
   /**

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
@@ -55,8 +56,8 @@ class GererLeContenuEducatifTest {
     void preparer() {
         education = new DepotsEnMemoire.Education();
         consentements = new DepotsEnMemoire.Consentements();
-        gerer = new GererLeContenuEducatif(education, consentements,
-                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
+        gerer = new GererLeContenuEducatif(education, PorteesDEssai.duDossier(consentements, horloge), horloge);
     }
 
     private ContexteAutorisation contexte(String identifiant, Role... roles) {

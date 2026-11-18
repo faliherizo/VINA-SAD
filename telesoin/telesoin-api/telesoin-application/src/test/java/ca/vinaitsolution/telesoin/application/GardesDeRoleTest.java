@@ -115,7 +115,8 @@ class GardesDeRoleTest {
                 new DepotsEnMemoire.Consultations(), new DepotsEnMemoire.Problemes(), medication,
                 allergies, PorteesDEssai.duDossier(consentements, HORLOGE), new ReferentielsDEssai().consultation()), HORLOGE);
         GererLeContenuEducatif education =
-                new GererLeContenuEducatif(new DepotsEnMemoire.Education(), consentements, HORLOGE);
+                new GererLeContenuEducatif(new DepotsEnMemoire.Education(),
+                        PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE);
 
         return Stream.of(
                 cas("ConsulterDossierUsager.executer", c -> dossier.executer(c, USAGER)),

@@ -2,7 +2,7 @@ package ca.vinaitsolution.telesoin.application.education;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.education.DepotEducation;
 import ca.vinaitsolution.telesoin.domain.education.FicheEducative;
 import ca.vinaitsolution.telesoin.domain.education.RemiseFiche;
@@ -28,17 +28,22 @@ import java.util.UUID;
  * <p>La remise n'emprunte aucun canal externe : la fiche apparaît dans l'espace de l'usager. C'est la
  * même position qu'en messagerie (AD-20), pour la même raison — le contenu de santé ne transite pas
  * par une infrastructure tierce.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Remettre une fiche et lire celles d'un usager touchent son
+ * dossier : à un rôle limité à l'équipe, ils ne s'ouvrent que sur les usagers de ses équipes. La
+ * bibliothèque, elle, appartient à l'établissement et ne relève d'aucun usager. Le module ne requiert
+ * pas la télésurveillance, où se lit l'équipe d'un usager : il passe par le port
+ * {@link PorteeDAccesAuDossier}.
  */
 public class GererLeContenuEducatif {
 
     private final DepotEducation depot;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDAccesAuDossier portee;
     private final Clock horloge;
 
-    public GererLeContenuEducatif(DepotEducation depot, DepotConsentements depotConsentements,
-                                  Clock horloge) {
+    public GererLeContenuEducatif(DepotEducation depot, PorteeDAccesAuDossier portee, Clock horloge) {
         this.depot = depot;
-        this.depotConsentements = depotConsentements;
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -87,8 +92,8 @@ public class GererLeContenuEducatif {
     /** Remet la <strong>version courante</strong> d'une fiche à un usager suivi. */
     @Journalise(ActeJournalise.REMETTRE_FICHE_EDUCATIVE)
     public String remettre(ContexteAutorisation contexte, IdentifiantUsager usager, String codeFiche) {
-        contexte.exigerPermission("education.fiches.remettre",
-                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("education.fiches.remettre", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        portee.exiger(contexte, "education.fiches.remettre", usager);
 
         FicheEducative fiche = depot.ficheCourante(contexte, codeFiche)
                 .orElseThrow(() -> new RessourceIntrouvable("Fiche introuvable : " + codeFiche));
@@ -102,9 +107,7 @@ public class GererLeContenuEducatif {
 
     /** Fiches remises à un usager — lisibles par lui, par son équipe et par un tiers consenti. */
     public List<VueRemise> mesFiches(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        Instant maintenant = horloge.instant();
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
 
         return depot.remisesDe(contexte, usager).stream()
                 .map(remise -> versVueRemise(contexte, remise))
@@ -115,11 +118,9 @@ public class GererLeContenuEducatif {
         RemiseFiche remise = depot.remise(contexte, UUID.fromString(identifiantRemise))
                 .orElseThrow(() -> new RessourceIntrouvable("Remise introuvable."));
 
-        Instant maintenant = horloge.instant();
-        AccesAuDossier.exiger(contexte, remise.usager(), AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
+        portee.exigerLAcces(contexte, remise.usager(), AccesAuDossier.Action.CONSULTER);
 
-        depot.enregistrerRemise(remise.marquerLue(maintenant));
+        depot.enregistrerRemise(remise.marquerLue(horloge.instant()));
     }
 
     private VueRemise versVueRemise(ContexteAutorisation contexte, RemiseFiche remise) {
