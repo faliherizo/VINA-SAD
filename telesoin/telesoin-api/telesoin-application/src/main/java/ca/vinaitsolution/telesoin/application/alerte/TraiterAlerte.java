@@ -1,10 +1,10 @@
 package ca.vinaitsolution.telesoin.application.alerte;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
-import ca.vinaitsolution.telesoin.domain.alerte.Disposition;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
@@ -31,11 +31,14 @@ public class TraiterAlerte {
 
     private final DepotAlertes depotAlertes;
     private final DepotOrganisation organisation;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    public TraiterAlerte(DepotAlertes depotAlertes, DepotOrganisation organisation, Clock horloge) {
+    public TraiterAlerte(DepotAlertes depotAlertes, DepotOrganisation organisation,
+                         ConsulterLesReferentiels referentiels, Clock horloge) {
         this.depotAlertes = depotAlertes;
         this.organisation = organisation;
+        this.referentiels = referentiels;
         this.horloge = horloge;
     }
 
@@ -61,11 +64,18 @@ public class TraiterAlerte {
         depotAlertes.enregistrer(alerte);
     }
 
+    /**
+     * Ferme l'alerte sur un motif du référentiel de l'établissement (FONC-T03).
+     *
+     * <p>L'alerte est chargée — permission et portée vérifiées — avant que le motif ne soit lu : un
+     * refus d'accès ne dit rien des motifs de l'établissement. Un motif désactivé ne se choisit plus;
+     * une alerte déjà fermée sur lui le garde.
+     */
     @Journalise(ActeJournalise.FERMER_ALERTE)
-    public void fermer(ContexteAutorisation contexte, UUID identifiantAlerte,
-                       Disposition disposition, String note) {
+    public void fermer(ContexteAutorisation contexte, UUID identifiantAlerte, UUID motif, String note) {
         Alerte alerte = charger(contexte, identifiantAlerte);
-        alerte.fermer(disposition, note, contexte.identifiantUtilisateur(), horloge.instant());
+        alerte.fermer(referentiels.exigerActive(contexte.etablissement(), Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE,
+                motif), note, contexte.identifiantUtilisateur(), horloge.instant());
         depotAlertes.enregistrer(alerte);
     }
 

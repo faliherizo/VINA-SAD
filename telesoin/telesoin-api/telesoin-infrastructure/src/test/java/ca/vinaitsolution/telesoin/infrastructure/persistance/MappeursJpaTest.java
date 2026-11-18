@@ -3,7 +3,6 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
-import ca.vinaitsolution.telesoin.domain.alerte.Disposition;
 import ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
@@ -22,6 +21,9 @@ import ca.vinaitsolution.telesoin.domain.protocole.JeuDeSeuils;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.RegleAlerte;
 import ca.vinaitsolution.telesoin.domain.protocole.Seuil;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Libelles;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -147,7 +149,11 @@ class MappeursJpaTest {
                     new BigDecimal("87"), Seuil.auMoins(92), 4, UUID.randomUUID(), equipe), MAINTENANT);
             origine.consulter("inf.tremblay", MAINTENANT.plus(Duration.ofMinutes(4)));
             origine.prendreEnCharge("inf.tremblay", MAINTENANT.plus(Duration.ofMinutes(9)));
-            origine.fermer(Disposition.FAUX_POSITIF, "Capteur mal posé", "inf.tremblay",
+            ValeurDeReferentiel fauxPositif = new ValeurDeReferentiel(new IdentifiantValeur(UUID.randomUUID()),
+                    CAPITALE, Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE, "FAUX_POSITIF",
+                    Libelles.francais("Faux positif documenté"), 0, true, null,
+                    new java.util.TreeMap<>(java.util.Map.of(Alerte.EST_UN_FAUX_POSITIF, "true")), null);
+            origine.fermer(fauxPositif, "Capteur mal posé", "inf.tremblay",
                     MAINTENANT.plus(Duration.ofMinutes(20)));
 
             Alerte relue = MappeursJpa.versDomaine(enJpa(origine));
@@ -156,7 +162,7 @@ class MappeursJpaTest {
             assertThat(relue.seuilApplique()).contains(Seuil.auMoins(92));
             assertThat(relue.numeroVersionSeuils()).isEqualTo(4);
             assertThat(relue.etat()).isEqualTo(EtatAlerte.FERMEE);
-            assertThat(relue.disposition()).contains(Disposition.FAUX_POSITIF);
+            assertThat(relue.disposition()).contains(fauxPositif.id());
             assertThat(relue.estFauxPositif()).isTrue();
             assertThat(relue.equipeResponsable()).contains(equipe);
             assertThat(relue.intervenantResponsable()).contains("inf.tremblay");

@@ -3,9 +3,9 @@ package ca.vinaitsolution.telesoin.persistance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
-import ca.vinaitsolution.telesoin.domain.alerte.Disposition;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.TransitionAlerte;
@@ -61,6 +61,7 @@ class HistoriqueCliniqueSurPostgresTest extends SurPostgresReel {
             "synthese_observation", "synthese_piste", "synthese_piste_element", "synthese_recommandation");
 
     @Autowired private DepotAlertes alertes;
+    @Autowired private ConsulterLesReferentiels referentiels;
     @Autowired private DepotEpisodesSuivi episodes;
     @Autowired private DepotSyntheses syntheses;
     @Autowired private JdbcTemplate jdbc;
@@ -126,7 +127,8 @@ class HistoriqueCliniqueSurPostgresTest extends SurPostgresReel {
         alertes.enregistrer(relue);
         Map<String, String> consultee = transitionsDAlerte(alerte.identifiant());
         relue.prendreEnCharge("inf.tremblay", t0.plusSeconds(120));
-        relue.fermer(Disposition.FAUX_POSITIF, "Capteur mal posé", "inf.tremblay", t0.plusSeconds(180));
+        relue.fermer(referentiels.referentiel(etablissement, Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE)
+                .parCode("FAUX_POSITIF").orElseThrow(), "Capteur mal posé", "inf.tremblay", t0.plusSeconds(180));
         alertes.enregistrer(relue);
         Map<String, String> fermee = transitionsDAlerte(alerte.identifiant());
 

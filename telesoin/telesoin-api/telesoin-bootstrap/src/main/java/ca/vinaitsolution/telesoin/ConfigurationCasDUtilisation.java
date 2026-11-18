@@ -318,8 +318,8 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public TraiterAlerte traiterAlerte(DepotAlertes depotAlertes, DepotOrganisation depotOrganisation,
-                                       Clock horloge) {
-        return new TraiterAlerte(depotAlertes, depotOrganisation, horloge);
+                                       ConsulterLesReferentiels consulterLesReferentiels, Clock horloge) {
+        return new TraiterAlerte(depotAlertes, depotOrganisation, consulterLesReferentiels, horloge);
     }
 
     /* FONC-T01 : portée d'équipe des listes et des lectures, même règle que le traitement d'une alerte. */

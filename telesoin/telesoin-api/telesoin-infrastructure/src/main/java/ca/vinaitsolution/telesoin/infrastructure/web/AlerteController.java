@@ -1,7 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
-import ca.vinaitsolution.telesoin.domain.alerte.Disposition;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,9 +28,10 @@ public class AlerteController {
         this.fournisseurContexte = fournisseurContexte;
     }
 
+    /** {@code disposition} : identifiant d'une valeur active du référentiel « motif-de-fermeture-d-alerte ». */
     public record DemandeFermeture(
             @NotNull(message = "La fermeture d'une alerte exige une disposition documentée.")
-            Disposition disposition,
+            UUID disposition,
 
             @jakarta.validation.constraints.Size(max = 1024,
                     message = "La note ne peut pas dépasser 1024 caractères.")

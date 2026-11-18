@@ -1,6 +1,5 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
-import ca.vinaitsolution.telesoin.domain.alerte.Disposition;
 import ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
@@ -80,9 +79,13 @@ public class AlerteJpa {
     @Column(name = "intervenant_responsable", length = 128)
     private String intervenantResponsable;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "disposition", length = 48)
-    private Disposition disposition;
+    /** Motif de fermeture : valeur du référentiel « motif-de-fermeture-d-alerte » (FONC-T03), jamais le code. */
+    @Column(name = "disposition_valeur_id")
+    private UUID dispositionValeurId;
+
+    /** Décidé à la fermeture sur l'attribut du motif, puis conservé : le taux relu n'est pas rejugé. */
+    @Column(name = "faux_positif", nullable = false)
+    private boolean fauxPositif;
 
     @Column(name = "consultee_a")
     private Instant consulteeA;
@@ -229,12 +232,20 @@ public class AlerteJpa {
         this.intervenantResponsable = intervenantResponsable;
     }
 
-    public Disposition getDisposition() {
-        return disposition;
+    public UUID getDispositionValeurId() {
+        return dispositionValeurId;
     }
 
-    public void setDisposition(Disposition disposition) {
-        this.disposition = disposition;
+    public void setDispositionValeurId(UUID dispositionValeurId) {
+        this.dispositionValeurId = dispositionValeurId;
+    }
+
+    public boolean isFauxPositif() {
+        return fauxPositif;
+    }
+
+    public void setFauxPositif(boolean fauxPositif) {
+        this.fauxPositif = fauxPositif;
     }
 
     public Instant getConsulteeA() {

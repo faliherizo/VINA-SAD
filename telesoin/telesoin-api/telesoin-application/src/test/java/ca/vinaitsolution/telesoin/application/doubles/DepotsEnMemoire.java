@@ -253,6 +253,7 @@ public final class DepotsEnMemoire {
                     new EtatPersisteAlerte(alerte.etat(),
                             alerte.intervenantResponsable().orElse(null),
                             alerte.disposition().orElse(null),
+                            alerte.estFauxPositif(),
                             // L'alerte n'expose que les délais, non les instants : on les
                             // recalcule depuis la génération, ce qui restitue exactement la même
                             // valeur.

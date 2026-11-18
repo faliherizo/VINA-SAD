@@ -160,7 +160,8 @@ public class ConfigurationModules {
                 false)
                 .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer",
                         "protocoles.consulter", "taches.consulter", "taches.gerer", "taches.compter", "mesures.saisir",
-                        "mesures.saisir-pour-autrui", "suivis.gerer", "suivis.inscrire", "domicile.consulter");
+                        "mesures.saisir-pour-autrui", "suivis.gerer", "suivis.inscrire", "domicile.consulter")
+                .avecReferentiels("motif-de-fermeture-d-alerte");
     }
 
     /**

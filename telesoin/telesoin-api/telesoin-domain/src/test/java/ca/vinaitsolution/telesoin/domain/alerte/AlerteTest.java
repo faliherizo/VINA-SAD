@@ -67,7 +67,7 @@ class AlerteTest {
             Alerte alerte = alerteSaturation();
             alerte.consulter("inf.tremblay", GENERATION.plus(Duration.ofMinutes(4)));
             alerte.prendreEnCharge("inf.tremblay", GENERATION.plus(Duration.ofMinutes(9)));
-            alerte.fermer(Disposition.SUIVI_TELEPHONIQUE, "Usager rejoint, état stable",
+            alerte.fermer(MotifsDEssai.SUIVI_TELEPHONIQUE, "Usager rejoint, état stable",
                     "inf.tremblay", GENERATION.plus(Duration.ofMinutes(35)));
 
             assertThat(alerte.transitions()).hasSize(4);
@@ -97,7 +97,7 @@ class AlerteTest {
             Alerte alerte = alerteSaturation();
             alerte.consulter("inf.tremblay", GENERATION.plus(Duration.ofMinutes(4)));
             alerte.prendreEnCharge("inf.tremblay", GENERATION.plus(Duration.ofMinutes(9)));
-            alerte.fermer(Disposition.AUCUNE_ACTION_REQUISE, null, "inf.tremblay",
+            alerte.fermer(MotifsDEssai.AUCUNE_ACTION_REQUISE, null, "inf.tremblay",
                     GENERATION.plus(Duration.ofMinutes(35)));
 
             assertThat(alerte.delaiAvantConsultation()).contains(Duration.ofMinutes(4));
@@ -109,7 +109,7 @@ class AlerteTest {
         @DisplayName("refuse une transition interdite")
         void refuseUneTransitionInterdite() {
             Alerte alerte = alerteSaturation();
-            alerte.fermer(Disposition.AUCUNE_ACTION_REQUISE, null, "inf.tremblay",
+            alerte.fermer(MotifsDEssai.AUCUNE_ACTION_REQUISE, null, "inf.tremblay",
                     GENERATION.plus(Duration.ofMinutes(10)));
 
             assertThatThrownBy(() -> alerte.prendreEnCharge("inf.roy", GENERATION.plus(Duration.ofMinutes(20))))
@@ -176,11 +176,53 @@ class AlerteTest {
         void marqueLeFauxPositif() {
             Alerte alerte = alerteSaturation();
             alerte.prendreEnCharge("inf.tremblay", GENERATION.plus(Duration.ofMinutes(5)));
-            alerte.fermer(Disposition.FAUX_POSITIF, "Capteur mal positionné", "inf.tremblay",
+            alerte.fermer(MotifsDEssai.FAUX_POSITIF, "Capteur mal positionné", "inf.tremblay",
                     GENERATION.plus(Duration.ofMinutes(12)));
 
             assertThat(alerte.estFauxPositif()).isTrue();
-            assertThat(alerte.disposition()).contains(Disposition.FAUX_POSITIF);
+            assertThat(alerte.disposition()).contains(MotifsDEssai.FAUX_POSITIF.id());
+        }
+
+        @Test
+        @DisplayName("un autre motif n'est pas un faux positif, et une alerte ouverte non plus")
+        void unAutreMotifNEstPasUnFauxPositif() {
+            Alerte alerte = alerteSaturation();
+            assertThat(alerte.estFauxPositif()).as("ouverte : rien n'est encore documenté").isFalse();
+
+            alerte.fermer(MotifsDEssai.SUIVI_TELEPHONIQUE, null, "inf.tremblay",
+                    GENERATION.plus(Duration.ofMinutes(12)));
+
+            assertThat(alerte.estFauxPositif()).isFalse();
+        }
+
+        @Test
+        @DisplayName("un motif créé par l'établissement décide par son attribut, jamais par son code")
+        void unMotifCreeDecideParSonAttribut() {
+            Alerte capteur = alerteSaturation();
+            capteur.fermer(MotifsDEssai.nouveau("CAPTEUR_MAL_PLACE",
+                            java.util.Map.of(Alerte.EST_UN_FAUX_POSITIF, "true")), null, "inf.tremblay",
+                    GENERATION.plus(Duration.ofMinutes(12)));
+            Alerte nommeFauxPositif = alerteSaturation();
+            nommeFauxPositif.fermer(MotifsDEssai.nouveau("FAUX_POSITIF_BIS", java.util.Map.of()), null,
+                    "inf.tremblay", GENERATION.plus(Duration.ofMinutes(12)));
+
+            assertThat(capteur.estFauxPositif()).as("l'attribut vrai suffit, quel que soit le code").isTrue();
+            assertThat(nommeFauxPositif.estFauxPositif())
+                    .as("sans l'attribut, un motif ne compte pas comme faux positif — même nommé ainsi")
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("le faux positif relu est celui décidé à la fermeture, non rejugé")
+        void leFauxPositifReluNEstPasRejuge() {
+            Alerte modele = alerteSaturation();
+
+            Alerte relue = Alerte.reconstituer(UUID.randomUUID(), modele.signalement(), GENERATION,
+                    new EtatPersisteAlerte(EtatAlerte.FERMEE, "inf.tremblay", MotifsDEssai.SUIVI_TELEPHONIQUE.id(),
+                            true, null, null, GENERATION.plusSeconds(600), List.of()));
+
+            assertThat(relue.estFauxPositif()).isTrue();
+            assertThat(relue.disposition()).contains(MotifsDEssai.SUIVI_TELEPHONIQUE.id());
         }
     }
 
@@ -223,7 +265,7 @@ class AlerteTest {
         void fermeeSansEtreUnFauxPositif() {
             Alerte alerte = alerteSaturation();
             alerte.prendreEnCharge("inf.tremblay", GENERATION.plusSeconds(60));
-            alerte.fermer(Disposition.INTERVENTION_A_DOMICILE, "Visite planifiée", "inf.tremblay",
+            alerte.fermer(MotifsDEssai.INTERVENTION_A_DOMICILE, "Visite planifiée", "inf.tremblay",
                     GENERATION.plusSeconds(600));
 
             assertThat(alerte.estFauxPositif()).isFalse();
@@ -246,7 +288,7 @@ class AlerteTest {
             Alerte fermee = alerteSaturation();
             fermee.prendreEnCharge("inf.tremblay", GENERATION.plusSeconds(60));
             int avantFermeture = fermee.transitions().size();
-            fermee.fermer(Disposition.INTERVENTION_A_DOMICILE, "Visite planifiée", "inf.tremblay",
+            fermee.fermer(MotifsDEssai.INTERVENTION_A_DOMICILE, "Visite planifiée", "inf.tremblay",
                     GENERATION.plusSeconds(600));
 
             assertThat(fermee.transitions()).hasSize(avantFermeture + 1);
@@ -265,7 +307,7 @@ class AlerteTest {
 
             Alerte fermee = alerteSaturation();
             fermee.prendreEnCharge("inf.tremblay", GENERATION.plusSeconds(60));
-            fermee.fermer(Disposition.INTERVENTION_A_DOMICILE, "Visite", "inf.tremblay",
+            fermee.fermer(MotifsDEssai.INTERVENTION_A_DOMICILE, "Visite", "inf.tremblay",
                     GENERATION.plusSeconds(600));
 
             assertThat(fermee.exigeEscalade(GENERATION.plus(Duration.ofHours(20)))).isFalse();
@@ -312,7 +354,7 @@ class AlerteTest {
         void refuseDeReattribuerUneAlerteFermee() {
             Alerte alerte = alerteSaturation();
             alerte.prendreEnCharge("inf.tremblay", GENERATION.plusSeconds(60));
-            alerte.fermer(Disposition.INTERVENTION_A_DOMICILE, "Visite", "inf.tremblay",
+            alerte.fermer(MotifsDEssai.INTERVENTION_A_DOMICILE, "Visite", "inf.tremblay",
                     GENERATION.plusSeconds(600));
             IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
 
@@ -343,7 +385,7 @@ class AlerteTest {
                             "inf.tremblay", null));
 
             Alerte rechargee = Alerte.reconstituer(identifiant, modele.signalement(), GENERATION,
-                    new EtatPersisteAlerte(EtatAlerte.CONSULTEE, "inf.tremblay", null,
+                    new EtatPersisteAlerte(EtatAlerte.CONSULTEE, "inf.tremblay", null, false,
                             GENERATION.plusSeconds(120), null, null, histoire));
 
             assertThat(rechargee.identifiant()).isEqualTo(identifiant);
@@ -362,7 +404,7 @@ class AlerteTest {
             Alerte modele = alerteSaturation();
 
             Alerte rechargee = Alerte.reconstituer(UUID.randomUUID(), modele.signalement(),
-                    GENERATION, new EtatPersisteAlerte(EtatAlerte.GENEREE, null, null, null, null,
+                    GENERATION, new EtatPersisteAlerte(EtatAlerte.GENEREE, null, null, false, null, null,
                             null, List.of()));
 
             assertThat(rechargee.transitions())

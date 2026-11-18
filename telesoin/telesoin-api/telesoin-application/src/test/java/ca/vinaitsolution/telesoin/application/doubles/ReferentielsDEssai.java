@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.doubles;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
@@ -58,7 +59,9 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 DescripteurDeModule.declarer("communication", "1", Set.of(), Set.of("communication"), false)
                         .avecReferentiels(SessionAppel.REFERENTIEL_DE_LA_NATURE),
                 DescripteurDeModule.declarer("identite", "1", Set.of(), Set.of("profil"), true)
-                        .avecReferentiels(ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION)));
+                        .avecReferentiels(ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION),
+                DescripteurDeModule.declarer("telesurveillance", "1", Set.of(), Set.of("alerte"), false)
+                        .avecReferentiels(Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -87,7 +90,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         SemenceDeValeur.de("AUTRE", "Autre").avec(ProfilUtilisateur.ATTRIBUT_GENERIQUE, "true"));
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules,
                 List.of(types, voies, consultations, temperatures, natures, sources(), categories(), criticites(),
-                        niveaux(), professions)),
+                        niveaux(), professions, motifsDeFermeture())),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {
             @Override
@@ -143,6 +146,21 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         SemenceDeValeur.de("CONSULTATION_SOUS_24H", "Consultation dans les 24 heures"),
                         SemenceDeValeur.de("CONSULTATION_IMMEDIATE", "Consultation immédiate"),
                         SemenceDeValeur.de("URGENCE_VITALE", "Urgence vitale"));
+    }
+
+    /** Mêmes motifs et même attribut que la semence de production (Liquibase 066), en abrégé. */
+    private static TypeDeReferentiel motifsDeFermeture() {
+        return TypeDeReferentiel.declarer(Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE, "telesurveillance")
+                .attribut(ChampDeConfiguration.booleen(Alerte.EST_UN_FAUX_POSITIF, false))
+                .valeurs(SemenceDeValeur.de("SUIVI_TELEPHONIQUE", "Suivi téléphonique réalisé"),
+                        SemenceDeValeur.de("AUCUNE_ACTION_REQUISE", "Aucune action requise"),
+                        SemenceDeValeur.de("FAUX_POSITIF", "Faux positif documenté")
+                                .avec(Alerte.EST_UN_FAUX_POSITIF, "true"));
+    }
+
+    /** Identifiant du motif de fermeture d'alerte de ce code (ex-énumération Disposition). */
+    public UUID motifDeFermeture(IdentifiantEtablissement etablissement, String code) {
+        return valeur(etablissement, Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE, code);
     }
 
     public ConsulterLesReferentiels consultation() {

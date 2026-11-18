@@ -13,8 +13,6 @@ import { AUnRole } from '../../noyau/a-un-role';
 import { BadgeNiveau } from '../../partage/badge-niveau';
 import { AnciennetePipe } from '../../partage/formats';
 import {
-  Disposition,
-  LIBELLES_DISPOSITION,
   LigneFile,
   NiveauAlerte,
   libelleEtat,
@@ -23,6 +21,7 @@ import {
 } from '../../partage/modeles';
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { Dialogue } from '../../partage/dialogue';
+import { SelectionReferentiel } from '../../partage/selection-referentiel';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { ServiceAlertes } from './service-alertes';
 
@@ -52,6 +51,7 @@ import { ServiceAlertes } from './service-alertes';
     ChargeurProgressif,
     AnciennetePipe,
     Dialogue,
+    SelectionReferentiel,
   ],
   template: `
     <section class="entete">
@@ -269,18 +269,22 @@ import { ServiceAlertes } from './service-alertes';
               {{ alerte.usager }} — {{ parametre(alerte) }} {{ alerte.valeurDeclenchante }}
               {{ uniteDe(alerte) }}
             </p>
-            <span class="ts-etiquette">Disposition à documenter</span>
-            <div class="dispositions">
-              @for (choix of dispositions; track choix.valeur) {
-                <button
-                  type="button"
-                  class="ts-bouton"
-                  (click)="fermer(alerte.identifiant, choix.valeur)"
-                >
-                  {{ choix.libelle }}
-                </button>
-              }
-            </div>
+            <!-- Les motifs viennent du référentiel de l'établissement (FONC-T03) : un motif ajouté
+                 par l'administration paraît ici sans livraison, un motif désactivé n'est plus offert.
+                 La fermeture est un geste distinct du choix : un clic sur une liste de boutons
+                 fermait l'alerte au premier motif effleuré. -->
+            <form class="fermeture-alerte" (submit)="fermer($event, alerte.identifiant)">
+              <ts-selection-referentiel
+                class="motif"
+                type="motif-de-fermeture-d-alerte"
+                libelle="Disposition à documenter"
+                aide="Ce qui a été fait, ou constaté : un faux positif documenté recalibre les seuils."
+                [(valeur)]="motifChoisi"
+              />
+              <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motifChoisi()">
+                Fermer l'alerte
+              </button>
+            </form>
           }
         </ts-dialogue>
 
@@ -492,10 +496,16 @@ import { ServiceAlertes } from './service-alertes';
       border-top: 1px solid var(--ts-bordure);
     }
 
-    .dispositions {
+    .fermeture-alerte {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--ts-espace-2);
+      align-items: flex-end;
+      gap: var(--ts-espace-3);
+    }
+
+    .fermeture-alerte .motif {
+      flex: 1 1 16rem;
+      min-width: 0;
     }
 
     @media (max-width: 48rem) {
@@ -527,13 +537,8 @@ export class TableauBord implements OnInit {
     { valeur: 'INFORMATION', libelle: 'Information' },
   ];
 
-  protected readonly dispositions: readonly {
-    valeur: Disposition;
-    libelle: string;
-  }[] = (Object.keys(LIBELLES_DISPOSITION) as Disposition[]).map((valeur) => ({
-    valeur,
-    libelle: LIBELLES_DISPOSITION[valeur],
-  }));
+  /** Identifiant du motif choisi dans le référentiel « motif-de-fermeture-d-alerte ». */
+  protected readonly motifChoisi = signal<string | null>(null);
 
   private readonly fermetureEnCours = signal<string | null>(null);
   protected readonly fermetureOuverte = this.fermetureEnCours.asReadonly();
@@ -577,8 +582,13 @@ export class TableauBord implements OnInit {
     this.fermetureEnCours.update((courant) => (courant === identifiant ? null : identifiant));
   }
 
-  protected async fermer(identifiant: string, disposition: Disposition): Promise<void> {
-    await this.service.fermer(identifiant, disposition);
+  protected async fermer(evenement: Event, identifiant: string): Promise<void> {
+    evenement.preventDefault();
+    const motif = this.motifChoisi();
+    if (!motif) {
+      return;
+    }
+    await this.service.fermer(identifiant, motif);
     this.fermetureEnCours.set(null);
   }
 

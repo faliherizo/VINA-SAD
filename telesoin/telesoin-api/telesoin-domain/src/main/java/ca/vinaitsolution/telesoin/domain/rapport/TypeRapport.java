@@ -46,7 +46,7 @@ public enum TypeRapport {
             new ColonneRapport("prises_en_charge", "Alertes prises en charge", "entier"),
             new ColonneRapport("delai_median_minutes",
                     "Délai médian entre génération et prise en charge", "entier"),
-            new ColonneRapport("faux_positifs", "Fermées avec la disposition FAUX_POSITIF", "entier"))),
+            new ColonneRapport("faux_positifs", "Fermées sur un motif de faux positif", "entier"))),
 
     PARC("parc", "État du parc d'appareils",
             "Répartition des appareils par famille et par état, et rotation constatée.", List.of(

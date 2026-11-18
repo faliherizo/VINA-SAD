@@ -92,9 +92,14 @@ class ParcoursHttpCompletTest {
      * l'API ne connaît plus de code de nature, seulement des valeurs (FONC-T03).
      */
     private String natureDAppel(String code) {
+        return valeurDuReferentiel("nature-d-appel", code);
+    }
+
+    /** Identifiant d'une valeur active d'un référentiel, lu par l'adresse de saisie, comme l'écran. */
+    private String valeurDuReferentiel(String type, String code) {
         try {
             for (com.fasterxml.jackson.databind.JsonNode valeur : new com.fasterxml.jackson.databind.ObjectMapper()
-                    .readTree(get("/api/referentiels/nature-d-appel", intervenant()).getBody())) {
+                    .readTree(get("/api/referentiels/" + type, intervenant()).getBody())) {
                 if (valeur.get("code").asText().equals(code)) {
                     return valeur.get("id").asText();
                 }
@@ -102,7 +107,7 @@ class ParcoursHttpCompletTest {
         } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
             throw new AssertionError(illisible);
         }
-        throw new AssertionError("nature absente : " + code);
+        throw new AssertionError("valeur absente de « %s » : %s".formatted(type, code));
     }
 
     /** Extraction naïve d'une valeur de chaîne : suffisant pour lire un identifiant renvoyé. */
@@ -281,7 +286,8 @@ class ParcoursHttpCompletTest {
                     "{\"justification\":\"Saturation persistante malgré l'oxygène\"}")
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(post("/api/alertes/" + alerte + "/fermeture", intervenant(),
-                    "{\"disposition\":\"SUIVI_TELEPHONIQUE\",\"note\":\"Visite organisée.\"}")
+                    "{\"disposition\":\"%s\",\"note\":\"Visite organisée.\"}"
+                            .formatted(valeurDuReferentiel("motif-de-fermeture-d-alerte", "SUIVI_TELEPHONIQUE")))
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         }
 
