@@ -2,18 +2,24 @@ package ca.vinaitsolution.telesoin.infrastructure.profil;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.RenderedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 /**
  * Normalisation d'une photo de profil.
@@ -153,5 +159,46 @@ class NormalisateurDePhotoTest {
         assertThatThrownBy(() -> normalisateur.normaliser(tronquee))
                 .isInstanceOf(RegleMetierViolee.class)
                 .hasMessageContaining("sache lire");
+    }
+
+    /*
+     * Ré-encodage impossible.
+     *
+     * Le lecteur PNG du JDK est toujours présent et l'écriture se fait en mémoire : ces deux
+     * chemins ne se rencontrent que sur une plateforme amputée de ses greffons d'image. La
+     * décision vérifiée est qu'on n'enregistre alors rien : sans le contrôle du booléen rendu par
+     * ImageIO, le flux resté vide deviendrait une photo de zéro octet, acceptée puis affichée comme
+     * une image cassée sur le dossier de la personne.
+     *
+     * Seule l'écriture est substituée (les autres méthodes d'ImageIO restent réelles), et la
+     * substitution ne vaut que pour le fil courant.
+     */
+
+    @Test
+    @DisplayName("refuse plutôt que d'enregistrer une photo vide quand aucun encodeur PNG n'accepte l'image")
+    void refuseSansEncodeurPng() throws IOException {
+        byte[] photo = imageJpeg(400, 300);
+        try (MockedStatic<ImageIO> imageIo = Mockito.mockStatic(ImageIO.class, Mockito.CALLS_REAL_METHODS)) {
+            imageIo.when(() -> ImageIO.write(any(RenderedImage.class), eq("png"), any(OutputStream.class)))
+                    .thenReturn(false);
+
+            assertThatThrownBy(() -> normalisateur.normaliser(photo))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessage("La photo n'a pas pu être ré-encodée.");
+        }
+    }
+
+    @Test
+    @DisplayName("traduit un échec d'écriture en refus métier, sans laisser fuir l'erreur technique")
+    void refuseSurEchecDEcriture() throws IOException {
+        byte[] photo = imageJpeg(400, 300);
+        try (MockedStatic<ImageIO> imageIo = Mockito.mockStatic(ImageIO.class, Mockito.CALLS_REAL_METHODS)) {
+            imageIo.when(() -> ImageIO.write(any(RenderedImage.class), eq("png"), any(OutputStream.class)))
+                    .thenThrow(new IOException("cache disque inaccessible"));
+
+            assertThatThrownBy(() -> normalisateur.normaliser(photo))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessage("La photo n'a pas pu être ré-encodée.");
+        }
     }
 }
