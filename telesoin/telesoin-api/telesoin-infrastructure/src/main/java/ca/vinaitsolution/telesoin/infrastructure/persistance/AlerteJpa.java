@@ -4,7 +4,6 @@ import ca.vinaitsolution.telesoin.domain.alerte.Disposition;
 import ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -94,8 +93,11 @@ public class AlerteJpa {
     @Column(name = "fermee_a")
     private Instant fermeeA;
 
-    @OneToMany(mappedBy = "alerte", cascade = CascadeType.ALL, orphanRemoval = true,
-            fetch = FetchType.EAGER)
+    /*
+     * Historique en ajout seul (FONC-T02) : relu ici, écrit par le dépôt ligne par ligne, jamais par
+     * cascade — aucune ligne existante n'est réécrite ni effacée (déclencheur Liquibase 062).
+     */
+    @OneToMany(mappedBy = "alerte", fetch = FetchType.EAGER)
     @OrderBy("survenueA asc")
     private List<TransitionAlerteJpa> transitions = new ArrayList<>();
 

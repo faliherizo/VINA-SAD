@@ -150,15 +150,28 @@ public final class DepotsJpa {
     public static class Alertes implements DepotAlertes {
 
         private final Repositories.AlerteRepository repository;
+        private final Repositories.TransitionAlerteRepository transitions;
 
-        public Alertes(Repositories.AlerteRepository repository) {
+        public Alertes(Repositories.AlerteRepository repository,
+                       Repositories.TransitionAlerteRepository transitions) {
             this.repository = repository;
+            this.transitions = transitions;
         }
 
+        /**
+         * L'état courant de l'alerte est mis à jour; ses transitions, historique en ajout seul, ne
+         * reçoivent que les nouvelles lignes (FONC-T02) — celles déjà en base ne sont ni réécrites
+         * ni effacées, et gardent leur identifiant.
+         */
         @Override
         @Transactional
         public void enregistrer(Alerte alerte) {
-            repository.save(MappeursJpa.versJpa(alerte));
+            AlerteJpa entite = repository.findById(alerte.identifiant()).orElseGet(AlerteJpa::new);
+            MappeursJpa.copierEtat(alerte, entite);
+            AlerteJpa enregistree = repository.save(entite);
+            HistoriqueEnAjoutSeul.aAjouter(alerte.transitions(), enregistree.getTransitions().size())
+                    .forEach(transition -> enregistree.getTransitions()
+                            .add(transitions.save(MappeursJpa.versJpa(transition, enregistree))));
         }
 
         @Override
@@ -217,15 +230,24 @@ public final class DepotsJpa {
                 UUID.fromString("00000000-0000-0000-0000-000000000000");
 
         private final Repositories.EpisodeSuiviRepository repository;
+        private final Repositories.TransitionSuiviRepository transitions;
 
-        public Episodes(Repositories.EpisodeSuiviRepository repository) {
+        public Episodes(Repositories.EpisodeSuiviRepository repository,
+                        Repositories.TransitionSuiviRepository transitions) {
             this.repository = repository;
+            this.transitions = transitions;
         }
 
+        /** Même règle que pour une alerte : état courant mis à jour, transitions en ajout seul. */
         @Override
         @Transactional
         public void enregistrer(EpisodeSuivi episode) {
-            repository.save(MappeursJpa.versJpa(episode));
+            EpisodeSuiviJpa entite = repository.findById(episode.identifiant()).orElseGet(EpisodeSuiviJpa::new);
+            MappeursJpa.copierEtat(episode, entite);
+            EpisodeSuiviJpa enregistre = repository.save(entite);
+            HistoriqueEnAjoutSeul.aAjouter(episode.transitions(), enregistre.getTransitions().size())
+                    .forEach(transition -> enregistre.getTransitions()
+                            .add(transitions.save(MappeursJpa.versJpa(transition, enregistre))));
         }
 
         @Override

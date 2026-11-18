@@ -21,6 +21,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.NoRepositoryBean;
 import org.springframework.data.repository.query.Param;
 
 /**
@@ -203,6 +204,33 @@ public final class Repositories {
                                                    @Param("limitee") boolean limitee,
                                                    @Param("equipes") Collection<UUID> equipes,
                                                    Limit limite);
+    }
+
+    /**
+     * Historiques en ajout seul (FONC-T02) : leurs lignes ne sont écrites que par ce port, une fois,
+     * jamais par cascade depuis leur parent — une cascade réécrivait toute la collection. Il n'offre
+     * que l'insertion : ni suppression, ni lecture qui inviterait à modifier une ligne relue.
+     */
+    @NoRepositoryBean
+    public interface AjoutSeul<T> extends org.springframework.data.repository.Repository<T, UUID> {
+
+        <S extends T> S save(S ligne);
+    }
+
+    public interface ObservationDeSyntheseRepository extends AjoutSeul<SyntheseCliniqueJpa.ObservationJpa> {
+    }
+
+    public interface PisteDeSyntheseRepository extends AjoutSeul<SyntheseCliniqueJpa.PisteJpa> {
+    }
+
+    public interface RecommandationDeSyntheseRepository
+            extends AjoutSeul<SyntheseCliniqueJpa.RecommandationJpa> {
+    }
+
+    public interface TransitionAlerteRepository extends AjoutSeul<TransitionAlerteJpa> {
+    }
+
+    public interface TransitionSuiviRepository extends AjoutSeul<TransitionSuiviJpa> {
     }
 
     public interface AlerteRepository extends JpaRepository<AlerteJpa, UUID> {
