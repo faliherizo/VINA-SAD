@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import ca.vinaitsolution.telesoin.domain.alerte.Disposition;
+import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
+import ca.vinaitsolution.telesoin.domain.alerte.MotifsDEssai;
 import ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.TransitionAlerte;
@@ -527,9 +528,8 @@ class InvariantsDuDomaineTest {
         @Test
         @DisplayName("le faux positif est une disposition à part entière")
         void fauxPositif() {
-            assertThat(Disposition.FAUX_POSITIF.estFauxPositif()).isTrue();
-            assertThat(Disposition.INTERVENTION_A_DOMICILE.estFauxPositif()).isFalse();
-            assertThat(Disposition.ORIENTATION_URGENCE.libelle()).contains("urgence");
+            assertThat(MotifsDEssai.FAUX_POSITIF.attributVrai(Alerte.EST_UN_FAUX_POSITIF)).isTrue();
+            assertThat(MotifsDEssai.INTERVENTION_A_DOMICILE.attributVrai(Alerte.EST_UN_FAUX_POSITIF)).isFalse();
         }
 
         @Test

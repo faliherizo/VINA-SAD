@@ -61,6 +61,14 @@ class ListesMetierArchitectureTest {
             Map.entry("protocole/Unite", "unités normalisées et leurs conversions"),
             Map.entry("protocole/Parametre", "paramètres physiologiques décodés et seuillés par le code"),
             Map.entry("questionnaire/TypeQuestion", "types de champ du moteur de questionnaire"),
+            Map.entry("questionnaire/SerieDeQuestions", "gabarits de contenu livrés avec le produit (questions,"
+                    + " aides, choix typés), que le pilote insère puis modifie dans son brouillon : la part"
+                    + " administrable existe déjà (éditeur de questionnaires, versions publiées); un référentiel ne"
+                    + " porte que libellés et attributs scalaires, il ne saurait tenir une série de questions"),
+            Map.entry("parc/FamilleAppareil", "classe des modèles déclarés avec leur décodeur (CatalogueDesModeles)"
+                    + " et publiée au contrat d'intégration des fabricants; le simulateur en tire la caractéristique"
+                    + " GATT normalisée (Bluetooth SIG) ou la zone ZCL, et ses paramètres sont ceux que le code décode :"
+                    + " une famille créée par l'établissement n'aurait ni décodeur, ni trame, ni place au contrat"),
             Map.entry("questionnaire/Licence", "droit d'usage d'un instrument validé"),
             Map.entry("questionnaire/Destination", "aiguille le formulaire vers l'espace de l'usager ou de l'intervenant"),
             Map.entry("sante/SystemeDeCodage", "systèmes de codage normalisés"),
@@ -111,12 +119,11 @@ class ListesMetierArchitectureTest {
     /** Ne fait que raccourcir : migrer une liste, c'est la retirer d'ici et baisser le plafond. */
     private static final Map<String, String> A_MIGRER = Map.ofEntries(
             Map.entry("partage/Role", "US-204 — rôles dynamiques"),
-            Map.entry("alerte/NiveauAlerte", "US-203 — attribut rangDeGravite"),
-            Map.entry("alerte/Disposition", "US-203"),
+            Map.entry("alerte/NiveauAlerte", "US-203 — attributs rangDeGravite, délai de prise en charge et"
+                    + " prioritaire; préalable : rattacher les règles d'alerte à l'établissement — regle_alerte est"
+                    + " commune (MPOC, IC), et une règle commune ne peut désigner la valeur d'un établissement"),
             Map.entry("consentement/TypeBeneficiaire", "US-203"),
-            Map.entry("interpretation/NiveauDePreoccupation", "US-203"),
-            Map.entry("parc/FamilleAppareil", "US-203 — paramètres mesurés en attribut"),
-            Map.entry("questionnaire/SerieDeQuestions", "US-203"));
+            Map.entry("interpretation/NiveauDePreoccupation", "US-203"));
 
     /**
      * 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention »;
@@ -125,9 +132,12 @@ class ListesMetierArchitectureTest {
      * {@code SourceDeLaMedication}, {@code CategorieAllergie}, {@code Criticite} et
      * {@code NiveauDUrgence} sont devenus des référentiels à attributs (Liquibase 059);
      * {@code Profession} le référentiel « profession » (Liquibase 061), {@code OrigineTache} et
-     * {@code SourceUsager} ont été reclassées techniques (provenances posées par le code).
+     * {@code SourceUsager} ont été reclassées techniques (provenances posées par le code);
+     * {@code Disposition} est devenue le référentiel « motif-de-fermeture-d-alerte » (Liquibase 066),
+     * {@code FamilleAppareil} et {@code SerieDeQuestions} ont été reclassées techniques (catalogue de
+     * modèles décodés, gabarits de contenu).
      */
-    private static final int PLAFOND_A_MIGRER = 7;
+    private static final int PLAFOND_A_MIGRER = 4;
 
     private static Set<String> enumerationsDuDomaine() throws IOException {
         Set<String> trouvees = new TreeSet<>();

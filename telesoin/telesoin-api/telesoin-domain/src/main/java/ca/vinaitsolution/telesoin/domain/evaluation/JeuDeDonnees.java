@@ -60,7 +60,10 @@ public enum JeuDeDonnees {
             new Colonne("fermee_a", "Horodatage de fermeture", "horodatage ISO 8601"),
             new Colonne("etat", "État courant de l'alerte", "texte"),
             new Colonne("disposition",
-                    "Disposition documentée à la fermeture, dont FAUX_POSITIF", "texte"))),
+                    "Code du motif documenté à la fermeture (référentiel de l'établissement)", "texte"),
+            new Colonne("faux_positif",
+                    "Vrai si le motif retenu à la fermeture était un faux positif — décidé alors, non rejugé",
+                    "booléen"))),
 
     SUIVIS("suivis", "Épisodes de suivi et motifs d'interruption", List.of(
             new Colonne("usager", "Identifiant pseudonymisé de l'usager", "texte"),

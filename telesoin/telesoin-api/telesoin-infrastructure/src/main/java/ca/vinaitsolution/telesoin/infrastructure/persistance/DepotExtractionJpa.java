@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.evaluation.DepotExtraction;
 import ca.vinaitsolution.telesoin.domain.evaluation.JeuDeDonnees;
 import ca.vinaitsolution.telesoin.domain.evaluation.PeriodeExtraction;
@@ -12,8 +13,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
@@ -92,8 +95,15 @@ public class DepotExtractionJpa implements DepotExtraction {
                 texte(occurrence.getBasculeRetroactiveA())), consommateur);
     }
 
+    /**
+     * Le motif de fermeture sort sous son code, qui identifie la valeur pour l'échange (ADR-0004), et
+     * le faux positif sous la décision prise à la fermeture : l'analyste n'a pas à connaître les
+     * attributs de l'établissement pour compter les faux positifs. Un motif désactivé depuis garde
+     * son code.
+     */
     private void parcourirAlertes(ContexteAutorisation contexte, PeriodeExtraction periode,
                                   Consumer<List<String>> consommateur) {
+        Map<UUID, String> codesDesMotifs = codesDesMotifsDeFermeture(contexte);
         parcourir("""
                 select a from AlerteJpa a
                 where a.etablissement = :etablissement and a.genereeA between :debut and :fin
@@ -113,7 +123,19 @@ public class DepotExtractionJpa implements DepotExtraction {
                 texte(alerte.getPriseEnChargeA()),
                 texte(alerte.getFermeeA()),
                 alerte.getEtat().name(),
-                alerte.getDisposition() == null ? "" : alerte.getDisposition().name()), consommateur);
+                codesDesMotifs.getOrDefault(alerte.getDispositionValeurId(), ""),
+                String.valueOf(alerte.isFauxPositif())), consommateur);
+    }
+
+    private Map<UUID, String> codesDesMotifsDeFermeture(ContexteAutorisation contexte) {
+        return gestionnaire.createQuery("""
+                select v from ValeurReferentielJpa v
+                where v.etablissement = :etablissement and v.typeCle = :type
+                """, ValeurReferentielJpa.class)
+                .setParameter("etablissement", contexte.etablissement().code())
+                .setParameter("type", Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE)
+                .getResultStream()
+                .collect(Collectors.toMap(ValeurReferentielJpa::id, ValeurReferentielJpa::code));
     }
 
     private void parcourirSuivis(ContexteAutorisation contexte, PeriodeExtraction periode,

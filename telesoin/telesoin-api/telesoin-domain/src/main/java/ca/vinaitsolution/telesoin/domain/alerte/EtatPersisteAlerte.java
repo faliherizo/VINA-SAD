@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.alerte;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
 import java.util.List;
 
@@ -11,7 +12,8 @@ import java.util.List;
 public record EtatPersisteAlerte(
         EtatAlerte etat,
         String intervenantResponsable,
-        Disposition disposition,
+        IdentifiantValeur disposition,
+        boolean fauxPositif,
         Instant consulteeA,
         Instant priseEnChargeA,
         Instant fermeeA,

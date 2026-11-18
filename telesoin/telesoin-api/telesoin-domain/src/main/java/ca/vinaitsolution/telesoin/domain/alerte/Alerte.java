@@ -6,6 +6,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.Seuil;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,6 +31,20 @@ import java.util.UUID;
  */
 public final class Alerte {
 
+    /**
+     * Référentiel des motifs de fermeture, administré par l'établissement (FONC-T03, ex-énumération
+     * {@code Disposition}) : le résultat documenté à la fermeture (section 17.1 de l'avis).
+     */
+    public static final String REFERENTIEL_DU_MOTIF_DE_FERMETURE = "motif-de-fermeture-d-alerte";
+
+    /**
+     * Attribut booléen d'un motif : l'alerte s'est révélée un faux positif. C'est l'indicateur qui
+     * pilote le recalibrage des seuils à 4, 8 et 12 semaines, et donc la survie du projet face à la
+     * fatigue d'alerte — une disposition à part entière, non une note libre. Un motif qui ne le porte
+     * pas ne compte pas comme faux positif : compter à tort pousserait à relâcher des seuils.
+     */
+    public static final String EST_UN_FAUX_POSITIF = "estUnFauxPositif";
+
     private final UUID identifiant;
     private final SignalementAlerte signalement;
     private final Instant genereeA;
@@ -37,7 +53,8 @@ public final class Alerte {
     private EtatAlerte etat = EtatAlerte.GENEREE;
     private IdentifiantEquipe equipeResponsable;
     private String intervenantResponsable;
-    private Disposition disposition;
+    private IdentifiantValeur disposition;
+    private boolean fauxPositif;
     private Instant consulteeA;
     private Instant priseEnChargeA;
     private Instant fermeeA;
@@ -69,6 +86,7 @@ public final class Alerte {
         alerte.etat = Objects.requireNonNull(etatPersiste.etat());
         alerte.intervenantResponsable = etatPersiste.intervenantResponsable();
         alerte.disposition = etatPersiste.disposition();
+        alerte.fauxPositif = etatPersiste.fauxPositif();
         alerte.consulteeA = etatPersiste.consulteeA();
         alerte.priseEnChargeA = etatPersiste.priseEnChargeA();
         alerte.fermeeA = etatPersiste.fermeeA();
@@ -100,13 +118,21 @@ public final class Alerte {
         transitionner(EtatAlerte.ESCALADEE, auteur, maintenant, justification);
     }
 
-    public void fermer(Disposition dispositionRetenue, String note, String intervenant, Instant maintenant) {
+    /**
+     * Ferme l'alerte sur un motif lu dans le référentiel de l'établissement.
+     *
+     * <p>Le faux positif se décide ici, sur l'attribut {@link #EST_UN_FAUX_POSITIF} du motif, et se
+     * conserve avec l'alerte : changer plus tard l'attribut d'un motif ne réécrit pas le taux de faux
+     * positifs d'une période déjà évaluée — la raison même qui fait recopier le seuil appliqué.
+     */
+    public void fermer(ValeurDeReferentiel motif, String note, String intervenant, Instant maintenant) {
         exigerIntervenant(intervenant);
-        if (dispositionRetenue == null) {
+        if (motif == null) {
             throw new RegleMetierViolee("La fermeture d'une alerte exige une disposition documentée.");
         }
         transitionner(EtatAlerte.FERMEE, intervenant, maintenant, note);
-        disposition = dispositionRetenue;
+        disposition = motif.id();
+        fauxPositif = motif.attributVrai(EST_UN_FAUX_POSITIF);
         fermeeA = maintenant;
     }
 
@@ -154,8 +180,9 @@ public final class Alerte {
         return Optional.ofNullable(fermeeA).map(instant -> Duration.between(genereeA, instant));
     }
 
+    /** Décidé à la fermeture, sur l'attribut du motif retenu; faux tant que l'alerte est ouverte. */
     public boolean estFauxPositif() {
-        return disposition != null && disposition.estFauxPositif();
+        return fauxPositif;
     }
 
     public UUID identifiant() {
@@ -223,7 +250,8 @@ public final class Alerte {
         return Optional.ofNullable(intervenantResponsable);
     }
 
-    public Optional<Disposition> disposition() {
+    /** Motif de fermeture : valeur du référentiel {@link #REFERENTIEL_DU_MOTIF_DE_FERMETURE}. */
+    public Optional<IdentifiantValeur> disposition() {
         return Optional.ofNullable(disposition);
     }
 

@@ -565,6 +565,112 @@
         },
         "codeExterne": null
       }
+    ],
+    "motif-de-fermeture-d-alerte": [
+      {
+        "id": "0000003b-0000-4000-8000-000000000001",
+        "code": "INTERVENTION_A_DOMICILE",
+        "libelleFrancais": "Intervention à domicile réalisée",
+        "libelleAnglais": "Home visit carried out",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estUnFauxPositif": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000003b-0000-4000-8000-000000000002",
+        "code": "SUIVI_TELEPHONIQUE",
+        "libelleFrancais": "Suivi téléphonique réalisé",
+        "libelleAnglais": "Phone follow-up carried out",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estUnFauxPositif": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000003b-0000-4000-8000-000000000003",
+        "code": "AJUSTEMENT_PROTOCOLE",
+        "libelleFrancais": "Protocole ou seuils ajustés",
+        "libelleAnglais": "Protocol or thresholds adjusted",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estUnFauxPositif": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000003b-0000-4000-8000-000000000004",
+        "code": "ORIENTATION_URGENCE",
+        "libelleFrancais": "Usager orienté vers l'urgence",
+        "libelleAnglais": "Patient referred to the emergency department",
+        "ordre": 3,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estUnFauxPositif": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000003b-0000-4000-8000-000000000005",
+        "code": "ORIENTATION_MEDECIN",
+        "libelleFrancais": "Usager orienté vers son médecin",
+        "libelleAnglais": "Patient referred to their physician",
+        "ordre": 4,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estUnFauxPositif": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000003b-0000-4000-8000-000000000006",
+        "code": "AUCUNE_ACTION_REQUISE",
+        "libelleFrancais": "Aucune action requise",
+        "libelleAnglais": "No action required",
+        "ordre": 5,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estUnFauxPositif": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000003b-0000-4000-8000-000000000007",
+        "code": "FAUX_POSITIF",
+        "libelleFrancais": "Faux positif documenté",
+        "libelleAnglais": "Documented false positive",
+        "ordre": 6,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estUnFauxPositif": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "0000003b-0000-4000-8000-000000000008",
+        "code": "PROBLEME_TECHNIQUE",
+        "libelleFrancais": "Problème technique de l'appareil ou de la transmission",
+        "libelleAnglais": "Device or transmission problem",
+        "ordre": 7,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "estUnFauxPositif": "false"
+        },
+        "codeExterne": null
+      }
     ]
   },
   "scenario": {

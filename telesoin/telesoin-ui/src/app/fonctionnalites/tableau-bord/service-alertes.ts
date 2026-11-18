@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { Disposition, LigneFile, NiveauAlerte } from '../../partage/modeles';
+import { LigneFile, NiveauAlerte } from '../../partage/modeles';
 import {
   Page,
   accumuler,
@@ -156,7 +156,8 @@ export class ServiceAlertes {
     await this.agir(identifiant, 'prise-en-charge', {}, 'Alerte prise en charge');
   }
 
-  async fermer(identifiant: string, disposition: Disposition, note?: string): Promise<void> {
+  /** {@code disposition} : identifiant d'un motif du référentiel « motif-de-fermeture-d-alerte ». */
+  async fermer(identifiant: string, disposition: string, note?: string): Promise<void> {
     await this.agir(identifiant, 'fermeture', { disposition, note }, 'Alerte fermée');
   }
 

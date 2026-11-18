@@ -875,7 +875,7 @@ public final class Repositories {
         @Query("""
                 select a.niveau, count(a),
                        sum(case when a.priseEnChargeA is not null then 1 else 0 end),
-                       sum(case when a.disposition = 'FAUX_POSITIF' then 1 else 0 end)
+                       sum(case when a.fauxPositif = true then 1 else 0 end)
                 from AlerteJpa a
                 where a.etablissement = :etablissement
                   and a.genereeA >= :debut and a.genereeA < :fin

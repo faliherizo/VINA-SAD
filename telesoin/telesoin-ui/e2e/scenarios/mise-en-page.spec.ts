@@ -291,8 +291,10 @@ const ECRANS: readonly Ecran[] = [
       await page.getByRole('button', { name: 'Fermer…' }).first().click();
       await expect(page.getByRole('dialog')).toBeVisible();
     },
-    // Les dispositions forment une rangée de boutons : la forme qui déborde le plus facilement.
-    rangees: [{ conteneur: '.dispositions', enfants: '.ts-bouton' }],
+    // Le motif (intitulé au-dessus de la liste) et le bouton s'alignent par le bas, comme le
+    // formulaire d'escalade : leurs hauts diffèrent par construction. Débordement et chevauchement
+    // restent contrôlés.
+    rangees: [],
   },
   {
     // Le dialogue le plus chargé : un sélecteur d'usager y tient sur la même rangée qu'un bouton.

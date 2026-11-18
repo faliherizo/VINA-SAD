@@ -415,7 +415,7 @@ class SecondesMoitiesDeGardeTest {
         @Test
         @DisplayName("un état persisté d'alerte sans transition vaut liste vide")
         void etatPersisteSansTransition() {
-            assertThat(new EtatPersisteAlerte(EtatAlerte.GENEREE, null, null, null, null, null,
+            assertThat(new EtatPersisteAlerte(EtatAlerte.GENEREE, null, null, false, null, null, null,
                     null).transitions()).isEmpty();
         }
     }

@@ -44,6 +44,28 @@ test.describe('Dialogue modal', () => {
     await expect(page.getByRole('dialog').locator('.dialogue__contexte')).not.toBeEmpty();
   });
 
+  test('ferme l’alerte sur un motif du référentiel, transmis par son identifiant (FONC-T03)', async ({ page }) => {
+    /*
+     * Les motifs viennent du référentiel « motif-de-fermeture-d-alerte » de l'établissement : le
+     * serveur reçoit l'identifiant de la valeur, jamais un code que l'administration peut changer.
+     */
+    const corps: unknown[] = [];
+    await page.route('**/api/alertes/*/fermeture', async (route) => {
+      corps.push(route.request().postDataJSON());
+      await route.fulfill({ status: 204 });
+    });
+    await page.getByRole('button', { name: 'Fermer…' }).first().click();
+    const boite = page.getByRole('dialog');
+
+    await boite.getByLabel('Disposition à documenter').selectOption({ label: 'Faux positif documenté' });
+    await verifierLAccessibilite(page, 'Tableau de bord — motif de fermeture choisi');
+    await boite.getByRole('button', { name: "Fermer l'alerte", exact: true }).click();
+
+    await expect.poll(() => corps).toEqual([
+      expect.objectContaining({ disposition: '0000003b-0000-4000-8000-000000000007' }),
+    ]);
+  });
+
   test('se referme par Échap, ce que le panneau ne faisait pas', async ({ page }) => {
     await page.getByRole('button', { name: 'Escalader…' }).first().click();
     await expect(page.getByRole('dialog')).toBeVisible();

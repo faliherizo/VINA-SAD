@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
@@ -53,7 +54,8 @@ class PorteeDuTraitementTest {
         Equipe ouest = Equipe.constituer(OUEST, CAPITALE, "PS-OUEST", "Équipe Ouest", Set.of("inf.roy", "inf.ly"));
         ouest.desactiver();
         organisation.enregistrerEquipe(ouest);
-        traiter = new TraiterAlerte(alertes, organisation, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        traiter = new TraiterAlerte(alertes, organisation, new ReferentielsDEssai().consultation(),
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
     private Alerte alerteDe(IdentifiantEquipe equipe) {

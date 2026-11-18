@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.protocole.JeuDeSeuils;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.RegleAlerte;
 import ca.vinaitsolution.telesoin.domain.protocole.Seuil;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatPersisteEpisode;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
@@ -131,7 +132,8 @@ final class MappeursJpa {
         entite.setEtat(alerte.etat());
         entite.setEquipeId(alerte.equipeResponsable().map(IdentifiantEquipe::valeur).orElse(null));
         entite.setIntervenantResponsable(alerte.intervenantResponsable().orElse(null));
-        entite.setDisposition(alerte.disposition().orElse(null));
+        entite.setDispositionValeurId(alerte.disposition().map(IdentifiantValeur::valeur).orElse(null));
+        entite.setFauxPositif(alerte.estFauxPositif());
         entite.setConsulteeA(alerte.delaiAvantConsultation()
                 .map(delai -> alerte.genereeA().plus(delai)).orElse(null));
         entite.setPriseEnChargeA(alerte.delaiAvantPriseEnCharge()
@@ -172,7 +174,8 @@ final class MappeursJpa {
         EtatPersisteAlerte etat = new EtatPersisteAlerte(
                 entite.getEtat(),
                 entite.getIntervenantResponsable(),
-                entite.getDisposition(),
+                Optional.ofNullable(entite.getDispositionValeurId()).map(IdentifiantValeur::new).orElse(null),
+                entite.isFauxPositif(),
                 entite.getConsulteeA(),
                 entite.getPriseEnChargeA(),
                 entite.getFermeeA(),

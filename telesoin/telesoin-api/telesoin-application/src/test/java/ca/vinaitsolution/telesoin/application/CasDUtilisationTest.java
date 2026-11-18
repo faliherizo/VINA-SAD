@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
 import ca.vinaitsolution.telesoin.application.espaceusager.ConsulterEspaceUsager;
 import ca.vinaitsolution.telesoin.application.espaceusager.RepondreAuQuestionnaire;
@@ -17,7 +18,6 @@ import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.application.suivi.InscrireUsagerAuSuivi;
 import ca.vinaitsolution.telesoin.application.tableaubord.ConsulterFileAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
-import ca.vinaitsolution.telesoin.domain.alerte.Disposition;
 import ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
@@ -42,6 +42,7 @@ import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.RegleAlerte;
 import ca.vinaitsolution.telesoin.domain.protocole.Seuil;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
 import ca.vinaitsolution.telesoin.domain.questionnaire.TypeQuestion;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
@@ -245,8 +246,15 @@ class CasDUtilisationTest {
     @DisplayName("Traitement d'une alerte")
     class Traitement {
 
+        private final ReferentielsDEssai referentiels = new ReferentielsDEssai();
+
         private TraiterAlerte casDUtilisation() {
-            return new TraiterAlerte(alertes, new DepotsEnMemoire.Organisation(), horloge);
+            return new TraiterAlerte(alertes, new DepotsEnMemoire.Organisation(), referentiels.consultation(),
+                    horloge);
+        }
+
+        private UUID motif(String code) {
+            return referentiels.motifDeFermeture(CAPITALE, code);
         }
 
         @Test
@@ -256,13 +264,59 @@ class CasDUtilisationTest {
             ContexteAutorisation contexte = contexte("inf.tremblay", CAPITALE, Role.ROLE_TS_INTERVENANT);
 
             casDUtilisation().prendreEnCharge(contexte, alerte.identifiant());
-            casDUtilisation().fermer(contexte, alerte.identifiant(), Disposition.SUIVI_TELEPHONIQUE,
+            casDUtilisation().fermer(contexte, alerte.identifiant(), motif("SUIVI_TELEPHONIQUE"),
                     "Usager rejoint");
 
             Alerte relue = alertes.parIdentifiant(contexte, alerte.identifiant()).orElseThrow();
             assertThat(relue.etat()).isEqualTo(EtatAlerte.FERMEE);
-            assertThat(relue.disposition()).contains(Disposition.SUIVI_TELEPHONIQUE);
+            assertThat(relue.disposition()).contains(new IdentifiantValeur(motif("SUIVI_TELEPHONIQUE")));
+            assertThat(relue.estFauxPositif()).isFalse();
             assertThat(relue.intervenantResponsable()).contains("inf.tremblay");
+        }
+
+        @Test
+        @DisplayName("le faux positif se lit sur l'attribut du motif, y compris d'un motif créé par l'établissement")
+        void fauxPositifSurLAttribut() {
+            ContexteAutorisation contexte = contexte("inf.tremblay", CAPITALE, Role.ROLE_TS_INTERVENANT);
+            UUID capteurMalPlace = referentiels.ajouter(CAPITALE, Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE,
+                    "CAPTEUR_MAL_PLACE", Map.of(Alerte.EST_UN_FAUX_POSITIF, "true"));
+            Alerte semee = alerteOuverte(CAPITALE, NiveauAlerte.URGENTE, MAINTENANT);
+            Alerte creee = alerteOuverte(CAPITALE, NiveauAlerte.URGENTE, MAINTENANT);
+
+            casDUtilisation().fermer(contexte, semee.identifiant(), motif("FAUX_POSITIF"), null);
+            casDUtilisation().fermer(contexte, creee.identifiant(), capteurMalPlace, null);
+
+            assertThat(alertes.parIdentifiant(contexte, semee.identifiant()).orElseThrow().estFauxPositif()).isTrue();
+            assertThat(alertes.parIdentifiant(contexte, creee.identifiant()).orElseThrow().estFauxPositif()).isTrue();
+        }
+
+        @Test
+        @DisplayName("un motif désactivé ne se choisit plus; l'alerte déjà fermée sur lui le garde")
+        void motifDesactive() {
+            ContexteAutorisation contexte = contexte("inf.tremblay", CAPITALE, Role.ROLE_TS_INTERVENANT);
+            UUID aucuneAction = motif("AUCUNE_ACTION_REQUISE");
+            Alerte fermeeAvant = alerteOuverte(CAPITALE, NiveauAlerte.URGENTE, MAINTENANT);
+            casDUtilisation().fermer(contexte, fermeeAvant.identifiant(), aucuneAction, null);
+            referentiels.desactiver(CAPITALE, Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE, aucuneAction);
+            Alerte ouverte = alerteOuverte(CAPITALE, NiveauAlerte.URGENTE, MAINTENANT);
+
+            assertThatThrownBy(() -> casDUtilisation().fermer(contexte, ouverte.identifiant(), aucuneAction, null))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("désactivée");
+            assertThat(alertes.parIdentifiant(contexte, ouverte.identifiant()).orElseThrow().etat())
+                    .isNotEqualTo(EtatAlerte.FERMEE);
+            assertThat(alertes.parIdentifiant(contexte, fermeeAvant.identifiant()).orElseThrow().disposition())
+                    .contains(new IdentifiantValeur(aucuneAction));
+        }
+
+        @Test
+        @DisplayName("fermer sans motif est refusé")
+        void sansMotif() {
+            ContexteAutorisation contexte = contexte("inf.tremblay", CAPITALE, Role.ROLE_TS_INTERVENANT);
+            Alerte alerte = alerteOuverte(CAPITALE, NiveauAlerte.URGENTE, MAINTENANT);
+
+            assertThatThrownBy(() -> casDUtilisation().fermer(contexte, alerte.identifiant(), null, null))
+                    .isInstanceOf(RegleMetierViolee.class);
         }
 
         @Test

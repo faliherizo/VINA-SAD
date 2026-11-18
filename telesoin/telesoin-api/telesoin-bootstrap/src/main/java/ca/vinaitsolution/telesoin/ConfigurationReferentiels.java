@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
@@ -167,6 +168,37 @@ public class ConfigurationReferentiels {
                         de("CONSULTATION_SOUS_24H", "Consultation dans les 24 heures").enAnglais("Visit within 24 hours"),
                         de("CONSULTATION_IMMEDIATE", "Consultation immédiate").enAnglais("Immediate visit"),
                         de("URGENCE_VITALE", "Urgence vitale").enAnglais("Life-threatening emergency"));
+    }
+
+    /**
+     * Motifs de fermeture d'une alerte (ex-énumération Disposition, FONC-T03, section 17.1 de l'avis).
+     *
+     * <p>Le code ne lit que l'attribut « faux positif », qui alimente l'indicateur de recalibrage des
+     * seuils. Son défaut est faux : un motif ajouté sans se prononcer ne gonfle pas le taux de faux
+     * positifs — le gonfler à tort pousserait à relâcher des seuils qui protègent.
+     */
+    @Bean
+    public TypeDeReferentiel motifDeFermetureDAlerte() {
+        String fauxPositif = Alerte.EST_UN_FAUX_POSITIF;
+        return TypeDeReferentiel.declarer(Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE, "telesurveillance")
+                .attribut(ChampDeConfiguration.booleen(fauxPositif, false))
+                .valeurs(
+                        de("INTERVENTION_A_DOMICILE", "Intervention à domicile réalisée")
+                                .enAnglais("Home visit carried out").avec(fauxPositif, "false"),
+                        de("SUIVI_TELEPHONIQUE", "Suivi téléphonique réalisé")
+                                .enAnglais("Phone follow-up carried out").avec(fauxPositif, "false"),
+                        de("AJUSTEMENT_PROTOCOLE", "Protocole ou seuils ajustés")
+                                .enAnglais("Protocol or thresholds adjusted").avec(fauxPositif, "false"),
+                        de("ORIENTATION_URGENCE", "Usager orienté vers l'urgence")
+                                .enAnglais("Patient referred to the emergency department").avec(fauxPositif, "false"),
+                        de("ORIENTATION_MEDECIN", "Usager orienté vers son médecin")
+                                .enAnglais("Patient referred to their physician").avec(fauxPositif, "false"),
+                        de("AUCUNE_ACTION_REQUISE", "Aucune action requise")
+                                .enAnglais("No action required").avec(fauxPositif, "false"),
+                        de("FAUX_POSITIF", "Faux positif documenté")
+                                .enAnglais("Documented false positive").avec(fauxPositif, "true"),
+                        de("PROBLEME_TECHNIQUE", "Problème technique de l'appareil ou de la transmission")
+                                .enAnglais("Device or transmission problem").avec(fauxPositif, "false"));
     }
 
     @Bean
