@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.communication.EtatAppel;
-import ca.vinaitsolution.telesoin.domain.communication.NatureAppel;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
@@ -130,7 +130,7 @@ class ToutDernieresBranchesTest {
          * situation visible à l'équipe.
          */
         SessionAppel session = SessionAppel.reconstituer(UUID.randomUUID(), USAGER, CIUSSS,
-                NatureAppel.SUIVI_PROGRAMME, true, "inf.tremblay", T0, null,
+                new IdentifiantValeur(new java.util.UUID(0xC, 1)), true, "inf.tremblay", T0, null,
                 new SessionAppel.EtatPersisteAppel(EtatAppel.EN_COURS,
                         Set.of("inf.tremblay"), null, null));
 

@@ -4,8 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.domain.communication.EtatAppel;
-import ca.vinaitsolution.telesoin.domain.communication.NatureAppel;
+import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.TypeBeneficiaire;
@@ -14,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Clock;
@@ -22,6 +24,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,14 +57,30 @@ class PasserUnAppelTest {
 
     private DepotsEnMemoire.Appels appels;
     private DepotsEnMemoire.Consentements consentements;
+    private ReferentielsDEssai referentiels;
     private PasserUnAppel passer;
+
+    /** Natures d'appel semées comme en production, lues par leur identifiant. */
+    private UUID suiviProgramme;
+    private UUID demandeDeLUsager;
 
     @BeforeEach
     void preparer() {
         appels = new DepotsEnMemoire.Appels();
         consentements = new DepotsEnMemoire.Consentements();
-        passer = new PasserUnAppel(appels, consentements, new DepotsEnMemoire.JetonsMedia(),
-                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        referentiels = new ReferentielsDEssai();
+        suiviProgramme = nature("SUIVI_PROGRAMME");
+        demandeDeLUsager = nature("DEMANDE_DE_LUSAGER");
+        passer = new PasserUnAppel(sources(), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+    }
+
+    private PasserUnAppel.Sources sources() {
+        return new PasserUnAppel.Sources(appels, consentements, new DepotsEnMemoire.JetonsMedia(),
+                referentiels.consultation());
+    }
+
+    private UUID nature(String code) {
+        return referentiels.valeur(CAPITALE, SessionAppel.REFERENTIEL_DE_LA_NATURE, code);
     }
 
     private ContexteAutorisation contexte(String identifiant, IdentifiantEtablissement etablissement,
@@ -89,7 +108,7 @@ class PasserUnAppelTest {
     }
 
     private String ouvrirUnSuivi() {
-        return passer.ouvrir(intervenante(), USAGER, NatureAppel.SUIVI_PROGRAMME, true, null)
+        return passer.ouvrir(intervenante(), USAGER, suiviProgramme, true, null)
                 .appel().identifiant();
     }
 
@@ -101,10 +120,10 @@ class PasserUnAppelTest {
         @DisplayName("l'équipe ouvre un suivi programmé et reçoit un jeton publiant")
         void ouvrirUnSuiviProgramme() {
             PasserUnAppel.AccesAUnAppel acces = passer.ouvrir(intervenante(), USAGER,
-                    NatureAppel.SUIVI_PROGRAMME, true, null);
+                    suiviProgramme, true, null);
 
             assertThat(acces.appel().usager()).isEqualTo(USAGER.toString());
-            assertThat(acces.appel().nature()).isEqualTo(NatureAppel.SUIVI_PROGRAMME.name());
+            assertThat(acces.appel().nature()).isEqualTo(suiviProgramme.toString());
             assertThat(acces.appel().avecVideo()).isTrue();
             assertThat(acces.jeton().peutPublier())
                     .as("celui qui ouvre l'appel parle : un jeton en lecture seule ferait un appelant muet")
@@ -121,7 +140,7 @@ class PasserUnAppelTest {
              * décidées.
              */
             assertThatThrownBy(() -> passer.ouvrir(usagerLuiMeme(), USAGER,
-                    NatureAppel.SUIVI_PROGRAMME, true, null))
+                    suiviProgramme, true, null))
                     .isInstanceOf(AccesRefuse.class)
                     .hasMessageContaining("demander à être rappelé");
         }
@@ -130,9 +149,9 @@ class PasserUnAppelTest {
         @DisplayName("un usager ouvre un appel de sa propre initiative")
         void lUsagerDemandeUnAppel() {
             PasserUnAppel.AccesAUnAppel acces = passer.ouvrir(usagerLuiMeme(), USAGER,
-                    NatureAppel.DEMANDE_DE_LUSAGER, false, null);
+                    demandeDeLUsager, false, null);
 
-            assertThat(acces.appel().nature()).isEqualTo(NatureAppel.DEMANDE_DE_LUSAGER.name());
+            assertThat(acces.appel().nature()).isEqualTo(demandeDeLUsager.toString());
             assertThat(acces.appel().avecVideo()).isFalse();
         }
 
@@ -142,7 +161,7 @@ class PasserUnAppelTest {
             // Il lit les dossiers pour régler les protocoles ; il n'a jamais rencontré la personne.
             assertThatThrownBy(() -> passer.ouvrir(
                     contexte("pilote.clinique", CAPITALE, Role.ROLE_TS_PILOTAGE), USAGER,
-                    NatureAppel.SUIVI_PROGRAMME, true, null))
+                    suiviProgramme, true, null))
                     .isInstanceOf(AccesRefuse.class);
         }
 
@@ -152,7 +171,7 @@ class PasserUnAppelTest {
             ContexteAutorisation proche = contexte("proche.1", CAPITALE, Role.ROLE_TS_PROCHE);
 
             assertThatThrownBy(() -> passer.ouvrir(proche, USAGER,
-                    NatureAppel.DEMANDE_DE_LUSAGER, true, null))
+                    demandeDeLUsager, true, null))
                     .isInstanceOf(AccesRefuse.class);
 
             consentements.enregistrer(Consentement.accorder(USAGER, CAPITALE,
@@ -160,8 +179,58 @@ class PasserUnAppelTest {
                             new PorteeConsentement(true, true, true)),
                     MAINTENANT.minus(Duration.ofDays(1)), "inf.tremblay"));
 
-            assertThat(passer.ouvrir(proche, USAGER, NatureAppel.DEMANDE_DE_LUSAGER, true, null)
+            assertThat(passer.ouvrir(proche, USAGER, demandeDeLUsager, true, null)
                     .appel()).isNotNull();
+        }
+
+        @Test
+        @DisplayName("la vue porte l'identifiant de la nature et son libellé, lu dans le référentiel")
+        void libelleDuReferentiel() {
+            PasserUnAppel.VueAppel vue = passer.ouvrir(intervenante(), USAGER, suiviProgramme, true, null)
+                    .appel();
+
+            assertThat(vue.libelleNature()).isEqualTo("Suivi programmé");
+        }
+
+        @Test
+        @DisplayName("une nature créée par l'établissement et ouverte à l'usager se laisse ouvrir par lui")
+        void natureDeLEtablissementOuverteALUsager() {
+            UUID rappelDuProche = referentiels.ajouter(CAPITALE, SessionAppel.REFERENTIEL_DE_LA_NATURE,
+                    "RAPPEL_DU_PROCHE", Map.of(SessionAppel.ATTRIBUT_RESERVEE_A_L_EQUIPE, "false"));
+
+            assertThat(passer.ouvrir(usagerLuiMeme(), USAGER, rappelDuProche, false, null).appel()
+                    .libelleNature()).isEqualTo("RAPPEL_DU_PROCHE");
+        }
+
+        @Test
+        @DisplayName("une nature créée sans se prononcer reste réservée à l'équipe : le défaut ne s'ouvre pas à l'usager")
+        void natureDeLEtablissementReserveeParDefaut() {
+            UUID bilan = referentiels.ajouter(CAPITALE, SessionAppel.REFERENTIEL_DE_LA_NATURE,
+                    "BILAN_TRIMESTRIEL", Map.of());
+
+            assertThatThrownBy(() -> passer.ouvrir(usagerLuiMeme(), USAGER, bilan, false, null))
+                    .isInstanceOf(AccesRefuse.class)
+                    .hasMessageContaining("BILAN_TRIMESTRIEL");
+            assertThat(passer.ouvrir(intervenante(), USAGER, bilan, false, null).appel()).isNotNull();
+        }
+
+        @Test
+        @DisplayName("une nature désactivée ne se choisit plus, mais les appels passés la relisent")
+        void natureDesactivee() {
+            String ancien = ouvrirUnSuivi();
+            referentiels.desactiver(CAPITALE, SessionAppel.REFERENTIEL_DE_LA_NATURE, suiviProgramme);
+
+            assertThatThrownBy(() -> passer.ouvrir(intervenante(), USAGER, suiviProgramme, true, null))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("désactivée");
+            assertThat(vueDe(ancien).libelleNature()).isEqualTo("Suivi programmé");
+        }
+
+        @Test
+        @DisplayName("une nature est obligatoire")
+        void natureObligatoire() {
+            assertThatThrownBy(() -> passer.ouvrir(intervenante(), USAGER, null, true, null))
+                    .isInstanceOf(RegleMetierViolee.class);
         }
     }
 
@@ -213,9 +282,7 @@ class PasserUnAppelTest {
             assertThat(etatDe(annule)).isEqualTo("ANNULE");
 
             String manque = ouvrirUnSuivi();
-            PasserUnAppel apresLaSonnerie = new PasserUnAppel(appels, consentements,
-                    new DepotsEnMemoire.JetonsMedia(),
-                    Clock.fixed(MAINTENANT.plus(Duration.ofMinutes(3)), ZoneOffset.UTC));
+            PasserUnAppel apresLaSonnerie = new PasserUnAppel(sources(), Clock.fixed(MAINTENANT.plus(Duration.ofMinutes(3)), ZoneOffset.UTC));
             apresLaSonnerie.marquerManque(intervenante(), manque);
             assertThat(etatDe(manque)).isEqualTo("MANQUE");
         }
@@ -284,9 +351,7 @@ class PasserUnAppelTest {
              * et l'appel réellement en cours reste sans réponse.
              */
             ouvrirUnSuivi();
-            PasserUnAppel plusTard = new PasserUnAppel(appels, consentements,
-                    new DepotsEnMemoire.JetonsMedia(),
-                    Clock.fixed(MAINTENANT.plus(Duration.ofHours(2)), ZoneOffset.UTC));
+            PasserUnAppel plusTard = new PasserUnAppel(sources(), Clock.fixed(MAINTENANT.plus(Duration.ofHours(2)), ZoneOffset.UTC));
 
             assertThat(plusTard.appelsOuvertsDe(usagerLuiMeme(), USAGER)).isEmpty();
         }
@@ -305,9 +370,7 @@ class PasserUnAppelTest {
              * plus dans un télésuivi.
              */
             ouvrirUnSuivi();
-            PasserUnAppel plusTard = new PasserUnAppel(appels, consentements,
-                    new DepotsEnMemoire.JetonsMedia(),
-                    Clock.fixed(MAINTENANT.plus(Duration.ofHours(2)), ZoneOffset.UTC));
+            PasserUnAppel plusTard = new PasserUnAppel(sources(), Clock.fixed(MAINTENANT.plus(Duration.ofHours(2)), ZoneOffset.UTC));
 
             assertThat(plusTard.cloreLesAppelsSansReponse()).isEqualTo(1);
             assertThat(plusTard.compteurs(intervenante(), 30).manques()).isEqualTo(1);
@@ -323,9 +386,7 @@ class PasserUnAppelTest {
             // fabriquerait un signal d'injoignabilité à partir d'un appel qui a abouti.
             String appel = ouvrirUnSuivi();
             passer.rejoindre(usagerLuiMeme(), appel);
-            PasserUnAppel bienPlusTard = new PasserUnAppel(appels, consentements,
-                    new DepotsEnMemoire.JetonsMedia(),
-                    Clock.fixed(MAINTENANT.plus(Duration.ofHours(12)), ZoneOffset.UTC));
+            PasserUnAppel bienPlusTard = new PasserUnAppel(sources(), Clock.fixed(MAINTENANT.plus(Duration.ofHours(12)), ZoneOffset.UTC));
 
             assertThat(bienPlusTard.cloreLesConversationsAbandonnees()).isEqualTo(1);
             assertThat(bienPlusTard.compteurs(intervenante(), 30).manques())
@@ -355,9 +416,7 @@ class PasserUnAppelTest {
              * que la distinction a survécu à l'écriture.
              */
             ouvrirUnSuivi();
-            PasserUnAppel plusTard = new PasserUnAppel(appels, consentements,
-                    new DepotsEnMemoire.JetonsMedia(),
-                    Clock.fixed(MAINTENANT.plus(Duration.ofHours(2)), ZoneOffset.UTC));
+            PasserUnAppel plusTard = new PasserUnAppel(sources(), Clock.fixed(MAINTENANT.plus(Duration.ofHours(2)), ZoneOffset.UTC));
             plusTard.cloreLesAppelsSansReponse();
 
             assertThat(plusTard.historique(intervenante(), USAGER, Pagination.premiere()).elements())

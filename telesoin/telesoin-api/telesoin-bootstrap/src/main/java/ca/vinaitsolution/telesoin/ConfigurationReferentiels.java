@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
+import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
@@ -71,6 +73,27 @@ public class ConfigurationReferentiels {
                 de("RECTALE", "Rectale").enAnglais("Rectal"),
                 de("TYMPANIQUE", "Tympanique").enAnglais("Tympanic"),
                 de("TEMPORALE", "Temporale").enAnglais("Temporal"));
+    }
+
+    /**
+     * Natures d'appel (ex-énumération NatureAppel, FONC-T03).
+     *
+     * <p>Le code ne lit que l'attribut « réservée à l'équipe ». Son défaut est vrai : une nature que
+     * l'établissement crée sans se prononcer ne s'ouvre pas à l'usager — la lui ouvrir est un choix,
+     * jamais l'effet d'un oubli. Seule la demande de l'usager l'est d'origine : lui interdire
+     * d'appeler ferait de la plateforme un canal à sens unique (section 10.4).
+     */
+    @Bean
+    public TypeDeReferentiel natureDAppel() {
+        String reservee = SessionAppel.ATTRIBUT_RESERVEE_A_L_EQUIPE;
+        return TypeDeReferentiel.declarer(SessionAppel.REFERENTIEL_DE_LA_NATURE, "communication")
+                .attribut(ChampDeConfiguration.booleen(reservee, true))
+                .valeurs(
+                        de("SUIVI_PROGRAMME", "Suivi programmé").enAnglais("Scheduled follow-up").avec(reservee, "true"),
+                        de("REPONSE_A_UNE_ALERTE", "Réponse à une alerte").enAnglais("Alert response").avec(reservee, "true"),
+                        de("DEMANDE_DE_LUSAGER", "Demande de l'usager").enAnglais("Patient request").avec(reservee, "false"),
+                        de("ACCOMPAGNEMENT", "Accompagnement ou enseignement").enAnglais("Coaching or teaching")
+                                .avec(reservee, "true"));
     }
 
     @Bean

@@ -203,7 +203,8 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("communication", VERSION, Set.of("telesurveillance"),
                 Set.of("communication"), false)
                 .avecPermissions("messages.echanger", "appels.ouvrir", "appels.compter", "rappels.consulter",
-                        "rappels.regler");
+                        "rappels.regler")
+                .avecReferentiels("nature-d-appel");
     }
 
     @Bean

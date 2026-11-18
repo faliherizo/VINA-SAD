@@ -86,6 +86,23 @@ describe('Sélection dans un référentiel', () => {
     expect(select().disabled).toBeTrue();
   });
 
+  it('ne propose que les valeurs que le critère retient, lu sur les attributs', async () => {
+    fixture.componentRef.setInput('valeur', 'a');
+    fixture.componentRef.setInput(
+      'retenir',
+      (valeur: { attributs?: Readonly<Record<string, string>> }) => valeur.attributs?.['ouverte'] === 'true',
+    );
+    await repondre([
+      { ...valeurs[0], attributs: { ouverte: 'false' } },
+      { ...valeurs[1], attributs: { ouverte: 'true' } },
+    ]);
+
+    expect(Array.from(select().options).map((option) => option.textContent?.trim())).toEqual(['Visite']);
+    expect(fixture.componentInstance.valeur())
+      .withContext('une valeur écartée par le critère ne reste pas choisie')
+      .toBe('b');
+  });
+
   it('dit l’échec en clair, relié au champ, et ne retient rien', async () => {
     fixture.componentRef.setInput('valeur', 'a');
     await repondre(null, 503);

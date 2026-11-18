@@ -6,6 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Libelles;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import java.util.Map;
+import java.util.TreeMap;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Set;
@@ -37,7 +42,19 @@ class SessionAppelTest {
             IdentifiantEtablissement.capitaleNationale();
     private static final Instant OUVERT_A = Instant.parse("2026-08-18T09:00:00Z");
 
-    private static SessionAppel ouvrir(NatureAppel nature, boolean avecVideo) {
+    /** Valeurs du référentiel « nature-d-appel » : le domaine n'en connaît que l'identifiant. */
+    private static final IdentifiantValeur SUIVI_PROGRAMME = new IdentifiantValeur(new UUID(0xC, 1));
+    private static final IdentifiantValeur REPONSE_A_UNE_ALERTE = new IdentifiantValeur(new UUID(0xC, 2));
+    private static final IdentifiantValeur DEMANDE_DE_LUSAGER = new IdentifiantValeur(new UUID(0xC, 3));
+    private static final IdentifiantValeur ACCOMPAGNEMENT = new IdentifiantValeur(new UUID(0xC, 4));
+
+    private static ValeurDeReferentiel nature(String code, Map<String, String> attributs) {
+        return new ValeurDeReferentiel(new IdentifiantValeur(UUID.randomUUID()), SQ_CN,
+                SessionAppel.REFERENTIEL_DE_LA_NATURE, code, Libelles.francais(code), 0, true, null,
+                new TreeMap<>(attributs), null);
+    }
+
+    private static SessionAppel ouvrir(IdentifiantValeur nature, boolean avecVideo) {
         return SessionAppel.ouvrir(new SessionAppel.Ouverture(USAGER, SQ_CN, nature, avecVideo,
                 "inf.tremblay", null), OUVERT_A);
     }
@@ -49,12 +66,12 @@ class SessionAppelTest {
         @Test
         @DisplayName("porte son usager, sa nature et l'auteur, qui en est le premier participant")
         void ouvertureNominale() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
 
             assertThat(appel.etat()).isEqualTo(EtatAppel.OUVERT);
             assertThat(appel.usager()).isEqualTo(USAGER);
             assertThat(appel.etablissement()).isEqualTo(SQ_CN);
-            assertThat(appel.nature()).isEqualTo(NatureAppel.SUIVI_PROGRAMME);
+            assertThat(appel.nature()).isEqualTo(SUIVI_PROGRAMME);
             assertThat(appel.avecVideo()).isTrue();
             assertThat(appel.ouvertPar()).isEqualTo("inf.tremblay");
             assertThat(appel.ouvertA()).isEqualTo(OUVERT_A);
@@ -69,7 +86,7 @@ class SessionAppelTest {
             UUID alerte = UUID.randomUUID();
 
             SessionAppel appel = SessionAppel.ouvrir(new SessionAppel.Ouverture(USAGER, SQ_CN,
-                    NatureAppel.REPONSE_A_UNE_ALERTE, false, "inf.tremblay", alerte), OUVERT_A);
+                    REPONSE_A_UNE_ALERTE, false, "inf.tremblay", alerte), OUVERT_A);
 
             assertThat(appel.alerteLiee()).contains(alerte);
             assertThat(appel.avecVideo()).isFalse();
@@ -79,17 +96,17 @@ class SessionAppelTest {
         @DisplayName("refuse un appel sans usager, sans établissement, sans nature ou sans auteur")
         void champsObligatoires() {
             assertThatThrownBy(() -> SessionAppel.ouvrir(new SessionAppel.Ouverture(null, SQ_CN,
-                    NatureAppel.SUIVI_PROGRAMME, true, "a", null), OUVERT_A))
+                    SUIVI_PROGRAMME, true, "a", null), OUVERT_A))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("journalisable à aucun dossier");
             assertThatThrownBy(() -> SessionAppel.ouvrir(new SessionAppel.Ouverture(USAGER, null,
-                    NatureAppel.SUIVI_PROGRAMME, true, "a", null), OUVERT_A))
+                    SUIVI_PROGRAMME, true, "a", null), OUVERT_A))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> SessionAppel.ouvrir(new SessionAppel.Ouverture(USAGER, SQ_CN,
                     null, true, "a", null), OUVERT_A))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("nature");
             assertThatThrownBy(() -> SessionAppel.ouvrir(new SessionAppel.Ouverture(USAGER, SQ_CN,
-                    NatureAppel.SUIVI_PROGRAMME, true, " ", null), OUVERT_A))
+                    SUIVI_PROGRAMME, true, " ", null), OUVERT_A))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("imputable");
             assertThatThrownBy(() -> SessionAppel.ouvrir(null, OUVERT_A))
                     .isInstanceOf(RegleMetierViolee.class);
@@ -98,7 +115,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("dérive un nom de salle qui n'apprend rien au serveur média")
         void nomDeSalleOpaque() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
 
             assertThat(appel.nomDeSalle())
                     .startsWith("appel-")
@@ -116,7 +133,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("passe en cours au second participant, non à l'ouverture")
         void debutDeLaConversation() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
             Instant reponse = OUVERT_A.plus(Duration.ofSeconds(20));
 
             appel.rejoindre("inf.tremblay", reponse);
@@ -132,7 +149,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("mesure la durée depuis le premier échange, non depuis la sonnerie")
         void dureeDeLaConversation() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
             Instant reponse = OUVERT_A.plus(Duration.ofSeconds(30));
             Instant raccroche = reponse.plus(Duration.ofMinutes(12));
 
@@ -148,7 +165,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("accueille un proche aidant, et plafonne le nombre de participants")
         void plafondDeParticipants() {
-            SessionAppel appel = ouvrir(NatureAppel.ACCOMPAGNEMENT, true);
+            SessionAppel appel = ouvrir(ACCOMPAGNEMENT, true);
             Instant maintenant = OUVERT_A.plus(Duration.ofSeconds(10));
 
             appel.rejoindre(USAGER.toString(), maintenant);
@@ -167,7 +184,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("laisse un participant déjà présent revenir sans compter deux fois")
         void reconnexion() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
             Instant maintenant = OUVERT_A.plus(Duration.ofSeconds(10));
 
             appel.rejoindre(USAGER.toString(), maintenant);
@@ -180,7 +197,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("refuse un participant sans identité")
         void participantAnonyme() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
 
             assertThatThrownBy(() -> appel.rejoindre(" ", OUVERT_A))
                     .isInstanceOf(RegleMetierViolee.class);
@@ -196,7 +213,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("le dernier sortant d'une conversation la termine")
         void dernierSortantTermine() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
             Instant debut = OUVERT_A.plus(Duration.ofSeconds(10));
             appel.rejoindre(USAGER.toString(), debut);
 
@@ -214,7 +231,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("l'appelant qui renonce avant toute réponse annule — il ne manque pas l'usager")
         void appelantQuiRenonceAnnule() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
 
             appel.quitter("inf.tremblay", OUVERT_A.plus(Duration.ofSeconds(20)));
 
@@ -227,7 +244,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("une conversation restée en cours cesse d'être rejoignable au bout du temps maximal")
         void conversationAbandonnee() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
             Instant debut = OUVERT_A.plus(Duration.ofSeconds(10));
             appel.rejoindre(USAGER.toString(), debut);
 
@@ -243,7 +260,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("un appel qui sonne encore n'est jamais réputé abandonné")
         void sonnerieNestPasAbandon() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
 
             // L'abandon se mesure depuis le décroché : sans décroché, la question ne se pose pas,
             // et c'est le délai de réponse qui tranche.
@@ -254,7 +271,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("un participant qui sort d'un appel déjà clos ne le rouvre ni ne le retermine")
         void sortieApresCloture() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
             Instant debut = OUVERT_A.plus(Duration.ofSeconds(10));
             appel.rejoindre(USAGER.toString(), debut);
             Instant fin = debut.plus(Duration.ofMinutes(3));
@@ -275,7 +292,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("se distingue d'un appel terminé")
         void manqueNestPasTermine() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, false);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, false);
 
             appel.marquerManque(OUVERT_A.plus(SessionAppel.DELAI_DE_REPONSE));
 
@@ -288,7 +305,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("ne se constate pas tant que l'appel sonne encore")
         void delaiDeReponse() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, false);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, false);
 
             assertThatThrownBy(() -> appel.marquerManque(OUVERT_A.plus(Duration.ofSeconds(30))))
                     .as("marquer manqué trop tôt ne mesurerait que l'impatience de l'appelant")
@@ -298,7 +315,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("ne se constate plus une fois la conversation engagée")
         void conversationEngagee() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, false);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, false);
             appel.rejoindre(USAGER.toString(), OUVERT_A.plus(Duration.ofSeconds(10)));
 
             assertThatThrownBy(() -> appel.marquerManque(OUVERT_A.plus(Duration.ofMinutes(5))))
@@ -313,7 +330,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("un appel clos ne se rejoint plus")
         void appelClos() {
-            SessionAppel appel = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
             appel.rejoindre(USAGER.toString(), OUVERT_A.plus(Duration.ofSeconds(10)));
             appel.terminer(OUVERT_A.plus(Duration.ofMinutes(10)));
 
@@ -325,11 +342,11 @@ class SessionAppelTest {
         @Test
         @DisplayName("s'annule avant d'aboutir, jamais après")
         void annulation() {
-            SessionAppel avant = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel avant = ouvrir(SUIVI_PROGRAMME, true);
             avant.annuler(OUVERT_A.plus(Duration.ofSeconds(5)));
             assertThat(avant.etat()).isEqualTo(EtatAppel.ANNULE);
 
-            SessionAppel engage = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel engage = ouvrir(SUIVI_PROGRAMME, true);
             engage.rejoindre(USAGER.toString(), OUVERT_A.plus(Duration.ofSeconds(10)));
             assertThatThrownBy(() -> engage.annuler(OUVERT_A.plus(Duration.ofMinutes(1))))
                     .isInstanceOf(RegleMetierViolee.class);
@@ -358,7 +375,7 @@ class SessionAppelTest {
             Instant termine = demarre.plus(Duration.ofMinutes(8));
 
             SessionAppel appel = SessionAppel.reconstituer(UUID.randomUUID(), USAGER, SQ_CN,
-                    NatureAppel.DEMANDE_DE_LUSAGER, false, USAGER.toString(), OUVERT_A, null,
+                    DEMANDE_DE_LUSAGER, false, USAGER.toString(), OUVERT_A, null,
                     new SessionAppel.EtatPersisteAppel(EtatAppel.TERMINE,
                             Set.of(USAGER.toString(), "inf.tremblay"), demarre, termine));
 
@@ -371,7 +388,7 @@ class SessionAppelTest {
         @DisplayName("se reconstitue même sans participant enregistré")
         void reconstitutionSansParticipant() {
             SessionAppel appel = SessionAppel.reconstituer(UUID.randomUUID(), USAGER, SQ_CN,
-                    NatureAppel.SUIVI_PROGRAMME, true, "inf.tremblay", OUVERT_A, null,
+                    SUIVI_PROGRAMME, true, "inf.tremblay", OUVERT_A, null,
                     new SessionAppel.EtatPersisteAppel(EtatAppel.MANQUE, null, null, OUVERT_A));
 
             assertThat(appel.participants()).isEmpty();
@@ -386,7 +403,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("aucun appel n'est jamais enregistré — constante, non réglage")
         void aucunEnregistrement() {
-            assertThat(ouvrir(NatureAppel.SUIVI_PROGRAMME, true).politiqueEnregistrement())
+            assertThat(ouvrir(SUIVI_PROGRAMME, true).politiqueEnregistrement())
                     .isEqualTo(PolitiqueEnregistrement.JAMAIS);
 
             assertThat(PolitiqueEnregistrement.values())
@@ -396,19 +413,31 @@ class SessionAppelTest {
         }
 
         @Test
-        @DisplayName("réserve à l'équipe les appels qu'un usager ne doit pas ouvrir")
+        @DisplayName("réserve à l'équipe une nature dont l'attribut le dit, et l'ouvre à l'usager sinon")
         void naturesReservees() {
-            assertThat(NatureAppel.SUIVI_PROGRAMME.estReserveALEquipe()).isTrue();
-            assertThat(NatureAppel.REPONSE_A_UNE_ALERTE.estReserveALEquipe()).isTrue();
-            assertThat(NatureAppel.ACCOMPAGNEMENT.estReserveALEquipe()).isTrue();
-            assertThat(NatureAppel.DEMANDE_DE_LUSAGER.estReserveALEquipe())
+            assertThat(SessionAppel.estReserveeALEquipe(nature("SUIVI_PROGRAMME",
+                    Map.of(SessionAppel.ATTRIBUT_RESERVEE_A_L_EQUIPE, "true")))).isTrue();
+            assertThat(SessionAppel.estReserveeALEquipe(nature("DEMANDE_DE_LUSAGER",
+                    Map.of(SessionAppel.ATTRIBUT_RESERVEE_A_L_EQUIPE, "false"))))
                     .as("interdire à l'usager d'appeler ferait de la plateforme un canal à sens "
                             + "unique, contraire à l'esprit de la section 10.4")
                     .isFalse();
+        }
 
-            for (NatureAppel nature : NatureAppel.values()) {
-                assertThat(nature.libelle()).isNotBlank();
-            }
+        @Test
+        @DisplayName("décide par l'attribut, non par le code : une nature créée par l'établissement suit son attribut")
+        void naturesDeLEtablissement() {
+            assertThat(SessionAppel.estReserveeALEquipe(nature("RAPPEL_DU_PROCHE",
+                    Map.of(SessionAppel.ATTRIBUT_RESERVEE_A_L_EQUIPE, "false")))).isFalse();
+            assertThat(SessionAppel.estReserveeALEquipe(nature("DEMANDE_DE_LUSAGER",
+                    Map.of(SessionAppel.ATTRIBUT_RESERVEE_A_L_EQUIPE, "true"))))
+                    .as("le code « DEMANDE_DE_LUSAGER » ne décide de rien").isTrue();
+        }
+
+        @Test
+        @DisplayName("tient pour réservée une nature qui ne porte pas l'attribut : l'oubli ne s'ouvre pas à l'usager")
+        void sansAttributReservee() {
+            assertThat(SessionAppel.estReserveeALEquipe(nature("SANS_ATTRIBUT", Map.of()))).isTrue();
         }
     }
 
@@ -453,7 +482,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("reste rejoignable tant que le délai de réponse court")
         void rejoignablePendantLeDelai() {
-            SessionAppel session = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel session = ouvrir(SUIVI_PROGRAMME, true);
 
             assertThat(session.estRejoignableA(OUVERT_A)).isTrue();
             assertThat(session.estRejoignableA(
@@ -463,7 +492,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("cesse d'être rejoignable passé le délai")
         void plusRejoignableApresLeDelai() {
-            SessionAppel session = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel session = ouvrir(SUIVI_PROGRAMME, true);
 
             // Sans cette borne, l'écran de l'usager finit par proposer de rejoindre une salle
             // ouverte une heure plus tôt, que l'appelant a quittée depuis longtemps — et l'usager
@@ -475,7 +504,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("un appel en cours reste rejoignable, quelle que soit son ancienneté")
         void enCoursTouJoursRejoignable() {
-            SessionAppel session = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel session = ouvrir(SUIVI_PROGRAMME, true);
             session.rejoindre(USAGER.toString(), OUVERT_A.plusSeconds(30));
 
             // Une conversation qui dure n'est pas une sonnerie sans réponse : la couper au bout de
@@ -487,7 +516,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("un appel clos n'est ni rejoignable ni à clore")
         void appelClos() {
-            SessionAppel session = ouvrir(NatureAppel.SUIVI_PROGRAMME, true);
+            SessionAppel session = ouvrir(SUIVI_PROGRAMME, true);
             session.marquerManque(APRES_LE_DELAI);
 
             assertThat(session.estRejoignableA(APRES_LE_DELAI)).isFalse();
@@ -497,7 +526,7 @@ class SessionAppelTest {
         @Test
         @DisplayName("un appel annulé ne se propose plus")
         void appelAnnule() {
-            SessionAppel session = ouvrir(NatureAppel.DEMANDE_DE_LUSAGER, false);
+            SessionAppel session = ouvrir(DEMANDE_DE_LUSAGER, false);
             session.annuler(OUVERT_A.plusSeconds(10));
 
             assertThat(session.estRejoignableA(OUVERT_A.plusSeconds(20))).isFalse();

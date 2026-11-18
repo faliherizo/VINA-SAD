@@ -151,8 +151,8 @@ class AucunTitreDAccesTest {
          * même garde que l'entrée elle-même — savoir qu'un appel a lieu chez quelqu'un est déjà une
          * information sur lui.
          */
-        PasserUnAppel appels = new PasserUnAppel(new DepotsEnMemoire.Appels(), consentements,
-                new DepotsEnMemoire.JetonsMedia(), HORLOGE);
+        PasserUnAppel appels = new PasserUnAppel(new PasserUnAppel.Sources(new DepotsEnMemoire.Appels(),
+                consentements, new DepotsEnMemoire.JetonsMedia(), new ReferentielsDEssai().consultation()), HORLOGE);
 
         assertThatThrownBy(() -> appels.appelsOuvertsDe(PROCHE_SANS_CONSENTEMENT, USAGER))
                 .isInstanceOf(AccesRefuse.class);

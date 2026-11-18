@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { NatureAppel, ServiceAppels, VueAppel } from './service-appels';
+import { SelectionReferentiel, ValeurDeReferentiel } from './selection-referentiel';
+import { ServiceAppels, VueAppel } from './service-appels';
 import { ServiceTempsReel } from './service-temps-reel';
 import { PhotoDeProfil } from './photo-de-profil';
 import { ServiceProfil } from './service-profil';
@@ -24,7 +25,7 @@ import { ServiceProfil } from './service-profil';
 @Component({
   selector: 'ts-appel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PhotoDeProfil],
+  imports: [PhotoDeProfil, SelectionReferentiel],
   template: `
     @if (service.appel(); as appel) {
       <section class="appel" aria-label="Appel en cours" role="region">
@@ -77,6 +78,17 @@ import { ServiceProfil } from './service-profil';
         </div>
       </section>
     } @else if (peutAppeler()) {
+      <!-- La nature vient du référentiel de l'établissement (FONC-T03), placée avant les boutons
+           d'appel pour être choisie avant eux. Hors de l'équipe, seules les natures ouvertes à
+           l'usager sont offertes : le serveur refuserait les autres. -->
+      <ts-selection-referentiel
+        class="nature"
+        type="nature-d-appel"
+        libelle="Nature de l'appel"
+        [retenir]="parLEquipe() ? toutes : ouvertesALUsager"
+        [(valeur)]="natureChoisie"
+      />
+
       <!-- Qui est là, avant d'appeler. Composer un numéro qui sonne dans le vide décourage
            d'essayer une seconde fois — et le télésuivi perd le canal par lequel l'usager aurait
            signalé qu'il ne va pas bien. -->
@@ -111,7 +123,7 @@ import { ServiceProfil } from './service-profil';
                 <button
                   type="button"
                   class="ts-bouton ts-bouton--compact"
-                  [disabled]="service.connexionEnCours()"
+                  [disabled]="service.connexionEnCours() || !natureChoisie()"
                   (click)="appeler(true)"
                 >
                   Appeler
@@ -143,7 +155,7 @@ import { ServiceProfil } from './service-profil';
         <button
           type="button"
           class="ts-bouton"
-          [disabled]="service.connexionEnCours()"
+          [disabled]="service.connexionEnCours() || !natureChoisie()"
           (click)="appeler(false)"
         >
           Appel audio
@@ -151,7 +163,7 @@ import { ServiceProfil } from './service-profil';
         <button
           type="button"
           class="ts-bouton ts-bouton--principal"
-          [disabled]="service.connexionEnCours()"
+          [disabled]="service.connexionEnCours() || !natureChoisie()"
           (click)="appeler(true)"
         >
           Appel vidéo
@@ -256,6 +268,11 @@ import { ServiceProfil } from './service-profil';
       color: var(--ts-texte-attenue);
     }
 
+    .nature {
+      margin: 0 0 var(--ts-espace-3);
+      max-width: 24rem;
+    }
+
     .lancement {
       display: flex;
       flex-wrap: wrap;
@@ -332,8 +349,20 @@ export class Appel {
   /** Usager dont on ouvre le dossier — c'est à lui que l'appel se rattache. */
   readonly identifiantUsager = input.required<string>();
 
-  /** Nature de l'appel à ouvrir ; l'usager ne peut ouvrir qu'une demande de rappel. */
-  readonly nature = input<NatureAppel>('SUIVI_PROGRAMME');
+  /**
+   * Vrai quand l'appelant est de l'équipe de soins : toutes les natures lui sont offertes. Faux dans
+   * l'espace de l'usager ou d'un proche, qui ne peuvent ouvrir qu'une nature non réservée à l'équipe.
+   */
+  readonly parLEquipe = input(true);
+
+  /** Identifiant de la nature choisie dans le référentiel « nature-d-appel ». */
+  protected readonly natureChoisie = signal<string | null>(null);
+
+  protected readonly toutes = (): boolean => true;
+
+  /** Lu sur l'attribut, jamais sur le code (ADR-0004) : une nature sans l'attribut reste réservée. */
+  protected readonly ouvertesALUsager = (valeur: ValeurDeReferentiel): boolean =>
+    valeur.attributs?.['reserveeALEquipe'] === 'false';
 
   /**
    * Demande d'écrire à quelqu'un.
@@ -415,6 +444,10 @@ export class Appel {
   }
 
   protected async appeler(avecVideo: boolean): Promise<void> {
-    await this.service.ouvrir(this.identifiantUsager(), this.nature(), avecVideo);
+    const nature = this.natureChoisie();
+    if (!nature) {
+      return;
+    }
+    await this.service.ouvrir(this.identifiantUsager(), nature, avecVideo);
   }
 }

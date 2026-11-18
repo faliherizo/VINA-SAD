@@ -5,7 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
-import ca.vinaitsolution.telesoin.domain.communication.NatureAppel;
+import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
+import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
 import ca.vinaitsolution.telesoin.application.parc.GererLeParc;
 import ca.vinaitsolution.telesoin.application.volumetrie.ConsulterVolumetrie;
@@ -72,6 +73,15 @@ class ParcEtCommunicationTest {
 
     @Autowired
     private PasserUnAppel passerUnAppel;
+
+    @Autowired
+    private ChargementDesReferentiels referentiels;
+
+    /** Nature semée par la migration 060 sous H2, retrouvée par son code comme le ferait l'écran. */
+    private UUID suiviProgramme() {
+        return referentiels.charger(IdentifiantEtablissement.capitaleNationale(),
+                SessionAppel.REFERENTIEL_DE_LA_NATURE).parCode("SUIVI_PROGRAMME").orElseThrow().id().valeur();
+    }
 
     private ContexteAutorisation logistique() {
         return new ContexteAutorisation("magasin.capitale",
@@ -283,7 +293,7 @@ class ParcEtCommunicationTest {
         @Test
         @DisplayName("un appel dont tout le monde est sorti disparaît des appels rejoignables")
         void salonVideNestPlusProposé() {
-            String appel = passerUnAppel.ouvrir(intervenant(), USAGER, NatureAppel.SUIVI_PROGRAMME,
+            String appel = passerUnAppel.ouvrir(intervenant(), USAGER, suiviProgramme(),
                     true, null).appel().identifiant();
             passerUnAppel.rejoindre(usagere(), appel);
 
@@ -300,7 +310,7 @@ class ParcEtCommunicationTest {
         @Test
         @DisplayName("l'appelant qui renonce annule son appel — l'usager n'est pas déclaré injoignable")
         void renoncementNestPasUnAppelManque() {
-            String appel = passerUnAppel.ouvrir(intervenant(), USAGER, NatureAppel.SUIVI_PROGRAMME,
+            String appel = passerUnAppel.ouvrir(intervenant(), USAGER, suiviProgramme(),
                     true, null).appel().identifiant();
 
             passerUnAppel.quitter(intervenant(), appel);

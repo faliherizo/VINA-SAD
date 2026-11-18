@@ -1,11 +1,11 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.communication.DepotAppels;
 import ca.vinaitsolution.telesoin.domain.communication.EmetteurJetonMedia;
 import ca.vinaitsolution.telesoin.domain.communication.EtatAppel;
 import ca.vinaitsolution.telesoin.domain.communication.JetonAccesMedia;
-import ca.vinaitsolution.telesoin.domain.communication.NatureAppel;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
@@ -17,10 +17,13 @@ import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Appels audio et vidéo entre l'équipe, l'usager et ses proches (section 10.6 de l'avis).
@@ -41,13 +44,19 @@ public class PasserUnAppel {
     private final DepotAppels depot;
     private final DepotConsentements depotConsentements;
     private final EmetteurJetonMedia emetteurDeJetons;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    public PasserUnAppel(DepotAppels depot, DepotConsentements depotConsentements,
-                         EmetteurJetonMedia emetteurDeJetons, Clock horloge) {
-        this.depot = depot;
-        this.depotConsentements = depotConsentements;
-        this.emetteurDeJetons = emetteurDeJetons;
+    /** Les sources du cas d'utilisation, regroupées : quatre dépendances se permuteraient. */
+    public record Sources(DepotAppels depot, DepotConsentements depotConsentements,
+                          EmetteurJetonMedia emetteurDeJetons, ConsulterLesReferentiels referentiels) {
+    }
+
+    public PasserUnAppel(Sources sources, Clock horloge) {
+        this.depot = sources.depot();
+        this.depotConsentements = sources.depotConsentements();
+        this.emetteurDeJetons = sources.emetteurDeJetons();
+        this.referentiels = sources.referentiels();
         this.horloge = horloge;
     }
 
@@ -66,30 +75,35 @@ public class PasserUnAppel {
      * <p>La nature de l'appel décide de qui peut l'ouvrir : un usager ne programme pas un suivi, il
      * demande à être rappelé. Refuser cette distinction ferait de chaque appel entrant une
      * consultation non planifiée.
+     *
+     * <p>La nature est une valeur du référentiel de l'établissement : une nature désactivée ne se
+     * choisit plus, et la réserve à l'équipe se lit sur son attribut, jamais sur son code.
      */
     @Journalise(ActeJournalise.OUVRIR_APPEL)
     public AccesAUnAppel ouvrir(ContexteAutorisation contexte, IdentifiantUsager usager,
-                                NatureAppel nature, boolean avecVideo, UUID alerteLiee) {
+                                UUID natureChoisie, boolean avecVideo, UUID alerteLiee) {
         Instant maintenant = horloge.instant();
 
         AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.PARTICIPER_A_UN_APPEL,
                 depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
 
-        if (nature.estReserveALEquipe()
+        ValeurDeReferentiel nature = referentiels.exigerActive(contexte.etablissement(),
+                SessionAppel.REFERENTIEL_DE_LA_NATURE, natureChoisie);
+        if (SessionAppel.estReserveeALEquipe(nature)
                 && !contexte.possedePermission("communication.appels.ouvrir", Role.ROLE_TS_INTERVENANT)) {
             throw new AccesRefuse(
                     "Un appel de nature « %s » s'ouvre à l'initiative de l'équipe clinique. "
-                            .formatted(nature.libelle())
+                            .formatted(nature.libelles().francais())
                             + "Vous pouvez demander à être rappelé.");
         }
 
         SessionAppel session = SessionAppel.ouvrir(new SessionAppel.Ouverture(usager,
-                contexte.etablissement(), nature, avecVideo, contexte.identifiantUtilisateur(),
+                contexte.etablissement(), nature.id(), avecVideo, contexte.identifiantUtilisateur(),
                 alerteLiee), maintenant);
 
         depot.enregistrer(session);
 
-        return new AccesAUnAppel(versVue(session),
+        return new AccesAUnAppel(versVue(session, libellesDesNatures(contexte)),
                 emetteurDeJetons.emettre(session, contexte.identifiantUtilisateur(), true));
     }
 
@@ -113,7 +127,7 @@ public class PasserUnAppel {
         session.rejoindre(contexte.identifiantUtilisateur(), maintenant);
         depot.enregistrer(session);
 
-        return new AccesAUnAppel(versVue(session),
+        return new AccesAUnAppel(versVue(session, libellesDesNatures(contexte)),
                 emetteurDeJetons.emettre(session, contexte.identifiantUtilisateur(), true));
     }
 
@@ -160,9 +174,10 @@ public class PasserUnAppel {
         AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
                 depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
 
+        Function<IdentifiantValeur, ValeurDeReferentiel> natures = libellesDesNatures(contexte);
         return depot.appelsOuvertsDe(contexte, usager).stream()
                 .filter(session -> session.estRejoignableA(maintenant))
-                .map(PasserUnAppel::versVue)
+                .map(session -> versVue(session, natures))
                 .toList();
     }
 
@@ -214,7 +229,9 @@ public class PasserUnAppel {
         AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
                 depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
                 horloge.instant());
-        return depot.historique(contexte, usager, pagination).transformer(PasserUnAppel::versVue);
+        Function<IdentifiantValeur, ValeurDeReferentiel> natures = libellesDesNatures(contexte);
+        return depot.historique(contexte, usager, pagination)
+                .transformer(session -> versVue(session, natures));
     }
 
     public DepotAppels.CompteursAppels compteurs(ContexteAutorisation contexte, int jours) {
@@ -237,12 +254,23 @@ public class PasserUnAppel {
         return session;
     }
 
-    private static VueAppel versVue(SessionAppel session) {
+    /**
+     * Natures de l'établissement, chargées une fois pour une page d'appels, non une fois par ligne.
+     *
+     * <p>Une nature désactivée depuis l'appel se relit avec son libellé : l'historique dit ce qui a
+     * eu lieu, non ce qui se choisit aujourd'hui.
+     */
+    private Function<IdentifiantValeur, ValeurDeReferentiel> libellesDesNatures(ContexteAutorisation contexte) {
+        return referentiels.resolveur(contexte.etablissement(), SessionAppel.REFERENTIEL_DE_LA_NATURE);
+    }
+
+    private static VueAppel versVue(SessionAppel session,
+                                    Function<IdentifiantValeur, ValeurDeReferentiel> natures) {
         return new VueAppel(
                 session.identifiant().toString(),
                 session.usager().toString(),
-                session.nature().name(),
-                session.nature().libelle(),
+                session.nature().valeur().toString(),
+                natures.apply(session.nature()).libelles().francais(),
                 session.avecVideo(),
                 session.etat().name(),
                 session.etat().libelle(),

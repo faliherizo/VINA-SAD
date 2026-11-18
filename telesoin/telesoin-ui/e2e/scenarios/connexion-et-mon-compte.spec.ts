@@ -426,7 +426,7 @@ test.describe('Appel entrant', () => {
   const APPEL = {
     identifiant: 'ap000000-0000-4000-8000-000000000042',
     usager: USAGER,
-    nature: 'SUIVI_PROGRAMME',
+    nature: '0000000e-0000-4000-8000-000000000001',
     libelleNature: 'Suivi programmé',
     avecVideo: true,
     etat: 'OUVERT',

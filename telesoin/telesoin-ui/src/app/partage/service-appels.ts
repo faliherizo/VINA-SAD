@@ -7,12 +7,6 @@ import { urlApi } from '../noyau/configuration';
 import { FABRIQUE_DE_SALLE } from './fabrique-de-salle';
 import { Notifications } from '../noyau/notifications';
 
-export type NatureAppel =
-  | 'SUIVI_PROGRAMME'
-  | 'REPONSE_A_UNE_ALERTE'
-  | 'DEMANDE_DE_LUSAGER'
-  | 'ACCOMPAGNEMENT';
-
 export type EtatAppel = 'OUVERT' | 'EN_COURS' | 'TERMINE' | 'MANQUE' | 'ANNULE';
 
 /** Personne joignable à propos d'un usager, avec sa qualité et sa présence. */
@@ -30,7 +24,8 @@ export interface Correspondant {
 export interface VueAppel {
   readonly identifiant: string;
   readonly usager: string;
-  readonly nature: NatureAppel;
+  /** Identifiant de la valeur du référentiel « nature-d-appel ». */
+  readonly nature: string;
   readonly libelleNature: string;
   readonly avecVideo: boolean;
   readonly etat: EtatAppel;
@@ -158,7 +153,7 @@ export class ServiceAppels {
   /** Ouvre un appel et entre aussitôt dans la salle. */
   async ouvrir(
     usager: string,
-    nature: NatureAppel,
+    nature: string,
     avecVideo: boolean,
     alerteLiee?: string,
   ): Promise<boolean> {
