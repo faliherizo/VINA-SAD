@@ -250,14 +250,20 @@ export interface MonCompte {
 export interface Profil {
   readonly identifiant: string;
   readonly nomAffichage: string;
-  readonly profession: string;
-  readonly libelleProfession: string;
+  /** Identifiant de la valeur du référentiel « profession » montrée, nul s'il n'y en a aucune. */
+  readonly profession: string | null;
+  readonly libelleProfession: string | null;
   readonly precisionProfession?: string | null;
   readonly avecPhoto: boolean;
 }
 
-/** Un métier proposé à la description de soi. */
+/**
+ * Un métier proposé à la description de soi : une valeur active du référentiel « profession » de
+ * l'établissement (FONC-T03). On transmet son identifiant, jamais son code ni son libellé, que
+ * l'administration peut changer.
+ */
 export interface Profession {
+  readonly id: string;
   readonly code: string;
   readonly libelle: string;
 }

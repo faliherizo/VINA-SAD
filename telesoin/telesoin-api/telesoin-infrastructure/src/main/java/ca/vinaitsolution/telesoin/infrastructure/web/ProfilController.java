@@ -3,7 +3,6 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 import ca.vinaitsolution.telesoin.application.profil.GererMonProfil;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
-import ca.vinaitsolution.telesoin.domain.profil.Profession;
 import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
 import ca.vinaitsolution.telesoin.infrastructure.profil.NormalisateurDePhoto;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
@@ -11,8 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
+import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -54,18 +52,12 @@ public class ProfilController {
         this.fournisseurContexte = fournisseurContexte;
     }
 
-    public record DemandeDescription(@NotBlank String nomAffichage, @NotNull Profession profession,
+    /**
+     * @param profession identifiant d'une valeur du référentiel « profession », dont les écrans
+     *                   tirent la liste par {@code /api/referentiels/profession} (FONC-T03)
+     */
+    public record DemandeDescription(@NotBlank String nomAffichage, @NotNull UUID profession,
                                      String precision) {
-    }
-
-    public record VueProfession(String code, String libelle) {
-    }
-
-    @GetMapping("/professions")
-    public List<VueProfession> professions() {
-        return Arrays.stream(Profession.values())
-                .map(profession -> new VueProfession(profession.name(), profession.libelle()))
-                .toList();
     }
 
     @GetMapping("/moi")

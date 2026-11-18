@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -50,8 +52,22 @@ import org.springframework.util.MultiValueMap;
 @DisplayName("Profils par HTTP")
 class ProfilsHttpTest {
 
+    private static final ObjectMapper JSON = new ObjectMapper();
+
     @Autowired
     private TestRestTemplate client;
+
+    /** Identifiant du métier de ce code dans le référentiel de l'établissement (FONC-T03). */
+    private String metier(String code) throws IOException {
+        ResponseEntity<String> reponse = client.exchange("/api/referentiels/profession", HttpMethod.GET,
+                new HttpEntity<>(entetes()), String.class);
+        for (JsonNode valeur : JSON.readTree(reponse.getBody())) {
+            if (valeur.get("code").asText().equals(code)) {
+                return valeur.get("id").asText();
+            }
+        }
+        throw new AssertionError(code + " absent du référentiel des métiers");
+    }
 
     private HttpHeaders entetes() {
         HttpHeaders entetes = new HttpHeaders();
@@ -99,33 +115,44 @@ class ProfilsHttpTest {
 
         assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(reponse.getBody()).contains("\"nomAffichage\":\"inf.tremblay\"")
-                .contains("\"avecPhoto\":false");
+                .contains("\"avecPhoto\":false")
+                // Rien de déclaré : la valeur générique semée par la migration 061 (« Autre »).
+                .contains("\"libelleProfession\":\"Autre\"");
     }
 
     @Test
     @Order(2)
-    @DisplayName("énumère les professions proposées")
+    @DisplayName("les métiers proposés viennent du référentiel de l'établissement, avec leurs attributs")
     void professions() {
-        ResponseEntity<String> reponse = client.exchange("/api/profils/professions", HttpMethod.GET,
+        ResponseEntity<String> reponse = client.exchange("/api/referentiels/profession", HttpMethod.GET,
                 new HttpEntity<>(entetes()), String.class);
 
         assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(reponse.getBody()).contains("INFIRMIERE").contains("Médecin");
+        assertThat(reponse.getBody()).contains("INFIRMIERE").contains("Médecin")
+                .contains("\"estSoignante\":\"true\"").contains("\"estGenerique\":\"true\"");
     }
 
     @Test
     @Order(3)
-    @DisplayName("enregistre le nom et le métier")
-    void decrire() {
+    @DisplayName("enregistre le nom et le métier, choisi par son identifiant")
+    void decrire() throws IOException {
         ResponseEntity<String> ecriture = client.exchange("/api/profils/moi", HttpMethod.PUT,
                 new HttpEntity<>("""
-                        {"nomAffichage":"Julie Tremblay","profession":"INFIRMIERE",
-                         "precision":"soins à domicile"}""", entetes()), String.class);
+                        {"nomAffichage":"Julie Tremblay","profession":"%s",
+                         "precision":"soins à domicile"}""".formatted(metier("INFIRMIERE")), entetes()), String.class);
         assertThat(ecriture.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
         ResponseEntity<String> relecture = client.exchange("/api/profils/moi", HttpMethod.GET,
                 new HttpEntity<>(entetes()), String.class);
-        assertThat(relecture.getBody()).contains("Julie Tremblay").contains("soins à domicile");
+        assertThat(relecture.getBody()).contains("Julie Tremblay")
+                .contains("Infirmière ou infirmier — soins à domicile")
+                .contains("\"profession\":\"" + metier("INFIRMIERE") + "\"");
+
+        // Un code d'énumération n'est plus un métier : seul l'identifiant d'une valeur l'est.
+        ResponseEntity<String> ancienCode = client.exchange("/api/profils/moi", HttpMethod.PUT,
+                new HttpEntity<>("{\"nomAffichage\":\"Julie Tremblay\",\"profession\":\"INFIRMIERE\"}", entetes()),
+                String.class);
+        assertThat(ancienCode.getStatusCode().is4xxClientError()).isTrue();
     }
 
     @Test

@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
+import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import static ca.vinaitsolution.telesoin.domain.referentiel.SemenceDeValeur.de;
 
@@ -19,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.referentiel.CatalogueDesReferentiels;
 import ca.vinaitsolution.telesoin.domain.referentiel.DepotReferentiels;
+import ca.vinaitsolution.telesoin.domain.referentiel.SemenceDeValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.TypeDeReferentiel;
 import java.util.List;
 import java.util.UUID;
@@ -178,6 +180,39 @@ public class ConfigurationReferentiels {
                 de("COORDINATION", "Coordination avec un autre service"),
                 de("SOUTIEN_TECHNIQUE", "Soutien technique sur un appareil"),
                 de("AUTRE", "Autre").enAnglais("Other"));
+    }
+
+    /**
+     * Métiers des personnes (ex-énumération Profession, FONC-T03), déclarés par « identite ».
+     *
+     * <p>Deux attributs reprennent ce que l'énumération décidait par son code (ADR-0004) :
+     * {@code estGenerique} — la valeur ne nomme aucun métier : la précision libre la remplace, et un
+     * profil vierge la montre — et {@code estSoignante}, renseignement d'affichage qui ne donne
+     * aucun droit. Les codes sont ceux de l'énumération, pour que la migration 061 rattache chaque
+     * profil existant à sa valeur.
+     */
+    @Bean
+    public TypeDeReferentiel profession() {
+        return TypeDeReferentiel.declarer(ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION, "identite")
+                .attribut(ChampDeConfiguration.booleen(ProfilUtilisateur.ATTRIBUT_SOIGNANTE, false))
+                .attribut(ChampDeConfiguration.booleen(ProfilUtilisateur.ATTRIBUT_GENERIQUE, false))
+                .valeurs(
+                        soignante(de("INFIRMIERE", "Infirmière ou infirmier").enAnglais("Nurse")),
+                        soignante(de("MEDECIN", "Médecin").enAnglais("Physician")),
+                        soignante(de("INHALOTHERAPEUTE", "Inhalothérapeute").enAnglais("Respiratory therapist")),
+                        de("TRAVAILLEUR_SOCIAL", "Travailleuse ou travailleur social").enAnglais("Social worker"),
+                        soignante(de("NUTRITIONNISTE", "Nutritionniste").enAnglais("Dietitian")),
+                        soignante(de("PHYSIOTHERAPEUTE", "Physiothérapeute").enAnglais("Physiotherapist")),
+                        soignante(de("PHARMACIEN", "Pharmacienne ou pharmacien").enAnglais("Pharmacist")),
+                        de("PREPOSE", "Préposé aux bénéficiaires").enAnglais("Patient care attendant"),
+                        de("ADMINISTRATIF", "Personnel administratif").enAnglais("Administrative staff"),
+                        de("PROCHE_AIDANT", "Proche aidant").enAnglais("Caregiver"),
+                        de("USAGER", "Usager suivi").enAnglais("Patient"),
+                        de("AUTRE", "Autre").enAnglais("Other").avec(ProfilUtilisateur.ATTRIBUT_GENERIQUE, "true"));
+    }
+
+    private static SemenceDeValeur soignante(SemenceDeValeur semence) {
+        return semence.avec(ProfilUtilisateur.ATTRIBUT_SOIGNANTE, "true");
     }
 
     /** Un type annoncé par un module sans définition, ou l'inverse, empêche le démarrage. */

@@ -379,9 +379,10 @@ public class ConfigurationCasDUtilisation {
                                                                  DepotConsentements depotConsentements,
                                                                  RegistreDePresence presences,
                                                                  DepotProfils depotProfils,
+                                                                 ConsulterLesReferentiels referentiels,
                                                                  Clock horloge) {
-        return new ConsulterLesCorrespondants(depotEpisodes, depotOrganisation, depotConsentements,
-                presences, depotProfils, horloge);
+        return new ConsulterLesCorrespondants(new ConsulterLesCorrespondants.Sources(depotEpisodes,
+                depotOrganisation, depotConsentements, presences, depotProfils, referentiels), horloge);
     }
 
     @Bean
@@ -391,8 +392,9 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public GererMonProfil gererMonProfil(DepotProfils depotProfils, Clock horloge) {
-        return new GererMonProfil(depotProfils, horloge);
+    public GererMonProfil gererMonProfil(DepotProfils depotProfils, ConsulterLesReferentiels referentiels,
+                                         Clock horloge) {
+        return new GererMonProfil(depotProfils, referentiels, horloge);
     }
 
     @Bean

@@ -124,7 +124,7 @@ const CORRESPONDANTS_SIMULES = [
     nomAffichage: 'Julie Tremblay',
     role: 'EQUIPE_DE_SOINS',
     libelleRole: 'Équipe de soins',
-    profession: 'INFIRMIERE',
+    profession: '0000002a-0000-4000-8000-000000000001', // INFIRMIERE, référentiel « profession »
     libelleProfession: 'Infirmière ou infirmier',
     avecPhoto: false,
     enLigne: true,
@@ -134,7 +134,7 @@ const CORRESPONDANTS_SIMULES = [
     nomAffichage: 'Docteur Gagnon',
     role: 'EQUIPE_DE_SOINS',
     libelleRole: 'Équipe de soins',
-    profession: 'MEDECIN',
+    profession: '0000002a-0000-4000-8000-000000000002', // MEDECIN, référentiel « profession »
     libelleProfession: 'Médecin',
     avecPhoto: false,
     enLigne: false,
@@ -144,7 +144,7 @@ const CORRESPONDANTS_SIMULES = [
     nomAffichage: 'Marc Tremblay',
     role: 'PROCHE_AIDANT',
     libelleRole: 'Proche aidant',
-    profession: 'PROCHE_AIDANT',
+    profession: '0000002a-0000-4000-8000-000000000010', // PROCHE_AIDANT, référentiel « profession »
     libelleProfession: 'Proche aidant',
     avecPhoto: false,
     enLigne: false,
@@ -179,7 +179,7 @@ const NOTES_SIMULEES = {
 const PROFIL_SIMULE = {
   identifiant: 'inf.tremblay',
   nomAffichage: 'Julie Tremblay',
-  profession: 'INFIRMIERE',
+  profession: '0000002a-0000-4000-8000-000000000001', // INFIRMIERE, référentiel « profession »
   libelleProfession: 'Infirmière ou infirmier',
   precisionProfession: null,
   avecPhoto: false,
@@ -2170,19 +2170,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // « Mon compte » (section 10.5) : la vue de l'utilisateur sur lui-même, et sur qui voit son
   // dossier. Le retrait d'un consentement passe par POST, non par DELETE : le motif voyage dans le
   // corps, et un corps sur DELETE se perd en chemin chez certains mandataires.
-  // Profils : nom, métier et photo de la personne connectée.
-  await page.route('**/api/profils/professions', async (route) => {
-    await route.fulfill({
-      json: [
-        { code: 'INFIRMIERE', libelle: 'Infirmière ou infirmier' },
-        { code: 'MEDECIN', libelle: 'Médecin' },
-        { code: 'ADMINISTRATIF', libelle: 'Personnel administratif' },
-        { code: 'USAGER', libelle: 'Usager suivi' },
-        { code: 'AUTRE', libelle: 'Autre' },
-      ],
-    });
-  });
-
+  // Profils : nom, métier et photo de la personne connectée. Les métiers proposés viennent du
+  // référentiel « profession » (FONC-T03), servi plus haut avec les autres référentiels.
   await page.route('**/api/profils/moi', async (route) => {
     if (route.request().method() !== 'GET') {
       await repondreALEcriture(route, options, 'Profil enregistré.');
