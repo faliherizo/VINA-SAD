@@ -101,7 +101,7 @@ class PoserUneQuestionDUsageTest {
                         new ArticleDAide(RattachementDAide.auModule(RAPPORTS), D_UN_MODULE_INACTIF),
                         new ArticleDAide(RattachementDAide.auModule(PLATEFORME), POUR_TOUS)),
                 PlanDeNavigation.constituer(CATALOGUE, List.of()),
-                new GardeDesModules(CATALOGUE, aucunModuleActive, HORLOGE));
+                new GardeDesModules(CATALOGUE, aucunModuleActive, vise -> HORLOGE));
     }
 
     private static ContexteAutorisation contexte(Role... roles) {

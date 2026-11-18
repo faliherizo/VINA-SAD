@@ -46,10 +46,13 @@ public record InstructionDeDestruction(Consignation consignation, TermesDeLInstr
         }
     }
 
+    /**
+     * @param horloge au fuseau de l'établissement; une exécution, elle, se date au fuseau que son
+     *                journal a inscrit
+     */
     public SituationDeLInstruction situation(Optional<JournalDEffacement> execution, Clock horloge) {
         if (execution.isPresent()) {
-            LocalDate executeeLe = LocalDate.ofInstant(execution.get().effacement().fin(), horloge.getZone());
-            return executeeLe.isAfter(termes.echeance())
+            return execution.get().executeeLe().isAfter(termes.echeance())
                     ? SituationDeLInstruction.EXECUTEE_HORS_DELAI : SituationDeLInstruction.EXECUTEE_DANS_LE_DELAI;
         }
         return LocalDate.now(horloge).isAfter(termes.echeance())

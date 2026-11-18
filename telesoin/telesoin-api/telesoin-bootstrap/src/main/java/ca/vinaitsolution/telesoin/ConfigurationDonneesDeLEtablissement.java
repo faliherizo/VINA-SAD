@@ -10,12 +10,11 @@ import ca.vinaitsolution.telesoin.domain.donnees.DepotDemandesDeTransmission;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotFinsDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotPaquetsDeDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import java.time.Clock;
-import java.time.ZoneId;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -24,8 +23,8 @@ import org.springframework.context.annotation.Configuration;
  * demandes de transmission; extraction de fin de contrat (FONC-S05), et le registre des
  * établissements dont la clôture l'engage.
  *
- * <p>L'horloge porte le fuseau des établissements : le délai fixé par l'organisme est une date de
- * son calendrier, et une remise faite le soir de l'échéance à Québec est dans le délai.
+ * <p>Le délai fixé par l'organisme est une date du calendrier de l'établissement (DYN-05) : une
+ * remise faite le soir de l'échéance, à l'heure de l'établissement, est dans le délai.
  *
  * <p>L'horodatage n'est pas un bean : la garde des modules s'applique à toute la couche
  * application, et un enregistrement Java ne se prête pas au mandataire qu'elle exigerait.
@@ -35,9 +34,8 @@ public class ConfigurationDonneesDeLEtablissement {
 
     private final Horodatage horodatage;
 
-    public ConfigurationDonneesDeLEtablissement(Clock horloge,
-                                                @Value("${telesoin.fuseau-horaire:America/Toronto}") ZoneId fuseau) {
-        this.horodatage = new Horodatage(horloge.withZone(fuseau), UUID::randomUUID);
+    public ConfigurationDonneesDeLEtablissement(Clock horloge, CalendrierDesEtablissements calendrier) {
+        this.horodatage = new Horodatage(horloge, UUID::randomUUID, calendrier);
     }
 
     @Bean
@@ -51,11 +49,11 @@ public class ConfigurationDonneesDeLEtablissement {
         return new GererLesDemandesDeTransmission(demandes, horodatage);
     }
 
-    /** Ici et non avec les autres cas d'utilisation : l'échéance de fin de contrat se lit dans le fuseau. */
+    /** Ici et non avec les autres cas d'utilisation : l'échéance de fin de contrat se lit au calendrier. */
     @Bean
     public GererLesEtablissements gererLesEtablissements(DepotEtablissements depot, DepotFinsDeContrat finsDeContrat,
                                                          DepotContrats contrats) {
-        return new GererLesEtablissements(depot, finsDeContrat, contrats, horodatage.horloge());
+        return new GererLesEtablissements(depot, finsDeContrat, contrats, horodatage.calendrier());
     }
 
     @Bean

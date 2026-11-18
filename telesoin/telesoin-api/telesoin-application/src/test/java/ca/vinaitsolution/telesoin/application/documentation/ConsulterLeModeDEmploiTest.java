@@ -74,7 +74,7 @@ class ConsulterLeModeDEmploiTest {
 
     private final ConsulterLeModeDEmploi consulter = new ConsulterLeModeDEmploi(
             () -> List.of(JOURNAL, FICHES_WEB, FICHES_MOBILE, QUESTION_SOCLE, PARCOURS_EDUCATION),
-            PLAN, new GardeDesModules(CATALOGUE, depot, HORLOGE));
+            PLAN, new GardeDesModules(CATALOGUE, depot, vise -> HORLOGE));
 
     private static ArticleDAide article(RattachementDAide rattachement, String titre) {
         return new ArticleDAide(rattachement,
@@ -112,7 +112,7 @@ class ConsulterLeModeDEmploiTest {
     @DisplayName("la garde lit l'état de l'établissement une seule fois pour tout un filtre")
     void modulesOffertsLusUneFois() {
         activerLEducation();
-        var offert = new GardeDesModules(CATALOGUE, depot, HORLOGE)
+        var offert = new GardeDesModules(CATALOGUE, depot, vise -> HORLOGE)
                 .modulesOfferts(en(Role.ROLE_TS_USAGER));
         etats.clear();
 

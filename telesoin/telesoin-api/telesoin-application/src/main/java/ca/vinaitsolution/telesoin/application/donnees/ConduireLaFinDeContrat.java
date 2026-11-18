@@ -99,6 +99,6 @@ public class ConduireLaFinDeContrat {
                 .filter(paquet -> !paquet.entete().produitA().isBefore(fin.engagement().engageeA()))
                 .map(VuePaquet::de)
                 .toList();
-        return VueFinDeContrat.de(fin, depuisLEngagement, horodatage.horloge());
+        return VueFinDeContrat.de(fin, depuisLEngagement, horodatage.horlogeDe(fin.etablissement()));
     }
 }

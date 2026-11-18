@@ -46,7 +46,7 @@ class ParametresApplicationTest {
         }
     };
     private final GererLesParametres gerer = new GererLesParametres(parametres.lecture(), parametres,
-            ParametresDEssai.CATALOGUE, new GardeDesModules(ParametresDEssai.CATALOGUE, modules, HORLOGE));
+            ParametresDEssai.CATALOGUE, new GardeDesModules(ParametresDEssai.CATALOGUE, modules, vise -> HORLOGE));
 
     private static final ContexteAutorisation ADMINISTRATION = new ContexteAutorisation("admin.gim", GIM, Set.of(),
             EnumSet.of(Role.ROLE_TS_ADMINISTRATION));

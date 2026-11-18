@@ -25,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.tenant.EtatDuTenant;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
@@ -48,7 +49,7 @@ class ContratsEtCycleDeVieTest {
             List.of("Canada — Québec", "Canada — Ontario"));
     private final FinsDeContratEnMemoire finsDeContrat = new FinsDeContratEnMemoire();
     private final GererLesEtablissements registre = new GererLesEtablissements(etablissements, finsDeContrat,
-            contrats, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+            contrats, vise -> Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
 
     {
         etablissements.enregistrer(Etablissement.inscrire(GIM, "Gaspésie", "exploitation", Instant.EPOCH));
@@ -135,6 +136,26 @@ class ContratsEtCycleDeVieTest {
         assertThat(engagement.engageeA()).isEqualTo(Instant.EPOCH);
         assertThat(engagement.expiration()).isEqualTo(LocalDate.parse("1969-12-15"));
         assertThat(engagement.echeance()).isEqualTo(LocalDate.parse("1970-01-14"));
+    }
+
+    @Test
+    @DisplayName("DYN-05 — la fin du contrat et son échéance sont des jours civils de l'établissement")
+    void echeanceAuCalendrierDeLEtablissement() {
+        // 2026-11-18 06:00 UTC : déjà le 18 à Toronto (1 h), encore le 17 à Vancouver (22 h).
+        Instant nuit = Instant.parse("2026-11-18T06:00:00Z");
+        GererLesEtablissements aDeuxFuseaux = new GererLesEtablissements(etablissements, finsDeContrat, contrats,
+                vise -> Clock.fixed(nuit, ZoneId.of(vise.equals(GIM) ? "America/Vancouver" : "America/Toronto")));
+        IdentifiantEtablissement estrie = new IdentifiantEtablissement("SQ-EST");
+        etablissements.enregistrer(Etablissement.inscrire(estrie, "Estrie", "exploitation", Instant.EPOCH));
+
+        aDeuxFuseaux.engagerLaCloture(EXPLOITANT, "SQ-GIM");
+        aDeuxFuseaux.engagerLaCloture(EXPLOITANT, "SQ-EST");
+
+        EngagementDeFinDeContrat aVancouver = finsDeContrat.de(GIM).orElseThrow().engagement();
+        assertThat(aVancouver.expiration()).isEqualTo(LocalDate.parse("2026-11-17"));
+        assertThat(aVancouver.echeance()).isEqualTo(LocalDate.parse("2026-12-17"));
+        assertThat(finsDeContrat.de(estrie).orElseThrow().engagement().echeance())
+                .isEqualTo(LocalDate.parse("2026-12-18"));
     }
 
     @Test

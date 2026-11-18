@@ -18,6 +18,8 @@ import java.util.List;
  * l'inscrit, avec le délai qu'il a fixé. La remise, elle, n'est jamais saisie : elle s'inscrit
  * d'elle-même quand un paquet est produit en réponse ({@link ExporterLesDonnees}). La même
  * permission couvre les deux gestes : qui peut emporter les données peut dire pour quelle demande.
+ *
+ * <p>Le délai de l'organisme se compte en jours civils de l'établissement (DYN-05).
  */
 public class GererLesDemandesDeTransmission {
 
@@ -35,15 +37,15 @@ public class GererLesDemandesDeTransmission {
         DemandeDeTransmission demande = DemandeDeTransmission.consigner(
                 new Consignation(horodatage.nouvelIdentifiant(), contexte.etablissement(),
                         contexte.identifiantUtilisateur(), horodatage.maintenant()),
-                termes, horodatage.horloge());
+                termes, horodatage.horlogeDe(contexte.etablissement()));
         demandes.enregistrer(demande);
-        return VueDemande.de(demande, horodatage.horloge());
+        return VueDemande.de(demande, horodatage.horlogeDe(contexte.etablissement()));
     }
 
     public List<VueDemande> lister(ContexteAutorisation contexte) {
         contexte.exigerPermission("plateforme.donnees.exporter", Role.ROLE_TS_ADMINISTRATION);
         return demandes.lister(contexte.etablissement()).stream()
-                .map(demande -> VueDemande.de(demande, horodatage.horloge()))
+                .map(demande -> VueDemande.de(demande, horodatage.horlogeDe(contexte.etablissement())))
                 .toList();
     }
 }

@@ -1,11 +1,10 @@
 package ca.vinaitsolution.telesoin.application.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
-import java.time.Clock;
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -20,23 +19,27 @@ import java.util.List;
  * <p>Ouvert à toute personne authentifiée, et limité à son propre établissement : ce que son
  * établissement offre, chacun le constate déjà en l'utilisant. Les dates d'effet, les modules d'un
  * autre établissement et l'état de l'autorisation d'IA ne sortent pas d'ici.
+ *
+ * <p>« Ce jour-là » est celui de l'établissement (DYN-05), comme pour la garde : une sous-partie
+ * disparaît de l'écran au moment même où son API se ferme.
  */
 public class ConsulterLesModulesOfferts {
 
     private final CatalogueDesModules catalogue;
     private final DepotModulesDuTenant depot;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
 
-    public ConsulterLesModulesOfferts(CatalogueDesModules catalogue, DepotModulesDuTenant depot, Clock horloge) {
+    public ConsulterLesModulesOfferts(CatalogueDesModules catalogue, DepotModulesDuTenant depot,
+                                      CalendrierDesEtablissements calendrier) {
         this.catalogue = catalogue;
         this.depot = depot;
-        this.horloge = horloge;
+        this.calendrier = calendrier;
     }
 
     /** Les clés des modules offerts, dans l'ordre alphabétique — une réponse stable se compare mieux. */
     public List<String> executer(ContexteAutorisation contexte) {
         return depot.de(contexte.etablissement())
-                .actifsLe(LocalDate.now(horloge), catalogue)
+                .actifsLe(calendrier.aujourdHui(contexte.etablissement()), catalogue)
                 .stream()
                 .map(CleDeModule::valeur)
                 .toList();

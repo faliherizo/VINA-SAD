@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesModulesDuTenant.VueModuleDuTenant;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -65,8 +66,8 @@ class ModulesDuTenantApplicationTest {
     private final DepotsEnMemoire.Etablissements etablissements = new DepotsEnMemoire.Etablissements();
     private final ModulesEnMemoire depot = new ModulesEnMemoire();
     private final GererLesModulesDuTenant gerer =
-            new GererLesModulesDuTenant(etablissements, depot, CATALOGUE, HORLOGE);
-    private final GardeDesModules garde = new GardeDesModules(CATALOGUE, depot, HORLOGE);
+            new GererLesModulesDuTenant(etablissements, depot, CATALOGUE, vise -> HORLOGE);
+    private final GardeDesModules garde = new GardeDesModules(CATALOGUE, depot, vise -> HORLOGE);
 
     {
         etablissements.enregistrer(Etablissement.inscrire(GIM, "Gaspésie", "exploitation", Instant.EPOCH));
@@ -124,6 +125,50 @@ class ModulesDuTenantApplicationTest {
                     .isInstanceOf(RessourceIntrouvable.class);
             assertThatThrownBy(() -> gerer.activer(exploitant, "SQ-GIM", "education", null))
                     .isInstanceOf(DependanceInactive.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("DYN-05 — au calendrier de chaque établissement")
+    class CalendrierDeLEtablissement {
+
+        /** Le Bas-Saint-Laurent de l'essai est à l'heure de Kiritimati (UTC+14) : déjà le 17 à 17 h 30. */
+        private final CalendrierDesEtablissements calendrier =
+                vise -> vise.equals(BSL) ? HORLOGE.withZone(ZoneId.of("Pacific/Kiritimati")) : HORLOGE;
+        private final GererLesModulesDuTenant gererAuCalendrier =
+                new GererLesModulesDuTenant(etablissements, depot, CATALOGUE, calendrier);
+        private final GardeDesModules gardeAuCalendrier = new GardeDesModules(CATALOGUE, depot, calendrier);
+
+        @Test
+        @DisplayName("une activation datée prend effet au jour civil de l'établissement, non à celui de la plateforme")
+        void activationAuJourDeLEtablissement() {
+            LocalDate le17 = AUJOURDHUI.plusDays(1);
+            gererAuCalendrier.activer(exploitant(), "SQ-BSL", "organisation", le17);
+            gererAuCalendrier.activer(exploitant(), "SQ-GIM", "organisation", le17);
+            CleDeModule organisation = new CleDeModule("organisation");
+
+            assertThat(gardeAuCalendrier.estActif(intervenante(BSL), organisation)).as("le 17 à Kiritimati").isTrue();
+            assertThat(gardeAuCalendrier.estActif(intervenante(GIM), organisation)).as("encore le 16 à Toronto").isFalse();
+            assertThat(gardeAuCalendrier.modulesOfferts(intervenante(BSL)).test(organisation)).isTrue();
+            assertThat(gererAuCalendrier.lister(exploitant(), "SQ-BSL"))
+                    .filteredOn(vue -> vue.cle().equals("organisation")).singleElement()
+                    .extracting(VueModuleDuTenant::actif).isEqualTo(true);
+        }
+
+        @Test
+        @DisplayName("« aujourd'hui » par défaut est l'aujourd'hui de l'établissement visé, pour activer comme pour désactiver")
+        void aujourdhuiParDefaut() {
+            gererAuCalendrier.activer(exploitant(), "SQ-BSL", "organisation", null);
+            gererAuCalendrier.activer(exploitant(), "SQ-GIM", "organisation", null);
+
+            assertThat(depot.de(BSL).activationDe(new CleDeModule("organisation")).orElseThrow().du())
+                    .isEqualTo(AUJOURDHUI.plusDays(1));
+            assertThat(depot.de(GIM).activationDe(new CleDeModule("organisation")).orElseThrow().du())
+                    .isEqualTo(AUJOURDHUI);
+
+            gererAuCalendrier.desactiver(exploitant(), "SQ-BSL", "organisation", null);
+            assertThat(depot.de(BSL).activationDe(new CleDeModule("organisation")))
+                    .as("désactivée le jour même de son effet à Kiritimati : l'activation est annulée").isEmpty();
         }
     }
 

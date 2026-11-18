@@ -1,12 +1,12 @@
 package ca.vinaitsolution.telesoin.application.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.PlanDeNavigation;
 import ca.vinaitsolution.telesoin.domain.plateforme.Surface;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -25,14 +25,14 @@ public class CalculerLaNavigation {
     private final PlanDeNavigation plan;
     private final CatalogueDesModules catalogue;
     private final DepotModulesDuTenant depot;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
 
     public CalculerLaNavigation(PlanDeNavigation plan, CatalogueDesModules catalogue,
-                                DepotModulesDuTenant depot, Clock horloge) {
+                                DepotModulesDuTenant depot, CalendrierDesEtablissements calendrier) {
         this.plan = plan;
         this.catalogue = catalogue;
         this.depot = depot;
-        this.horloge = horloge;
+        this.calendrier = calendrier;
     }
 
     /** Un écran ouvert : son chemin, et le module qui le fournit. */
@@ -40,7 +40,7 @@ public class CalculerLaNavigation {
     }
 
     public List<VueEcran> executer(ContexteAutorisation contexte, Surface surface) {
-        LocalDate aujourdHui = LocalDate.now(horloge);
+        LocalDate aujourdHui = calendrier.aujourdHui(contexte.etablissement());
         ModulesDuTenant modules = depot.de(contexte.etablissement());
         return plan.ouverts(surface, contexte,
                         cle -> modules.estActif(cle, aujourdHui, catalogue))

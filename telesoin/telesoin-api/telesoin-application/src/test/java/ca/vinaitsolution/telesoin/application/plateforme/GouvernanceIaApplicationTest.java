@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.plateforme.ConsulterLaGouvernanceD
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesAutorisationsIa.DemandeDAutorisationIa;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesAutorisationsIa.DemandeDeDecisionIa;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -116,15 +117,15 @@ class GouvernanceIaApplicationTest {
     private final ModulesEnMemoire modules = new ModulesEnMemoire(autorisations);
     private final List<UUID> identifiants = new ArrayList<>(List.of(PREMIERE, UUID.randomUUID()));
     private final GererLesAutorisationsIa registre =
-            new GererLesAutorisationsIa(etablissements, autorisations, HORLOGE, () -> identifiants.removeFirst());
+            new GererLesAutorisationsIa(etablissements, autorisations, vise -> HORLOGE, () -> identifiants.removeFirst());
     private final PerimetreDeLIa perimetre = new PerimetreDeLIa(CATALOGUE, List.of(
             new SystemeDIa("assistant", IA, "Assistant local (règles)", false),
             new SystemeDIa("interpretation", new CleDeModule("education"), "Rédacteur local", false)), TRADUCTION);
     private final ConsulterLaGouvernanceDeLIa consulter =
-            new ConsulterLaGouvernanceDeLIa(etablissements, modules, perimetre, HORLOGE);
+            new ConsulterLaGouvernanceDeLIa(etablissements, modules, perimetre, vise -> HORLOGE);
     private final GererLesModulesDuTenant gererLesModules =
-            new GererLesModulesDuTenant(etablissements, modules, CATALOGUE, HORLOGE);
-    private final GardeDesModules garde = new GardeDesModules(CATALOGUE, modules, HORLOGE);
+            new GererLesModulesDuTenant(etablissements, modules, CATALOGUE, vise -> HORLOGE);
+    private final GardeDesModules garde = new GardeDesModules(CATALOGUE, modules, vise -> HORLOGE);
 
     {
         etablissements.enregistrer(Etablissement.inscrire(GIM, "Gaspésie", "exploitation", Instant.EPOCH));
@@ -176,6 +177,30 @@ class GouvernanceIaApplicationTest {
             assertThat(vue.inscriteA()).isEqualTo(HORLOGE.instant());
             assertThat(vue.valideAu()).isNull();
             assertThat(autorisations.de(GIM).autorisations()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("DYN-05 : la validité et la date d'effet par défaut se lisent au jour civil de l'établissement")
+        void auJourDeLEtablissement() {
+            // 2027-03-16 15:00 UTC : le 16 à Toronto, déjà le 17 (5 h) à Kiritimati.
+            CalendrierDesEtablissements aKiritimati = vise -> HORLOGE.withZone(ZoneId.of("Pacific/Kiritimati"));
+            GererLesAutorisationsIa registreAKiritimati = new GererLesAutorisationsIa(etablissements, autorisations,
+                    aKiritimati, () -> identifiants.removeFirst());
+            ConsulterLaGouvernanceDeLIa consulterAKiritimati =
+                    new ConsulterLaGouvernanceDeLIa(etablissements, modules, perimetre, aKiritimati);
+            LocalDate le17 = AUJOURDHUI.plusDays(1);
+
+            assertThat(registreAKiritimati.inscrire(exploitant(), "SQ-GIM", demande(le17, null)).etat())
+                    .isEqualTo("EN_VIGUEUR");
+            assertThat(consulter.pourLExploitation(exploitant(), "SQ-GIM").autorisations()).singleElement()
+                    .extracting(VueAutorisationIa::etat).as("le 16 à Toronto, pas encore en vigueur")
+                    .isNotEqualTo("EN_VIGUEUR");
+            assertThat(consulterAKiritimati.pourLExploitation(exploitant(), "SQ-GIM").autorisations()).singleElement()
+                    .extracting(VueAutorisationIa::etat).isEqualTo("EN_VIGUEUR");
+            VueAutorisationIa restreinte = registreAKiritimati.decider(exploitant(), "SQ-GIM", PREMIERE,
+                    new DemandeDeDecisionIa(NatureDeLaDecisionIa.RESTRICTION, "CISSS-GIM/2027-020", AUJOURDHUI, null,
+                            "Usagers majeurs seulement"));
+            assertThat(restreinte.decisions().getFirst().effectifDu()).isEqualTo(le17);
         }
 
         @Test

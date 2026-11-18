@@ -59,9 +59,12 @@ class DestructionApplicationTest {
     private static final ContexteAutorisation EXPLOITATION = new ContexteAutorisation("exploitation", CAPITALE, Set.of(),
             Set.of(Role.ROLE_TS_SUPER_ADMIN));
 
+    /** Le fuseau de l'Abitibi, que fixe chaque essai (DYN-05); les autres établissements sont à Toronto. */
+    private ZoneId fuseauDeLAbitibi = HORLOGE.getZone();
     private final AtomicInteger compteur = new AtomicInteger();
     private final Horodatage horodatage = new Horodatage(HORLOGE,
-            () -> UUID.fromString("00000000-0000-4000-8000-%012d".formatted(compteur.incrementAndGet())));
+            () -> UUID.fromString("00000000-0000-4000-8000-%012d".formatted(compteur.incrementAndGet())),
+            this::horlogeDe);
     private final EtablissementsEnMemoire etablissements = new EtablissementsEnMemoire();
     private final ContratsEnMemoire contrats = new ContratsEnMemoire();
     private final RegistreEnMemoire registre = new RegistreEnMemoire();
@@ -76,6 +79,10 @@ class DestructionApplicationTest {
         etablissements.enregistrer(new Etablissement(ABITIBI, "Abitibi", EtatDuTenant.CLOTURE,
                 Instant.parse("2026-01-01T00:00:00Z"), "exploitation"));
         effaceur.usagers.put(CAPITALE, Set.of(USAGER));
+    }
+
+    private Clock horlogeDe(IdentifiantEtablissement etablissement) {
+        return etablissement.equals(ABITIBI) ? HORLOGE.withZone(fuseauDeLAbitibi) : HORLOGE;
     }
 
     private static ContexteAutorisation administration(IdentifiantEtablissement etablissement) {
@@ -146,6 +153,24 @@ class DestructionApplicationTest {
 
             assertThat(detruire.consigner(EXPLOITATION, "SQ-AT", finDeContrat(LocalDate.of(2026, 11, 1))).echeance())
                     .isEqualTo(LocalDate.of(2026, 12, 31));
+        }
+
+        @Test
+        @DisplayName("DYN-05 : « pas dans le futur » et les jours restants s'entendent du jour de l'établissement")
+        void auJourDeLEtablissement() {
+            // 2026-11-17 15:00 UTC : le 17 à Toronto, déjà le 18 (5 h) à Kiritimati.
+            DemandeDInstruction recueLe18 = new DemandeDInstruction(PorteeDeLaDestruction.ETABLISSEMENT, null,
+                    "Jean Roy, DSI", LocalDate.of(2026, 11, 18), null, LocalDate.of(2026, 11, 1));
+            assertThatThrownBy(() -> detruire.consigner(EXPLOITATION, "SQ-AT", recueLe18))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("future");
+
+            fuseauDeLAbitibi = ZoneId.of("Pacific/Kiritimati");
+            VueInstructionDeDestruction vue = detruire.consigner(EXPLOITATION, "SQ-AT", recueLe18);
+
+            assertThat(vue.echeance()).isEqualTo(LocalDate.of(2026, 12, 31));
+            assertThat(vue.joursRestants()).as("du 18 au 31 décembre").isEqualTo(43);
+            assertThat(detruire.lister(EXPLOITATION)).singleElement()
+                    .extracting(VueInstructionDeDestruction::joursRestants).isEqualTo(43L);
         }
 
         @Test
@@ -252,6 +277,22 @@ class DestructionApplicationTest {
             assertThat(attestation.titre()).contains("annexe 10.23.06 C");
             assertThat(attestation.rubriques().get(0).lignes()).contains("Établissement : Abitibi (SQ-AT)");
             assertThat(detruire.lister(EXPLOITATION)).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("DYN-05 : l'attestation date l'exécution au fuseau de l'établissement, même après l'effacement de ses paramètres")
+        void attestationAuFuseauDeLEtablissement() {
+            fuseauDeLAbitibi = ZoneId.of("America/Vancouver");
+            UUID instruction = detruire.consigner(EXPLOITATION, "SQ-AT", finDeContrat(LocalDate.of(2026, 11, 1))).identifiant();
+            detruire.executer(EXPLOITATION, "SQ-AT", instruction);
+            // La destruction de fin de contrat efface le fuseau fixé : l'établissement retombe sur celui de la plateforme.
+            fuseauDeLAbitibi = HORLOGE.getZone();
+
+            List<String> execution = detruire.attestation(EXPLOITATION, "SQ-AT", instruction).rubriques().get(1).lignes();
+
+            // 15:00 UTC, 7 h à Vancouver; l'abréviation du fuseau suit la langue de la JVM.
+            assertThat(String.join("\n", execution)).contains("Début : 2026-11-17 07:00:00", "Fin : 2026-11-17 07:00:00");
+            assertThat(registre.journaux.get(instruction).fuseau()).isEqualTo(ZoneId.of("America/Vancouver"));
         }
 
         @Test

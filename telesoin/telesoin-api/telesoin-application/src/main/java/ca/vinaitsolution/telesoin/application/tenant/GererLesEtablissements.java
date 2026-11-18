@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.tenant;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotFinsDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.FinDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.RemiseDeFinDeContratManquante;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -11,7 +12,6 @@ import ca.vinaitsolution.telesoin.domain.tenant.ContratDeLicence;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
-import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
@@ -33,18 +33,18 @@ public class GererLesEtablissements {
     private final DepotEtablissements depot;
     private final DepotFinsDeContrat finsDeContrat;
     private final DepotContrats contrats;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
 
     /**
-     * @param horloge porte le fuseau des établissements : l'échéance de l'extraction est une date de
-     *                leur calendrier (FONC-S05)
+     * @param calendrier l'heure de chaque établissement : l'échéance de l'extraction est une date de
+     *                   son calendrier (FONC-S05, DYN-05)
      */
     public GererLesEtablissements(DepotEtablissements depot, DepotFinsDeContrat finsDeContrat,
-                                  DepotContrats contrats, Clock horloge) {
+                                  DepotContrats contrats, CalendrierDesEtablissements calendrier) {
         this.depot = depot;
         this.finsDeContrat = finsDeContrat;
         this.contrats = contrats;
-        this.horloge = horloge;
+        this.calendrier = calendrier;
     }
 
     /** @param etat état du cycle de vie (DYN-SA-02); {@code actif} en est la lecture « ouvre des sessions » */
@@ -74,9 +74,11 @@ public class GererLesEtablissements {
                     "Le code « %s » est déjà inscrit au registre.".formatted(demande.code()));
         });
 
+        // Un instant n'a pas de fuseau : lu à l'horloge de l'établissement, c'est celui de la plateforme.
+        Instant maintenant = calendrier.horlogeDe(identifiant).instant();
         Etablissement etablissement = demande.enPreparation()
-                ? Etablissement.preparer(identifiant, demande.nom(), contexte.identifiantUtilisateur(), horloge.instant())
-                : Etablissement.inscrire(identifiant, demande.nom(), contexte.identifiantUtilisateur(), horloge.instant());
+                ? Etablissement.preparer(identifiant, demande.nom(), contexte.identifiantUtilisateur(), maintenant)
+                : Etablissement.inscrire(identifiant, demande.nom(), contexte.identifiantUtilisateur(), maintenant);
         depot.enregistrer(etablissement);
         return versVue(etablissement);
     }
@@ -110,7 +112,8 @@ public class GererLesEtablissements {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         Etablissement enCloture = charger(code).engagerLaCloture();
         finsDeContrat.enregistrer(FinDeContrat.engager(enCloture.identifiant(), contexte.identifiantUtilisateur(),
-                contrats.de(enCloture.identifiant()).map(ContratDeLicence::finEffective), horloge));
+                contrats.de(enCloture.identifiant()).map(ContratDeLicence::finEffective),
+                calendrier.horlogeDe(enCloture.identifiant())));
         depot.enregistrer(enCloture);
     }
 

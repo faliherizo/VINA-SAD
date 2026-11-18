@@ -38,13 +38,13 @@ public record AttestationDeDestruction(String titre, List<Rubrique> rubriques) {
         rubriques = List.copyOf(rubriques);
     }
 
-    /** Rédige le document d'un journal d'effacement, les heures lues dans le fuseau donné. */
-    public static AttestationDeDestruction de(String nomEtablissement, JournalDEffacement journal, ZoneId fuseau) {
+    /** Rédige le document d'un journal d'effacement, les heures lues au fuseau qu'il a inscrit. */
+    public static AttestationDeDestruction de(String nomEtablissement, JournalDEffacement journal) {
         InstructionDeDestruction instruction = journal.instruction();
         boolean finDeContrat = instruction.termes().cible().toutLEtablissement();
         List<Rubrique> rubriques = new ArrayList<>();
         rubriques.add(instruction(nomEtablissement, instruction));
-        rubriques.add(execution(journal, fuseau));
+        rubriques.add(execution(journal));
         rubriques.add(modes());
         rubriques.add(effacees(journal.effacement()));
         rubriques.add(conservees(journal.effacement()));
@@ -73,8 +73,9 @@ public record AttestationDeDestruction(String titre, List<Rubrique> rubriques) {
         return new Rubrique("Instruction", lignes);
     }
 
-    private static Rubrique execution(JournalDEffacement journal, ZoneId fuseau) {
+    private static Rubrique execution(JournalDEffacement journal) {
         Effacement effacement = journal.effacement();
+        ZoneId fuseau = journal.fuseau();
         return new Rubrique("Exécution", List.of(
                 "Exécutée par : " + journal.executeePar(),
                 "Début : " + HORODATAGE.format(ZonedDateTime.ofInstant(effacement.debut(), fuseau)),

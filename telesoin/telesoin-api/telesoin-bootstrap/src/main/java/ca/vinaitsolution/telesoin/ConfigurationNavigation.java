@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_ADMINISTRATION;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_EXTRACTION;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_INSCRIPTION;
@@ -20,10 +21,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation;
 import ca.vinaitsolution.telesoin.domain.plateforme.PlanDeNavigation;
-import java.time.Clock;
-import java.time.ZoneId;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -136,22 +134,20 @@ public class ConfigurationNavigation {
                 .ouvertPar(module + ".domicile.consulter");
     }
 
-    /* Même fuseau que la garde des modules : le menu et l'API basculent au même instant. */
+    /* Même calendrier que la garde des modules : le menu et l'API basculent au même instant. */
     @Bean
     public CalculerLaNavigation calculerLaNavigation(PlanDeNavigation plan,
                                                      CatalogueDesModules catalogue,
-                                                     DepotModulesDuTenant depot, Clock horloge,
-                                                     @Value("${telesoin.fuseau-horaire:America/Toronto}")
-                                                     ZoneId fuseau) {
-        return new CalculerLaNavigation(plan, catalogue, depot, horloge.withZone(fuseau));
+                                                     DepotModulesDuTenant depot,
+                                                     CalendrierDesEtablissements calendrier) {
+        return new CalculerLaNavigation(plan, catalogue, depot, calendrier);
     }
 
-    /* Même fuseau encore : une sous-partie disparaît de l'écran au moment où son API se ferme. */
+    /* Même calendrier encore : une sous-partie disparaît de l'écran au moment où son API se ferme. */
     @Bean
     public ConsulterLesModulesOfferts consulterLesModulesOfferts(CatalogueDesModules catalogue,
-                                                                 DepotModulesDuTenant depot, Clock horloge,
-                                                                 @Value("${telesoin.fuseau-horaire:America/Toronto}")
-                                                                 ZoneId fuseau) {
-        return new ConsulterLesModulesOfferts(catalogue, depot, horloge.withZone(fuseau));
+                                                                 DepotModulesDuTenant depot,
+                                                                 CalendrierDesEtablissements calendrier) {
+        return new ConsulterLesModulesOfferts(catalogue, depot, calendrier);
     }
 }

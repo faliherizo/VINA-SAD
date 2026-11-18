@@ -251,6 +251,11 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             // FONC-T05 : la lecture des rôles les sème, et publie leur version 1, protégée en ajout seul (057).
             mvc.perform(administration(get("/api/administration/roles"), etablissement)).andExpect(status().isOk());
         }
+        // DYN-05 : l'établissement qui finit vit à l'heure de Kiritimati (UTC+14), un jour d'avance sur Toronto.
+        ZoneId kiritimati = ZoneId.of("Pacific/Kiritimati");
+        jdbc.update("insert into parametre_etablissement (etablissement, module_cle, cle, saisie_a, valeur, effectif_du, "
+                + "auteur) values (?, 'plateforme', 'fuseauHoraire', ?, ?, ?, 'essai')", fin.code(),
+                Timestamp.from(Instant.now()), kiritimati.getId(), java.sql.Date.valueOf(LocalDate.of(2020, 1, 1)));
         Map<String, Long> voisinAvant = volumes(voisin);
         assertThat(voisinAvant.get("cycle_de_vie_version")).isEqualTo(1L);
         assertThat(voisinAvant.get("role_version")).isPositive();
@@ -286,15 +291,23 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "on v.id = e.version_id where v.etablissement = ?", Long.class, voisin.code())).isEqualTo(4L);
         assertThat(jdbc.queryForObject("select count(*) from journal_effacement_table where instruction = ?::uuid "
                 + "and sort = 'EFFACEE' and restantes = 0", Long.class, instruction)).isGreaterThan(60);
+        Instant executeeA = jdbc.queryForObject("select fin from journal_effacement where instruction = ?::uuid",
+                Timestamp.class, instruction).toLocalDateTime().toInstant(java.time.ZoneOffset.UTC);
         assertThat(jdbc.queryForObject("select conserver_jusqu_au from journal_effacement where instruction = ?::uuid",
-                LocalDate.class, instruction)).isEqualTo(LocalDate.now(ZoneId.of("America/Toronto")).plusYears(3));
+                LocalDate.class, instruction)).as("trois ans comptés du jour de Kiritimati")
+                .isEqualTo(LocalDate.ofInstant(executeeA, kiritimati).plusYears(3));
+        assertThat(jdbc.queryForObject("select fuseau from journal_effacement where instruction = ?::uuid",
+                String.class, instruction)).isEqualTo("Pacific/Kiritimati");
+        assertThat(lignes("parametre_etablissement", "etablissement", fin.code()))
+                .as("le fuseau fixé est effacé avec le reste : le journal seul s'en souvient").isZero();
 
         byte[] attestation = mvc.perform(exploitation(get("/api/exploitation/etablissements/{code}/destructions/{id}/attestation",
                         fin.code(), instruction)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(texteDuPdf(attestation)).contains("annexe 10.23.06 C", "NON effectué", "Sauvegardes",
-                "journal_utilisation", "Signature");
+                "journal_utilisation", "Signature", "Fin : " + java.time.format.DateTimeFormatter
+                        .ofPattern("yyyy-MM-dd HH:mm:ss").format(executeeA.atZone(kiritimati)));
         mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions", fin.code())).content(corps))
                 .andExpect(status().isUnprocessableEntity());
         mvc.perform(exploitation(get("/api/exploitation/destructions")))

@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.plateforme;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -30,20 +31,22 @@ import java.util.function.Supplier;
  *
  * <p>L'exploitation, non l'établissement : l'autorisation lie l'organisme public au fournisseur, et
  * c'est au fournisseur de vérifier qu'il la détient avant d'activer l'IA (ADR-0016, option 4 écartée).
- * Rien ne s'efface : une restriction ou un retrait s'ajoute, daté, sur l'écrit qui le fonde.
+ * Rien ne s'efface : une restriction ou un retrait s'ajoute, daté, sur l'écrit qui le fonde. Sa date
+ * d'effet par défaut est l'aujourd'hui de l'établissement visé (DYN-05), non celui de l'exploitant.
  */
 public class GererLesAutorisationsIa {
 
     private final DepotEtablissements etablissements;
     private final DepotAutorisationsIa depot;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
     private final Supplier<UUID> identifiants;
 
-    public GererLesAutorisationsIa(DepotEtablissements etablissements, DepotAutorisationsIa depot, Clock horloge,
+    public GererLesAutorisationsIa(DepotEtablissements etablissements, DepotAutorisationsIa depot,
+                                   CalendrierDesEtablissements calendrier,
                                    Supplier<UUID> identifiants) {
         this.etablissements = etablissements;
         this.depot = depot;
-        this.horloge = horloge;
+        this.calendrier = calendrier;
         this.identifiants = identifiants;
     }
 
@@ -74,7 +77,8 @@ public class GererLesAutorisationsIa {
     public VueAutorisationIa inscrire(ContexteAutorisation contexte, String code, DemandeDAutorisationIa demande) {
         IdentifiantEtablissement etablissement = exigerExploitation(contexte, code);
         TermesDeLAutorisationIa termes = demande.termes();
-        AutorisationIa autorisation = new AutorisationIa(identifiants.get(), termes, trace(contexte), List.of());
+        Clock horloge = calendrier.horlogeDe(etablissement);
+        AutorisationIa autorisation = new AutorisationIa(identifiants.get(), termes, trace(contexte, horloge), List.of());
         depot.inscrire(etablissement, autorisation);
         return VueAutorisationIa.de(autorisation, LocalDate.now(horloge));
     }
@@ -83,16 +87,17 @@ public class GererLesAutorisationsIa {
     public VueAutorisationIa decider(ContexteAutorisation contexte, String code, UUID autorisation,
                                      DemandeDeDecisionIa demande) {
         IdentifiantEtablissement etablissement = exigerExploitation(contexte, code);
+        Clock horloge = calendrier.horlogeDe(etablissement);
         LocalDate aujourdHui = LocalDate.now(horloge);
         DecisionDeLOrganisme decision = new DecisionDeLOrganisme(demande.nature(),
                 new EcritDeLOrganisme(demande.reference(), demande.dateDeLEcrit()),
-                demande.effectifDu() == null ? aujourdHui : demande.effectifDu(), demande.texte(), trace(contexte));
+                demande.effectifDu() == null ? aujourdHui : demande.effectifDu(), demande.texte(), trace(contexte, horloge));
         AutorisationIa decidee = depot.de(etablissement).autorisation(autorisation).decider(decision, aujourdHui);
         depot.ajouterDecision(autorisation, decision);
         return VueAutorisationIa.de(decidee, aujourdHui);
     }
 
-    private TraceDeSaisie trace(ContexteAutorisation contexte) {
+    private static TraceDeSaisie trace(ContexteAutorisation contexte, Clock horloge) {
         return new TraceDeSaisie(contexte.identifiantUtilisateur(), horloge.instant());
     }
 

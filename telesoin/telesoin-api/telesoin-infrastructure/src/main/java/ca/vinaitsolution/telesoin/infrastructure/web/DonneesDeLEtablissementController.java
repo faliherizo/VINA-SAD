@@ -5,18 +5,16 @@ import ca.vinaitsolution.telesoin.application.donnees.GererLesDemandesDeTransmis
 import ca.vinaitsolution.telesoin.application.donnees.VueDemande;
 import ca.vinaitsolution.telesoin.application.donnees.VuePaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.TermesDeLaDemande;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,15 +40,15 @@ public class DonneesDeLEtablissementController {
     private final ExporterLesDonnees exporter;
     private final GererLesDemandesDeTransmission demandes;
     private final FournisseurContexte fournisseurContexte;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
 
     public DonneesDeLEtablissementController(ExporterLesDonnees exporter, GererLesDemandesDeTransmission demandes,
-                                             FournisseurContexte fournisseurContexte, Clock horloge,
-                                             @Value("${telesoin.fuseau-horaire:America/Toronto}") ZoneId fuseau) {
+                                             FournisseurContexte fournisseurContexte,
+                                             CalendrierDesEtablissements calendrier) {
         this.exporter = exporter;
         this.demandes = demandes;
         this.fournisseurContexte = fournisseurContexte;
-        this.horloge = horloge.withZone(fuseau);
+        this.calendrier = calendrier;
     }
 
     public record NouvelleDemande(String objet, LocalDate recueLe, LocalDate echeance) {
@@ -65,7 +63,7 @@ public class DonneesDeLEtablissementController {
 
         reponse.setContentType("application/zip");
         reponse.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"donnees-%s-%s.zip\""
-                .formatted(contexte.etablissement().code(), LocalDate.now(horloge)));
+                .formatted(contexte.etablissement().code(), calendrier.aujourdHui(contexte.etablissement())));
         reponse.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         exporter.executer(contexte, visee, reponse.getOutputStream());
         reponse.flushBuffer();

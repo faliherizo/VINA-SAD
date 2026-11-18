@@ -17,6 +17,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,9 +64,10 @@ public class DepotDestructionsJdbc implements DepotDestructions {
         Consignation instruction = journal.instruction().consignation();
         Effacement effacement = journal.effacement();
         jdbc.sql("insert into journal_effacement (instruction, etablissement, executee_par, debut, fin, methode, "
-                        + "conserver_jusqu_au) values (?, ?, ?, ?, ?, ?, ?)")
+                        + "conserver_jusqu_au, fuseau) values (?, ?, ?, ?, ?, ?, ?, ?)")
                 .params(instruction.identifiant(), instruction.etablissement().code(), journal.executeePar(),
-                        utc(effacement.debut()), utc(effacement.fin()), JournalDEffacement.METHODE, journal.conserverJusquAu())
+                        utc(effacement.debut()), utc(effacement.fin()), JournalDEffacement.METHODE, journal.conserverJusquAu(),
+                        journal.fuseau().getId())
                 .update();
         String insertion = "insert into journal_effacement_table (instruction, etablissement, nom_table, sort, lignes, "
                 + "empreinte, restantes, motif) values (?, ?, ?, ?, ?, ?, ?, ?)";
@@ -117,11 +119,12 @@ public class DepotDestructionsJdbc implements DepotDestructions {
                         conservations.add(new Conservation(ligne.getString("nom_table"), ligne.getString("motif")));
                     }
                 });
-        return jdbc.sql("select executee_par, debut, fin, conserver_jusqu_au from journal_effacement where instruction = ?")
+        return jdbc.sql("select executee_par, debut, fin, conserver_jusqu_au, fuseau from journal_effacement "
+                        + "where instruction = ?")
                 .param(identifiant)
                 .query((ligne, rang) -> new JournalDEffacement(instruction, ligne.getString("executee_par"),
                         new Effacement(operations, conservations, instant(ligne, "debut"), instant(ligne, "fin")),
-                        ligne.getObject("conserver_jusqu_au", LocalDate.class)))
+                        ligne.getObject("conserver_jusqu_au", LocalDate.class), ZoneId.of(ligne.getString("fuseau"))))
                 .optional();
     }
 

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -7,7 +8,6 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -17,20 +17,22 @@ import java.util.List;
  *
  * <p>Deux lecteurs : l'exploitation, qui tient le registre de chaque établissement, et
  * l'administration de l'établissement, qui doit pouvoir constater ce qui a été autorisé en son nom.
+ * Une autorisation « valide jusqu'au 31 décembre » l'est jusqu'à minuit à l'heure de l'établissement
+ * (DYN-05), pour l'un comme pour l'autre.
  */
 public class ConsulterLaGouvernanceDeLIa {
 
     private final DepotEtablissements etablissements;
     private final DepotModulesDuTenant modules;
     private final PerimetreDeLIa perimetre;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
 
     public ConsulterLaGouvernanceDeLIa(DepotEtablissements etablissements, DepotModulesDuTenant modules,
-                                       PerimetreDeLIa perimetre, Clock horloge) {
+                                       PerimetreDeLIa perimetre, CalendrierDesEtablissements calendrier) {
         this.etablissements = etablissements;
         this.modules = modules;
         this.perimetre = perimetre;
-        this.horloge = horloge;
+        this.calendrier = calendrier;
     }
 
     /**
@@ -56,7 +58,7 @@ public class ConsulterLaGouvernanceDeLIa {
     }
 
     private VueGouvernanceIa vue(IdentifiantEtablissement etablissement) {
-        LocalDate aujourdHui = LocalDate.now(horloge);
+        LocalDate aujourdHui = calendrier.aujourdHui(etablissement);
         ModulesDuTenant etat = modules.de(etablissement);
         return new VueGouvernanceIa(etablissement.code(), perimetre.situation(etat, aujourdHui).name(),
                 etat.autorisations().autorisations().stream()

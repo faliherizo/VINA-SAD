@@ -1,12 +1,12 @@
 package ca.vinaitsolution.telesoin.application.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -20,6 +20,9 @@ import java.util.regex.Pattern;
  * <p>Le module est déduit du <strong>paquet</strong> du cas d'utilisation, à partir des contextes
  * que chaque module déclare : aucun cas d'utilisation n'a à se souvenir de son module, et un
  * nouveau cas d'utilisation est gardé dès qu'il est écrit. Les modules socles passent toujours.
+ *
+ * <p>« Ce jour-là » est le jour civil de l'établissement (DYN-05) : un module activé le 1er mars
+ * s'ouvre à minuit à l'heure de l'établissement, non à minuit à l'heure du serveur.
  */
 public class GardeDesModules {
 
@@ -28,12 +31,13 @@ public class GardeDesModules {
 
     private final CatalogueDesModules catalogue;
     private final DepotModulesDuTenant depot;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
 
-    public GardeDesModules(CatalogueDesModules catalogue, DepotModulesDuTenant depot, Clock horloge) {
+    public GardeDesModules(CatalogueDesModules catalogue, DepotModulesDuTenant depot,
+                           CalendrierDesEtablissements calendrier) {
         this.catalogue = catalogue;
         this.depot = depot;
-        this.horloge = horloge;
+        this.calendrier = calendrier;
     }
 
     /** @throws ModuleInactif si le module du cas d'utilisation n'est pas offert à l'établissement */
@@ -42,8 +46,7 @@ public class GardeDesModules {
         if (module.isEmpty() || catalogue.estSocle(module.get())) {
             return;
         }
-        LocalDate aujourdHui = LocalDate.now(horloge);
-        if (!depot.de(contexte.etablissement()).estActif(module.get(), aujourdHui, catalogue)) {
+        if (!estActif(contexte, module.get())) {
             throw new ModuleInactif(module.get());
         }
     }
@@ -59,7 +62,8 @@ public class GardeDesModules {
     }
 
     public boolean estActif(ContexteAutorisation contexte, CleDeModule module) {
-        return depot.de(contexte.etablissement()).estActif(module, LocalDate.now(horloge), catalogue);
+        return depot.de(contexte.etablissement()).estActif(module, calendrier.aujourdHui(contexte.etablissement()),
+                catalogue);
     }
 
     /**
@@ -70,7 +74,7 @@ public class GardeDesModules {
      */
     public Predicate<CleDeModule> modulesOfferts(ContexteAutorisation contexte) {
         ModulesDuTenant modules = depot.de(contexte.etablissement());
-        LocalDate aujourdHui = LocalDate.now(horloge);
+        LocalDate aujourdHui = calendrier.aujourdHui(contexte.etablissement());
         return cle -> modules.estActif(cle, aujourdHui, catalogue);
     }
 

@@ -55,7 +55,7 @@ class CalculerLaNavigationTest {
         }
     };
     private final CalculerLaNavigation calculer =
-            new CalculerLaNavigation(PLAN, CATALOGUE, depot, HORLOGE);
+            new CalculerLaNavigation(PLAN, CATALOGUE, depot, vise -> HORLOGE);
 
     private static ContexteAutorisation en(Role role) {
         return new ContexteAutorisation("essai", GIM, Set.of(), EnumSet.of(role));

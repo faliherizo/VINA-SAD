@@ -98,7 +98,7 @@ class ReferentielsApplicationTest {
     private final AtomicLong compteur = new AtomicLong();
     private final ChargementDesReferentiels chargement =
             new ChargementDesReferentiels(TYPES, depot, () -> new UUID(7, compteur.incrementAndGet()));
-    private final GardeDesModules garde = new GardeDesModules(MODULES, modules, HORLOGE);
+    private final GardeDesModules garde = new GardeDesModules(MODULES, modules, vise -> HORLOGE);
     private final AdministrerLesReferentiels administrer = new AdministrerLesReferentiels(chargement, garde,
             cle -> cle.equals("referentiel.categorie.libelle") ? java.util.Optional.of("Catégories") : java.util.Optional.empty());
     private final ConsulterLesReferentiels consulter = new ConsulterLesReferentiels(chargement, garde);

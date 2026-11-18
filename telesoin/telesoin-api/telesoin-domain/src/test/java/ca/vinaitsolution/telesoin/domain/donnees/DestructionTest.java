@@ -31,6 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class DestructionTest {
 
     private static final ZoneId QUEBEC = ZoneId.of("America/Toronto");
+    private static final ZoneId VANCOUVER = ZoneId.of("America/Vancouver");
     private static final Clock HORLOGE = Clock.fixed(Instant.parse("2026-11-17T15:00:00Z"), QUEBEC);
     private static final IdentifiantEtablissement CAPITALE = IdentifiantEtablissement.capitaleNationale();
     private static final UUID USAGER = UUID.fromString("11111111-1111-4111-8111-111111111111");
@@ -205,6 +206,23 @@ class DestructionTest {
         }
 
         @Test
+        @DisplayName("DYN-05 : l'exécution se date au fuseau inscrit à son journal, non à celui de l'horloge reçue")
+        void executionAuFuseauDuJournal() {
+            InstructionDeDestruction echeanceAu16 = new InstructionDeDestruction(consignation(),
+                    cibleeSurUsager(LocalDate.of(2026, 11, 16)));
+            // 2026-11-17 06:00 UTC : le 17 à Toronto, encore le 16 (22 h) à Vancouver.
+            Instant fin = Instant.parse("2026-11-17T06:00:00Z");
+            JournalDEffacement aVancouver = JournalDEffacement.etablir(echeanceAu16, "exploitation",
+                    new Effacement(List.of(new OperationDEffacement("usager", 1, EMPREINTE, 0)), List.of(), fin, fin),
+                    VANCOUVER);
+
+            assertThat(aVancouver.executeeLe()).isEqualTo(LocalDate.of(2026, 11, 16));
+            assertThat(echeanceAu16.situation(Optional.of(aVancouver), HORLOGE))
+                    .as("l'horloge de Toronto ne déplace pas le jour de l'exécution à Vancouver")
+                    .isEqualTo(SituationDeLInstruction.EXECUTEE_DANS_LE_DELAI);
+        }
+
+        @Test
         @DisplayName("la fin du contrat se relit de l'échéance d'une destruction de l'établissement seulement")
         void finDuContrat() {
             assertThat(finDeContrat().finDuContrat()).contains(LocalDate.of(2026, 10, 31));
@@ -222,7 +240,25 @@ class DestructionTest {
             JournalDEffacement journal = journal(ciblee(), Instant.parse("2026-11-18T03:00:00Z"));
 
             assertThat(journal.conserverJusquAu()).isEqualTo(LocalDate.of(2029, 11, 17));
+            assertThat(journal.executeeLe()).isEqualTo(LocalDate.of(2026, 11, 17));
+            assertThat(journal.fuseau()).isEqualTo(QUEBEC);
             assertThat(JournalDEffacement.ANNEES_DE_CONSERVATION).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("DYN-05 : le jour de l'exécution est celui de l'établissement — 3 ans comptés de son jour civil")
+        void troisAnsAuFuseauDeLEtablissement() {
+            // 2026-11-18 06:00 UTC : le 18 (1 h) à Toronto, encore le 17 (22 h) à Vancouver.
+            Instant fin = Instant.parse("2026-11-18T06:00:00Z");
+            Effacement effacement = new Effacement(List.of(new OperationDEffacement("usager", 1, EMPREINTE, 0)),
+                    List.of(), fin, fin);
+
+            JournalDEffacement aToronto = JournalDEffacement.etablir(ciblee(), "exploitation", effacement, QUEBEC);
+            JournalDEffacement aVancouver = JournalDEffacement.etablir(ciblee(), "exploitation", effacement, VANCOUVER);
+
+            assertThat(aToronto.conserverJusquAu()).isEqualTo(LocalDate.of(2029, 11, 18));
+            assertThat(aVancouver.conserverJusquAu()).isEqualTo(LocalDate.of(2029, 11, 17));
+            assertThat(aVancouver.fuseau()).isEqualTo(VANCOUVER);
         }
 
         @Test
@@ -241,15 +277,17 @@ class DestructionTest {
         }
 
         @Test
-        @DisplayName("instruction, effacement, conservation et exécutant sont obligatoires")
+        @DisplayName("instruction, effacement, conservation, fuseau et exécutant sont obligatoires")
         void incompletALaConstruction() {
             Effacement complet = effacement(0);
             LocalDate jusquau = LocalDate.of(2029, 11, 17);
-            assertThatThrownBy(() -> new JournalDEffacement(null, "e", complet, jusquau)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", null, jusquau)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", complet, null)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), null, complet, jusquau)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), " ", complet, jusquau)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(null, "e", complet, jusquau, QUEBEC)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", null, jusquau, QUEBEC)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", complet, null, QUEBEC)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), "e", complet, jusquau, null))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("fuseau");
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), null, complet, jusquau, QUEBEC)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new JournalDEffacement(ciblee(), " ", complet, jusquau, QUEBEC)).isInstanceOf(RegleMetierViolee.class);
         }
 
         @Test
@@ -315,7 +353,7 @@ class DestructionTest {
             JournalDEffacement journal = JournalDEffacement.etablir(DestructionTest.finDeContrat(), "exploitation",
                     effacement(0), QUEBEC);
 
-            String texte = texte(AttestationDeDestruction.de("Capitale-Nationale", journal, QUEBEC));
+            String texte = texte(AttestationDeDestruction.de("Capitale-Nationale", journal));
 
             assertThat(texte).startsWith("Attestation de destruction des renseignements (Contrat, annexe 10.23.06 C)")
                     .contains("Capitale-Nationale (SQ-CN)", "tous les renseignements de l'établissement",
@@ -333,11 +371,22 @@ class DestructionTest {
         void ciblee() {
             JournalDEffacement journal = journal(DestructionTest.ciblee(), FIN);
 
-            AttestationDeDestruction attestation = AttestationDeDestruction.de("Capitale-Nationale", journal, QUEBEC);
+            AttestationDeDestruction attestation = AttestationDeDestruction.de("Capitale-Nationale", journal);
 
             assertThat(attestation.titre()).startsWith("Compte rendu de destruction sur instruction");
             assertThat(texte(attestation)).contains("renseignements de l'usager " + USAGER,
                     "Aucune table de la portée n'a été conservée.").doesNotContain("Fin du contrat", "Signature");
+        }
+
+        @Test
+        @DisplayName("DYN-05 : les heures de l'attestation sont celles du fuseau inscrit au journal")
+        void heuresAuFuseauDeLEtablissement() {
+            JournalDEffacement journal = JournalDEffacement.etablir(DestructionTest.finDeContrat(), "exploitation",
+                    effacement(0), VANCOUVER);
+
+            assertThat(texte(AttestationDeDestruction.de("Capitale-Nationale", journal)))
+                    .contains("Début : 2026-11-17 07:00:00", "Fin : 2026-11-17 07:00:02")
+                    .doesNotContain("10:00:00");
         }
 
         @Test
