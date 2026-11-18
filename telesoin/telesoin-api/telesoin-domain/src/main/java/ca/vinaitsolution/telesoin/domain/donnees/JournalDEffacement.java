@@ -13,10 +13,16 @@ import java.time.ZoneId;
  * conservés pendant une période minimale de 3 ans » (annexe 10.23.06 A). La date jusqu'à laquelle il
  * doit l'être y est inscrite; rien ne le purge, la durée étant un minimum.
  *
+ * <p>Le fuseau de l'établissement y est inscrit avec l'exécution (DYN-05) : c'est lui qui dit quel
+ * jour elle a eu lieu, et à quelle heure l'attestation la date. La destruction de fin de contrat
+ * efface les paramètres de l'établissement — son fuseau compris —; relu plus tard, le journal ne doit
+ * pas changer de jour avec le fuseau de la plateforme.
+ *
  * @param executeePar compte de l'exploitation qui a exécuté la destruction
+ * @param fuseau      fuseau de l'établissement au moment de l'exécution
  */
 public record JournalDEffacement(InstructionDeDestruction instruction, String executeePar, Effacement effacement,
-                                 LocalDate conserverJusquAu) {
+                                 LocalDate conserverJusquAu, ZoneId fuseau) {
 
     public static final int ANNEES_DE_CONSERVATION = 3;
 
@@ -35,8 +41,9 @@ public record JournalDEffacement(InstructionDeDestruction instruction, String ex
     public static final String SYSTEME = "Base de données PostgreSQL de production de la plateforme (schéma applicatif).";
 
     public JournalDEffacement {
-        if (instruction == null || effacement == null || conserverJusquAu == null) {
-            throw new RegleMetierViolee("Un journal d'effacement porte son instruction, son effacement et sa conservation.");
+        if (instruction == null || effacement == null || conserverJusquAu == null || fuseau == null) {
+            throw new RegleMetierViolee(
+                    "Un journal d'effacement porte son instruction, son effacement, sa conservation et son fuseau.");
         }
         if (executeePar == null || executeePar.isBlank()) {
             throw new RegleMetierViolee("Un journal d'effacement nomme qui a exécuté la destruction.");
@@ -55,6 +62,12 @@ public record JournalDEffacement(InstructionDeDestruction instruction, String ex
             throw new EffacementIncomplet("Des lignes visées demeurent après l'effacement; rien n'est inscrit.");
         }
         LocalDate executeLe = LocalDate.ofInstant(effacement.fin(), fuseau);
-        return new JournalDEffacement(instruction, executeePar, effacement, executeLe.plusYears(ANNEES_DE_CONSERVATION));
+        return new JournalDEffacement(instruction, executeePar, effacement, executeLe.plusYears(ANNEES_DE_CONSERVATION),
+                fuseau);
+    }
+
+    /** Le jour civil de l'exécution, au calendrier de l'établissement. */
+    public LocalDate executeeLe() {
+        return LocalDate.ofInstant(effacement.fin(), fuseau);
     }
 }

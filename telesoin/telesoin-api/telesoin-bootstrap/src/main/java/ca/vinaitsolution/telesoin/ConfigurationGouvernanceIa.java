@@ -7,17 +7,15 @@ import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
 import ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.SystemeDIa;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import java.time.Clock;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -47,21 +45,22 @@ public class ConfigurationGouvernanceIa {
                 traduction);
     }
 
-    /* Même fuseau que la garde : une autorisation « valide jusqu'au 31 décembre » l'est jusqu'à minuit à Québec. */
+    /*
+     * Même calendrier que la garde : une autorisation « valide jusqu'au 31 décembre » l'est jusqu'à
+     * minuit à l'heure de l'établissement (DYN-05).
+     */
     @Bean
     public GererLesAutorisationsIa gererLesAutorisationsIa(DepotEtablissements etablissements,
-                                                           DepotAutorisationsIa depot, Clock horloge,
-                                                           @Value("${telesoin.fuseau-horaire:America/Toronto}")
-                                                           ZoneId fuseau) {
-        return new GererLesAutorisationsIa(etablissements, depot, horloge.withZone(fuseau), UUID::randomUUID);
+                                                           DepotAutorisationsIa depot,
+                                                           CalendrierDesEtablissements calendrier) {
+        return new GererLesAutorisationsIa(etablissements, depot, calendrier, UUID::randomUUID);
     }
 
     @Bean
     public ConsulterLaGouvernanceDeLIa consulterLaGouvernanceDeLIa(DepotEtablissements etablissements,
                                                                    DepotModulesDuTenant modules,
-                                                                   PerimetreDeLIa perimetre, Clock horloge,
-                                                                   @Value("${telesoin.fuseau-horaire:America/Toronto}")
-                                                                   ZoneId fuseau) {
-        return new ConsulterLaGouvernanceDeLIa(etablissements, modules, perimetre, horloge.withZone(fuseau));
+                                                                   PerimetreDeLIa perimetre,
+                                                                   CalendrierDesEtablissements calendrier) {
+        return new ConsulterLaGouvernanceDeLIa(etablissements, modules, perimetre, calendrier);
     }
 }

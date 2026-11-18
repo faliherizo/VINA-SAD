@@ -6,12 +6,11 @@ import ca.vinaitsolution.telesoin.application.donnees.Horodatage;
 import ca.vinaitsolution.telesoin.application.donnees.PortesDeLaDestruction;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotDestructions;
 import ca.vinaitsolution.telesoin.domain.donnees.EffaceurDeDonnees;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import java.time.Clock;
-import java.time.ZoneId;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -19,8 +18,8 @@ import org.springframework.context.annotation.Configuration;
  * Destruction des renseignements (FONC-S06, FONC-S07; Contrat 10.23.06) : instructions, effacement,
  * journal d'effacement et attestation.
  *
- * <p>L'horloge porte le fuseau des établissements : l'échéance de l'organisme et la fin du contrat
- * sont des dates de son calendrier. Les ports sont réunis dans un enregistrement construit ici, non
+ * <p>L'échéance de l'organisme et la fin du contrat sont des dates du calendrier de l'établissement
+ * concerné : le fuseau qu'il a fixé (DYN-05). Les ports sont réunis dans un enregistrement construit ici, non
  * en bean : la garde des modules s'applique à la couche application, et un enregistrement ne se
  * prête pas au mandataire qu'elle exigerait.
  */
@@ -29,8 +28,8 @@ public class ConfigurationDestruction {
 
     private final Horodatage horodatage;
 
-    public ConfigurationDestruction(Clock horloge, @Value("${telesoin.fuseau-horaire:America/Toronto}") ZoneId fuseau) {
-        this.horodatage = new Horodatage(horloge.withZone(fuseau), UUID::randomUUID);
+    public ConfigurationDestruction(Clock horloge, CalendrierDesEtablissements calendrier) {
+        this.horodatage = new Horodatage(horloge, UUID::randomUUID, calendrier);
     }
 
     @Bean

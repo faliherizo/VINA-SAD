@@ -19,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.tenant.ContratDeLicence;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -56,10 +57,10 @@ public class DetruireLesDonnees {
         InstructionDeDestruction instruction = InstructionDeDestruction.consigner(
                 new Consignation(horodatage.nouvelIdentifiant(), etablissement.identifiant(),
                         contexte.identifiantUtilisateur(), horodatage.maintenant()),
-                termes(etablissement, demande), horodatage.horloge());
+                termes(etablissement, demande), horlogeDe(etablissement));
         instruction.exigerExecutable(etablissement.etat());
         portes.registre().consigner(instruction);
-        return VueInstructionDeDestruction.de(instruction, Optional.empty(), horodatage.horloge());
+        return VueInstructionDeDestruction.de(instruction, Optional.empty(), horlogeDe(etablissement));
     }
 
     /** Exécute l'instruction : efface, vérifie, inscrit le journal — tout, ou rien. */
@@ -72,34 +73,42 @@ public class DetruireLesDonnees {
             throw new RegleMetierViolee("Cette instruction a déjà été exécutée; son journal d'effacement en fait foi.");
         }
         instruction.exigerExecutable(etablissement.etat());
+        Clock horloge = horlogeDe(etablissement);
         JournalDEffacement journal = portes.effaceur().effacer(instruction, effacement -> {
             JournalDEffacement etabli = JournalDEffacement.etablir(instruction, contexte.identifiantUtilisateur(),
-                    effacement, horodatage.horloge().getZone());
+                    effacement, horloge.getZone());
             portes.registre().inscrire(etabli);
             return etabli;
         });
-        return VueInstructionDeDestruction.de(instruction, Optional.of(journal), horodatage.horloge());
+        return VueInstructionDeDestruction.de(instruction, Optional.of(journal), horloge);
     }
 
     /** Toutes les instructions de tous les établissements, de la plus récente à la plus ancienne. */
     public List<VueInstructionDeDestruction> lister(ContexteAutorisation contexte) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         return portes.registre().toutes().stream().map(instruction -> VueInstructionDeDestruction.de(instruction,
-                portes.registre().journal(instruction), horodatage.horloge())).toList();
+                portes.registre().journal(instruction),
+                horodatage.horlogeDe(instruction.consignation().etablissement()))).toList();
     }
 
     public AttestationDeDestruction attestation(ContexteAutorisation contexte, String code, UUID identifiant) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         Etablissement etablissement = charger(code);
-        return attester(etablissement, instruction(etablissement.identifiant(), identifiant), portes, horodatage);
+        return attester(etablissement, instruction(etablissement.identifiant(), identifiant), portes);
     }
 
-    /** Rédige l'attestation d'une instruction exécutée; partagée avec la consultation de l'établissement. */
+    /**
+     * Rédige l'attestation d'une instruction exécutée; partagée avec la consultation de l'établissement.
+     *
+     * <p>Les heures s'y lisent au fuseau inscrit au journal d'effacement, non au fuseau du moment : la
+     * destruction de fin de contrat efface les paramètres de l'établissement avec le reste, et
+     * l'attestation, retéléchargée ensuite, doit dire les mêmes heures que le jour de l'exécution.
+     */
     static AttestationDeDestruction attester(Etablissement etablissement, InstructionDeDestruction instruction,
-                                             PortesDeLaDestruction portes, Horodatage horodatage) {
+                                             PortesDeLaDestruction portes) {
         JournalDEffacement journal = portes.registre().journal(instruction).orElseThrow(() -> new RegleMetierViolee(
                 "Cette instruction n'est pas encore exécutée : il n'y a rien à attester."));
-        return AttestationDeDestruction.de(etablissement.nom(), journal, horodatage.horloge().getZone());
+        return AttestationDeDestruction.de(etablissement.nom(), journal);
     }
 
     private TermesDeLInstruction termes(Etablissement etablissement, DemandeDInstruction demande) {
@@ -116,6 +125,11 @@ public class DetruireLesDonnees {
         }
         return new TermesDeLInstruction(CibleDeLaDestruction.usager(demande.usager()), demande.donneePar(),
                 demande.recueLe(), demande.echeance());
+    }
+
+    /** Les dates de l'organisme se lisent au calendrier de l'établissement (DYN-05). */
+    private Clock horlogeDe(Etablissement etablissement) {
+        return horodatage.horlogeDe(etablissement.identifiant());
     }
 
     private Etablissement charger(String code) {

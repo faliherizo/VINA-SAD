@@ -20,7 +20,7 @@ import java.util.Optional;
  * <p>Trois faits, inscrits chacun une fois et dans cet ordre : on ne remet pas avant d'avoir engagé,
  * on n'accuse pas réception de ce qui n'a pas été remis.
  *
- * <p>Les dates se lisent dans le fuseau de l'horloge reçue, celui des établissements.
+ * <p>Les dates se lisent dans le fuseau de l'horloge reçue, celui de l'établissement (DYN-05).
  */
 public record FinDeContrat(IdentifiantEtablissement etablissement, EngagementDeFinDeContrat engagement,
                            Optional<RemiseDeFinDeContrat> remise, Optional<AccuseDeReception> accuse) {

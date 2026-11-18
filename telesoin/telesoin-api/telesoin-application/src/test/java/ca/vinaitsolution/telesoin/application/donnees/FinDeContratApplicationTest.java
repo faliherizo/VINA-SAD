@@ -57,9 +57,12 @@ class FinDeContratApplicationTest {
     private static final ContexteAutorisation ADMINISTRATION = new ContexteAutorisation("admin.cn", CAPITALE,
             Set.of(), Set.of(Role.ROLE_TS_ADMINISTRATION));
 
+    /** L'heure de la Capitale-Nationale, que fixe chaque essai (DYN-05). */
+    private Clock horlogeDeLaCapitale = HORLOGE;
     private final AtomicInteger compteur = new AtomicInteger();
     private final Horodatage horodatage = new Horodatage(HORLOGE,
-            () -> UUID.fromString("00000000-0000-4000-8000-%012d".formatted(compteur.incrementAndGet())));
+            () -> UUID.fromString("00000000-0000-4000-8000-%012d".formatted(compteur.incrementAndGet())),
+            this::horlogeDe);
     private final FinsDeContratEnMemoire finsDeContrat = new FinsDeContratEnMemoire();
     private final Paquets paquets = new Paquets();
     private final Producteur producteur = new Producteur();
@@ -70,6 +73,10 @@ class FinDeContratApplicationTest {
     @BeforeEach
     void engager() {
         finsDeContrat.enregistrer(FinDeContrat.engager(CAPITALE, "exploitation", Optional.empty(), HORLOGE));
+    }
+
+    private Clock horlogeDe(IdentifiantEtablissement etablissement) {
+        return etablissement.equals(CAPITALE) ? horlogeDeLaCapitale : HORLOGE;
     }
 
     private VuePaquet produire() {
@@ -101,6 +108,21 @@ class FinDeContratApplicationTest {
             assertThat(vue.remise()).isNull();
             assertThat(vue.accuse()).isNull();
             assertThat(vue.paquets()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("DYN-05 : l'échéance tombe au jour civil de l'établissement, non à celui de la plateforme")
+        void echeanceAuCalendrierDeLEtablissement() {
+            // 2026-12-18 05:00 UTC : minuit le 18 à Toronto, encore le 17 (21 h) à Vancouver — jour de l'échéance.
+            Instant soirDeLEcheance = Instant.parse("2026-12-18T05:00:00Z");
+
+            horlogeDeLaCapitale = Clock.fixed(soirDeLEcheance, ZoneId.of("America/Toronto"));
+            assertThat(conduire.consulter(EXPLOITANT, "SQ-CN").situation()).isEqualTo(SituationDeLExtraction.ECHEANCE_DEPASSEE);
+
+            horlogeDeLaCapitale = Clock.fixed(soirDeLEcheance, ZoneId.of("America/Vancouver"));
+            VueFinDeContrat aVancouver = conduire.consulter(EXPLOITANT, "SQ-CN");
+            assertThat(aVancouver.situation()).isEqualTo(SituationDeLExtraction.EN_COURS);
+            assertThat(aVancouver.joursRestants()).isZero();
         }
 
         @Test

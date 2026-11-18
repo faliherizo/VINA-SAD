@@ -36,7 +36,7 @@ public class ConsulterLesDestructions {
         contexte.exigerPermission("plateforme.destructions.consulter", Role.ROLE_TS_ADMINISTRATION);
         return portes.registre().de(contexte.etablissement()).stream()
                 .map(instruction -> VueInstructionDeDestruction.de(instruction, portes.registre().journal(instruction),
-                        horodatage.horloge())).toList();
+                        horodatage.horlogeDe(contexte.etablissement()))).toList();
     }
 
     public AttestationDeDestruction attestation(ContexteAutorisation contexte, UUID identifiant) {
@@ -46,6 +46,6 @@ public class ConsulterLesDestructions {
                         .formatted(identifiant)));
         Etablissement etablissement = etablissements.parIdentifiant(contexte.etablissement())
                 .orElseThrow(() -> new RessourceIntrouvable("Établissement inconnu du registre."));
-        return DetruireLesDonnees.attester(etablissement, instruction, portes, horodatage);
+        return DetruireLesDonnees.attester(etablissement, instruction, portes);
     }
 }

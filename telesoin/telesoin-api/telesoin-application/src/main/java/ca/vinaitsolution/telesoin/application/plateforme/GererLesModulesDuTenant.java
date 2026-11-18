@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.plateforme;
 import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -14,7 +15,6 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -23,20 +23,24 @@ import java.util.List;
  *
  * <p>Seule l'exploitation de la plateforme les active : c'est l'objet du contrat de l'établissement,
  * pas une préférence de son administration.
+ *
+ * <p>Les dates d'activation et de désactivation sont des jours civils de l'établissement visé
+ * (DYN-05) : « à partir d'aujourd'hui » veut dire son aujourd'hui, qui n'est pas forcément celui de
+ * l'exploitant qui saisit.
  */
 public class GererLesModulesDuTenant {
 
     private final DepotEtablissements etablissements;
     private final DepotModulesDuTenant depot;
     private final CatalogueDesModules catalogue;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
 
     public GererLesModulesDuTenant(DepotEtablissements etablissements, DepotModulesDuTenant depot,
-                                   CatalogueDesModules catalogue, Clock horloge) {
+                                   CatalogueDesModules catalogue, CalendrierDesEtablissements calendrier) {
         this.etablissements = etablissements;
         this.depot = depot;
         this.catalogue = catalogue;
-        this.horloge = horloge;
+        this.calendrier = calendrier;
     }
 
     /**
@@ -51,7 +55,7 @@ public class GererLesModulesDuTenant {
     public List<VueModuleDuTenant> lister(ContexteAutorisation contexte, String code) {
         exigerExploitation(contexte);
         ModulesDuTenant modules = charger(code);
-        LocalDate aujourdHui = LocalDate.now(horloge);
+        LocalDate aujourdHui = calendrier.aujourdHui(modules.etablissement());
         return catalogue.modules().stream()
                 .map(module -> versVue(module, modules, aujourdHui))
                 .toList();
@@ -61,15 +65,16 @@ public class GererLesModulesDuTenant {
     public void activer(ContexteAutorisation contexte, @EtablissementVise String code, String cle,
                         LocalDate du) {
         exigerExploitation(contexte);
-        depot.enregistrer(charger(code).activer(new CleDeModule(cle), dateOuAujourdhui(du), catalogue));
+        ModulesDuTenant modules = charger(code);
+        depot.enregistrer(modules.activer(new CleDeModule(cle), dateOuAujourdhui(modules, du), catalogue));
     }
 
     @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
     public void desactiver(ContexteAutorisation contexte, @EtablissementVise String code, String cle,
                            LocalDate aPartirDu) {
         exigerExploitation(contexte);
-        depot.enregistrer(charger(code).desactiver(new CleDeModule(cle), dateOuAujourdhui(aPartirDu),
-                catalogue));
+        ModulesDuTenant modules = charger(code);
+        depot.enregistrer(modules.desactiver(new CleDeModule(cle), dateOuAujourdhui(modules, aPartirDu), catalogue));
     }
 
     /*
@@ -80,8 +85,8 @@ public class GererLesModulesDuTenant {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
     }
 
-    private LocalDate dateOuAujourdhui(LocalDate date) {
-        return date == null ? LocalDate.now(horloge) : date;
+    private LocalDate dateOuAujourdhui(ModulesDuTenant modules, LocalDate date) {
+        return date == null ? calendrier.aujourdHui(modules.etablissement()) : date;
     }
 
     private ModulesDuTenant charger(String code) {

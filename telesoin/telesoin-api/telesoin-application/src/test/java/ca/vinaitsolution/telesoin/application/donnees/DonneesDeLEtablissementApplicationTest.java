@@ -55,12 +55,18 @@ class DonneesDeLEtablissementApplicationTest {
 
     private final AtomicInteger compteur = new AtomicInteger();
     private final Horodatage horodatage = new Horodatage(HORLOGE,
-            () -> UUID.fromString("00000000-0000-4000-8000-%012d".formatted(compteur.incrementAndGet())));
+            () -> UUID.fromString("00000000-0000-4000-8000-%012d".formatted(compteur.incrementAndGet())),
+            DonneesDeLEtablissementApplicationTest::horlogeDe);
     private final PaquetsEnMemoire paquets = new PaquetsEnMemoire();
     private final DemandesEnMemoire demandes = new DemandesEnMemoire();
     private final ProducteurDEssai producteur = new ProducteurDEssai();
     private final ExporterLesDonnees exporter = new ExporterLesDonnees(producteur, paquets, demandes, horodatage);
     private final GererLesDemandesDeTransmission registre = new GererLesDemandesDeTransmission(demandes, horodatage);
+
+    /** L'Abitibi est à l'heure de Kiritimati (DYN-05) : au même instant, un jour d'avance sur Toronto. */
+    private static Clock horlogeDe(IdentifiantEtablissement etablissement) {
+        return etablissement.equals(ABITIBI) ? HORLOGE.withZone(ZoneId.of("Pacific/Kiritimati")) : HORLOGE;
+    }
 
     private static ContexteAutorisation administration(IdentifiantEtablissement etablissement) {
         return new ContexteAutorisation("admin." + etablissement.code(), etablissement, Set.of(),
@@ -189,6 +195,22 @@ class DonneesDeLEtablissementApplicationTest {
             assertThat(demande.remise()).isNull();
             assertThat(registre.lister(administration(CAPITALE))).containsExactly(demande);
             assertThat(registre.lister(administration(ABITIBI))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("DYN-05 : le délai de l'organisme se compte au jour civil de l'établissement")
+        void delaiAuJourDeLEtablissement() {
+            // 2026-11-17 15:00 UTC : déjà le 18 à Kiritimati; une demande reçue le 18 n'y est pas future.
+            TermesDeLaDemande recueLe18 = new TermesDeLaDemande("Dossiers", LocalDate.of(2026, 11, 18),
+                    LocalDate.of(2026, 11, 24));
+            assertThatThrownBy(() -> registre.consigner(administration(CAPITALE), recueLe18))
+                    .isInstanceOf(RegleMetierViolee.class);
+
+            VueDemande aKiritimati = registre.consigner(administration(ABITIBI), recueLe18);
+
+            assertThat(aKiritimati.joursRestants()).isEqualTo(6);
+            assertThat(registre.lister(administration(ABITIBI))).singleElement()
+                    .extracting(VueDemande::joursRestants).isEqualTo(6L);
         }
 
         @Test

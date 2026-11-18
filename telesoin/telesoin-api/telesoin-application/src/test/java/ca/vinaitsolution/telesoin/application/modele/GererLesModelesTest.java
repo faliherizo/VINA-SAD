@@ -141,7 +141,7 @@ class GererLesModelesTest {
                     new FormulairesDansLesModeles(redaction, new DepotsEnMemoire.Provenances(), HORLOGE),
                     new CyclesDeVieDansLesModeles(cycles.cycles())), HORLOGE);
     private final InscrireSelonUnModele inscrireSelonUnModele = new InscrireSelonUnModele(
-            new GererLesEtablissements(etablissements, new FinsDeContratEnMemoire(), new ContratsEnMemoire(), HORLOGE),
+            new GererLesEtablissements(etablissements, new FinsDeContratEnMemoire(), new ContratsEnMemoire(), vise -> HORLOGE),
             gerer, depotModeles);
 
     {

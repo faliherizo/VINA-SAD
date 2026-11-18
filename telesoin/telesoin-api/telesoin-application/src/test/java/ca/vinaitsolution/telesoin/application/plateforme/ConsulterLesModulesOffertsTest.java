@@ -49,7 +49,7 @@ class ConsulterLesModulesOffertsTest {
             etats.put(modules.etablissement(), modules);
         }
     };
-    private final ConsulterLesModulesOfferts consulter = new ConsulterLesModulesOfferts(CATALOGUE, depot, HORLOGE);
+    private final ConsulterLesModulesOfferts consulter = new ConsulterLesModulesOfferts(CATALOGUE, depot, vise -> HORLOGE);
 
     private static ContexteAutorisation de(IdentifiantEtablissement etablissement) {
         return new ContexteAutorisation("essai", etablissement, Set.of(), EnumSet.of(Role.ROLE_TS_USAGER));

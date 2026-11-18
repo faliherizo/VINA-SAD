@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.donnees.ConduireLaFinDeContrat;
 import ca.vinaitsolution.telesoin.application.donnees.VueFinDeContrat;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
@@ -11,11 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.io.IOException;
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -38,13 +35,13 @@ public class FinDeContratController {
 
     private final ConduireLaFinDeContrat finDeContrat;
     private final FournisseurContexte fournisseurContexte;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
 
     public FinDeContratController(ConduireLaFinDeContrat finDeContrat, FournisseurContexte fournisseurContexte,
-                                  Clock horloge, @Value("${telesoin.fuseau-horaire:America/Toronto}") ZoneId fuseau) {
+                                  CalendrierDesEtablissements calendrier) {
         this.finDeContrat = finDeContrat;
         this.fournisseurContexte = fournisseurContexte;
-        this.horloge = horloge.withZone(fuseau);
+        this.calendrier = calendrier;
     }
 
     public record DemandeDeRemise(@NotNull(message = "Choisissez le paquet remis.") UUID paquet,
@@ -64,8 +61,10 @@ public class FinDeContratController {
         finDeContrat.verifierLaProduction(contexte, code);
 
         reponse.setContentType("application/zip");
+        // Le paquet porte la date du jour de l'établissement qui le reçoit (DYN-05).
+        IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
         reponse.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"fin-de-contrat-%s-%s.zip\""
-                .formatted(new IdentifiantEtablissement(code).code(), LocalDate.now(horloge)));
+                .formatted(etablissement.code(), calendrier.aujourdHui(etablissement)));
         reponse.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         finDeContrat.produire(contexte, code, reponse.getOutputStream());
         reponse.flushBuffer();

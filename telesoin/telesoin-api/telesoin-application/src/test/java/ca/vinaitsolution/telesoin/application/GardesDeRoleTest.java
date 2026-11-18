@@ -97,7 +97,7 @@ class GardesDeRoleTest {
          * un dépôt absent plutôt que de réussir en silence. L'erreur serait alors bruyante, ce qui
          * est exactement ce qu'on veut d'une barrière tombée.
          */
-        GererLesEtablissements etablissements = new GererLesEtablissements(null, null, null, HORLOGE);
+        GererLesEtablissements etablissements = new GererLesEtablissements(null, null, null, vise -> HORLOGE);
         GererLesUsagers usagers = new GererLesUsagers(new DepotsEnMemoire.Usagers(), null, HORLOGE);
         RedigerQuestionnaire questionnaires = new RedigerQuestionnaire(
                 new DepotsEnMemoire.RedactionQuestionnaires(),

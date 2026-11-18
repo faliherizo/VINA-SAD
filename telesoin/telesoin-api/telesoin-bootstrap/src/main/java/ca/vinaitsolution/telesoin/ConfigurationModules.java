@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.modele.InscrireSelonUnModele;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.plateforme.CycleDeModele;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModeles;
 import ca.vinaitsolution.telesoin.domain.plateforme.FormulaireDeModele;
@@ -290,27 +291,23 @@ public class ConfigurationModules {
     }
 
     /*
-     * Les dates d'effet sont des dates du calendrier des établissements, non de l'UTC : avec
+     * Les dates d'effet sont des dates du calendrier de chaque établissement, non de l'UTC : avec
      * l'horloge UTC de la plateforme, « aujourd'hui » basculerait à 19 h ou 20 h à Québec, et un
-     * module activé pour le 1er mars s'ouvrirait la veille au soir.
+     * module activé pour le 1er mars s'ouvrirait la veille au soir. Ce calendrier est le fuseau que
+     * l'établissement a fixé (DYN-05), lu par les paramètres d'établissement.
      */
     @Bean
-    public GardeDesModules gardeDesModules(CatalogueDesModules catalogue,
-                                           DepotModulesDuTenant depot, Clock horloge,
-                                           @Value("${telesoin.fuseau-horaire:America/Toronto}")
-                                           ZoneId fuseau) {
-        return new GardeDesModules(catalogue, depot, horloge.withZone(fuseau));
+    public GardeDesModules gardeDesModules(CatalogueDesModules catalogue, DepotModulesDuTenant depot,
+                                           CalendrierDesEtablissements calendrier) {
+        return new GardeDesModules(catalogue, depot, calendrier);
     }
 
     @Bean
     public GererLesModulesDuTenant gererLesModulesDuTenant(DepotEtablissements etablissements,
                                                            DepotModulesDuTenant depot,
                                                            CatalogueDesModules catalogue,
-                                                           Clock horloge,
-                                                           @Value("${telesoin.fuseau-horaire:America/Toronto}")
-                                                           ZoneId fuseau) {
-        return new GererLesModulesDuTenant(etablissements, depot, catalogue,
-                horloge.withZone(fuseau));
+                                                           CalendrierDesEtablissements calendrier) {
+        return new GererLesModulesDuTenant(etablissements, depot, catalogue, calendrier);
     }
 
     /**
