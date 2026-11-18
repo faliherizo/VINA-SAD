@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
@@ -48,10 +49,12 @@ public class ConsulterLaChronologie {
 
     private final Depots depots;
     private final DepotConsentements depotConsentements;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
     public ConsulterLaChronologie(Depots depots, DepotConsentements depotConsentements,
-                                  Clock horloge) {
+                                  ConsulterLesReferentiels referentiels, Clock horloge) {
+        this.referentiels = referentiels;
         this.depots = depots;
         this.depotConsentements = depotConsentements;
         this.horloge = horloge;
@@ -157,11 +160,12 @@ public class ConsulterLaChronologie {
 
     private void ajouterLesConsultations(ContexteAutorisation contexte, IdentifiantUsager usager,
                                          List<Entree> entrees) {
+        LibellesDesConsultations libelles = LibellesDesConsultations.de(referentiels, contexte.etablissement());
         for (Consultation consultation
                 : depots.consultations().duDossier(contexte, usager, CONSULTATIONS_MAXIMUM)) {
             entrees.add(new Entree(consultation.identifiant().toString(), Nature.CONSULTATION,
                     Nature.CONSULTATION.libelle(),
-                    "%s — %s".formatted(consultation.type().libelle(), consultation.motif()),
+                    "%s — %s".formatted(libelles.type(consultation.type()), consultation.motif()),
                     consultation.constat().orElse(consultation.statut().libelle()),
                     consultation.realiseeA(), consultation.consigneeA(), consultation.auteur()));
         }

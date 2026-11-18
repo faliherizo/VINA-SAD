@@ -17,7 +17,6 @@ import ca.vinaitsolution.telesoin.domain.sante.DepotMedication;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
-import ca.vinaitsolution.telesoin.domain.sante.TypeDeConsultation;
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
 import ca.vinaitsolution.telesoin.application.interpretation.InterpreterLeDossier;
 import ca.vinaitsolution.telesoin.application.protocole.SimulerProtocole;
@@ -472,7 +471,8 @@ class DefenseEnProfondeurTest {
     @DisplayName("une consultation d'un autre établissement ne se clôt pas, même si le dépôt la rend")
     void consultationEtrangere() {
         Consultation etrangere = Consultation.consigner(new Consultation.Ouverture(USAGER, ABITIBI,
-                TypeDeConsultation.APPEL_DE_SUIVI, "toux", MAINTENANT.minus(Duration.ofHours(1)),
+                new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(UUID.randomUUID()), "toux",
+                MAINTENANT.minus(Duration.ofHours(1)),
                 "inf.abitibi", null, null, null), MAINTENANT);
         DepotConsultations quiFuit = new DepotsEnMemoire.Consultations() {
             @Override
@@ -482,9 +482,9 @@ class DefenseEnProfondeurTest {
             }
         };
 
-        assertThatThrownBy(() -> new TenirLesConsultations(quiFuit, new DepotsEnMemoire.Problemes(),
-                new DepotsEnMemoire.Medication(), new DepotsEnMemoire.Allergies(),
-                new DepotsEnMemoire.Consentements(), HORLOGE)
+        assertThatThrownBy(() -> new TenirLesConsultations(new TenirLesConsultations.Sources(quiFuit,
+                new DepotsEnMemoire.Problemes(), new DepotsEnMemoire.Medication(), new DepotsEnMemoire.Allergies(),
+                new DepotsEnMemoire.Consentements(), new ReferentielsDEssai().consultation()), HORLOGE)
                 .clore(capitale(), new TenirLesConsultations.Cloture(etrangere.identifiant(),
                         "constat", null, "suite")))
                 .isInstanceOf(AccesRefuse.class);

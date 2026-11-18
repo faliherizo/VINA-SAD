@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
 import ca.vinaitsolution.telesoin.application.sante.TenirLaListeDesProblemes;
 import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
@@ -15,8 +16,6 @@ import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.domain.sante.SystemeDeCodage;
-import ca.vinaitsolution.telesoin.domain.sante.TypeDeConsultation;
-import ca.vinaitsolution.telesoin.domain.sante.VoieDeTemperature;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -297,13 +296,14 @@ public class DossierDeSanteController {
 
     // ------------------------------------------------------------------ Consultations
 
-    public record DemandeSignesVitaux(BigDecimal temperature, VoieDeTemperature voieDeTemperature,
+    public record DemandeSignesVitaux(BigDecimal temperature, UUID voieDeTemperature,
                                       Integer tensionSystolique, Integer tensionDiastolique,
                                       Integer frequenceCardiaque, Integer frequenceRespiratoire,
                                       Integer saturation, BigDecimal glycemie, BigDecimal poids) {
 
         SignesVitaux versDomaine() {
-            return new SignesVitaux(temperature, voieDeTemperature, tensionSystolique,
+            return new SignesVitaux(temperature,
+                    voieDeTemperature == null ? null : new IdentifiantValeur(voieDeTemperature), tensionSystolique,
                     tensionDiastolique, frequenceCardiaque, frequenceRespiratoire, saturation,
                     glycemie, poids);
         }
@@ -311,7 +311,7 @@ public class DossierDeSanteController {
 
     public record DemandeConsultation(
             @NotNull(message = "Indiquez le type de consultation.")
-            TypeDeConsultation type,
+            UUID type,
 
             @NotBlank(message = "Indiquez le motif de la consultation.")
             @Size(max = 500, message = "Le motif est trop long.")

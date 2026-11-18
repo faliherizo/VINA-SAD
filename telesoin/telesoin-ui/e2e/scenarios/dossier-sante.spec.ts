@@ -76,6 +76,9 @@ test.describe('Dossier de santé', () => {
       page.getByText(/38,2 axillaire et rectal ne décrivent pas le même état/),
     ).toBeVisible();
     await expect(page.getByLabel('Voie de mesure')).toBeVisible();
+    // FONC-T03 : types et voies viennent des référentiels de l'établissement; « — » reste offert.
+    await expect(page.getByLabel('Voie de mesure').locator('option')).toHaveText(['—', 'Buccale', 'Axillaire', 'Rectale']);
+    await expect(page.getByLabel('Type de consultation').locator('option:checked')).toHaveText('Téléconsultation');
   });
 
   test('la chronologie ordonne sur la survenue et signale les saisies différées', async ({ page }) => {

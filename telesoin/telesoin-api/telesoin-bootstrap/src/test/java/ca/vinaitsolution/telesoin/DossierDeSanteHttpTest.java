@@ -81,6 +81,25 @@ class DossierDeSanteHttpTest {
         return entetes(identifiant, "SQ-CN", "ROLE_TS_USAGER");
     }
 
+    /** Remplace chaque « @type:CODE@ » par l'identifiant de la valeur du référentiel (FONC-T03). */
+    private String resoudre(String corps) {
+        java.util.regex.Matcher marqueur = java.util.regex.Pattern.compile("@([a-z-]+):([A-Z_]+)@").matcher(corps);
+        return marqueur.replaceAll(trouve -> valeur(trouve.group(1), trouve.group(2)));
+    }
+
+    private String valeur(String type, String code) {
+        try {
+            for (JsonNode valeur : JSON.readTree(get("/api/referentiels/" + type, infirmiere()).getBody())) {
+                if (valeur.get("code").asText().equals(code)) {
+                    return valeur.get("id").asText();
+                }
+            }
+        } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
+            throw new AssertionError(illisible);
+        }
+        throw new AssertionError("valeur absente du référentiel « " + type + " » : " + code);
+    }
+
     /** La voie orale du référentiel de l'établissement (FONC-T03) : on transmet son identifiant. */
     private String voieOrale() throws Exception {
         for (JsonNode valeur : JSON.readTree(get("/api/referentiels/voie-d-administration", infirmiere()).getBody())) {
@@ -408,12 +427,12 @@ class DossierDeSanteHttpTest {
         ResponseEntity<String> consignation = post(
                 "/api/usagers/" + LOUISE + "/sante/consultations",
                 """
-                {"type":"VISITE_A_DOMICILE","motif":"Contrôle de l'exacerbation","realiseeA":"%s",
-                 "signesVitaux":{"temperature":37.4,"voieDeTemperature":"AXILLAIRE",
+                {"type":"@type-de-consultation:VISITE_A_DOMICILE@","motif":"Contrôle de l'exacerbation","realiseeA":"%s",
+                 "signesVitaux":{"temperature":37.4,"voieDeTemperature":"@voie-de-temperature:AXILLAIRE@",
                                  "tensionSystolique":132,"tensionDiastolique":78,"saturation":93},
                  "referentielCode":"MPOC-EXACERB","referentielTitre":"Exacerbation de MPOC",
                  "referentielVersion":4}
-                """.formatted(hier()), infirmiere());
+                """.formatted(hier()).transform(this::resoudre), infirmiere());
 
         assertThat(consignation.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode ouverte = corps(consignation);
@@ -439,9 +458,9 @@ class DossierDeSanteHttpTest {
         ResponseEntity<String> rectification = post(
                 "/api/usagers/" + LOUISE + "/sante/consultations",
                 """
-                {"type":"VISITE_A_DOMICILE","motif":"Contrôle de l'exacerbation (rectifié)",
+                {"type":"@type-de-consultation:VISITE_A_DOMICILE@","motif":"Contrôle de l'exacerbation (rectifié)",
                  "realiseeA":"%s","consultationRectifiee":"%s"}
-                """.formatted(hier(), identifiant), infirmiere());
+                """.formatted(hier(), identifiant).transform(this::resoudre), infirmiere());
 
         assertThat(rectification.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(corps(rectification).get("consultationRectifiee").asText())
@@ -454,9 +473,9 @@ class DossierDeSanteHttpTest {
     void temperatureSansVoie() throws Exception {
         ResponseEntity<String> reponse = post("/api/usagers/" + LOUISE + "/sante/consultations",
                 """
-                {"type":"APPEL_DE_SUIVI","motif":"Suivi","realiseeA":"%s",
+                {"type":"@type-de-consultation:APPEL_DE_SUIVI@","motif":"Suivi","realiseeA":"%s",
                  "signesVitaux":{"temperature":38.2}}
-                """.formatted(hier()), infirmiere());
+                """.formatted(hier()).transform(this::resoudre), infirmiere());
 
         assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(corps(reponse).get("detail").asText()).contains("voie de mesure");
@@ -468,8 +487,8 @@ class DossierDeSanteHttpTest {
     void urgenceSansSuite() throws Exception {
         ResponseEntity<String> consignation = post("/api/usagers/" + LOUISE + "/sante/consultations",
                 """
-                {"type":"APPEL_URGENT","motif":"Douleur thoracique","realiseeA":"%s"}
-                """.formatted(hier()), infirmiere());
+                {"type":"@type-de-consultation:APPEL_URGENT@","motif":"Douleur thoracique","realiseeA":"%s"}
+                """.formatted(hier()).transform(this::resoudre), infirmiere());
         String identifiant = corps(consignation).get("identifiant").asText();
 
         ResponseEntity<String> reponse = post(

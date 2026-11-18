@@ -693,14 +693,13 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
             @if (saisieOuverte() === 'consultation') {
               <form class="formulaire" (ngSubmit)="enregistrerLaConsultation()">
                 <div class="formulaire__grille">
-                  <div class="champ">
-                    <label for="consultation-type">Type de consultation</label>
-                    <select id="consultation-type" class="ts-champ__controle" name="type" [(ngModel)]="formConsultation.type">
-                      @for (type of typesDeConsultation; track type.code) {
-                        <option [value]="type.code">{{ type.libelle }}</option>
-                      }
-                    </select>
-                  </div>
+                  <!-- Types tirés du référentiel de l'établissement (FONC-T03). -->
+                  <ts-selection-referentiel
+                    class="champ"
+                    type="type-de-consultation"
+                    libelle="Type de consultation"
+                    [(valeur)]="formConsultation.type"
+                  />
 
                   <div class="champ">
                     <label for="consultation-date">Réalisée le</label>
@@ -757,11 +756,10 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       [required]="!!formConsultation.temperature"
                     >
                       <option value="">—</option>
-                      <option value="BUCCALE">Buccale</option>
-                      <option value="AXILLAIRE">Axillaire</option>
-                      <option value="RECTALE">Rectale</option>
-                      <option value="TYMPANIQUE">Tympanique</option>
-                      <option value="TEMPORALE">Temporale</option>
+                      <!-- Voies tirées du référentiel (FONC-T03); « — » reste possible sans température. -->
+                      @for (voie of voiesDeTemperature(); track voie.id) {
+                        <option [value]="voie.id">{{ voie.libelle }}</option>
+                      }
                     </select>
                   </div>
 
@@ -1013,13 +1011,8 @@ export class DossierSante {
     { cle: 'chronologie', libelle: 'Chronologie' },
   ];
 
-  protected readonly typesDeConsultation = [
-    { code: 'TELECONSULTATION', libelle: 'Téléconsultation' },
-    { code: 'APPEL_DE_SUIVI', libelle: 'Appel de suivi' },
-    { code: 'VISITE_A_DOMICILE', libelle: 'Visite à domicile' },
-    { code: 'CONSULTATION_EN_ETABLISSEMENT', libelle: 'Consultation en établissement' },
-    { code: 'APPEL_URGENT', libelle: 'Appel urgent' },
-  ];
+  /** Voies de mesure du référentiel de l'établissement; vide tant qu'elles ne sont pas chargées. */
+  protected readonly voiesDeTemperature = signal<readonly { id: string; libelle: string }[]>([]);
 
   protected readonly natures: readonly { code: NatureChronologie; libelle: string }[] = [
     { code: 'PROBLEME', libelle: 'Problèmes' },
@@ -1059,7 +1052,8 @@ export class DossierSante {
   };
 
   protected formConsultation: {
-    type: string;
+    /** Identifiant d'une valeur du référentiel des types; la liste retient la première à son chargement. */
+    type: string | null;
     motif: string;
     realiseeA: string;
     temperature: number | null;
@@ -1074,7 +1068,7 @@ export class DossierSante {
     referentielCode: string;
     referentielVersion: number | null;
   } = {
-    type: 'TELECONSULTATION',
+    type: null,
     motif: '',
     realiseeA: this.aujourdHui,
     temperature: null,
@@ -1097,6 +1091,7 @@ export class DossierSante {
       const identifiant = this.identifiant();
       void this.service.charger(identifiant);
     });
+    void this.service.voiesDeTemperature().then((voies) => this.voiesDeTemperature.set(voies));
   }
 
   protected readonly allergiesOpposables = computed(() =>

@@ -29,6 +29,15 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Médication et consultations")
 class MedicationEtConsultationTest {
 
+    /** Valeurs des référentiels de l'établissement (ex-énumérations), désignées par leur identifiant. */
+    private static final IdentifiantValeur APPEL_DE_SUIVI = new IdentifiantValeur(new java.util.UUID(0xC, 1));
+    private static final IdentifiantValeur AXILLAIRE = new IdentifiantValeur(new java.util.UUID(0xC, 2));
+    private static final IdentifiantValeur BUCCALE = new IdentifiantValeur(new java.util.UUID(0xC, 3));
+    private static final IdentifiantValeur RECTALE = new IdentifiantValeur(new java.util.UUID(0xC, 4));
+    private static final IdentifiantValeur TELECONSULTATION = new IdentifiantValeur(new java.util.UUID(0xC, 5));
+    private static final java.util.Map<IdentifiantValeur, String> LIBELLES_DES_VOIES = java.util.Map.of(
+            AXILLAIRE, "Axillaire", BUCCALE, "Buccale", RECTALE, "Rectale");
+
     /** Voies du référentiel de l'établissement (ex-énumération), désignées par leur identifiant. */
     private static final IdentifiantValeur ORALE = new IdentifiantValeur(new java.util.UUID(0xB, 1));
     private static final IdentifiantValeur CUTANEE = new IdentifiantValeur(new java.util.UUID(0xB, 2));
@@ -298,25 +307,25 @@ class MedicationEtConsultationTest {
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("voie de mesure");
 
-            assertThatThrownBy(() -> new SignesVitaux(null, VoieDeTemperature.AXILLAIRE, null, null,
+            assertThatThrownBy(() -> new SignesVitaux(null, AXILLAIRE, null, null,
                     null, null, null, null, null))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("ne relève rien");
 
             assertThatCode(() -> new SignesVitaux(new BigDecimal("38.2"),
-                    VoieDeTemperature.AXILLAIRE, null, null, null, null, null, null, null))
+                    AXILLAIRE, null, null, null, null, null, null, null))
                     .doesNotThrowAnyException();
         }
 
         @Test
         @DisplayName("refusent les valeurs hors de toute plausibilité, non les valeurs anormales")
         void bornesDePlausibilite() {
-            assertThatCode(() -> new SignesVitaux(new BigDecimal("41.5"), VoieDeTemperature.RECTALE,
+            assertThatCode(() -> new SignesVitaux(new BigDecimal("41.5"), RECTALE,
                     200, 120, 190, 40, 78, new BigDecimal("28"), new BigDecimal("38")))
                     .doesNotThrowAnyException();
 
             assertThatThrownBy(() -> new SignesVitaux(new BigDecimal("3.7"),
-                    VoieDeTemperature.BUCCALE, null, null, null, null, null, null, null))
+                    BUCCALE, null, null, null, null, null, null, null))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("plausible");
             assertThatThrownBy(() -> new SignesVitaux(null, null, 400, null, null, null, null, null,
@@ -349,16 +358,16 @@ class MedicationEtConsultationTest {
         void rendu() {
             SignesVitaux aucun = SignesVitaux.aucun();
             assertThat(aucun.estVide()).isTrue();
-            assertThat(aucun.lignesLisibles()).isEmpty();
+            assertThat(aucun.lignesLisibles(LIBELLES_DES_VOIES::get)).isEmpty();
             assertThat(aucun.voieEventuelle()).isEmpty();
 
             SignesVitaux complets = new SignesVitaux(new BigDecimal("38.2"),
-                    VoieDeTemperature.AXILLAIRE, 138, 82, 96, 22, 88, new BigDecimal("7.4"),
+                    AXILLAIRE, 138, 82, 96, 22, 88, new BigDecimal("7.4"),
                     new BigDecimal("74.0"));
 
             assertThat(complets.estVide()).isFalse();
-            assertThat(complets.voieEventuelle()).contains(VoieDeTemperature.AXILLAIRE);
-            assertThat(complets.lignesLisibles())
+            assertThat(complets.voieEventuelle()).contains(AXILLAIRE);
+            assertThat(complets.lignesLisibles(LIBELLES_DES_VOIES::get))
                     .anyMatch(ligne -> ligne.contains("38.2 °C") && ligne.contains("axillaire"))
                     .anyMatch(ligne -> ligne.contains("138/82 mm Hg"))
                     .anyMatch(ligne -> ligne.contains("96/min"))
@@ -368,23 +377,20 @@ class MedicationEtConsultationTest {
 
             SignesVitaux tensionPartielle =
                     new SignesVitaux(null, null, 138, null, null, null, null, null, null);
-            assertThat(tensionPartielle.lignesLisibles()).anyMatch(ligne -> ligne.contains("138/—"));
-            for (VoieDeTemperature voie : VoieDeTemperature.values()) {
-                assertThat(voie.libelle()).isNotBlank();
-            }
+            assertThat(tensionPartielle.lignesLisibles(LIBELLES_DES_VOIES::get)).anyMatch(ligne -> ligne.contains("138/—"));
         }
     }
 
     private static Consultation.Ouverture ouverture(Instant realiseeA, SignesVitaux signes,
                                                      Consultation.ReferentielApplique referentiel) {
-        return new Consultation.Ouverture(USAGER, CAPITALE, TypeDeConsultation.TELECONSULTATION,
+        return new Consultation.Ouverture(USAGER, CAPITALE, TELECONSULTATION,
                 "Essoufflement depuis trois jours", realiseeA, "inf.tremblay", signes, referentiel,
                 null);
     }
 
     private static Consultation consultation() {
         return Consultation.consigner(ouverture(MAINTENANT.minus(Duration.ofHours(3)),
-                new SignesVitaux(new BigDecimal("38.2"), VoieDeTemperature.AXILLAIRE, 138, 82, 96,
+                new SignesVitaux(new BigDecimal("38.2"), AXILLAIRE, 138, 82, 96,
                         22, 88, null, null),
                 new Consultation.ReferentielApplique("MPOC-EXACERB", "Exacerbation de MPOC", 4)),
                 MAINTENANT);
@@ -399,7 +405,7 @@ class MedicationEtConsultationTest {
         void consignationComplete() {
             Consultation consignee = consultation();
 
-            assertThat(consignee.type()).isEqualTo(TypeDeConsultation.TELECONSULTATION);
+            assertThat(consignee.type()).isEqualTo(TELECONSULTATION);
             assertThat(consignee.motif()).isEqualTo("Essoufflement depuis trois jours");
             assertThat(consignee.auteur()).isEqualTo("inf.tremblay");
             assertThat(consignee.statut()).isEqualTo(StatutConsultation.EN_COURS);
@@ -457,25 +463,25 @@ class MedicationEtConsultationTest {
         @DisplayName("refuse une consignation incomplète")
         void consignationsRefusees() {
             assertThatThrownBy(() -> Consultation.consigner(new Consultation.Ouverture(null,
-                    CAPITALE, TypeDeConsultation.APPEL_DE_SUIVI, "M", MAINTENANT, "a", null, null,
+                    CAPITALE, APPEL_DE_SUIVI, "M", MAINTENANT, "a", null, null,
                     null), MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> Consultation.consigner(new Consultation.Ouverture(USAGER,
                     CAPITALE, null, "M", MAINTENANT, "a", null, null, null), MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> Consultation.consigner(new Consultation.Ouverture(USAGER,
-                    CAPITALE, TypeDeConsultation.APPEL_DE_SUIVI, " ", MAINTENANT, "a", null, null,
+                    CAPITALE, APPEL_DE_SUIVI, " ", MAINTENANT, "a", null, null,
                     null), MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("ne raconte rien");
             assertThatThrownBy(() -> Consultation.consigner(new Consultation.Ouverture(USAGER,
-                    CAPITALE, TypeDeConsultation.APPEL_DE_SUIVI,
+                    CAPITALE, APPEL_DE_SUIVI,
                     "m".repeat(Consultation.LONGUEUR_MAXIMALE_DU_MOTIF + 1), MAINTENANT, "a", null,
                     null, null), MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> Consultation.consigner(new Consultation.Ouverture(USAGER,
-                    CAPITALE, TypeDeConsultation.APPEL_DE_SUIVI, "M", null, "a", null, null, null),
+                    CAPITALE, APPEL_DE_SUIVI, "M", null, "a", null, null, null),
                     MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> Consultation.consigner(new Consultation.Ouverture(USAGER,
-                    CAPITALE, TypeDeConsultation.APPEL_DE_SUIVI, "M", MAINTENANT, " ", null, null,
+                    CAPITALE, APPEL_DE_SUIVI, "M", MAINTENANT, " ", null, null,
                     null), MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> Consultation.consigner(null, MAINTENANT))
                     .isInstanceOf(NullPointerException.class);
@@ -612,9 +618,6 @@ class MedicationEtConsultationTest {
         @Test
         @DisplayName("nomme lisiblement ses types, ses statuts et ses niveaux d'urgence")
         void libelles() {
-            for (TypeDeConsultation type : TypeDeConsultation.values()) {
-                assertThat(type.libelle()).isNotBlank();
-            }
             for (StatutConsultation statut : StatutConsultation.values()) {
                 assertThat(statut.libelle()).isNotBlank();
             }

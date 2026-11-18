@@ -215,9 +215,10 @@ public class ConfigurationCasDUtilisation {
                                                        DepotMedication depotMedication,
                                                        DepotAllergies depotAllergies,
                                                        DepotConsentements depotConsentements,
+                                                       ConsulterLesReferentiels referentiels,
                                                        Clock horloge) {
-        return new TenirLesConsultations(depotConsultations, depotProblemes, depotMedication,
-                depotAllergies, depotConsentements, horloge);
+        return new TenirLesConsultations(new TenirLesConsultations.Sources(depotConsultations, depotProblemes,
+                depotMedication, depotAllergies, depotConsentements, referentiels), horloge);
     }
 
     @Bean
@@ -229,10 +230,11 @@ public class ConfigurationCasDUtilisation {
                                                          DepotAlertes depotAlertes,
                                                          DepotSyntheses depotSyntheses,
                                                          DepotConsentements depotConsentements,
+                                                         ConsulterLesReferentiels referentiels,
                                                          Clock horloge) {
         return new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(depotProblemes,
                 depotAllergies, depotMedication, depotConsultations, depotMesures, depotAlertes,
-                depotSyntheses), depotConsentements, horloge);
+                depotSyntheses), depotConsentements, referentiels, horloge);
     }
 
     /**

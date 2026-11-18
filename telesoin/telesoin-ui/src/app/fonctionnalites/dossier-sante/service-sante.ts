@@ -201,6 +201,18 @@ export class ServiceSante {
 
   // ------------------------------------------------------------------ Consultations
 
+  /** Voies de mesure de la température, tirées du référentiel de l'établissement (FONC-T03). */
+  async voiesDeTemperature(): Promise<{ id: string; libelle: string }[]> {
+    try {
+      return await firstValueFrom(
+        this.http.get<{ id: string; libelle: string }[]>(urlApi('/api/referentiels/voie-de-temperature')),
+      );
+    } catch {
+      // Sans la liste, la température ne se consigne pas : le serveur refuse une voie manquante.
+      return [];
+    }
+  }
+
   async consignerUneConsultation(demande: Record<string, unknown>): Promise<Consultation> {
     const consultation = await firstValueFrom(
       this.http.post<Consultation>(urlApi(`/api/usagers/${this.usagerOuVide()}/sante/consultations`), demande),

@@ -95,10 +95,10 @@ class AucunTitreDAccesTest {
     @Test
     @DisplayName("les consultations lui sont fermées")
     void consultations() {
-        TenirLesConsultations consultations = new TenirLesConsultations(
+        TenirLesConsultations consultations = new TenirLesConsultations(new TenirLesConsultations.Sources(
                 new DepotsEnMemoire.Consultations(), new DepotsEnMemoire.Problemes(),
                 new DepotsEnMemoire.Medication(), new DepotsEnMemoire.Allergies(),
-                consentements, HORLOGE);
+                consentements, new ReferentielsDEssai().consultation()), HORLOGE);
 
         assertThatThrownBy(() -> consultations.consulter(PROCHE_SANS_CONSENTEMENT, USAGER))
                 .isInstanceOf(AccesRefuse.class);

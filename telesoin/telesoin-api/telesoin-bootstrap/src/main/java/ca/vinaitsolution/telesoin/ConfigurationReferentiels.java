@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.sante.Consultation;
+import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import static ca.vinaitsolution.telesoin.domain.referentiel.SemenceDeValeur.de;
 
@@ -47,6 +49,28 @@ public class ConfigurationReferentiels {
                 de("OPHTALMIQUE", "Voie ophtalmique").enAnglais("Ophthalmic"),
                 de("RECTALE", "Voie rectale").enAnglais("Rectal"),
                 de("AUTRE", "Autre voie").enAnglais("Other route"));
+    }
+
+    /** Types de consultation (ex-énumération TypeDeConsultation, FONC-T03). */
+    @Bean
+    public TypeDeReferentiel typeDeConsultation() {
+        return TypeDeReferentiel.declarer(Consultation.REFERENTIEL_DU_TYPE, "dossier-sante").valeurs(
+                de("TELECONSULTATION", "Téléconsultation").enAnglais("Teleconsultation"),
+                de("APPEL_DE_SUIVI", "Appel de suivi").enAnglais("Follow-up call"),
+                de("VISITE_A_DOMICILE", "Visite à domicile").enAnglais("Home visit"),
+                de("CONSULTATION_EN_ETABLISSEMENT", "Consultation en établissement").enAnglais("On-site consultation"),
+                de("APPEL_URGENT", "Appel urgent").enAnglais("Urgent call"));
+    }
+
+    /** Voies de mesure de la température (ex-énumération VoieDeTemperature, FONC-T03). */
+    @Bean
+    public TypeDeReferentiel voieDeTemperature() {
+        return TypeDeReferentiel.declarer(SignesVitaux.REFERENTIEL_DE_LA_VOIE, "dossier-sante").valeurs(
+                de("BUCCALE", "Buccale").enAnglais("Oral"),
+                de("AXILLAIRE", "Axillaire").enAnglais("Axillary"),
+                de("RECTALE", "Rectale").enAnglais("Rectal"),
+                de("TYMPANIQUE", "Tympanique").enAnglais("Tympanic"),
+                de("TEMPORALE", "Temporale").enAnglais("Temporal"));
     }
 
     @Bean

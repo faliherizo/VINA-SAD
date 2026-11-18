@@ -116,3 +116,5 @@ databaseChangeLog:
       file: db/changelog/053-portee-des-roles.sql
   - include:
       file: db/changelog/055-voie-d-administration.sql
+  - include:
+      file: db/changelog/058-consultations-referentiels.sql

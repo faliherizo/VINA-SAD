@@ -397,7 +397,7 @@ const DOSSIER_DE_SANTE_SIMULE = {
   consultations: [
     {
       identifiant: 'c1',
-      type: 'TELECONSULTATION',
+      type: '0000000c-0000-4000-8000-000000000001',
       typeLibelle: 'Téléconsultation',
       motif: 'Essoufflement croissant depuis trois jours',
       realiseeA: '2026-08-15T14:00:00Z',
@@ -427,7 +427,7 @@ const DOSSIER_DE_SANTE_SIMULE = {
     },
     {
       identifiant: 'c2',
-      type: 'APPEL_DE_SUIVI',
+      type: '0000000c-0000-4000-8000-000000000002',
       typeLibelle: 'Appel de suivi',
       motif: "Suivi de l'exacerbation",
       realiseeA: '2026-08-19T10:00:00Z',

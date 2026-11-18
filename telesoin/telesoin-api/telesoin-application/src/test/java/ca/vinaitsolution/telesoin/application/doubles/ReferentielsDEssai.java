@@ -4,7 +4,9 @@ import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
+import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
@@ -40,14 +42,21 @@ public final class ReferentielsDEssai implements DepotReferentiels {
     public ReferentielsDEssai() {
         CatalogueDesModules modules = CatalogueDesModules.constituer(List.of(
                 DescripteurDeModule.declarer("dossier-sante", "1", Set.of(), Set.of("intervention"), true)
-                        .avecReferentiels(NoteIntervention.REFERENTIEL_DU_TYPE, LigneDeMedication.REFERENTIEL_DE_LA_VOIE)));
+                        .avecReferentiels(NoteIntervention.REFERENTIEL_DU_TYPE, LigneDeMedication.REFERENTIEL_DE_LA_VOIE,
+                                Consultation.REFERENTIEL_DU_TYPE, SignesVitaux.REFERENTIEL_DE_LA_VOIE)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
         AtomicLong compteur = new AtomicLong();
         TypeDeReferentiel voies = TypeDeReferentiel.declarer(LigneDeMedication.REFERENTIEL_DE_LA_VOIE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("ORALE", "Voie orale"), SemenceDeValeur.de("INHALEE", "Voie inhalée"));
-        chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules, List.of(types, voies)),
+        TypeDeReferentiel consultations = TypeDeReferentiel.declarer(Consultation.REFERENTIEL_DU_TYPE, "dossier-sante")
+                .valeurs(SemenceDeValeur.de("TELECONSULTATION", "Téléconsultation"),
+                        SemenceDeValeur.de("APPEL_DE_SUIVI", "Appel de suivi"));
+        TypeDeReferentiel temperatures = TypeDeReferentiel.declarer(SignesVitaux.REFERENTIEL_DE_LA_VOIE, "dossier-sante")
+                .valeurs(SemenceDeValeur.de("AXILLAIRE", "Axillaire"), SemenceDeValeur.de("BUCCALE", "Buccale"));
+        chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules,
+                List.of(types, voies, consultations, temperatures)),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {
             @Override
@@ -72,6 +81,11 @@ public final class ReferentielsDEssai implements DepotReferentiels {
     public UUID typeDIntervention(IdentifiantEtablissement etablissement, String code) {
         return chargement.charger(etablissement, NoteIntervention.REFERENTIEL_DU_TYPE).parCode(code)
                 .orElseThrow().id().valeur();
+    }
+
+    /** Identifiant de la valeur de ce code dans ce référentiel, semée à la première lecture. */
+    public UUID valeur(IdentifiantEtablissement etablissement, String type, String code) {
+        return chargement.charger(etablissement, type).parCode(code).orElseThrow().id().valeur();
     }
 
     /** Identifiant de la voie d'administration de ce code, semée à la première lecture. */

@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
@@ -18,7 +20,6 @@ import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import ca.vinaitsolution.telesoin.domain.sante.NiveauDUrgence;
 import ca.vinaitsolution.telesoin.domain.sante.ProblemeDeSante;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
-import ca.vinaitsolution.telesoin.domain.sante.TypeDeConsultation;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -45,20 +46,26 @@ public class TenirLesConsultations {
     private final DepotMedication depotMedication;
     private final DepotAllergies depotAllergies;
     private final DepotConsentements depotConsentements;
+    private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    public TenirLesConsultations(DepotConsultations depotConsultations, DepotProblemes depotProblemes,
-                                 DepotMedication depotMedication, DepotAllergies depotAllergies,
-                                 DepotConsentements depotConsentements, Clock horloge) {
-        this.depotConsultations = depotConsultations;
-        this.depotProblemes = depotProblemes;
-        this.depotMedication = depotMedication;
-        this.depotAllergies = depotAllergies;
-        this.depotConsentements = depotConsentements;
+    /** Les sources du cas d'utilisation, regroupées : six dépendances se permuteraient. */
+    public record Sources(DepotConsultations depotConsultations, DepotProblemes depotProblemes,
+                          DepotMedication depotMedication, DepotAllergies depotAllergies,
+                          DepotConsentements depotConsentements, ConsulterLesReferentiels referentiels) {
+    }
+
+    public TenirLesConsultations(Sources sources, Clock horloge) {
+        this.depotConsultations = sources.depotConsultations();
+        this.depotProblemes = sources.depotProblemes();
+        this.depotMedication = sources.depotMedication();
+        this.depotAllergies = sources.depotAllergies();
+        this.depotConsentements = sources.depotConsentements();
+        this.referentiels = sources.referentiels();
         this.horloge = horloge;
     }
 
-    public record Consignation(IdentifiantUsager usager, TypeDeConsultation type, String motif,
+    public record Consignation(IdentifiantUsager usager, UUID type, String motif,
                                Instant realiseeA, SignesVitaux signesVitaux, String referentielCode,
                                String referentielTitre, Integer referentielVersion,
                                UUID consultationRectifiee) {
@@ -71,8 +78,9 @@ public class TenirLesConsultations {
     public List<VuesDuDossierDeSante.VueConsultation> consulter(ContexteAutorisation contexte,
                                                                  IdentifiantUsager usager) {
         exigerLaLecture(contexte, usager);
+        LibellesDesConsultations libelles = LibellesDesConsultations.de(referentiels, contexte.etablissement());
         return depotConsultations.duDossier(contexte, usager, CONSULTATIONS_MAXIMUM).stream()
-                .map(VuesDuDossierDeSante::versVue)
+                .map(consultation -> VuesDuDossierDeSante.versVue(consultation, libelles))
                 .toList();
     }
 
@@ -85,10 +93,16 @@ public class TenirLesConsultations {
         Consultation rectifiee = commande.consultationRectifiee() == null ? null
                 : charger(contexte, commande.consultationRectifiee());
 
+        // Une valeur désactivée reste lisible sur les consultations passées, mais ne se choisit plus.
+        IdentifiantValeur type = referentiels.exigerActive(contexte.etablissement(), Consultation.REFERENTIEL_DU_TYPE,
+                commande.type()).id();
+        SignesVitaux signes = commande.signesVitaux() == null ? SignesVitaux.aucun() : commande.signesVitaux();
+        signes.voieEventuelle().ifPresent(voie -> referentiels.exigerActive(contexte.etablissement(),
+                SignesVitaux.REFERENTIEL_DE_LA_VOIE, voie.valeur()));
         Consultation consultation = Consultation.consigner(new Consultation.Ouverture(
-                commande.usager(), contexte.etablissement(), commande.type(), commande.motif(),
+                commande.usager(), contexte.etablissement(), type, commande.motif(),
                 commande.realiseeA(), contexte.identifiantUtilisateur(),
-                commande.signesVitaux() == null ? SignesVitaux.aucun() : commande.signesVitaux(),
+                signes,
                 referentiel(commande), commande.consultationRectifiee()), maintenant);
 
         depotConsultations.enregistrer(consultation);
@@ -100,7 +114,7 @@ public class TenirLesConsultations {
             rectifiee.marquerRectifieePar(consultation.identifiant());
             depotConsultations.enregistrer(rectifiee);
         }
-        return VuesDuDossierDeSante.versVue(consultation);
+        return VuesDuDossierDeSante.versVue(consultation, LibellesDesConsultations.de(referentiels, contexte.etablissement()));
     }
 
     private Consultation.ReferentielApplique referentiel(Consignation commande) {
@@ -125,7 +139,7 @@ public class TenirLesConsultations {
                 horloge.instant());
 
         depotConsultations.enregistrer(consultation);
-        return VuesDuDossierDeSante.versVue(consultation);
+        return VuesDuDossierDeSante.versVue(consultation, LibellesDesConsultations.de(referentiels, contexte.etablissement()));
     }
 
     /**

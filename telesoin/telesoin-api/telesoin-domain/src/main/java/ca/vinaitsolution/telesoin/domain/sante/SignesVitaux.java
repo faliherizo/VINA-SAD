@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -19,9 +20,13 @@ import java.util.Optional;
  * calculée ensuite ; refuser une valeur simplement anormale, en revanche, empêcherait de consigner
  * précisément ce qui motive la consultation.
  */
+/*
+ * La voie de mesure est une valeur du référentiel « voie-de-temperature » de l'établissement
+ * (ex-énumération, FONC-T03), référencée par son identifiant.
+ */
 public record SignesVitaux(
         BigDecimal temperature,
-        VoieDeTemperature voieDeTemperature,
+        IdentifiantValeur voieDeTemperature,
         Integer tensionSystolique,
         Integer tensionDiastolique,
         Integer frequenceCardiaque,
@@ -29,6 +34,9 @@ public record SignesVitaux(
         Integer saturation,
         BigDecimal glycemie,
         BigDecimal poids) {
+
+    /** Référentiel des voies de mesure de la température. */
+    public static final String REFERENTIEL_DE_LA_VOIE = "voie-de-temperature";
 
     public SignesVitaux {
         if (temperature != null) {
@@ -78,11 +86,11 @@ public record SignesVitaux(
      * <p>Sert à l'affichage et à l'aide à l'interprétation. Les unités ne sont jamais omises : un
      * nombre nu se lit dans l'unité de celui qui le lit.
      */
-    public List<String> lignesLisibles() {
+    public List<String> lignesLisibles(java.util.function.Function<IdentifiantValeur, String> libelleDeLaVoie) {
         List<String> lignes = new ArrayList<>();
         if (temperature != null) {
             lignes.add("Température : %s °C (%s)".formatted(temperature,
-                    voieDeTemperature.libelle().toLowerCase(java.util.Locale.FRENCH)));
+                    libelleDeLaVoie.apply(voieDeTemperature).toLowerCase(java.util.Locale.FRENCH)));
         }
         if (tensionSystolique != null || tensionDiastolique != null) {
             lignes.add("Tension artérielle : %s/%s mm Hg".formatted(
@@ -107,7 +115,7 @@ public record SignesVitaux(
         return List.copyOf(lignes);
     }
 
-    public Optional<VoieDeTemperature> voieEventuelle() {
+    public Optional<IdentifiantValeur> voieEventuelle() {
         return Optional.ofNullable(voieDeTemperature);
     }
 

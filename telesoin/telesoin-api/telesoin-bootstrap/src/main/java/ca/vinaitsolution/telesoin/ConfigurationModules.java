@@ -169,7 +169,8 @@ public class ConfigurationModules {
                 .avecPermissions("dossier.consulter", "dossier.consigner", "allergies.consigner",
                         "interpretations.consulter", "interpretations.statuer", "interventions.compter",
                         "consentement-aide.gerer")
-                .avecReferentiels("type-d-intervention", "voie-d-administration");
+                .avecReferentiels("type-d-intervention", "voie-d-administration", "type-de-consultation",
+                        "voie-de-temperature");
     }
 
     @Bean

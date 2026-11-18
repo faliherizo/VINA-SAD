@@ -233,7 +233,7 @@ public final class DepotsSanteJpa {
             jpa.setIdentifiant(consultation.identifiant());
             jpa.setUsagerId(consultation.usager().valeur());
             jpa.setEtablissement(consultation.etablissement().code());
-            jpa.setType(consultation.type());
+            jpa.setType(consultation.type().valeur());
             jpa.setMotif(consultation.motif());
             jpa.setRealiseeA(consultation.realiseeA());
             jpa.setConsigneeA(consultation.consigneeA());
@@ -248,7 +248,7 @@ public final class DepotsSanteJpa {
 
             SignesVitaux signes = consultation.signesVitaux();
             jpa.setTemperature(signes.temperature());
-            jpa.setTemperatureVoie(signes.voieDeTemperature());
+            jpa.setTemperatureVoie(signes.voieEventuelle().map(IdentifiantValeur::valeur).orElse(null));
             jpa.setTensionSystolique(signes.tensionSystolique());
             jpa.setTensionDiastolique(signes.tensionDiastolique());
             jpa.setFrequenceCardiaque(signes.frequenceCardiaque());
@@ -364,7 +364,8 @@ public final class DepotsSanteJpa {
                         jpa.getReferentielTitre(),
                         jpa.getReferentielVersion() == null ? 1 : jpa.getReferentielVersion());
 
-        SignesVitaux signes = new SignesVitaux(jpa.getTemperature(), jpa.getTemperatureVoie(),
+        SignesVitaux signes = new SignesVitaux(jpa.getTemperature(),
+                jpa.getTemperatureVoie() == null ? null : new IdentifiantValeur(jpa.getTemperatureVoie()),
                 jpa.getTensionSystolique(), jpa.getTensionDiastolique(), jpa.getFrequenceCardiaque(),
                 jpa.getFrequenceRespiratoire(), jpa.getSaturation(), jpa.getGlycemie(),
                 jpa.getPoids());
@@ -375,7 +376,7 @@ public final class DepotsSanteJpa {
 
         return Consultation.reconstituer(jpa.getIdentifiant(),
                 new Consultation.Ouverture(new IdentifiantUsager(jpa.getUsagerId()),
-                        new IdentifiantEtablissement(jpa.getEtablissement()), jpa.getType(),
+                        new IdentifiantEtablissement(jpa.getEtablissement()), new IdentifiantValeur(jpa.getType()),
                         jpa.getMotif(), jpa.getRealiseeA(), jpa.getAuteur(), signes, referentiel,
                         jpa.getConsultationRectifiee()),
                 jpa.getConsigneeA(),

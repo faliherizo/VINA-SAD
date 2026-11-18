@@ -133,16 +133,16 @@ public final class VuesDuDossierDeSante {
                 ligne.consigneePar());
     }
 
-    static VueConsultation versVue(Consultation consultation) {
+    static VueConsultation versVue(Consultation consultation, LibellesDesConsultations libelles) {
         return new VueConsultation(
                 consultation.identifiant().toString(),
-                consultation.type().name(),
-                consultation.type().libelle(),
+                consultation.type().valeur().toString(),
+                libelles.type(consultation.type()),
                 consultation.motif(),
                 consultation.realiseeA(),
                 consultation.consigneeA(),
                 consultation.auteur(),
-                new VueSignesVitaux(consultation.signesVitaux().lignesLisibles()),
+                new VueSignesVitaux(consultation.signesVitaux().lignesLisibles(libelles::voie)),
                 consultation.referentiel().map(Consultation.ReferentielApplique::code).orElse(null),
                 consultation.referentiel().map(Consultation.ReferentielApplique::titre).orElse(null),
                 consultation.referentiel().map(Consultation.ReferentielApplique::version)

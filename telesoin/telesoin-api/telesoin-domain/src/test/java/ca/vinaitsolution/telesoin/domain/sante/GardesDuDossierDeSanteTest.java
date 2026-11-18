@@ -31,6 +31,13 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Dossier de santé — les gardes, des deux côtés")
 class GardesDuDossierDeSanteTest {
 
+    /** Valeurs des référentiels de l'établissement (ex-énumérations), désignées par leur identifiant. */
+    private static final IdentifiantValeur APPEL_DE_SUIVI = new IdentifiantValeur(new java.util.UUID(0xC, 1));
+    private static final IdentifiantValeur BUCCALE = new IdentifiantValeur(new java.util.UUID(0xC, 2));
+    private static final IdentifiantValeur VISITE_A_DOMICILE = new IdentifiantValeur(new java.util.UUID(0xC, 3));
+    private static final java.util.Map<IdentifiantValeur, String> LIBELLES_DES_VOIES = java.util.Map.of(
+            BUCCALE, "Buccale");
+
     /** Voies du référentiel de l'établissement (ex-énumération), désignées par leur identifiant. */
     private static final IdentifiantValeur ORALE = new IdentifiantValeur(new java.util.UUID(0xB, 1));
 
@@ -340,16 +347,16 @@ class GardesDuDossierDeSanteTest {
         @DisplayName("refuse motif, auteur et rattachement nuls")
         void champsNuls() {
             assertThatThrownBy(() -> Consultation.consigner(new Consultation.Ouverture(USAGER,
-                    CAPITALE, TypeDeConsultation.APPEL_DE_SUIVI, null, MAINTENANT, "a", null, null,
+                    CAPITALE, APPEL_DE_SUIVI, null, MAINTENANT, "a", null, null,
                     null), MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> Consultation.consigner(new Consultation.Ouverture(USAGER,
-                    CAPITALE, TypeDeConsultation.APPEL_DE_SUIVI, "M", MAINTENANT, null, null, null,
+                    CAPITALE, APPEL_DE_SUIVI, "M", MAINTENANT, null, null, null,
                     null), MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> Consultation.consigner(new Consultation.Ouverture(USAGER, null,
-                    TypeDeConsultation.APPEL_DE_SUIVI, "M", MAINTENANT, "a", null, null, null),
+                    APPEL_DE_SUIVI, "M", MAINTENANT, "a", null, null, null),
                     MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> Consultation.reconstituer(UUID.randomUUID(),
-                    new Consultation.Ouverture(USAGER, CAPITALE, TypeDeConsultation.APPEL_DE_SUIVI,
+                    new Consultation.Ouverture(USAGER, CAPITALE, APPEL_DE_SUIVI,
                             "M", MAINTENANT, "a", null, null, null), null,
                     new Consultation.EtatPersiste(null, null, null, null, null, null, null)))
                     .isInstanceOf(NullPointerException.class);
@@ -368,7 +375,7 @@ class GardesDuDossierDeSanteTest {
         void dateDeRealisation() {
             Instant realiseeA = MAINTENANT.minus(Duration.ofHours(5));
             assertThat(Consultation.consigner(new Consultation.Ouverture(USAGER, CAPITALE,
-                    TypeDeConsultation.VISITE_A_DOMICILE, "M", realiseeA, "inf.tremblay", null, null,
+                    VISITE_A_DOMICILE, "M", realiseeA, "inf.tremblay", null, null,
                     null), MAINTENANT).realiseeA()).isEqualTo(realiseeA);
         }
 
@@ -383,7 +390,7 @@ class GardesDuDossierDeSanteTest {
 
         private Consultation consultation() {
             return Consultation.consigner(new Consultation.Ouverture(USAGER, CAPITALE,
-                    TypeDeConsultation.APPEL_DE_SUIVI, "Motif", MAINTENANT, "inf.tremblay", null,
+                    APPEL_DE_SUIVI, "Motif", MAINTENANT, "inf.tremblay", null,
                     null, null), MAINTENANT);
         }
     }
@@ -395,7 +402,7 @@ class GardesDuDossierDeSanteTest {
         @Test
         @DisplayName("ne se dit vide qu'en l'absence de tout signe, quel qu'il soit")
         void videSelonChaqueSigne() {
-            assertThat(new SignesVitaux(new BigDecimal("37"), VoieDeTemperature.BUCCALE, null, null,
+            assertThat(new SignesVitaux(new BigDecimal("37"), BUCCALE, null, null,
                     null, null, null, null, null).estVide()).isFalse();
             assertThat(new SignesVitaux(null, null, 120, null, null, null, null, null, null)
                     .estVide()).isFalse();
@@ -417,7 +424,7 @@ class GardesDuDossierDeSanteTest {
         @DisplayName("rend la tension même lorsque seule la diastolique est connue")
         void diastoliqueSeule() {
             assertThat(new SignesVitaux(null, null, null, 82, null, null, null, null, null)
-                    .lignesLisibles()).anyMatch(ligne -> ligne.contains("—/82 mm Hg"));
+                    .lignesLisibles(LIBELLES_DES_VOIES::get)).anyMatch(ligne -> ligne.contains("—/82 mm Hg"));
         }
     }
 

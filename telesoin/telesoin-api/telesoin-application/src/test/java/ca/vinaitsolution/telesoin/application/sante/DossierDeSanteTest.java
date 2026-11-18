@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.domain.sante.Consultation;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -29,8 +31,6 @@ import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import ca.vinaitsolution.telesoin.domain.sante.SourceDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.domain.sante.SystemeDeCodage;
-import ca.vinaitsolution.telesoin.domain.sante.TypeDeConsultation;
-import ca.vinaitsolution.telesoin.domain.sante.VoieDeTemperature;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -127,8 +127,8 @@ class DossierDeSanteTest {
     }
 
     private TenirLesConsultations casDesConsultations() {
-        return new TenirLesConsultations(consultations, problemes, medication, allergies,
-                consentements, horloge);
+        return new TenirLesConsultations(new TenirLesConsultations.Sources(consultations, problemes, medication,
+                allergies, consentements, referentiels.consultation()), horloge);
     }
 
     @Nested
@@ -596,7 +596,9 @@ class DossierDeSanteTest {
             VuesDuDossierDeSante.VueConsultation vue = casDesConsultations().consigner(infirmiere(),
                     consignation(null));
 
-            assertThat(vue.type()).isEqualTo("TELECONSULTATION");
+            assertThat(vue.type()).isEqualTo(referentiels.valeur(CAPITALE, Consultation.REFERENTIEL_DU_TYPE,
+                    "TELECONSULTATION").toString());
+            assertThat(vue.typeLibelle()).isEqualTo("Téléconsultation");
             assertThat(vue.statut()).isEqualTo("EN_COURS");
             assertThat(vue.faitFoi()).isFalse();
             assertThat(vue.referentielCode()).isEqualTo("MPOC-EXACERB");
@@ -701,9 +703,11 @@ class DossierDeSanteTest {
 
         private TenirLesConsultations.Consignation consignation(UUID rectifiee) {
             return new TenirLesConsultations.Consignation(USAGER,
-                    TypeDeConsultation.TELECONSULTATION, "Essoufflement depuis trois jours",
+                    referentiels.valeur(CAPITALE, Consultation.REFERENTIEL_DU_TYPE, "TELECONSULTATION"),
+                    "Essoufflement depuis trois jours",
                     MAINTENANT.minus(Duration.ofHours(3)),
-                    new SignesVitaux(new BigDecimal("38.2"), VoieDeTemperature.AXILLAIRE, 138, 82,
+                    new SignesVitaux(new BigDecimal("38.2"), new IdentifiantValeur(referentiels.valeur(CAPITALE,
+                            SignesVitaux.REFERENTIEL_DE_LA_VOIE, "AXILLAIRE")), 138, 82,
                             96, 22, 89, null, null),
                     "MPOC-EXACERB", "Exacerbation de MPOC", 4, rectifiee);
         }
@@ -852,7 +856,8 @@ class DossierDeSanteTest {
 
         private ConsulterLaChronologie casDeLaChronologie() {
             return new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(problemes, allergies,
-                    medication, consultations, mesures, alertes, syntheses), consentements, horloge);
+                    medication, consultations, mesures, alertes, syntheses), consentements,
+                    referentiels.consultation(), horloge);
         }
 
         @Test
@@ -864,7 +869,7 @@ class DossierDeSanteTest {
             casDesAllergies().consigner(infirmiere(), new TenirLesAllergies.Consignation(USAGER,
                     "Pénicilline", CategorieAllergie.MEDICAMENT, Criticite.SEVERE, "Urticaire"));
             casDesConsultations().consigner(infirmiere(), new TenirLesConsultations.Consignation(
-                    USAGER, TypeDeConsultation.APPEL_DE_SUIVI, "Suivi",
+                    USAGER, referentiels.valeur(CAPITALE, Consultation.REFERENTIEL_DU_TYPE, "APPEL_DE_SUIVI"), "Suivi",
                     MAINTENANT.minus(Duration.ofDays(2)), null, null, null, null, null));
 
             List<ConsulterLaChronologie.Entree> entrees =

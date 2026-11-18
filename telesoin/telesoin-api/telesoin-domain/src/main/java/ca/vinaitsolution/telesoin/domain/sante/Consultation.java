@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -48,7 +49,10 @@ public final class Consultation {
     private final UUID identifiant;
     private final IdentifiantUsager usager;
     private final IdentifiantEtablissement etablissement;
-    private final TypeDeConsultation type;
+    /** Référentiel des types de consultation (ex-énumération, FONC-T03). */
+    public static final String REFERENTIEL_DU_TYPE = "type-de-consultation";
+
+    private final IdentifiantValeur type;
     private final String motif;
     private final Instant realiseeA;
     private final Instant consigneeA;
@@ -105,7 +109,7 @@ public final class Consultation {
     }
 
     public record Ouverture(IdentifiantUsager usager, IdentifiantEtablissement etablissement,
-                            TypeDeConsultation type, String motif, Instant realiseeA, String auteur,
+                            IdentifiantValeur type, String motif, Instant realiseeA, String auteur,
                             SignesVitaux signesVitaux, ReferentielApplique referentiel,
                             UUID consultationRectifiee) {
     }
@@ -270,7 +274,7 @@ public final class Consultation {
         return etablissement;
     }
 
-    public TypeDeConsultation type() {
+    public IdentifiantValeur type() {
         return type;
     }
 

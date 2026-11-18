@@ -9,8 +9,6 @@ import ca.vinaitsolution.telesoin.domain.sante.StatutAllergiqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.sante.StatutConsultation;
 import ca.vinaitsolution.telesoin.domain.sante.StatutProbleme;
 import ca.vinaitsolution.telesoin.domain.sante.SystemeDeCodage;
-import ca.vinaitsolution.telesoin.domain.sante.TypeDeConsultation;
-import ca.vinaitsolution.telesoin.domain.sante.VoieDeTemperature;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -336,9 +334,9 @@ public final class SanteJpa {
         @Column(name = "etablissement", nullable = false, updatable = false, length = 32)
         private String etablissement;
 
-        @Enumerated(EnumType.STRING)
-        @Column(name = "type", nullable = false, updatable = false, length = 40)
-        private TypeDeConsultation type;
+        /** Valeur du référentiel des types de consultation (Liquibase 058, ex-énumération). */
+        @Column(name = "type_valeur_id", nullable = false, updatable = false)
+        private UUID type;
 
         @Column(name = "motif", nullable = false, updatable = false, length = 500)
         private String motif;
@@ -369,9 +367,9 @@ public final class SanteJpa {
         @Column(name = "temperature", precision = 5, scale = 2, updatable = false)
         private BigDecimal temperature;
 
-        @Enumerated(EnumType.STRING)
-        @Column(name = "temperature_voie", length = 16, updatable = false)
-        private VoieDeTemperature temperatureVoie;
+        /** Valeur du référentiel des voies de mesure (Liquibase 058, ex-énumération). */
+        @Column(name = "temperature_voie_valeur_id", updatable = false)
+        private UUID temperatureVoie;
 
         @Column(name = "tension_systolique", updatable = false)
         private Integer tensionSystolique;
@@ -441,8 +439,8 @@ public final class SanteJpa {
         public void setUsagerId(UUID usagerId) { this.usagerId = usagerId; }
         public String getEtablissement() { return etablissement; }
         public void setEtablissement(String etablissement) { this.etablissement = etablissement; }
-        public TypeDeConsultation getType() { return type; }
-        public void setType(TypeDeConsultation type) { this.type = type; }
+        public UUID getType() { return type; }
+        public void setType(UUID type) { this.type = type; }
         public String getMotif() { return motif; }
         public void setMotif(String motif) { this.motif = motif; }
         public Instant getRealiseeA() { return realiseeA; }
@@ -461,8 +459,8 @@ public final class SanteJpa {
         public void setConsultationRectifiee(UUID consultationRectifiee) { this.consultationRectifiee = consultationRectifiee; }
         public BigDecimal getTemperature() { return temperature; }
         public void setTemperature(BigDecimal temperature) { this.temperature = temperature; }
-        public VoieDeTemperature getTemperatureVoie() { return temperatureVoie; }
-        public void setTemperatureVoie(VoieDeTemperature temperatureVoie) { this.temperatureVoie = temperatureVoie; }
+        public UUID getTemperatureVoie() { return temperatureVoie; }
+        public void setTemperatureVoie(UUID temperatureVoie) { this.temperatureVoie = temperatureVoie; }
         public Integer getTensionSystolique() { return tensionSystolique; }
         public void setTensionSystolique(Integer tensionSystolique) { this.tensionSystolique = tensionSystolique; }
         public Integer getTensionDiastolique() { return tensionDiastolique; }

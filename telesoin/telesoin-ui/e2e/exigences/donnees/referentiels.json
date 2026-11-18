@@ -90,6 +90,76 @@
         "attributs": {},
         "codeExterne": null
       }
+    ],
+    "type-de-consultation": [
+      {
+        "id": "0000000c-0000-4000-8000-000000000001",
+        "code": "TELECONSULTATION",
+        "libelleFrancais": "Téléconsultation",
+        "libelleAnglais": "Teleconsultation",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000002",
+        "code": "APPEL_DE_SUIVI",
+        "libelleFrancais": "Appel de suivi",
+        "libelleAnglais": "Follow-up call",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000003",
+        "code": "VISITE_A_DOMICILE",
+        "libelleFrancais": "Visite à domicile",
+        "libelleAnglais": "Home visit",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "voie-de-temperature": [
+      {
+        "id": "0000000d-0000-4000-8000-000000000001",
+        "code": "BUCCALE",
+        "libelleFrancais": "Buccale",
+        "libelleAnglais": "Oral",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000002",
+        "code": "AXILLAIRE",
+        "libelleFrancais": "Axillaire",
+        "libelleAnglais": "Axillary",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000003",
+        "code": "RECTALE",
+        "libelleFrancais": "Rectale",
+        "libelleAnglais": "Rectal",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
     ]
   },
   "scenario": {
