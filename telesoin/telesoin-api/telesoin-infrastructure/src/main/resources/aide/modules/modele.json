@@ -8,7 +8,7 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Capturer le paramétrage d'un établissement pilote — listes de valeurs, rôles, paramètres — et l'appliquer à d'autres établissements."
+          "texte": "Capturer le paramétrage d'un établissement pilote — listes de valeurs, rôles, paramètres, formulaires publiés, cycles de vie configurés — et l'appliquer à d'autres établissements."
         },
         {
           "titre": "Capturer",
@@ -17,6 +17,10 @@
         {
           "titre": "Appliquer",
           "texte": "« Appliquer à » un établissement, puis « Appliquer ». Une application ajoute ce qui manque et ne défait rien, sauf si « Aligner ce qui existe déjà sur le modèle » est coché. Le rapport d'application détaille chaque élément, son issue et le motif d'un refus."
+        },
+        {
+          "titre": "Formulaires et cycles de vie",
+          "texte": "Un formulaire arrive en brouillon : sa publication reste au pilotage clinique de l'établissement, qui confirme aussi son propre droit d'usage d'un instrument sous licence. Un cycle de vie est publié, après validation, si l'établissement suit encore le cycle par défaut ; s'il a configuré le sien, il le garde, sauf alignement."
         }
       ]
     }

@@ -16,6 +16,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.application.education.GererLeContenuEducatif;
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
 import ca.vinaitsolution.telesoin.application.organisation.GererLOrganisation;
+import ca.vinaitsolution.telesoin.application.questionnaire.FormulairesDansLesModeles;
 import ca.vinaitsolution.telesoin.application.questionnaire.RedigerQuestionnaire;
 import ca.vinaitsolution.telesoin.application.rapport.ProduireUnRapport;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
@@ -508,6 +509,14 @@ public class ConfigurationCasDUtilisation {
                                                      ConsulterLesReferentiels referentiels,
                                                      Clock horloge) {
         return new RedigerQuestionnaire(depot, depotProvenance, referentiels, horloge);
+    }
+
+    /** Volet des modèles de paramétrage (DYN-06) : les formulaires publiés se capturent en brouillons. */
+    @Bean
+    public FormulairesDansLesModeles formulairesDansLesModeles(DepotRedactionQuestionnaires depot,
+                                                               DepotProvenanceQuestionnaires depotProvenance,
+                                                               Clock horloge) {
+        return new FormulairesDansLesModeles(depot, depotProvenance, horloge);
     }
 
     @Bean

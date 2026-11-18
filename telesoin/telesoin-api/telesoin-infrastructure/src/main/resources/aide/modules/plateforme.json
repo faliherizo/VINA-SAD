@@ -132,7 +132,7 @@
         },
         {
           "titre": "Inscrire",
-          "texte": "« Code » (définitif) et « Nom », éventuellement « Inscrire en préparation » — fermé aux sessions jusqu'à la mise en service —, puis « Inscrire »."
+          "texte": "« Code » (définitif) et « Nom », éventuellement « Inscrire en préparation » — fermé aux sessions jusqu'à la mise en service — et un « Modèle de paramétrage », puis « Inscrire ». Le modèle choisi s'applique à l'établissement neuf dans le même geste ; le résumé de son rapport s'affiche sous le formulaire, et le rapport complet se relit dans « Modèles de paramétrage »."
         },
         {
           "titre": "Pour chaque établissement",

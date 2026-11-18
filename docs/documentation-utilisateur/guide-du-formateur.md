@@ -368,7 +368,7 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 
 - **Ouvert à** : Exploitation de la plateforme
 - **À quoi sert l'écran** — Inscrire, mettre en service, suspendre, réactiver et clôturer les établissements. Ce registre ouvre et ferme des locataires ; il n'entre dans aucun.
-- **Inscrire** — « Code » (définitif) et « Nom », éventuellement « Inscrire en préparation » — fermé aux sessions jusqu'à la mise en service —, puis « Inscrire ».
+- **Inscrire** — « Code » (définitif) et « Nom », éventuellement « Inscrire en préparation » — fermé aux sessions jusqu'à la mise en service — et un « Modèle de paramétrage », puis « Inscrire ». Le modèle choisi s'applique à l'établissement neuf dans le même geste ; le résumé de son rapport s'affiche sous le formulaire, et le rapport complet se relit dans « Modèles de paramétrage ».
 - **Pour chaque établissement** — « Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options.
 - **Règles** — Suspendre n'efface rien. « Engager la clôture » et « Clôturer » demandent une confirmation : la clôture est définitive. Désactiver un module ne supprime aucune donnée : elles reviennent à l'identique s'il est réactivé.
 - **En cas de difficulté** — « Établissement suspendu : réactivez-le avant d'y ouvrir un compte d'administration. » Un module d'IA activé reste non offert tant qu'aucune autorisation d'IA n'est en vigueur.
@@ -441,9 +441,10 @@ Deux messages, deux causes. « Écran non accessible » : votre habilitation ne 
 ### Écran « Modèles de paramétrage » — web, `/exploitation/modeles-de-parametrage`
 
 - **Ouvert à** : Exploitation de la plateforme
-- **À quoi sert l'écran** — Capturer le paramétrage d'un établissement pilote — listes de valeurs, rôles, paramètres — et l'appliquer à d'autres établissements.
+- **À quoi sert l'écran** — Capturer le paramétrage d'un établissement pilote — listes de valeurs, rôles, paramètres, formulaires publiés, cycles de vie configurés — et l'appliquer à d'autres établissements.
 - **Capturer** — « Code » (minuscules, chiffres et tirets), « Libellé » et « Depuis l'établissement », puis « Capturer ».
 - **Appliquer** — « Appliquer à » un établissement, puis « Appliquer ». Une application ajoute ce qui manque et ne défait rien, sauf si « Aligner ce qui existe déjà sur le modèle » est coché. Le rapport d'application détaille chaque élément, son issue et le motif d'un refus.
+- **Formulaires et cycles de vie** — Un formulaire arrive en brouillon : sa publication reste au pilotage clinique de l'établissement, qui confirme aussi son propre droit d'usage d'un instrument sous licence. Un cycle de vie est publié, après validation, si l'établissement suit encore le cycle par défaut ; s'il a configuré le sien, il le garde, sauf alignement.
 
 ## Contenu éducatif (module `education`)
 

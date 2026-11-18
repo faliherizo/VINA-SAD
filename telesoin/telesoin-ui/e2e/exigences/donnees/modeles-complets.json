@@ -1,0 +1,26 @@
+{
+  "source": "DYN-06 — modèles complets : formulaires en brouillon, cycles de vie publiés, modèle choisi à l'inscription (ADR-0009). Doublures d'essai, non un paramétrage réel.",
+  "modele": {
+    "code": "essai-complet",
+    "libelle": "Modèle d'essai complet",
+    "valeurs": [{}],
+    "roles": [],
+    "parametres": [],
+    "formulaires": [{ "code": "SUIVI-CHUTES" }],
+    "cycles": [{ "objet": "tache" }],
+    "capturePar": "exploitation",
+    "captureA": "2026-11-17T12:00:00Z"
+  },
+  "application": [
+    { "categorie": "référentiel", "element": "type-d-intervention · VISITE_CONJOINTE", "issue": "AJOUTE", "motif": "" },
+    { "categorie": "formulaire", "element": "SUIVI-CHUTES", "issue": "AJOUTE", "motif": "" },
+    { "categorie": "cycle de vie", "element": "tache", "issue": "REFUSE", "motif": "Une autre version de « tache » vient d'être publiée : rechargez avant de publier." }
+  ],
+  "scenario": {
+    "resumeModele": "1 valeur(s), 0 rôle(s), 0 paramètre(s), 1 formulaire(s), 1 cycle(s) de vie",
+    "resumeApplication": "2 ajouté(s), 0 aligné(s), 0 déjà présent(s), 1 refusé(s).",
+    "code": "SQ-EST",
+    "nom": "Santé Québec — Estrie",
+    "resumeInscription": "Modèle « essai-complet » appliqué à SQ-EST : 2 ajouté(s), 0 aligné(s), 0 déjà présent(s), 1 refusé(s)."
+  }
+}

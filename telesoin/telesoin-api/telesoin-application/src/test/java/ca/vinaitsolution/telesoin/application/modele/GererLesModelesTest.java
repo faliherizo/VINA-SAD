@@ -3,10 +3,23 @@ package ca.vinaitsolution.telesoin.application.modele;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVieDansLesModeles;
+import ca.vinaitsolution.telesoin.application.cyclevie.GererLesCyclesDeVie;
+import ca.vinaitsolution.telesoin.application.doubles.ContratsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.FinsDeContratEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
+import ca.vinaitsolution.telesoin.application.questionnaire.FormulairesDansLesModeles;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
+import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
+import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
+import ca.vinaitsolution.telesoin.domain.plateforme.CycleDeModele;
+import ca.vinaitsolution.telesoin.domain.plateforme.FormulaireDeModele;
+import ca.vinaitsolution.telesoin.domain.questionnaire.BrouillonQuestionnaire;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
+import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
@@ -130,9 +143,16 @@ class GererLesModelesTest {
             () -> new UUID(6, compteur.incrementAndGet()));
     private final ParametresDEssai parametres = new ParametresDEssai(HORLOGE);
     private final DepotsEnMemoire.Etablissements etablissements = new DepotsEnMemoire.Etablissements();
+    private final DepotsEnMemoire.RedactionQuestionnaires redaction = new DepotsEnMemoire.RedactionQuestionnaires();
+    private final CyclesDeVieDEssai cycles = new CyclesDeVieDEssai(HORLOGE);
     private final GererLesModeles gerer = new GererLesModeles(depotModeles, etablissements,
             new CiblesDesModeles(chargementReferentiels, chargementRoles, CatalogueDesPermissions.depuis(MODULES),
-                    parametres.lecture(), parametres), HORLOGE);
+                    parametres.lecture(), parametres,
+                    new FormulairesDansLesModeles(redaction, new DepotsEnMemoire.Provenances(), HORLOGE),
+                    new CyclesDeVieDansLesModeles(cycles.cycles())), HORLOGE);
+    private final InscrireSelonUnModele inscrireSelonUnModele = new InscrireSelonUnModele(
+            new GererLesEtablissements(etablissements, new FinsDeContratEnMemoire(), new ContratsEnMemoire(), HORLOGE),
+            gerer, depotModeles);
 
     {
         etablissements.enregistrer(Etablissement.inscrire(PILOTE, "Gaspésie", "exploitation", Instant.EPOCH));
@@ -218,7 +238,7 @@ class GererLesModelesTest {
                         new ModeleDeParametrage.RoleDeModele("INTERVENANT", "Intervenant", Set.of())),
                 List.of(new ModeleDeParametrage.ParametreDeModele("identite", "motDePasseLongueurMinimale", "8"),
                         new ModeleDeParametrage.ParametreDeModele("inconnu", "x", "1")),
-                "exploitation", Instant.EPOCH));
+                List.of(), List.of(), "exploitation", Instant.EPOCH));
 
         RapportDApplication rapport = gerer.appliquer(EXPLOITANT, "SQ-BSL", "douteux", true);
 
@@ -241,5 +261,68 @@ class GererLesModelesTest {
                 .isInstanceOf(RessourceIntrouvable.class);
         assertThatThrownBy(() -> gerer.capturer(EXPLOITANT, "x", "X", "SQ-XX")).isInstanceOf(RessourceIntrouvable.class);
         assertThatThrownBy(() -> gerer.rapportsDe(EXPLOITANT, "SQ-XX")).isInstanceOf(RessourceIntrouvable.class);
+    }
+
+    /** Le pilote a publié un formulaire et configuré le cycle des tâches. */
+    private void configurerFormulaireEtCycle() {
+        BrouillonQuestionnaire suivi = BrouillonQuestionnaire.creer("SUIVI-CHUTES", PILOTE, "Suivi des chutes",
+                "pilote", Instant.EPOCH);
+        suivi.definirLesQuestions(List.of(Question.ouiNon("CHUTE", "Avez-vous chuté?", true)), "pilote", Instant.EPOCH);
+        redaction.enregistrerBrouillon(suivi);
+        redaction.publier(ContexteAutorisation.systeme(PILOTE), suivi.publier(1, Instant.EPOCH));
+        DefinitionDeCycleDeVie.Contenu defaut = CycleDeVieDesTaches.DECLARATION.parDefaut();
+        new GererLesCyclesDeVie(cycles.cycles()).publier(new ContexteAutorisation("admin.gim", PILOTE, Set.of(),
+                EnumSet.of(Role.ROLE_TS_ADMINISTRATION)), CycleDeVieDesTaches.OBJET, new DefinitionDeCycleDeVie.Contenu(
+                "A_FAIRE", defaut.etats(), defaut.transitions().subList(0, defaut.transitions().size() - 1)));
+    }
+
+    @Test
+    @DisplayName("formulaires publiés et cycles configurés se capturent, s'appliquent et se réappliquent sans rien changer")
+    void formulairesEtCycles() {
+        configurerFormulaireEtCycle();
+        ModeleDeParametrage modele = gerer.capturer(EXPLOITANT, "est-du-quebec", "Est-du-Québec", "SQ-GIM");
+        assertThat(modele.formulaires()).extracting(FormulaireDeModele::code).containsExactly("SUIVI-CHUTES");
+        assertThat(modele.cycles()).extracting(CycleDeModele::objet).containsExactly(CycleDeVieDesTaches.OBJET);
+
+        RapportDApplication premier = gerer.appliquer(EXPLOITANT, "SQ-BSL", "est-du-quebec", false);
+        assertThat(premier.lignes()).filteredOn(ligne -> ligne.issue() == Issue.AJOUTE)
+                .extracting(RapportDApplication.Ligne::categorie).contains("formulaire", "cycle de vie");
+        assertThat(cycles.cycles().enVigueur(CIBLE, CycleDeVieDesTaches.OBJET).publiePar()).isEqualTo("exploitation");
+
+        RapportDApplication second = gerer.appliquer(EXPLOITANT, "SQ-BSL", "est-du-quebec", true);
+        assertThat(second.lignes()).filteredOn(ligne -> !ligne.categorie().equals("référentiel"))
+                .extracting(RapportDApplication.Ligne::issue).containsOnly(Issue.DEJA_PRESENT);
+    }
+
+    @Test
+    @DisplayName("inscrire selon un modèle : l'établissement neuf reçoit le modèle, aligné; le rapport est conservé")
+    void inscriptionSelonUnModele() {
+        configurerLePilote();
+        configurerFormulaireEtCycle();
+        gerer.capturer(EXPLOITANT, "est-du-quebec", "Est-du-Québec", "SQ-GIM");
+
+        InscrireSelonUnModele.Inscrit inscrit = inscrireSelonUnModele.inscrire(EXPLOITANT,
+                new GererLesEtablissements.Inscription("SQ-EST", "Estrie", true), "est-du-quebec");
+
+        assertThat(inscrit.etablissement().etat()).isEqualTo("EN_PREPARATION");
+        assertThat(inscrit.rapport().aligner()).isTrue();
+        assertThat(inscrit.rapport().nombre(Issue.REFUSE)).isZero();
+        assertThat(redaction.brouillon(ContexteAutorisation.systeme(new IdentifiantEtablissement("SQ-EST")),
+                "SUIVI-CHUTES")).isPresent();
+        assertThat(gerer.rapportsDe(EXPLOITANT, "SQ-EST")).containsExactly(inscrit.rapport());
+    }
+
+    @Test
+    @DisplayName("inscrire selon un modèle inexistant est refusé, et rien n'est inscrit; réservé à l'exploitation")
+    void inscriptionSelonUnModeleInexistant() {
+        assertThatThrownBy(() -> inscrireSelonUnModele.inscrire(EXPLOITANT,
+                new GererLesEtablissements.Inscription("SQ-EST", "Estrie"), "inconnu"))
+                .isInstanceOf(RessourceIntrouvable.class).hasMessageContaining("n'a pas été inscrit");
+        assertThat(etablissements.parIdentifiant(new IdentifiantEtablissement("SQ-EST"))).isEmpty();
+
+        ContexteAutorisation administration = new ContexteAutorisation("admin", CIBLE, Set.of(),
+                EnumSet.of(Role.ROLE_TS_ADMINISTRATION));
+        assertThatThrownBy(() -> inscrireSelonUnModele.inscrire(administration,
+                new GererLesEtablissements.Inscription("SQ-EST", "Estrie"), "inconnu")).isInstanceOf(AccesRefuse.class);
     }
 }

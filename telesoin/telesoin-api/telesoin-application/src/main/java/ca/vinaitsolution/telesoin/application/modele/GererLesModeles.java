@@ -18,6 +18,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.ParametresDuModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.RapportDApplication;
 import ca.vinaitsolution.telesoin.domain.plateforme.RapportDApplication.Issue;
 import ca.vinaitsolution.telesoin.domain.plateforme.RapportDApplication.Ligne;
+import ca.vinaitsolution.telesoin.domain.plateforme.VoletDeModele;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Libelles;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
@@ -69,12 +70,16 @@ public class GererLesModeles {
         return modeles.rapportsDe(inscrit(code));
     }
 
-    /** Capture les valeurs actives, les rôles personnalisés actifs et les paramètres fixés. */
+    /**
+     * Capture les valeurs actives, les rôles personnalisés actifs, les paramètres fixés, les
+     * formulaires publiés et les cycles de vie configurés.
+     */
     public ModeleDeParametrage capturer(ContexteAutorisation contexte, String code, String libelle, String depuis) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement source = inscrit(depuis);
         ModeleDeParametrage modele = new ModeleDeParametrage(code, libelle, valeursDe(source), rolesDe(source),
-                parametresDe(source), contexte.identifiantUtilisateur(), horloge.instant());
+                parametresDe(source), cibles.formulaires().capturer(source), cibles.cycles().capturer(source),
+                contexte.identifiantUtilisateur(), horloge.instant());
         modeles.enregistrer(modele);
         return modele;
     }
@@ -88,6 +93,10 @@ public class GererLesModeles {
         applique.valeurs().forEach(valeur -> lignes.add(appliquerValeur(cible, valeur, aligner)));
         applique.roles().forEach(role -> lignes.add(appliquerRole(cible, role, aligner)));
         applique.parametres().forEach(parametre -> lignes.add(appliquerParametre(contexte, cible, parametre, aligner)));
+        VoletDeModele.Application circonstances = new VoletDeModele.Application(aligner, contexte.identifiantUtilisateur());
+        applique.cycles().forEach(cycle -> lignes.add(cibles.cycles().appliquer(cible, cycle, circonstances)));
+        applique.formulaires().forEach(formulaire ->
+                lignes.add(cibles.formulaires().appliquer(cible, formulaire, circonstances)));
         RapportDApplication rapport = new RapportDApplication(cible, modele, aligner, contexte.identifiantUtilisateur(),
                 horloge.instant(), lignes);
         modeles.conserver(rapport);
