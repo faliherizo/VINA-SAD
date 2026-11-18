@@ -2,7 +2,6 @@ package ca.vinaitsolution.telesoin.application.communication;
 
 import ca.vinaitsolution.telesoin.domain.communication.CanalCommunication;
 import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
-import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.communication.EnvoiNotification;
 import ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi;
 import ca.vinaitsolution.telesoin.domain.communication.Rappel;
@@ -48,19 +47,19 @@ public class NotifierLesMesuresManquees {
 
     private final DepotMesuresAttendues depotMesuresAttendues;
     private final DepotUsagers depotUsagers;
-    private final DepotReglageDesRappels depotReglages;
+    private final HoraireDesRappels horaire;
     private final DepotCommunication depotCommunication;
     private final PasserelleDEnvoi passerelle;
     private final Clock horloge;
 
     public NotifierLesMesuresManquees(DepotMesuresAttendues depotMesuresAttendues,
                                       DepotUsagers depotUsagers,
-                                      DepotReglageDesRappels depotReglages,
+                                      HoraireDesRappels horaire,
                                       DepotCommunication depotCommunication,
                                       PasserelleDEnvoi passerelle, Clock horloge) {
         this.depotMesuresAttendues = depotMesuresAttendues;
         this.depotUsagers = depotUsagers;
-        this.depotReglages = depotReglages;
+        this.horaire = horaire;
         this.depotCommunication = depotCommunication;
         this.passerelle = passerelle;
         this.horloge = horloge;
@@ -79,8 +78,7 @@ public class NotifierLesMesuresManquees {
             ContexteAutorisation systeme = ContexteAutorisation.systeme(occurrence.etablissement());
             Rappel rappel = Rappel.depuis(occurrence, maintenant);
 
-            ReglageDesRappels reglage = depotReglages.reglageDe(systeme)
-                    .orElseGet(() -> ReglageDesRappels.parDefaut(occurrence.etablissement()));
+            ReglageDesRappels reglage = horaire.enVigueur(systeme);
             if (!rappel.estPertinentA(maintenant, reglage) || dejaRappele(rappel, reglage)) {
                 continue;
             }

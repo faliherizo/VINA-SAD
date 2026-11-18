@@ -9,6 +9,9 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import java.time.Clock;
+import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -38,10 +41,14 @@ class ReglerLesRappelsTest {
     private DepotsEnMemoire.Reglages reglages;
     private ReglerLesRappels regler;
 
+    /** La Capitale à l'heure de l'Est, l'Abitibi réglée sur Vancouver : deux calendriers distincts. */
+    private final CalendrierDesEtablissements calendrier = etablissement -> Clock.system(
+            etablissement.equals(ABITIBI) ? ZoneId.of("America/Vancouver") : ZoneId.of("America/Toronto"));
+
     @BeforeEach
     void preparer() {
-        reglages = new DepotsEnMemoire.Reglages();
-        regler = new ReglerLesRappels(reglages);
+        reglages = new DepotsEnMemoire.Reglages(calendrier);
+        regler = new ReglerLesRappels(reglages, new HoraireDesRappels(reglages, calendrier));
     }
 
     private ContexteAutorisation contexte(IdentifiantEtablissement etablissement, Role... roles) {
@@ -73,6 +80,37 @@ class ReglerLesRappelsTest {
         assertThat(vue.avanceEnMinutes()).isEqualTo(240);
         assertThat(vue.graceEnMinutes()).isEqualTo(360);
         assertThat(vue.fuseau()).isEqualTo("America/Toronto");
+        assertThat(vue.fuseauImpose()).isFalse();
+    }
+
+    @Test
+    @DisplayName("le défaut suit le fuseau de l'établissement, et non l'heure de l'Est pour tous")
+    void defautAuFuseauDeLEtablissement() {
+        // Avant DYN-05, le défaut fixait America/Toronto quel que soit l'établissement.
+        ReglerLesRappels.VueReglage vue = regler.consulter(contexte(ABITIBI, Role.ROLE_TS_PILOTAGE));
+
+        assertThat(vue.fuseau()).isEqualTo("America/Vancouver");
+        assertThat(vue.fuseauImpose()).isFalse();
+    }
+
+    @Test
+    @DisplayName("sans fuseau saisi, l'horaire suit celui de l'établissement; un fuseau nommé s'impose")
+    void fuseauFacultatif() {
+        ContexteAutorisation abitibi = contexte(ABITIBI, Role.ROLE_TS_PILOTAGE);
+
+        ReglerLesRappels.VueReglage suivi = regler.enregistrer(abitibi,
+                commande("07:30", "21:00", 120, 180, " "));
+        assertThat(suivi.fuseau()).isEqualTo("America/Vancouver");
+        assertThat(suivi.fuseauImpose()).isFalse();
+        assertThat(regler.consulter(abitibi).fuseauImpose()).isFalse();
+
+        ReglerLesRappels.VueReglage impose = regler.enregistrer(abitibi,
+                commande("07:30", "21:00", 120, 180, "America/Toronto"));
+        assertThat(impose.fuseau()).isEqualTo("America/Toronto");
+        assertThat(regler.consulter(abitibi).fuseauImpose()).isTrue();
+
+        assertThat(regler.enregistrer(abitibi, commande("07:30", "21:00", 120, 180, null))
+                .fuseauImpose()).isFalse();
     }
 
     @Test
@@ -133,9 +171,6 @@ class ReglerLesRappelsTest {
                 commande("08:00", "20:00", 240, 360, "Quelque/Part")))
                 .isInstanceOf(RegleMetierViolee.class)
                 .hasMessageContaining("America/Toronto");
-        assertThatThrownBy(() -> regler.enregistrer(pilote(),
-                commande("08:00", "20:00", 240, 360, null)))
-                .isInstanceOf(RegleMetierViolee.class);
     }
 
     @Test

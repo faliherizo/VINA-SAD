@@ -971,7 +971,15 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await page.route('**/api/communication/reglage-des-rappels', async (route) => {
     if (route.request().method() === 'PUT') {
       const saisi = route.request().postDataJSON() as Record<string, unknown>;
-      await route.fulfill({ json: { ...saisi, parDefaut: false } });
+      // Un fuseau vide suit celui de l'établissement, que le serveur rend comme fuseau effectif.
+      await route.fulfill({
+        json: {
+          ...saisi,
+          fuseau: saisi['fuseau'] || 'America/Toronto',
+          fuseauImpose: Boolean(saisi['fuseau']),
+          parDefaut: false,
+        },
+      });
       return;
     }
     await route.fulfill({
@@ -981,6 +989,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
         avanceEnMinutes: 240,
         graceEnMinutes: 360,
         fuseau: 'America/Toronto',
+        fuseauImpose: false,
         parDefaut: true,
       },
     });

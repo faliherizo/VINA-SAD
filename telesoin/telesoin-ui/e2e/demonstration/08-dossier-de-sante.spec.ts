@@ -59,7 +59,8 @@ test('le dossier de santé, puis l’aide à l’interprétation', async ({ page
       .filter({ has: page.getByRole('button', { name: 'Résoudre' }) });
 
   if (await hypertensionActive.count()) {
-    page.once('dialog', (invite) => void invite.accept(new Date().toISOString().slice(0, 10)));
+    // Jour civil local, comme l'écran : en UTC, le soir, ce serait déjà le lendemain.
+    page.once('dialog', (invite) => void invite.accept(new Date().toLocaleDateString('en-CA')));
     await hypertensionActive.first().getByRole('button', { name: 'Résoudre' }).click();
     await expect(hypertensionActive).toHaveCount(0, { timeout: 15_000 });
   }

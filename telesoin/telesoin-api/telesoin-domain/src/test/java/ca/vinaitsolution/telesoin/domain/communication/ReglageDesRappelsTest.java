@@ -39,7 +39,7 @@ class ReglageDesRappelsTest {
     private static final Instant TROIS_HEURES = Instant.parse("2027-11-15T08:00:00Z");
 
     private static ReglageDesRappels reglage() {
-        return ReglageDesRappels.parDefaut(CAPITALE);
+        return ReglageDesRappels.parDefaut(CAPITALE, EST);
     }
 
     @Nested
@@ -203,6 +203,41 @@ class ReglageDesRappelsTest {
     }
 
     @Nested
+    @DisplayName("Le défaut, au fuseau de l'établissement (DYN-05)")
+    class DefautAuFuseauDeLEtablissement {
+
+        private static final ZoneId VANCOUVER = ZoneId.of("America/Vancouver");
+
+        /** 5 h 30 à Vancouver, 8 h 30 à Toronto : la limite que l'ancien défaut franchissait. */
+        private static final Instant AUBE_A_VANCOUVER = Instant.parse("2027-11-15T13:30:00Z");
+
+        @Test
+        @DisplayName("à 5 h 30 à Vancouver, le défaut ne dérange personne, même s'il est 8 h 30 à Toronto")
+        void leDefautSuitLeFuseauDeLEtablissement() {
+            /*
+             * L'ancien défaut fixait America/Toronto pour tous : à 5 h 30 heure du Pacifique, il en
+             * était 8 h 30 à l'Est, et le rappel partait avant l'aube.
+             */
+            ReglageDesRappels defaut = ReglageDesRappels.parDefaut(CAPITALE, VANCOUVER);
+
+            assertThat(defaut.fuseau()).isEqualTo(VANCOUVER);
+            assertThat(defaut.fuseauImpose()).isFalse();
+            assertThat(defaut.estDansLaJournee(AUBE_A_VANCOUVER)).isFalse();
+            assertThat(defaut.estDansLaJournee(AUBE_A_VANCOUVER.plus(Duration.ofHours(3)))).isTrue();
+        }
+
+        @Test
+        @DisplayName("un fuseau nommé explicitement est imposé aux rappels")
+        void unFuseauNommeEstImpose() {
+            ReglageDesRappels impose = new ReglageDesRappels(CAPITALE, LocalTime.of(8, 0),
+                    LocalTime.of(20, 0), Duration.ofHours(4), Duration.ofHours(6), EST);
+
+            assertThat(impose.fuseauImpose()).isTrue();
+            assertThat(impose.estDansLaJournee(AUBE_A_VANCOUVER)).isTrue();
+        }
+    }
+
+    @Nested
     @DisplayName("Ajustements")
     class Ajustements {
 
@@ -218,7 +253,19 @@ class ReglageDesRappelsTest {
             assertThat(ajuste.avance()).isEqualTo(Duration.ofHours(2));
             assertThat(ajuste.grace()).isEqualTo(Duration.ofHours(3));
             assertThat(ajuste.fuseau()).isEqualTo(EST);
+            assertThat(ajuste.fuseauImpose()).isFalse();
             assertThat(ajuste.etablissement()).isEqualTo(CAPITALE);
+        }
+
+        @Test
+        @DisplayName("un fuseau imposé le reste après un ajustement")
+        void leFuseauImposeSurvitAuxAjustements() {
+            ReglageDesRappels impose = new ReglageDesRappels(CAPITALE, LocalTime.of(8, 0),
+                    LocalTime.of(20, 0), Duration.ofHours(4), Duration.ofHours(6), EST)
+                    .avecHoraire(LocalTime.of(9, 0), LocalTime.of(17, 0))
+                    .avecDelais(Duration.ofHours(2), Duration.ofHours(3));
+
+            assertThat(impose.fuseauImpose()).isTrue();
         }
 
         @Test

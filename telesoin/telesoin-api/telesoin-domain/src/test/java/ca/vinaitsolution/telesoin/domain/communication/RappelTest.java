@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -79,7 +80,7 @@ class RappelTest {
          * décide donc plus : il demande à l'horaire de son établissement.
          */
         Rappel rappel = Rappel.depuis(attendue(), ECHEANCE);
-        ReglageDesRappels reglage = ReglageDesRappels.parDefaut(CIUSSS);
+        ReglageDesRappels reglage = ReglageDesRappels.parDefaut(CIUSSS, ZoneId.of("America/Toronto"));
 
         assertThat(rappel.estPertinentA(ECHEANCE, reglage))
                 .isEqualTo(reglage.autorise(ECHEANCE, ECHEANCE));

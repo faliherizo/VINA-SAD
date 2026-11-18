@@ -1767,15 +1767,34 @@ public final class DepotsEnMemoire {
     public static class Reglages implements DepotReglageDesRappels {
 
         private final Map<String, ReglageDesRappels> contenu = new LinkedHashMap<>();
+        private final ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements calendrier;
+
+        /** Tous les établissements à l'heure de l'Est. */
+        public Reglages() {
+            this(etablissement -> java.time.Clock.system(java.time.ZoneId.of("America/Toronto")));
+        }
+
+        public Reglages(ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements calendrier) {
+            this.calendrier = calendrier;
+        }
 
         @Override
         public void enregistrer(ReglageDesRappels reglage) {
             contenu.put(reglage.etablissement().code(), reglage);
         }
 
+        /**
+         * Comme l'adaptateur JPA : un fuseau non imposé se relit au calendrier de l'établissement,
+         * de sorte qu'un changement de son fuseau s'applique sans réenregistrer l'horaire.
+         */
         @Override
         public Optional<ReglageDesRappels> reglageDe(ContexteAutorisation contexte) {
-            return Optional.ofNullable(contenu.get(contexte.etablissement().code()));
+            return Optional.ofNullable(contenu.get(contexte.etablissement().code()))
+                    .map(reglage -> reglage.fuseauImpose() ? reglage
+                            : new ReglageDesRappels(reglage.etablissement(),
+                                    reglage.debutDeLaJournee(), reglage.finDeLaJournee(),
+                                    reglage.avance(), reglage.grace(),
+                                    calendrier.horlogeDe(reglage.etablissement()).getZone(), false));
         }
     }
 

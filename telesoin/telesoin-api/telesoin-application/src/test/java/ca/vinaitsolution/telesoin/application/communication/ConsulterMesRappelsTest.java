@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
 import ca.vinaitsolution.telesoin.domain.mesure.PlanificationMesure;
 import ca.vinaitsolution.telesoin.domain.mesure.StatutMesureAttendue;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -22,6 +23,7 @@ import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
@@ -67,7 +69,14 @@ class ConsulterMesRappelsTest {
 
     private ConsulterMesRappels rappelsA(Instant instant) {
         Clock horloge = Clock.fixed(instant, ZoneOffset.UTC);
-        return new ConsulterMesRappels(attendues, PorteesDEssai.duDossier(consentements, horloge), reglages, horloge);
+        return rappelsA(instant, ZoneId.of("America/Toronto"));
+    }
+
+    private ConsulterMesRappels rappelsA(Instant instant, ZoneId fuseauDeLEtablissement) {
+        Clock horloge = Clock.fixed(instant, ZoneOffset.UTC);
+        CalendrierDesEtablissements calendrier = etablissement -> horloge.withZone(fuseauDeLEtablissement);
+        return new ConsulterMesRappels(attendues, PorteesDEssai.duDossier(consentements, horloge),
+                new HoraireDesRappels(reglages, calendrier), horloge);
     }
 
     private ContexteAutorisation usagerLuiMeme() {
@@ -166,13 +175,30 @@ class ConsulterMesRappelsTest {
     }
 
     @Test
+    @DisplayName("sans horaire fixé, à 5 h 30 à Vancouver, aucun rappel, bien qu'il soit 8 h 30 à Toronto")
+    void defautAuFuseauDeLEtablissement() {
+        /*
+         * L'ancien défaut lisait l'horaire à l'heure de l'Est pour tous : 13 h 30 UTC, c'est 8 h 30
+         * à Toronto, dans la journée — et 5 h 30 à Vancouver, où le rappel réveillait l'usager.
+         */
+        Instant aubeAVancouver = Instant.parse("2027-11-15T13:30:00Z");
+        occurrence(Parametre.POIDS, aubeAVancouver.plus(Duration.ofHours(1)),
+                StatutMesureAttendue.PLANIFIEE);
+
+        assertThat(rappelsA(aubeAVancouver, ZoneId.of("America/Vancouver"))
+                .executer(usagerLuiMeme(), USAGER)).isEmpty();
+        assertThat(rappelsA(aubeAVancouver, ZoneId.of("America/Toronto"))
+                .executer(usagerLuiMeme(), USAGER)).hasSize(1);
+    }
+
+    @Test
     @DisplayName("un établissement peut allonger sa journée, et ses usagers voient davantage")
     void horaireElargi() {
         // Le réglage appartient à l'établissement : un service de soir doit pouvoir rappeler le
         // soir, sans que personne ne recompile.
         occurrence(Parametre.POIDS, NUIT.plus(Duration.ofHours(2)),
                 StatutMesureAttendue.PLANIFIEE);
-        reglages.enregistrer(ReglageDesRappels.parDefaut(CAPITALE)
+        reglages.enregistrer(ReglageDesRappels.parDefaut(CAPITALE, ZoneId.of("America/Toronto"))
                 .avecHoraire(java.time.LocalTime.of(0, 0), java.time.LocalTime.of(23, 59)));
         ConsulterMesRappels laNuit = rappelsA(NUIT);
 
@@ -233,7 +259,7 @@ class ConsulterMesRappelsTest {
                 new EtatPersisteOccurrence(StatutMesureAttendue.PLANIFIEE, null, null, null));
 
         assertThat(ConsulterMesRappels.depuisLesOccurrences(List.of(proche, lointaine), MAINTENANT,
-                ReglageDesRappels.parDefaut(CAPITALE)))
+                ReglageDesRappels.parDefaut(CAPITALE, ZoneId.of("America/Toronto"))))
                 .hasSize(1);
     }
 }

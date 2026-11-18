@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.domain.mesure.DepotMesuresAttendues;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
 import ca.vinaitsolution.telesoin.domain.mesure.StatutMesureAttendue;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
@@ -34,11 +35,9 @@ import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -90,12 +89,13 @@ public class InterpreterLeDossier {
     private final DepotConsentementsDAideAutomatisee depotConsentementsDAide;
     private final LectureDuDossierDeSante dossierDeSante;
     private final InterpreteClinique interprete;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
 
     public InterpreterLeDossier(Depots depots, DepotSyntheses depotSyntheses,
                                 DepotConsentementsDAideAutomatisee depotConsentementsDAide,
                                 LectureDuDossierDeSante dossierDeSante,
-                                InterpreteClinique interprete, Clock horloge) {
+                                InterpreteClinique interprete,
+                                CalendrierDesEtablissements calendrier) {
         this.depotEpisodes = depots.episodes();
         this.depotMesures = depots.mesures();
         this.depotMesuresAttendues = depots.mesuresAttendues();
@@ -108,7 +108,7 @@ public class InterpreterLeDossier {
         this.depotConsentementsDAide = depotConsentementsDAide;
         this.dossierDeSante = dossierDeSante;
         this.interprete = interprete;
-        this.horloge = horloge;
+        this.calendrier = calendrier;
     }
 
     /**
@@ -163,7 +163,7 @@ public class InterpreterLeDossier {
 
     @Journalise(ActeJournalise.PRODUIRE_SYNTHESE)
     public SyntheseClinique executer(ContexteAutorisation contexte, Commande commande) {
-        Instant maintenant = horloge.instant();
+        Instant maintenant = calendrier.horlogeDe(contexte.etablissement()).instant();
         AccesAuDossier.exiger(contexte, commande.usager(), AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE,
                 depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
 
@@ -271,8 +271,11 @@ public class InterpreterLeDossier {
         }
         Usager trouve = fiche.get();
         LocalDate naissance = trouve.dateDeNaissance();
-        int age = naissance == null ? 0
-                : (int) ChronoUnit.YEARS.between(naissance, LocalDate.ofInstant(maintenant, ZoneOffset.UTC));
+        // L'âge change à minuit au calendrier de l'établissement, non en UTC : la veille de son
+        // anniversaire, passé 19 h à Montréal, l'UTC lui donnait déjà son nouvel âge.
+        LocalDate aujourdHui = LocalDate.ofInstant(maintenant,
+                calendrier.horlogeDe(contexte.etablissement()).getZone());
+        int age = naissance == null ? 0 : (int) ChronoUnit.YEARS.between(naissance, aujourdHui);
         String sexe = trouve.nam() == null ? null : (trouve.nam().estFeminin() ? "féminin" : "masculin");
         return new DonneesAInterpreter.ProfilSommaire(Math.max(0, age), sexe);
     }

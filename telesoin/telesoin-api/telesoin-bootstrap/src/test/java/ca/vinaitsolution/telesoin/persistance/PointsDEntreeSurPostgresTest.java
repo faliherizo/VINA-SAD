@@ -101,6 +101,24 @@ class PointsDEntreeSurPostgresTest extends SurPostgresReel {
         }
 
         @Test
+        @DisplayName("sans fuseau saisi, l'horaire suit celui de l'établissement (colonne NULL, 064)")
+        void reglageAuFuseauDeLEtablissement() throws Exception {
+            mvc.perform(en(put("/api/communication/reglage-des-rappels"), "dr.gagnon", PILOTE)
+                            .content("""
+                                    {"debutDeLaJournee":"07:00","finDeLaJournee":"19:00",
+                                     "avanceEnMinutes":30,"graceEnMinutes":120}
+                                    """))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.fuseauImpose").value(false));
+            mvc.perform(en(get("/api/communication/reglage-des-rappels"), "dr.gagnon", PILOTE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.debutDeLaJournee").value("07:00"))
+                    .andExpect(jsonPath("$.fuseau").value("America/Toronto"))
+                    .andExpect(jsonPath("$.fuseauImpose").value(false))
+                    .andExpect(jsonPath("$.parDefaut").value(false));
+        }
+
+        @Test
         @DisplayName("une avance hors bornes est refusée à la frontière")
         void reglageHorsBornes() throws Exception {
             mvc.perform(en(put("/api/communication/reglage-des-rappels"), "dr.gagnon", PILOTE)

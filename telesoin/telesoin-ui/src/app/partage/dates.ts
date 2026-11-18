@@ -21,7 +21,38 @@
  *                   lue directement rendrait cette fonction inéprouvable une demi-journée sur deux,
  *                   ce qui est précisément la façon dont le défaut est passé
  */
-export function enInstantDuJour(date: string, maintenant: Date = new Date()): string {
+export function enInstantDuJour(date: string, maintenant: Date): string {
   const midi = new Date(`${date}T12:00:00Z`);
   return (midi.getTime() > maintenant.getTime() ? maintenant : midi).toISOString();
+}
+
+/**
+ * Le jour civil d'un instant (« AAAA-MM-JJ »), décalé d'un nombre de jours.
+ *
+ * <p>Remplace `toISOString().slice(0, 10)`, qui rend le jour <strong>UTC</strong> : à partir de
+ * 19 h au Québec (20 h l'été), « aujourd'hui » valait déjà le lendemain — date proposée par défaut,
+ * borne `max` d'un champ de date, fin de période d'une extraction.
+ *
+ * <p>Le décalage se compte sur le calendrier, non en heures : « il y a 90 jours » reste un jour
+ * civil même lorsqu'un changement d'heure tombe dans l'intervalle.
+ *
+ * @param instant instant de référence — injecté, pour éprouver la limite du jour
+ * @param decalageJours jours à ajouter (négatif : dans le passé)
+ * @param fuseau fuseau IANA; à défaut, celui du navigateur
+ */
+export function jourCivil(instant: Date, decalageJours = 0, fuseau?: string): string {
+  // Les parties nommées, et non la chaîne formatée : l'ordre et le séparateur d'une locale ne sont
+  // pas un contrat.
+  const parties: Record<string, number> = {};
+  const format = new Intl.DateTimeFormat('en-CA', {
+    timeZone: fuseau,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  });
+  for (const { type, value } of format.formatToParts(instant)) {
+    parties[type] = Number(value);
+  }
+  const jour = new Date(Date.UTC(parties['year'], parties['month'] - 1, parties['day'] + decalageJours));
+  return jour.toISOString().slice(0, 10);
 }

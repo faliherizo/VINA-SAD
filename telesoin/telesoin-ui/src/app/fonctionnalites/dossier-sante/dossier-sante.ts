@@ -27,6 +27,7 @@ import {
 } from '../../partage/modeles-sante';
 import { ServiceSante } from './service-sante';
 import { enInstantDuJour } from '../../partage/dates';
+import { Horloge } from '../../noyau/horloge';
 
 type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chronologie';
 
@@ -980,7 +981,10 @@ export class DossierSante {
   protected readonly indexActif = signal(-1);
   protected readonly naturesRetenues = signal(new Set<NatureChronologie>());
 
-  protected readonly aujourdHui = new Date().toISOString().slice(0, 10);
+  private readonly horloge = inject(Horloge);
+
+  /** Au jour civil local : en UTC, la date proposée passait au lendemain dès 19 h au Québec. */
+  protected readonly aujourdHui = this.horloge.aujourdHui();
 
   protected readonly onglets: readonly { cle: Onglet; libelle: string }[] = [
     { cle: 'problemes', libelle: 'Problèmes' },
@@ -1209,7 +1213,7 @@ export class DossierSante {
         libelle: this.formProbleme.libelle,
         systemeDeCodage: this.formProbleme.systemeDeCodage || null,
         code: this.formProbleme.code || null,
-        constateA: enInstantDuJour(this.formProbleme.constateA),
+        constateA: enInstantDuJour(this.formProbleme.constateA, this.horloge.maintenant()),
         precision: this.formProbleme.precision || null,
       });
       this.formProbleme = {
@@ -1230,7 +1234,7 @@ export class DossierSante {
     );
     if (date) {
       await this.avecEnregistrement(() =>
-        this.service.resoudreUnProbleme(probleme.identifiant, enInstantDuJour(date)),
+        this.service.resoudreUnProbleme(probleme.identifiant, enInstantDuJour(date, this.horloge.maintenant())),
       );
     }
   }
@@ -1345,7 +1349,7 @@ export class DossierSante {
         voie: this.formMedicament.voie,
         source: this.formMedicament.source,
         prescripteur: this.prescripteurExige() ? this.formMedicament.prescripteur || null : null,
-        debutA: enInstantDuJour(this.formMedicament.debutA),
+        debutA: enInstantDuJour(this.formMedicament.debutA, this.horloge.maintenant()),
         derogationAllergie: this.formMedicament.derogationAllergie || null,
       });
       // Voie et source restent celles choisies : ce sont des identifiants du référentiel.
@@ -1369,7 +1373,7 @@ export class DossierSante {
       await this.avecEnregistrement(() =>
         this.service.arreterUnTraitement(
           ligne.identifiant,
-          enInstantDuJour(this.aujourdHui),
+          enInstantDuJour(this.aujourdHui, this.horloge.maintenant()),
           motif,
         ),
       );
@@ -1384,7 +1388,7 @@ export class DossierSante {
       await this.service.consignerUneConsultation({
         type: form.type,
         motif: form.motif,
-        realiseeA: enInstantDuJour(form.realiseeA),
+        realiseeA: enInstantDuJour(form.realiseeA, this.horloge.maintenant()),
         signesVitaux: {
           temperature: form.temperature || null,
           voieDeTemperature: form.voieDeTemperature || null,
