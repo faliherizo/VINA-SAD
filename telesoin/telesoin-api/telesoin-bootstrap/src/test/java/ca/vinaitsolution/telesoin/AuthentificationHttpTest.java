@@ -78,6 +78,27 @@ class AuthentificationHttpTest {
         }
 
         @Test
+        @DisplayName("rend les permissions de ses rôles, pour que l'interface n'offre que ce que le serveur acceptera")
+        void permissionsRendues() throws Exception {
+            ResponseEntity<String> ouverture = ouvrir("inf.tremblay", MOT_DE_PASSE);
+            JsonNode session = JSON.readTree(ouverture.getBody());
+
+            List<String> permissions = new java.util.ArrayList<>();
+            session.path("permissions").forEach(permission -> permissions.add(permission.asText()));
+            assertThat(permissions).contains("dossier-sante.dossier.consigner")
+                    .doesNotContain("objets-connectes.parc.gerer")
+                    .isSorted();
+
+            // La relecture au démarrage de l'interface rend les mêmes.
+            HttpHeaders entetes = new HttpHeaders();
+            entetes.put(HttpHeaders.COOKIE, ouverture.getHeaders().get(HttpHeaders.SET_COOKIE).stream()
+                    .map(temoin -> temoin.split(";", 2)[0]).toList());
+            JsonNode relue = JSON.readTree(client.exchange("/api/session", HttpMethod.GET,
+                    new HttpEntity<>(entetes), String.class).getBody());
+            assertThat(relue.path("permissions")).isEqualTo(session.path("permissions"));
+        }
+
+        @Test
         @DisplayName("dépose un témoin de session inaccessible au script de la page")
         void temoinHttpOnly() {
             List<String> temoins = ouvrir("inf.tremblay", MOT_DE_PASSE)

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 import ca.vinaitsolution.telesoin.application.identite.GererLesComptes;
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.infrastructure.securite.EtablirLaSessionHttp;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
@@ -83,11 +84,17 @@ public class SessionController {
      * jeton vis-à-vis du client légitime — il le connaît déjà — mais sur l'impossibilité, pour un
      * site tiers, de <em>lire</em> une réponse qui ne lui est pas destinée. Cette lecture exige une
      * session ouverte, et aucune origine étrangère n'est autorisée à en lire le corps.
+     *
+     * <p>{@code permissions} : celles que ses rôles d'établissement lui donnent (DYN-04), pour que
+     * l'interface n'offre que les gestes que le serveur acceptera — un rôle personnalisé n'a aucun
+     * rôle codé à montrer. {@code null} quand elles ne sont pas résolues : l'interface s'en remet
+     * alors aux rôles de départ, comme le serveur. Elles n'ouvrent rien par elles-mêmes; chaque
+     * adresse décide à nouveau.
      */
     public record VueSession(String identifiant, String nomAffichage, String etablissement,
                              String nomEtablissement, List<String> roles,
                              boolean motDePasseAChanger, String jetonAntiRejeu,
-                             boolean secondFacteurExige) {
+                             boolean secondFacteurExige, List<String> permissions) {
 
         /**
          * Ce que rend la première étape quand un second facteur est exigé : presque rien.
@@ -98,7 +105,7 @@ public class SessionController {
          * avec lui que la seconde étape sera soumise.
          */
         static VueSession enAttenteDeSecondFacteur(String jetonAntiRejeu) {
-            return new VueSession(null, null, null, null, List.of(), false, jetonAntiRejeu, true);
+            return new VueSession(null, null, null, null, List.of(), false, jetonAntiRejeu, true, null);
         }
     }
 
@@ -170,10 +177,16 @@ public class SessionController {
         return vueDe(ouverte, requete);
     }
 
+    /** Appelée une fois l'identité déposée : le contexte courant est celui de la session ouverte. */
     private VueSession vueDe(OuvrirUneSession.SessionOuverte session, HttpServletRequest requete) {
         return new VueSession(session.identifiant(), session.nomAffichage(),
                 session.etablissement(), session.nomEtablissement(), session.roles(),
-                session.motDePasseAChanger(), jetonAntiRejeu(requete), false);
+                session.motDePasseAChanger(), jetonAntiRejeu(requete), false,
+                permissionsDe(fournisseurContexte.courant()));
+    }
+
+    private static List<String> permissionsDe(ContexteAutorisation contexte) {
+        return contexte.permissionsResolues() ? contexte.permissions().stream().sorted().toList() : null;
     }
 
     /**
@@ -195,7 +208,7 @@ public class SessionController {
         return new VueSession(contexte.identifiantUtilisateur(), nomAffichage,
                 contexte.etablissement().code(), contexte.etablissement().code(),
                 contexte.roles().stream().map(Role::name).sorted().toList(), false,
-                jetonAntiRejeu(requete), false);
+                jetonAntiRejeu(requete), false, permissionsDe(contexte));
     }
 
     @DeleteMapping
