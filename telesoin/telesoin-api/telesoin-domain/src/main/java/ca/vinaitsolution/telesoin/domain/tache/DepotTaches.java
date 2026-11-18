@@ -11,7 +11,18 @@ import java.util.UUID;
 /** Port des tâches de suivi. */
 public interface DepotTaches {
 
+    /**
+     * Enregistre l'état courant de la tâche et ajoute à son historique celles de ses
+     * {@link Tache#transitionsEmpruntees() transitions empruntées} qui n'y sont pas encore : un
+     * second enregistrement de la même tâche n'écrit aucune ligne d'historique (DYN-08).
+     */
     void enregistrer(Tache tache);
+
+    /**
+     * L'historique conservé de la tâche, dans l'ordre où ses pas ont été faits; vide pour une tâche
+     * d'un autre établissement.
+     */
+    HistoriqueDeTache historique(ContexteAutorisation contexte, UUID tache);
 
     Optional<Tache> tache(ContexteAutorisation contexte, UUID identifiant);
 

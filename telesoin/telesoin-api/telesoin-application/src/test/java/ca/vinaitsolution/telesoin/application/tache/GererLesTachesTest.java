@@ -469,6 +469,65 @@ class GererLesTachesTest {
         }
 
         @Test
+        @DisplayName("l'historique relit chaque pas dans l'ordre, nommé dans la version de la tâche, motif compris")
+        void historique() {
+            ouvrirUnEpisode(null);
+            publierAvecValidation();
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("SOUMETTRE", " Dose à revoir "));
+
+            GererLesTaches.VueHistorique historique = gerer.historique(intervenante(), identifiant);
+
+            assertThat(historique.complet()).isTrue();
+            assertThat(historique.transitions()).hasSize(2);
+            GererLesTaches.VueEtapeDeTache ouverture = historique.transitions().getFirst();
+            assertThat(ouverture.de()).isNull();
+            assertThat(ouverture.libelleDe()).isNull();
+            assertThat(ouverture.transition()).isNull();
+            assertThat(ouverture.libelleTransition()).isNull();
+            assertThat(ouverture.vers()).isEqualTo("A_FAIRE");
+            assertThat(ouverture.libelleVers()).isEqualTo("À faire");
+            assertThat(ouverture.auteur()).isEqualTo("inf.tremblay");
+            assertThat(ouverture.survenueA()).isEqualTo(MAINTENANT);
+            GererLesTaches.VueEtapeDeTache soumission = historique.transitions().get(1);
+            assertThat(soumission).isEqualTo(new GererLesTaches.VueEtapeDeTache("A_FAIRE", "À faire", "A_VALIDER",
+                    "À valider par le médecin", "SOUMETTRE", "Soumettre au médecin", 2, "inf.tremblay", MAINTENANT,
+                    "Dose à revoir"));
+        }
+
+        @Test
+        @DisplayName("l'historique d'une tâche sans ligne d'ouverture se dit incomplet")
+        void historiqueIncomplet() {
+            ouvrirUnEpisode(null);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            // Une tâche reprise d'avant la conservation de l'historique : rien n'a été consigné.
+            taches.historiques.clear();
+
+            GererLesTaches.VueHistorique historique = gerer.historique(intervenante(), identifiant);
+
+            assertThat(historique.transitions()).isEmpty();
+            assertThat(historique.complet()).isFalse();
+        }
+
+        @Test
+        @DisplayName("l'historique suit la file : permission, établissement et portée d'équipe")
+        void historiqueCloisonne() {
+            IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+            ouvrirUnEpisode(equipe);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            assertThatThrownBy(() -> gerer.historique(contexte(CAPITALE), identifiant))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> gerer.historique(contexte(ABITIBI, Role.ROLE_TS_INTERVENANT), identifiant))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gerer.historique(intervenante(), "pas-un-uuid"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gerer.historique(intervenante().avecPortee(Set.of(CONSULTER_LES_TACHES)), identifiant))
+                    .as("hors de ses équipes, l'adresse saisie à la main n'ouvre rien").isInstanceOf(AccesRefuse.class);
+            assertThat(gerer.historique(contexte(CAPITALE, Role.ROLE_TS_PILOTAGE), identifiant).transitions()).hasSize(1);
+        }
+
+        @Test
         @DisplayName("la permission de la transition décide : refusée sans elle, permise avec")
         void permissionDeLaTransition() {
             ouvrirUnEpisode(null);

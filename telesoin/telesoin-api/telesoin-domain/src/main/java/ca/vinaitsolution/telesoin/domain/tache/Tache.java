@@ -9,6 +9,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,6 +48,11 @@ public final class Tache {
     private String motifDeCloture;
     private String cloturePar;
     private Instant clotureeA;
+    /**
+     * Les pas faits depuis l'ouverture ou la relecture de la tâche, à conserver. L'historique
+     * antérieur reste en base, en ajout seul : la tâche n'a pas à le charger pour avancer.
+     */
+    private final List<TransitionDeTache> transitionsEmpruntees = new ArrayList<>();
 
     private Tache(UUID identifiant, IdentifiantUsager usager, IdentifiantEtablissement etablissement,
                   OrigineTache origine, UUID faitDeclencheur, String creePar, Instant creeeA) {
@@ -82,6 +89,8 @@ public final class Tache {
         tache.assigner(ouverture.assigneA(), ouverture.equipeAssignee());
         tache.position = PositionDansLeCycle.initiale(cycle);
         tache.etat = EtatTache.valueOf(cycle.etatInitial().nature());
+        tache.transitionsEmpruntees.add(TransitionDeTache.origine(tache.position.etat(), cycle.version(),
+                tache.creePar, maintenant));
         return tache;
     }
 
@@ -168,6 +177,8 @@ public final class Tache {
             throw new RegleMetierViolee(("« %s » exige un motif : sans lui, l'équipe ne saura pas si le travail "
                     + "a été écarté ou oublié.").formatted(transition.libelle()));
         }
+        transitionsEmpruntees.add(new TransitionDeTache(UUID.randomUUID(), position.etat(), transition.vers(),
+                transition.code(), position.version(), passage.auteur(), passage.maintenant(), motif));
         position = new PositionDansLeCycle(transition.vers(), position.version());
         etat = nature;
         if (nature.estTerminale()) {
@@ -175,6 +186,14 @@ public final class Tache {
             cloturePar = passage.auteur();
             clotureeA = passage.maintenant();
         }
+    }
+
+    /**
+     * Les pas faits depuis l'ouverture ou la relecture, dans l'ordre : ce que l'enregistrement doit
+     * ajouter à l'historique s'il ne l'a pas déjà fait (DYN-08).
+     */
+    public List<TransitionDeTache> transitionsEmpruntees() {
+        return List.copyOf(transitionsEmpruntees);
     }
 
     public boolean estEnRetardA(Instant maintenant) {

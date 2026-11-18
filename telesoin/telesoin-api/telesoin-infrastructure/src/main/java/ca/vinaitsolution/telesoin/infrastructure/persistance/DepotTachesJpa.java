@@ -10,10 +10,13 @@ import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
 import ca.vinaitsolution.telesoin.domain.tache.EtatTache;
+import ca.vinaitsolution.telesoin.domain.tache.HistoriqueDeTache;
 import ca.vinaitsolution.telesoin.domain.tache.Tache;
+import ca.vinaitsolution.telesoin.domain.tache.TransitionDeTache;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
@@ -34,13 +37,22 @@ public class DepotTachesJpa implements DepotTaches {
             UUID.fromString("00000000-0000-0000-0000-000000000000");
 
     private final Repositories.TacheRepository taches;
+    private final Repositories.TransitionDeTacheRepository historiques;
     private final Clock horloge;
 
-    public DepotTachesJpa(Repositories.TacheRepository taches, Clock horloge) {
+    public DepotTachesJpa(Repositories.TacheRepository taches,
+                          Repositories.TransitionDeTacheRepository historiques, Clock horloge) {
         this.taches = taches;
+        this.historiques = historiques;
         this.horloge = horloge;
     }
 
+    /**
+     * L'état courant de la tâche est mis à jour; son historique, en ajout seul (DYN-08), ne reçoit
+     * que les pas qu'il n'a pas encore. Les reconnaître par leur identifiant, plutôt que par leur
+     * nombre : la tâche ne porte que les pas faits depuis sa relecture, et un second enregistrement
+     * du même objet ne doit rien écrire.
+     */
     @Override
     @Transactional
     public void enregistrer(Tache tache) {
@@ -63,6 +75,20 @@ public class DepotTachesJpa implements DepotTaches {
         entite.setCreePar(tache.creePar());
         entite.setCreeeA(tache.creeeA());
         taches.save(entite);
+        List<UUID> consignees = historiques.consignees(tache.identifiant());
+        int rang = consignees.size();
+        for (TransitionDeTache pas : tache.transitionsEmpruntees()) {
+            if (!consignees.contains(pas.identifiant())) {
+                historiques.save(new TransitionDeTacheJpa(pas, tache, ++rang));
+            }
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public HistoriqueDeTache historique(ContexteAutorisation contexte, UUID tache) {
+        return new HistoriqueDeTache(historiques.historique(tache, contexte.etablissement().code()).stream()
+                .map(TransitionDeTacheJpa::versDomaine).toList());
     }
 
     @Override

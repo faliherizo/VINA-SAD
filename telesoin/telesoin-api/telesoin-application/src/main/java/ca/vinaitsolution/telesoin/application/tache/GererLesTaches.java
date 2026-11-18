@@ -20,8 +20,10 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
+import ca.vinaitsolution.telesoin.domain.tache.HistoriqueDeTache;
 import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
 import ca.vinaitsolution.telesoin.domain.tache.Tache;
+import ca.vinaitsolution.telesoin.domain.tache.TransitionDeTache;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
@@ -49,6 +51,8 @@ import java.util.stream.Collectors;
  * l'ouverture de la tâche. Une tâche sans équipe relève de l'établissement et reste hors de vue.
  */
 public class GererLesTaches {
+
+    private static final String CONSULTER = "telesurveillance.taches.consulter";
 
     private final DepotTaches depot;
     private final DepotEpisodesSuivi depotEpisodes;
@@ -93,6 +97,23 @@ public class GererLesTaches {
                            String libelleEtat, String origine, String libelleOrigine,
                            boolean enRetard, String motifDeCloture, String creePar, Instant creeeA,
                            String etatDuCycle, List<VueTransition> transitions) {
+    }
+
+    /**
+     * Un pas de l'historique d'une tâche, nommé dans les termes de la version du cycle qu'elle suit.
+     * La ligne d'ouverture n'a ni état de départ ni transition.
+     */
+    public record VueEtapeDeTache(String de, String libelleDe, String vers, String libelleVers,
+                                  String transition, String libelleTransition, int versionDuCycle,
+                                  String auteur, Instant survenueA, String motif) {
+    }
+
+    /**
+     * L'historique d'une tâche, et s'il est complet : une tâche ouverte avant sa conservation n'a
+     * que sa ligne d'ouverture, et l'écran doit le dire plutôt que de laisser croire qu'elle a été
+     * close sans étape.
+     */
+    public record VueHistorique(List<VueEtapeDeTache> transitions, boolean complet) {
     }
 
     @Journalise(ActeJournalise.OUVRIR_TACHE)
@@ -147,6 +168,31 @@ public class GererLesTaches {
         depot.enregistrer(tache);
     }
 
+    /**
+     * L'historique conservé d'une tâche, dans l'ordre (DYN-08).
+     *
+     * <p>Mêmes habilitations et même portée que la file : une adresse saisie à la main ne doit pas
+     * ouvrir l'historique d'une tâche que la file a cachée.
+     */
+    public VueHistorique historique(ContexteAutorisation contexte, String identifiant) {
+        contexte.exigerPermission(CONSULTER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
+                Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
+        Tache tache = depot.tache(contexte, cle(identifiant))
+                .orElseThrow(() -> new RessourceIntrouvable("Tâche introuvable : " + identifiant));
+        portee.exiger(contexte, CONSULTER, tache.equipeAssignee());
+        DefinitionDeCycleDeVie cycle = cycleDe(tache);
+        HistoriqueDeTache historique = depot.historique(contexte, tache.identifiant());
+        return new VueHistorique(historique.transitions().stream().map(pas -> versVue(pas, cycle)).toList(),
+                historique.estComplet(tache.position()));
+    }
+
+    private static VueEtapeDeTache versVue(TransitionDeTache pas, DefinitionDeCycleDeVie cycle) {
+        return new VueEtapeDeTache(pas.de(), pas.estOrigine() ? null : cycle.etat(pas.de()).libelle(),
+                pas.vers(), cycle.etat(pas.vers()).libelle(), pas.transition(),
+                pas.estOrigine() ? null : cycle.transition(pas.transition(), pas.de()).libelle(),
+                pas.versionDuCycle(), pas.auteur(), pas.survenueA(), pas.motif());
+    }
+
     public void reassigner(ContexteAutorisation contexte, String identifiant, String intervenant) {
         Tache tache = charger(contexte, identifiant);
         tache.assigner(intervenant, tache.equipeAssignee().orElse(null));
@@ -155,13 +201,13 @@ public class GererLesTaches {
 
     public Page<VueTache> file(ContexteAutorisation contexte, DepotTaches.CritereTaches critere,
                                Pagination pagination) {
-        contexte.exigerPermission("telesurveillance.taches.consulter",
+        contexte.exigerPermission(CONSULTER,
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION,
                 Role.ROLE_TS_PARC);
         Instant maintenant = horloge.instant();
         Page<Tache> page = depot.file(contexte,
                 critere == null ? DepotTaches.CritereTaches.aucun() : critere,
-                portee.de(contexte, "telesurveillance.taches.consulter"), pagination);
+                portee.de(contexte, CONSULTER), pagination);
         Map<IdentifiantUsager, String> noms = nommer(contexte, page.elements());
         Map<Integer, DefinitionDeCycleDeVie> parVersion = new java.util.HashMap<>();
         return page.transformer(tache -> versVue(tache, noms, maintenant, new Cycle(
@@ -201,16 +247,18 @@ public class GererLesTaches {
     private Tache charger(ContexteAutorisation contexte, String identifiant) {
         contexte.exigerPermission("telesurveillance.taches.gerer",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
-        UUID cle;
-        try {
-            cle = UUID.fromString(identifiant);
-        } catch (IllegalArgumentException identifiantMalForme) {
-            throw new RessourceIntrouvable("Tâche introuvable : " + identifiant);
-        }
-        Tache tache = depot.tache(contexte, cle)
+        Tache tache = depot.tache(contexte, cle(identifiant))
                 .orElseThrow(() -> new RessourceIntrouvable("Tâche introuvable : " + identifiant));
         contexte.exigerMemeEtablissement(tache.etablissement());
         return tache;
+    }
+
+    private static UUID cle(String identifiant) {
+        try {
+            return UUID.fromString(identifiant);
+        } catch (IllegalArgumentException identifiantMalForme) {
+            throw new RessourceIntrouvable("Tâche introuvable : " + identifiant);
+        }
     }
 
     private DefinitionDeCycleDeVie cycleDe(Tache tache) {

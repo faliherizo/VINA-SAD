@@ -59,6 +59,29 @@ export interface VueTransition {
   readonly motifExige: boolean;
 }
 
+/**
+ * Un pas de l'historique d'une tâche (DYN-08), nommé dans la version du cycle qu'elle suit. La
+ * ligne d'ouverture n'a ni état de départ ni transition.
+ */
+export interface VueEtapeDeTache {
+  readonly de: string | null;
+  readonly libelleDe: string | null;
+  readonly vers: string;
+  readonly libelleVers: string;
+  readonly transition: string | null;
+  readonly libelleTransition: string | null;
+  readonly versionDuCycle: number;
+  readonly auteur: string;
+  readonly survenueA: string;
+  readonly motif: string | null;
+}
+
+/** L'historique conservé d'une tâche, et s'il est complet — une tâche reprise ne l'est pas. */
+export interface VueHistorique {
+  readonly transitions: readonly VueEtapeDeTache[];
+  readonly complet: boolean;
+}
+
 export interface CompteursTaches {
   readonly ouvertes: number;
   readonly enRetard: number;
@@ -136,6 +159,23 @@ export class ServiceTaches {
       `${transition.libelle} : fait.`,
       motif ? { motif } : {},
     );
+  }
+
+  /**
+   * L'historique d'une tâche, lu à la demande : le joindre à chaque ligne de la file alourdirait
+   * chaque page pour un détail qu'on consulte rarement. `null` si la lecture échoue — l'intercepteur
+   * a déjà dit pourquoi.
+   */
+  async historique(identifiant: string): Promise<VueHistorique | null> {
+    try {
+      return await firstValueFrom(
+        this.http.get<VueHistorique>(
+          urlApi(`/api/taches/${encodeURIComponent(identifiant)}/historique`),
+        ),
+      );
+    } catch {
+      return null;
+    }
   }
 
   async reassigner(identifiant: string, assigneA: string): Promise<boolean> {

@@ -132,3 +132,5 @@ databaseChangeLog:
       file: db/changelog/063-fuseau-du-journal-d-effacement.sql
   - include:
       file: db/changelog/064-fuseau-des-rappels-facultatif.sql
+  - include:
+      file: db/changelog/067-historique-des-taches.sql
