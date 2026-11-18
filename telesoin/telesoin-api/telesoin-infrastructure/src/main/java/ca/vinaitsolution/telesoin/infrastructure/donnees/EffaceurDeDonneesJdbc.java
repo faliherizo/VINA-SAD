@@ -37,11 +37,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  * contenu, le recomptage par la même sélection, puis l'inscription du journal par l'appelant. Si le
  * recomptage trouve une ligne, ou si quoi que ce soit échoue, rien n'est effacé ni inscrit.
  *
- * <p>Pour une destruction de fin de contrat, la transaction s'annonce à la base par le paramètre
- * local {@code telesoin.destruction_en_cours} : c'est ce qui permet aux verrous en ajout seul du
- * journal (041) et du registre de sécurité (046) de céder — pour cette instruction, cet établissement
- * clôturé, et nulle autre ligne (Liquibase 051). L'effacement repose sur des fonctions de PostgreSQL
- * ({@code sha256}, {@code set_config}) : il n'existe pas sur la base en mémoire du développement.
+ * <p>La transaction s'annonce à la base par le paramètre local {@code telesoin.destruction_en_cours},
+ * qui désigne l'instruction exécutée; la base vérifie elle-même ce qu'elle ouvre. Une destruction de
+ * fin de contrat fait céder les verrous en ajout seul du journal (041), du registre de sécurité (046)
+ * et des versions publiées — pour cette instruction, cet établissement clôturé, et nulle autre ligne
+ * (Liquibase 051). L'historique clinique (062) cède aussi à la destruction d'un usager, pour ses seules
+ * lignes : le journal et le registre, eux, ne s'ouvrent qu'à la fin du contrat. L'effacement repose
+ * sur des fonctions de PostgreSQL ({@code sha256}, {@code set_config}) : il n'existe pas sur la base
+ * en mémoire du développement.
  */
 @Component
 public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
@@ -85,10 +88,8 @@ public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
         return transaction.execute(etat -> {
             Instant debut = horloge.instant();
             MapSqlParameterSource parametres = parametres(instruction);
-            if (instruction.termes().cible().toutLEtablissement()) {
-                jdbc.queryForObject("select set_config('telesoin.destruction_en_cours', :instruction, true)",
-                        parametres, String.class);
-            }
+            jdbc.queryForObject("select set_config('telesoin.destruction_en_cours', :instruction, true)",
+                    parametres, String.class);
             List<Relation> relations = relations();
             Plan plan = new PerimetreDeLaDestruction().planifier(instruction.termes().cible().portee(),
                     schema.tables(), relations);

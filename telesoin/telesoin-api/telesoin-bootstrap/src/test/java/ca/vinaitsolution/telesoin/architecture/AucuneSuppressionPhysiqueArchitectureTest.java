@@ -93,19 +93,7 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("QuestionnaireBrouillonJpa.questions", "brouillon de questionnaire, non clinique"),
             Map.entry("QuestionnaireJpa.questions", "définition d'un instrument, non clinique"),
             Map.entry("ProtocoleBrouillonJpa.parametres", "brouillon de protocole, non clinique"),
-            Map.entry("ProtocoleBrouillonJpa.regles", "brouillon de protocole, non clinique"),
-            /*
-             * Écart FONC-T02 connu, rendu visible plutôt que caché : le domaine ne retire aucune
-             * transition ni aucun élément de synthèse (historique en ajout seul), mais l'adaptateur
-             * reconstruit la collection à chaque enregistrement — les lignes sont effacées puis
-             * réinsérées, contenu conservé, identifiants techniques renouvelés. À convertir en
-             * ajout seul; la vérification interdit d'en ajouter d'autres.
-             */
-            Map.entry("AlerteJpa.transitions", "historique réécrit à l'identique (écart connu)"),
-            Map.entry("EpisodeSuiviJpa.transitions", "historique réécrit à l'identique (écart connu)"),
-            Map.entry("SyntheseCliniqueJpa.observations", "synthèse réécrite à l'identique (écart connu)"),
-            Map.entry("SyntheseCliniqueJpa.pistes", "synthèse réécrite à l'identique (écart connu)"),
-            Map.entry("SyntheseCliniqueJpa.recommandations", "synthèse réécrite à l'identique (écart connu)"));
+            Map.entry("ProtocoleBrouillonJpa.regles", "brouillon de protocole, non clinique"));
 
     private static boolean estUneSuppression(JavaMethodCall appel) {
         String nom = appel.getTarget().getName();

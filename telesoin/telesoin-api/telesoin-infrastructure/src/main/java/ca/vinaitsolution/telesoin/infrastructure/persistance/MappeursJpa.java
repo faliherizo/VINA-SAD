@@ -107,8 +107,12 @@ final class MappeursJpa {
 
     // ---------------------------------------------------------------- Alerte
 
-    static AlerteJpa versJpa(Alerte alerte) {
-        AlerteJpa entite = new AlerteJpa();
+    /**
+     * Recopie l'état courant de l'alerte sur son entité, neuve ou déjà en base. Les transitions n'en
+     * font pas partie : c'est un historique en ajout seul, que le dépôt complète ligne par ligne
+     * ({@link #versJpa(TransitionAlerte, AlerteJpa)}) sans jamais réécrire l'existant (FONC-T02).
+     */
+    static void copierEtat(Alerte alerte, AlerteJpa entite) {
         entite.setId(alerte.identifiant());
         entite.setUsagerId(alerte.usager().valeur());
         entite.setEtablissement(alerte.etablissement().code());
@@ -134,19 +138,16 @@ final class MappeursJpa {
                 .map(delai -> alerte.genereeA().plus(delai)).orElse(null));
         entite.setFermeeA(alerte.delaiAvantFermeture()
                 .map(delai -> alerte.genereeA().plus(delai)).orElse(null));
+    }
 
-        List<TransitionAlerteJpa> transitions = new ArrayList<>();
-        for (TransitionAlerte transition : alerte.transitions()) {
-            TransitionAlerteJpa ligne = new TransitionAlerteJpa();
-            ligne.setAlerte(entite);
-            ligne.setEtat(transition.etat());
-            ligne.setSurvenueA(transition.survenueA());
-            ligne.setAuteur(transition.auteur());
-            ligne.setNote(transition.note());
-            transitions.add(ligne);
-        }
-        entite.setTransitions(transitions);
-        return entite;
+    static TransitionAlerteJpa versJpa(TransitionAlerte transition, AlerteJpa alerte) {
+        TransitionAlerteJpa ligne = new TransitionAlerteJpa();
+        ligne.setAlerte(alerte);
+        ligne.setEtat(transition.etat());
+        ligne.setSurvenueA(transition.survenueA());
+        ligne.setAuteur(transition.auteur());
+        ligne.setNote(transition.note());
+        return ligne;
     }
 
     static Alerte versDomaine(AlerteJpa entite) {
@@ -182,8 +183,8 @@ final class MappeursJpa {
 
     // --------------------------------------------------------- Épisode suivi
 
-    static EpisodeSuiviJpa versJpa(EpisodeSuivi episode) {
-        EpisodeSuiviJpa entite = new EpisodeSuiviJpa();
+    /** Recopie l'état courant de l'épisode; ses transitions suivent la même règle que celles d'une alerte. */
+    static void copierEtat(EpisodeSuivi episode, EpisodeSuiviJpa entite) {
         entite.setId(episode.identifiant());
         entite.setUsagerId(episode.usager().valeur());
         entite.setEtablissement(episode.etablissement().code());
@@ -193,19 +194,16 @@ final class MappeursJpa {
         entite.setEtat(episode.etat());
         entite.setActiveA(episode.activeA());
         entite.setClotureA(episode.clotureA().orElse(null));
+    }
 
-        List<TransitionSuiviJpa> transitions = new ArrayList<>();
-        for (TransitionSuivi transition : episode.transitions()) {
-            TransitionSuiviJpa ligne = new TransitionSuiviJpa();
-            ligne.setEpisode(entite);
-            ligne.setEtat(transition.etat());
-            ligne.setSurvenueA(transition.survenueA());
-            ligne.setAuteur(transition.auteur());
-            ligne.setNote(transition.note());
-            transitions.add(ligne);
-        }
-        entite.setTransitions(transitions);
-        return entite;
+    static TransitionSuiviJpa versJpa(TransitionSuivi transition, EpisodeSuiviJpa episode) {
+        TransitionSuiviJpa ligne = new TransitionSuiviJpa();
+        ligne.setEpisode(episode);
+        ligne.setEtat(transition.etat());
+        ligne.setSurvenueA(transition.survenueA());
+        ligne.setAuteur(transition.auteur());
+        ligne.setNote(transition.note());
+        return ligne;
     }
 
     static EpisodeSuivi versDomaine(EpisodeSuiviJpa entite) {

@@ -22,6 +22,7 @@ d'architecture avant le début de la release concernée.
 | [0015](ADR-0015-destruction-crypto-effacement.md) | Destruction par effacement cryptographique + NIST 800-88 | G-43 | US-305 | R3 |
 | [0016](ADR-0016-ia-desactivee-par-defaut.md) | IA en module désactivé par défaut avec registre d'autorisation | G-46 | US-310 | R1 |
 | [0017](ADR-0017-libelles-multilingues-referentiels.md) | Libellés multilingues des référentiels en base | G-14 | US-202 | R1 |
+| [0018](ADR-0018-historique-clinique-ajout-seul.md) | Historique clinique en ajout seul, imposé par le dépôt et par la base | FONC-T02 | US-301 | R2 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

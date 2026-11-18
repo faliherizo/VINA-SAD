@@ -124,3 +124,5 @@ databaseChangeLog:
       file: db/changelog/059-listes-du-dossier-referentiels.sql
   - include:
       file: db/changelog/060-nature-d-appel.sql
+  - include:
+      file: db/changelog/062-historique-clinique-en-ajout-seul.sql

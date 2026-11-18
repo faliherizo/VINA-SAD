@@ -1,6 +1,5 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -50,8 +49,8 @@ public class EpisodeSuiviJpa {
     @Column(name = "cloture_a")
     private Instant clotureA;
 
-    @OneToMany(mappedBy = "episode", cascade = CascadeType.ALL, orphanRemoval = true,
-            fetch = FetchType.EAGER)
+    /* Historique en ajout seul, comme les transitions d'une alerte (voir AlerteJpa). */
+    @OneToMany(mappedBy = "episode", fetch = FetchType.EAGER)
     @OrderBy("survenueA asc")
     private List<TransitionSuiviJpa> transitions = new ArrayList<>();
 

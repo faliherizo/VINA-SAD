@@ -12,9 +12,11 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.Immutable;
 
 /** Fait en écriture seule : jamais mis à jour, jamais supprimé. */
 @Entity
+@Immutable
 @Table(name = "episode_suivi_transition")
 public class TransitionSuiviJpa {
 

@@ -4,7 +4,6 @@ import ca.vinaitsolution.telesoin.domain.interpretation.NiveauDePreoccupation;
 import ca.vinaitsolution.telesoin.domain.interpretation.PisteClinique;
 import ca.vinaitsolution.telesoin.domain.interpretation.RevueProfessionnelle;
 import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -23,6 +22,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.Immutable;
 
 /**
  * Synthèse d'aide à l'interprétation persistée.
@@ -87,18 +87,19 @@ public class SyntheseCliniqueJpa {
     @Column(name = "revue_faite_a")
     private Instant revueFaiteA;
 
-    @OneToMany(mappedBy = "synthese", cascade = CascadeType.ALL, fetch = FetchType.EAGER,
-            orphanRemoval = true)
+    /*
+     * Éléments produits par la rédaction, en ajout seul (FONC-T02) : relus ici, écrits une fois par
+     * le dépôt, jamais par cascade — aucune ligne n'est réécrite ni effacée (Liquibase 062).
+     */
+    @OneToMany(mappedBy = "synthese", fetch = FetchType.EAGER)
     @OrderBy("rang asc")
     private List<ObservationJpa> observations = new ArrayList<>();
 
-    @OneToMany(mappedBy = "synthese", cascade = CascadeType.ALL, fetch = FetchType.EAGER,
-            orphanRemoval = true)
+    @OneToMany(mappedBy = "synthese", fetch = FetchType.EAGER)
     @OrderBy("rang asc")
     private List<PisteJpa> pistes = new ArrayList<>();
 
-    @OneToMany(mappedBy = "synthese", cascade = CascadeType.ALL, fetch = FetchType.EAGER,
-            orphanRemoval = true)
+    @OneToMany(mappedBy = "synthese", fetch = FetchType.EAGER)
     @OrderBy("rang asc")
     private List<RecommandationJpa> recommandations = new ArrayList<>();
 
@@ -143,6 +144,7 @@ public class SyntheseCliniqueJpa {
     public void setRecommandations(List<RecommandationJpa> recommandations) { this.recommandations = recommandations; }
 
     @Entity
+    @Immutable
     @Table(name = "synthese_observation")
     public static class ObservationJpa {
 
@@ -180,6 +182,7 @@ public class SyntheseCliniqueJpa {
     }
 
     @Entity
+    @Immutable
     @Table(name = "synthese_piste")
     public static class PisteJpa {
 
@@ -227,6 +230,7 @@ public class SyntheseCliniqueJpa {
     }
 
     @Entity
+    @Immutable
     @Table(name = "synthese_recommandation")
     public static class RecommandationJpa {
 

@@ -31,15 +31,35 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotSynthesesJpa implements DepotSyntheses {
 
     private final Repositories.SyntheseRepository repository;
+    private final Repositories.ObservationDeSyntheseRepository observations;
+    private final Repositories.PisteDeSyntheseRepository pistes;
+    private final Repositories.RecommandationDeSyntheseRepository recommandations;
 
-    public DepotSynthesesJpa(Repositories.SyntheseRepository repository) {
+    public DepotSynthesesJpa(Repositories.SyntheseRepository repository,
+                             Repositories.ObservationDeSyntheseRepository observations,
+                             Repositories.PisteDeSyntheseRepository pistes,
+                             Repositories.RecommandationDeSyntheseRepository recommandations) {
         this.repository = repository;
+        this.observations = observations;
+        this.pistes = pistes;
+        this.recommandations = recommandations;
     }
 
+    /**
+     * Enregistre l'en-tête, puis les seuls éléments qui ne sont pas encore en base (FONC-T02) : les
+     * observations, pistes et recommandations déjà écrites ne sont ni réécrites ni effacées. Une
+     * synthèse n'en reçoit qu'à sa rédaction; les réenregistrer les laisserait intacts.
+     */
     @Override
     @Transactional
     public void enregistrer(SyntheseClinique synthese) {
-        repository.save(versJpa(synthese));
+        SyntheseCliniqueJpa entete = repository.findById(synthese.identifiant())
+                .orElseGet(SyntheseCliniqueJpa::new);
+        copierEntete(synthese, entete);
+        SyntheseCliniqueJpa enregistree = repository.save(entete);
+        ajouterLesObservations(synthese, enregistree);
+        ajouterLesPistes(synthese, enregistree);
+        ajouterLesRecommandations(synthese, enregistree);
     }
 
     /**
@@ -93,8 +113,7 @@ public class DepotSynthesesJpa implements DepotSyntheses {
                 .toList();
     }
 
-    private static SyntheseCliniqueJpa versJpa(SyntheseClinique synthese) {
-        SyntheseCliniqueJpa jpa = new SyntheseCliniqueJpa();
+    private static void copierEntete(SyntheseClinique synthese, SyntheseCliniqueJpa jpa) {
         jpa.setIdentifiant(synthese.identifiant());
         jpa.setUsagerId(synthese.usager().valeur());
         jpa.setEtablissement(synthese.etablissement().code());
@@ -113,50 +132,50 @@ public class DepotSynthesesJpa implements DepotSyntheses {
             jpa.setRevueCommentaire(revue.commentaire());
             jpa.setRevueFaiteA(revue.faiteA());
         });
+    }
 
-        List<SyntheseCliniqueJpa.ObservationJpa> observations = new ArrayList<>();
-        for (int rang = 0; rang < synthese.observations().size(); rang++) {
-            Observation observation = synthese.observations().get(rang);
+    /* Le rang d'un élément est sa position dans la synthèse : les nouveaux suivent ceux en base. */
+    private void ajouterLesObservations(SyntheseClinique synthese, SyntheseCliniqueJpa jpa) {
+        int rang = jpa.getObservations().size();
+        for (Observation observation : HistoriqueEnAjoutSeul.aAjouter(synthese.observations(), rang)) {
             SyntheseCliniqueJpa.ObservationJpa ligne = new SyntheseCliniqueJpa.ObservationJpa();
             ligne.setIdentifiant(UUID.randomUUID());
             ligne.setSynthese(jpa);
-            ligne.setRang(rang);
+            ligne.setRang(rang++);
             ligne.setSujet(observation.sujet());
             ligne.setConstat(observation.constat());
             ligne.setAppui(observation.appui());
-            observations.add(ligne);
+            jpa.getObservations().add(observations.save(ligne));
         }
-        jpa.setObservations(observations);
+    }
 
-        List<SyntheseCliniqueJpa.PisteJpa> pistes = new ArrayList<>();
-        for (int rang = 0; rang < synthese.pistes().size(); rang++) {
-            PisteClinique piste = synthese.pistes().get(rang);
+    private void ajouterLesPistes(SyntheseClinique synthese, SyntheseCliniqueJpa jpa) {
+        int rang = jpa.getPistes().size();
+        for (PisteClinique piste : HistoriqueEnAjoutSeul.aAjouter(synthese.pistes(), rang)) {
             SyntheseCliniqueJpa.PisteJpa ligne = new SyntheseCliniqueJpa.PisteJpa();
             ligne.setIdentifiant(UUID.randomUUID());
             ligne.setSynthese(jpa);
-            ligne.setRang(rang);
+            ligne.setRang(rang++);
             ligne.setIntitule(piste.intitule());
             ligne.setRaisonnement(piste.raisonnement());
             ligne.setCertitude(piste.certitude());
             ligne.setElementsAVerifier(new ArrayList<>(piste.elementsAVerifier()));
-            pistes.add(ligne);
+            jpa.getPistes().add(pistes.save(ligne));
         }
-        jpa.setPistes(pistes);
+    }
 
-        List<SyntheseCliniqueJpa.RecommandationJpa> recommandations = new ArrayList<>();
-        for (int rang = 0; rang < synthese.recommandations().size(); rang++) {
-            Recommandation recommandation = synthese.recommandations().get(rang);
+    private void ajouterLesRecommandations(SyntheseClinique synthese, SyntheseCliniqueJpa jpa) {
+        int rang = jpa.getRecommandations().size();
+        for (Recommandation recommandation : HistoriqueEnAjoutSeul.aAjouter(synthese.recommandations(), rang)) {
             SyntheseCliniqueJpa.RecommandationJpa ligne = new SyntheseCliniqueJpa.RecommandationJpa();
             ligne.setIdentifiant(UUID.randomUUID());
             ligne.setSynthese(jpa);
-            ligne.setRang(rang);
+            ligne.setRang(rang++);
             ligne.setLibelle(recommandation.libelle());
             ligne.setDelaiHeures((int) recommandation.delaiEnHeures());
             ligne.setJustification(recommandation.justification());
-            recommandations.add(ligne);
+            jpa.getRecommandations().add(recommandations.save(ligne));
         }
-        jpa.setRecommandations(recommandations);
-        return jpa;
     }
 
     private static SyntheseClinique versDomaine(SyntheseCliniqueJpa jpa) {

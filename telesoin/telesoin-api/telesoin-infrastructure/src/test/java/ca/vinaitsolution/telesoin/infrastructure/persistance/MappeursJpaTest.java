@@ -129,6 +129,15 @@ class MappeursJpaTest {
     @DisplayName("Alerte")
     class AlerteAllerRetour {
 
+        /** Ce que fait le dépôt pour une alerte neuve : l'état courant, puis chaque transition. */
+        private static AlerteJpa enJpa(Alerte alerte) {
+            AlerteJpa entite = new AlerteJpa();
+            MappeursJpa.copierEtat(alerte, entite);
+            alerte.transitions().forEach(transition ->
+                    entite.getTransitions().add(MappeursJpa.versJpa(transition, entite)));
+            return entite;
+        }
+
         @Test
         @DisplayName("conserve le seuil recopié, les horodatages et toutes les transitions")
         void conserveLeSeuilEtLHistoire() {
@@ -141,7 +150,7 @@ class MappeursJpaTest {
             origine.fermer(Disposition.FAUX_POSITIF, "Capteur mal posé", "inf.tremblay",
                     MAINTENANT.plus(Duration.ofMinutes(20)));
 
-            Alerte relue = MappeursJpa.versDomaine(MappeursJpa.versJpa(origine));
+            Alerte relue = MappeursJpa.versDomaine(enJpa(origine));
 
             assertThat(relue.identifiant()).isEqualTo(origine.identifiant());
             assertThat(relue.seuilApplique()).contains(Seuil.auMoins(92));
@@ -164,7 +173,7 @@ class MappeursJpaTest {
                     "3 mesures non prises", NiveauAlerte.VIGILANCE, Parametre.SATURATION_OXYGENE,
                     null, null, 0, null, null), MAINTENANT);
 
-            Alerte relue = MappeursJpa.versDomaine(MappeursJpa.versJpa(origine));
+            Alerte relue = MappeursJpa.versDomaine(enJpa(origine));
 
             assertThat(relue.seuilApplique()).isEmpty();
             assertThat(relue.valeurDeclenchante()).isNull();
