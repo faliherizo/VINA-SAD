@@ -185,7 +185,8 @@ public final class Repositories {
                 String etablissement, UUID usagerId, Limit limite);
 
         /*
-         * « niveau desc » suit l'ordre de déclaration de l'énumération, du moins au plus préoccupant.
+         * Le niveau est stocké en texte : un tri sur la colonne serait alphabétique. Le rang explicite
+         * reprend la gravité de NiveauDePreoccupation (vérifié par FilesParGraviteSurPostgresTest).
          * Portée d'équipe (FONC-T01) : l'usager doit avoir un épisode ouvert dont l'équipe responsable
          * est l'une des équipes données — la même règle que le dossier de télésuivi.
          */
