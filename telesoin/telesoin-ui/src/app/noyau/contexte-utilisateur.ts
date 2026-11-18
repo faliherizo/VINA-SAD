@@ -22,6 +22,14 @@ export interface Utilisateur {
   readonly etablissement: string;
   readonly nomEtablissement: string;
   readonly roles: readonly Role[];
+  /**
+   * Permissions résolues par le serveur (ADR-0007), quand la session les rend.
+   *
+   * <p>Absentes, elles ne valent pas « aucune permission » : le serveur décide alors lui-même par
+   * les rôles de départ, et l'interface doit en faire autant — sans quoi elle masquerait à un
+   * magasinier le geste que le serveur lui accorde.
+   */
+  readonly permissions?: readonly string[];
 }
 
 /**
@@ -56,4 +64,23 @@ export class ContexteUtilisateur {
     return roles.some((role) => detenus.includes(role));
   }
 
+  /**
+   * Même décision que {@code ContexteAutorisation.possedePermission} côté serveur (DYN-09).
+   *
+   * <p>Un geste réservé par permission se décide par la permission dès que la session la rend :
+   * c'est ce qui offre le geste à un rôle personnalisé qui la porte, et le retire à un rôle de
+   * départ dont l'établissement l'a ôtée. Les rôles de départ ne tranchent qu'en l'absence de
+   * permissions résolues, exactement comme le serveur — l'écran ne propose donc jamais ce que la
+   * requête refusera, ni ne cache ce qu'elle accepterait.
+   *
+   * @param rolesDeDepart rôles codés dont le modèle contient cette permission, recopiés de l'appel
+   *                      {@code exigerPermission} du cas d'utilisation.
+   */
+  possedeLaPermission(permission: string, ...rolesDeDepart: readonly Role[]): boolean {
+    const permissions = this.utilisateurCourant()?.permissions;
+    if (permissions) {
+      return permissions.includes(permission);
+    }
+    return rolesDeDepart.length > 0 && this.possedeUnDes(...rolesDeDepart);
+  }
 }

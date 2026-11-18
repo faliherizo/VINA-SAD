@@ -353,7 +353,8 @@ export class SuiviClinique {
    * le fait de celui qui l'a posé.
    */
   protected readonly peutConsigner = computed(() =>
-    this.contexte.possedeUnDes('ROLE_TS_INTERVENANT'),
+    // Même permission que DocumenterUneIntervention (DYN-09).
+    this.contexte.possedeLaPermission('dossier-sante.dossier.consigner', 'ROLE_TS_INTERVENANT'),
   );
 
   /** Fiche dont le texte est déplié ; une seule à la fois, pour que la liste reste parcourable. */

@@ -668,7 +668,8 @@ export class Registre implements OnInit {
    * d'import à qui ne peut pas s'en servir ferait découvrir le refus après la saisie.
    */
   protected readonly peutImporter = computed(() =>
-    this.contexte.possedeUnDes('ROLE_TS_INSCRIPTION'),
+    // Même permission que la création et les imports de GererLesUsagers (DYN-09).
+    this.contexte.possedeLaPermission('usager.usagers.inscrire', 'ROLE_TS_INSCRIPTION'),
   );
 
   protected nam = '';

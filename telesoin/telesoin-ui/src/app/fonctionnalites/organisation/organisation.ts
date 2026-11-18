@@ -409,9 +409,12 @@ export class Organisation {
   protected readonly formulaireOuvert = signal<string | null>(null);
   protected readonly annonce = signal('');
 
-  /** Seul le pilotage clinique règle l'organisation ; les autres la consultent. */
+  /**
+   * Régler l'organisation se décide par la permission que le serveur exige (DYN-09) : le pilotage
+   * clinique la porte au départ, un rôle personnalisé peut la recevoir; les autres consultent.
+   */
   protected readonly peutAdministrer = computed(() =>
-    this.contexte.possedeUnDes('ROLE_TS_PILOTAGE'),
+    this.contexte.possedeLaPermission('organisation.organisation.gerer', 'ROLE_TS_PILOTAGE'),
   );
 
   protected formTerritoire = { code: '', libelle: '' };

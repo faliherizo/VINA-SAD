@@ -257,7 +257,7 @@ test.describe('Console d’essai — éprouver n’est pas mettre en service', (
     await expect(service.getByRole('button', { name: /Mettre en service|Entrer au parc/ }))
       .toHaveCount(0);
     // L'explication existait déjà et disait juste ; elle ne s'affichait jamais à qui la concernait.
-    await expect(service).toContainText('la mise en service revient au magasin');
+    await expect(service).toContainText('la mise en service revient à qui gère le parc');
   });
 
   test('l’offre au magasinier, à qui le serveur l’accorde', async ({ page }) => {
@@ -269,6 +269,6 @@ test.describe('Console d’essai — éprouver n’est pas mettre en service', (
 
     const service = page.getByRole('region', { name: /Mettre l.appareil en service/ });
     await expect(service).toBeVisible();
-    await expect(service).not.toContainText('la mise en service revient au magasin');
+    await expect(service).not.toContainText('la mise en service revient à qui gère le parc');
   });
 });

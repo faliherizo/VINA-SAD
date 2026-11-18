@@ -202,7 +202,8 @@ export class GestionDuSuivi {
 
   /** Conduire un suivi — le suspendre, le clore — relève du soin et de l'inscription. */
   protected readonly peutConduire = computed(() =>
-    this.contexte.possedeUnDes('ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'),
+    // Même permission que GererEpisodeSuivi (DYN-09).
+    this.contexte.possedeLaPermission('telesurveillance.suivis.gerer', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'),
   );
 
   /**

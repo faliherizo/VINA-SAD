@@ -194,7 +194,7 @@ import { ServiceConsole } from './service-console';
           <p class="vide">
             Éprouver un appareil et le mettre en service sont deux gestes distincts : le premier
             ne touche à rien, le second engage l'inventaire. Votre habilitation ouvre le banc
-            d'essai, non le parc — la mise en service revient au magasin.
+            d'essai, non la gestion du parc — la mise en service revient à qui gère le parc.
           </p>
         } @else if (!service.essaiConcluant()) {
           <p class="vide">
@@ -342,25 +342,20 @@ export class ConsoleObjets implements OnInit {
   protected readonly misEnService = signal(false);
 
   /**
-   * Entrer un appareil à l'inventaire relève du parc, non du banc.
+   * Mettre en service, c'est entrer au parc : le geste se décide par la permission que le serveur
+   * exige, {@code objets-connectes.parc.gerer} ({@code GererLeParc.entrerEnParc}).
    *
-   * <p>La console est ouverte plus largement qu'il ne l'est : l'administration des accès peut
-   * éprouver un appareil — le banc ne touche à aucun dossier — sans pouvoir engager l'inventaire.
-   * Lui offrir le bouton produirait un refus du serveur sur un geste que l'écran a proposé.
-   */
-  /**
-   * Mettre en service, c'est entrer au parc — et cela n'appartient qu'au magasin.
+   * <p>La console est ouverte plus largement que le parc : l'administration des accès, l'intervenante
+   * et le pilotage y éprouvent un appareil — le banc ne touche à aucun dossier — sans pouvoir engager
+   * l'inventaire. Leur offrir le bouton produisait un refus du serveur sur un geste que l'écran avait
+   * proposé, et on y lisait une application cassée plutôt qu'une portée d'habilitation.
    *
-   * <p>L'écran l'ouvrait à l'intervenante et au pilote clinique, que le cas d'utilisation
-   * {@code GererLeParc.entrerEnParc} refuse : il exige {@code ROLE_TS_PARC} seul. Une infirmière
-   * remplissait donc le formulaire, l'envoyait, et lisait « Rôle requis absent du contexte
-   * d'autorisation ». On y lit une application cassée, non une portée d'habilitation.
-   *
-   * <p>Le message qui prend la place du formulaire existait déjà et disait juste : il ne
-   * s'affichait simplement jamais à ceux qu'il concernait.
+   * <p>Décider par le seul rôle du magasin (DYN-09) refusait à l'inverse le bouton à un rôle
+   * personnalisé qui porte la permission. Le rôle de départ ne tranche plus que si la session ne
+   * rend pas de permissions, comme côté serveur.
    */
   protected readonly peutMettreEnService = computed(() =>
-    this.contexte.possedeUnDes('ROLE_TS_PARC'),
+    this.contexte.possedeLaPermission('objets-connectes.parc.gerer', 'ROLE_TS_PARC'),
   );
 
   protected readonly modele = computed(() =>
