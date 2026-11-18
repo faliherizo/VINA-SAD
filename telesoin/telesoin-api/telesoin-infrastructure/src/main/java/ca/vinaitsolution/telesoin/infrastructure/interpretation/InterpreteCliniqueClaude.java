@@ -120,6 +120,12 @@ public class InterpreteCliniqueClaude implements InterpreteClinique {
         return true;
     }
 
+    /** Un modèle de langage : la rédaction est un usage d'IA soumis à l'autorisation (10.26). */
+    @Override
+    public boolean estFondeSurUnModele() {
+        return true;
+    }
+
     @Override
     public SyntheseClinique.Redaction rediger(DonneesAInterpreter donnees) {
         StructuredMessageCreateParams<RedactionJson> parametres = MessageCreateParams.builder()

@@ -18,6 +18,9 @@ import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
 import ca.vinaitsolution.telesoin.application.interpretation.InterpreterLeDossier;
+import ca.vinaitsolution.telesoin.application.interpretation.RedacteurSousAutorisation;
+import ca.vinaitsolution.telesoin.domain.interpretation.DonneesAInterpreter;
+import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
 import ca.vinaitsolution.telesoin.application.protocole.SimulerProtocole;
 import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
 import ca.vinaitsolution.telesoin.application.consentement.GererConsentements;
@@ -382,6 +385,32 @@ class DefenseEnProfondeurTest {
      * de télésuivi. Quatre cas d'utilisation le chargent puis vérifient son établissement, et une
      * jointure élargie les ouvrirait tous les quatre d'un coup.
      */
+    /**
+     * Rédacteur à règles (aucun registre consulté) qui échoue s'il est appelé : la lecture doit être
+     * refusée avant que quoi que ce soit lui soit remis.
+     */
+    private static final class ReglesQuiNeDoiventPasServir implements InterpreteClinique {
+        @Override
+        public SyntheseClinique.Redaction rediger(DonneesAInterpreter donnees) {
+            throw new AssertionError("le dossier d'un autre établissement a été remis au rédacteur");
+        }
+
+        @Override
+        public String signature() {
+            return "règles d'essai";
+        }
+
+        @Override
+        public boolean transmetHorsDuParc() {
+            return false;
+        }
+
+        @Override
+        public boolean estFondeSurUnModele() {
+            return false;
+        }
+    }
+
     private DepotEpisodesSuivi episodesQuiFuient() {
         EpisodeSuivi etranger = EpisodeSuivi.activer(
                 new OuvertureEpisode(USAGER, ABITIBI, "MPOC-STD", 1, null),
@@ -538,7 +567,8 @@ class DefenseEnProfondeurTest {
                         new DepotsEnMemoire.Protocoles(), new DepotsEnMemoire.Usagers(),
                         new DepotsEnMemoire.Consentements()),
                 new DepotsEnMemoire.Syntheses(), new DepotsEnMemoire.ConsentementsDAide(),
-                null, null, etablissement -> HORLOGE);
+                null, new RedacteurSousAutorisation(new ReglesQuiNeDoiventPasServir(), null, etablissement -> HORLOGE),
+                etablissement -> HORLOGE);
 
         assertThatThrownBy(() -> interpreter.executer(capitale(),
                 new InterpreterLeDossier.Commande(USAGER,

@@ -61,7 +61,8 @@ test.describe('FONC-S13 — gouvernance de l’IA', () => {
     const panneau = page.locator('ts-autorisations-ia');
     await expect(panneau.getByText('Actif sans autorisation enregistrée.')).toBeVisible();
     await expect(panneau.getByText('Aucune autorisation inscrite.')).toBeVisible();
-    await expect(panneau.getByText('(pas encore soumis à l’autorisation)')).toBeVisible();
+    // ADR-0020 : l'aide à l'interprétation par règles est décrite, et dite non-IA, plutôt que tue.
+    await expect(panneau.getByText(/règles déterministes : pas un système d’IA au sens du contrat/)).toBeVisible();
     await verifierLAccessibilite(page, 'FONC-S13 — registre, actif sans autorisation enregistrée');
 
     // Des tiers « en blanc » passent le navigateur, pas le serveur : la rubrique en cause est nommée.
@@ -137,6 +138,74 @@ test.describe('FONC-S13 — gouvernance de l’IA', () => {
     await expect(page.locator('section[aria-labelledby="titre-gouvernance"]').getByRole('button')).toHaveCount(0);
     await verifierLAccessibilite(page, 'FONC-S13 — gouvernance de l’IA, établissement');
   });
+
+  /*
+   * ADR-0020 : rédigée par un modèle, l'aide à l'interprétation suit l'autorisation de l'établissement.
+   * Sans autorisation en vigueur, la demande quitte l'écran et la raison est dite; les lectures déjà
+   * produites, elles, restent au dossier et à la file de revue (10.26.03 n'est pas rétroactif).
+   */
+  const MODELE_NON_AUTORISE = {
+    usager: '11111111-1111-4111-8111-111111111111',
+    sollicite: true,
+    accorde: true,
+    autoriseLeRedacteurDistant: true,
+    decideA: '2026-07-20T12:00:00Z',
+    recueilliPar: 'inf.tremblay',
+    redacteurConfigure: 'Modèle d’essai (fournisseur ESSAI), consigne VINA TÉLÉSOIN v1',
+    redacteurTransmetHorsDuParc: true,
+    redacteurFondeSurUnModele: true,
+    empechementDeLAutorisationIa: 'l’autorisation « ESSAI-2026-031 » a été retirée',
+    lectureActuellementPossible: false,
+  };
+
+  test('un modèle sans autorisation : plus de demande, la raison dite, les lectures produites restent', async ({ page }) => {
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page, { consentementAide: MODELE_NON_AUTORISE });
+    await page.goto('/usagers/11111111-1111-4111-8111-111111111111/sante');
+
+    const panneau = page.getByRole('region', { name: 'Aide à l\'interprétation' });
+    await expect(panneau.getByText(/Aucune nouvelle lecture ne peut être demandée/)).toBeVisible();
+    await expect(panneau.getByText(/« ESSAI-2026-031 » a été retirée \(Contrat 10\.26\)/)).toBeVisible();
+    await expect(panneau.getByText(/c'est l'établissement qui n'est\s+pas autorisé/)).toBeVisible();
+    await expect(panneau.getByText(/modèle d'intelligence artificielle, soumis à l'autorisation/)).toBeVisible();
+    await expect(panneau.getByRole('button', { name: /Demander une lecture/ })).toHaveCount(0);
+    await expect(panneau.getByText(/Lecture produite par application de règles/), 'la lecture déjà produite reste')
+      .toBeVisible();
+    await verifierLAccessibilite(page, 'FONC-S13 — aide à l’interprétation sans autorisation d’IA');
+
+    await page.goto('/interpretations');
+    await expect(page.getByRole('heading', { name: 'Lectures en attente de revue' })).toBeVisible();
+    await expect(page.getByText(/Lecture produite par application de règles/), 'la revue humaine reste due')
+      .toBeVisible();
+  });
+
+  test('l’usager ne peut plus demander de rapport, sans croire l’avoir refusé', async ({ page }) => {
+    await seConnecter(page, 'usager');
+    await simulerLApi(page, { consentementAide: MODELE_NON_AUTORISE });
+    await page.goto('/mon-espace/11111111-1111-4111-8111-111111111111');
+
+    await expect(page.getByText(/n'offre pas en ce moment les rapports rédigés par intelligence/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Demander un rapport de santé' })).toHaveCount(0);
+    await expect(page.getByText(/Vous avez refusé/)).toHaveCount(0);
+    await expect(page.getByText('Relu par inf.tremblay'), 'les rapports relus restent').toBeVisible();
+    await verifierLAccessibilite(page, 'FONC-S13 — rapport de santé sans autorisation d’IA');
+  });
+
+  for (const { nom, largeur, hauteur } of LARGEURS) {
+    test(`aide à l’interprétation non autorisée sans débordement ni recouvrement — ${nom} (${largeur} px)`, async ({ page }) => {
+      await page.setViewportSize({ width: largeur, height: hauteur });
+      await seConnecter(page, 'intervenant');
+      await simulerLApi(page, { consentementAide: MODELE_NON_AUTORISE });
+      await page.goto('/usagers/11111111-1111-4111-8111-111111111111/sante');
+      await expect(page.getByText(/Aucune nouvelle lecture ne peut être demandée/)).toBeVisible();
+
+      const ecran = `aide à l’interprétation non autorisée à ${largeur} px`;
+      await verifierAucunDebordement(page, ecran);
+      await verifierAucunRecouvrementGeneral(page, ecran);
+      await verifierAucunTexteRecouvert(page, ecran);
+      await verifierLesCibles(page, ecran);
+    });
+  }
 
   for (const compte of ['intervenant', 'usager'] as const) {
     test(`reste fermé à « ${compte} »`, async ({ page }) => {

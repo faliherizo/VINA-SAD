@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
 import { GouvernanceIa } from './gouvernance-ia';
-import { RegistreIa, VueAutorisationIa, VueGouvernanceIa } from './registre-ia';
+import { RegistreIa, VueAutorisationIa, VueGouvernanceIa, VueSystemeDIa, regimeDuSysteme } from './registre-ia';
 
 export const AUTORISATION: VueAutorisationIa = {
   identifiant: 'a1',
@@ -49,15 +49,17 @@ export const GOUVERNANCE: VueGouvernanceIa = {
       moteur: 'Assistant local v1',
       transmetHorsDuParc: false,
       soumisALAutorisation: true,
+      assujettissement: 'PAR_SON_MODULE',
     },
     {
       cle: 'interpretation',
       module: 'dossier-sante',
       finalite: 'Proposer une lecture',
       sources: 'Mesures',
-      moteur: 'Modèle distant',
-      transmetHorsDuParc: true,
+      moteur: 'Règles locales v1',
+      transmetHorsDuParc: false,
       soumisALAutorisation: false,
+      assujettissement: 'AUCUN_REGLES_DETERMINISTES',
     },
   ],
 };
@@ -100,14 +102,36 @@ describe('Gouvernance de l’IA — établissement', () => {
     expect(texte()).toContain('Renseignements de santé');
     expect(texte()).toContain('Moteur local seulement · Usagers majeurs');
     expect(texte()).toContain('Restriction');
-    expect(texte()).toContain('des données sortent du parc');
-    expect(texte()).toContain('(pas encore soumis à l’autorisation)');
+    expect(texte()).toContain('aucune donnée ne sort du parc');
+    expect(texte()).toContain('Registre des usages (10.26.04 c)');
+    expect(texte()).toContain('soumis à l’autorisation par son module');
+    expect(texte()).toContain('règles déterministes : pas un système d’IA au sens du contrat (10.26)');
     expect((fixture.nativeElement as HTMLElement).querySelector('button')).toBeNull();
   });
 
   it('dit qu’un registre indisponible l’est, sans rien inventer', async () => {
     await charger(null, 403);
     expect(texte()).toContain('Le registre est indisponible pour le moment.');
+  });
+});
+
+/** ADR-0020 : chaque système dit pourquoi il est soumis à l'autorisation, ou pourquoi il ne l'est pas. */
+describe('Régime d’un système au registre des usages', () => {
+  const [assistant, interpretation] = GOUVERNANCE.usages as readonly VueSystemeDIa[];
+
+  it('un modèle est soumis par son moteur, quel que soit son module', () => {
+    expect(regimeDuSysteme({ ...interpretation, assujettissement: 'PAR_SON_MOTEUR', soumisALAutorisation: true }))
+      .toBe('modèle d’intelligence artificielle : soumis à l’autorisation, quel que soit son module');
+  });
+
+  it('des règles déterministes ne sont pas de l’IA, et le registre le dit', () => {
+    expect(regimeDuSysteme(interpretation)).toContain('pas un système d’IA au sens du contrat (10.26)');
+    expect(regimeDuSysteme(interpretation)).toContain('décrit ici par transparence');
+  });
+
+  it('par son module : soumis ou non selon le descripteur', () => {
+    expect(regimeDuSysteme(assistant)).toBe('soumis à l’autorisation par son module');
+    expect(regimeDuSysteme({ ...assistant, soumisALAutorisation: false })).toBe('non soumis à l’autorisation');
   });
 });
 

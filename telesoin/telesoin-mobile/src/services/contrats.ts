@@ -407,6 +407,10 @@ export interface DecisionDAide {
   readonly note?: string | null;
   readonly redacteurConfigure: string;
   readonly redacteurTransmetHorsDuParc: boolean;
+  /** Le rédacteur est un modèle d'IA, soumis à l'autorisation de l'organisme (FONC-S13). */
+  readonly redacteurFondeSurUnModele?: boolean;
+  /** Pourquoi le modèle ne peut pas rédiger ici; absent si rien ne l'empêche. */
+  readonly empechementDeLAutorisationIa?: string | null;
   readonly lectureActuellementPossible: boolean;
 }
 

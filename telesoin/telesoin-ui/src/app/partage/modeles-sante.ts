@@ -220,6 +220,10 @@ export interface DecisionDeConsentement {
   readonly note?: string;
   readonly redacteurConfigure: string;
   readonly redacteurTransmetHorsDuParc: boolean;
+  /** Le rédacteur est un modèle d'IA, soumis à l'autorisation écrite de l'organisme (FONC-S13). */
+  readonly redacteurFondeSurUnModele: boolean;
+  /** Pourquoi le modèle ne peut pas rédiger ici (aucune autorisation, retirée, expirée); absent sinon. */
+  readonly empechementDeLAutorisationIa?: string;
   readonly lectureActuellementPossible: boolean;
 }
 

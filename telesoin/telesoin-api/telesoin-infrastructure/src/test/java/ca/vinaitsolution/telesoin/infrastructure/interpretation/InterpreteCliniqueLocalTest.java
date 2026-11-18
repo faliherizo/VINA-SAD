@@ -128,10 +128,11 @@ class InterpreteCliniqueLocalTest {
         }
 
         @Test
-        @DisplayName("signe sa lecture et déclare ne rien faire sortir du parc")
+        @DisplayName("signe sa lecture, ne fait rien sortir du parc et n'est pas un modèle (ADR-0020)")
         void signeEtNeSortPasDuParc() {
             assertThat(interprete.signature()).isEqualTo(InterpreteCliniqueLocal.SIGNATURE);
             assertThat(interprete.transmetHorsDuParc()).isFalse();
+            assertThat(interprete.estFondeSurUnModele()).isFalse();
         }
     }
 

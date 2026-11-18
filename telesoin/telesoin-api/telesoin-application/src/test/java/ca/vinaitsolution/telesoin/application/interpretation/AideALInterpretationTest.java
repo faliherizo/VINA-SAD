@@ -26,6 +26,18 @@ import ca.vinaitsolution.telesoin.domain.interpretation.Recommandation;
 import ca.vinaitsolution.telesoin.domain.interpretation.RevueProfessionnelle;
 import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
+import ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIaRequise;
+import ca.vinaitsolution.telesoin.domain.plateforme.CategorieDeRenseignements;
+import ca.vinaitsolution.telesoin.domain.plateforme.EcritDeLOrganisme;
+import ca.vinaitsolution.telesoin.domain.plateforme.NatureDeLaDecisionIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.PeriodeDeValidite;
+import ca.vinaitsolution.telesoin.domain.plateforme.RubriquesDeLAutorisationIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.TermesDeLAutorisationIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.TraceDeSaisie;
+import ca.vinaitsolution.telesoin.domain.plateforme.DecisionDeLOrganisme;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.RegistreDesAutorisationsIa;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -112,6 +124,7 @@ class AideALInterpretationTest {
 
         private DonneesAInterpreter recu;
         private boolean transmetHorsDuParc;
+        private boolean fondeSurUnModele;
         private RuntimeException panne;
         private SyntheseClinique.Redaction reponse = new SyntheseClinique.Redaction(
                 NiveauDePreoccupation.A_EVALUER, "Trois désaturations en quarante-huit heures.",
@@ -142,6 +155,36 @@ class AideALInterpretationTest {
         public boolean transmetHorsDuParc() {
             return transmetHorsDuParc;
         }
+
+        @Override
+        public boolean estFondeSurUnModele() {
+            return fondeSurUnModele;
+        }
+    }
+
+    /** Registre des autorisations d'IA de l'établissement, tel que le dépôt le rendrait (lecture seule ici). */
+    private RegistreDesAutorisationsIa registreIa = RegistreDesAutorisationsIa.vide(CAPITALE);
+
+    private final DepotAutorisationsIa autorisationsIa = new DepotAutorisationsIa() {
+        @Override
+        public RegistreDesAutorisationsIa de(IdentifiantEtablissement etablissement) {
+            return etablissement.equals(registreIa.etablissement())
+                    ? registreIa : RegistreDesAutorisationsIa.vide(etablissement);
+        }
+
+        @Override
+        public void inscrire(IdentifiantEtablissement etablissement, AutorisationIa autorisation) {
+            throw new UnsupportedOperationException("l'aide à l'interprétation n'inscrit rien au registre");
+        }
+
+        @Override
+        public void ajouterDecision(UUID autorisation, DecisionDeLOrganisme decision) {
+            throw new UnsupportedOperationException("l'aide à l'interprétation ne décide rien au registre");
+        }
+    };
+
+    private RedacteurSousAutorisation sousAutorisation() {
+        return new RedacteurSousAutorisation(redacteur, autorisationsIa, etablissement -> horloge);
     }
 
     @BeforeEach
@@ -185,7 +228,7 @@ class AideALInterpretationTest {
                 new ca.vinaitsolution.telesoin.application.sante.ResumerLeDossierDeSante(problemes,
                         allergies, medication,
                         new ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai().consultation()),
-                redacteur, calendrier);
+                new RedacteurSousAutorisation(redacteur, autorisationsIa, calendrier), calendrier);
     }
 
     private ConsulterLesSyntheses consulter() {
@@ -507,7 +550,7 @@ class AideALInterpretationTest {
         void gestion() {
             dossierGarni();
             GererLeConsentementALAide gestion =
-                    new GererLeConsentementALAide(consentementsDAide, episodes, redacteur, horloge);
+                    new GererLeConsentementALAide(consentementsDAide, episodes, sousAutorisation(), horloge);
 
             GererLeConsentementALAide.Decision avant = gestion.consulter(infirmiere(), USAGER);
             assertThat(avant.sollicite()).isTrue();
@@ -534,7 +577,7 @@ class AideALInterpretationTest {
                             PorteeConsentement.soutienComplet()),
                     MAINTENANT.minus(Duration.ofDays(5)), "inf.tremblay"));
             GererLeConsentementALAide gestion =
-                    new GererLeConsentementALAide(consentementsDAide, episodes, redacteur, horloge);
+                    new GererLeConsentementALAide(consentementsDAide, episodes, sousAutorisation(), horloge);
 
             assertThatThrownBy(() -> gestion.decider(
                     contexte("proche.fille", CAPITALE, Role.ROLE_TS_PROCHE),
@@ -548,7 +591,7 @@ class AideALInterpretationTest {
             dossierGarni();
             consentementsDAide.contenu.clear();
             GererLeConsentementALAide gestion =
-                    new GererLeConsentementALAide(consentementsDAide, episodes, redacteur, horloge);
+                    new GererLeConsentementALAide(consentementsDAide, episodes, sousAutorisation(), horloge);
 
             GererLeConsentementALAide.Decision decision = gestion.consulter(infirmiere(), USAGER);
             assertThat(decision.sollicite()).isFalse();
@@ -560,11 +603,140 @@ class AideALInterpretationTest {
         @DisplayName("ne se consigne pas sans suivi ouvert")
         void suiviRequis() {
             GererLeConsentementALAide gestion =
-                    new GererLeConsentementALAide(consentementsDAide, episodes, redacteur, horloge);
+                    new GererLeConsentementALAide(consentementsDAide, episodes, sousAutorisation(), horloge);
 
             assertThatThrownBy(() -> gestion.decider(infirmiere(),
                     new GererLeConsentementALAide.Commande(USAGER, true, true, null)))
                     .isInstanceOf(RessourceIntrouvable.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Autorisation écrite de l'organisme quand un modèle rédige (FONC-S13, ADR-0020)")
+    class AutorisationDeLIa {
+
+        private static final LocalDate JANVIER = LocalDate.parse("2027-01-01");
+
+        private AutorisationIa autorisation(LocalDate du, LocalDate au) {
+            return new AutorisationIa(UUID.randomUUID(), new TermesDeLAutorisationIa(
+                    new EcritDeLOrganisme("CIUSSS-CN/2027-004", JANVIER), new PeriodeDeValidite(du, au),
+                    new RubriquesDeLAutorisationIa("Aide à l'interprétation", "Mesures et questionnaires",
+                            Set.of(CategorieDeRenseignements.RENSEIGNEMENTS_DE_SANTE), "Revue humaine",
+                            "Anthropic", "États-Unis"), null),
+                    new TraceDeSaisie("exploitation", MAINTENANT.minus(Duration.ofDays(300))), null);
+        }
+
+        private void inscrire(AutorisationIa autorisation) {
+            registreIa = new RegistreDesAutorisationsIa(CAPITALE, List.of(autorisation));
+        }
+
+        private AutorisationIa retiree() {
+            LocalDate hier = LocalDate.ofInstant(MAINTENANT, ZoneOffset.UTC).minusDays(1);
+            return autorisation(JANVIER, null).decider(new DecisionDeLOrganisme(NatureDeLaDecisionIa.RETRAIT,
+                    new EcritDeLOrganisme("CIUSSS-CN/2027-031", hier), hier, "Risque pour la confidentialité",
+                    new TraceDeSaisie("exploitation", MAINTENANT.minus(Duration.ofDays(1)))), hier);
+        }
+
+        private GererLeConsentementALAide.Decision decision() {
+            return new GererLeConsentementALAide(consentementsDAide, episodes, sousAutorisation(), horloge)
+                    .consulter(infirmiere(), USAGER);
+        }
+
+        @Test
+        @DisplayName("des règles déterministes ne sont pas de l'IA : la lecture se produit sans rien demander au registre")
+        void reglesSansAutorisation() {
+            dossierGarni();
+
+            assertThatCode(AideALInterpretationTest.this::produire).doesNotThrowAnyException();
+            assertThat(decision().redacteurFondeSurUnModele()).isFalse();
+            assertThat(decision().empechementDeLAutorisationIa()).isNull();
+            assertThat(decision().lectureActuellementPossible()).isTrue();
+        }
+
+        @Test
+        @DisplayName("un modèle, autorisation en vigueur : la lecture est produite et la fiche le dit")
+        void modeleAutorise() {
+            dossierGarni();
+            redacteur.fondeSurUnModele = true;
+            inscrire(autorisation(JANVIER, null));
+
+            SyntheseClinique produite = produire();
+
+            assertThat(redacteur.recu).isNotNull();
+            assertThat(syntheses.contenu).containsExactly(produite);
+            GererLeConsentementALAide.Decision etat = decision();
+            assertThat(etat.redacteurFondeSurUnModele()).isTrue();
+            assertThat(etat.empechementDeLAutorisationIa()).isNull();
+            assertThat(etat.lectureActuellementPossible()).isTrue();
+        }
+
+        @Test
+        @DisplayName("un modèle, aucune autorisation inscrite : refusé avec la raison, le rédacteur n'est jamais appelé")
+        void modeleSansAutorisation() {
+            dossierGarni();
+            redacteur.fondeSurUnModele = true;
+
+            assertThatThrownBy(AideALInterpretationTest.this::produire)
+                    .isInstanceOf(AutorisationIaRequise.class)
+                    .hasMessageContaining("modèle d'intelligence artificielle")
+                    .hasMessageContaining("aucune autorisation écrite de l'organisme n'est inscrite")
+                    .hasMessageContaining("10.26");
+            assertThat(redacteur.recu).as("aucune donnée assemblée ni transmise").isNull();
+            assertThat(syntheses.contenu).isEmpty();
+            GererLeConsentementALAide.Decision etat = decision();
+            assertThat(etat.accorde()).as("le consentement de la personne n'est pas en cause").isTrue();
+            assertThat(etat.lectureActuellementPossible()).isFalse();
+            assertThat(etat.empechementDeLAutorisationIa())
+                    .isEqualTo("aucune autorisation écrite de l'organisme n'est inscrite au registre");
+        }
+
+        @Test
+        @DisplayName("un modèle, autorisation expirée : refusé, la date d'expiration est dite")
+        void modeleAutorisationExpiree() {
+            dossierGarni();
+            redacteur.fondeSurUnModele = true;
+            inscrire(autorisation(JANVIER, LocalDate.parse("2027-06-30")));
+
+            assertThatThrownBy(AideALInterpretationTest.this::produire)
+                    .isInstanceOf(AutorisationIaRequise.class)
+                    .hasMessageContaining("« CIUSSS-CN/2027-004 » a expiré le 2027-06-30");
+            assertThat(redacteur.recu).isNull();
+        }
+
+        @Test
+        @DisplayName("retirée : plus aucune lecture, ni resservie; celles déjà produites restent lisibles et se statuent")
+        void retraitNEffacePasLeDossier() {
+            dossierGarni();
+            redacteur.fondeSurUnModele = true;
+            inscrire(autorisation(JANVIER, null));
+            SyntheseClinique avantLeRetrait = produire();
+            redacteur.recu = null;
+
+            inscrire(retiree());
+
+            assertThatThrownBy(AideALInterpretationTest.this::produire)
+                    .as("la lecture récente non relue n'est pas resservie comme une nouvelle")
+                    .isInstanceOf(AutorisationIaRequise.class)
+                    .hasMessageContaining("« CIUSSS-CN/2027-004 » a été retirée");
+            assertThat(redacteur.recu).isNull();
+            assertThat(consulter().deLUsager(infirmiere(), USAGER, 5)).hasSize(1);
+            assertThat(consulter().enAttenteDeRevue(infirmiere(), 5)).hasSize(1);
+            SyntheseClinique statuee = new StatuerUneSynthese(syntheses,
+                    PorteesDEssai.duDossier(consentements, horloge), horloge)
+                    .executer(infirmiere(), new StatuerUneSynthese.Commande(avantLeRetrait.identifiant(),
+                            RevueProfessionnelle.Statut.VALIDEE, null));
+            assertThat(statuee.estStatuee()).as("la validation humaine reste due").isTrue();
+            assertThat(decision().empechementDeLAutorisationIa()).contains("a été retirée");
+        }
+
+        @Test
+        @DisplayName("le registre d'un autre établissement n'autorise rien ici")
+        void autreEtablissement() {
+            dossierGarni();
+            redacteur.fondeSurUnModele = true;
+            registreIa = new RegistreDesAutorisationsIa(ABITIBI, List.of(autorisation(JANVIER, null)));
+
+            assertThatThrownBy(AideALInterpretationTest.this::produire).isInstanceOf(AutorisationIaRequise.class);
         }
     }
 

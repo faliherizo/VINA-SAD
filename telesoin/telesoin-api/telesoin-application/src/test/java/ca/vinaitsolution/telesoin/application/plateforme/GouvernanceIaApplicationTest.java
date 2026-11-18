@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.ActivationDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.AssujettissementALAutorisationIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIaInvalide;
 import ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIaRequise;
@@ -120,7 +121,8 @@ class GouvernanceIaApplicationTest {
             new GererLesAutorisationsIa(etablissements, autorisations, vise -> HORLOGE, () -> identifiants.removeFirst());
     private final PerimetreDeLIa perimetre = new PerimetreDeLIa(CATALOGUE, List.of(
             new SystemeDIa("assistant", IA, "Assistant local (règles)", false),
-            new SystemeDIa("interpretation", new CleDeModule("education"), "Rédacteur local", false)), TRADUCTION);
+            new SystemeDIa("interpretation", new CleDeModule("education"), "Rédacteur local", false,
+                    AssujettissementALAutorisationIa.selonSonMoteur(false))), TRADUCTION);
     private final ConsulterLaGouvernanceDeLIa consulter =
             new ConsulterLaGouvernanceDeLIa(etablissements, modules, perimetre, vise -> HORLOGE);
     private final GererLesModulesDuTenant gererLesModules =
@@ -321,8 +323,24 @@ class GouvernanceIaApplicationTest {
                     .containsExactly("assistant", "interpretation");
             assertThat(exploitation.usages().getFirst().finalite()).isEqualTo("« ia.systeme.assistant.finalite »");
             assertThat(exploitation.usages().getFirst().soumisALAutorisation()).isTrue();
+            assertThat(exploitation.usages().getFirst().assujettissement()).isEqualTo("PAR_SON_MODULE");
             assertThat(exploitation.usages().getLast().soumisALAutorisation())
-                    .as("un système hors module d'IA est déclaré tel quel").isFalse();
+                    .as("des règles déterministes : déclarées, mais pas de l'IA (ADR-0020)").isFalse();
+            assertThat(exploitation.usages().getLast().assujettissement()).isEqualTo("AUCUN_REGLES_DETERMINISTES");
+        }
+
+        @Test
+        @DisplayName("ADR-0020 : rédigée par un modèle, l'aide à l'interprétation est soumise malgré son module ordinaire")
+        void interpretationParUnModele() {
+            PerimetreDeLIa parUnModele = new PerimetreDeLIa(CATALOGUE, List.of(new SystemeDIa("interpretation",
+                    EDUCATION, "Modèle m (Anthropic)", true, AssujettissementALAutorisationIa.selonSonMoteur(true))),
+                    TRADUCTION);
+
+            assertThat(parUnModele.usages()).singleElement().satisfies(usage -> {
+                assertThat(usage.soumisALAutorisation()).isTrue();
+                assertThat(usage.assujettissement()).isEqualTo("PAR_SON_MOTEUR");
+                assertThat(usage.transmetHorsDuParc()).isTrue();
+            });
         }
 
         @Test

@@ -19,13 +19,16 @@ import java.util.List;
 public class PerimetreDeLIa {
 
     /**
-     * Un système d'IA décrit pour l'organisme.
+     * Un système décrit pour l'organisme.
      *
-     * @param soumisALAutorisation son module exige l'autorisation; sinon, il n'est pas encore gardé par
-     *                             elle — le registre le dit plutôt que de le taire
+     * @param soumisALAutorisation il ne sert pas sans autorisation en vigueur
+     * @param assujettissement     pourquoi : son module, son moteur (un modèle), ou rien — des règles
+     *                             déterministes, qui ne sont pas un système d'IA au sens de 10.26
+     *                             (ADR-0020); le registre le dit plutôt que de le taire
      */
     public record VueSystemeDIa(String cle, String module, String finalite, String sources, String moteur,
-                                boolean transmetHorsDuParc, boolean soumisALAutorisation) {
+                                boolean transmetHorsDuParc, boolean soumisALAutorisation,
+                                String assujettissement) {
     }
 
     private final CatalogueDesModules catalogue;
@@ -36,7 +39,9 @@ public class PerimetreDeLIa {
         this.usages = systemes.stream().map(systeme -> new VueSystemeDIa(systeme.cle(), systeme.module().valeur(),
                         traduire(traduction, systeme.cle(), systeme.cleFinalite()),
                         traduire(traduction, systeme.cle(), systeme.cleSources()), systeme.moteur(),
-                        systeme.transmetHorsDuParc(), catalogue.exigeUneAutorisationIa(systeme.module())))
+                        systeme.transmetHorsDuParc(),
+                        systeme.estSoumisALAutorisation(catalogue.exigeUneAutorisationIa(systeme.module())),
+                        systeme.assujettissement().name()))
                 .toList();
     }
 

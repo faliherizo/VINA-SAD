@@ -612,6 +612,9 @@ class DossierDeSanteHttpTest {
         assertThat(decision.get("accorde").asBoolean()).isTrue();
         assertThat(decision.get("redacteurConfigure").asText()).contains("Règles locales");
         assertThat(decision.get("redacteurTransmetHorsDuParc").asBoolean()).isFalse();
+        // Des règles locales ne sont pas de l'IA (ADR-0020) : le registre ne les empêche jamais.
+        assertThat(decision.get("redacteurFondeSurUnModele").asBoolean()).isFalse();
+        assertThat(decision.has("empechementDeLAutorisationIa")).as("absent : rien ne l'empêche").isFalse();
 
         // L'agent d'inscription recueille la décision : c'est le moment où la question se pose.
         ResponseEntity<String> parInscription = post(

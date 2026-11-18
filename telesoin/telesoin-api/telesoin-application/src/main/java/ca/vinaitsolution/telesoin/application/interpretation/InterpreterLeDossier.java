@@ -9,7 +9,6 @@ import ca.vinaitsolution.telesoin.domain.interpretation.ConsentementALAideAutoma
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotConsentementsDAideAutomatisee;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
 import ca.vinaitsolution.telesoin.domain.interpretation.DonneesAInterpreter;
-import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
 import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.mesure.DepotMesures;
@@ -88,13 +87,13 @@ public class InterpreterLeDossier {
     private final DepotSyntheses depotSyntheses;
     private final DepotConsentementsDAideAutomatisee depotConsentementsDAide;
     private final LectureDuDossierDeSante dossierDeSante;
-    private final InterpreteClinique interprete;
+    private final RedacteurSousAutorisation interprete;
     private final CalendrierDesEtablissements calendrier;
 
     public InterpreterLeDossier(Depots depots, DepotSyntheses depotSyntheses,
                                 DepotConsentementsDAideAutomatisee depotConsentementsDAide,
                                 LectureDuDossierDeSante dossierDeSante,
-                                InterpreteClinique interprete,
+                                RedacteurSousAutorisation interprete,
                                 CalendrierDesEtablissements calendrier) {
         this.depotEpisodes = depots.episodes();
         this.depotMesures = depots.mesures();
@@ -167,6 +166,9 @@ public class InterpreterLeDossier {
         AccesAuDossier.exiger(contexte, commande.usager(), AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE,
                 depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
 
+        // Avant le consentement et la lecture récente : sans autorisation en vigueur, aucune lecture d'un
+        // modèle n'est demandée, ni resservie comme si elle venait d'être produite (FONC-S13, ADR-0020).
+        interprete.exigerPour(contexte.etablissement());
         exigerLeConsentement(contexte, commande.usager());
 
         Optional<SyntheseClinique> recente = lectureRecente(contexte, commande.usager(), maintenant);

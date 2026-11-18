@@ -41,6 +41,8 @@ export interface VueSystemeDIa {
   readonly moteur: string;
   readonly transmetHorsDuParc: boolean;
   readonly soumisALAutorisation: boolean;
+  /** Ce qui le soumet à l'autorisation : son module, son moteur (un modèle), ou rien (ADR-0020). */
+  readonly assujettissement: 'PAR_SON_MODULE' | 'PAR_SON_MOTEUR' | 'AUCUN_REGLES_DETERMINISTES';
 }
 
 export type SituationDeLIa =
@@ -88,6 +90,22 @@ const SITUATIONS: Readonly<Record<SituationDeLIa, { titre: string; texte: string
     avertir: true,
   },
 };
+
+/**
+ * Ce que l'établissement doit lire de chaque système (ADR-0020) : pourquoi il est soumis à l'autorisation,
+ * ou pourquoi il ne l'est pas. Un « non soumis » sans motif laisserait croire à un oubli.
+ */
+export function regimeDuSysteme(usage: VueSystemeDIa): string {
+  switch (usage.assujettissement) {
+    case 'PAR_SON_MOTEUR':
+      return 'modèle d’intelligence artificielle : soumis à l’autorisation, quel que soit son module';
+    case 'AUCUN_REGLES_DETERMINISTES':
+      return 'règles déterministes : pas un système d’IA au sens du contrat (10.26), non soumis à l’autorisation; ' +
+        'décrit ici par transparence';
+    default:
+      return usage.soumisALAutorisation ? 'soumis à l’autorisation par son module' : 'non soumis à l’autorisation';
+  }
+}
 
 const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
   A_VENIR: 'À venir',
@@ -171,7 +189,7 @@ const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
       }
     </ul>
 
-    <h3 class="titre" [id]="prefixe() + '-usages'">Systèmes d'IA en service (10.26.04 c)</h3>
+    <h3 class="titre" [id]="prefixe() + '-usages'">Registre des usages (10.26.04 c)</h3>
     <ul class="usages" [attr.aria-labelledby]="prefixe() + '-usages'">
       @for (usage of vue.usages; track usage.cle) {
         <li class="usage">
@@ -181,8 +199,8 @@ const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
             Moteur : {{ usage.moteur }} ·
             {{ usage.transmetHorsDuParc ? 'des données sortent du parc de l’établissement' : 'aucune donnée ne sort du parc' }}
             · module {{ usage.module }}
-            {{ usage.soumisALAutorisation ? '(soumis à l’autorisation)' : '(pas encore soumis à l’autorisation)' }}
           </p>
+          <p class="attenue">{{ regime(usage) }}</p>
         </li>
       }
     </ul>
@@ -268,6 +286,10 @@ export class RegistreIa {
 
   protected situation(vue: VueGouvernanceIa): { titre: string; texte: string; avertir: boolean } {
     return SITUATIONS[vue.situation];
+  }
+
+  protected regime(usage: VueSystemeDIa): string {
+    return regimeDuSysteme(usage);
   }
 
   protected etat(autorisation: VueAutorisationIa): string {
