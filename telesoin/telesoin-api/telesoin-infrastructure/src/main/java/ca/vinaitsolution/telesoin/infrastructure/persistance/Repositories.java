@@ -198,7 +198,12 @@ public final class Repositories {
                          and e.etat in (ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.ACTIF,
                                         ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.SUSPENDU)
                          and e.equipeId in :equipes))
-                order by s.niveau desc, s.redigeeA desc
+                order by case s.niveau
+                           when ca.vinaitsolution.telesoin.domain.interpretation.NiveauDePreoccupation.A_EVALUER_SANS_DELAI then 3
+                           when ca.vinaitsolution.telesoin.domain.interpretation.NiveauDePreoccupation.A_EVALUER then 2
+                           when ca.vinaitsolution.telesoin.domain.interpretation.NiveauDePreoccupation.A_SURVEILLER then 1
+                           else 0 end desc,
+                         s.redigeeA desc
                 """)
         List<SyntheseCliniqueJpa> enAttenteDeRevue(@Param("etablissement") String etablissement,
                                                    @Param("limitee") boolean limitee,
@@ -238,13 +243,21 @@ public final class Repositories {
         Optional<AlerteJpa> findByIdAndEtablissement(UUID id, String etablissement);
 
         // Le tri est appliqué en base : trier après pagination n'ordonnerait que la page.
-        // « niveau desc » suit l'ordre de déclaration de l'énumération, du moins au plus grave.
+        // Le niveau est stocké en texte : « order by a.niveau » triait par ordre alphabétique
+        // (VIGILANCE, URGENTE, INFORMATION, CRITIQUE) et les alertes critiques sortaient en
+        // dernier. Le rang reprend la priorité de NiveauAlerte; un test sur PostgreSQL vérifie
+        // que la file suit cette priorité pour chaque niveau.
         @Query("""
                 select a from AlerteJpa a
                 where a.etablissement = :etablissement and a.etat <> ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte.FERMEE
                   and (:filtrerParNiveau = false or a.niveau in :niveaux)
                   and (:limitee = false or a.equipeId in :equipes)
-                order by a.niveau desc, a.genereeA asc
+                order by case a.niveau
+                           when ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte.CRITIQUE then 4
+                           when ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte.URGENTE then 3
+                           when ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte.VIGILANCE then 2
+                           else 1 end desc,
+                         a.genereeA asc
                 """)
         Page<AlerteJpa> fileOuverte(@Param("etablissement") String etablissement,
                                     @Param("filtrerParNiveau") boolean filtrerParNiveau,
