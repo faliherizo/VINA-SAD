@@ -8,7 +8,6 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -52,12 +51,15 @@ public final class AccesAuDossier {
          * porte vaut titre professionnel, comme les rôles de départ dont le modèle la contient.
          */
         CONSULTER("dossier-sante.dossier.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE),
-        // Trois actes de soin, une seule habilitation : celle de qui suit l'usager. Aucune
-        // permission ne les dit exactement — la saisie et la messagerie sont aussi celles de
-        // l'usager et de ses proches —, ils restent donc qualifiés par le rôle codé.
-        SAISIR_UNE_MESURE(null, Role.ROLE_TS_INTERVENANT),
-        ECRIRE_UN_MESSAGE(null, Role.ROLE_TS_INTERVENANT),
-        PARTICIPER_A_UN_APPEL(null, Role.ROLE_TS_INTERVENANT),
+        /*
+         * Trois actes de soin, chacun sa permission (FONC-T01) : celle de qui agit sur le dossier
+         * d'autrui. Les permissions voisines ne conviennent pas — la saisie et la messagerie sont
+         * aussi celles de l'usager et de ses proches, qui agissent ici à leur propre titre
+         * (identité, consentement), jamais par cette permission.
+         */
+        SAISIR_UNE_MESURE("telesurveillance.mesures.saisir-pour-autrui", Role.ROLE_TS_INTERVENANT),
+        ECRIRE_UN_MESSAGE("communication.messages.ecrire-au-dossier", Role.ROLE_TS_INTERVENANT),
+        PARTICIPER_A_UN_APPEL("communication.appels.participer", Role.ROLE_TS_INTERVENANT),
         // Lire une synthèse d'aide à l'interprétation relève de la consultation : le pilotage
         // clinique doit pouvoir juger sur pièces ce que le rédacteur produit, sinon personne
         // n'est en mesure de retirer une aide qui égare.
@@ -71,7 +73,7 @@ public final class AccesAuDossier {
          * geste au pilotage produirait des synthèses que personne n'a demandées pour soigner et
          * que personne ne relira.
          */
-        DEMANDER_UNE_SYNTHESE(null, Role.ROLE_TS_INTERVENANT);
+        DEMANDER_UNE_SYNTHESE("dossier-sante.interpretations.demander", Role.ROLE_TS_INTERVENANT);
 
         private final String permission;
         private final Role[] professionnels;
@@ -82,15 +84,14 @@ public final class AccesAuDossier {
         }
 
         /**
-         * Permission qui qualifie le professionnel, si l'action se décide par permission. Un test
-         * d'architecture vérifie que les modèles qui la contiennent sont exactement
-         * {@link #professionnels()}.
+         * Permission qui qualifie le professionnel (FONC-T01). Un test d'architecture vérifie que
+         * les modèles qui la contiennent sont exactement {@link #professionnels()}.
          */
-        public Optional<String> permission() {
-            return Optional.ofNullable(permission);
+        public String permission() {
+            return permission;
         }
 
-        /** Rôles de départ qui qualifient le professionnel — seuls juges si l'action n'a pas de permission. */
+        /** Rôles de départ qui qualifient le professionnel quand les permissions ne sont pas résolues. */
         public Set<Role> professionnels() {
             return EnumSet.copyOf(Arrays.asList(professionnels));
         }
@@ -127,11 +128,8 @@ public final class AccesAuDossier {
      * s'applique, plutôt qu'une ouverture à tout l'établissement que le rôle n'accorde pas.
      */
     private static boolean estUnProfessionnelHabilite(ContexteAutorisation contexte, Action action) {
-        Role[] roles = action.professionnels;
-        return action.permission()
-                .map(permission -> contexte.possedePermission(permission, roles)
-                        && !contexte.estLimiteeALEquipe(permission))
-                .orElseGet(() -> contexte.possedeUnDes(roles));
+        return contexte.possedePermission(action.permission, action.professionnels)
+                && !contexte.estLimiteeALEquipe(action.permission);
     }
 
     private static boolean estUnTiersConsenti(ContexteAutorisation contexte, IdentifiantUsager usager,

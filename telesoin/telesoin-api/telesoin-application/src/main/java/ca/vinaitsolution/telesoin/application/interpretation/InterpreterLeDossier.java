@@ -4,7 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.interpretation.ConsentementALAideAutomatisee;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotConsentementsDAideAutomatisee;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
@@ -83,7 +83,7 @@ public class InterpreterLeDossier {
     private final DepotAlertes depotAlertes;
     private final DepotProtocoles depotProtocoles;
     private final DepotUsagers depotUsagers;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDAccesAuDossier acces;
     private final DepotSyntheses depotSyntheses;
     private final DepotConsentementsDAideAutomatisee depotConsentementsDAide;
     private final LectureDuDossierDeSante dossierDeSante;
@@ -102,7 +102,7 @@ public class InterpreterLeDossier {
         this.depotAlertes = depots.alertes();
         this.depotProtocoles = depots.protocoles();
         this.depotUsagers = depots.usagers();
-        this.depotConsentements = depots.consentements();
+        this.acces = depots.acces();
         this.depotSyntheses = depotSyntheses;
         this.depotConsentementsDAide = depotConsentementsDAide;
         this.dossierDeSante = dossierDeSante;
@@ -114,12 +114,14 @@ public class InterpreterLeDossier {
      * Dépôts nécessaires à l'assemblage, regroupés.
      *
      * <p>Huit ports dans une signature de constructeur ne se relisent pas et se permutent à
-     * l'insu de tous ; le regroupement nomme chacun d'eux à l'appel.
+     * l'insu de tous ; le regroupement nomme chacun d'eux à l'appel. Le titre d'accès au dossier
+     * y figure à la place des consentements qu'il lit (FONC-T01) : c'est lui qui borne la demande à
+     * l'équipe.
      */
     public record Depots(DepotEpisodesSuivi episodes, DepotMesures mesures,
                          DepotMesuresAttendues mesuresAttendues, DepotQuestionnaires questionnaires,
                          DepotAlertes alertes, DepotProtocoles protocoles, DepotUsagers usagers,
-                         DepotConsentements consentements) {
+                         PorteeDAccesAuDossier acces) {
     }
 
     /**
@@ -163,8 +165,7 @@ public class InterpreterLeDossier {
     @Journalise(ActeJournalise.PRODUIRE_SYNTHESE)
     public SyntheseClinique executer(ContexteAutorisation contexte, Commande commande) {
         Instant maintenant = calendrier.horlogeDe(contexte.etablissement()).instant();
-        AccesAuDossier.exiger(contexte, commande.usager(), AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
+        acces.exigerLAcces(contexte, commande.usager(), AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE);
 
         // Avant le consentement et la lecture récente : sans autorisation en vigueur, aucune lecture d'un
         // modèle n'est demandée, ni resservie comme si elle venait d'être produite (FONC-S13, ADR-0020).

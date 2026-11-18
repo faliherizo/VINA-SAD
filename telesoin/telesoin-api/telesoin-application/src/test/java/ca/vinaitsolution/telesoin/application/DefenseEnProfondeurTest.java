@@ -213,7 +213,6 @@ class DefenseEnProfondeurTest {
             }
         };
         PasserUnAppel passer = new PasserUnAppel(new PasserUnAppel.Sources(quiFuit,
-                new DepotsEnMemoire.Consentements(),
                 PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), new DepotsEnMemoire.JetonsMedia(),
                 new ReferentielsDEssai().consultation()), HORLOGE);
 
@@ -565,7 +564,7 @@ class DefenseEnProfondeurTest {
                         new DepotsEnMemoire.MesuresAttendues(),
                         new DepotsEnMemoire.Questionnaires(), new DepotsEnMemoire.Alertes(),
                         new DepotsEnMemoire.Protocoles(), new DepotsEnMemoire.Usagers(),
-                        new DepotsEnMemoire.Consentements()),
+                        PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE)),
                 new DepotsEnMemoire.Syntheses(), new DepotsEnMemoire.ConsentementsDAide(),
                 null, new RedacteurSousAutorisation(new ReglesQuiNeDoiventPasServir(), null, etablissement -> HORLOGE),
                 etablissement -> HORLOGE);

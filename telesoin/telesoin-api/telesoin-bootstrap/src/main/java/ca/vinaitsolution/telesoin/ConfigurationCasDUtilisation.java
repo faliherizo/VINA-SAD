@@ -178,7 +178,7 @@ public class ConfigurationCasDUtilisation {
                                                      DepotAlertes depotAlertes,
                                                      DepotProtocoles depotProtocoles,
                                                      DepotUsagers depotUsagers,
-                                                     DepotConsentements depotConsentements,
+                                                     PorteeDuDossier porteeDuDossier,
                                                      DepotSyntheses depotSyntheses,
                                                      DepotConsentementsDAideAutomatisee depotConsentementsDAide,
                                                      LectureDuDossierDeSante dossierDeSante,
@@ -186,7 +186,7 @@ public class ConfigurationCasDUtilisation {
                                                      CalendrierDesEtablissements calendrier) {
         return new InterpreterLeDossier(new InterpreterLeDossier.Depots(depotEpisodes, depotMesures,
                 depotMesuresAttendues, depotQuestionnaires, depotAlertes, depotProtocoles,
-                depotUsagers, depotConsentements), depotSyntheses, depotConsentementsDAide,
+                depotUsagers, porteeDuDossier), depotSyntheses, depotConsentementsDAide,
                 dossierDeSante, redacteur, calendrier);
     }
 
@@ -368,9 +368,9 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public SaisirMesureParUsager saisirMesureParUsager(EnregistrerMesureRecue enregistrerMesureRecue,
-                                                       DepotConsentements depotConsentements,
+                                                       PorteeDuDossier porteeDuDossier,
                                                        Clock horloge) {
-        return new SaisirMesureParUsager(enregistrerMesureRecue, depotConsentements, horloge);
+        return new SaisirMesureParUsager(enregistrerMesureRecue, porteeDuDossier, horloge);
     }
 
     @Bean
@@ -720,11 +720,10 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public PasserUnAppel passerUnAppel(DepotAppels depotAppels,
-                                       DepotConsentements depotConsentements,
                                        PorteeDuDossier porteeDuDossier,
                                        EmetteurJetonMedia emetteurJetonMedia,
                                        ConsulterLesReferentiels consulterLesReferentiels, Clock horloge) {
-        return new PasserUnAppel(new PasserUnAppel.Sources(depotAppels, depotConsentements, porteeDuDossier,
+        return new PasserUnAppel(new PasserUnAppel.Sources(depotAppels, porteeDuDossier,
                 emetteurJetonMedia, consulterLesReferentiels), horloge);
     }
 

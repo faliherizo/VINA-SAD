@@ -306,21 +306,64 @@ class AccesAuDossierTest {
             ContexteAutorisation sansLaPermission = new ContexteAutorisation("inf.roy", CAPITALE, Set.of(),
                     Set.of(Role.ROLE_TS_INTERVENANT)).avecPermissions(Set.of());
 
-            assertThatThrownBy(() -> AccesAuDossier.exiger(sansLaPermission, USAGER,
-                    AccesAuDossier.Action.CONSULTER, List.of(), MAINTENANT)).isInstanceOf(AccesRefuse.class);
-            assertThatCode(() -> AccesAuDossier.exiger(sansLaPermission, USAGER,
-                    AccesAuDossier.Action.ECRIRE_UN_MESSAGE, List.of(), MAINTENANT))
-                    .as("un acte de soin reste qualifié par le rôle codé").doesNotThrowAnyException();
+            for (AccesAuDossier.Action action : AccesAuDossier.Action.values()) {
+                assertThatThrownBy(() -> AccesAuDossier.exiger(sansLaPermission, USAGER, action, List.of(),
+                        MAINTENANT)).as("%s", action).isInstanceOf(AccesRefuse.class);
+            }
+        }
+
+        @Test
+        @DisplayName("un rôle personnalisé qui porte la seule permission d'un acte de soin l'accomplit, et rien d'autre")
+        void actesDeSoin() {
+            for (AccesAuDossier.Action acte : List.of(AccesAuDossier.Action.ECRIRE_UN_MESSAGE,
+                    AccesAuDossier.Action.PARTICIPER_A_UN_APPEL, AccesAuDossier.Action.SAISIR_UNE_MESURE,
+                    AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE)) {
+                ContexteAutorisation contexte = personnalise(Set.of(acte.permission()), Set.of());
+
+                assertThatCode(() -> AccesAuDossier.exiger(contexte, USAGER, acte, List.of(), MAINTENANT))
+                        .as("%s", acte).doesNotThrowAnyException();
+                assertThatThrownBy(() -> AccesAuDossier.exiger(contexte, USAGER, AccesAuDossier.Action.CONSULTER,
+                        List.of(), MAINTENANT)).as("%s ne vaut pas consultation", acte)
+                        .isInstanceOf(AccesRefuse.class);
+                assertThatThrownBy(() -> AccesAuDossier.exiger(
+                        personnalise(Set.of(acte.permission()), Set.of(acte.permission())), USAGER, acte, List.of(),
+                        MAINTENANT)).as("%s limité à l'équipe", acte).isInstanceOf(AccesRefuse.class);
+            }
+        }
+
+        @Test
+        @DisplayName("un proche consenti à tout ne demande pas de synthèse : l'acte n'est pas le sien")
+        void procheSansDemande() {
+            ContexteAutorisation proche = new ContexteAutorisation("louise.proche", CAPITALE, Set.of(),
+                    Set.of(Role.ROLE_TS_PROCHE)).avecPermissions(Set.of("communication.messages.echanger"));
+            List<Consentement> consentements = List.of(Consentement.accorder(USAGER, CAPITALE,
+                    new Consentement.Beneficiaire("louise.proche", TypeBeneficiaire.PROCHE_AIDANT,
+                            PorteeConsentement.soutienComplet()),
+                    MAINTENANT.minus(Duration.ofDays(1)), "inf.tremblay"));
+
+            assertThatCode(() -> AccesAuDossier.exiger(proche, USAGER, AccesAuDossier.Action.ECRIRE_UN_MESSAGE,
+                    consentements, MAINTENANT)).doesNotThrowAnyException();
+            assertThatThrownBy(() -> AccesAuDossier.exiger(proche, USAGER, AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE,
+                    consentements, MAINTENANT)).isInstanceOf(AccesRefuse.class);
         }
 
         @Test
         @DisplayName("chaque action dit sa permission et ses rôles de départ")
         void permissionsDesActions() {
             org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.CONSULTER.permission())
-                    .contains("dossier-sante.dossier.consulter");
+                    .isEqualTo("dossier-sante.dossier.consulter");
             org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.LIRE_UNE_SYNTHESE.professionnels())
                     .containsExactlyInAnyOrder(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
-            org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.ECRIRE_UN_MESSAGE.permission()).isEmpty();
+            org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.ECRIRE_UN_MESSAGE.permission())
+                    .isEqualTo("communication.messages.ecrire-au-dossier");
+            org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.PARTICIPER_A_UN_APPEL.permission())
+                    .isEqualTo("communication.appels.participer");
+            org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.SAISIR_UNE_MESURE.permission())
+                    .isEqualTo("telesurveillance.mesures.saisir-pour-autrui");
+            org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE.permission())
+                    .isEqualTo("dossier-sante.interpretations.demander");
+            org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE.professionnels())
+                    .containsExactly(Role.ROLE_TS_INTERVENANT);
         }
     }
 

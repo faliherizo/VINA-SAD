@@ -97,9 +97,8 @@ attribution (US-301).
   (`dossier-sante.interpretations.consulter`), rôles de départ inchangés (intervenant, pilotage;
   vérifié par `PermissionsDesModelesTest.accesAuDossier`). Sans cela, la portée n'aurait rien eu à
   restreindre : un rôle personnalisé n'ouvrait aucune de ces lectures. Les actes de soin (saisir une
-  mesure, écrire un message, rejoindre un appel, demander une synthèse) restent qualifiés par le rôle
-  codé : aucune permission ne les dit exactement — la saisie et la messagerie sont aussi celles de
-  l'usager et de ses proches.
+  mesure, écrire un message, rejoindre un appel, demander une synthèse) restaient alors qualifiés par
+  le rôle codé; ils ont reçu leur permission depuis (section « Actes de soin par permission »).
 - **La règle du domaine refuse le titre professionnel tenu d'un rôle d'équipe** : elle ne connaît
   pas l'équipe de l'usager. `PorteeDuDossier.exigerLAcces` l'accorde sur les usagers de ses équipes,
   là où l'équipe se lit; les titres de l'usager lui-même et du proche consenti ne changent pas. Une
@@ -152,13 +151,11 @@ attribution (US-301).
   `gardePermission('dossier-sante.dossier.consulter', intervenant, pilotage)`; la page du dossier de
   santé propose consignation, revue et panneau d'interprétation selon leurs permissions; le dossier de
   télésuivi dit un refus et sa raison au lieu de « Dossier introuvable ».
-- **Restent au rôle codé, faute de permission exacte** (permission à créer pour les ouvrir) : écrire
-  un message (`communication.messages.ecrire-au-dossier`), ouvrir ou rejoindre un appel
-  (`communication.appels.participer`), saisir une mesure pour un usager
-  (`telesurveillance.mesures.saisir-pour-autrui`), demander une synthèse
-  (`dossier-sante.interpretations.demander`). Les permissions voisines existantes ne conviennent pas :
-  `communication.messages.echanger` et `telesurveillance.mesures.saisir` sont aussi celles de l'usager
-  et de ses proches; `communication.appels.ouvrir` ne décide que de la nature réservée à l'équipe.
+- **Restaient au rôle codé, faute de permission exacte** : écrire un message, ouvrir ou rejoindre un
+  appel, saisir une mesure pour un usager, demander une synthèse. Les permissions voisines existantes ne
+  conviennent pas : `communication.messages.echanger` et `telesurveillance.mesures.saisir` sont aussi
+  celles de l'usager et de ses proches; `communication.appels.ouvrir` ne décide que de la nature
+  réservée à l'équipe. Migrés depuis : section suivante.
 - **Restent fermées au rôle d'équipe** : l'espace usager vu par l'équipe (`ConsulterEspaceUsager`; la
   consultation du dossier l'ouvrirait au pilotage, que sa porte exclut — il faudrait
   `espace-usager.espace.apercevoir`), l'assistant (fonction du domicile, que sa porte réserve à
@@ -167,6 +164,50 @@ attribution (US-301).
   sa portée attend la migration de `Profession`, en cours).
 - **Hors portée** : la charge d'intervention (`dossier-sante.interventions.compter`) est un agrégat
   de l'établissement, comme la volumétrie — aucun usager n'y est lu un à un.
+
+## Actes de soin par permission (FONC-T01, 2026-11-18)
+
+- **Quatre permissions déclarées** par leur module, au modèle du seul rôle de départ qui accomplissait
+  l'acte (intervenant; rien n'est retiré à personne, `ChargementDesRoles.alignerSurLesModeles` aligne
+  les rôles de départ existants) :
+
+  | Acte | Permission | Module |
+  |---|---|---|
+  | écrire au dossier d'un usager | `communication.messages.ecrire-au-dossier` | communication |
+  | ouvrir ou rejoindre un appel | `communication.appels.participer` | communication |
+  | saisir une mesure pour autrui | `telesurveillance.mesures.saisir-pour-autrui` | télésurveillance |
+  | demander une synthèse | `dossier-sante.interpretations.demander` | dossier de santé |
+
+- **Décision** : chaque `AccesAuDossier.Action` porte désormais sa permission — il n'y a plus d'action
+  décidée par le rôle codé, et `permission()` n'est plus optionnelle. Le titre professionnel est
+  `possedePermission(permission, intervenant)` à la portée de l'établissement; tenue d'un rôle d'équipe,
+  la permission ne vaut que sur les usagers de ses équipes, accordée par `PorteeDuDossier.exigerLAcces`
+  (refus 403 « vos équipes »). `PermissionsDesModelesTest.accesAuDossier` vérifie les six actions.
+- **Titres inchangés** : l'usager lui-même (écrit à son équipe, rejoint son appel, saisit ses mesures,
+  demande son rapport) et le proche ou le milieu de vie consentis agissent à leur propre titre
+  (identité, consentement), jamais par ces permissions. Un tiers ne demande toujours pas de synthèse.
+- **Cas d'utilisation** : `EchangerDesMessages.envoyer` (déjà porté), `PasserUnAppel.ouvrir` et
+  `rejoindre`, `SaisirMesureParUsager` et `InterpreterLeDossier` passent par la portée
+  (`PorteeDAccesAuDossier`, port du domaine : l'espace usager et l'interprétation n'ont pas à connaître
+  l'épisode). La nature d'appel réservée à l'équipe reste décidée par `communication.appels.ouvrir`.
+- **Adresses** : `POST /api/appels`, `POST /api/appels/*/entree`, `POST /api/espace-usager/*/mesures` et
+  `POST /api/usagers/*/interpretation` passent à `authenticated()` — le cas d'utilisation décide, plus
+  étroit que l'ancienne porte (le pilotage et l'extraction, qu'elle admettait aux appels, restent
+  refusés par le titre). Les autres gestes sur un appel (sortie, fin, annulation, sans réponse) et le
+  questionnaire gardent leur porte par rôle.
+- **Reste fermé au rôle d'équipe** : répondre à un questionnaire pour l'usager
+  (`RepondreAuQuestionnaire`, même action `SAISIR_UNE_MESURE` mais jugée par la règle du domaine, qui
+  ignore l'équipe — refus par défaut). Sa migration vers la portée attend celle d'`OrigineTache`, en
+  cours dans le même fichier. Conséquence assumée : un rôle personnalisé d'établissement portant
+  `saisir-pour-autrui` y est admis par le cas d'utilisation, mais la porte de l'espace usager le
+  refuse encore s'il n'a pas de rôle codé admis.
+- **Interface** : les gestes suivent la permission (`noyau/actes-de-soin.ts`, `possedeLaPermission`) —
+  rédaction et appel au dossier (`echanges`, `appel-entrant`) pour l'équipe, l'usager et ses proches
+  à leur titre; « Demander une lecture » au dossier de santé. Aucun écran de saisie de mesure pour
+  autrui n'existe côté web : la permission n'y change rien d'affiché.
+- **Option écartée** : réutiliser `communication.messages.echanger` et `telesurveillance.mesures.saisir`
+  (le modèle de l'usager et du proche les porte : un rôle personnalisé copié sur eux aurait gagné
+  l'écriture au dossier de tous les usagers).
 
 ## Liens
 

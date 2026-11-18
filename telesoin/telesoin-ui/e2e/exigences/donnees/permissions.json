@@ -29,6 +29,16 @@
     "titre": "Dossier de santé",
     "titreDeLaFile": "Lectures en attente de revue"
   },
+  "actesDeSoin": {
+    "compte": "magasinier",
+    "usager": "22222222-2222-4222-8222-222222222222",
+    "lecture": ["identite.profil.modifier", "dossier-sante.dossier.consulter", "dossier-sante.interpretations.consulter"],
+    "actes": ["communication.messages.ecrire-au-dossier", "communication.appels.participer"],
+    "envoyer": "Envoyer le message",
+    "natureDAppel": "Nature de l'appel",
+    "lectureSeule": "Votre habilitation vous permet de lire ces échanges, non d'y écrire.",
+    "demander": "Demander une lecture"
+  },
   "ecransRestants": [
     {
       "compte": "magasinier",

@@ -91,9 +91,18 @@ public class ConfigurationRoles {
             "questionnaires.domicile.consulter", "communication.domicile.consulter",
             "dossier-sante.domicile.consulter", "education.domicile.consulter", "identite.domicile.consulter");
 
+    /*
+     * Actes de soin sur le dossier d'autrui (FONC-T01) : exactement le rôle codé qui les décidait
+     * (AccesAuDossier). L'usager et ses proches les accomplissent à leur propre titre — identité,
+     * consentement —, non par ces permissions.
+     */
+    private static final List<String> ACTES_DE_SOIN = List.of("communication.messages.ecrire-au-dossier",
+            "communication.appels.participer", "telesurveillance.mesures.saisir-pour-autrui",
+            "dossier-sante.interpretations.demander");
+
     public static List<ModeleDeRole> modeles() {
         return List.of(
-                de(ROLE_TS_INTERVENANT, "Intervenant", true, PROFIL, MESSAGES,
+                de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(ACTES_DE_SOIN, PROFIL, MESSAGES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
@@ -104,7 +113,7 @@ public class ConfigurationRoles {
                         "communication.appels.ouvrir", APPELS_COMPTER, RAPPELS_CONSULTER, ORGANISATION_CONSULTER,
                         POINTS_DE_SERVICE, APPAIRER, APPAREILS_CONSULTER, PARC_CONSULTER, PARC_SUIVRE,
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
-                        "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE),
+                        "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, PROFIL, USAGERS_CONSULTER, "usager.usagers.inscrire",
                         CONSENTEMENTS_GERER, CONSENTEMENTS_CONSULTER, "telesurveillance.cohorte.consulter",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, SUIVIS_GERER, "telesurveillance.suivis.inscrire",

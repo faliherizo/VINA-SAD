@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
 import ca.vinaitsolution.telesoin.application.espaceusager.ConsulterEspaceUsager;
 import ca.vinaitsolution.telesoin.application.espaceusager.RepondreAuQuestionnaire;
@@ -586,7 +587,8 @@ class CasDUtilisationTest {
 
         private SaisirMesureParUsager saisie() {
             return new SaisirMesureParUsager(new EnregistrerMesureRecue(mesures, attendues, alertes,
-                    episodes, protocoles, horloge, questionnaires), consentements, horloge);
+                    episodes, protocoles, horloge, questionnaires),
+                    PorteesDEssai.duDossier(consentements, horloge), horloge);
         }
 
         private final DepotsEnMemoire.Taches taches = new DepotsEnMemoire.Taches();

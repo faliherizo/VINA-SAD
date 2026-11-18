@@ -386,6 +386,83 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.length()").value(3));
     }
 
+    @Test
+    @DisplayName("actes de soin par permission : écrire, saisir, appeler et demander une synthèse sur son équipe seulement")
+    void porteeDesActesDeSoin() throws Exception {
+        IdentifiantEtablissement etablissement = nouvelEtablissement();
+        String technicien = compteDuParc(etablissement, "parc.actes");
+        IdentifiantEquipe est = new IdentifiantEquipe(UUID.randomUUID());
+        IdentifiantEquipe ouest = new IdentifiantEquipe(UUID.randomUUID());
+        organisation.enregistrerEquipe(Equipe.constituer(est, etablissement, "PS-EST", "Équipe Est", Set.of(technicien)));
+        organisation.enregistrerEquipe(Equipe.constituer(ouest, etablissement, "PS-OUEST", "Équipe Ouest", Set.of("autre")));
+        IdentifiantUsager deLEst = suivi(etablissement, est);
+        IdentifiantUsager deLOuest = suivi(etablissement, ouest);
+        IdentifiantUsager sansEquipe = suivi(etablissement, null);
+        String message = "{\"contenu\":\"Bonjour, comment allez-vous ?\"}";
+        String mesure = "{\"parametre\":\"SATURATION_OXYGENE\",\"valeur\":95}";
+        String appel = "{\"usager\":\"%s\",\"nature\":\"" + UUID.randomUUID() + "\",\"avecVideo\":false}";
+
+        // Sans la permission, le parc n'écrit pas au dossier.
+        mvc.perform(en(post("/api/communication/usagers/" + deLEst + "/messages"), etablissement, technicien, PARC)
+                        .content(message))
+                .andExpect(status().isForbidden());
+
+        String cree = mvc.perform(en(post(ROLES), etablissement, "admin", ADMIN).content("""
+                        {"code":"ACTES_EST","libelle":"Actes de l'Est","permissions":[
+                        "communication.messages.ecrire-au-dossier","communication.appels.participer",
+                        "telesurveillance.mesures.saisir-pour-autrui","dossier-sante.interpretations.demander"]}"""))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = json.readTree(cree).get("id").asText();
+        mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN)
+                        .content("{\"portee\":\"EQUIPE\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(en(put(ROLES + "/" + id + "/comptes/" + technicien), etablissement, "admin", ADMIN))
+                .andExpect(status().isOk());
+
+        mvc.perform(en(post("/api/communication/usagers/" + deLEst + "/messages"), etablissement, technicien, PARC)
+                        .content(message))
+                .andExpect(status().isCreated());
+        mvc.perform(en(post("/api/espace-usager/" + deLEst + "/mesures"), etablissement, technicien, PARC)
+                        .content(mesure))
+                .andExpect(status().isCreated());
+        // Le titre accordé, l'appel et la synthèse vont jusqu'à leurs propres règles (nature, consentement à l'aide).
+        mvc.perform(en(post("/api/appels"), etablissement, technicien, PARC).content(appel.formatted(deLEst)))
+                .andExpect(status().is(not(403)));
+        mvc.perform(en(post("/api/usagers/" + deLEst + "/interpretation"), etablissement, technicien, PARC))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(
+                        "consentement à l'aide automatisée")));
+
+        for (IdentifiantUsager ailleurs : List.of(deLOuest, sansEquipe)) {
+            for (MockHttpServletRequestBuilder acte : List.of(
+                    post("/api/communication/usagers/" + ailleurs + "/messages").content(message),
+                    post("/api/espace-usager/" + ailleurs + "/mesures").content(mesure),
+                    post("/api/appels").content(appel.formatted(ailleurs)),
+                    post("/api/usagers/" + ailleurs + "/interpretation"))) {
+                mvc.perform(en(acte, etablissement, technicien, PARC))
+                        .andExpect(status().isForbidden())
+                        .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("vos équipes")));
+            }
+        }
+
+        // L'intervenante, rôle de départ, écrit et saisit partout; l'usager écrit et saisit à son propre titre.
+        mvc.perform(en(post("/api/communication/usagers/" + deLOuest + "/messages"), etablissement, "inf",
+                        "ROLE_TS_INTERVENANT").content(message))
+                .andExpect(status().isCreated());
+        mvc.perform(en(post("/api/espace-usager/" + sansEquipe + "/mesures"), etablissement, "inf",
+                        "ROLE_TS_INTERVENANT").content(mesure))
+                .andExpect(status().isCreated());
+        mvc.perform(en(post("/api/communication/usagers/" + deLOuest + "/messages"), etablissement,
+                        deLOuest.toString(), "ROLE_TS_USAGER").content(message))
+                .andExpect(status().isCreated());
+        mvc.perform(en(post("/api/espace-usager/" + deLOuest + "/mesures"), etablissement, deLOuest.toString(),
+                        "ROLE_TS_USAGER").content(mesure))
+                .andExpect(status().isCreated());
+        // Le pilotage lit et ne soigne pas : la porte ouverte ne lui donne pas l'acte.
+        mvc.perform(en(post("/api/communication/usagers/" + deLEst + "/messages"), etablissement, "pil",
+                        "ROLE_TS_PILOTAGE").content(message))
+                .andExpect(status().isForbidden());
+    }
+
     /** Une synthèse en attente de revue pour cet usager. */
     private UUID aRelire(IdentifiantEtablissement etablissement, IdentifiantUsager usager) {
         Instant maintenant = Instant.now();

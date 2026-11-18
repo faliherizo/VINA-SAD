@@ -285,9 +285,12 @@ public class ConfigurationSecurite {
                         .requestMatchers("/api/profils/**").authenticated()
                         // Lectures d'appels d'un usager (FONC-T01) : historique, appels ouverts,
                         // correspondants décident par le titre d'accès au dossier, que la permission
-                        // de consultation qualifie et que la portée d'équipe borne. Les actes
-                        // (ouvrir, rejoindre) gardent la porte ci-dessous et le rôle codé.
+                        // de consultation qualifie et que la portée d'équipe borne.
                         .requestMatchers(HttpMethod.GET, "/api/appels/usagers/**").authenticated()
+                        // Ouvrir et rejoindre un appel (FONC-T01) : décidés par le titre d'accès au
+                        // dossier — l'usager, le proche consenti, ou communication.appels.participer
+                        // bornée à l'équipe. Les autres gestes sur un appel gardent la porte ci-dessous.
+                        .requestMatchers(HttpMethod.POST, "/api/appels", "/api/appels/*/entree").authenticated()
                         .requestMatchers("/api/appels/**")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_USAGER", "ROLE_TS_PROCHE",
                                     "ROLE_TS_MILIEU_VIE", "ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION")
@@ -321,12 +324,15 @@ public class ConfigurationSecurite {
                         // déclarée avant la règle générale des dossiers qui, elle, l'exclurait.
                         .requestMatchers("/api/usagers/*/consentement-aide")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_INSCRIPTION")
+                        // Demander une synthèse (FONC-T01) : dossier-sante.interpretations.demander,
+                        // bornée à l'équipe, décidée dans InterpreterLeDossier.
+                        .requestMatchers(HttpMethod.POST, "/api/usagers/*/interpretation").authenticated()
                         .requestMatchers("/api/usagers/**")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_PILOTAGE")
                         // Aide à l'interprétation : le pilotage lit, l'intervenant statue. Ses
                         // adresses « /api/interpretations » et les synthèses d'un usager décident par
-                        // permission (DYN-09), plus haut; la demande d'une lecture
-                        // (« /api/usagers/{u}/interpretation »), acte de soin, garde cette porte.
+                        // permission (DYN-09), plus haut, comme la demande d'une lecture
+                        // (« /api/usagers/{u}/interpretation », FONC-T01).
                         // L'espace usager sert l'usager, ses proches et le personnel du milieu de
                         // vie ; c'est le domaine qui tranche, à partir des consentements en base.
                         /*
@@ -375,6 +381,10 @@ public class ConfigurationSecurite {
                          * par le cas d'utilisation, qui seul sait de quel compte il s'agit.
                          */
                         .requestMatchers("/api/questions-de-recuperation/**").authenticated()
+                        // Saisir une mesure (FONC-T01) : l'usager, le proche ou le milieu de vie
+                        // consentis à leur titre, le professionnel par
+                        // telesurveillance.mesures.saisir-pour-autrui bornée à l'équipe.
+                        .requestMatchers(HttpMethod.POST, "/api/espace-usager/*/mesures").authenticated()
                         .requestMatchers("/api/espace-usager/**")
                             .hasAnyAuthority("ROLE_TS_USAGER", "ROLE_TS_PROCHE", "ROLE_TS_MILIEU_VIE",
                                     "ROLE_TS_INTERVENANT")

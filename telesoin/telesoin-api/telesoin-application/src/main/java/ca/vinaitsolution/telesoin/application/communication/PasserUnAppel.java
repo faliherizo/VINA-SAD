@@ -9,7 +9,6 @@ import ca.vinaitsolution.telesoin.domain.communication.EtatAppel;
 import ca.vinaitsolution.telesoin.domain.communication.JetonAccesMedia;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -39,8 +38,9 @@ import java.util.function.Function;
  *
  * <p><strong>Portée</strong> (FONC-T01). L'historique et les appels ouverts d'un usager se lisent
  * sous le titre de consultation de son dossier, porté par l'équipe : un rôle limité à l'équipe ne
- * les lit que pour les usagers de ses équipes. Ouvrir ou rejoindre un appel reste un acte de soin,
- * qualifié par le rôle codé.
+ * les lit que pour les usagers de ses équipes. Ouvrir ou rejoindre un appel est un acte de soin,
+ * décidé par {@code communication.appels.participer} et porté de même : l'usager et le proche
+ * consenti y gardent leur propre titre.
  */
 public class PasserUnAppel {
 
@@ -48,20 +48,18 @@ public class PasserUnAppel {
     private static final int LOT_DE_BALAYAGE = 500;
 
     private final DepotAppels depot;
-    private final DepotConsentements depotConsentements;
     private final PorteeDuDossier portee;
     private final EmetteurJetonMedia emetteurDeJetons;
     private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    /** Les sources du cas d'utilisation, regroupées : cinq dépendances se permuteraient. */
-    public record Sources(DepotAppels depot, DepotConsentements depotConsentements, PorteeDuDossier portee,
+    /** Les sources du cas d'utilisation, regroupées : quatre dépendances se permuteraient. */
+    public record Sources(DepotAppels depot, PorteeDuDossier portee,
                           EmetteurJetonMedia emetteurDeJetons, ConsulterLesReferentiels referentiels) {
     }
 
     public PasserUnAppel(Sources sources, Clock horloge) {
         this.depot = sources.depot();
-        this.depotConsentements = sources.depotConsentements();
         this.portee = sources.portee();
         this.emetteurDeJetons = sources.emetteurDeJetons();
         this.referentiels = sources.referentiels();
@@ -92,8 +90,7 @@ public class PasserUnAppel {
                                 UUID natureChoisie, boolean avecVideo, UUID alerteLiee) {
         Instant maintenant = horloge.instant();
 
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.PARTICIPER_A_UN_APPEL,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.PARTICIPER_A_UN_APPEL);
 
         ValeurDeReferentiel nature = referentiels.exigerActive(contexte.etablissement(),
                 SessionAppel.REFERENTIEL_DE_LA_NATURE, natureChoisie);
@@ -129,8 +126,7 @@ public class PasserUnAppel {
         // Rejoindre, non consulter : un appel vidéo entre dans le domicile de l'usager. Y faire
         // entrer quelqu'un qui n'a qu'un titre de lecture — un pilote clinique — reviendrait à
         // ouvrir sa caméra à une personne qu'il n'a jamais rencontrée.
-        AccesAuDossier.exiger(contexte, session.usager(), AccesAuDossier.Action.PARTICIPER_A_UN_APPEL,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
+        portee.exigerLAcces(contexte, session.usager(), AccesAuDossier.Action.PARTICIPER_A_UN_APPEL);
 
         session.rejoindre(contexte.identifiantUtilisateur(), maintenant);
         depot.enregistrer(session);

@@ -17,7 +17,9 @@ import java.util.Optional;
 
 /**
  * Portée d'équipe sur le dossier d'un usager (FONC-T01, ADR-0007) : santé, chronologie, notes
- * d'intervention, messagerie, rappels, appels, éducation, aide à l'interprétation.
+ * d'intervention, messagerie, rappels, appels, éducation, aide à l'interprétation — et les actes de
+ * soin, chacun décidé par sa permission (écrire, participer à un appel, saisir pour autrui, demander
+ * une synthèse).
  *
  * <p>Un usager relève de l'équipe responsable de son épisode de suivi ouvert — celle que vérifient
  * déjà le dossier de télésuivi et ses alertes. Sans épisode ouvert, ou sans équipe responsable, il
@@ -55,11 +57,10 @@ public class PorteeDuDossier implements PorteeDAccesAuDossier {
     public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,
                              AccesAuDossier.Action action) {
         List<Consentement> dontBeneficie = consentements.dontBeneficie(contexte.identifiantUtilisateur());
-        Optional<String> dEquipe = action.permission().filter(contexte::estLimiteeALEquipe);
-        if (dEquipe.isEmpty()) {
+        if (!contexte.estLimiteeALEquipe(action.permission())) {
             AccesAuDossier.exiger(contexte, usager, action, dontBeneficie, horloge.instant());
         } else if (!AccesAuDossier.admet(contexte, usager, action, dontBeneficie, horloge.instant())) {
-            exiger(contexte, dEquipe.get(), usager);
+            exiger(contexte, action.permission(), usager);
         }
     }
 

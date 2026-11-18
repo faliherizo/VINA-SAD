@@ -26,9 +26,9 @@ import java.util.UUID;
  *
  * <p><strong>Portée</strong> (FONC-T01). Tout fil est rattaché à un usager : c'est une donnée de son
  * dossier, et il se lit sous le titre qui ouvre le dossier. À portée d'équipe, le fil d'un usager
- * qu'aucune équipe active de la personne ne suit ne s'ouvre pas. Écrire reste un acte de soin
- * qualifié par le rôle d'intervenant, qui s'exerce sur l'établissement : un rôle d'équipe n'y gagne
- * rien.
+ * qu'aucune équipe active de la personne ne suit ne s'ouvre pas. Écrire au dossier d'autrui est un
+ * acte de soin, décidé par {@code communication.messages.ecrire-au-dossier} et porté de même;
+ * l'usager et le proche consenti écrivent à leur propre titre.
  */
 public class EchangerDesMessages {
 

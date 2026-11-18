@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
+import { peutAccomplirLActe } from '../../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { PanneauInterpretation } from '../interpretation/panneau-interpretation';
 import { DossierSante } from './dossier-sante';
@@ -27,7 +28,7 @@ import { DossierSante } from './dossier-sante';
       <div id="interpretation" class="apres-le-dossier">
         <ts-panneau-interpretation
           [identifiant]="identifiant()"
-          [peutDemander]="estIntervenante()"
+          [peutDemander]="peutDemander()"
           [peutStatuer]="peutStatuer()"
           [peutRecueillir]="peutRecueillirLeConsentement()"
         />
@@ -49,11 +50,11 @@ export class PageDossierSante {
   private readonly contexte = inject(ContexteUtilisateur);
 
   /**
-   * Demander une lecture est un acte de soin : aucune permission ne le dit, le rôle codé en décide
-   * comme au serveur (InterpreterLeDossier).
+   * Demander une lecture est un acte de soin, décidé par sa permission comme au serveur
+   * (InterpreterLeDossier, FONC-T01).
    */
-  protected readonly estIntervenante = computed(() =>
-    this.contexte.possedeUnDes('ROLE_TS_INTERVENANT'),
+  protected readonly peutDemander = computed(() =>
+    peutAccomplirLActe(this.contexte, 'demanderUneSynthese'),
   );
 
   /*
