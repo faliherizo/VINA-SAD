@@ -147,6 +147,74 @@ class RolesDEtablissementTest {
     }
 
     @Nested
+    @DisplayName("portée (FONC-T01)")
+    class Portee {
+
+        @Test
+        @DisplayName("un rôle personnalisé se restreint à l'équipe, puis revient à l'établissement")
+        void personnalise() {
+            IdentifiantRole id = nouvelId();
+            RolesDEtablissement roles = semes().creer(id, "LIAISON", "Liaison", Set.of(TRAITER), CATALOGUE);
+            assertThat(roles.role(id).portee()).isEqualTo(PorteeDuRole.ETABLISSEMENT);
+
+            RolesDEtablissement restreint = roles.porter(id, PorteeDuRole.EQUIPE);
+            assertThat(restreint.role(id).estLimiteALEquipe()).isTrue();
+            assertThat(restreint.desactiver(id).reactiver(id).role(id).portee())
+                    .as("la portée survit à la désactivation").isEqualTo(PorteeDuRole.EQUIPE);
+            assertThat(restreint.modifier(id, "Liaison Est", Set.of(TRAITER, CONSULTER), CATALOGUE).role(id).portee())
+                    .as("et à la recomposition").isEqualTo(PorteeDuRole.EQUIPE);
+            assertThat(restreint.porter(id, PorteeDuRole.ETABLISSEMENT).role(id).estLimiteALEquipe()).isFalse();
+        }
+
+        @Test
+        @DisplayName("un rôle de départ garde sa portée; une portée est requise")
+        void refus() {
+            RolesDEtablissement roles = semes();
+            IdentifiantRole depart = roles.roles().get(0).id();
+            assertThatThrownBy(() -> roles.porter(depart, PorteeDuRole.EQUIPE)).isInstanceOf(RoleInvalide.class);
+            assertThatThrownBy(() -> roles.porter(depart, null)).hasMessageContaining("portée est requise");
+        }
+
+        @Test
+        @DisplayName("ne sont limitées à l'équipe que les permissions qu'aucun rôle plus large ne donne")
+        void permissionsDEquipe() {
+            IdentifiantRole equipe = nouvelId();
+            IdentifiantRole inactif = nouvelId();
+            RolesDEtablissement roles = semes()
+                    .creer(equipe, "LIAISON", "Liaison", Set.of(TRAITER, CONSULTER), CATALOGUE)
+                    .porter(equipe, PorteeDuRole.EQUIPE)
+                    .creer(inactif, "ANCIEN", "Ancien", Set.of(TRAITER), CATALOGUE)
+                    .porter(inactif, PorteeDuRole.EQUIPE)
+                    .desactiver(inactif);
+
+            assertThat(roles.permissionsDEquipe(Set.of(), Set.of(equipe, inactif))).containsExactly(CONSULTER, TRAITER);
+            assertThat(roles.permissionsDEquipe(EnumSet.of(Role.ROLE_TS_PILOTAGE), Set.of(equipe)))
+                    .as("le pilotage tient déjà la consultation de tout l'établissement").containsExactly(TRAITER);
+            assertThat(roles.permissionsDEquipe(EnumSet.of(Role.ROLE_TS_INTERVENANT), Set.of(equipe))).isEmpty();
+            assertThat(roles.permissionsDEquipe(Set.of(), Set.of())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("le contexte ne limite que les permissions résolues qu'on lui désigne")
+        void contexte() {
+            ContexteAutorisation nonResolu = new ContexteAutorisation("inf", GIM, Set.of(), Set.of(Role.ROLE_TS_PARC));
+            assertThat(nonResolu.avecPortee(Set.of(TRAITER)).estLimiteeALEquipe(TRAITER))
+                    .as("sans permissions résolues, aucune portée ne s'applique").isFalse();
+
+            ContexteAutorisation resolu = nonResolu.avecPermissions(Set.of(TRAITER, CONSULTER)).avecPortee(Set.of(TRAITER));
+            assertThat(resolu.estLimiteeALEquipe(TRAITER)).isTrue();
+            assertThat(resolu.estLimiteeALEquipe(CONSULTER)).isFalse();
+            assertThat(resolu.avecPortee(null).permissionsDEquipe()).isEmpty();
+            assertThat(resolu.avecPermissions(Set.of(TRAITER)).estLimiteeALEquipe(TRAITER))
+                    .as("résoudre de nouveau efface la portée précédente").isFalse();
+            assertThat(new ContexteAutorisation("inf", GIM, Set.of(), Set.of(), Set.of(TRAITER)).permissionsDEquipe())
+                    .isEmpty();
+            assertThat(new RoleDEtablissement(nouvelId(), GIM, "AB", "L", null, true, null, true, null).portee())
+                    .isEqualTo(PorteeDuRole.ETABLISSEMENT);
+        }
+    }
+
+    @Nested
     @DisplayName("déclarations")
     class Declarations {
 

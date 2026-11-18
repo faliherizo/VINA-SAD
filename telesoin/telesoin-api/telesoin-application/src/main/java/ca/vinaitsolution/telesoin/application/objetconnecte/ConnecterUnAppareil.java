@@ -54,7 +54,8 @@ public class ConnecterUnAppareil {
     @Journalise(ActeJournalise.APPAIRER_APPAREIL)
     public void appairer(ContexteAutorisation contexte, String numeroDeSerie, String codeModele,
                          IdentifiantUsager usager) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("objets-connectes.appareils.appairer",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
 
         ModeleAppareil modele = CatalogueDesModeles.parCode(codeModele)
                 .orElseThrow(() -> new RessourceIntrouvable(
@@ -79,7 +80,8 @@ public class ConnecterUnAppareil {
 
     @Journalise(ActeJournalise.APPAIRER_APPAREIL)
     public void clore(ContexteAutorisation contexte, String numeroDeSerie, String motif) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("objets-connectes.appareils.appairer",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
 
         AppairageAppareil appairage = depot.appairageActif(contexte, numeroDeSerie)
                 .orElseThrow(() -> new RessourceIntrouvable(
@@ -91,7 +93,8 @@ public class ConnecterUnAppareil {
     }
 
     public List<VueAppairage> appairagesDe(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
+        contexte.exigerPermission("objets-connectes.appareils.consulter",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
                 Role.ROLE_TS_INSCRIPTION);
         Instant maintenant = horloge.instant();
         return depot.appairagesDe(contexte, usager).stream()
@@ -102,7 +105,8 @@ public class ConnecterUnAppareil {
         // L'inscription y figure parce qu'elle apparie : refuser la liste à qui peut apparier
         // produit un écran dont la seule action possible est aveugle — et c'est ce qui se
         // produisait, l'agent d'inscription ouvrant la page pour n'y lire qu'un refus.
-        contexte.exigerUnDes(Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
+        contexte.exigerPermission("objets-connectes.appareils.consulter",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
                 Role.ROLE_TS_INSCRIPTION);
         Instant maintenant = horloge.instant();
         return depot.appairages(contexte, pagination)

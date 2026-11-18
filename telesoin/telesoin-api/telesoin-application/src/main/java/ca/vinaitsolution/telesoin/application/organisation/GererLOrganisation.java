@@ -55,7 +55,7 @@ public class GererLOrganisation {
 
     @Journalise(ActeJournalise.ADMINISTRER_ORGANISATION)
     public String creerUnTerritoire(ContexteAutorisation contexte, CommandeTerritoire commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("organisation.organisation.gerer", Role.ROLE_TS_PILOTAGE);
 
         depot.territoire(contexte, commande.code()).ifPresent(existant -> {
             throw new RegleMetierViolee(
@@ -71,7 +71,7 @@ public class GererLOrganisation {
     @Journalise(ActeJournalise.ADMINISTRER_ORGANISATION)
     public String creerUnPointDeService(ContexteAutorisation contexte,
                                         CommandePointDeService commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("organisation.organisation.gerer", Role.ROLE_TS_PILOTAGE);
 
         depot.territoire(contexte, commande.codeTerritoire())
                 .orElseThrow(() -> new RegleMetierViolee(
@@ -92,7 +92,7 @@ public class GererLOrganisation {
 
     @Journalise(ActeJournalise.ADMINISTRER_ORGANISATION)
     public String constituerUneEquipe(ContexteAutorisation contexte, CommandeEquipe commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("organisation.organisation.gerer", Role.ROLE_TS_PILOTAGE);
 
         depot.pointDeService(contexte, commande.codePointDeService())
                 .orElseThrow(() -> new RegleMetierViolee(
@@ -130,7 +130,8 @@ public class GererLOrganisation {
     }
 
     public List<VueTerritoire> territoires(ContexteAutorisation contexte) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("organisation.organisation.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
         return depot.territoires(contexte).stream()
                 .map(territoire -> new VueTerritoire(territoire.code(), territoire.libelle(),
                         depot.pointsDeService(contexte, territoire.code()).size()))
@@ -139,7 +140,8 @@ public class GererLOrganisation {
 
     public List<VuePointDeService> pointsDeService(ContexteAutorisation contexte,
                                                    String codeTerritoire) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION,
+        contexte.exigerPermission("organisation.points-de-service.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION,
                 Role.ROLE_TS_PARC);
         return depot.pointsDeService(contexte, codeTerritoire).stream()
                 .map(point -> new VuePointDeService(point.code(), point.codeTerritoire(),
@@ -149,7 +151,8 @@ public class GererLOrganisation {
     }
 
     public List<VueEquipe> equipes(ContexteAutorisation contexte, String codePointDeService) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("organisation.organisation.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
         return depot.equipes(contexte, codePointDeService).stream().map(GererLOrganisation::versVue)
                 .toList();
     }
@@ -161,7 +164,7 @@ public class GererLOrganisation {
     }
 
     private Equipe chargerLEquipe(ContexteAutorisation contexte, String identifiant) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("organisation.organisation.gerer", Role.ROLE_TS_PILOTAGE);
         IdentifiantEquipe cle;
         try {
             cle = new IdentifiantEquipe(UUID.fromString(identifiant));

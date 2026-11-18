@@ -50,7 +50,8 @@ public class GererConsentements {
 
     @Journalise(ActeJournalise.ACCORDER_CONSENTEMENT)
     public UUID accorder(ContexteAutorisation contexte, CommandeOctroi commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("usager.consentements.gerer",
+                Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
 
         Consentement consentement = Consentement.accorder(
                 commande.usager(),
@@ -81,7 +82,8 @@ public class GererConsentements {
                 .orElseThrow(() -> new RessourceIntrouvable("Consentement introuvable."));
         contexte.exigerMemeEtablissement(consentement.etablissement());
 
-        boolean estLEquipe = contexte.possedeUnDes(Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
+        boolean estLEquipe = contexte.possedePermission("usager.consentements.gerer",
+                Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
         boolean estLUsagerConcerne = contexte.possede(Role.ROLE_TS_USAGER)
                 && contexte.identifiantUtilisateur().equals(consentement.usager().toString());
 
@@ -96,7 +98,8 @@ public class GererConsentements {
     }
 
     public List<VueConsentement> lister(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("usager.consentements.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);
         Instant maintenant = horloge.instant();
 
         return depotConsentements.deLUsager(contexte, usager).stream()

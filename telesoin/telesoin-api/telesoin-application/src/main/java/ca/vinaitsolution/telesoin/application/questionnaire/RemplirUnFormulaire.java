@@ -28,7 +28,6 @@ import java.util.UUID;
  */
 public class RemplirUnFormulaire {
 
-    static final String PERMISSION = "questionnaires.formulaires.remplir";
     private static final int FICHES_MAXIMUM = 200;
 
     private final DepotQuestionnaires depot;
@@ -51,13 +50,13 @@ public class RemplirUnFormulaire {
 
     /** Formulaires en vigueur que l'intervenant peut remplir. */
     public List<VersionQuestionnaire> offerts(ContexteAutorisation contexte) {
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("questionnaires.formulaires.remplir", Role.ROLE_TS_INTERVENANT);
         return depot.enVigueurPour(contexte.etablissement(), Destination.INTERVENANT, horloge.instant());
     }
 
     @Journalise(ActeJournalise.REMPLIR_UN_FORMULAIRE)
     public UUID remplir(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("questionnaires.formulaires.remplir", Role.ROLE_TS_INTERVENANT);
         exigerUsager(contexte, commande.usager());
         Instant maintenant = horloge.instant();
 
@@ -82,7 +81,7 @@ public class RemplirUnFormulaire {
      * c'est donc la destination de la version répondue, non le mode, qui distingue une fiche.
      */
     public List<VueFiche> fiches(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("questionnaires.formulaires.remplir", Role.ROLE_TS_INTERVENANT);
         exigerUsager(contexte, usager);
         return depot.reponsesDe(contexte, usager, FICHES_MAXIMUM).stream()
                 .map(reponse -> depot.version(contexte.etablissement(), reponse.codeQuestionnaire(),

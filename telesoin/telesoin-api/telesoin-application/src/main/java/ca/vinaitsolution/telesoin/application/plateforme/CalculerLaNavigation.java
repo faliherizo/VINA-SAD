@@ -42,7 +42,7 @@ public class CalculerLaNavigation {
     public List<VueEcran> executer(ContexteAutorisation contexte, Surface surface) {
         LocalDate aujourdHui = LocalDate.now(horloge);
         ModulesDuTenant modules = depot.de(contexte.etablissement());
-        return plan.ouverts(surface, contexte.roles(),
+        return plan.ouverts(surface, contexte,
                         cle -> modules.estActif(cle, aujourdHui, catalogue))
                 .stream()
                 .map(ecran -> new VueEcran(ecran.chemin(), ecran.module().valeur()))

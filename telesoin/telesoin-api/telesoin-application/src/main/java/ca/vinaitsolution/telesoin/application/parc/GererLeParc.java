@@ -41,7 +41,7 @@ public class GererLeParc {
     }
 
     public void entrerEnParc(ContexteAutorisation contexte, CommandeEntree commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC);
+        contexte.exigerPermission("objets-connectes.parc.gerer", Role.ROLE_TS_PARC);
 
         depotParc.parNumeroDeSerie(contexte, commande.numeroDeSerie()).ifPresent(existant -> {
             throw new RegleMetierViolee(
@@ -62,7 +62,8 @@ public class GererLeParc {
      */
     public void attribuer(ContexteAutorisation contexte, String numeroDeSerie,
                           IdentifiantUsager usager) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC, Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("objets-connectes.parc.attribuer",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_INSCRIPTION);
 
         depotEpisodes.episodeOuvertDe(contexte, usager).orElseThrow(() -> new RegleMetierViolee(
                 "Cet usager n'a aucun suivi ouvert : l'appareil resterait sorti du stock sans "
@@ -74,14 +75,15 @@ public class GererLeParc {
     }
 
     public void activer(ContexteAutorisation contexte, String numeroDeSerie) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC);
+        contexte.exigerPermission("objets-connectes.parc.gerer", Role.ROLE_TS_PARC);
         Appareil appareil = charger(contexte, numeroDeSerie);
         appareil.activer(horloge.instant());
         depotParc.enregistrer(appareil);
     }
 
     public void signalerUnDefaut(ContexteAutorisation contexte, String numeroDeSerie, String motif) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("objets-connectes.parc.suivre",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT);
         Appareil appareil = charger(contexte, numeroDeSerie);
         appareil.signalerUnDefaut(motif, horloge.instant());
         depotParc.enregistrer(appareil);
@@ -89,21 +91,22 @@ public class GererLeParc {
 
     public void demanderLaRecuperation(ContexteAutorisation contexte, String numeroDeSerie,
                                        String motif) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("objets-connectes.parc.suivre",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT);
         Appareil appareil = charger(contexte, numeroDeSerie);
         appareil.demanderLaRecuperation(motif, horloge.instant());
         depotParc.enregistrer(appareil);
     }
 
     public void mettreEnDesinfection(ContexteAutorisation contexte, String numeroDeSerie) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC);
+        contexte.exigerPermission("objets-connectes.parc.gerer", Role.ROLE_TS_PARC);
         Appareil appareil = charger(contexte, numeroDeSerie);
         appareil.mettreEnDesinfection(horloge.instant());
         depotParc.enregistrer(appareil);
     }
 
     public void remettreEnStock(ContexteAutorisation contexte, String numeroDeSerie) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC);
+        contexte.exigerPermission("objets-connectes.parc.gerer", Role.ROLE_TS_PARC);
         Appareil appareil = charger(contexte, numeroDeSerie);
         appareil.remettreEnStock(horloge.instant());
         depotParc.enregistrer(appareil);
@@ -116,18 +119,21 @@ public class GererLeParc {
 
     public Page<LigneParc> inventaire(ContexteAutorisation contexte, EtatAppareil etat,
                                       FamilleAppareil famille, Pagination pagination) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("objets-connectes.parc.consulter",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         return depotParc.inventaire(contexte, etat, famille, pagination)
                 .transformer(GererLeParc::versLigne);
     }
 
     public List<LigneParc> chezLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("objets-connectes.parc.suivre",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT);
         return depotParc.chezLUsager(contexte, usager).stream().map(GererLeParc::versLigne).toList();
     }
 
     public DepotParc.CompteursParc compteurs(ContexteAutorisation contexte) {
-        contexte.exigerUnDes(Role.ROLE_TS_PARC, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT,
+        contexte.exigerPermission("objets-connectes.parc.compter",
+                Role.ROLE_TS_PARC, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT,
                 Role.ROLE_TS_EXTRACTION);
         return depotParc.compteurs(contexte);
     }

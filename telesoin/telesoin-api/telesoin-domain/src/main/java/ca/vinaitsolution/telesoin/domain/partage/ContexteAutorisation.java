@@ -19,14 +19,20 @@ import java.util.Set;
  * par permission retombe alors sur les rôles de départ qu'elle cite, ce qui garde le comportement
  * constant pendant la migration des rôles codés vers les permissions.
  *
- * @param permissions permissions résolues, ou {@code null} si elles ne l'ont pas été
+ * <p><strong>Portée</strong> (FONC-T01). Une permission que la personne ne tient que d'un rôle
+ * limité à l'équipe ne s'exerce que sur les données de ses équipes : le cas d'utilisation qui
+ * connaît l'équipe responsable de la donnée le vérifie ({@link #estLimiteeALEquipe(String)}).
+ *
+ * @param permissions        permissions résolues, ou {@code null} si elles ne l'ont pas été
+ * @param permissionsDEquipe parmi elles, celles qui ne s'exercent qu'à la portée de ses équipes
  */
 public record ContexteAutorisation(
         String identifiantUtilisateur,
         IdentifiantEtablissement etablissement,
         Set<IdentifiantEquipe> equipes,
         Set<Role> roles,
-        Set<String> permissions) {
+        Set<String> permissions,
+        Set<String> permissionsDEquipe) {
 
     public ContexteAutorisation {
         if (identifiantUtilisateur == null || identifiantUtilisateur.isBlank()) {
@@ -38,18 +44,39 @@ public record ContexteAutorisation(
         equipes = equipes == null ? Set.of() : Set.copyOf(equipes);
         roles = roles == null || roles.isEmpty() ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(roles);
         permissions = permissions == null ? null : Set.copyOf(permissions);
+        permissionsDEquipe = permissionsDEquipe == null ? Set.of() : Set.copyOf(permissionsDEquipe);
     }
 
     /** Contexte aux permissions non résolues : elles se déduisent des rôles de départ cités. */
     public ContexteAutorisation(String identifiantUtilisateur, IdentifiantEtablissement etablissement,
                                 Set<IdentifiantEquipe> equipes, Set<Role> roles) {
-        this(identifiantUtilisateur, etablissement, equipes, roles, null);
+        this(identifiantUtilisateur, etablissement, equipes, roles, null, Set.of());
+    }
+
+    /** Contexte dont toutes les permissions résolues s'exercent sur l'établissement entier. */
+    public ContexteAutorisation(String identifiantUtilisateur, IdentifiantEtablissement etablissement,
+                                Set<IdentifiantEquipe> equipes, Set<Role> roles, Set<String> permissions) {
+        this(identifiantUtilisateur, etablissement, equipes, roles, permissions, Set.of());
     }
 
     /** Le même contexte, avec les permissions résolues de ses rôles d'établissement. */
     public ContexteAutorisation avecPermissions(Set<String> resolues) {
         return new ContexteAutorisation(identifiantUtilisateur, etablissement, equipes, roles,
-                resolues == null ? Set.of() : resolues);
+                resolues == null ? Set.of() : resolues, Set.of());
+    }
+
+    /** Le même contexte, dont ces permissions ne s'exercent qu'à la portée de ses équipes. */
+    public ContexteAutorisation avecPortee(Set<String> limiteesALEquipe) {
+        return new ContexteAutorisation(identifiantUtilisateur, etablissement, equipes, roles, permissions,
+                limiteesALEquipe);
+    }
+
+    /**
+     * Vrai si la personne ne tient cette permission que d'un rôle limité à l'équipe : le cas
+     * d'utilisation doit alors vérifier que la donnée relève d'une de ses équipes.
+     */
+    public boolean estLimiteeALEquipe(String permission) {
+        return permissionsResolues() && permissionsDEquipe.contains(permission);
     }
 
     public boolean permissionsResolues() {

@@ -113,7 +113,7 @@ public class GererLeSecondFacteur {
      */
     @Journalise(ActeJournalise.RETIRER_LE_SECOND_FACTEUR)
     public void retirerPourAutrui(ContexteAutorisation contexte, String identifiantCompte) {
-        contexte.exigerUnDes(Role.ROLE_TS_ADMINISTRATION, Role.ROLE_TS_SUPER_ADMIN);
+        exigerLAdministrationDesComptes(contexte);
         exigerLeFacteur(identifiantCompte);
         depotFacteurs.retirer(identifiantCompte);
     }
@@ -135,5 +135,16 @@ public class GererLeSecondFacteur {
         return "otpauth://totp/%s:%s?secret=%s&issuer=%s&period=%d&digits=6".formatted(
                 emetteur, URLEncoder.encode(compte, StandardCharsets.UTF_8), secret, emetteur,
                 CalculTotp.SECONDES_PAR_PAS);
+    }
+
+    /**
+     * L'exploitation agit hors de tout rôle d'établissement (ADR-0007) : ses permissions ne sont
+     * jamais résolues, elle décide donc par son rôle codé. Pour un établissement, c'est la
+     * permission de gérer les comptes qui ouvre ce geste — un rôle personnalisé peut la porter.
+     */
+    private static void exigerLAdministrationDesComptes(ContexteAutorisation contexte) {
+        if (!contexte.possede(Role.ROLE_TS_SUPER_ADMIN)) {
+            contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
+        }
     }
 }

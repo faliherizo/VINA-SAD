@@ -48,7 +48,8 @@ public class ConsulterUtilisation {
     }
 
     public Utilisation executer(ContexteAutorisation contexte, Duration periodeDeReference) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
+        contexte.exigerPermission("plateforme.utilisation.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
 
         Duration periode = periodeDeReference == null ? PERIODE_PAR_DEFAUT : periodeDeReference;
         if (periode.isNegative() || periode.isZero()) {

@@ -75,7 +75,8 @@ public class PasserUnAppel {
         AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.PARTICIPER_A_UN_APPEL,
                 depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
 
-        if (nature.estReserveALEquipe() && !contexte.possede(Role.ROLE_TS_INTERVENANT)) {
+        if (nature.estReserveALEquipe()
+                && !contexte.possedePermission("communication.appels.ouvrir", Role.ROLE_TS_INTERVENANT)) {
             throw new AccesRefuse(
                     "Un appel de nature « %s » s'ouvre à l'initiative de l'équipe clinique. "
                             .formatted(nature.libelle())
@@ -217,7 +218,8 @@ public class PasserUnAppel {
     }
 
     public DepotAppels.CompteursAppels compteurs(ContexteAutorisation contexte, int jours) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
+        contexte.exigerPermission("communication.appels.compter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
         return depot.compteurs(contexte,
                 horloge.instant().minus(java.time.Duration.ofDays(jours)));
     }

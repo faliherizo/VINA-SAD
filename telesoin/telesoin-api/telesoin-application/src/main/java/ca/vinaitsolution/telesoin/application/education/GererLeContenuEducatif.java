@@ -67,7 +67,7 @@ public class GererLeContenuEducatif {
 
     @Journalise(ActeJournalise.PUBLIER_FICHE_EDUCATIVE)
     public int publier(ContexteAutorisation contexte, CommandePublication commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("education.fiches.publier", Role.ROLE_TS_PILOTAGE);
 
         int numero = depot.prochainNumeroDeVersion(contexte, commande.code());
         FicheEducative fiche = new FicheEducative(commande.code(), numero, contexte.etablissement(),
@@ -79,14 +79,16 @@ public class GererLeContenuEducatif {
     }
 
     public Page<VueFiche> bibliotheque(ContexteAutorisation contexte, Pagination pagination) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("education.fiches.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
         return depot.bibliotheque(contexte, pagination).transformer(GererLeContenuEducatif::versVue);
     }
 
     /** Remet la <strong>version courante</strong> d'une fiche à un usager suivi. */
     @Journalise(ActeJournalise.REMETTRE_FICHE_EDUCATIVE)
     public String remettre(ContexteAutorisation contexte, IdentifiantUsager usager, String codeFiche) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("education.fiches.remettre",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
 
         FicheEducative fiche = depot.ficheCourante(contexte, codeFiche)
                 .orElseThrow(() -> new RessourceIntrouvable("Fiche introuvable : " + codeFiche));

@@ -64,7 +64,7 @@ public class DocumenterUneIntervention {
 
     @Journalise(ActeJournalise.CONSIGNER_INTERVENTION)
     public String consigner(ContexteAutorisation contexte, CommandeNote commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
 
         // Une note sur un usager sans suivi ouvert n'appartiendrait à aucun épisode : elle
         // n'apparaîtrait dans aucun rapport et serait, en pratique, perdue.
@@ -89,7 +89,7 @@ public class DocumenterUneIntervention {
     @Journalise(ActeJournalise.CONSIGNER_INTERVENTION)
     public String rectifier(ContexteAutorisation contexte, String identifiantNote,
                             String nouveauResume) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
 
         NoteIntervention originale = depot.note(contexte, UUID.fromString(identifiantNote))
                 .orElseThrow(() -> new RessourceIntrouvable("Note introuvable."));
@@ -103,7 +103,8 @@ public class DocumenterUneIntervention {
 
     public Page<VueNote> notesDe(ContexteAutorisation contexte, IdentifiantUsager usager,
                                  Pagination pagination) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("dossier-sante.dossier.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         Function<IdentifiantValeur, ValeurDeReferentiel> types = referentiels.resolveur(
                 contexte.etablissement(), NoteIntervention.REFERENTIEL_DU_TYPE);
         return depot.notesDe(contexte, usager, pagination)
@@ -112,7 +113,8 @@ public class DocumenterUneIntervention {
 
     /** Charge d'intervention de l'établissement sur une période — alimente la section 12. */
     public DepotInterventions.ChargeIntervention charge(ContexteAutorisation contexte, int jours) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_EXTRACTION);
+        contexte.exigerPermission("dossier-sante.interventions.compter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_EXTRACTION);
         Instant fin = horloge.instant();
         return depot.charge(contexte, fin.minus(Duration.ofDays(jours)), fin);
     }

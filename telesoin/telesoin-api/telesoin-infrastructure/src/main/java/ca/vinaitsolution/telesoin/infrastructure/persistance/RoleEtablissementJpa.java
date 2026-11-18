@@ -39,6 +39,9 @@ public class RoleEtablissementJpa {
     @Column(name = "consomme_licence", nullable = false)
     private boolean consommeLicence;
 
+    @Column(name = "portee", length = 20, nullable = false)
+    private String portee = "ETABLISSEMENT";
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "role_permission", joinColumns = @JoinColumn(name = "role_id"))
     @Column(name = "permission", length = 80, nullable = false)
@@ -62,11 +65,16 @@ public class RoleEtablissementJpa {
     String roleDeDepart() { return roleDeDepart; }
     boolean consommeLicence() { return consommeLicence; }
     Set<String> permissions() { return permissions; }
+    String portee() { return portee; }
 
     void actualiser(String nouveauLibelle, boolean estActif, Set<String> nouvellesPermissions) {
         this.libelle = nouveauLibelle;
         this.actif = estActif;
         this.permissions.clear();
         this.permissions.addAll(nouvellesPermissions);
+    }
+
+    void porter(String nouvellePortee) {
+        this.portee = nouvellePortee;
     }
 }

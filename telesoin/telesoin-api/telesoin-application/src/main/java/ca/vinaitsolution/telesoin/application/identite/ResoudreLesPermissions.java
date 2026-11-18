@@ -1,9 +1,12 @@
 package ca.vinaitsolution.telesoin.application.identite;
 
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
+import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
+import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * Résout, à chaque requête, les permissions d'une identité authentifiée (ADR-0007) : celles de ses
@@ -26,7 +29,10 @@ public class ResoudreLesPermissions {
         if (contexte.roles().equals(EnumSet.of(Role.ROLE_TS_SUPER_ADMIN))) {
             return contexte;
         }
-        return contexte.avecPermissions(roles.charger(contexte.etablissement()).permissionsDe(contexte.roles(),
-                attributions.rolesDe(contexte.etablissement(), contexte.identifiantUtilisateur())));
+        RolesDEtablissement duLieu = roles.charger(contexte.etablissement());
+        Set<IdentifiantRole> attribues = attributions.rolesDe(contexte.etablissement(),
+                contexte.identifiantUtilisateur());
+        return contexte.avecPermissions(duLieu.permissionsDe(contexte.roles(), attribues))
+                .avecPortee(duLieu.permissionsDEquipe(contexte.roles(), attribues));
     }
 }

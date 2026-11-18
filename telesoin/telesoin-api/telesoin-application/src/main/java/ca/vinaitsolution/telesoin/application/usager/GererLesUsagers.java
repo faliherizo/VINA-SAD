@@ -80,13 +80,15 @@ public class GererLesUsagers {
 
     public Page<VueUsager> rechercher(ContexteAutorisation contexte, String terme,
                                       Pagination pagination) {
-        contexte.exigerUnDes(Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT,
+        contexte.exigerPermission("usager.usagers.consulter",
+                Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT,
                 Role.ROLE_TS_PILOTAGE);
         return depot.rechercher(contexte, terme, pagination).transformer(GererLesUsagers::versVue);
     }
 
     public VueUsager consulter(ContexteAutorisation contexte, IdentifiantUsager identifiant) {
-        contexte.exigerUnDes(Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT,
+        contexte.exigerPermission("usager.usagers.consulter",
+                Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT,
                 Role.ROLE_TS_PILOTAGE);
         return versVue(depot.parIdentifiant(contexte, identifiant)
                 .orElseThrow(() -> new RessourceIntrouvable("Aucune fiche pour cet usager.")));
@@ -94,7 +96,7 @@ public class GererLesUsagers {
 
     @Journalise(ActeJournalise.INSCRIRE_USAGER)
     public VueUsager creer(ContexteAutorisation contexte, Saisie saisie) {
-        contexte.exigerUnDes(Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("usager.usagers.inscrire", Role.ROLE_TS_INSCRIPTION);
         return versVue(enregistrer(contexte, versIdentite(saisie), SourceUsager.SAISIE_MANUELLE));
     }
 
@@ -115,7 +117,7 @@ public class GererLesUsagers {
      * personne qu'on suit déjà, et scinder son historique clinique en deux fiches.
      */
     public VueAnnuaire chercherAuDossierClinique(ContexteAutorisation contexte, String terme) {
-        contexte.exigerUnDes(Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("usager.usagers.inscrire", Role.ROLE_TS_INSCRIPTION);
 
         List<VueIdentite> identites = annuaire.rechercher(terme).stream()
                 .map(identite -> new VueIdentite(
@@ -130,7 +132,7 @@ public class GererLesUsagers {
 
     /** Compare l'identité du dossier clinique et la fiche locale, sans rien modifier. */
     public RapprochementUsager comparer(ContexteAutorisation contexte, String nam) {
-        contexte.exigerUnDes(Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("usager.usagers.inscrire", Role.ROLE_TS_INSCRIPTION);
 
         NumeroAssuranceMaladie numero = new NumeroAssuranceMaladie(nam);
         Usager.Identite source = annuaire.parNam(numero)
@@ -149,7 +151,7 @@ public class GererLesUsagers {
      */
     @Journalise(ActeJournalise.INSCRIRE_USAGER)
     public VueUsager rapatrier(ContexteAutorisation contexte, String nam, boolean ecraserLesEcarts) {
-        contexte.exigerUnDes(Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("usager.usagers.inscrire", Role.ROLE_TS_INSCRIPTION);
 
         NumeroAssuranceMaladie numero = new NumeroAssuranceMaladie(nam);
         Usager.Identite source = annuaire.parNam(numero)
@@ -179,7 +181,7 @@ public class GererLesUsagers {
      */
     @Journalise(ActeJournalise.INSCRIRE_USAGER)
     public CompteRenduImport importerUnFichier(ContexteAutorisation contexte, String contenu) {
-        contexte.exigerUnDes(Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("usager.usagers.inscrire", Role.ROLE_TS_INSCRIPTION);
 
         LectureDeFichierDUsagers.Compte compte = LectureDeFichierDUsagers.lire(contenu);
 

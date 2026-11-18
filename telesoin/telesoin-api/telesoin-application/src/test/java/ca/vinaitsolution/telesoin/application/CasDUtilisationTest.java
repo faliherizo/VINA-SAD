@@ -245,7 +245,7 @@ class CasDUtilisationTest {
     class Traitement {
 
         private TraiterAlerte casDUtilisation() {
-            return new TraiterAlerte(alertes, horloge);
+            return new TraiterAlerte(alertes, new DepotsEnMemoire.Organisation(), horloge);
         }
 
         @Test

@@ -30,7 +30,7 @@ public class PublierProtocole {
 
     @Journalise(ActeJournalise.CONFIGURER_PROTOCOLE)
     public int executer(ContexteAutorisation contexte, String code) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.protocoles.configurer", Role.ROLE_TS_PILOTAGE);
 
         BrouillonProtocole brouillon = depot.brouillon(contexte, code)
                 .orElseThrow(() -> new RessourceIntrouvable("Protocole introuvable : " + code));
@@ -45,7 +45,8 @@ public class PublierProtocole {
     }
 
     public List<VersionPubliee> versions(ContexteAutorisation contexte, String code) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("telesurveillance.protocoles.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
         return depot.versions(contexte, code);
     }
 }

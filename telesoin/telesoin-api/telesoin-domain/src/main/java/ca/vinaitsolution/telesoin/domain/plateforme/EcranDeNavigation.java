@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.EnumSet;
 import java.util.Set;
@@ -11,10 +12,19 @@ import java.util.Set;
  * menu quand le module n'est pas offert à l'établissement (FONC-T06), au lieu de laisser une entrée
  * qui conduirait à « Fonction non offerte » au premier clic.
  *
- * @param chemin route web (commençant par « / ») ou clé d'onglet mobile
- * @param roles  rôles qui l'ouvrent; jamais vide — un écran que personne n'ouvre est une erreur
+ * <p><strong>Permissions</strong> (DYN-09, incrément 2; ADR-0007, ADR-0008). Un écran dont toutes
+ * les adresses décident par permission déclare les permissions qui l'ouvrent : un rôle personnalisé
+ * qui en porte une le voit alors, sans rôle codé. Les rôles restent la règle des écrans qui n'en
+ * déclarent pas, et de qui n'a pas de permissions résolues (l'exploitation) — un test
+ * d'architecture vérifie que les modèles des permissions déclarées sont exactement ses rôles, de
+ * sorte que les rôles de départ voient le même menu qu'avant.
+ *
+ * @param chemin      route web (commençant par « / ») ou clé d'onglet mobile
+ * @param roles       rôles qui l'ouvrent; jamais vide — un écran que personne n'ouvre est une erreur
+ * @param permissions permissions qui l'ouvrent, ou aucune si l'écran décide encore par rôle
  */
-public record EcranDeNavigation(Surface surface, String chemin, CleDeModule module, Set<Role> roles) {
+public record EcranDeNavigation(Surface surface, String chemin, CleDeModule module, Set<Role> roles,
+                                Set<String> permissions) {
 
     public EcranDeNavigation {
         if (surface == null || module == null) {
@@ -30,6 +40,12 @@ public record EcranDeNavigation(Surface surface, String chemin, CleDeModule modu
             throw new EcranInvalide("L'écran « %s » doit s'ouvrir à au moins un rôle.".formatted(chemin));
         }
         roles = EnumSet.copyOf(roles);
+        permissions = permissions == null ? Set.of() : Set.copyOf(permissions);
+    }
+
+    /** Écran qui décide par rôle seulement. */
+    public EcranDeNavigation(Surface surface, String chemin, CleDeModule module, Set<Role> roles) {
+        this(surface, chemin, module, roles, Set.of());
     }
 
     public static EcranDeNavigation web(String chemin, String module, Role... roles) {
@@ -40,7 +56,24 @@ public record EcranDeNavigation(Surface surface, String chemin, CleDeModule modu
         return new EcranDeNavigation(Surface.MOBILE, onglet, new CleDeModule(module), Set.of(roles));
     }
 
+    /** Le même écran, ouvert aussi par ces permissions. */
+    public EcranDeNavigation ouvertPar(String... permissionsQuiLOuvrent) {
+        return new EcranDeNavigation(surface, chemin, module, roles, Set.of(permissionsQuiLOuvrent));
+    }
+
     public boolean estOuvertA(Set<Role> rolesDeLaPersonne) {
         return rolesDeLaPersonne.stream().anyMatch(roles::contains);
+    }
+
+    /**
+     * Décision pour une personne : par ses permissions résolues si l'écran en déclare, par ses rôles
+     * sinon. Les permissions seules décident alors — c'est ce qui ouvre l'écran à un rôle
+     * personnalisé, et le ferme à qui s'est vu retirer la permission.
+     */
+    public boolean estOuvertA(ContexteAutorisation contexte) {
+        if (permissions.isEmpty() || !contexte.permissionsResolues()) {
+            return estOuvertA(contexte.roles());
+        }
+        return permissions.stream().anyMatch(permission -> contexte.possedePermission(permission));
     }
 }

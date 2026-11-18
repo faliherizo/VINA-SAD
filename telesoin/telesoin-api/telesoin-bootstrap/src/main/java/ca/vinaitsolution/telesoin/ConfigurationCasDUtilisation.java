@@ -283,8 +283,9 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public TraiterAlerte traiterAlerte(DepotAlertes depotAlertes, Clock horloge) {
-        return new TraiterAlerte(depotAlertes, horloge);
+    public TraiterAlerte traiterAlerte(DepotAlertes depotAlertes, DepotOrganisation depotOrganisation,
+                                       Clock horloge) {
+        return new TraiterAlerte(depotAlertes, depotOrganisation, horloge);
     }
 
     @Bean

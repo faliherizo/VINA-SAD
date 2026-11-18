@@ -48,7 +48,17 @@ class PermissionsDesModelesTest {
      * est hors du catalogue des rôles d'établissement (ADR-0007), et ses fonctions n'ont pas vocation
      * à devenir des permissions.
      */
-    private static final int PLAFOND_DES_VERIFICATIONS_PAR_ROLE = 100;
+    private static final int PLAFOND_DES_VERIFICATIONS_PAR_ROLE = 0;
+
+    /**
+     * Ce qui reste du rôle codé dans la couche application ne décide pas d'un droit mais
+     * <em>qualifie la personne</em> au regard de l'usager visé : l'usager lui-même, son proche, son
+     * milieu de vie, un professionnel — ou l'exploitation, hors catalogue. Aucune permission ne
+     * peut dire « c'est mon propre dossier »; ces lectures ne font donc que baisser, à mesure que la
+     * relation à l'usager sera portée par l'attribution (portée « relation de soins », ADR-0007).
+     */
+    private static final Pattern QUALITE_DE_LA_PERSONNE = Pattern.compile("possede(?:UnDes)?\\(\\s*Role\\.");
+    private static final int PLAFOND_DES_QUALITES_PAR_ROLE = 23;
 
     private record Verification(String fichier, String permission, Set<Role> roles) {
     }
@@ -131,5 +141,16 @@ class PermissionsDesModelesTest {
         }
         assertThat(restantes).as("appels à exigerUnDes dans la couche application")
                 .isLessThanOrEqualTo(PLAFOND_DES_VERIFICATIONS_PAR_ROLE);
+    }
+
+    @Test
+    @DisplayName("les lectures du rôle codé qui qualifient la personne ne font que diminuer")
+    void cliquetDesQualites() throws IOException {
+        long restantes = 0;
+        for (String source : sources()) {
+            restantes += QUALITE_DE_LA_PERSONNE.matcher(source).results().count();
+        }
+        assertThat(restantes).as("appels à possede(Role…) / possedeUnDes(Role…) dans la couche application")
+                .isLessThanOrEqualTo(PLAFOND_DES_QUALITES_PAR_ROLE);
     }
 }

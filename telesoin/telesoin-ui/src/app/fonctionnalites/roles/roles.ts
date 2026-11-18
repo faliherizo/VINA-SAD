@@ -14,7 +14,17 @@ interface VueRole {
   readonly actif: boolean;
   readonly deDepart: boolean;
   readonly comptes: readonly string[];
+  /** FONC-T01 : « ETABLISSEMENT » ou « EQUIPE ». */
+  readonly portee: Portee;
 }
+
+type Portee = 'ETABLISSEMENT' | 'EQUIPE';
+
+/** Libellés des portées offertes; l'ordre est celui de la liste déroulante. */
+const PORTEES: readonly { readonly valeur: Portee; readonly libelle: string }[] = [
+  { valeur: 'ETABLISSEMENT', libelle: 'Tout l’établissement' },
+  { valeur: 'EQUIPE', libelle: 'Les usagers de ses équipes seulement' },
+];
 
 /** Permissions regroupées par module : le préfixe d'une permission est la clé de son module. */
 interface GroupeDePermissions {
@@ -27,8 +37,11 @@ interface GroupeDePermissions {
  * les attribue aux comptes.
  *
  * <p>Les rôles de départ sont affichés, non modifiables, et l'écran dit pourquoi : ce sont les
- * équivalents des rôles d'origine, et des fonctions décident encore par eux. Personne ne peut
- * s'attribuer un rôle à soi-même : le serveur le refuse, et le message le dit.
+ * équivalents des rôles d'origine. Personne ne peut s'attribuer un rôle à soi-même : le serveur le
+ * refuse, et le message le dit.
+ *
+ * <p>Portée (FONC-T01) : un rôle personnalisé peut se limiter aux usagers des équipes dont la
+ * personne est membre. Seule l'équipe est offerte — c'est la seule portée que les données fondent.
  */
 @Component({
   selector: 'ts-roles',
@@ -81,6 +94,24 @@ interface GroupeDePermissions {
                   }
                 </ul>
               </details>
+              @if (role.deDepart) {
+                <p class="attenue portee">Portée : tout l’établissement.</p>
+              } @else {
+                <div class="ts-champ portee">
+                  <label class="ts-champ__intitule" [attr.for]="'portee-' + role.id">
+                    Portée<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
+                  </label>
+                  <select
+                    class="ts-champ__controle"
+                    [id]="'portee-' + role.id"
+                    (change)="porter(role, $any($event.target).value)"
+                  >
+                    @for (portee of portees; track portee.valeur) {
+                      <option [value]="portee.valeur" [selected]="portee.valeur === role.portee">{{ portee.libelle }}</option>
+                    }
+                  </select>
+                </div>
+              }
               @if (!role.deDepart) {
                 <p class="titulaires">
                   Attribué à :
@@ -278,6 +309,11 @@ interface GroupeDePermissions {
       height: 24px;
     }
 
+    .portee {
+      margin-top: var(--ts-espace-2);
+      max-width: 28rem;
+    }
+
     .ts-champ + .ts-champ {
       margin-top: var(--ts-espace-3);
     }
@@ -288,6 +324,7 @@ export class Roles implements OnInit {
   private readonly notifications = inject(Notifications);
 
   protected readonly roles = signal<readonly VueRole[]>([]);
+  protected readonly portees = PORTEES;
   protected readonly chargement = signal(true);
   private readonly composables = signal<readonly string[]>([]);
   protected readonly groupes = computed<readonly GroupeDePermissions[]>(() => {
@@ -385,6 +422,14 @@ export class Roles implements OnInit {
   protected async retirer(role: VueRole, compte: string): Promise<void> {
     if (await this.agir(() => firstValueFrom(this.http.delete(this.adresseDuCompte(role, compte))))) {
       this.notifications.succes('Rôle retiré', `« ${role.libelle} » est retiré à ${compte}.`);
+    }
+  }
+
+  protected async porter(role: VueRole, portee: Portee): Promise<void> {
+    const adresse = urlApi(`/api/administration/roles/${encodeURIComponent(role.id)}/portee`);
+    if (await this.agir(() => firstValueFrom(this.http.put(adresse, { portee })))) {
+      const libelle = PORTEES.find((offerte) => offerte.valeur === portee)?.libelle ?? portee;
+      this.notifications.succes('Portée modifiée', `« ${role.libelle} » s’exerce désormais sur : ${libelle.toLowerCase()}.`);
     }
   }
 

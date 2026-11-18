@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
+import ca.vinaitsolution.telesoin.domain.identite.PorteeDuRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.RoleInvalide;
 import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
@@ -41,9 +42,11 @@ public class GererLesRoles {
         this.catalogue = catalogue;
     }
 
-    /** Un rôle, ses permissions, et — s'il est personnalisé — les comptes qui le détiennent. */
+    /**
+     * Un rôle, ses permissions, sa portée et — s'il est personnalisé — les comptes qui le détiennent.
+     */
     public record VueRole(String id, String code, String libelle, List<String> permissions, boolean actif,
-                          boolean deDepart, List<String> comptes) {
+                          boolean deDepart, List<String> comptes, String portee) {
     }
 
     /** Ce qu'un rôle personnalisé, et celui-là seulement, peut contenir. */
@@ -88,6 +91,12 @@ public class GererLesRoles {
         return appliquer(contexte, id, tous -> tous.reactiver(new IdentifiantRole(id)));
     }
 
+    /** FONC-T01 : restreint un rôle personnalisé à l'équipe, ou le rend à tout l'établissement. */
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
+    public VueRole porter(ContexteAutorisation contexte, UUID id, PorteeDuRole portee) {
+        return appliquer(contexte, id, tous -> tous.porter(new IdentifiantRole(id), portee));
+    }
+
     @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
     public VueRole attribuer(ContexteAutorisation contexte, UUID id, String compte) {
         RoleDEtablissement role = personnalise(contexte, id, compte);
@@ -130,7 +139,7 @@ public class GererLesRoles {
         List<String> titulaires = role.estDeDepart() ? List.of()
                 : attributions.comptesAyant(contexte.etablissement(), role.id()).stream().sorted().toList();
         return new VueRole(role.id().valeur().toString(), role.code(), role.libelle(), List.copyOf(role.permissions()),
-                role.actif(), role.estDeDepart(), titulaires);
+                role.actif(), role.estDeDepart(), titulaires, role.portee().name());
     }
 
     private static void exigerAdministration(ContexteAutorisation contexte) {

@@ -41,7 +41,8 @@ public class ReglerLesRappels {
     }
 
     public VueReglage consulter(ContexteAutorisation contexte) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT,
+        contexte.exigerPermission("communication.rappels.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT,
                 Role.ROLE_TS_INSCRIPTION);
 
         return depot.reglageDe(contexte)
@@ -52,7 +53,7 @@ public class ReglerLesRappels {
 
     @Journalise(ActeJournalise.CONFIGURER_PROTOCOLE)
     public VueReglage enregistrer(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("communication.rappels.regler", Role.ROLE_TS_PILOTAGE);
 
         ReglageDesRappels reglage = new ReglageDesRappels(
                 contexte.etablissement(),

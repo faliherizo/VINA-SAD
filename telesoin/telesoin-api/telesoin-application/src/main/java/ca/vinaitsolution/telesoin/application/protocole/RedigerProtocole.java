@@ -44,7 +44,7 @@ public class RedigerProtocole {
 
     @Journalise(ActeJournalise.CONFIGURER_PROTOCOLE)
     public String creer(ContexteAutorisation contexte, CommandeCreation commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.protocoles.configurer", Role.ROLE_TS_PILOTAGE);
 
         depot.brouillon(contexte, commande.code()).ifPresent(existant -> {
             throw new ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee(
@@ -61,7 +61,7 @@ public class RedigerProtocole {
 
     @Journalise(ActeJournalise.CONFIGURER_PROTOCOLE)
     public void enregistrer(ContexteAutorisation contexte, CommandeRedaction commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.protocoles.configurer", Role.ROLE_TS_PILOTAGE);
 
         BrouillonProtocole brouillon = charger(contexte, commande.code());
         brouillon.renommer(commande.libelle());
@@ -85,12 +85,14 @@ public class RedigerProtocole {
     }
 
     public BrouillonProtocole consulter(ContexteAutorisation contexte, String code) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("telesurveillance.protocoles.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
         return charger(contexte, code);
     }
 
     public Page<BrouillonProtocole> lister(ContexteAutorisation contexte, Pagination pagination) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("telesurveillance.protocoles.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
         return depot.brouillons(contexte, pagination);
     }
 

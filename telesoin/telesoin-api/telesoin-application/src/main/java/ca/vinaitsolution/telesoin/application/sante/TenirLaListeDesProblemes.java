@@ -83,7 +83,7 @@ public class TenirLaListeDesProblemes {
     @Journalise(ActeJournalise.CONSIGNER_PROBLEME_DE_SANTE)
     public VuesDuDossierDeSante.VueProbleme consigner(ContexteAutorisation contexte,
                                                        Consignation commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         Instant maintenant = horloge.instant();
 
         Codification codification = codification(commande);
@@ -132,7 +132,7 @@ public class TenirLaListeDesProblemes {
     @Journalise(ActeJournalise.RESOUDRE_PROBLEME_DE_SANTE)
     public VuesDuDossierDeSante.VueProbleme resoudre(ContexteAutorisation contexte,
                                                       Resolution commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         ProblemeDeSante probleme = charger(contexte, commande.probleme());
         probleme.resoudre(commande.resoluA(), contexte.identifiantUtilisateur(), horloge.instant());
         depotProblemes.enregistrer(probleme);
@@ -142,7 +142,7 @@ public class TenirLaListeDesProblemes {
     @Journalise(ActeJournalise.RESOUDRE_PROBLEME_DE_SANTE)
     public VuesDuDossierDeSante.VueProbleme signalerUneErreur(ContexteAutorisation contexte,
                                                                SignalementDErreur commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         ProblemeDeSante probleme = charger(contexte, commande.probleme());
         probleme.marquerErrone(commande.motif(), contexte.identifiantUtilisateur(),
                 horloge.instant());

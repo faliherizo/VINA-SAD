@@ -1,8 +1,11 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.identite.GererLesRoles;
+import ca.vinaitsolution.telesoin.domain.identite.PorteeDuRole;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -67,6 +70,16 @@ public class RolesController {
     @PostMapping("/{id}/reactivation")
     public GererLesRoles.VueRole reactiver(HttpServletRequest requete, @PathVariable UUID id) {
         return gerer.reactiver(fournisseurContexte.depuis(requete), id);
+    }
+
+    /** Portée demandée : « ETABLISSEMENT » ou « EQUIPE ». */
+    public record DemandeDePortee(@NotNull PorteeDuRole portee) {
+    }
+
+    @PutMapping("/{id}/portee")
+    public GererLesRoles.VueRole porter(HttpServletRequest requete, @PathVariable UUID id,
+                                        @Valid @RequestBody DemandeDePortee demande) {
+        return gerer.porter(fournisseurContexte.depuis(requete), id, demande.portee());
     }
 
     @PutMapping("/{id}/comptes/{compte}")

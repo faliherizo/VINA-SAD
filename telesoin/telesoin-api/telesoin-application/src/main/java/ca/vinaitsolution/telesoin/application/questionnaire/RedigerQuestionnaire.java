@@ -37,8 +37,6 @@ import java.util.stream.Collectors;
  */
 public class RedigerQuestionnaire {
 
-    private static final String PERMISSION = "questionnaires.questionnaires.configurer";
-
     private final DepotRedactionQuestionnaires depot;
     private final DepotProvenanceQuestionnaires depotProvenance;
     private final ConsulterLesReferentiels referentiels;
@@ -75,7 +73,7 @@ public class RedigerQuestionnaire {
 
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public String creer(ContexteAutorisation contexte, CommandeCreation commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         depot.brouillon(contexte, commande.code()).ifPresent(existant -> {
             throw new RegleMetierViolee(
@@ -93,7 +91,7 @@ public class RedigerQuestionnaire {
 
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public void enregistrer(ContexteAutorisation contexte, CommandeRedaction commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         BrouillonQuestionnaire brouillon = charger(contexte, commande.code());
         brouillon.renommer(commande.titre());
@@ -109,7 +107,7 @@ public class RedigerQuestionnaire {
      */
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public int publier(ContexteAutorisation contexte, String code) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         // Le droit d'usage se vérifie à la publication, non à la rédaction : on peut préparer un
         // instrument pendant que la licence s'obtient, mais pas le présenter à un usager avant.
@@ -127,7 +125,7 @@ public class RedigerQuestionnaire {
     /** Destine le formulaire à l'usager ou à l'intervenant; la prochaine publication en hérite. */
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public void destiner(ContexteAutorisation contexte, String code, Destination destination) {
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         BrouillonQuestionnaire brouillon = charger(contexte, code);
         brouillon.destiner(destination, contexte.identifiantUtilisateur(), horloge.instant());
@@ -136,7 +134,7 @@ public class RedigerQuestionnaire {
 
     /** Référentiels dont un champ peut tirer ses options. */
     public List<String> referentielsUtilisables(ContexteAutorisation contexte) {
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
         return referentiels.typesOfferts(contexte);
     }
 
@@ -151,7 +149,7 @@ public class RedigerQuestionnaire {
      */
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public int insererUnReferentiel(ContexteAutorisation contexte, String code, ChampReferentiel champ) {
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         BrouillonQuestionnaire brouillon = charger(contexte, code);
         if (brouillon.questions().stream().anyMatch(question -> question.code().equals(champ.codeQuestion()))) {
@@ -180,7 +178,8 @@ public class RedigerQuestionnaire {
      * imposé.
      */
     public List<SerieDeQuestions> series(ContexteAutorisation contexte) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("questionnaires.questionnaires.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
         return List.of(SerieDeQuestions.values());
     }
 
@@ -193,7 +192,7 @@ public class RedigerQuestionnaire {
      */
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public int insererUneSerie(ContexteAutorisation contexte, String code, String codeSerie) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         SerieDeQuestions serie = SerieDeQuestions.parCode(codeSerie)
                 .orElseThrow(() -> new RessourceIntrouvable("Série inconnue : " + codeSerie));
@@ -223,7 +222,7 @@ public class RedigerQuestionnaire {
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public VueProvenance declarerLaProvenance(ContexteAutorisation contexte,
                                               CommandeProvenance commande) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
         charger(contexte, commande.code());
 
         // La confirmation existante est conservée : redéclarer la source d'un instrument dont le
@@ -244,7 +243,7 @@ public class RedigerQuestionnaire {
     /** Confirme le droit d'usage d'un instrument sous licence, en l'imputant à qui l'a vérifié. */
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public VueProvenance confirmerLeDroitDUsage(ContexteAutorisation contexte, String code) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         ProvenanceQuestionnaire provenance = depotProvenance.provenanceDe(contexte, code)
                 .orElseThrow(() -> new RessourceIntrouvable(
@@ -260,7 +259,7 @@ public class RedigerQuestionnaire {
     /** Retire la confirmation — un droit expire, et l'instrument redevient impubliable. */
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public VueProvenance retirerLeDroitDUsage(ContexteAutorisation contexte, String code) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         ProvenanceQuestionnaire provenance = depotProvenance.provenanceDe(contexte, code)
                 .orElseThrow(() -> new RessourceIntrouvable("Provenance introuvable : " + code));
@@ -278,7 +277,8 @@ public class RedigerQuestionnaire {
      * réponses.
      */
     public List<VueProvenance> provenances(ContexteAutorisation contexte) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("questionnaires.questionnaires.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
         return depotProvenance.toutes(contexte).stream().map(RedigerQuestionnaire::versVue).toList();
     }
 
@@ -296,17 +296,20 @@ public class RedigerQuestionnaire {
     }
 
     public BrouillonQuestionnaire consulter(ContexteAutorisation contexte, String code) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("questionnaires.questionnaires.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
         return charger(contexte, code);
     }
 
     public Page<BrouillonQuestionnaire> lister(ContexteAutorisation contexte, Pagination pagination) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("questionnaires.questionnaires.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
         return depot.brouillons(contexte, pagination);
     }
 
     public List<VersionQuestionnaire> versions(ContexteAutorisation contexte, String code) {
-        contexte.exigerUnDes(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("questionnaires.questionnaires.consulter",
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT);
         return depot.versions(contexte, code);
     }
 

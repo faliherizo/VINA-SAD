@@ -86,7 +86,8 @@ public class ConsulterDossierUsager {
 
     @Journalise(ActeJournalise.CONSULTER_DOSSIER)
     public Dossier executer(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("dossier-sante.dossier.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, usager)
                 .orElseThrow(() -> new RessourceIntrouvable(

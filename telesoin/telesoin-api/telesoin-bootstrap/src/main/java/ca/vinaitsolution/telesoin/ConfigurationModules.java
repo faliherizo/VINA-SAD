@@ -66,7 +66,7 @@ public class ConfigurationModules {
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "evenements-securite.consulter", "evenements-securite.observer",
                         "donnees.exporter", "cycles-de-vie.administrer",
-                        "destructions.consulter")
+                        "destructions.consulter", "utilisation.consulter")
                 .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
                         // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une
@@ -92,7 +92,7 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleIdentite() {
         return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme", "referentiel"),
                 Set.of("identite", "profil"), true)
-                .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier")
+                .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier", "licences.consulter")
                 // Plancher de la plateforme : 12. Un établissement peut exiger plus, jamais moins.
                 .avecParametres(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12));
     }
@@ -127,21 +127,23 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleOrganisation() {
         return DescripteurDeModule.declarer("organisation", VERSION, Set.of("identite"),
                 Set.of("organisation"), false)
-                .avecPermissions("organisation.consulter", "organisation.gerer");
+                .avecPermissions("organisation.consulter", "organisation.gerer", "points-de-service.consulter");
     }
 
     @Bean
     public DescripteurDeModule moduleUsager() {
         return DescripteurDeModule.declarer("usager", VERSION, Set.of("organisation"),
                 Set.of("usager", "consentement", "compte"), false)
-                .avecPermissions("usagers.consulter", "usagers.inscrire", "consentements.gerer");
+                .avecPermissions("usagers.consulter", "usagers.inscrire", "consentements.gerer",
+                        "consentements.consulter");
     }
 
     @Bean
     public DescripteurDeModule moduleQuestionnaires() {
         return DescripteurDeModule.declarer("questionnaires", VERSION, Set.of("usager"),
                 Set.of("questionnaire"), false)
-                .avecPermissions("questionnaires.configurer", "questionnaires.repondre", "formulaires.remplir");
+                .avecPermissions("questionnaires.configurer", "questionnaires.consulter", "questionnaires.repondre",
+                        "formulaires.remplir");
     }
 
     @Bean
@@ -150,7 +152,9 @@ public class ConfigurationModules {
                 Set.of("usager", "questionnaires"),
                 Set.of("suivi", "mesure", "protocole", "alerte", "cohorte", "tache", "tableaubord"),
                 false)
-                .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer", "taches.gerer", "mesures.saisir");
+                .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer",
+                        "protocoles.consulter", "taches.consulter", "taches.gerer", "taches.compter", "mesures.saisir",
+                        "suivis.gerer", "suivis.inscrire");
     }
 
     /**
@@ -162,7 +166,9 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleDossierSante() {
         return DescripteurDeModule.declarer("dossier-sante", VERSION, Set.of("telesurveillance"),
                 Set.of("sante", "dossier", "intervention", "interpretation"), false)
-                .avecPermissions("dossier.consulter", "dossier.consigner", "interpretations.statuer")
+                .avecPermissions("dossier.consulter", "dossier.consigner", "allergies.consigner",
+                        "interpretations.consulter", "interpretations.statuer", "interventions.compter",
+                        "consentement-aide.gerer")
                 .avecReferentiels("type-d-intervention");
     }
 
@@ -170,7 +176,7 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleEducation() {
         return DescripteurDeModule.declarer("education", VERSION, Set.of("usager"),
                 Set.of("education"), false)
-                .avecPermissions("fiches.publier", "fiches.remettre");
+                .avecPermissions("fiches.consulter", "fiches.publier", "fiches.remettre");
     }
 
     @Bean
@@ -184,21 +190,23 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleObjetsConnectes() {
         return DescripteurDeModule.declarer("objets-connectes", VERSION, Set.of("telesurveillance"),
                 Set.of("objetconnecte", "parc"), false)
-                .avecPermissions("parc.gerer", "appareils.appairer");
+                .avecPermissions("parc.consulter", "parc.gerer", "parc.attribuer", "parc.suivre", "parc.compter",
+                        "appareils.consulter", "appareils.appairer");
     }
 
     @Bean
     public DescripteurDeModule moduleCommunication() {
         return DescripteurDeModule.declarer("communication", VERSION, Set.of("telesurveillance"),
                 Set.of("communication"), false)
-                .avecPermissions("messages.echanger", "appels.ouvrir", "rappels.regler");
+                .avecPermissions("messages.echanger", "appels.ouvrir", "appels.compter", "rappels.consulter",
+                        "rappels.regler");
     }
 
     @Bean
     public DescripteurDeModule moduleRapports() {
         return DescripteurDeModule.declarer("rapports", VERSION, Set.of("objets-connectes"),
                 Set.of("rapport", "volumetrie", "evaluation"), false)
-                .avecPermissions("rapports.produire", "donnees.extraire");
+                .avecPermissions("rapports.consulter", "rapports.produire", "donnees.extraire", "volumetrie.consulter");
     }
 
     /*

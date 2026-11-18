@@ -126,6 +126,29 @@ describe('Écran des rôles', () => {
     await reactivation;
   });
 
+  it('FONC-T01 : restreint un rôle personnalisé à ses équipes; le rôle de départ dit sa portée', async () => {
+    expect(texte()).toContain('Portée : tout l’établissement.');
+    const choix = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#portee-r2')!;
+    expect(choix.labels?.[0]?.textContent).toContain('Portée — Liaison');
+
+    const succes = spyOn(TestBed.inject(Notifications), 'succes');
+    choix.value = 'EQUIPE';
+    choix.dispatchEvent(new Event('change'));
+    const requete = http.expectOne(`${racine}/r2/portee`);
+    expect(requete.request.method).toBe('PUT');
+    expect(requete.request.body).toEqual({ portee: 'EQUIPE' });
+    requete.flush({});
+    await repondre([depart, { ...liaison, portee: 'EQUIPE' }]);
+    await fixture.whenStable();
+
+    expect(succes).toHaveBeenCalledWith(
+      'Portée modifiée',
+      '« Liaison » s’exerce désormais sur : les usagers de ses équipes seulement.',
+    );
+    const relu = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#portee-r2')!;
+    expect(relu.value).toBe('EQUIPE');
+  });
+
   it('n’envoie rien sans compte, et dit l’indisponibilité', async () => {
     (ecran['compte'] as unknown as { set(v: string): void }).set('');
     await ecran['attribuer'](liaison as never);

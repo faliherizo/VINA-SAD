@@ -28,9 +28,13 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Écrans de la version déployée, rattachés à leur module (US-105, DYN-09, FONC-T06).
  *
- * <p>Les rôles déclarés ici sont ceux qu'applique la sécurité des adresses que chaque écran appelle;
- * ils remplaceront par des permissions de module avec les rôles dynamiques (US-204). Le libellé,
- * le regroupement et l'ordre restent à l'interface : ce sont des choix de présentation.
+ * <p>Les rôles déclarés ici sont ceux qu'applique la sécurité des adresses que chaque écran appelle.
+ * Un écran dont <em>toutes</em> les adresses décident par permission déclare en plus les permissions
+ * qui l'ouvrent (DYN-09, incrément 2) : un rôle personnalisé les voit alors dans son menu. Les
+ * autres gardent leurs rôles tant qu'une de leurs adresses filtre par rôle codé — un écran offert
+ * dont la première requête serait refusée ferait croire à une panne.
+ * {@code NavigationParPermissionTest} vérifie que les modèles de ces permissions sont exactement
+ * les rôles de l'écran. Le libellé, le regroupement et l'ordre restent à l'interface : ce sont des choix de présentation.
  */
 @Configuration
 public class ConfigurationNavigation {
@@ -47,17 +51,18 @@ public class ConfigurationNavigation {
                 web("/mes-acces", "espace-usager", ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE),
                 web("/messagerie", "communication", ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE,
                         ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE),
-                web("/tableau-bord", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE),
+                web("/tableau-bord", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
+                        .ouvertPar("telesurveillance.alertes.consulter"),
                 web("/cohorte", TELESURVEILLANCE, ROLE_TS_INSCRIPTION, ROLE_TS_INTERVENANT,
-                        ROLE_TS_PILOTAGE),
+                        ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.cohorte.consulter"),
                 web("/registre-usagers", "usager", ROLE_TS_INSCRIPTION, ROLE_TS_INTERVENANT,
                         ROLE_TS_PILOTAGE),
                 web("/interpretations", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE),
                 web("/taches", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
                         ROLE_TS_INSCRIPTION, ROLE_TS_PARC),
-                web("/protocoles", TELESURVEILLANCE, ROLE_TS_PILOTAGE),
+                web("/protocoles", TELESURVEILLANCE, ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.protocoles.configurer"),
                 web("/horaire-des-rappels", "communication", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
-                        ROLE_TS_INSCRIPTION),
+                        ROLE_TS_INSCRIPTION).ouvertPar("communication.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
                         ROLE_TS_INSCRIPTION),
                 web("/questionnaires", "questionnaires", ROLE_TS_PILOTAGE),
@@ -71,16 +76,21 @@ public class ConfigurationNavigation {
                 web("/utilisation", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION),
                 web("/rapports", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION),
                 web("/extraction", RAPPORTS, ROLE_TS_EXTRACTION, ROLE_TS_PILOTAGE),
-                web("/administration", "identite", ROLE_TS_ADMINISTRATION),
-                web("/journal", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE),
-                web("/referentiels", "referentiel", ROLE_TS_ADMINISTRATION),
-                web("/roles", "identite", ROLE_TS_ADMINISTRATION),
-                web("/parametres", PLATEFORME, ROLE_TS_ADMINISTRATION),
+                web("/administration", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.comptes.gerer"),
+                web("/journal", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE)
+                        .ouvertPar("plateforme.journal.consulter"),
+                web("/referentiels", "referentiel", ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("referentiel.referentiels.administrer"),
+                web("/roles", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.roles.administrer"),
+                web("/parametres", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.parametres.administrer"),
                 web("/cycles-de-vie", PLATEFORME, ROLE_TS_ADMINISTRATION),
-                web("/gouvernance-ia", PLATEFORME, ROLE_TS_ADMINISTRATION),
-                web("/evenements-de-securite", PLATEFORME, ROLE_TS_ADMINISTRATION),
-                web("/donnees", PLATEFORME, ROLE_TS_ADMINISTRATION),
-                web("/destructions", PLATEFORME, ROLE_TS_ADMINISTRATION),
+                web("/gouvernance-ia", PLATEFORME, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("plateforme.gouvernance-ia.consulter"),
+                web("/evenements-de-securite", PLATEFORME, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("plateforme.evenements-securite.consulter"),
+                web("/donnees", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.donnees.exporter"),
+                web("/destructions", PLATEFORME, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("plateforme.destructions.consulter"),
                 // FONC-S12 : la version servie et les notes de livraison, pour tout compte.
                 web("/nouveautes", PLATEFORME, Role.values()),
                 web("/exploitation", PLATEFORME, ROLE_TS_SUPER_ADMIN),

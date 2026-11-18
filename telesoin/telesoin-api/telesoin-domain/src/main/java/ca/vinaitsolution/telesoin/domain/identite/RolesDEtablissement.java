@@ -103,6 +103,32 @@ public final class RolesDEtablissement {
         return permissions;
     }
 
+    /** Restreint un rôle personnalisé à une portée (FONC-T01); un rôle de départ garde la sienne. */
+    public RolesDEtablissement porter(IdentifiantRole id, PorteeDuRole portee) {
+        if (portee == null) {
+            throw new RoleInvalide("Une portée est requise.");
+        }
+        return remplacer(exigerPersonnalise(id).porter(portee));
+    }
+
+    /**
+     * Permissions qu'une personne ne détient qu'à la portée de ses équipes : celles de ses rôles
+     * actifs limités à l'équipe, qu'aucun de ses rôles à la portée de l'établissement ne lui donne
+     * déjà. La portée la plus large l'emporte — un rôle restreint ne retire rien à un autre rôle.
+     */
+    public SortedSet<String> permissionsDEquipe(Set<Role> rolesCodes, Set<IdentifiantRole> attribues) {
+        SortedSet<String> dEquipe = new TreeSet<>();
+        SortedSet<String> dEtablissement = new TreeSet<>();
+        for (RoleDEtablissement role : roles) {
+            boolean detenu = role.depart().map(rolesCodes::contains).orElse(false) || attribues.contains(role.id());
+            if (role.actif() && detenu) {
+                (role.estLimiteALEquipe() ? dEquipe : dEtablissement).addAll(role.permissions());
+            }
+        }
+        dEquipe.removeAll(dEtablissement);
+        return dEquipe;
+    }
+
     private RoleDEtablissement exigerPersonnalise(IdentifiantRole id) {
         RoleDEtablissement role = role(id);
         if (role.estDeDepart()) {

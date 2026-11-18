@@ -56,7 +56,8 @@ public class ConsulterCohorte {
     @Journalise(ActeJournalise.CONSULTER_COHORTE)
     public Page<LigneCohorte> executer(ContexteAutorisation contexte, CritereCohorte criteres,
                                        Pagination pagination) {
-        contexte.exigerUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("telesurveillance.cohorte.consulter",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);
         Instant maintenant = horloge.instant();
 
         Page<EpisodeSuivi> page = depotEpisodes.cohorte(contexte, criteres, pagination);

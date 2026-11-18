@@ -6,6 +6,8 @@ import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_USAGER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.EnumSet;
 import java.util.List;
@@ -56,6 +58,22 @@ class PlanDeNavigationTest {
                 EcranDeNavigation.web("/journal", "education", ROLE_TS_PILOTAGE))))
                 .isInstanceOf(EcranInvalide.class)
                 .hasMessageContaining("déclaré deux fois");
+    }
+
+    @Test
+    @DisplayName("DYN-09 : par personne, l'écran ouvert par permission suit les permissions résolues")
+    void parPersonne() {
+        PlanDeNavigation plan = PlanDeNavigation.constituer(CATALOGUE, List.of(
+                EcranDeNavigation.web("/journal", "plateforme", ROLE_TS_PILOTAGE)
+                        .ouvertPar("plateforme.journal.consulter"),
+                EcranDeNavigation.web("/fiches", "education", ROLE_TS_PILOTAGE),
+                EcranDeNavigation.mobile("fiches", "education", ROLE_TS_USAGER)));
+        ContexteAutorisation personnalise = new ContexteAutorisation("p", new IdentifiantEtablissement("SQ-CN"),
+                Set.of(), Set.of(ROLE_TS_INTERVENANT)).avecPermissions(Set.of("plateforme.journal.consulter"));
+
+        assertThat(chemins(plan.ouverts(Surface.WEB, personnalise, cle -> true))).containsExactly("/journal");
+        assertThat(plan.ouverts(Surface.WEB, personnalise, cle -> !cle.valeur().equals("plateforme"))).isEmpty();
+        assertThat(plan.ouverts(Surface.MOBILE, personnalise, cle -> true)).isEmpty();
     }
 
     @Test

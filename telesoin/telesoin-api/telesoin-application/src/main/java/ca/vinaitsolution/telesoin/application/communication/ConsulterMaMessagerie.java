@@ -61,8 +61,8 @@ public class ConsulterMaMessagerie {
     public Resume executer(ContexteAutorisation contexte) {
         // Le magasinier, l'administration des comptes et l'extraction n'ont pas de correspondance :
         // leur ouvrir une messagerie vide poserait la question de savoir pourquoi elle l'est.
-        if (!contexte.possedeUnDes(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
-                Role.ROLE_TS_USAGER, Role.ROLE_TS_PROCHE, Role.ROLE_TS_MILIEU_VIE)) {
+        if (!contexte.possedePermission("communication.messages.echanger", Role.ROLE_TS_INTERVENANT,
+                Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_USAGER, Role.ROLE_TS_PROCHE, Role.ROLE_TS_MILIEU_VIE)) {
             throw new AccesRefuse("Aucune messagerie n'est rattachée à ce profil.");
         }
 

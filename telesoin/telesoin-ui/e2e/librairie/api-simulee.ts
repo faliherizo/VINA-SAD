@@ -1,5 +1,6 @@
 import { Page } from '@playwright/test';
 
+import { PLAN_DE_NAVIGATION } from '../../src/app/noyau/plan-de-navigation';
 import { identiteDuScenario } from './connexion';
 import { modeDEmploiLivre } from './mode-d-emploi-livre';
 
@@ -618,11 +619,20 @@ interface Options {
    * et seul le filtre par rôle de l'interface s'applique.
    */
   readonly ecransFermes?: readonly string[];
+  /**
+   * Écrans que le serveur ouvre au compte par permission, sans qu'aucun de ses rôles codés ne les
+   * ouvre — un rôle personnalisé (DYN-09, incrément 2).
+   */
+  readonly ecransParPermission?: readonly string[];
 }
 
 /**
- * Écrans que le serveur déclare (ConfigurationNavigation). Le double n'a pas à refaire le filtre
- * par rôle : l'interface l'applique déjà, et le double répond pour tout compte.
+ * Écrans que le serveur déclare (ConfigurationNavigation).
+ *
+ * <p>DYN-09, incrément 2 : l'interface suit désormais la réponse du serveur, qui tient compte des
+ * rôles et des permissions. Le double refait donc le filtre par rôle — d'après le plan même de
+ * l'interface, qui recopie ceux du serveur — et ajoute les écrans qu'un scénario déclare ouverts
+ * par permission (rôle personnalisé).
  */
 const ECRANS_WEB: readonly string[] = [
   '/mon-suivi', '/mes-acces', '/messagerie', '/tableau-bord', '/cohorte', '/registre-usagers',
@@ -634,12 +644,28 @@ const ECRANS_WEB: readonly string[] = [
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
+/** Écrans web qu'ouvrent ces rôles d'après le plan; tous, si l'identité n'est pas connue. */
+function ecransDesRoles(roles: readonly string[] | null): readonly string[] {
+  if (roles === null) {
+    return ECRANS_WEB;
+  }
+  const entrees = PLAN_DE_NAVIGATION.flatMap((groupe) => groupe.entrees);
+  return ECRANS_WEB.filter((chemin) =>
+    entrees.some((entree) => entree.chemin === chemin && entree.roles.some((role) => roles.includes(role))),
+  );
+}
+
 export async function simulerLApi(page: Page, options: Options = {}): Promise<void> {
+  // Rôles de la session ouverte par l'écran de connexion, quand le scénario n'en injecte pas.
+  let rolesDeLaSession: readonly string[] | null = null;
+
   // ------------------------------------------------------------------ Navigation (US-105)
   await page.route('**/api/navigation**', async (route) => {
     const surface = new URL(route.request().url()).searchParams.get('surface') ?? 'WEB';
     const fermes = new Set(options.ecransFermes ?? []);
-    const ecrans = (surface === 'MOBILE' ? ONGLETS_MOBILES : ECRANS_WEB).filter((chemin) => !fermes.has(chemin));
+    const roles = identiteDuScenario()?.roles ?? rolesDeLaSession;
+    const web = new Set([...ecransDesRoles(roles), ...(options.ecransParPermission ?? [])]);
+    const ecrans = (surface === 'MOBILE' ? ONGLETS_MOBILES : [...web]).filter((chemin) => !fermes.has(chemin));
     await route.fulfill({ json: ecrans.map((chemin) => ({ chemin, module: 'simule' })) });
   });
 
@@ -765,7 +791,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
         });
         return;
       }
-      await route.fulfill({ json: (options.session ?? SESSION_SIMULEE) as object });
+      const session = (options.session ?? SESSION_SIMULEE) as { readonly roles?: readonly string[] };
+      rolesDeLaSession = session.roles ?? null;
+      await route.fulfill({ json: session as object });
       return;
     }
     /*
@@ -1006,7 +1034,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // DYN-04 — rôles (données : e2e/exigences/donnees/roles.json); l'auto-attribution est refusée
   // comme le ferait le serveur.
-  const roles = donneesRoles.roles.map((role) => ({ ...role, comptes: [...role.comptes] as string[], permissions: [...role.permissions] }));
+  const roles = donneesRoles.roles.map((role) => ({ ...role, comptes: [...role.comptes] as string[], permissions: [...role.permissions], portee: 'ETABLISSEMENT' }));
   await page.route('**/api/administration/roles**', async (route) => {
     const chemin = new URL(route.request().url()).pathname;
     const methode = route.request().method();
@@ -1015,9 +1043,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       await route.fulfill({ json: id === 'permissions' ? donneesRoles.permissions : roles });
       return;
     }
-    const corps = (route.request().postDataJSON() ?? {}) as { code?: string; libelle?: string; permissions?: string[] };
+    const corps = (route.request().postDataJSON() ?? {}) as { code?: string; libelle?: string; permissions?: string[]; portee?: string };
     if (methode === 'POST' && !id) {
-      const nouveau = { id: `0000000b-0000-4000-8000-00000000${String(roles.length + 10).padStart(4, '0')}`, code: corps.code ?? '', libelle: corps.libelle ?? '', permissions: corps.permissions ?? [], actif: true, deDepart: false, comptes: [] as string[] };
+      const nouveau = { id: `0000000b-0000-4000-8000-00000000${String(roles.length + 10).padStart(4, '0')}`, code: corps.code ?? '', libelle: corps.libelle ?? '', permissions: corps.permissions ?? [], actif: true, deDepart: false, comptes: [] as string[], portee: 'ETABLISSEMENT' };
       roles.push(nouveau);
       await route.fulfill({ status: 201, json: nouveau });
       return;
@@ -1033,6 +1061,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       role.actif = false;
     } else if (role && action === 'reactivation') {
       role.actif = true;
+    } else if (role && action === 'portee') {
+      role.portee = corps.portee ?? role.portee;
     } else if (role && methode === 'PUT') {
       Object.assign(role, { libelle: corps.libelle, permissions: corps.permissions ?? [] });
     }

@@ -74,42 +74,37 @@ const declarees: Routes = [
      * L'écran s'ouvrait à toute personne connectée, puis appelait une adresse que le domaine
      * réserve au proche aidant et au milieu de vie : un pilote clinique qui l'ouvrait recevait
      * « Accès refusé » et en concluait que l'application était cassée. La règle existait, elle
-     * n'était simplement pas redite ici.
+     * n'était simplement pas redite ici. Elle l'est désormais par la navigation que sert le
+     * serveur (gardeEcranOuvert, ajoutée à toute route gardée).
      */
-    canActivate: [
-      gardeAuthentification,
-      gardeRoles('ROLE_TS_PROCHE', 'ROLE_TS_MILIEU_VIE'),
-    ],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/mes-acces/mes-acces').then((module) => module.MesAcces),
   },
   {
     path: 'tableau-bord',
     title: 'Tableau de bord — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/tableau-bord/tableau-bord').then((module) => module.TableauBord),
   },
   {
     path: 'registre-usagers',
     title: 'Usagers — VINA TÉLÉSOIN',
-    canActivate: [
-      gardeAuthentification,
-      gardeRoles('ROLE_TS_INSCRIPTION', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
-    ],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/registre/registre').then((module) => module.Registre),
   },
   {
     path: 'cohorte',
     title: 'Cohorte suivie — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INSCRIPTION', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification],
     loadComponent: () => import('./fonctionnalites/cohorte/cohorte').then((module) => module.Cohorte),
   },
   {
     path: 'protocoles',
     title: 'Protocoles de télésuivi — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/protocoles/protocoles').then((module) => module.Protocoles),
   },
@@ -119,23 +114,20 @@ const declarees: Routes = [
     // Lecture ouverte à qui suit des usagers : c'est l'agent d'inscription ou l'intervenante qui
     // constate le premier qu'un usager ne reçoit rien, et qui doit pouvoir vérifier l'horaire
     // avant de signaler une panne. La modification, elle, est refusée par le serveur.
-    canActivate: [
-      gardeAuthentification,
-      gardeRoles('ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'),
-    ],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/rappels/reglage-rappels').then((module) => module.ReglageRappels),
   },
   {
     path: 'parc',
     title: "Parc d'appareils — VINA TÉLÉSOIN",
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PARC', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification],
     loadComponent: () => import('./fonctionnalites/parc/parc').then((module) => module.Parc),
   },
   {
     path: 'questionnaires',
     title: 'Questionnaires — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/questionnaires/questionnaires').then(
         (module) => module.Questionnaires,
@@ -144,20 +136,20 @@ const declarees: Routes = [
   {
     path: 'taches',
     title: 'Tâches de suivi — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_PARC')],
+    canActivate: [gardeAuthentification],
     loadComponent: () => import('./fonctionnalites/taches/taches').then((module) => module.Taches),
   },
   {
     path: 'rapports',
     title: 'Rapports — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/rapports/rapports').then((module) => module.Rapports),
   },
   {
     path: 'objets-connectes',
     title: 'Objets connectés — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PARC', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/objets-connectes/objets-connectes').then(
         (module) => module.ObjetsConnectes,
@@ -166,14 +158,14 @@ const declarees: Routes = [
   {
     path: 'utilisation',
     title: 'Utilisation de la plateforme — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/utilisation/utilisation').then((module) => module.Utilisation),
   },
   {
     path: 'extraction',
     title: 'Extraction des données — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_EXTRACTION', 'ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/extraction/extraction').then((module) => module.Extraction),
   },
@@ -201,7 +193,7 @@ const declarees: Routes = [
     // dans le contexte de session et jamais dans la demande.
     path: 'administration',
     title: "Comptes de l'établissement — VINA TÉLÉSOIN",
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/administration/administration').then(
         (module) => module.Administration,
@@ -211,14 +203,14 @@ const declarees: Routes = [
     // FONC-S02 — qui a fait quoi, quand, sur quel dossier.
     path: 'journal',
     title: 'Journal des accès — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION', 'ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification],
     loadComponent: () => import('./fonctionnalites/journal/journal').then((module) => module.Journal),
   },
   {
     // DYN-05 — paramètres de l'établissement, datés.
     path: 'parametres',
     title: 'Paramètres — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/parametres/parametres').then((module) => module.Parametres),
   },
@@ -226,7 +218,7 @@ const declarees: Routes = [
     // DYN-08 — cycles de vie configurables, versionnés.
     path: 'cycles-de-vie',
     title: 'Cycles de vie — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/cycles-de-vie/cycles-de-vie').then((module) => module.CyclesDeVie),
   },
@@ -234,14 +226,14 @@ const declarees: Routes = [
     // FONC-S03, FONC-S04, FONC-T07 — export complet, manifeste et demandes de transmission.
     path: 'donnees',
     title: 'Données de l’établissement — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () => import('./fonctionnalites/donnees/donnees').then((module) => module.Donnees),
   },
   {
     // FONC-S06, FONC-S07 — instructions de destruction de l'organisme et attestation, en lecture (Contrat 10.23.06).
     path: 'destructions',
     title: 'Destruction des renseignements — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/destructions/destructions').then((module) => module.Destructions),
   },
@@ -249,7 +241,7 @@ const declarees: Routes = [
     // FONC-S13 — autorisations d'utiliser l'IA et systèmes en service, en lecture (Contrat 10.26).
     path: 'gouvernance-ia',
     title: 'Gouvernance de l’IA — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/gouvernance-ia/gouvernance-ia').then((module) => module.GouvernanceIa),
   },
@@ -257,7 +249,7 @@ const declarees: Routes = [
     // FONC-S08 — événements de sécurité de l'établissement, en lecture et observation (Contrat 10.23.05).
     path: 'evenements-de-securite',
     title: 'Événements de sécurité — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/evenements-de-securite/evenements-de-securite').then(
         (module) => module.EvenementsDeSecurite,
@@ -267,14 +259,14 @@ const declarees: Routes = [
     // DYN-04 — rôles composés de permissions, attribués aux comptes.
     path: 'roles',
     title: 'Rôles — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () => import('./fonctionnalites/roles/roles').then((module) => module.Roles),
   },
   {
     // DYN-03 — listes de valeurs de l'établissement, administrées sans livraison.
     path: 'referentiels',
     title: 'Référentiels — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_ADMINISTRATION')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/referentiels/referentiels').then((module) => module.Referentiels),
   },
@@ -282,14 +274,14 @@ const declarees: Routes = [
     // DYN-06 — capturer le paramétrage d'un établissement et l'appliquer à d'autres.
     path: 'exploitation/modeles-de-parametrage',
     title: 'Modèles de paramétrage — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
+    canActivate: [gardeAuthentification],
     loadComponent: () => import('./fonctionnalites/modeles/modeles').then((module) => module.Modeles),
   },
   {
     // FONC-S08 — registre des événements de sécurité tenu par l'exploitation (Contrat 10.23.05).
     path: 'exploitation/evenements-de-securite',
     title: 'Événements de sécurité (exploitation) — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/evenements-de-securite/exploitation-securite').then(
         (module) => module.ExploitationSecurite,
@@ -299,7 +291,7 @@ const declarees: Routes = [
     // FONC-S06, FONC-S07 — consigner, exécuter et attester la destruction des renseignements (Contrat 10.23.06).
     path: 'exploitation/destructions',
     title: 'Destruction des renseignements (exploitation) — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/destructions/exploitation-destructions').then(
         (module) => module.ExploitationDestructions,
@@ -309,7 +301,7 @@ const declarees: Routes = [
     // US-103 — ce que la version déployée sait offrir; en lecture seule.
     path: 'exploitation/modules',
     title: 'Catalogue des modules — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/catalogue-modules/catalogue-modules').then(
         (module) => module.CatalogueModules,
@@ -319,7 +311,7 @@ const declarees: Routes = [
     // Le seul écran qui traverse les locataires — et il n'entre dans aucun.
     path: 'exploitation',
     title: 'Registre des établissements — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_SUPER_ADMIN')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/exploitation/exploitation').then((module) => module.Exploitation),
   },
@@ -337,15 +329,7 @@ const declarees: Routes = [
      * n'enregistre aucune mesure. Rien de clinique n'y transite — c'est ce qui permet de l'ouvrir
      * à un profil qui n'accède à aucune donnée de santé.
      */
-    canActivate: [
-      gardeAuthentification,
-      gardeRoles(
-        'ROLE_TS_PARC',
-        'ROLE_TS_INTERVENANT',
-        'ROLE_TS_PILOTAGE',
-        'ROLE_TS_ADMINISTRATION',
-      ),
-    ],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/console-objets/console-objets').then(
         (module) => module.ConsoleObjets,
@@ -356,10 +340,7 @@ const declarees: Routes = [
     // pouvoir lire par où elles passent, sans quoi elle appelle le magasin pour le savoir.
     path: 'integration',
     title: 'Connecter un appareil — VINA TÉLÉSOIN',
-    canActivate: [
-      gardeAuthentification,
-      gardeRoles('ROLE_TS_PARC', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'),
-    ],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/integration/integration').then((module) => module.Integration),
   },
@@ -368,10 +349,7 @@ const declarees: Routes = [
     title: 'Organisation du réseau — VINA TÉLÉSOIN',
     // Ouvert au-delà du pilotage : une intervenante a besoin de savoir de quelle équipe elle
     // relève, et l'écran distingue ce qui se consulte de ce qui se règle.
-    canActivate: [
-      gardeAuthentification,
-      gardeRoles('ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'),
-    ],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/organisation/organisation').then((module) => module.Organisation),
   },
@@ -380,16 +358,7 @@ const declarees: Routes = [
     // pour voir ce qui attend, sans savoir d'avance de quelle personne il s'agit.
     path: 'messagerie',
     title: 'Messagerie et appels — VINA TÉLÉSOIN',
-    canActivate: [
-      gardeAuthentification,
-      gardeRoles(
-        'ROLE_TS_INTERVENANT',
-        'ROLE_TS_PILOTAGE',
-        'ROLE_TS_USAGER',
-        'ROLE_TS_PROCHE',
-        'ROLE_TS_MILIEU_VIE',
-      ),
-    ],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/messagerie/messagerie').then((module) => module.Messagerie),
   },
@@ -398,7 +367,7 @@ const declarees: Routes = [
     // liste, et l'ordre de déclaration décide laquelle répond.
     path: 'interpretations/:identifiant',
     title: 'Lecture assistée — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/interpretation/lecture-interpretation').then(
         (module) => module.LectureInterpretation,
@@ -407,7 +376,7 @@ const declarees: Routes = [
   {
     path: 'interpretations',
     title: "Lectures en attente de revue — VINA TÉLÉSOIN",
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/interpretation/file-interpretation').then(
         (module) => module.FileInterpretation,
@@ -426,7 +395,7 @@ const declarees: Routes = [
      */
     path: 'mon-suivi',
     title: 'Mon suivi — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeRoles('ROLE_TS_USAGER')],
+    canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/espace-usager/mon-suivi').then((module) => module.MonSuivi),
   },
@@ -457,6 +426,11 @@ const declarees: Routes = [
  *
  * <p>Ajoutée ici, une fois, plutôt qu'à chaque déclaration : un écran ajouté demain est couvert
  * sans qu'on ait à s'en souvenir. La garde ne fait rien pour une adresse absente du plan.
+ *
+ * <p>DYN-09, incrément 2 : pour les écrans du plan, c'est elle qui décide, d'après la navigation
+ * que sert le serveur — rôles, permissions et modules actifs. Les routes ne recopient plus de liste
+ * de rôles : elle aurait refusé à un rôle personnalisé l'écran que ses permissions lui ouvrent. Seules
+ * les adresses hors du plan (un dossier, l'espace d'un usager) gardent la leur.
  */
 export const routes: Routes = declarees.map((route) =>
   route.canActivate ? { ...route, canActivate: [...route.canActivate, gardeEcranOuvert] } : route,

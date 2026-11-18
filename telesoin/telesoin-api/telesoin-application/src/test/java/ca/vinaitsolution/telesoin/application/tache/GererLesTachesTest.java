@@ -85,10 +85,16 @@ class GererLesTachesTest {
                 roles.length == 0 ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(List.of(roles)));
     }
 
+    /**
+     * Les permissions résolues décident de tout (DYN-04) : une intervenante porte, comme son modèle de
+     * rôle, celle de consulter la file en plus de celle des transitions.
+     */
+    private static final String CONSULTER_LES_TACHES = "telesurveillance.taches.consulter";
+
     /** Résolue comme le fait le serveur : le cycle de vie décide par permission (DYN-08). */
     private ContexteAutorisation intervenante() {
         return contexte(CAPITALE, Role.ROLE_TS_INTERVENANT)
-                .avecPermissions(Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES));
+                .avecPermissions(Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES, CONSULTER_LES_TACHES));
     }
 
     private void ouvrirUnEpisode(IdentifiantEquipe equipe) {
@@ -472,7 +478,8 @@ class GererLesTachesTest {
             assertThatThrownBy(() -> gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("VALIDER", null)))
                     .isInstanceOf(AccesRefuse.class).hasMessageContaining(CyclesDeVieDEssai.PERMISSION_MEDICALE);
             ContexteAutorisation medecin = contexte(CAPITALE, Role.ROLE_TS_INTERVENANT).avecPermissions(
-                    Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES, CyclesDeVieDEssai.PERMISSION_MEDICALE));
+                    Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES, CONSULTER_LES_TACHES,
+                            CyclesDeVieDEssai.PERMISSION_MEDICALE));
             gerer.transiter(medecin, identifiant, new GererLesTaches.Passage("VALIDER", null));
             assertThat(seule().etat()).isEqualTo(EtatTache.FAITE.name());
             assertThatThrownBy(() -> gerer.transiter(contexte(CAPITALE, Role.ROLE_TS_INTERVENANT), identifiant,
