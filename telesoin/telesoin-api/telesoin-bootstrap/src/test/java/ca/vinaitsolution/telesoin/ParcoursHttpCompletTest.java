@@ -56,6 +56,12 @@ class ParcoursHttpCompletTest {
     @Autowired
     private ca.vinaitsolution.telesoin.domain.communication.DepotAppels depotAppels;
 
+    @Autowired
+    private ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi depotEpisodes;
+
+    @Autowired
+    private ca.vinaitsolution.telesoin.application.communication.PasserUnAppel passerUnAppel;
+
     // ------------------------------------------------------------------ Outils
 
     private HttpHeaders entetes(String utilisateur, String roles) {
@@ -112,6 +118,35 @@ class ParcoursHttpCompletTest {
             throw new AssertionError(illisible);
         }
         throw new AssertionError("valeur absente de « %s » : %s".formatted(type, code));
+    }
+
+    /**
+     * Inscrit au registre un usager propre au test appelant, puis lui ouvre un suivi.
+     *
+     * <p>Les classes imbriquées partagent un seul contexte, donc une seule base : un test qui clôt
+     * le suivi d'un usager de démonstration le clôt pour tous ceux qui passent après lui, et leur
+     * issue dépend alors de l'ordre d'exécution — que JUnit ne garantit pas entre classes
+     * imbriquées, et que l'éditeur et Maven ne choisissent pas de la même façon. C'est ce qui
+     * faisait échouer « appairageEnDouble » lancé seul. Un test qui altère un suivi travaille
+     * donc sur le sien.
+     *
+     * <p>L'épisode est posé au dépôt : aucune adresse n'ouvre un suivi, et le registre se remplit
+     * par l'adresse que l'écran d'inscription emploie.
+     */
+    private String usagerAvecSuiviOuvert(String nam, String nom) {
+        ResponseEntity<String> inscription = post("/api/registre-usagers", intervenant(), """
+                {"nam":"%s","nom":"%s","prenom":"Essai","dateDeNaissance":"1948-03-12"}
+                """.formatted(nam, nom));
+        assertThat(inscription.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        String usager = valeur(inscription.getBody(), "identifiant");
+
+        depotEpisodes.enregistrer(ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi.activer(
+                new ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode(
+                        new ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager(UUID.fromString(usager)),
+                        ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement.capitaleNationale(),
+                        "MPOC", 1, null),
+                Instant.now(), "inf.tremblay"));
+        return usager;
     }
 
     /** Extraction naïve d'une valeur de chaîne : suffisant pour lire un identifiant renvoyé. */
@@ -356,7 +391,8 @@ class ParcoursHttpCompletTest {
         @Order(64)
         @DisplayName("suspend, réactive puis clôt un suivi")
         void cycleDeVieDuSuivi() {
-            String usager = "33333333-3333-4333-8333-333333333333";
+            // Un usager à lui : clore celui d'un autre test lui retirerait son suivi ouvert.
+            String usager = usagerAvecSuiviOuvert("TREL48531216", "Cycle");
 
             assertThat(post("/api/suivis/" + usager + "/suspension", intervenant(),
                     "{\"motif\":\"Hospitalisation\"}").getStatusCode())
@@ -798,8 +834,17 @@ class ParcoursHttpCompletTest {
         @Order(21)
         @DisplayName("republier incrémente la version sans réécrire ce qui a déjà été remis")
         void versionnage() {
+            // Sa propre fiche, publiée et remise ici : elle republiait celle du test précédent, et
+            // lancée seule trouvait une version 1 là où elle attendait la 2.
+            assertThat(post("/api/education/fiches", pilote(), """
+                    {"code":"MPOC-VERSIONS","titre":"Toux efficace",
+                     "contenu":"Inspirez profondément, puis toussez deux fois de suite."}
+                    """).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            assertThat(post("/api/education/usagers/" + USAGER + "/remises", intervenant(),
+                    "{\"codeFiche\":\"MPOC-VERSIONS\"}").getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
             ResponseEntity<String> seconde = post("/api/education/fiches", pilote(), """
-                    {"code":"MPOC-RESPIRATION","titre":"Respiration à lèvres pincées",
+                    {"code":"MPOC-VERSIONS","titre":"Toux efficace",
                      "resume":"Version révisée","contenu":"Texte révisé après relecture clinique."}
                     """);
 
@@ -810,7 +855,7 @@ class ParcoursHttpCompletTest {
             // qui permet de dire, plus tard, ce que l'usager a réellement lu.
             HttpHeaders usager = entetes(USAGER, "ROLE_TS_USAGER");
             assertThat(get("/api/education/usagers/" + USAGER + "/remises", usager).getBody())
-                    .contains("\"numeroVersion\":1");
+                    .contains("\"codeFiche\":\"MPOC-VERSIONS\",\"numeroVersion\":1");
         }
 
         @Test
@@ -913,9 +958,17 @@ class ParcoursHttpCompletTest {
         @Order(34)
         @DisplayName("n'offre ni modification ni suppression d'une note")
         void aucuneModificationPossible() {
-            String notes = get("/api/interventions/usagers/" + USAGER + "?page=0&taille=5",
-                    intervenant()).getBody();
-            String identifiant = valeur(notes, "identifiant");
+            /*
+             * Sa propre note : il lisait la première de la liste, laissée par le test précédent.
+             * Lancé seul, il n'en trouvait aucune et visait « /api/interventions/null » — un 404
+             * qui satisfaisait l'assertion sans rien prouver.
+             */
+            ResponseEntity<String> note = post("/api/interventions/usagers/" + USAGER, intervenant(), """
+                    {"type":"%s","resume":"Note à ne jamais réécrire.","dureeMinutes":5}
+                    """.formatted(typeDIntervention("APPEL_TELEPHONIQUE")));
+            assertThat(note.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            String identifiant = valeur(note.getBody(), "identifiant");
+            assertThat(identifiant).isNotNull();
 
             assertThat(supprimer("/api/interventions/" + identifiant, intervenant()).getStatusCode())
                     .isIn(HttpStatus.METHOD_NOT_ALLOWED, HttpStatus.NOT_FOUND, HttpStatus.FORBIDDEN);
@@ -1070,6 +1123,59 @@ class ParcoursHttpCompletTest {
             return entetes("passerelle.domicile", "");
         }
 
+        /*
+         * Chaque test apparie son propre numéro de série. Ils partageaient « OXY-IOT-1 », apparié
+         * par le seul test « appairage » : lancé seul, ou avant lui, un dépôt tombait sur un
+         * appareil apparié à personne et la règle vérifiée n'était jamais atteinte.
+         */
+        private ResponseEntity<String> apparier(String numeroDeSerie, String codeModele, String usager) {
+            return post("/api/objets-connectes/appairages", parc(), """
+                    {"numeroDeSerie":"%s","codeModele":"%s","usager":"%s"}
+                    """.formatted(numeroDeSerie, codeModele, usager));
+        }
+
+        private void oxymetreApparie(String numeroDeSerie) {
+            assertThat(apparier(numeroDeSerie, "BLE-OXYMETRE-GENERIQUE", USAGER).getStatusCode())
+                    .isEqualTo(HttpStatus.CREATED);
+        }
+
+        /** Trame GATT d'un oxymètre, telle que le simulateur la produit. */
+        private String trameDOxymetre(String numeroDeSerie, int saturation) {
+            ResponseEntity<String> simulation = post("/api/objets-connectes/simulation", parc(),
+                    """
+                    {"numeroDeSerie":"%s","codeModele":"BLE-OXYMETRE-GENERIQUE",
+                     "valeur":%d,"priseA":"%s"}
+                    """.formatted(numeroDeSerie, saturation,
+                            Instant.now().minus(Duration.ofMinutes(10))));
+            assertThat(simulation.getStatusCode()).isEqualTo(HttpStatus.OK);
+            return valeur(simulation.getBody(), "chargeHexadecimale");
+        }
+
+        private ResponseEntity<String> deposerUneTrameDOxymetre(String numeroDeSerie, String hexadecimal) {
+            return post("/api/objets-connectes/trames", passerelle(),
+                    """
+                    {"numeroDeSerie":"%s","codeModele":"BLE-OXYMETRE-GENERIQUE",
+                     "chargeHexadecimale":"%s",
+                     "champs":{"caracteristiqueGatt":"0x2A5E"}}
+                    """.formatted(numeroDeSerie, hexadecimal));
+        }
+
+        private ResponseEntity<String> deposerSousUnAutreModele(String numeroDeSerie) {
+            return post("/api/objets-connectes/trames", passerelle(),
+                    """
+                    {"numeroDeSerie":"%s","codeModele":"BLE-BALANCE-GENERIQUE",
+                     "chargeHexadecimale":"00483F"}
+                    """.formatted(numeroDeSerie));
+        }
+
+        private ResponseEntity<String> deposerUnMouvement(String numeroDeSerie) {
+            return post("/api/objets-connectes/trames", passerelle(),
+                    """
+                    {"numeroDeSerie":"%s","codeModele":"LORA-MOUVEMENT-LPP",
+                     "chargeHexadecimale":"016601"}
+                    """.formatted(numeroDeSerie));
+        }
+
         @Test
         @Order(80)
         @DisplayName("expose le catalogue avec les rubriques exigées à la section 9")
@@ -1119,11 +1225,16 @@ class ParcoursHttpCompletTest {
         @Order(83)
         @DisplayName("refuse de connecter le même appareil à un second usager")
         void appairageEnDouble() {
-            ResponseEntity<String> reponse = post("/api/objets-connectes/appairages", parc(),
-                    """
-                    {"numeroDeSerie":"OXY-IOT-1","codeModele":"BLE-OXYMETRE-GENERIQUE",
-                     "usager":"33333333-3333-4333-8333-333333333333"}
-                    """);
+            /*
+             * Le second usager doit avoir un suivi ouvert, faute de quoi le refus porte sur
+             * l'absence de suivi et la règle de l'appareil déjà apparié n'est jamais atteinte :
+             * c'est ce qui arrivait quand un autre test avait clos le suivi de l'usager emprunté.
+             */
+            oxymetreApparie("OXY-IOT-DOUBLE");
+            String second = usagerAvecSuiviOuvert("GAGR52061214", "Second");
+
+            ResponseEntity<String> reponse =
+                    apparier("OXY-IOT-DOUBLE", "BLE-OXYMETRE-GENERIQUE", second);
 
             assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
             assertThat(reponse.getBody())
@@ -1243,22 +1354,12 @@ class ParcoursHttpCompletTest {
         @Order(84)
         @DisplayName("simule une trame GATT, puis la dépose et la décode")
         void simulationPuisDepot() {
-            ResponseEntity<String> simulation = post("/api/objets-connectes/simulation", parc(),
-                    """
-                    {"numeroDeSerie":"OXY-IOT-1","codeModele":"BLE-OXYMETRE-GENERIQUE",
-                     "valeur":88,"priseA":"%s"}
-                    """.formatted(Instant.now().minus(Duration.ofMinutes(10))));
+            oxymetreApparie("OXY-IOT-DEPOT");
 
-            assertThat(simulation.getStatusCode()).isEqualTo(HttpStatus.OK);
-            String hexadecimal = valeur(simulation.getBody(), "chargeHexadecimale");
+            String hexadecimal = trameDOxymetre("OXY-IOT-DEPOT", 88);
             assertThat(hexadecimal).as("une trame GATT est binaire").isNotNull();
 
-            ResponseEntity<String> depot = post("/api/objets-connectes/trames", passerelle(),
-                    """
-                    {"numeroDeSerie":"OXY-IOT-1","codeModele":"BLE-OXYMETRE-GENERIQUE",
-                     "chargeHexadecimale":"%s",
-                     "champs":{"caracteristiqueGatt":"0x2A5E"}}
-                    """.formatted(hexadecimal));
+            ResponseEntity<String> depot = deposerUneTrameDOxymetre("OXY-IOT-DEPOT", hexadecimal);
 
             assertThat(depot.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             assertThat(depot.getBody())
@@ -1286,11 +1387,9 @@ class ParcoursHttpCompletTest {
         @Order(86)
         @DisplayName("refuse une trame dont le modèle contredit l'appairage")
         void modeleDiscordant() {
-            ResponseEntity<String> reponse = post("/api/objets-connectes/trames", passerelle(),
-                    """
-                    {"numeroDeSerie":"OXY-IOT-1","codeModele":"BLE-BALANCE-GENERIQUE",
-                     "chargeHexadecimale":"00483F"}
-                    """);
+            oxymetreApparie("OXY-IOT-DISCORDANT");
+
+            ResponseEntity<String> reponse = deposerSousUnAutreModele("OXY-IOT-DISCORDANT");
 
             assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
             assertThat(reponse.getBody()).contains("apparié comme");
@@ -1300,9 +1399,12 @@ class ParcoursHttpCompletTest {
         @Order(87)
         @DisplayName("refuse une charge qui n'est pas de l'hexadécimal valide")
         void hexadecimalInvalide() {
+            // Apparié d'abord : sans appairage, le refus porterait sur l'appareil, non sur la charge.
+            oxymetreApparie("OXY-IOT-HEXA");
+
             ResponseEntity<String> reponse = post("/api/objets-connectes/trames", passerelle(),
                     """
-                    {"numeroDeSerie":"OXY-IOT-1","codeModele":"BLE-OXYMETRE-GENERIQUE",
+                    {"numeroDeSerie":"OXY-IOT-HEXA","codeModele":"BLE-OXYMETRE-GENERIQUE",
                      "chargeHexadecimale":"ZZ-pas-hexadecimal"}
                     """);
 
@@ -1314,8 +1416,15 @@ class ParcoursHttpCompletTest {
         @Order(88)
         @DisplayName("archive toute trame, décodée ou refusée, pour permettre un rejeu")
         void archivage() {
+            // Une trame décodée et une refusée, déposées ici : l'archive lue est celle de ce test.
+            oxymetreApparie("OXY-IOT-ARCHIVE");
+            assertThat(deposerUneTrameDOxymetre("OXY-IOT-ARCHIVE", trameDOxymetre("OXY-IOT-ARCHIVE", 91))
+                    .getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+            assertThat(deposerSousUnAutreModele("OXY-IOT-ARCHIVE").getStatusCode())
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+
             ResponseEntity<String> trames =
-                    get("/api/objets-connectes/trames?numeroDeSerie=OXY-IOT-1", parc());
+                    get("/api/objets-connectes/trames?numeroDeSerie=OXY-IOT-ARCHIVE", parc());
 
             assertThat(trames.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(trames.getBody())
@@ -1327,15 +1436,10 @@ class ParcoursHttpCompletTest {
         @Order(89)
         @DisplayName("dépose une trame Cayenne LPP d'un capteur de mouvement")
         void capteurLoRaWan() {
-            post("/api/objets-connectes/appairages", parc(), """
-                    {"numeroDeSerie":"MVT-IOT-1","codeModele":"LORA-MOUVEMENT-LPP","usager":"%s"}
-                    """.formatted(USAGER));
+            assertThat(apparier("MVT-IOT-1", "LORA-MOUVEMENT-LPP", USAGER).getStatusCode())
+                    .isEqualTo(HttpStatus.CREATED);
 
-            ResponseEntity<String> depot = post("/api/objets-connectes/trames", passerelle(),
-                    """
-                    {"numeroDeSerie":"MVT-IOT-1","codeModele":"LORA-MOUVEMENT-LPP",
-                     "chargeHexadecimale":"016601"}
-                    """);
+            ResponseEntity<String> depot = deposerUnMouvement("MVT-IOT-1");
 
             assertThat(depot.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             assertThat(depot.getBody()).contains("ACTIVITE");
@@ -1363,15 +1467,17 @@ class ParcoursHttpCompletTest {
         @Order(91)
         @DisplayName("clôt un appairage, après quoi l'appareil n'est plus attribué")
         void clotureDeLAppairage() {
-            assertThat(post("/api/objets-connectes/appairages/MVT-IOT-1/cloture", parc(),
+            assertThat(apparier("MVT-IOT-CLOS", "LORA-MOUVEMENT-LPP", USAGER).getStatusCode())
+                    .isEqualTo(HttpStatus.CREATED);
+            assertThat(deposerUnMouvement("MVT-IOT-CLOS").getStatusCode())
+                    .as("avant la clôture, l'appareil écrit bien au dossier")
+                    .isEqualTo(HttpStatus.ACCEPTED);
+
+            assertThat(post("/api/objets-connectes/appairages/MVT-IOT-CLOS/cloture", parc(),
                     "{\"motif\":\"Récupération de fin de suivi\"}")
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
-            ResponseEntity<String> depot = post("/api/objets-connectes/trames", passerelle(),
-                    """
-                    {"numeroDeSerie":"MVT-IOT-1","codeModele":"LORA-MOUVEMENT-LPP",
-                     "chargeHexadecimale":"016601"}
-                    """);
+            ResponseEntity<String> depot = deposerUnMouvement("MVT-IOT-CLOS");
 
             assertThat(depot.getStatusCode())
                     .as("un appareil récupéré ne doit plus écrire au dossier de son ancien porteur")
@@ -1482,14 +1588,23 @@ class ParcoursHttpCompletTest {
 
         @Test
         @Order(105)
-        @DisplayName("refuse de constater un appel manqué tant qu'il sonne encore")
+        @DisplayName("ne constate pas un appel manqué tant qu'il sonne encore")
         void appelQuiSonneEncore() {
+            /*
+             * Le constat appartient au balayage du serveur, non à un navigateur : un appel resté
+             * sans réponse ne doit pas attendre, pour être compté, qu'un onglet soit encore ouvert
+             * à l'expiration de la sonnerie. Le balayage est donc appelé tel que l'ordonnanceur
+             * l'appelle, et il doit laisser sonner l'appel qui vient de partir.
+             */
             String appel = valeur(post("/api/appels", intervenant(), """
                     {"usager":"%s","nature":"%s","avecVideo":false}
                     """.formatted(USAGER, natureDAppel("SUIVI_PROGRAMME"))).getBody(), "identifiant");
 
-            assertThat(post("/api/appels/" + appel + "/sans-reponse", intervenant(), "")
-                    .getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            passerUnAppel.cloreLesAppelsSansReponse();
+
+            assertThat(get("/api/appels/usagers/" + USAGER + "/ouverts", intervenant()).getBody())
+                    .as("un appel qui sonne encore reste rejoignable")
+                    .contains(appel);
 
             assertThat(post("/api/appels/" + appel + "/annulation", intervenant(), "")
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
@@ -1499,6 +1614,13 @@ class ParcoursHttpCompletTest {
         @Order(106)
         @DisplayName("liste les appels ouverts et l'historique, et compte")
         void listesEtCompteurs() {
+            // Un appel à lui, annulé aussitôt : l'historique lu ne doit rien aux tests précédents.
+            String appel = valeur(post("/api/appels", intervenant(), """
+                    {"usager":"%s","nature":"%s","avecVideo":false}
+                    """.formatted(USAGER, natureDAppel("SUIVI_PROGRAMME"))).getBody(), "identifiant");
+            assertThat(post("/api/appels/" + appel + "/annulation", intervenant(), "")
+                    .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
             assertThat(get("/api/appels/usagers/" + USAGER + "/ouverts", intervenant())
                     .getStatusCode()).isEqualTo(HttpStatus.OK);
 
@@ -1525,13 +1647,14 @@ class ParcoursHttpCompletTest {
         @DisplayName("constate un appel manqué une fois le délai de réponse écoulé")
         void appelManqueApresLeDelai() throws Exception {
             /*
-             * Pendant de « refuse de constater un appel manqué tant qu'il sonne encore » : passé le
-             * délai, le constat est accepté et l'appel sort des appels ouverts. Sans lui, un appel
-             * resté sans réponse continuerait d'occuper l'écran de l'usager et ne compterait pas
-             * parmi les appels manqués que lit le pilotage.
+             * Pendant de « ne constate pas un appel manqué tant qu'il sonne encore » : passé le
+             * délai, le balayage du serveur le marque manqué et il sort des appels ouverts. Sans
+             * lui, un appel resté sans réponse continuerait d'occuper l'écran de l'usager et ne
+             * compterait pas parmi les appels manqués que lit le pilotage.
              *
              * L'appel est posé directement au dépôt, ouvert au-delà du délai : attendre deux
-             * minutes réelles dans un essai n'apprendrait rien de plus.
+             * minutes réelles dans un essai n'apprendrait rien de plus. L'ordonnanceur, qui tourne
+             * aussi dans ce contexte, peut le balayer avant nous : l'issue attendue est la même.
              */
             ca.vinaitsolution.telesoin.domain.communication.SessionAppel ancien =
                     ca.vinaitsolution.telesoin.domain.communication.SessionAppel.ouvrir(
@@ -1549,8 +1672,7 @@ class ParcoursHttpCompletTest {
             depotAppels.enregistrer(ancien);
             String appel = ancien.identifiant().toString();
 
-            assertThat(post("/api/appels/" + appel + "/sans-reponse", intervenant(), "")
-                    .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            passerUnAppel.cloreLesAppelsSansReponse();
 
             assertThat(get("/api/appels/usagers/" + USAGER + "/ouverts", intervenant()).getBody())
                     .doesNotContain(appel);

@@ -148,13 +148,6 @@ public class PasserUnAppel {
         depot.enregistrer(session);
     }
 
-    /** Constate qu'aucun correspondant n'a rejoint — l'appel a sonné dans le vide. */
-    public void marquerManque(ContexteAutorisation contexte, String identifiantAppel) {
-        SessionAppel session = charger(contexte, identifiantAppel);
-        session.marquerManque(horloge.instant());
-        depot.enregistrer(session);
-    }
-
     public void annuler(ContexteAutorisation contexte, String identifiantAppel) {
         SessionAppel session = charger(contexte, identifiantAppel);
         session.annuler(horloge.instant());

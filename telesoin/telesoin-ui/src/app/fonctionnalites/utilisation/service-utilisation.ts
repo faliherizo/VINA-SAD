@@ -60,6 +60,29 @@ export interface DecompteDeLicences {
   readonly definitionRetenue: string;
 }
 
+/**
+ * Volumétrie de l'établissement en temps réel — section 12 de l'avis.
+ *
+ * <p>Les compteurs que l'Établissement suivra chaque semaine : usagers recrutés et suivis, appareils
+ * en service, en réserve, réattribués ou indisponibles. Ils ne suivent pas la période de l'écran :
+ * ce sont des états du moment, non des cumuls.
+ */
+export interface Volumetrie {
+  readonly usagersUniquesRecrutes: number;
+  readonly usagersActifsSimultanement: number;
+  readonly suivisSuspendus: number;
+  readonly suivisTermines: number;
+  readonly suivisInterrompus: number;
+  readonly alertesOuvertes: number;
+  readonly alertesPrioritaires: number;
+  readonly appareilsTotal: number;
+  readonly appareilsActifs: number;
+  readonly appareilsEnReserve: number;
+  readonly appareilsReattribues: number;
+  readonly appareilsIndisponibles: number;
+  readonly compteursDeParcDisponibles: boolean;
+}
+
 /** La valeur d'une lecture aboutie; rien pour une lecture refusée, en échec ou non tentée. */
 function valeurOuRien<T>(lecture: PromiseSettledResult<T>): T | null {
   return lecture.status === 'fulfilled' ? lecture.value : null;
@@ -81,15 +104,18 @@ export class ServiceUtilisation {
   private readonly appels = signal<CompteursDAppels | null>(null);
   private readonly charge = signal<ChargeDIntervention | null>(null);
   private readonly licencesLues = signal<DecompteDeLicences | null>(null);
+  private readonly volumetrieLue = signal<Volumetrie | null>(null);
   private readonly chargementEnCours = signal(false);
   private readonly jours = signal(7);
   private readonly appelsOfferts = signal(true);
   private readonly chargeOfferte = signal(true);
+  private readonly volumetrieOfferte = signal(true);
 
   readonly utilisation = this.donnees.asReadonly();
   readonly compteursDAppels = this.appels.asReadonly();
   readonly chargeDIntervention = this.charge.asReadonly();
   readonly licences = this.licencesLues.asReadonly();
+  readonly volumetrie = this.volumetrieLue.asReadonly();
   readonly enChargement = this.chargementEnCours.asReadonly();
   readonly joursDeReference = this.jours.asReadonly();
 
@@ -105,6 +131,7 @@ export class ServiceUtilisation {
       this.donnees() !== null &&
       ((this.appelsOfferts() && this.appels() === null) ||
         (this.chargeOfferte() && this.charge() === null) ||
+        (this.volumetrieOfferte() && this.volumetrieLue() === null) ||
         this.licencesLues() === null),
   );
 
@@ -125,22 +152,23 @@ export class ServiceUtilisation {
       await this.modules.charger();
       this.appelsOfferts.set(this.modules.aMontrer('communication') !== false);
       this.chargeOfferte.set(this.modules.aMontrer('dossier-sante') !== false);
+      this.volumetrieOfferte.set(this.modules.aMontrer('rapports') !== false);
       const parametres = new HttpParams().set('joursDeReference', this.jours());
       const surLaPeriode = new HttpParams().set('jours', this.jours());
       /*
-       * Quatre lectures en parallèle plutôt qu'une agrégation côté serveur.
+       * Cinq lectures en parallèle plutôt qu'une agrégation côté serveur.
        *
        * Les indicateurs viennent de contextes qui ne se connaissent pas — journal, appels,
-       * interventions, licences — et les fondre en une réponse obligerait l'un d'eux à lire chez les
-       * autres. Quatre requêtes concurrentes coûtent moins qu'un couplage.
+       * interventions, licences, volumétrie — et les fondre en une réponse obligerait l'un d'eux à
+       * lire chez les autres. Cinq requêtes concurrentes coûtent moins qu'un couplage.
        *
        * Chacune aboutit ou échoue pour elle-même (DYN-09) : l'écran s'ouvre par la permission de
-       * la plateforme, qui sert le relevé du journal; les compteurs d'appels, d'interventions et de
-       * licences relèvent d'autres modules et d'autres permissions. Un refus de l'un d'eux — rôle
+       * la plateforme, qui sert le relevé du journal; les compteurs d'appels, d'interventions, de
+       * licences et de volumétrie relèvent d'autres modules et d'autres permissions. Un refus de l'un d'eux — rôle
        * personnalisé, module non offert, extraction sans la charge d'intervention — retire sa
        * section, il ne fait pas disparaître le relevé.
        */
-      const [utilisation, compteurs, charge, licences] = await Promise.allSettled([
+      const [utilisation, compteurs, charge, licences, volumetrie] = await Promise.allSettled([
         firstValueFrom(
           this.http.get<Utilisation>(urlApi('/api/utilisation'), { params: parametres }),
         ),
@@ -169,11 +197,16 @@ export class ServiceUtilisation {
         firstValueFrom(
           this.http.get<DecompteDeLicences>(urlApi('/api/utilisation/licences')),
         ),
+        // Un état du moment, sans période : la volumétrie se lit telle qu'elle est maintenant.
+        this.volumetrieOfferte()
+          ? firstValueFrom(this.http.get<Volumetrie>(urlApi('/api/tableau-bord/volumetrie')))
+          : Promise.resolve(null),
       ]);
       this.donnees.set(valeurOuRien(utilisation));
       this.appels.set(valeurOuRien(compteurs));
       this.charge.set(valeurOuRien(charge));
       this.licencesLues.set(valeurOuRien(licences));
+      this.volumetrieLue.set(valeurOuRien(volumetrie));
     } finally {
       this.chargementEnCours.set(false);
     }

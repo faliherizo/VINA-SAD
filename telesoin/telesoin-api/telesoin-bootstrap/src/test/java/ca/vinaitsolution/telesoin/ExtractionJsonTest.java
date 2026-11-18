@@ -118,6 +118,23 @@ class ExtractionJsonTest {
     }
 
     @Test
+    @DisplayName("le serveur d'essai n'écoute que sur la boucle locale")
+    void serveurDEssaiSurLaBoucleLocale(
+            @Autowired org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext contexte) {
+        /*
+         * Garde de src/test/resources/config/application.properties. Écoutant sur toutes les
+         * adresses, le serveur pouvait se faire doubler sur 127.0.0.1 par un autre programme lié au
+         * même port : cette classe a ainsi reçu, d'un tiers, quatre 404 en HTML dans une
+         * construction complète. Retirer le réglage ferait revenir l'échec, rarement et ailleurs.
+         */
+        var tomcat = (org.springframework.boot.web.embedded.tomcat.TomcatWebServer) contexte.getWebServer();
+        Object adresse = tomcat.getTomcat().getConnector().getProperty("address");
+
+        assertThat(adresse).isInstanceOf(java.net.InetAddress.class);
+        assertThat(((java.net.InetAddress) adresse).isLoopbackAddress()).isTrue();
+    }
+
+    @Test
     @DisplayName("l'extraction reste réservée à qui en a le droit")
     void habilitationExigee() {
         HttpHeaders usager = new HttpHeaders();

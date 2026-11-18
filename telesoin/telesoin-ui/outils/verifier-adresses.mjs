@@ -107,11 +107,23 @@ function morceauxLitteraux(chemin) {
     .filter((morceau) => morceau.length > 0);
 }
 
+/**
+ * Retire les motifs d'adresses que les essais <strong>simulent</strong> : « page.route('…') ».
+ *
+ * <p>Simuler une adresse dit ce qu'un écran pourrait appeler, jamais qu'il l'appelle. Les compter
+ * comme des appels rendait la vérification aveugle à toute adresse simulée par principe — c'est
+ * ainsi que « POST /api/appels/{identifiant}/sans-reponse » n'a été appelée par aucune interface
+ * sans que rien ne le signale, la simulation des appels la reprenant dans son motif.
+ */
+function sansSimulations(source) {
+  return source.replace(/\.route\(\s*(['"`])(?:(?!\1)[^\\]|\\.)*\1/g, '.route(');
+}
+
 function sourcesConsommatrices() {
   const contenus = [];
   for (const racine of CONSOMMATEURS) {
     for (const fichier of fichiers(racine, ['.ts', '.tsx', '.html', '.py'])) {
-      contenus.push(readFileSync(fichier, 'utf8'));
+      contenus.push(sansSimulations(readFileSync(fichier, 'utf8')));
     }
   }
   return contenus;

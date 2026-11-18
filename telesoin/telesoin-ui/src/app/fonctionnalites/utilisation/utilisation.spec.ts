@@ -3,7 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
-import { ChargeDIntervention, CompteursDAppels, DecompteDeLicences, Utilisation as Releve } from './service-utilisation';
+import {
+  ChargeDIntervention,
+  CompteursDAppels,
+  DecompteDeLicences,
+  Utilisation as Releve,
+  Volumetrie,
+} from './service-utilisation';
 import { Utilisation } from './utilisation';
 
 /**
@@ -35,13 +41,18 @@ describe("Écran de l'utilisation", () => {
     postesOuverts: 20, postesOccupes: 15, postesInutilises: 5, postesSuspendus: 1, joursDeReference: 30,
     definitionRetenue: 'Un poste est occupé si son titulaire s’est connecté.',
   };
+  const volumetrie: Volumetrie = {
+    usagersUniquesRecrutes: 41, usagersActifsSimultanement: 33, suivisSuspendus: 2, suivisTermines: 5,
+    suivisInterrompus: 1, alertesOuvertes: 4, alertesPrioritaires: 1, appareilsTotal: 60, appareilsActifs: 31,
+    appareilsEnReserve: 22, appareilsReattribues: 6, appareilsIndisponibles: 3, compteursDeParcDisponibles: true,
+  };
 
   type Reponse = object | 'refus';
-  const TOUS_LES_MODULES = ['plateforme', 'identite', 'communication', 'dossier-sante'];
+  const TOUS_LES_MODULES = ['plateforme', 'identite', 'communication', 'dossier-sante', 'rapports'];
 
   /** Sert l'offre de modules (FONC-T06), puis les lectures que l'écran a alors lancées. */
   async function repondre(
-    reponses: { releve: Reponse; appels: Reponse; charge: Reponse; licences: Reponse },
+    reponses: { releve: Reponse; appels: Reponse; charge: Reponse; licences: Reponse; volumetrie?: Reponse },
     modules: readonly string[] | 'panne' = TOUS_LES_MODULES,
   ): Promise<void> {
     await fixture.whenStable();
@@ -60,6 +71,7 @@ describe("Écran de l'utilisation", () => {
     servir(urlApi('/api/appels/compteurs'), reponses.appels);
     servir(urlApi('/api/interventions/charge'), reponses.charge);
     servir(urlApi('/api/utilisation/licences'), reponses.licences);
+    servir(urlApi('/api/tableau-bord/volumetrie'), reponses.volumetrie ?? volumetrie);
     await new Promise((resolution) => setTimeout(resolution, 0));
     fixture.detectChanges();
   }
@@ -91,6 +103,7 @@ describe("Écran de l'utilisation", () => {
       "Charge d'intervention",
       'Appels',
       "Licences d'intervenants",
+      "Volumétrie de l'établissement",
       'Répartition des actes',
       'Activité par intervenant',
     ]);
@@ -108,7 +121,7 @@ describe("Écran de l'utilisation", () => {
   });
 
   it('s’ouvre sur le seul relevé pour un rôle personnalisé qui ne porte que la permission de l’écran', async () => {
-    await repondre({ releve, appels: 'refus', charge: 'refus', licences: 'refus' });
+    await repondre({ releve, appels: 'refus', charge: 'refus', licences: 'refus', volumetrie: 'refus' });
 
     expect(sections()).toEqual(["Indicateurs d'utilisation", 'Répartition des actes', 'Activité par intervenant']);
     expect(texte()).toContain('Certains compteurs ne sont pas affichés');
@@ -127,6 +140,7 @@ describe("Écran de l'utilisation", () => {
 
       expect(demandees('/api/appels/compteurs')).toBe(0);
       expect(demandees('/api/interventions/charge')).toBe(0);
+      expect(demandees('/api/tableau-bord/volumetrie')).toBe(0);
       http.expectOne((requete) => requete.url === urlApi('/api/utilisation')).flush(releve);
       http.expectOne(urlApi('/api/utilisation/licences')).flush(licences);
       await new Promise((resolution) => setTimeout(resolution, 0));
@@ -134,6 +148,7 @@ describe("Écran de l'utilisation", () => {
 
       expect(sections()).not.toContain('Appels');
       expect(sections()).not.toContain("Charge d'intervention");
+      expect(sections()).not.toContain("Volumétrie de l'établissement");
       expect(sections()).toContain("Licences d'intervenants");
       expect(texte()).not.toContain('Certains compteurs ne sont pas affichés');
     });
@@ -150,6 +165,61 @@ describe("Écran de l'utilisation", () => {
 
       expect(sections()).toContain('Appels');
       expect(sections()).toContain("Charge d'intervention");
+      expect(sections()).toContain("Volumétrie de l'établissement");
+    });
+  });
+
+  describe('volumétrie de l’établissement (section 12)', () => {
+    function section(): HTMLElement | null {
+      return (fixture.nativeElement as HTMLElement).querySelector(
+        'section[aria-label="Volumétrie de l\'établissement"]',
+      );
+    }
+
+    function volumetrieAffichee(): string {
+      return section()?.textContent?.replace(/\s+/g, ' ') ?? '';
+    }
+
+    it('montre les six compteurs exigés, avec le parc rapporté à son total', async () => {
+      await repondre({ releve, appels, charge, licences });
+
+      const affichee = volumetrieAffichee();
+      expect(affichee).toContain('Usagers recrutés 41');
+      expect(affichee).toContain('Usagers suivis 33');
+      expect(affichee).toContain('Appareils actifs 31 Sur 60 au parc');
+      expect(affichee).toContain('Appareils en réserve 22');
+      expect(affichee).toContain('Réattributions 6');
+      expect(affichee).toContain('Appareils indisponibles 3');
+      expect(texte()).toContain('indépendant de la période choisie');
+    });
+
+    it('signale les appareils indisponibles quand il y en a', async () => {
+      await repondre({ releve, appels, charge, licences });
+      expect(section()?.querySelectorAll('.tuile--saillante').length).toBe(1);
+    });
+
+    it('ne signale rien quand aucun appareil n’est indisponible', async () => {
+      await repondre({ releve, appels, charge, licences, volumetrie: { ...volumetrie, appareilsIndisponibles: 0 } });
+      expect(section()?.querySelectorAll('.tuile--saillante').length).toBe(0);
+    });
+
+    it('tait les compteurs du parc quand ils ne sont pas disponibles, sans retirer ceux des usagers', async () => {
+      await repondre({
+        releve, appels, charge, licences,
+        volumetrie: { ...volumetrie, compteursDeParcDisponibles: false },
+      });
+
+      const affichee = volumetrieAffichee();
+      expect(affichee).toContain('Usagers recrutés 41');
+      expect(affichee).not.toContain('Appareils');
+    });
+
+    it('un refus retire la seule section de volumétrie et l’annonce manquante', async () => {
+      await repondre({ releve, appels, charge, licences, volumetrie: 'refus' });
+
+      expect(sections()).not.toContain("Volumétrie de l'établissement");
+      expect(sections()).toContain("Licences d'intervenants");
+      expect(texte()).toContain('Certains compteurs ne sont pas affichés');
     });
   });
 
@@ -172,7 +242,7 @@ describe("Écran de l'utilisation", () => {
     expect(sections()).toEqual([]);
   });
 
-  it('relit les quatre sources quand la période change', async () => {
+  it('relit les sources quand la période change', async () => {
     await repondre({ releve, appels, charge, licences });
     const trente = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((bouton) =>
       bouton.textContent?.includes('30'),

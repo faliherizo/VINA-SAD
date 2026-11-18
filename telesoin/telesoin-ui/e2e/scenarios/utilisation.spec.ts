@@ -61,6 +61,25 @@ test.describe('Utilisation de la plateforme', () => {
       .toBeVisible();
   });
 
+  test('montre la volumétrie de l’établissement exigée en temps réel', async ({ page }) => {
+    // Section 12 : ces compteurs n'avaient aucun écran, l'adresse qui les sert n'étant appelée
+    // que par la simulation des essais.
+    const volumetrie = page.getByLabel("Volumétrie de l'établissement");
+
+    await expect(volumetrie).toBeVisible();
+    for (const intitule of [
+      'Usagers recrutés',
+      'Usagers suivis',
+      'Appareils actifs',
+      'Appareils en réserve',
+      'Réattributions',
+      'Appareils indisponibles',
+    ]) {
+      await expect(volumetrie.getByText(intitule, { exact: true })).toBeVisible();
+    }
+    await expect(volumetrie.getByText('Sur 1 au parc')).toBeVisible();
+  });
+
   test('respecte l’accessibilité SGQRI 008 3.0 / WCAG 2.2 AA', async ({ page }) => {
     await verifierLAccessibilite(page, 'Utilisation de la plateforme');
   });

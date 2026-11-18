@@ -1397,7 +1397,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Sortie, annulation, fin : ce qui referme un appel. Sans ces routes, un appel dont la liaison
   // média échoue tenterait de se clore sur le vrai serveur.
-  await page.route('**/api/appels/*/{annulation,sortie,fin,entree,sans-reponse}', async (route) => {
+  await page.route('**/api/appels/*/{annulation,sortie,fin,entree}', async (route) => {
     if (route.request().url().endsWith('/entree')) {
       await route.fulfill({ json: APPEL_SIMULE });
       return;

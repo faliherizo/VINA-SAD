@@ -286,7 +286,8 @@ class PasserUnAppelTest {
 
             String manque = ouvrirUnSuivi();
             PasserUnAppel apresLaSonnerie = new PasserUnAppel(sources(), Clock.fixed(MAINTENANT.plus(Duration.ofMinutes(3)), ZoneOffset.UTC));
-            apresLaSonnerie.marquerManque(intervenante(), manque);
+            // Le constat d'un appel manqué n'est plus un geste : seul le balayage du serveur le pose.
+            apresLaSonnerie.cloreLesAppelsSansReponse();
             assertThat(etatDe(manque)).isEqualTo("MANQUE");
         }
 

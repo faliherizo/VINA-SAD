@@ -96,12 +96,6 @@ public class AppelController {
         passerUnAppel.terminer(contexte(requete), identifiant);
     }
 
-    @PostMapping("/{identifiant}/sans-reponse")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void marquerManque(HttpServletRequest requete, @PathVariable String identifiant) {
-        passerUnAppel.marquerManque(contexte(requete), identifiant);
-    }
-
     @PostMapping("/{identifiant}/annulation")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void annuler(HttpServletRequest requete, @PathVariable String identifiant) {
