@@ -268,6 +268,62 @@ class AccesAuDossierTest {
         }
     }
 
+    @Nested
+    @DisplayName("Le professionnel qualifié par permission (FONC-T01)")
+    class ParPermission {
+
+        private ContexteAutorisation personnalise(Set<String> permissions, Set<String> dEquipe) {
+            return new ContexteAutorisation("parc.roy", CAPITALE, Set.of(), Set.of(Role.ROLE_TS_PARC))
+                    .avecPermissions(permissions).avecPortee(dEquipe);
+        }
+
+        @Test
+        @DisplayName("un rôle personnalisé qui porte la consultation vaut titre professionnel à l'établissement")
+        void permissionDEtablissement() {
+            ContexteAutorisation contexte = personnalise(Set.of("dossier-sante.dossier.consulter",
+                    "dossier-sante.interpretations.consulter"), Set.of());
+
+            assertThatCode(() -> AccesAuDossier.exiger(contexte, USAGER,
+                    AccesAuDossier.Action.CONSULTER, List.of(), MAINTENANT)).doesNotThrowAnyException();
+            assertThatCode(() -> AccesAuDossier.exiger(contexte, USAGER,
+                    AccesAuDossier.Action.LIRE_UNE_SYNTHESE, List.of(), MAINTENANT)).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("tenue d'un rôle limité à l'équipe, la permission ne qualifie pas : la règle ignore l'équipe")
+        void permissionDEquipe() {
+            ContexteAutorisation contexte = personnalise(Set.of("dossier-sante.dossier.consulter"),
+                    Set.of("dossier-sante.dossier.consulter"));
+
+            assertThatThrownBy(() -> AccesAuDossier.exiger(contexte, USAGER,
+                    AccesAuDossier.Action.CONSULTER, List.of(), MAINTENANT))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("Aucun titre");
+        }
+
+        @Test
+        @DisplayName("résolues, les permissions décident seules : le rôle codé sans la permission ne suffit plus")
+        void lesPermissionsResoluesDecident() {
+            ContexteAutorisation sansLaPermission = new ContexteAutorisation("inf.roy", CAPITALE, Set.of(),
+                    Set.of(Role.ROLE_TS_INTERVENANT)).avecPermissions(Set.of());
+
+            assertThatThrownBy(() -> AccesAuDossier.exiger(sansLaPermission, USAGER,
+                    AccesAuDossier.Action.CONSULTER, List.of(), MAINTENANT)).isInstanceOf(AccesRefuse.class);
+            assertThatCode(() -> AccesAuDossier.exiger(sansLaPermission, USAGER,
+                    AccesAuDossier.Action.ECRIRE_UN_MESSAGE, List.of(), MAINTENANT))
+                    .as("un acte de soin reste qualifié par le rôle codé").doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("chaque action dit sa permission et ses rôles de départ")
+        void permissionsDesActions() {
+            org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.CONSULTER.permission())
+                    .contains("dossier-sante.dossier.consulter");
+            org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.LIRE_UNE_SYNTHESE.professionnels())
+                    .containsExactlyInAnyOrder(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+            org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.ECRIRE_UN_MESSAGE.permission()).isEmpty();
+        }
+    }
+
     @Test
     @DisplayName("un contexte sans aucun rôle est refusé — le défaut est le refus")
     void leDefautEstLeRefus() {

@@ -95,4 +95,28 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
     await expect(page.getByLabel(`Portée — ${portee.libelle}`)).toHaveValue(portee.porteeChoisie);
     await verifierLAccessibilite(page, 'FONC-T01 — portée d’un rôle');
   });
+
+  /*
+   * La décision vit au serveur (PorteeDuDossier, PermissionsDynamiquesSurPostgresTest); ce qui
+   * s'éprouve ici est ce qu'en voit la personne : le refus et sa raison, annoncés, et rien du dossier
+   * qu'il protège.
+   */
+  test('FONC-T01 — le dossier de santé d’un usager hors de ses équipes est refusé, avec la raison', async ({ page }) => {
+    const { dossierHorsEquipe } = permissions;
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page);
+    await page.route('**/api/usagers/*/sante**', async (route) => {
+      await route.fulfill({
+        status: 403,
+        contentType: 'application/problem+json',
+        json: { title: 'Accès refusé', status: 403, detail: dossierHorsEquipe.raison },
+      });
+    });
+    await page.goto(`/usagers/${dossierHorsEquipe.usager}/sante`);
+
+    await expect(page.getByText('Accès refusé').first()).toBeVisible();
+    await expect(page.getByText(dossierHorsEquipe.raison).first()).toBeVisible();
+    await expect(page.getByText(dossierHorsEquipe.contenuProtege)).toHaveCount(0);
+    await verifierLAccessibilite(page, 'FONC-T01 — dossier de santé hors de ses équipes');
+  });
 });

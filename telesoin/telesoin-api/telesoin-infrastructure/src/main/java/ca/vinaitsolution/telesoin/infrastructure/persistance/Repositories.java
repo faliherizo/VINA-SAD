@@ -183,13 +183,25 @@ public final class Repositories {
         List<SyntheseCliniqueJpa> findByEtablissementAndUsagerIdOrderByRedigeeADesc(
                 String etablissement, UUID usagerId, Limit limite);
 
-        // « niveau desc » suit l'ordre de déclaration de l'énumération, du moins au plus préoccupant.
+        /*
+         * « niveau desc » suit l'ordre de déclaration de l'énumération, du moins au plus préoccupant.
+         * Portée d'équipe (FONC-T01) : l'usager doit avoir un épisode ouvert dont l'équipe responsable
+         * est l'une des équipes données — la même règle que le dossier de télésuivi.
+         */
         @Query("""
                 select s from SyntheseCliniqueJpa s
                 where s.etablissement = :etablissement and s.revueStatut is null
+                  and (:limitee = false or exists (
+                       select e.id from EpisodeSuiviJpa e
+                       where e.usagerId = s.usagerId and e.etablissement = s.etablissement
+                         and e.etat in (ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.ACTIF,
+                                        ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.SUSPENDU)
+                         and e.equipeId in :equipes))
                 order by s.niveau desc, s.redigeeA desc
                 """)
         List<SyntheseCliniqueJpa> enAttenteDeRevue(@Param("etablissement") String etablissement,
+                                                   @Param("limitee") boolean limitee,
+                                                   @Param("equipes") Collection<UUID> equipes,
                                                    Limit limite);
     }
 
@@ -383,11 +395,19 @@ public final class Repositories {
                        sum(case when m.luA is null and m.auteur <> :lecteur then 1 else 0 end) as nonLus
                 from MessageJpa m
                 where m.etablissement = :etablissement
+                  and (:limitee = false or exists (
+                       select e.id from EpisodeSuiviJpa e
+                       where e.usagerId = m.usagerId and e.etablissement = m.etablissement
+                         and e.etat in (ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.ACTIF,
+                                        ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi.SUSPENDU)
+                         and e.equipeId in :equipes))
                 group by m.usagerId
                 order by max(m.envoyeA) desc
                 """)
         List<ResumeDeFil> resumerLesFils(@Param("etablissement") String etablissement,
-                                         @Param("lecteur") String lecteur, Limit limite);
+                                         @Param("lecteur") String lecteur,
+                                         @Param("limitee") boolean limitee,
+                                         @Param("equipes") Collection<UUID> equipes, Limit limite);
 
         /** Projection de l'agrégation ci-dessus. */
         interface ResumeDeFil {

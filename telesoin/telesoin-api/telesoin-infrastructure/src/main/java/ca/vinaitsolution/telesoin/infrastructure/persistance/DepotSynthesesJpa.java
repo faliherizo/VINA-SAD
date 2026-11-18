@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.interpretation.Recommandation;
 import ca.vinaitsolution.telesoin.domain.interpretation.RevueProfessionnelle;
 import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -83,8 +84,11 @@ public class DepotSynthesesJpa implements DepotSyntheses {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SyntheseClinique> enAttenteDeRevue(ContexteAutorisation contexte, int limite) {
-        return repository.enAttenteDeRevue(contexte.etablissement().code(), Limit.of(limite)).stream()
+    public List<SyntheseClinique> enAttenteDeRevue(ContexteAutorisation contexte, PorteeDeLecture portee,
+                                                   int limite) {
+        PorteeEnRequete visible = PorteeEnRequete.de(portee);
+        return repository.enAttenteDeRevue(contexte.etablissement().code(), visible.limitee(), visible.equipes(),
+                        Limit.of(limite)).stream()
                 .map(DepotSynthesesJpa::versDomaine)
                 .toList();
     }

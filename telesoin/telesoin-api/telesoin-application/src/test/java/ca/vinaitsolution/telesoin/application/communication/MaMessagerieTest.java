@@ -65,8 +65,9 @@ class MaMessagerieTest {
 
     @BeforeEach
     void preparer() {
-        messagerie = new ConsulterMaMessagerie(communications, consentements, usagers,
-                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        messagerie = new ConsulterMaMessagerie(new ConsulterMaMessagerie.Sources(communications, consentements, usagers),
+                new ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes(
+                        new DepotsEnMemoire.Organisation()), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
 
         inscrire(LOUISE, "TREL48531216", "Tremblay", "Louise");
         inscrire(ROGER, "GAGR52061214", "Gagnon", "Roger");
@@ -277,6 +278,7 @@ class MaMessagerieTest {
 
         @Override
         public List<Conversation> conversations(ContexteAutorisation contexte, String lecteur,
+                                                ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture portee,
                                                 int limite) {
             dernierLecteur = lecteur;
             return contenu.stream().limit(limite).toList();

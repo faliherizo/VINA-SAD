@@ -11,9 +11,14 @@ import ca.vinaitsolution.telesoin.domain.interpretation.RevueProfessionnelle;
 import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -38,6 +43,8 @@ class DepotSynthesesSurPostgresTest extends SurPostgresReel {
 
     @Autowired
     private DepotSyntheses depot;
+    @Autowired
+    private DepotEpisodesSuivi episodes;
 
     private IdentifiantEtablissement etablissement;
     private ContexteAutorisation contexte;
@@ -52,7 +59,11 @@ class DepotSynthesesSurPostgresTest extends SurPostgresReel {
     }
 
     private SyntheseClinique synthese(RevueProfessionnelle revue) {
-        return new SyntheseClinique(UUID.randomUUID(), usager, etablissement,
+        return synthese(usager, revue);
+    }
+
+    private SyntheseClinique synthese(IdentifiantUsager pour, RevueProfessionnelle revue) {
+        return new SyntheseClinique(UUID.randomUUID(), pour, etablissement,
                 SyntheseClinique.Declencheur.DEMANDE_PROFESSIONNELLE, t0,
                 t0.minus(Duration.ofDays(3)), t0, 4, NiveauDePreoccupation.A_SURVEILLER,
                 "Saturation en baisse sur trois jours.", "Vos mesures sont à surveiller.",
@@ -77,7 +88,7 @@ class DepotSynthesesSurPostgresTest extends SurPostgresReel {
         assertThat(relue.pistes().getFirst().elementsAVerifier())
                 .containsExactly("Toux", "Expectorations");
         assertThat(relue.revueEventuelle()).isEmpty();
-        assertThat(depot.enAttenteDeRevue(contexte, 10)).extracting(SyntheseClinique::identifiant)
+        assertThat(depot.enAttenteDeRevue(contexte, PorteeDeLecture.toutLEtablissement(), 10)).extracting(SyntheseClinique::identifiant)
                 .contains(enregistree.identifiant());
     }
 
@@ -91,7 +102,7 @@ class DepotSynthesesSurPostgresTest extends SurPostgresReel {
 
         assertThat(depot.parIdentifiant(contexte, enregistree.identifiant()).orElseThrow()
                 .revueEventuelle()).contains(revue);
-        assertThat(depot.enAttenteDeRevue(contexte, 10)).extracting(SyntheseClinique::identifiant)
+        assertThat(depot.enAttenteDeRevue(contexte, PorteeDeLecture.toutLEtablissement(), 10)).extracting(SyntheseClinique::identifiant)
                 .doesNotContain(enregistree.identifiant());
         assertThat(depot.parUsager(contexte, usager, 5)).hasSize(1);
     }
@@ -131,6 +142,38 @@ class DepotSynthesesSurPostgresTest extends SurPostgresReel {
         // Le @Repository traduit l'exception en erreur d'usage de l'API d'accès aux données.
         assertThatThrownBy(() -> depot.statuer(enregistree))
                 .hasMessageContaining("sans revue");
+    }
+
+    /** Un usager suivi par cette équipe — ou sans équipe responsable — avec une synthèse à relire. */
+    private UUID enAttentePour(IdentifiantEquipe equipe) {
+        IdentifiantUsager suivi = new IdentifiantUsager(UUID.randomUUID());
+        episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(suivi, etablissement, "MPOC-STD", 1, equipe),
+                t0.minus(Duration.ofDays(5)), "pilote"));
+        SyntheseClinique synthese = synthese(suivi, null);
+        depot.enregistrer(synthese);
+        return synthese.identifiant();
+    }
+
+    @Test
+    @DisplayName("FONC-T01 — la file d'interprétation ne retient, dans la requête, que les usagers de ses équipes")
+    void fileALaPorteeDEquipe() {
+        IdentifiantEquipe est = new IdentifiantEquipe(UUID.randomUUID());
+        IdentifiantEquipe ouest = new IdentifiantEquipe(UUID.randomUUID());
+        UUID deLEst = enAttentePour(est);
+        UUID deLOuest = enAttentePour(ouest);
+        UUID sansEquipe = enAttentePour(null);
+        SyntheseClinique sansSuivi = synthese(new IdentifiantUsager(UUID.randomUUID()), null);
+        depot.enregistrer(sansSuivi);
+
+        assertThat(depot.enAttenteDeRevue(contexte, PorteeDeLecture.equipes(Set.of(est)), 10))
+                .extracting(SyntheseClinique::identifiant).containsExactly(deLEst);
+        // La limite s'applique après la portée : une file d'une ligne rend celle de son équipe.
+        assertThat(depot.enAttenteDeRevue(contexte, PorteeDeLecture.equipes(Set.of(est)), 1))
+                .extracting(SyntheseClinique::identifiant).containsExactly(deLEst);
+        assertThat(depot.enAttenteDeRevue(contexte, PorteeDeLecture.equipes(Set.of()), 10)).isEmpty();
+        assertThat(depot.enAttenteDeRevue(contexte, PorteeDeLecture.toutLEtablissement(), 10))
+                .extracting(SyntheseClinique::identifiant)
+                .containsExactlyInAnyOrder(deLEst, deLOuest, sansEquipe, sansSuivi.identifiant());
     }
 
     @Test

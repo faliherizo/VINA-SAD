@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
@@ -110,21 +111,21 @@ class DossierDeSanteTest {
     }
 
     private TenirLaListeDesProblemes casDesProblemes() {
-        return new TenirLaListeDesProblemes(problemes, consentements, horloge);
+        return new TenirLaListeDesProblemes(problemes, PorteesDEssai.duDossier(consentements, horloge), horloge);
     }
 
     private TenirLesAllergies casDesAllergies() {
-        return new TenirLesAllergies(allergies, consentements, referentiels.consultation(), horloge);
+        return new TenirLesAllergies(allergies, PorteesDEssai.duDossier(consentements, horloge), referentiels.consultation(), horloge);
     }
 
     private TenirLeProfilMedicamenteux casDeLaMedication() {
         return new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(medication, allergies,
-                produits, consentements, referentiels.consultation()), horloge);
+                produits, PorteesDEssai.duDossier(consentements, horloge), referentiels.consultation()), horloge);
     }
 
     private TenirLesConsultations casDesConsultations() {
         return new TenirLesConsultations(new TenirLesConsultations.Sources(consultations, problemes, medication,
-                allergies, consentements, referentiels.consultation()), horloge);
+                allergies, PorteesDEssai.duDossier(consentements, horloge), referentiels.consultation()), horloge);
     }
 
     @Nested
@@ -855,8 +856,8 @@ class DossierDeSanteTest {
 
         private ConsulterLaChronologie casDeLaChronologie() {
             return new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(problemes, allergies,
-                    medication, consultations, mesures, alertes, syntheses), consentements,
-                    referentiels.consultation(), horloge);
+                    medication, consultations, mesures, alertes, syntheses), PorteesDEssai.duDossier(consentements, horloge),
+                    referentiels.consultation());
         }
 
         @Test

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application;
 
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -69,7 +70,7 @@ class AucunTitreDAccesTest {
     @DisplayName("le volet allergique lui est fermé")
     void allergies() {
         TenirLesAllergies allergies = new TenirLesAllergies(new DepotsEnMemoire.Allergies(),
-                consentements, new ReferentielsDEssai().consultation(), HORLOGE);
+                PorteesDEssai.duDossier(consentements, HORLOGE), new ReferentielsDEssai().consultation(), HORLOGE);
 
         assertThatThrownBy(() -> allergies.consulter(PROCHE_SANS_CONSENTEMENT, USAGER))
                 .isInstanceOf(AccesRefuse.class)
@@ -86,7 +87,7 @@ class AucunTitreDAccesTest {
          */
         TenirLeProfilMedicamenteux medication = new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(
                 new DepotsEnMemoire.Medication(), new DepotsEnMemoire.Allergies(),
-                new DepotsEnMemoire.Produits(), consentements, new ReferentielsDEssai().consultation()), HORLOGE);
+                new DepotsEnMemoire.Produits(), PorteesDEssai.duDossier(consentements, HORLOGE), new ReferentielsDEssai().consultation()), HORLOGE);
 
         assertThatThrownBy(() -> medication.consulter(PROCHE_SANS_CONSENTEMENT, USAGER))
                 .isInstanceOf(AccesRefuse.class);
@@ -98,7 +99,7 @@ class AucunTitreDAccesTest {
         TenirLesConsultations consultations = new TenirLesConsultations(new TenirLesConsultations.Sources(
                 new DepotsEnMemoire.Consultations(), new DepotsEnMemoire.Problemes(),
                 new DepotsEnMemoire.Medication(), new DepotsEnMemoire.Allergies(),
-                consentements, new ReferentielsDEssai().consultation()), HORLOGE);
+                PorteesDEssai.duDossier(consentements, HORLOGE), new ReferentielsDEssai().consultation()), HORLOGE);
 
         assertThatThrownBy(() -> consultations.consulter(PROCHE_SANS_CONSENTEMENT, USAGER))
                 .isInstanceOf(AccesRefuse.class);
@@ -113,7 +114,7 @@ class AucunTitreDAccesTest {
          * rien — d'où les trois assertions plutôt qu'une.
          */
         ConsulterLesSyntheses syntheses = new ConsulterLesSyntheses(new DepotsEnMemoire.Syntheses(),
-                consentements, HORLOGE);
+                PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE);
 
         assertThatThrownBy(() -> syntheses.deLUsager(PROCHE_SANS_CONSENTEMENT, USAGER, 10))
                 .isInstanceOf(AccesRefuse.class);
@@ -136,7 +137,7 @@ class AucunTitreDAccesTest {
                 CAPITALE, Set.of(), Set.of(Role.ROLE_TS_USAGER));
 
         TenirLesAllergies allergies = new TenirLesAllergies(new DepotsEnMemoire.Allergies(),
-                consentements, new ReferentielsDEssai().consultation(), HORLOGE);
+                PorteesDEssai.duDossier(consentements, HORLOGE), new ReferentielsDEssai().consultation(), HORLOGE);
 
         assertThatThrownBy(() -> allergies.consulter(autreUsager, USAGER))
                 .isInstanceOf(AccesRefuse.class);
@@ -170,7 +171,7 @@ class AucunTitreDAccesTest {
         DepotsEnMemoire.Education education = new DepotsEnMemoire.Education();
 
         assertThatThrownBy(() -> new EchangerDesMessages(communication,
-                new DepotsEnMemoire.Episodes(), consentements, HORLOGE)
+                new DepotsEnMemoire.Episodes(), PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE)
                 .marquerLu(PROCHE_SANS_CONSENTEMENT, UUID.randomUUID()))
                 .isInstanceOf(RuntimeException.class);
 

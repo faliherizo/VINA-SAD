@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.intervention;
 
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -59,8 +60,9 @@ class DocumenterUneInterventionTest {
         interventions = new DepotsEnMemoire.Interventions();
         episodes = new DepotsEnMemoire.Episodes();
         referentiels = new ReferentielsDEssai();
-        documenter = new DocumenterUneIntervention(interventions, episodes,
-                referentiels.consultation(), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        documenter = new DocumenterUneIntervention(new DocumenterUneIntervention.Sources(interventions, episodes,
+                referentiels.consultation()), PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(),
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC)), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
     private ContexteAutorisation contexte(IdentifiantEtablissement etablissement, Role... roles) {

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.interpretation;
 
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -182,7 +183,7 @@ class AideALInterpretationTest {
     }
 
     private ConsulterLesSyntheses consulter() {
-        return new ConsulterLesSyntheses(syntheses, consentements, horloge);
+        return new ConsulterLesSyntheses(syntheses, PorteesDEssai.duDossier(consentements, horloge), horloge);
     }
 
     private void dossierGarni() {
@@ -673,11 +674,11 @@ class AideALInterpretationTest {
     class RevueEtSuites {
 
         private StatuerUneSynthese statuer() {
-            return new StatuerUneSynthese(syntheses, horloge);
+            return new StatuerUneSynthese(syntheses, PorteesDEssai.duDossier(consentements, horloge), horloge);
         }
 
         private RetenirUneRecommandation retenir() {
-            return new RetenirUneRecommandation(syntheses, episodes, taches, new CyclesDeVieDEssai(horloge).cycles(), horloge);
+            return new RetenirUneRecommandation(new RetenirUneRecommandation.Depots(syntheses, episodes, taches), new CyclesDeVieDEssai(horloge).cycles(), PorteesDEssai.duDossier(consentements, horloge), horloge);
         }
 
         @Test
@@ -838,7 +839,7 @@ class AideALInterpretationTest {
         void rapportSansPistes() {
             dossierGarni();
             SyntheseClinique produite = produire();
-            new StatuerUneSynthese(syntheses, horloge).executer(infirmiere(),
+            new StatuerUneSynthese(syntheses, PorteesDEssai.duDossier(consentements, horloge), horloge).executer(infirmiere(),
                     new StatuerUneSynthese.Commande(produite.identifiant(),
                             RevueProfessionnelle.Statut.VALIDEE, null));
             ContexteAutorisation luiMeme = contexte(USAGER.toString(), CAPITALE, Role.ROLE_TS_USAGER);
@@ -896,7 +897,7 @@ class AideALInterpretationTest {
             dossierGarni();
             SyntheseClinique produite = produire();
 
-            ConsulterLesSyntheses plusTard = new ConsulterLesSyntheses(syntheses, consentements,
+            ConsulterLesSyntheses plusTard = new ConsulterLesSyntheses(syntheses, PorteesDEssai.duDossier(consentements, horloge),
                     Clock.fixed(MAINTENANT.plus(Duration.ofDays(4)), ZoneOffset.UTC));
             assertThat(plusTard.parIdentifiant(infirmiere(), produite.identifiant()).perimee())
                     .isTrue();
@@ -908,7 +909,7 @@ class AideALInterpretationTest {
     class VueTransportee {
 
         private StatuerUneSynthese statuer() {
-            return new StatuerUneSynthese(syntheses, horloge);
+            return new StatuerUneSynthese(syntheses, PorteesDEssai.duDossier(consentements, horloge), horloge);
         }
 
         /**
@@ -1245,17 +1246,17 @@ class AideALInterpretationTest {
             SyntheseClinique produite = produire();
             DepotSyntheses fuite = quiFuit(produite);
 
-            assertThatThrownBy(() -> new ConsulterLesSyntheses(fuite, consentements, horloge)
+            assertThatThrownBy(() -> new ConsulterLesSyntheses(fuite, PorteesDEssai.duDossier(consentements, horloge), horloge)
                     .parIdentifiant(ailleurs(), produite.identifiant()))
                     .isInstanceOf(AccesRefuse.class);
 
-            assertThatThrownBy(() -> new StatuerUneSynthese(fuite, horloge).executer(ailleurs(),
+            assertThatThrownBy(() -> new StatuerUneSynthese(fuite, PorteesDEssai.duDossier(consentements, horloge), horloge).executer(ailleurs(),
                     new StatuerUneSynthese.Commande(produite.identifiant(),
                             RevueProfessionnelle.Statut.VALIDEE, null)))
                     .isInstanceOf(AccesRefuse.class);
 
-            assertThatThrownBy(() -> new RetenirUneRecommandation(fuite, episodes,
-                    new DepotsEnMemoire.Taches(), new CyclesDeVieDEssai(horloge).cycles(), horloge).executer(ailleurs(),
+            assertThatThrownBy(() -> new RetenirUneRecommandation(new RetenirUneRecommandation.Depots(fuite, episodes,
+                    new DepotsEnMemoire.Taches()), new CyclesDeVieDEssai(horloge).cycles(), PorteesDEssai.duDossier(consentements, horloge), horloge).executer(ailleurs(),
                     new RetenirUneRecommandation.Commande(produite.identifiant(), 0)))
                     .isInstanceOf(AccesRefuse.class);
         }

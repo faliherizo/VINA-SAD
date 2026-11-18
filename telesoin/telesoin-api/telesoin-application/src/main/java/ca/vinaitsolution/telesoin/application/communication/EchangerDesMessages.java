@@ -1,9 +1,9 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
 import ca.vinaitsolution.telesoin.domain.communication.Message;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
@@ -23,19 +23,25 @@ import java.util.UUID;
  * d'un tiers est régi par le <strong>même mécanisme de consentement</strong> que le reste du dossier,
  * plutôt que par une règle propre à la messagerie — une règle d'accès dupliquée finit toujours par
  * diverger de l'originale.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Tout fil est rattaché à un usager : c'est une donnée de son
+ * dossier, et il se lit sous le titre qui ouvre le dossier. À portée d'équipe, le fil d'un usager
+ * qu'aucune équipe active de la personne ne suit ne s'ouvre pas. Écrire reste un acte de soin
+ * qualifié par le rôle d'intervenant, qui s'exerce sur l'établissement : un rôle d'équipe n'y gagne
+ * rien.
  */
 public class EchangerDesMessages {
 
     private final DepotCommunication depotCommunication;
     private final DepotEpisodesSuivi depotEpisodes;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDuDossier portee;
     private final Clock horloge;
 
     public EchangerDesMessages(DepotCommunication depotCommunication, DepotEpisodesSuivi depotEpisodes,
-                               DepotConsentements depotConsentements, Clock horloge) {
+                               PorteeDuDossier portee, Clock horloge) {
         this.depotCommunication = depotCommunication;
         this.depotEpisodes = depotEpisodes;
-        this.depotConsentements = depotConsentements;
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -49,8 +55,7 @@ public class EchangerDesMessages {
         // Écrire, non consulter : un pilote clinique lit ce fil pour mesurer la charge de son
         // service, il n'a pas de relation clinique avec l'usager. La règle vivait jusqu'ici dans
         // l'écran, qui masquait la zone de rédaction — c'est-à-dire nulle part.
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.ECRIRE_UN_MESSAGE,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.ECRIRE_UN_MESSAGE);
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, usager)
                 .orElseThrow(() -> new RessourceIntrouvable(
@@ -65,9 +70,7 @@ public class EchangerDesMessages {
 
     public Page<VueMessage> fil(ContexteAutorisation contexte, IdentifiantUsager usager,
                                 Pagination pagination) {
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
-                horloge.instant());
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
 
         return depotCommunication.fil(contexte, usager, pagination).transformer(this::versVue);
     }
@@ -76,9 +79,7 @@ public class EchangerDesMessages {
         Message message = depotCommunication.message(contexte, identifiantMessage)
                 .orElseThrow(() -> new RessourceIntrouvable("Message introuvable."));
 
-        AccesAuDossier.exiger(contexte, message.usager(), AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
-                horloge.instant());
+        portee.exigerLAcces(contexte, message.usager(), AccesAuDossier.Action.CONSULTER);
 
         depotCommunication.enregistrerMessage(message.marquerLu(horloge.instant()));
     }

@@ -1,10 +1,10 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -31,18 +31,24 @@ import java.util.UUID;
  * <p>Le passage à « documenté » est <strong>automatique</strong> dès qu'une allergie est consignée.
  * Demander en plus à l'intervenante de changer l'état ferait dépendre l'exactitude du dossier d'un
  * geste qu'elle oubliera un jour sur deux.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Lire, consigner et réviser ne s'exercent, à portée
+ * d'équipe, que sur les usagers dont une équipe active de la personne est responsable.
  */
 public class TenirLesAllergies {
 
+    private static final String CONSIGNER_UNE_ALLERGIE = "dossier-sante.allergies.consigner";
+    private static final String CONSIGNER = "dossier-sante.dossier.consigner";
+
     private final DepotAllergies depotAllergies;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDuDossier portee;
     private final ConsulterLesReferentiels referentiels;
     private final Clock horloge;
 
-    public TenirLesAllergies(DepotAllergies depotAllergies, DepotConsentements depotConsentements,
+    public TenirLesAllergies(DepotAllergies depotAllergies, PorteeDuDossier portee,
                              ConsulterLesReferentiels referentiels, Clock horloge) {
         this.depotAllergies = depotAllergies;
-        this.depotConsentements = depotConsentements;
+        this.portee = portee;
         this.referentiels = referentiels;
         this.horloge = horloge;
     }
@@ -88,8 +94,8 @@ public class TenirLesAllergies {
     public VoletAllergique consigner(ContexteAutorisation contexte, Consignation commande) {
         // L'agent d'inscription recueille les allergies au moment de l'inscription : les lui
         // refuser obligerait à rappeler l'usager plus tard pour une question déjà posée.
-        contexte.exigerPermission("dossier-sante.allergies.consigner",
-                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("dossier-sante.allergies.consigner", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        portee.exiger(contexte, CONSIGNER_UNE_ALLERGIE, commande.usager());
         Instant maintenant = horloge.instant();
 
         // Catégorie et criticité se choisissent parmi les valeurs actives; la criticité lue
@@ -118,6 +124,7 @@ public class TenirLesAllergies {
                 .parIdentifiant(contexte, commande.allergie())
                 .orElseThrow(() -> new RessourceIntrouvable("Allergie introuvable."));
         contexte.exigerMemeEtablissement(allergie.etablissement());
+        portee.exiger(contexte, CONSIGNER, allergie.usager());
 
         allergie.reviser(commande.statut(), criticiteRetenue(contexte, allergie, commande),
                 commande.reaction(), commande.motif(), contexte.identifiantUtilisateur(), horloge.instant());
@@ -147,8 +154,8 @@ public class TenirLesAllergies {
     @Journalise(ActeJournalise.DECLARER_STATUT_ALLERGIQUE)
     public VoletAllergique declarerAucuneAllergieConnue(ContexteAutorisation contexte,
                                                         IdentifiantUsager usager) {
-        contexte.exigerPermission("dossier-sante.allergies.consigner",
-                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        contexte.exigerPermission("dossier-sante.allergies.consigner", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        portee.exiger(contexte, CONSIGNER_UNE_ALLERGIE, usager);
         if (!depotAllergies.duDossier(contexte, usager).isEmpty()) {
             throw new RegleMetierViolee(
                     "Ce dossier porte déjà au moins une allergie : « aucune allergie connue » le "
@@ -167,8 +174,6 @@ public class TenirLesAllergies {
     }
 
     private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
-                horloge.instant());
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
     }
 }

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.interpretation;
 
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
 import ca.vinaitsolution.telesoin.domain.interpretation.RevueProfessionnelle;
@@ -21,14 +22,21 @@ import java.util.UUID;
  * <p>Écarter est un résultat aussi utile que valider. Une synthèse écartée demeure au dossier, avec
  * son motif : c'est la seule matière qui permettra, dans six mois, de dire si l'aide égare et sur
  * quoi — un rejet effacé ne laisse qu'une impression.
+ *
+ * <p><strong>Portée</strong> (FONC-T01). À portée d'équipe, seules se statuent les synthèses d'un
+ * usager qu'une équipe active de la personne suit — celles que lui montre la file.
  */
 public class StatuerUneSynthese {
 
+    private static final String STATUER = "dossier-sante.interpretations.statuer";
+
     private final DepotSyntheses depotSyntheses;
+    private final PorteeDuDossier portee;
     private final Clock horloge;
 
-    public StatuerUneSynthese(DepotSyntheses depotSyntheses, Clock horloge) {
+    public StatuerUneSynthese(DepotSyntheses depotSyntheses, PorteeDuDossier portee, Clock horloge) {
         this.depotSyntheses = depotSyntheses;
+        this.portee = portee;
         this.horloge = horloge;
     }
 
@@ -42,6 +50,7 @@ public class StatuerUneSynthese {
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, commande.synthese())
                 .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));
         contexte.exigerMemeEtablissement(synthese.etablissement());
+        portee.exiger(contexte, STATUER, synthese.usager());
 
         SyntheseClinique statuee = synthese.statuer(new RevueProfessionnelle(
                 contexte.identifiantUtilisateur(), commande.statut(), commande.commentaire(),

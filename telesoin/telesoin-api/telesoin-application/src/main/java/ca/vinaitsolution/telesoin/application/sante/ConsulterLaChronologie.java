@@ -1,11 +1,11 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
 import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
@@ -21,7 +21,6 @@ import ca.vinaitsolution.telesoin.domain.sante.DepotMedication;
 import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
 import ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication;
 import ca.vinaitsolution.telesoin.domain.sante.ProblemeDeSante;
-import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,6 +38,10 @@ import java.util.List;
  * différée existe — une visite d'hier soir consignée ce matin — et ordonner sur la saisie
  * raconterait une histoire que personne n'a vécue. Les deux dates sont conservées : c'est ce qui
  * distingue « l'événement a eu lieu le 3 » de « on l'a su le 9 ».
+ *
+ * <p><strong>Portée</strong> (FONC-T01). Ses sept sources se lisent sous le même titre : à portée
+ * d'équipe, la chronologie d'un usager qu'aucune équipe active de la personne ne suit est refusée
+ * entière, plutôt que de montrer ce qu'un volet aurait caché.
  */
 public class ConsulterLaChronologie {
 
@@ -48,16 +51,13 @@ public class ConsulterLaChronologie {
     private static final int SYNTHESES_MAXIMUM = 10;
 
     private final Depots depots;
-    private final DepotConsentements depotConsentements;
+    private final PorteeDuDossier portee;
     private final ConsulterLesReferentiels referentiels;
-    private final Clock horloge;
 
-    public ConsulterLaChronologie(Depots depots, DepotConsentements depotConsentements,
-                                  ConsulterLesReferentiels referentiels, Clock horloge) {
+    public ConsulterLaChronologie(Depots depots, PorteeDuDossier portee, ConsulterLesReferentiels referentiels) {
         this.referentiels = referentiels;
         this.depots = depots;
-        this.depotConsentements = depotConsentements;
-        this.horloge = horloge;
+        this.portee = portee;
     }
 
     /** Les sept sources de la chronologie, regroupées : sept paramètres se permuteraient. */
@@ -100,9 +100,7 @@ public class ConsulterLaChronologie {
 
     @Journalise(ActeJournalise.CONSULTER_DOSSIER_DE_SANTE)
     public List<Entree> executer(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
-                depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()),
-                horloge.instant());
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
 
         List<Entree> entrees = new ArrayList<>();
         ajouterLesProblemes(contexte, usager, entrees);

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.ConfigurationModules;
 import ca.vinaitsolution.telesoin.ConfigurationRoles;
+import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
@@ -116,6 +117,33 @@ class PermissionsDesModelesTest {
                     .as("%s — « %s »", verification.fichier(), verification.permission())
                     .isEqualTo(verification.roles());
         }
+    }
+
+    /**
+     * FONC-T01 — le titre professionnel d'accès au dossier se décide par permission pour la lecture
+     * du dossier et des synthèses. La règle vit dans le domaine, hors de la couche que lit
+     * {@link #equivalence()} : elle déclare ses rôles de départ, vérifiés ici de la même façon.
+     */
+    @Test
+    @DisplayName("l'accès au dossier qualifié par permission cite exactement les rôles de départ dont le modèle l'a")
+    void accesAuDossier() throws Exception {
+        Set<String> declarees = permissionsDeclarees();
+        int parPermission = 0;
+        for (AccesAuDossier.Action action : AccesAuDossier.Action.values()) {
+            if (action.permission().isEmpty()) {
+                continue;
+            }
+            String permission = action.permission().get();
+            Set<Role> modelesQuiLaContiennent = ConfigurationRoles.modeles().stream()
+                    .filter(modele -> modele.permissions().contains(permission))
+                    .map(ModeleDeRole::roleDeDepart)
+                    .collect(Collectors.toCollection(() -> EnumSet.noneOf(Role.class)));
+            assertThat(modelesQuiLaContiennent).as("AccesAuDossier.%s — « %s »", action, permission)
+                    .isEqualTo(action.professionnels());
+            assertThat(declarees).contains(permission);
+            parPermission++;
+        }
+        assertThat(parPermission).as("actions décidées par permission").isEqualTo(2);
     }
 
     @Test

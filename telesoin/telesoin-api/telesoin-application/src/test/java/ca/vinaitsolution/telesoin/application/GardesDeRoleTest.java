@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application;
 
+import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -102,17 +103,17 @@ class GardesDeRoleTest {
                 new DepotsEnMemoire.RedactionQuestionnaires(),
                 new DepotsEnMemoire.Provenances(), null, HORLOGE);
         RetenirUneRecommandation recommandation = new RetenirUneRecommandation(
-                new DepotsEnMemoire.Syntheses(), new DepotsEnMemoire.Episodes(),
-                new DepotsEnMemoire.Taches(), new CyclesDeVieDEssai().cycles(), HORLOGE);
+                new RetenirUneRecommandation.Depots(new DepotsEnMemoire.Syntheses(), new DepotsEnMemoire.Episodes(),
+                        new DepotsEnMemoire.Taches()), new CyclesDeVieDEssai().cycles(), PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE);
         TenirLaListeDesProblemes problemes =
-                new TenirLaListeDesProblemes(new DepotsEnMemoire.Problemes(), consentements, HORLOGE);
+                new TenirLaListeDesProblemes(new DepotsEnMemoire.Problemes(), PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE);
         TenirLeProfilMedicamenteux profil = new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(medication, allergies,
-                new DepotsEnMemoire.Produits(), consentements, new ReferentielsDEssai().consultation()), HORLOGE);
-        TenirLesAllergies volet = new TenirLesAllergies(allergies, consentements,
+                new DepotsEnMemoire.Produits(), PorteesDEssai.duDossier(consentements, HORLOGE), new ReferentielsDEssai().consultation()), HORLOGE);
+        TenirLesAllergies volet = new TenirLesAllergies(allergies, PorteesDEssai.duDossier(consentements, HORLOGE),
                 new ReferentielsDEssai().consultation(), HORLOGE);
         TenirLesConsultations consultations = new TenirLesConsultations(new TenirLesConsultations.Sources(
                 new DepotsEnMemoire.Consultations(), new DepotsEnMemoire.Problemes(), medication,
-                allergies, consentements, new ReferentielsDEssai().consultation()), HORLOGE);
+                allergies, PorteesDEssai.duDossier(consentements, HORLOGE), new ReferentielsDEssai().consultation()), HORLOGE);
         GererLeContenuEducatif education =
                 new GererLeContenuEducatif(new DepotsEnMemoire.Education(), consentements, HORLOGE);
 
