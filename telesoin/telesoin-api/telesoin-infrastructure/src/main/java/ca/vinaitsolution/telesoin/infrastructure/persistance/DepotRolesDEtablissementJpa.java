@@ -42,12 +42,15 @@ public class DepotRolesDEtablissementJpa implements DepotRolesDEtablissement, De
                 .toList();
     }
 
-    /** Insère ou met à jour chaque rôle; n'en retire aucun. */
+    /**
+     * Insère ou met à jour chaque rôle; n'en retire aucun. Les lignes existantes sont relues sous
+     * verrou : une écriture concurrente attend la précédente et repart de l'état qu'elle a laissé.
+     */
     @Override
     @Transactional
     public void enregistrer(RolesDEtablissement aEnregistrer) {
         String etablissement = aEnregistrer.etablissement().code();
-        Map<UUID, RoleEtablissementJpa> existants = roles.findByEtablissement(etablissement).stream()
+        Map<UUID, RoleEtablissementJpa> existants = roles.verrouillerParEtablissement(etablissement).stream()
                 .collect(Collectors.toMap(RoleEtablissementJpa::id, Function.identity()));
         for (RoleDEtablissement role : aEnregistrer.roles()) {
             RoleEtablissementJpa ligne = existants.computeIfAbsent(role.id().valeur(), id -> new RoleEtablissementJpa(

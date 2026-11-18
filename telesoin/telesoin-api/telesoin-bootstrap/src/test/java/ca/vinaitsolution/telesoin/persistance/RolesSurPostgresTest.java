@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.persistance;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -37,6 +38,8 @@ class RolesSurPostgresTest extends SurPostgresReel {
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper json;
     @Autowired private DepotComptes comptes;
+    @Autowired private ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles chargement;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate base;
 
     private static MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder requete,
                                                    IdentifiantEtablissement etablissement, String qui, String roles) {
@@ -120,5 +123,37 @@ class RolesSurPostgresTest extends SurPostgresReel {
                 .andExpect(status().isOk());
         mvc.perform(en(get("/api/utilisation/journal"), etablissement, "inf", "ROLE_TS_INTERVENANT"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("une permission ajoutée au modèle s'aligne une seule fois, même sous chargements simultanés")
+    void alignementConcurrent() throws Exception {
+        IdentifiantEtablissement etablissement = nouvelEtablissement();
+        chargement.charger(etablissement);
+        // Simule un établissement semé avant qu'une permission rejoigne le modèle de l'intervenant.
+        base.update("delete from role_permission where permission = 'questionnaires.formulaires.remplir' and role_id in "
+                + "(select id from role_etablissement where etablissement = ? and role_de_depart = 'ROLE_TS_INTERVENANT')",
+                etablissement.code());
+
+        java.util.concurrent.ExecutorService fils = java.util.concurrent.Executors.newFixedThreadPool(6);
+        try {
+            java.util.concurrent.CountDownLatch depart = new java.util.concurrent.CountDownLatch(1);
+            java.util.List<java.util.concurrent.Future<?>> chargements = new java.util.ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                chargements.add(fils.submit(() -> {
+                    depart.await();
+                    return chargement.charger(etablissement);
+                }));
+            }
+            depart.countDown();
+            for (java.util.concurrent.Future<?> resultat : chargements) {
+                resultat.get();
+            }
+        } finally {
+            fils.shutdownNow();
+        }
+        assertThat(base.queryForObject("select count(*) from role_permission p join role_etablissement r on r.id = p.role_id "
+                + "where r.etablissement = ? and r.role_de_depart = 'ROLE_TS_INTERVENANT' "
+                + "and p.permission = 'questionnaires.formulaires.remplir'", Long.class, etablissement.code())).isOne();
     }
 }

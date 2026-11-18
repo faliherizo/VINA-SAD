@@ -1012,6 +1012,15 @@ public final class Repositories {
 
     public interface RoleEtablissementRepository extends JpaRepository<RoleEtablissementJpa, UUID> {
         List<RoleEtablissementJpa> findByEtablissement(String etablissement);
+
+        /**
+         * Les rôles de l'établissement, verrouillés en écriture jusqu'à la fin de la transaction :
+         * deux requêtes qui alignent en même temps les rôles de départ sur leur modèle écriraient
+         * sinon deux fois les mêmes permissions (clé primaire de role_permission).
+         */
+        @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+        @Query("select r from RoleEtablissementJpa r where r.etablissement = :etablissement")
+        List<RoleEtablissementJpa> verrouillerParEtablissement(@Param("etablissement") String etablissement);
     }
 
     public interface AttributionRoleRepository
