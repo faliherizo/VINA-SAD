@@ -102,6 +102,8 @@ class LecturesJournaliseesArchitectureTest {
     private static final Map<String, String> CONTEXTES_SANS_SANTE = Map.ofEntries(
             Map.entry("compte", "compte de la personne connectée"),
             Map.entry("cyclevie", "définition des cycles de vie : configuration"),
+            Map.entry("dictionnaire", "dictionnaire des interventions et des services : définitions, unités et "
+                    + "correspondances de nomenclature, sans usager; ses écritures sont journalisées (ADR-0034)"),
             Map.entry("documentation", "mode d'emploi de l'application"),
             Map.entry("horaire", "horaires, exceptions et absences des intervenants : aucun usager; les "
                     + "écritures sont journalisées (ADR-0033)"),
@@ -139,6 +141,10 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("HoraireDesRappels.enVigueur", CONFIGURATION),
             // Contexte « plan » classé santé après coup (e077302) : ces deux lectures ne désignent aucun usager.
             Map.entry("ConsulterLesPlansDIntervention.types", CONFIGURATION),
+            Map.entry("ConsulterLeDictionnaireDeDonnees.lire", "description des tables et colonnes exportées, "
+                    + "sans donnée (ADR-0034)"),
+            Map.entry("GererLesVuesEnregistrees.lister", "paramètres des vues de rapport (filtres, tri, partage), "
+                    + "sans résultat ni usager; leur enregistrement est journalisé (ENREGISTRER_UNE_VUE_DE_RAPPORT)"),
             Map.entry("RedigerLesPlansDIntervention.responsables", "équipes actives et intervenants de "
                     + "l'établissement qu'un plan peut nommer : annuaire, sans usager ni contenu du dossier"),
             Map.entry("ReglerLesRappels.consulter", CONFIGURATION),
