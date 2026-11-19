@@ -1,47 +1,260 @@
-# 4. Planification des exigences fonctionnelles non conformes
+# 4. Planification des exigences fonctionnelles du client
 
-> Établie le 2026-11-17 à partir de la [matrice de traçabilité](../01_analyse/09_tracabilite_exigences_fonctionnelles.md)
-> re-validée contre les PDF de l'appel d'offres XX977349-261102 (Contrat, Régie, Formulaire de
-> soumission). **37 exigences** ne sont pas conformes : 21 partielles (🟡) et 16 manquantes (❌).
-> Les 2 exigences hors logiciel (FONC-S09 soutien, FONC-S11 formation) relèvent de livrables de
-> service et ne sont pas planifiées ici.
+> Mise à jour le 2026-11-19. Deux sources officielles font foi, et ce document les planifie toutes :
 >
-> Chaque exigence est découpée en trois volets :
+> - la **grille du Devis** (`Devis, conformité et bordereau de prix.xlsx`, converti en
+>   [Markdown](../../Devis,%20conformit%C3%A9%20et%20bordereau%20de%20prix.md)) : **70 critères fonctionnels**
+>   (1.1 à 12.2) et 111 critères technologiques, tous obligatoires — une non-conformité entraîne le rejet;
+>   état critère par critère dans [10_exigences_du_devis.md](../01_analyse/10_exigences_du_devis.md);
+> - les **clauses du Contrat, de la Régie et du Formulaire de soumission**, suivies dans la
+>   [matrice de traçabilité](../01_analyse/09_tracabilite_exigences_fonctionnelles.md) (vagues 1 et 2
+>   ci-dessous).
 >
-> | Volet | Portée | Emplacement |
-> |---|---|---|
-> | **Serveur** | Domaine, cas d'utilisation, API, persistance, migrations | `telesoin/telesoin-api` |
-> | **Interface web** | Écrans Angular des intervenants, gestionnaires, administrateurs | `telesoin/telesoin-ui` |
-> | **Mobile** | Application Expo — aujourd'hui celle de l'**usager**; l'application de l'**intervenant à domicile** est à créer (vague 3) | `telesoin/telesoin-mobile` |
+> Chaque exigence porte son **lot** (regroupement de réalisation), sa **story** (backlog) et son **statut** :
 >
-> Un tiret (—) signifie « aucun travail sur ce volet », jamais « oublié ».
+> | Statut | Sens |
+> |---|---|
+> | ✅ Fait | Livré sur `develop`, vérifié (unitaire, PostgreSQL, bout en bout, couverture, axe-core) |
+> | 🔄 En intégration | Réalisé par un agent; fusion et vérification complète en cours avant le push |
+> | ▶ En cours | Un agent le réalise |
+> | ⏳ À traiter | Planifié; l'ordre est celui des lots ci-dessous |
+> | ⛔ Bloqué | Attend une information ou une interface de l'organisme (question nommée) |
+>
+> L'**État** reprend la grille du Devis : ✅ conforme, 🟡 partiel, ❌ absent. Un critère peut être
+> « Fait » pour sa part réalisable et rester 🟡 : la colonne « Reste à faire » dit ce qui manque.
+>
+> Chaque story est découpée en trois volets : **Serveur** (`telesoin/telesoin-api`), **Interface web**
+> (`telesoin/telesoin-ui`), **Mobile** (`telesoin/telesoin-mobile`; l'application de l'intervenant à
+> domicile naît avec le lot F).
 
 ## Règles de traitement
 
-1. **Une exigence à la fois**, dans l'ordre de ce document; l'ordre suit les dépendances du
-   [backlog](02_backlog_stories.md), non la facilité.
+1. **Un lot à la fois par agent, deux agents au plus**, sur des lots indépendants; l'intégrateur fusionne,
+   vérifie l'ensemble (Maven et porte de couverture, Karma, suite e2e complète, cohérence des exigences),
+   indexe gitnexus puis pousse sur `develop`.
 2. Une exigence est **conforme** quand :
-   - son critère d'acceptation est vérifié par un test automatisé à chaque niveau touché (unitaire,
-     intégration sur PostgreSQL, bout en bout);
-   - le `fixme` de `e2e/exigences/*.spec.ts` est retiré et remplacé par des vérifications dans
+   - son critère est vérifié par un test automatisé à chaque niveau touché (unitaire, intégration sur
+     PostgreSQL réel, bout en bout);
+   - le `fixme` de `e2e/exigences/*.spec.ts` est remplacé par des vérifications dans
      `donnees/exigences-fonctionnelles.json`;
-   - la porte de couverture (≥ 96 % par classe) et axe-core (0 violation) passent;
-   - la matrice 09 et le JSON portent le même statut (`coherence.spec.ts`);
-   - l'index gitnexus est mis à jour avant le commit sur `develop`.
-3. Une exigence peut passer de ❌ à 🟡 par incréments : la matrice le dit, avec ce qui manque.
-4. Les exigences **PROPOSITION** (FONC-P) ne sont commencées qu'après réception du **Devis**
-   (constat R-1) : les construire sans lui, c'est risquer de livrer autre chose que ce qui sera noté
-   à la Grille des exigences de conformité. Leur découpage ci-dessous est prêt pour ce moment.
+   - la porte de couverture (≥ 96 % par classe) et axe-core (0 violation, 4 largeurs) passent;
+   - [10_exigences_du_devis.md](../01_analyse/10_exigences_du_devis.md), la matrice 09 et le JSON portent
+     le même état (`coherence.spec.ts`).
+3. Une exigence passe de ❌ à 🟡 par incréments : le document d'état dit ce qui manque.
+4. Le **Devis est reçu** (2026-11-18) : les exigences SAD ne sont plus en attente. Seuls les critères
+   qui dépendent d'une information de l'organisme sont bloqués; ils sont nommés avec leur question dans
+   [questions_issues_de_la_realisation.md](../questions/questions_issues_de_la_realisation.md).
 
-## Vue d'ensemble
+## Vue d'ensemble au 2026-11-19
 
-| Vague | Thème | Exigences | Condition de départ |
-|---|---|---|---|
-| 1 | Plateforme dynamique | 14 | Aucune — en cours |
-| 2 | Conformité contractuelle (SOURCE) | 12 | Vague 1, items 1-4 |
-| 3 | Cœur SAD (PROPOSITION) | 11 | Réception du Devis + vague 1 |
+| Source | Exigences | ✅ | 🟡 | ❌ | Autres |
+|---|---:|---:|---:|---:|---|
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 12 | 27 | 31 | — |
+| Devis — technologique (13.1 à 23.12) | 111 | 13 | 26 | 13 | 48 📄 livrables, 11 🏗️ hébergement |
+| Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 14 | 4 | 2 ⚪ hors logiciel |
+
+Chiffres du Devis après intégration des lots C1 et D1 (en cours de vérification). Statuts d'exécution
+des 70 critères fonctionnels : ✅ Fait : **8** · 🔄 En intégration : **7** · ▶ En cours : **0** · ⏳ À traiter : **46** · ⛔ Bloqué : **9**.
+
+## Plan par lot et par story (grille fonctionnelle du Devis)
+
+L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégration externe.
+
+| Ordre | Lot | Story | Critères | Statut | Dépend de | Réalisation |
+|---:|---|---|---|---|---|---|
+| 1 | **A1** Socle organisationnel : territoires, unités, programmes, services, paramètres par lieu | US-414 | 1.3, 12.1 (5.10, 8.1 : fondations) | ✅ Fait | — | ADR-0024, Liquibase 071 |
+| 2 | **B1** Fiche usager SAD, recherche, historique de la fiche, consignes de sécurité | US-402 | 3.2, 3.3 (3.4, 3.5 : partiel) | ✅ Fait | A1 | ADR-0026, Liquibase 073 |
+| 3 | **C1** Demandes de services, file de travail, orientation interne, listes d'attente | US-401 | 2.1, 2.2, 2.5 (2.3, 2.4 : partiel) | 🔄 En intégration | A1, B1 | ADR-0029, Liquibase 076 |
+| 4 | **D1** Plans d'intervention PTI, plans de soins, PI, PII, PSI, versions et comparaison | US-404 | 4.11 (4.2 : partiel) | 🔄 En intégration | B1 | ADR-0030, Liquibase 077 |
+| 5 | **A3** Moteur de formulaires enrichi : calculs, validations croisées, préremplissage, brouillon, applicabilité, essai et retrait | US-416 | 1.2, 4.3, 4.4, 4.5, 4.9, 4.10 | ⏳ À traiter | A1 | Étend DYN-07 (ADR-0010) |
+| 6 | **A4** Signature, approbation, cosignature | US-408 | 4.8 (achève 4.2) | ⏳ À traiter | A3, identité (TI 1-2) | Question : niveau de signature (LCCJTI) |
+| 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ⏳ À traiter | A3 | Étend ADR-0018, ADR-0023 |
+| 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4, 3.6 | ⏳ À traiter | B1, D2 | — |
+| 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ⏳ À traiter | A1 | — |
+| 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ⏳ À traiter | E1, C1, D1 | — |
+| 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.6, 5.7, 5.11, 5.12 | ⏳ À traiter | E2 | Étend ADR-0023 |
+| 12 | **E4** Charges de travail et charges de cas | US-413 | 5.9, 5.10 | ⏳ À traiter | E2 | — |
+| 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1 à 7.6, 9.1 (achève 2.3) | ⏳ À traiter | E2 | — |
+| 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 (saisie de 7.1) | ⏳ À traiter | E2, G, TI 4 | ADR-0012; question MDM et cache |
+| 15 | **I** Partenaires, portail, prestataires, échanges et notifications | US-424 | 8.1 à 8.6 (achève 2.4) | ⏳ À traiter | C1, G | — |
+| 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.3, 11.4 (5.9) | ⏳ À traiter (continu) | C1, E, G | Question 11.3 |
+| 17 | **B3** Pièces jointes au dossier | US-418 | 3.7 | ⏳ À traiter | TI 3 (chiffrement) | QR-19 |
+| 18 | **B4** Export complet d'un dossier | US-419 | 3.8 | ⏳ À traiter | B2, B3 | Question : format d'archivage |
+| 19 | **H** Routes et carte **[INT]** | US-423 | 6.1, 6.2, 6.3, 6.5, 6.6, 6.7 | ⛔ Bloqué | E2, F | Service cartographique; critères minimaux 6.1 |
+| 20 | **J** I-CLSC et événements de situation **[INT]** | US-409 | 2.6, 5.4 (identifiants de 3.1) | ⛔ Bloqué | C1, E, TI 5 | QR-24 |
+| 21 | **B5** Index patient maître, doublons et fusion **[INT]** | US-402 | 3.1 | ⛔ Bloqué | TI 5, TI 6 | QR-24 |
+| — | **A2** Limitation de l'accès au dossier par territoire | US-415 | (1.3, sécurité) | ⛔ Bloqué | A1 | QR-06 |
+
+Nouvelles stories créées pour les lots du Devis : US-414 (socle organisationnel), US-415 (accès par
+territoire), US-416 (moteur de formulaires enrichi), US-417 (chronologie et historique du dossier),
+US-418 (pièces jointes), US-419 (export d'un dossier), US-420 (continuité et transferts), US-421 (notes
+par champ d'exercice), US-422 (services rendus), US-423 (routes), US-424 (partenaires), US-425 (horaires
+et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlog_stories.md).
+
+## Plan par critère fonctionnel du Devis (70)
+
+#### 1. Généralité et expérience utilisateur
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 1.1 | Et toute la documentation destinée aux utilisateurs sont offertes en français. | ✅ | — | — | ✅ Fait | Socle existant |
+| 1.2 | Les libellés, listes de valeurs, règles, formulaires et paramètres locaux peuvent être… | 🟡 | A3 | US-416 | ⏳ À traiter | Reste : moteur de formulaires et règles configurables (4.3, 4.9); question « administrateurs du FOURNISSEUR » |
+| 1.3 | Permet la configuration de paramètres distincts selon les territoires ou unités… | ✅ | A1 | US-414 | ✅ Fait | Territoires, unités, paramètres par lieu (ADR-0024) |
+
+#### 2. Demandes, assignation et listes d'attente
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 2.1 | Présente une file de travail filtrable des demandes nouvelles, urgentes, incomplètes,… | ✅ | C1 | US-401 | 🔄 En intégration | File filtrable et compteurs (ADR-0029) |
+| 2.2 | Permet de prioriser, assigner, réassigner, suspendre, refuser, fermer et rouvrir une demande… | ✅ | C1 | US-401 | 🔄 En intégration | Cycle de vie configurable, motifs, historique |
+| 2.3 | Permet de calculer les délais entre la réception, l'assignation, la première intervention et… | 🟡 | C1 → G, K | US-401, US-413 | 🔄 En intégration | Jalons et rapport des délais livrés; reste la 1re intervention tirée des services rendus (lot G) |
+| 2.4 | Permet d'orienter une demande vers une équipe ou un partenaire autorisé et de suivre son… | 🟡 | C1 → I | US-401, US-424 | 🔄 En intégration | Orientation vers une équipe livrée; reste le partenaire (lot I) |
+| 2.5 | Gère les listes d'attente par service avec la date d'inscription, la priorité, les changements… | ✅ | C1 | US-401 | 🔄 En intégration | Listes d'attente par service |
+| 2.6 | Transmet à I-CLSC, les dates d'ouverture, les statuts, assignations, interventions… | ❌ | J | US-409 | ⛔ Bloqué | Spécifications I-CLSC (QR-24); à défaut, engagement d'intégration documenté |
+| 2.7 | Soutient la continuité des suivis lors d'un changement d'intervenant, d'une absence, d'un… | 🟡 | E3 | US-420 | ⏳ À traiter | Absences, remplacements, transfert en bloc |
+
+#### 3. Dossier usager SAD
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 3.1 | Crée ou rapproche le dossier usager à partir de l'index patient maître et des identifiants… | 🟡 | B5 / J | US-402 | ⛔ Bloqué | Index patient maître et identifiants I-CLSC (QR-24); appariement probabiliste réalisable avant |
+| 3.2 | La fiche usager regroupe les identifiants, coordonnées, personnes-ressources, préférences,… | ✅ | B1 | US-402 | ✅ Fait | Fiche usager SAD (ADR-0026) |
+| 3.3 | Permet la recherche par nom, prénom, date de naissance, NAM, numéro de dossier, adresse et… | ✅ | B1 | US-402 | ✅ Fait | Recherche multicritère |
+| 3.4 | Conserve l'historique des modifications au dossier, incluant l'auteur, la date et l'heure. | 🟡 | B2 | US-417 | ⏳ À traiter | Fiche historisée livrée (B1); reste la vue unifiée de l'historique du dossier |
+| 3.5 | Met en évidence les consignes ou interventions requises pour une prestation sécuritaire. | 🟡 | B1 → E, F, H | US-402 | ⏳ À traiter | Bandeau livré sur la fiche et les dossiers; reste l'agenda, la route et le mobile |
+| 3.6 | Offre une vue chronologique des notes d'évolution cliniques et administratives au dossier de… | 🟡 | B2 | US-417 | ⏳ À traiter | Notes d'évolution dans la chronologie, filtres titre/service/intervenant/acte |
+| 3.7 | Permet de joindre au dossier des documents, photos et autres médias autorisés, selon les… | ❌ | B3 | US-418 | ⏳ À traiter | Pièces jointes; dépend du chiffrement au repos (lot TI 3, QR-19) |
+| 3.8 | Permet l'export complet du dossier selon les droits, les formats et les règles d'archivage de… | 🟡 | B4 | US-419 | ⏳ À traiter | Export d'un dossier; format d'archivage à confirmer |
+
+#### 4. Documentation et collaboration cliniques
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 4.1 | Permet à chaque catégorie d'intervenants autorisés de documenter les observations,… | 🟡 | D2 | US-421 | ⏳ À traiter | Types de notes et formulaires par champ d'exercice |
+| 4.2 | Permet de produire et de suivre les plans requis au SAD, notamment le PTI, les plans de soins,… | ❌ → 🟡 | D1 → A4 | US-404 | 🔄 En intégration | Plans versionnés livrés (ADR-0030) : ❌ → 🟡; reste la signature (4.8) et les gabarits normés |
+| 4.3 | Offre des formulaires configurables comprenant des champs obligatoires, listes, textes,… | 🟡 | A3 | US-416 | ⏳ À traiter | Calculs, validations croisées, date, choix multiple, sections répétables |
+| 4.4 | Préremplit les formulaires avec les données déjà disponibles au dossier afin d'éviter leur… | ❌ | A3 | US-416 | ⏳ À traiter | Préremplissage avec provenance |
+| 4.5 | Permet une saisie progressive avec brouillon, reprise ultérieure et prévention de la perte de… | ❌ | A3 | US-416 | ⏳ À traiter | Brouillon, reprise, sauvegarde automatique |
+| 4.6 | Permet les notes tardives, addendas et corrections sans masquer ni remplacer le contenu… | 🟡 | D2 | US-421 | ⏳ À traiter | Addenda distinct, note tardive signalée, correction des fiches |
+| 4.7 | Toute correction d'une information clinique est associée à son auteur, sa date, son heure et,… | 🟡 | D2 | US-421 | ⏳ À traiter | Motif de rectification des notes livré (ADR-0023); reste la règle par type d'information |
+| 4.8 | Permet la signature électronique, l'approbation et la cosignature selon le rôle, le type de… | ❌ | A4 | US-408 | ⏳ À traiter | Signature, approbation, cosignature; niveau de signature à confirmer |
+| 4.9 | Offre des formulaires, gabarits de notes, évaluations, plans et outils configurables selon la… | 🟡 | A3 | US-416 | ⏳ À traiter | Règles d'applicabilité par profession, service, programme, territoire |
+| 4.10 | Permet aux administrateurs autorisés de créer, modifier, tester, publier, versionner et… | 🟡 | A3 | US-416 | ⏳ À traiter | Essai avant publication, retrait daté d'une version |
+| 4.11 | Permet de consulter l'évolution des plans dans le temps, incluant les ajouts, modifications,… | ❌ → ✅ | D1 | US-404 | 🔄 En intégration | Versions en ajout seul et comparaison : ❌ → ✅ |
+
+#### 5. Planification, horaires et charges de cas
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 5.1 | Gère les horaires, disponibilités, absences, pauses, quarts de travail, secteurs et ports… | ❌ | E1 | US-425 | ⏳ À traiter | Horaires, disponibilités, absences, ports d'attache |
+| 5.2 | Permet la planification des interventions uniques ou récurrentes avec le service, la durée, la… | ❌ | E2 | US-405 | ⏳ À traiter | Interventions uniques et récurrentes |
+| 5.3 | Détecte les conflits d'horaire, indisponibilités et chevauchements, et signale une assignation… | ❌ | E2 | US-405 | ⏳ À traiter | Conflits, chevauchements, compétences |
+| 5.4 | Permet de recevoir ou d'identifier, lorsque l'interface est disponible, à partir des systèmes… | ❌ | J | US-409 | ⛔ Bloqué | « lorsque l'interface est disponible » : interface à identifier |
+| 5.5 | Permet de transférer ou réassigner une intervention ou une tâche ou rendez-vous à un autre… | 🟡 | E3 | US-411, US-420 | ⏳ À traiter | Réassignation tracée livrée pour les tâches (ADR-0023); reste interventions et rendez-vous |
+| 5.6 | Permet de suivre les tâches planifiées, réalisées, partiellement réalisées, refusées,… | 🟡 | E3 | US-411 | ⏳ À traiter | États partiellement réalisé, reporté, refusé |
+| 5.7 | Permet d'ajouter une tâche ponctuelle, de préciser son échéance et d'en documenter la… | 🟡 | E3 | US-411 | ⏳ À traiter | Tâche ponctuelle documentée sur l'intervention |
+| 5.8 | Permet de planifier et suivre les visites à domicile, appels, téléconsultations, rencontres… | ❌ | E2 | US-405 | ⏳ À traiter | Visites, appels, téléconsultations planifiés |
+| 5.9 | Permet de visualiser la charge de travail d'une équipe et de chacun de ses intervenants selon… | 🟡 | E4 / K | US-413 | ⏳ À traiter | Charge planifiée vs réalisée par équipe et intervenant |
+| 5.10 |  permet la gestion des charges de cas selon le programme, le territoire et les paramètres… | 🟡 | E4 | US-413 | ⏳ À traiter | Charge des territoires livrée (A1); reste programme et charge pondérée |
+| 5.11 | Permet de suspendre, annuler, reporter ou reprendre les services concernés selon les règles… | 🟡 | E3 | US-420 | ⏳ À traiter | Suspendre, reporter, reprendre des services |
+| 5.12 | Permet de transférer en bloc une charge de cas sans perdre les tâches, rendez-vous, plans et… | ❌ | E3 | US-420 | ⏳ À traiter | Transfert en bloc d'une charge de cas |
+
+#### 6. Routes, mobilité et hors ligne
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 6.1 | Génère et optimise les routes par professions, catégories d'intervenants et prestataires… | ❌ | H | US-423 | ⛔ Bloqué | Moteur de routes et carte (service cartographique à choisir; critères minimaux à confirmer) |
+| 6.2 | Le répartiteur peut modifier une route, verrouiller certaines interventions et relancer… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
+| 6.3 | Affiche les routes sur une carte avec la séquence, les distances et les temps de déplacement… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
+| 6.4 | Transmet à l'intervenant son horaire, sa route et les renseignements nécessaires à chaque… | ❌ | F | US-406 | ⏳ À traiter | Horaire et route transmis à l'intervenant; dépend des lots E et TI 4 |
+| 6.5 | Permet la réaffectation rapide d'une route ou d'interventions en cas d'absence, d'urgence ou… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
+| 6.6 | Conserve la route planifiée, la route exécutée et les motifs des écarts. | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
+| 6.7 | Détecte les interventions impossibles à planifier, demeurées non assignées ou avec… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
+| 6.8 | Fonctionne en mode hors ligne sécurisé pour consulter l'horaire et les renseignements… | ❌ | F | US-406 | ⏳ À traiter | Hors ligne sécurisé; MDM et durée de cache à confirmer; dépend du lot TI 4 |
+| 6.9 | Les données saisies ou modifiées hors ligne sont synchronisées automatiquement au retour de la… | ❌ | F | US-407 | ⏳ À traiter | Synchronisation sans perte |
+
+#### 7. Services rendus
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 7.1 | Permet de confirmer le début, la fin, la durée, le lieu, le service et les tâches réalisées. | ❌ | G | US-422 | ⏳ À traiter | Confirmation début, fin, durée, lieu, service |
+| 7.2 | Distingue les services réalisés, partiellement réalisés, non réalisés, refusés, annulés,… | ❌ | G | US-422 | ⏳ À traiter | Réalisé, partiel, non réalisé, refusé |
+| 7.3 | Une justification est requise lorsque le service n'est pas entièrement réalisé, selon des… | ❌ | G | US-422 | ⏳ À traiter | Justification paramétrée |
+| 7.4 | Compare le service autorisé, planifié, rendu et, lorsqu'applicable, facturé, et signale les… | ❌ | G | US-422 | ⏳ À traiter | Autorisé, planifié, rendu, facturé |
+| 7.5 | Toute correction d'un service rendu est journalisée et soumise au flux d'approbation. | ❌ | G | US-422 | ⏳ À traiter | Correction journalisée et approuvée |
+| 7.6 | Permet plusieurs mécanismes de confirmation du service selon les profils d'accès autorisés,… | ❌ | G / F | US-422 | ⏳ À traiter | Mécanismes de confirmation à préciser |
+
+#### 8. Partenaires et services achetés
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 8.1 | Maintient un répertoire des partenaires avec leurs coordonnées, territoires, services,… | ❌ | I | US-424 | ⏳ À traiter | Répertoire des partenaires (fondations A1) |
+| 8.2 | Offre un accès partenaire sécurisé (portail) limité aux partenaires autorisés du réseau, dans… | 🟡 | I | US-424 | ⏳ À traiter | Portail partenaire |
+| 8.3 | Permet de gèrer différents types de prestataires du continuum SAD, dont les EÉSAD, RPA, RI,… | 🟡 | I | US-424, US-410 | ⏳ À traiter | EÉSAD et autres prestataires |
+| 8.4 | Permet des échanges bidirectionnels avec les partenaires autorisés relativement aux demandes… | ❌ | I | US-424 | ⏳ À traiter | Échanges bidirectionnels |
+| 8.5 | Permet aux partenaires de confirmer les services dispensés et de signaler les écarts ou… | ❌ | I | US-424 | ⏳ À traiter | Confirmation des services par le partenaire |
+| 8.6 | Notifie les partenaires des nouvelles demandes, modifications, échéances et actions requises. | ❌ | I | US-424 | ⏳ À traiter | Notifications aux partenaires |
+
+#### 9. Ententes et conciliation financière
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 9.1 | Assure que les services facturés concordent avec les services autorisés et réalisés lorsque… | ❌ | G | US-422 | ⏳ À traiter | Concordance facturé / autorisé / réalisé |
+
+#### 10. Communications
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 10.1 | Les communications contenant des renseignements personnels sont protégées et limitées aux… | ✅ | — | — | ✅ Fait | Socle existant |
+
+#### 11. Rapports et données
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 11.1 | Permet l'extraction de rapports en fonction des données cliniques disponible. | ✅ | — | — | ✅ Fait | Socle existant |
+| 11.2 | Les utilisateurs autorisés peuvent filtrer, trier, enregistrer des vues et accéder au détail… | 🟡 | K | US-413 | ⏳ À traiter | Vues enregistrées, tri, accès au détail |
+| 11.3 | Fournit un dictionnaire de données documenté et permet l'exploitation autonome des données par… | 🟡 | K | US-413 | ⏳ À traiter | Exploitation autonome à préciser |
+| 11.4 | Permet la gestion d'un dictionnaire configurable des interventions et services pouvant être… | 🟡 | K | US-413 | ⏳ À traiter | Dictionnaire des interventions et services |
+
+#### 12. Interopérabilité et évolution
+
+| No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
+|---|---|---|---|---|---|---|
+| 12.1 | Est conçue pour intégrer progressivement les différentes professions en soutien à domicile,… | ✅ | A1 | US-414 | ✅ Fait | Professions et structure SAD |
+| 12.2 | Le modèle de données, les formulaires, les rôles et les flux peuvent évoluer pour soutenir de… | ✅ | — | — | ✅ Fait | Socle existant |
+
+## Lots technologiques du Devis (111 critères)
+
+Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/10_exigences_du_devis.md).
+
+| Lot TI | Thème | Critères | Statut |
+|---:|---|---|---|
+| 1 | SSO institutionnel, comptes locaux limités | 18.1, 18.2, 18.3, 18.6, 18.7, 18.12 | ✅ Fait (ADR-0025, Liquibase 072) — essai contre l'IdP réel : QR-29 |
+| 2 | MFA imposée, verrouillage, inactivité, réauthentification | 18.4, 18.5, 18.9, 18.14 | ✅ Fait (avec le lot 1) |
+| 3 | Chiffrement au repos et cycle de vie des clés | 16.8, 16.10, 22.4, 20.2 | ⛔ Bloqué — choix du KMS (QR-19) |
+| 4 | Mobile : stockage chiffré, effacement, MDM | 16.11, 23.8, 23.9, 23.6 | ⏳ À traiter — après le lot 3 |
+| 5 | Moteur d'interface HL7 v2 / SFTP | 19.3-19.6, 19.14, 19.12, 19.2, 13.8 | ⛔ Bloqué — spécifications (QR-24) |
+| 6 | Index patient, fusion et annulation | 19.7, 19.9, 16.17 | ⛔ Bloqué — après le lot 5 |
+| 7 | I-CLSC | 19.8 | ⛔ Bloqué — après les lots 5, 6 |
+| 8 | DCI/DPE, lancement contextuel | 19.10 | ⛔ Bloqué — après le lot 5 |
+| 9 | Conservation, gel, épuration | 16.19, 16.14 | ⏳ À traiter |
+| 10 | Consentements par finalité | 16.18 | ✅ Fait (ADR-0028, Liquibase 075) — reste portail, recherche, saisie par l'usager |
+| 11 | Journalisation complète | 16.13, 18.13, 16.15 | ▶ En cours |
+| 12 | Accès de soutien encadré | 16.7 | ⏳ À traiter |
+| 13 | Haute disponibilité et observabilité | 17.5, 13.8, 14.4, 19.2 | ⏳ À traiter — dépendances à obtenir hors ligne |
+| 14 | Chaîne de livraison, SBOM | 13.11, 16.3-16.5, 14.7 | ⏳ À traiter |
+| 15 | Déclaration de l'IA, verrou de souveraineté | 20.3, 21.1-21.4 | ✅ Fait (ADR-0027, Liquibase 074) |
+| 16 | Notes de version, réversibilité, migration | 15.3, 22.2, 19.13 | ⏳ À traiter |
+| 17 | Réseau client (TURN sur 443) | 23.5, 23.10 | ⏳ À traiter |
 
 ---
+
+## Exigences contractuelles (Contrat, Régie, Formulaire) — suivi par vague
+
+Les vagues 1 et 2 suivent les clauses du Contrat et de la Régie (matrice 09); la vague 3 reprend les
+exigences SAD du Formulaire, désormais planifiées par les lots du Devis ci-dessus. Le statut à jour de
+chaque exigence est celui de la [matrice 09](../01_analyse/09_tracabilite_exigences_fonctionnelles.md);
+la colonne « Suivi » trace les livraisons.
 
 ## Vague 1 — Plateforme dynamique (MANDAT et transversales)
 
@@ -70,7 +283,7 @@
 | 16 | **FONC-S12** Mises à jour sans retrait de fonction | 🟡 | 10.17, 10.21, 13.03 d) | Registre des versions et notes de livraison | Version et notes servies par l'API; contrôle en CI qu'aucun module ni point d'entrée n'est retiré sans décision | Écran « Nouveautés » | Version affichée dans « Mon compte » | US-308 | ✅ livré (2026-11-17, agent) — reste : version de l'application mobile, inventaire STOMP |
 | 17 | **FONC-S10** Documentation d'utilisateur | 🟡 | 10.15, 0.01.08 | Documentation du formateur | Guide servi par module actif | Guide du formateur et aide contextuelle par écran | Aide de l'usager dans l'application | US-309 | ✅ livré (2026-11-17, agent) — reste : remise formelle au déploiement |
 
-## Vague 3 — Cœur SAD (PROPOSITION, après réception du Devis)
+## Vague 3 — Cœur SAD (PROPOSITION) — planifiée par les lots du Devis
 
 L'application mobile de l'**intervenant à domicile** naît dans cette vague (US-406). Décision à
 prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle, ou application distincte
@@ -78,17 +291,17 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 
 | # | Exigence | Statut | Manque | Serveur | Interface web | Mobile | Story | Suivi |
 |---:|---|---|---|---|---|---|---|---|
-| 18 | **FONC-P02** Identification, proches, milieu de vie | 🟡 | Rapprochement des doublons, index patient | Détection et fusion tracée de doublons (NAM, nom, naissance) | File des doublons, fusion | — | US-402 | Attente Devis |
-| 19 | **FONC-P01** Demande de services, triage | ❌ | Tout | Demande (canal, motif, priorité), complétude, workflow (item 9) | Guichet : réception, triage, file par priorité | — | US-401 | Attente Devis |
-| 20 | **FONC-P03** Évaluations standardisées | ❌ | OEMC / ISO-SMAF | Évaluation = formulaire versionné (item 8) signé | Saisie, signature, historique | Saisie à domicile (via l'item 23) | US-403 | Attente Devis |
-| 21 | **FONC-P04** PI / PII / PSI | ❌ | Tout | Plan (objectifs, moyens, responsables, révisions) | Élaboration et révision du plan | Consultation du plan par l'usager | US-404 | Attente Devis |
-| 22 | **FONC-P05** Planification des visites | ❌ | Tout | Agenda, récurrence, réaffectation, détection des conflits | Agenda du coordonnateur | — | US-405 | Attente Devis |
-| 23 | **FONC-P06** Terrain hors ligne | ❌ | Tout | API de synchronisation par lots idempotents (SLO-5) | — | **Application intervenant** : tournée du jour, documentation de visite hors ligne chiffrée, synchronisation sans perte | US-406, US-407 | Attente Devis |
-| 24 | **FONC-P07** Notes : signature, cosignature, verrouillage | 🟡 | Signature, cosignature, verrouillage | Signature et cosignature selon la profession (paramètre, item 5); verrouillage daté | Signature et cosignature à l'écran | Signature de la note de visite | US-408 | Attente Devis |
-| 25 | **FONC-P10** Fin d'épisode, transfert | 🟡 | Transfert inter-équipe | Transfert d'épisode (workflow), motif référentiel | Action de transfert | — | US-411 | Attente Devis |
-| 26 | **FONC-P08** Statistiques I-CLSC | ❌ | Tout | Saisie des statistiques; extraction au format I-CLSC | Saisie et lot de transmission | Saisie en fin de visite | US-409 | Attente Devis |
-| 27 | **FONC-P09** Services d'aide, fournitures | 🟡 | Services d'aide, EÉSAD, fournitures | Services et fournitures rattachés au plan | Gestion des services | — | US-410 | Attente Devis |
-| 28 | **FONC-P12** Indicateurs SAD | 🟡 | Attente, délais, visites réalisées | Indicateurs calculés (demandes, visites) | Tableau de bord SAD | — | US-413 | Attente Devis |
+| 18 | **FONC-P02** Identification, proches, milieu de vie | 🟡 | Rapprochement des doublons, index patient | Détection et fusion tracée de doublons (NAM, nom, naissance) | File des doublons, fusion | — | US-402 | Lots B1 ✅ (fiche), B5 ⛔ (doublons, QR-24) |
+| 19 | **FONC-P01** Demande de services, triage | ❌ | Tout | Demande (canal, motif, priorité), complétude, workflow (item 9) | Guichet : réception, triage, file par priorité | — | US-401 | Lot C1 🔄 (demandes, file, listes d'attente) |
+| 20 | **FONC-P03** Évaluations standardisées | ❌ | OEMC / ISO-SMAF | Évaluation = formulaire versionné (item 8) signé | Saisie, signature, historique | Saisie à domicile (via l'item 23) | US-403 | Lot A3 ⏳ (formulaires) puis A4 (signature) |
+| 21 | **FONC-P04** PI / PII / PSI | ❌ | Tout | Plan (objectifs, moyens, responsables, révisions) | Élaboration et révision du plan | Consultation du plan par l'usager | US-404 | Lot D1 🔄 (plans versionnés) |
+| 22 | **FONC-P05** Planification des visites | ❌ | Tout | Agenda, récurrence, réaffectation, détection des conflits | Agenda du coordonnateur | — | US-405 | Lots E1-E2 ⏳ |
+| 23 | **FONC-P06** Terrain hors ligne | ❌ | Tout | API de synchronisation par lots idempotents (SLO-5) | — | **Application intervenant** : tournée du jour, documentation de visite hors ligne chiffrée, synchronisation sans perte | US-406, US-407 | Lot F ⏳ (après TI 4) |
+| 24 | **FONC-P07** Notes : signature, cosignature, verrouillage | 🟡 | Signature, cosignature, verrouillage | Signature et cosignature selon la profession (paramètre, item 5); verrouillage daté | Signature et cosignature à l'écran | Signature de la note de visite | US-408 | Lots A4, D2 ⏳ |
+| 25 | **FONC-P10** Fin d'épisode, transfert | 🟡 | Transfert inter-équipe | Transfert d'épisode (workflow), motif référentiel | Action de transfert | — | US-411 | Lot E3 ⏳ |
+| 26 | **FONC-P08** Statistiques I-CLSC | ❌ | Tout | Saisie des statistiques; extraction au format I-CLSC | Saisie et lot de transmission | Saisie en fin de visite | US-409 | Lot J ⛔ (QR-24) |
+| 27 | **FONC-P09** Services d'aide, fournitures | 🟡 | Services d'aide, EÉSAD, fournitures | Services et fournitures rattachés au plan | Gestion des services | — | US-410 | Lots G, I ⏳ |
+| 28 | **FONC-P12** Indicateurs SAD | 🟡 | Attente, délais, visites réalisées | Indicateurs calculés (demandes, visites) | Tableau de bord SAD | — | US-413 | Lots C1 🔄, K ⏳ |
 
 ---
 
@@ -132,3 +345,13 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-17 | 8 et 5 — FONC-T05, DYN-05 | (agent, fusionné) Rôles et réglages de modules versionnés : version signée et immuable à chaque changement, attributions inscrites (Liquibase 057, déclencheurs en ajout seul, levée encadrée à la destruction de fin de contrat); historique à /roles et au dialogue de réglages. Fuseau de l'établissement en paramètre typé, lu par les dates d'effet et le journal; numérotation non fondée. FONC-T05 🟡 → ✅; DYN-05 reste 🟡 |
 | 2026-11-17 | 4 — FONC-T01, DYN-09 | (agent, fusionné) Portée d'équipe sur la file d'alertes, la cohorte, les tâches et le dossier de télésuivi, par clause de requête; 11 écrans de plus décidés par permission (26 au total), interventions/charge et taches/compteurs alignés sans rien rouvrir; restent par rôle /utilisation, /rapports, /console-objets. FONC-T01 et DYN-09 restent 🟡 |
 | 2026-11-18 | 3 — FONC-T03 | `Profession` migrée en référentiel `profession` (module identite) : attributs `estGenerique` (la précision remplace le libellé; valeur montrée par un profil vierge) et `estSoignante` (affichage seul), profils existants rattachés sans perte (Liquibase 061), `GET /api/profils/professions` retiré au profit de `/api/referentiels/profession` (web et mobile). `OrigineTache` et `SourceUsager` reclassées : provenances posées par le code, non migrées. Plafond 17 → 14 |
+| 2026-11-18 | Devis | Grille convertie (181 critères) et état critère par critère ([10_exigences_du_devis.md](../01_analyse/10_exigences_du_devis.md)); questions révisées |
+| 2026-11-18 | Lot A1 — Devis 1.3, 12.1 | (agent, fusionné) Territoires et unités désactivables, programmes, services et types d'unité en référentiels, rattachements, paramètres par territoire et par unité, charge des territoires (ADR-0024, Liquibase 071). 1.3 et 12.1 ✅ |
+| 2026-11-19 | Lot TI 1-2 — Devis 18.x | (agent, fusionné) Fournisseur OIDC par établissement (JWKS, PKCE, nonce), connexion institutionnelle exigée, accès locaux inventoriés, MFA imposée aux comptes privilégiés, inactivité, revalidation, réauthentification des actions sensibles, limitation de débit (ADR-0025, Liquibase 072). À la fusion : boîte de confirmation rendue seulement à l'ouverture (17 scénarios e2e). 9 critères 18.x ✅ |
+| 2026-11-19 | Tâches | Faire avancer une tâche exige la portée d'équipe, comme la réassigner (écart d'ADR-0023 fermé) |
+| 2026-11-19 | Lot B1 — Devis 3.2 à 3.5 | (agent, fusionné) Fiche usager SAD, recherche sur sept critères, versions de la fiche en ajout seul, consignes de sécurité en bandeau (ADR-0026, Liquibase 073). 3.2 et 3.3 ✅; 3.5 ❌ → 🟡 |
+| 2026-11-19 | Lot TI 15 — Devis 20.3, 21.x | (agent, fusionné) Moteur d'IA retenu par établissement, verrou de souveraineté au démarrage et à l'usage, fiches et inventaire exportés (ADR-0027, Liquibase 074) |
+| 2026-11-19 | Lot TI 10 — Devis 16.18 | (agent, fusionné) Finalités de consentement en référentiel, preuve et révocation en ajout seul, vérification par les rappels, l'appairage, la réception des trames et l'accès des milieux de vie (ADR-0028, Liquibase 075). 16.18 reste 🟡 |
+| 2026-11-19 | Lot C1 — Devis 2.1 à 2.5 | (agent, en intégration) Demandes de services sur le moteur de cycles de vie, file et compteurs, jalons et rapport des délais, orientation interne, listes d'attente (ADR-0029, Liquibase 076). 2.1, 2.2, 2.5 ✅; 2.3, 2.4 🟡 |
+| 2026-11-19 | Lot D1 — Devis 4.2, 4.11 | (agent, en intégration) Plans d'intervention typés, versions complètes en ajout seul, comparaison écrite entre deux versions (ADR-0030, Liquibase 077). 4.11 ✅; 4.2 🟡 |
+| 2026-11-19 | Planificateur | Les 70 critères fonctionnels du Devis planifiés par lot, story et statut; vague 3 rattachée aux lots |

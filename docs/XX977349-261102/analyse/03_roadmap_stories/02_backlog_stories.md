@@ -49,7 +49,7 @@
 | US-311 | Tenir le registre d'hébergement et de sous-traitance (Canada) | SOURCE 10.13, 10.23.04 | P0 | R2 | US-101 | — | SA-08 |
 | US-312 | Remonter la porte qualité à 96 % par classe et mesurer le MSI | Standard interne | P0 | R1 | — | — | — |
 
-## 4. EP-4 — Soins à domicile (PROPOSITION, à confirmer par le Devis)
+## 4. EP-4 — Soins à domicile (PROPOSITION, confirmée par le Devis le 2026-11-18)
 
 | ID | Story | Module | Prio | Release | Dépend de | ADR | Maquette |
 |---|---|---|---|---|---|---|---|
@@ -66,6 +66,18 @@
 | US-411 | Clore un épisode, transférer un dossier | `sad-fin` | P1 | R4 | US-208 | — | — |
 | US-412 | Échanger des messages sécurisés entre intervenants | `communication` | P2 | R5 | US-209 | — | — |
 | US-413 | Suivre les indicateurs SAD (attente, délais, charge) | `tableaux-bord` | P1 | R5 | US-401, US-405 | — | SAD-08 |
+| US-414 | Structurer l'établissement SAD : territoires, unités, programmes, services, paramètres par lieu (Devis 1.3, 12.1) | `organisation` | P1 | R3 | US-203, US-205 | 0024 | — |
+| US-415 | Limiter l'accès au dossier selon le territoire (attend QR-06) | `organisation` | P1 | R3 | US-414, US-204 | — | — |
+| US-416 | Enrichir les formulaires : calculs, validations croisées, préremplissage, brouillon, applicabilité, essai, retrait (Devis 1.2, 4.3-4.5, 4.9, 4.10) | `formulaires` | P1 | R3 | US-207 | 0010 | — |
+| US-417 | Consulter la chronologie unifiée des notes et l'historique du dossier (Devis 3.4, 3.6) | `dossier-sante` | P1 | R4 | US-402, US-421 | — | — |
+| US-418 | Joindre documents et médias au dossier (Devis 3.7) | `usager` | P2 | R4 | lot TI 3 | — | — |
+| US-419 | Exporter un dossier complet (Devis 3.8) | `usager` | P2 | R5 | US-417, US-418 | — | — |
+| US-420 | Assurer la continuité : absences, remplacements, transferts en bloc, suspension et reprise (Devis 2.7, 5.5, 5.11, 5.12) | `sad-planification` | P1 | R4 | US-405, US-425 | 0023 | — |
+| US-421 | Documenter selon le champ d'exercice; addenda, notes tardives, motif par type (Devis 4.1, 4.6, 4.7) | `sad-notes` | P1 | R4 | US-416 | 0018, 0023 | — |
+| US-422 | Confirmer et concilier les services rendus (Devis 7.1-7.6, 9.1) | `sad-services` | P1 | R4 | US-405 | — | — |
+| US-423 | Générer, ajuster et afficher les routes (Devis 6.1-6.3, 6.5-6.7) [INT] | `sad-routes` | P2 | R5 | US-405, US-406 | — | — |
+| US-424 | Gérer les partenaires et leur portail (Devis 8.1-8.6, 2.4) | `partenaires` | P2 | R5 | US-401, US-422 | — | — |
+| US-425 | Gérer horaires, disponibilités, absences et ports d'attache (Devis 5.1) | `sad-planification` | P1 | R4 | US-414 | — | — |
 
 ## 5. Correspondance avec les anciennes stories
 
