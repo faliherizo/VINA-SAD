@@ -58,6 +58,12 @@ public class GuideOuvert implements GuideDeLApplication {
         return horsDuParc;
     }
 
+    /** Un modèle de langage, hébergé ou non par l'établissement : de l'IA (ADR-0020). */
+    @Override
+    public boolean estFondeSurUnModele() {
+        return true;
+    }
+
     @Override
     public ReponseDUsage repondre(QuestionDUsage question) {
         Map<String, Object> demande = Map.of(

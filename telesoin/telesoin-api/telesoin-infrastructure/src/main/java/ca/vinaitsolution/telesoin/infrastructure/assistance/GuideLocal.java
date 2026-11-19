@@ -58,6 +58,12 @@ public class GuideLocal implements GuideDeLApplication {
         return false;
     }
 
+    /** Le mode d'emploi retrouvé par les mots de la question : pas un modèle appris. */
+    @Override
+    public boolean estFondeSurUnModele() {
+        return false;
+    }
+
     @Override
     public ReponseDUsage repondre(QuestionDUsage question) {
         String texte = normaliser(question.question());

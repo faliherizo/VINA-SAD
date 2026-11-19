@@ -1,11 +1,19 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.plateforme.MoteursDIa;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotChoixDesMoteursIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.LieuDeTraitement;
+import ca.vinaitsolution.telesoin.domain.plateforme.MoteurDIa;
 import ca.vinaitsolution.telesoin.infrastructure.interpretation.InterpreteCliniqueClaude;
 import ca.vinaitsolution.telesoin.infrastructure.interpretation.InterpreteCliniqueLocal;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,6 +37,12 @@ public class ConfigurationAideALInterpretation {
     /** Une lecture clinique n'est pas une page web : mieux vaut attendre que rendre trop vite. */
     private static final Duration DELAI_MAXIMAL = Duration.ofMinutes(5);
 
+    /** Clé du système au registre des usages (libellés « ia.systeme.interpretation.* »). */
+    private static final String SYSTEME = "interpretation";
+
+    /** Seul rédacteur distant connu. */
+    private static final String ANTHROPIC = "anthropic";
+
     @Bean
     public InterpreteClinique interpreteClinique(
             @Value("${telesoin.interpretation.redacteur:local}") String redacteur,
@@ -50,5 +64,31 @@ public class ConfigurationAideALInterpretation {
                 .timeout(DELAI_MAXIMAL)
                 .build();
         return new InterpreteCliniqueClaude(client, modele);
+    }
+
+    /**
+     * Les rédacteurs offerts (ADR-0027) : les règles locales, toujours, en premier — elles rédigent tant
+     * qu'un établissement n'a pas retenu un modèle —, puis le rédacteur configuré s'il est distant.
+     */
+    @Bean
+    public MoteursDIa<InterpreteClinique> moteursDeLInterpretation(
+            InterpreteClinique interpreteClinique,
+            @Value("${telesoin.interpretation.hebergement.pays:}") String pays,
+            @Value("${telesoin.interpretation.hebergement.region:}") String region,
+            DepotChoixDesMoteursIa choix, DepotAutorisationsIa autorisations,
+            CalendrierDesEtablissements calendrier) {
+        List<MoteursDIa.Offert<InterpreteClinique>> offerts = new ArrayList<>();
+        offerts.add(new MoteursDIa.Offert<>(new InterpreteCliniqueLocal(), interprete -> DeclarationDesMoteursIa
+                .integre(SYSTEME, interprete.signature(), interprete.estFondeSurUnModele(),
+                        interprete.transmetHorsDuParc())));
+        if (!(interpreteClinique instanceof InterpreteCliniqueLocal)) {
+            LieuDeTraitement lieu = DeclarationDesMoteursIa.lieuDeclare("telesoin.interpretation", ANTHROPIC, pays,
+                    region);
+            String cle = DeclarationDesMoteursIa.cleDistante(SYSTEME, ANTHROPIC);
+            offerts.add(new MoteursDIa.Offert<>(interpreteClinique, interprete -> new MoteurDIa(cle,
+                    interprete.signature(), "Anthropic", lieu, interprete.estFondeSurUnModele(),
+                    interprete.transmetHorsDuParc())));
+        }
+        return new MoteursDIa<>(SYSTEME, offerts, choix, autorisations, calendrier);
     }
 }

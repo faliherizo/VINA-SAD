@@ -1,12 +1,17 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.application.plateforme.ChoisirLeMoteurIa;
 import ca.vinaitsolution.telesoin.application.plateforme.ConsulterLaGouvernanceDeLIa;
+import ca.vinaitsolution.telesoin.application.plateforme.ExporterLInventaireDeLIa;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesAutorisationsIa;
+import ca.vinaitsolution.telesoin.application.plateforme.PerimetreDeLIa;
 import ca.vinaitsolution.telesoin.application.plateforme.VueAutorisationIa;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,7 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>L'exploitation le tient, sous {@code /api/exploitation} (réservé au super-administrateur par la
  * sécurité); l'établissement le consulte sous {@code /api/gouvernance-ia}, la permission décidant
- * dans le cas d'utilisation.
+ * dans le cas d'utilisation. L'établissement y retient aussi le moteur de chaque système, et en exporte
+ * l'inventaire (Devis 20.3, 21.1, 21.2, 21.4; ADR-0027).
  */
 @RestController
 public class GouvernanceIaController {
@@ -28,12 +34,17 @@ public class GouvernanceIaController {
 
     private final GererLesAutorisationsIa gerer;
     private final ConsulterLaGouvernanceDeLIa consulter;
+    private final ChoisirLeMoteurIa choisir;
+    private final ExporterLInventaireDeLIa exporter;
     private final FournisseurContexte fournisseurContexte;
 
     public GouvernanceIaController(GererLesAutorisationsIa gerer, ConsulterLaGouvernanceDeLIa consulter,
+                                   ChoisirLeMoteurIa choisir, ExporterLInventaireDeLIa exporter,
                                    FournisseurContexte fournisseurContexte) {
         this.gerer = gerer;
         this.consulter = consulter;
+        this.choisir = choisir;
+        this.exporter = exporter;
         this.fournisseurContexte = fournisseurContexte;
     }
 
@@ -60,5 +71,22 @@ public class GouvernanceIaController {
     @GetMapping("/api/gouvernance-ia")
     public ConsulterLaGouvernanceDeLIa.VueGouvernanceIa pourLEtablissement(HttpServletRequest requete) {
         return consulter.pourLEtablissement(fournisseurContexte.depuis(requete));
+    }
+
+    @PostMapping("/api/gouvernance-ia/systemes/{systeme}/moteur")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PerimetreDeLIa.VueChoixDeMoteurIa choisirLeMoteur(HttpServletRequest requete, @PathVariable String systeme,
+                                                             @RequestBody ChoisirLeMoteurIa.DemandeDeChoix demande) {
+        return choisir.choisir(fournisseurContexte.depuis(requete), systeme, demande);
+    }
+
+    /** En pièce jointe : l'inventaire se remet tel quel à l'organisme (Devis 21.1, 21.2, 21.4). */
+    @GetMapping("/api/gouvernance-ia/inventaire")
+    public ResponseEntity<ExporterLInventaireDeLIa.InventaireDeLIa> inventaire(HttpServletRequest requete) {
+        ExporterLInventaireDeLIa.InventaireDeLIa inventaire = exporter.exporter(fournisseurContexte.depuis(requete));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"inventaire-ia-%s-%s.json\""
+                        .formatted(inventaire.etablissement(), inventaire.jour()))
+                .body(inventaire);
     }
 }

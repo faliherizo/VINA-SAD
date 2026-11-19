@@ -103,6 +103,13 @@ telesoin:
     redacteur: ${TELESOIN_INTERPRETATION_REDACTEUR:local}
     modele: ${TELESOIN_INTERPRETATION_MODELE:claude-opus-5}
     cle-api: ${ANTHROPIC_API_KEY:}
+    # Lieu où le rédacteur distant traite les données (Devis 20.3, ADR-0027) : pays (code ISO, « CA ») et
+    # région, tels que le contrat du fournisseur les garantit. Exigés dès que le rédacteur est distant,
+    # sans valeur par défaut ; un pays autre que le Canada fait échouer le démarrage. Configurer un
+    # rédacteur distant l'offre seulement : chaque établissement le retient, sous autorisation écrite.
+    hebergement:
+      pays: ${TELESOIN_INTERPRETATION_HEBERGEMENT_PAYS:}
+      region: ${TELESOIN_INTERPRETATION_HEBERGEMENT_REGION:}
   assistant:
     # Aide automatisée du domicile — décisions d'architecture AD-56 et AD-58.
     #
@@ -137,6 +144,12 @@ telesoin:
     # s'oppose à l'assistant. Un établissement qui héberge le modèle chez lui le met à faux en
     # connaissance de cause, et cette déclaration l'engage.
     hors-du-parc: ${TELESOIN_ASSISTANT_HORS_DU_PARC:true}
+    # Lieu de traitement du moteur distant (Devis 20.3, ADR-0027) : exigé, sans valeur par défaut ; hors
+    # du Canada, la plateforme ne démarre pas. Le moteur distant est offert, non imposé : chaque
+    # établissement le retient à l'écran « Gouvernance de l'IA », sous autorisation écrite.
+    hebergement:
+      pays: ${TELESOIN_ASSISTANT_HEBERGEMENT_PAYS:}
+      region: ${TELESOIN_ASSISTANT_HEBERGEMENT_REGION:}
   guide:
     # Guide d'usage de l'application — décision d'architecture AD-63.
     #
@@ -162,6 +175,10 @@ telesoin:
     # Sans valeur par défaut : elle désigne à qui l'on parle.
     url-base: ${TELESOIN_GUIDE_URL:}
     fournisseur: ${TELESOIN_GUIDE_FOURNISSEUR:}
+    # Lieu de traitement du moteur distant (Devis 20.3, ADR-0027) : exigé, sans valeur par défaut.
+    hebergement:
+      pays: ${TELESOIN_GUIDE_HEBERGEMENT_PAYS:}
+      region: ${TELESOIN_GUIDE_HEBERGEMENT_REGION:}
     hors-du-parc: ${TELESOIN_GUIDE_HORS_DU_PARC:true}
   media:
     # Serveur média des appels audio et vidéo (section 10.6).

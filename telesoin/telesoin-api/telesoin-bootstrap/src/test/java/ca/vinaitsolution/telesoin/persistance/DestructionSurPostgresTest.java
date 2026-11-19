@@ -151,6 +151,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         StructureSadDEssai.peupler(jdbc, etablissement, usager, marque);
         // Lot B1 (073) : fiche SAD, ses listes, son historique en ajout seul, une consigne retirée.
         FicheUsagerDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot 15 (074) : un moteur d'IA retenu, effacé avec l'établissement.
+        MoteursIaDEssai.peupler(jdbc, etablissement, marque);
         return usager;
     }
 

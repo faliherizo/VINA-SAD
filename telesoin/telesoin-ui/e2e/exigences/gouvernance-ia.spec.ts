@@ -140,6 +140,56 @@ test.describe('FONC-S13 — gouvernance de l’IA', () => {
   });
 
   /*
+   * Devis 20.3, 21.1-21.4 (ADR-0027) : la fiche de chaque système se lit, l'établissement retient le moteur
+   * de l'aide à l'interprétation — motif exigé, choix daté et inscrit — et exporte l'inventaire.
+   */
+  async function ouvrirLaGouvernance(page: Page): Promise<void> {
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/gouvernance-ia');
+    await expect(page.getByRole('heading', { name: 'Moteurs retenus et inventaire', level: 2 })).toBeVisible();
+  }
+
+  test('fiches, puis choix du moteur : motif exigé, choix daté et inscrit au registre', async ({ page }) => {
+    const { choixDeMoteur } = scenario;
+    await ouvrirLaGouvernance(page);
+    for (const usage of gouvernance.usages) {
+      await expect(page.getByRole('heading', { name: usage.nom, level: 4 })).toBeVisible();
+      await expect(page.getByText(usage.fiche.supervision)).toBeVisible();
+    }
+    await expect(page.getByText(/Fournisseur d'essai \(fictif\); Canada, Région d'essai \(fictive\)/)).toBeVisible();
+    await expect(page.getByText('La plateforme n\'offre qu\'un moteur pour ce système : il n\'y a rien à choisir.'))
+      .toHaveCount(3);
+    await verifierLAccessibilite(page, 'Devis 21.2 — fiches et moteurs retenus');
+
+    const formulaire = page.getByRole('form', { name: choixDeMoteur.nom });
+    await formulaire.getByLabel('Moteur à retenir').selectOption(choixDeMoteur.moteur);
+    await formulaire.getByLabel('Motif du choix').fill('   ');
+    await formulaire.getByRole('button', { name: `Retenir ce moteur — ${choixDeMoteur.nom}` }).click();
+    await expect(page.getByText(choixDeMoteur.motifManquant)).toBeVisible();
+    await verifierLAccessibilite(page, 'Devis 20.3 — choix de moteur refusé, motif manquant');
+
+    await formulaire.getByLabel('Motif du choix').fill(choixDeMoteur.motif);
+    await formulaire.getByRole('button', { name: `Retenir ce moteur — ${choixDeMoteur.nom}` }).click();
+    await expect(page.getByText('Moteur retenu', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(`Moteur retenu aujourd'hui : ${choixDeMoteur.signature}.`)).toBeVisible();
+    const historique = page.getByRole('list', { name: `Choix de moteur — ${choixDeMoteur.nom}` });
+    await expect(historique).toContainText(choixDeMoteur.motif);
+    await expect(historique).toContainText('retenu par administration');
+    await verifierLAccessibilite(page, 'Devis 20.3 — moteur retenu et inscrit');
+  });
+
+  test('l’inventaire et les fiches s’exportent en fichier, et l’écran le dit', async ({ page }) => {
+    await ouvrirLaGouvernance(page);
+    const telechargement = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Exporter l\'inventaire et les fiches (JSON)' }).click();
+    const fichier = await telechargement;
+    expect(fichier.suggestedFilename()).toMatch(/^inventaire-ia-SQ-CN-\d{4}-\d{2}-\d{2}\.json$/);
+    await expect(page.getByRole('status').filter({ hasText: 'Inventaire exporté' })).toBeVisible();
+    await verifierLAccessibilite(page, 'Devis 21.1 — inventaire exporté');
+  });
+
+  /*
    * ADR-0020 : rédigée par un modèle, l'aide à l'interprétation suit l'autorisation de l'établissement.
    * Sans autorisation en vigueur, la demande quitte l'écran et la raison est dite; les lectures déjà
    * produites, elles, restent au dossier et à la file de revue (10.26.03 n'est pas rétroactif).

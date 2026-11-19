@@ -2,7 +2,10 @@ package ca.vinaitsolution.telesoin.application.assistance;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.assistance.AssistanceIndisponible;
+import ca.vinaitsolution.telesoin.application.plateforme.MoteursDIa;
 import ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel;
+import ca.vinaitsolution.telesoin.domain.plateforme.LieuDeTraitement;
+import ca.vinaitsolution.telesoin.domain.plateforme.MoteurDIa;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDuDomicile;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDuDomicile.ElementDuDossier;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseAssistant;
@@ -56,7 +59,11 @@ public class PoserUneQuestion {
     /** Fiches citables : les dernières remises, celles dont la personne se souvient. */
     private static final int FICHES_EXAMINEES = 10;
 
-    private final AssistantConversationnel assistant;
+    /** Dit à la personne qui pose sa question, devant la raison que le registre donne. */
+    static final String USAGE_REFUSE = "L'assistant retenu par l'établissement est un modèle d'intelligence "
+            + "artificielle, et il ne peut pas répondre ici";
+
+    private final MoteursDIa<AssistantConversationnel> assistants;
     private final DepotEpisodesSuivi depotEpisodes;
     private final DepotMesuresAttendues depotMesuresAttendues;
     private final DepotEducation depotEducation;
@@ -64,12 +71,26 @@ public class PoserUneQuestion {
     private final DepotConsentementsDAideAutomatisee depotConsentementsDAide;
     private final Clock horloge;
 
+    /** Un seul assistant, que tout établissement emploie : ce qu'il déclare de lui-même décide de la garde. */
     public PoserUneQuestion(AssistantConversationnel assistant, DepotEpisodesSuivi depotEpisodes,
                             DepotMesuresAttendues depotMesuresAttendues,
                             DepotEducation depotEducation, DepotConsentements depotConsentements,
                             DepotConsentementsDAideAutomatisee depotConsentementsDAide,
                             Clock horloge) {
-        this.assistant = assistant;
+        this(MoteursDIa.unique("assistant", assistant, PoserUneQuestion::decrire, null, etablissement -> horloge),
+                depotEpisodes, depotMesuresAttendues, depotEducation, depotConsentements, depotConsentementsDAide,
+                horloge);
+    }
+
+    /**
+     * @param assistants les assistants offerts; chaque établissement emploie celui qu'il a retenu (ADR-0027)
+     */
+    public PoserUneQuestion(MoteursDIa<AssistantConversationnel> assistants, DepotEpisodesSuivi depotEpisodes,
+                            DepotMesuresAttendues depotMesuresAttendues,
+                            DepotEducation depotEducation, DepotConsentements depotConsentements,
+                            DepotConsentementsDAideAutomatisee depotConsentementsDAide,
+                            Clock horloge) {
+        this.assistants = assistants;
         this.depotEpisodes = depotEpisodes;
         this.depotMesuresAttendues = depotMesuresAttendues;
         this.depotEducation = depotEducation;
@@ -91,7 +112,8 @@ public class PoserUneQuestion {
 
         AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
                 depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
-        exigerLeConsentementALAide(contexte, usager);
+        AssistantConversationnel assistant = assistants.exigerPour(contexte.etablissement(), USAGE_REFUSE);
+        exigerLeConsentementALAide(contexte, usager, assistant);
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, usager)
                 .orElseThrow(() -> new AccesRefuse(
@@ -172,7 +194,8 @@ public class PoserUneQuestion {
      * accepter un traitement local et refuser que ses données quittent l'établissement. Changer
      * d'assistant ne doit pas contourner ce refus en silence.
      */
-    private void exigerLeConsentementALAide(ContexteAutorisation contexte, IdentifiantUsager usager) {
+    private void exigerLeConsentementALAide(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                            AssistantConversationnel assistant) {
         Optional<ConsentementALAideAutomatisee> decision =
                 depotConsentementsDAide.pour(contexte, usager);
         if (decision.isEmpty()) {
@@ -183,9 +206,14 @@ public class PoserUneQuestion {
         if (!decision.get().autorise(assistant.transmetHorsDuParc())) {
             throw new AccesRefuse(assistant.transmetHorsDuParc() && decision.get().accorde()
                     ? "Cette personne accepte une aide automatisée, mais refuse que ses données "
-                            + "sortent de l'établissement. L'assistant configuré transmet hors du "
+                            + "sortent de l'établissement. L'assistant retenu transmet hors du "
                             + "parc : il ne répond pas."
                     : "Cette personne a refusé l'aide automatisée sur son dossier.");
         }
+    }
+
+    private static MoteurDIa decrire(AssistantConversationnel assistant) {
+        return new MoteurDIa("assistant-unique", assistant.signature(), "plateforme",
+                LieuDeTraitement.dansLaPlateforme(), assistant.estFondeSurUnModele(), assistant.transmetHorsDuParc());
     }
 }

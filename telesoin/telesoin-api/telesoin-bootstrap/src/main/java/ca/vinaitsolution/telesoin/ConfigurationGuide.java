@@ -3,8 +3,14 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.application.assistance.PoserUneQuestionDUsage;
 import ca.vinaitsolution.telesoin.application.documentation.ConsulterLeModeDEmploi;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.plateforme.MoteursDIa;
 import ca.vinaitsolution.telesoin.domain.documentation.DepotAide;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotChoixDesMoteursIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.LieuDeTraitement;
+import ca.vinaitsolution.telesoin.domain.plateforme.MoteurDIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.PlanDeNavigation;
@@ -14,6 +20,8 @@ import ca.vinaitsolution.telesoin.infrastructure.assistance.GuideOuvert;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -40,6 +48,12 @@ public class ConfigurationGuide {
 
     /** Une personne attend devant une bulle vide ; au-delà, elle conclut à une panne. */
     private static final Duration DELAI_MAXIMAL = Duration.ofSeconds(20);
+
+    /** Clé du système au registre des usages (libellés « ia.systeme.guide.* »). */
+    private static final String SYSTEME = "guide";
+
+    /** Seul moteur distant que le guide connaît. */
+    private static final String OUVERT = "ouvert";
 
     /** Un fichier de mode d'emploi par module du catalogue (FONC-S10). */
     @Bean
@@ -99,10 +113,36 @@ public class ConfigurationGuide {
                 horsDuParc);
     }
 
+    /**
+     * Les guides offerts (ADR-0027) : le guide local, toujours, en premier, puis le guide configuré s'il
+     * est distant — offert, et non imposé : chaque établissement retient le sien.
+     */
     @Bean
-    public PoserUneQuestionDUsage poserUneQuestionDUsage(GuideDeLApplication guide,
+    public MoteursDIa<GuideDeLApplication> moteursDuGuide(
+            GuideDeLApplication guideDeLApplication,
+            @Value("${telesoin.guide.fournisseur:}") String fournisseur,
+            @Value("${telesoin.guide.hebergement.pays:}") String pays,
+            @Value("${telesoin.guide.hebergement.region:}") String region,
+            DepotChoixDesMoteursIa choix, DepotAutorisationsIa autorisations,
+            CalendrierDesEtablissements calendrier) {
+        List<MoteursDIa.Offert<GuideDeLApplication>> offerts = new ArrayList<>();
+        offerts.add(new MoteursDIa.Offert<>(new GuideLocal(), guide -> DeclarationDesMoteursIa.integre(SYSTEME,
+                guide.signature(), guide.estFondeSurUnModele(), guide.transmetHorsDuParc())));
+        if (!(guideDeLApplication instanceof GuideLocal)) {
+            String prefixe = "telesoin.guide";
+            LieuDeTraitement lieu = DeclarationDesMoteursIa.lieuDeclare(prefixe, OUVERT, pays, region);
+            String quiFournit = DeclarationDesMoteursIa.fournisseurExige(prefixe, fournisseur);
+            String cle = DeclarationDesMoteursIa.cleDistante(SYSTEME, OUVERT);
+            offerts.add(new MoteursDIa.Offert<>(guideDeLApplication, guide -> new MoteurDIa(cle, guide.signature(),
+                    quiFournit, lieu, guide.estFondeSurUnModele(), guide.transmetHorsDuParc())));
+        }
+        return new MoteursDIa<>(SYSTEME, offerts, choix, autorisations, calendrier);
+    }
+
+    @Bean
+    public PoserUneQuestionDUsage poserUneQuestionDUsage(MoteursDIa<GuideDeLApplication> moteursDuGuide,
                                                          ConsulterLeModeDEmploi modeDEmploi,
                                                          Clock horloge) {
-        return new PoserUneQuestionDUsage(guide, modeDEmploi, horloge);
+        return new PoserUneQuestionDUsage(moteursDuGuide, modeDEmploi, horloge);
     }
 }

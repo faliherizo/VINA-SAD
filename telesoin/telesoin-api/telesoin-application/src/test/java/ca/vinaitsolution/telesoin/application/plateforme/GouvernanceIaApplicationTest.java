@@ -15,7 +15,6 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.ActivationDeModule;
-import ca.vinaitsolution.telesoin.domain.plateforme.AssujettissementALAutorisationIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIaInvalide;
 import ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIaRequise;
@@ -30,7 +29,8 @@ import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.NatureDeLaDecisionIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.RegistreDesAutorisationsIa;
-import ca.vinaitsolution.telesoin.domain.plateforme.SystemeDIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.LieuDeTraitement;
+import ca.vinaitsolution.telesoin.domain.plateforme.MoteurDIa;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import java.time.Clock;
 import java.time.Instant;
@@ -44,6 +44,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -119,10 +120,18 @@ class GouvernanceIaApplicationTest {
     private final List<UUID> identifiants = new ArrayList<>(List.of(PREMIERE, UUID.randomUUID()));
     private final GererLesAutorisationsIa registre =
             new GererLesAutorisationsIa(etablissements, autorisations, vise -> HORLOGE, () -> identifiants.removeFirst());
+    /** Un système servi par un seul moteur, tel qu'il se déclare. */
+    private static PerimetreDeLIa.DeclarationDeSysteme declare(String cle, CleDeModule module, String signature,
+                                                               boolean fondeSurUnModele, boolean transmet) {
+        MoteurDIa moteur = new MoteurDIa(cle + "-essai", signature, "plateforme", LieuDeTraitement.dansLaPlateforme(),
+                fondeSurUnModele, transmet);
+        return new PerimetreDeLIa.DeclarationDeSysteme(cle, module,
+                MoteursDIa.unique(cle, moteur, Function.identity(), new AutorisationsEnMemoire(), vise -> HORLOGE));
+    }
+
     private final PerimetreDeLIa perimetre = new PerimetreDeLIa(CATALOGUE, List.of(
-            new SystemeDIa("assistant", IA, "Assistant local (règles)", false),
-            new SystemeDIa("interpretation", new CleDeModule("education"), "Rédacteur local", false,
-                    AssujettissementALAutorisationIa.selonSonMoteur(false))), TRADUCTION);
+            declare("assistant", IA, "Assistant local (règles)", false, false),
+            declare("interpretation", new CleDeModule("education"), "Rédacteur local", false, false)), TRADUCTION);
     private final ConsulterLaGouvernanceDeLIa consulter =
             new ConsulterLaGouvernanceDeLIa(etablissements, modules, perimetre, vise -> HORLOGE);
     private final GererLesModulesDuTenant gererLesModules =
@@ -332,14 +341,15 @@ class GouvernanceIaApplicationTest {
         @Test
         @DisplayName("ADR-0020 : rédigée par un modèle, l'aide à l'interprétation est soumise malgré son module ordinaire")
         void interpretationParUnModele() {
-            PerimetreDeLIa parUnModele = new PerimetreDeLIa(CATALOGUE, List.of(new SystemeDIa("interpretation",
-                    EDUCATION, "Modèle m (Anthropic)", true, AssujettissementALAutorisationIa.selonSonMoteur(true))),
-                    TRADUCTION);
+            PerimetreDeLIa parUnModele = new PerimetreDeLIa(CATALOGUE, List.of(
+                    declare("interpretation", EDUCATION, "Modèle m (Anthropic)", true, true)), TRADUCTION);
 
-            assertThat(parUnModele.usages()).singleElement().satisfies(usage -> {
+            assertThat(parUnModele.usagesPour(GIM)).singleElement().satisfies(usage -> {
                 assertThat(usage.soumisALAutorisation()).isTrue();
                 assertThat(usage.assujettissement()).isEqualTo("PAR_SON_MOTEUR");
                 assertThat(usage.transmetHorsDuParc()).isTrue();
+                assertThat(usage.moteurs().empechement()).as("aucune autorisation inscrite : la raison est dite")
+                        .contains("aucune autorisation écrite");
             });
         }
 
@@ -358,9 +368,9 @@ class GouvernanceIaApplicationTest {
         @Test
         @DisplayName("un libellé de finalité ou de sources manquant empêche de constituer le registre des usages")
         void libelleManquant() {
-            List<SystemeDIa> systemes = List.of(new SystemeDIa("assistant", IA, "m", false));
+            List<PerimetreDeLIa.DeclarationDeSysteme> systemes = List.of(declare("assistant", IA, "m", false, false));
             assertThatThrownBy(() -> new PerimetreDeLIa(CATALOGUE, systemes, cle -> Optional.empty()))
-                    .isInstanceOf(LibelleManquant.class).hasMessageContaining("ia.systeme.assistant.finalite");
+                    .isInstanceOf(LibelleManquant.class).hasMessageContaining("ia.systeme.assistant.nom");
         }
     }
 }

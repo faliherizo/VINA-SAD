@@ -38,6 +38,7 @@ public class ConsulterLaGouvernanceDeLIa {
     /**
      * @param situation    voir {@link ca.vinaitsolution.telesoin.domain.plateforme.SituationDeLIa}
      * @param autorisations de la plus récemment inscrite à la plus ancienne
+     * @param usages        les systèmes, avec le moteur que l'établissement a retenu et leur fiche (Devis 21.2)
      */
     public record VueGouvernanceIa(String etablissement, String situation, List<VueAutorisationIa> autorisations,
                                    List<PerimetreDeLIa.VueSystemeDIa> usages) {
@@ -63,6 +64,6 @@ public class ConsulterLaGouvernanceDeLIa {
         return new VueGouvernanceIa(etablissement.code(), perimetre.situation(etat, aujourdHui).name(),
                 etat.autorisations().autorisations().stream()
                         .map(autorisation -> VueAutorisationIa.de(autorisation, aujourdHui)).toList(),
-                perimetre.usages());
+                perimetre.usagesPour(etablissement));
     }
 }

@@ -70,7 +70,8 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
                 Set.of("tenant", "journal", "plateforme", "securite", "donnees", "cyclevie", "documentation"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
-                        "gouvernance-ia.consulter", "evenements-securite.consulter", "evenements-securite.observer",
+                        "gouvernance-ia.consulter", "gouvernance-ia.choisir-moteur", "evenements-securite.consulter",
+                        "evenements-securite.observer",
                         "donnees.exporter", "cycles-de-vie.administrer",
                         "destructions.consulter", "utilisation.consulter")
                 .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),

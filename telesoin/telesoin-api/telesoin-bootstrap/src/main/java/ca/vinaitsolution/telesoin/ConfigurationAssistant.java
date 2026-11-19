@@ -1,6 +1,12 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.plateforme.MoteursDIa;
 import ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotChoixDesMoteursIa;
+import ca.vinaitsolution.telesoin.domain.plateforme.LieuDeTraitement;
+import ca.vinaitsolution.telesoin.domain.plateforme.MoteurDIa;
 import ca.vinaitsolution.telesoin.infrastructure.assistance.AssistantClaude;
 import ca.vinaitsolution.telesoin.infrastructure.assistance.AssistantLocal;
 import ca.vinaitsolution.telesoin.infrastructure.assistance.AssistantOuvert;
@@ -8,6 +14,8 @@ import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
@@ -45,6 +53,9 @@ public class ConfigurationAssistant {
      */
     private static final Duration DELAI_MAXIMAL = Duration.ofSeconds(30);
 
+    /** Clé du système au registre des usages (libellés « ia.systeme.assistant.* »). */
+    private static final String SYSTEME = "assistant";
+
     @Bean
     public AssistantConversationnel assistantConversationnel(
             @Value("${telesoin.assistant.moteur:local}") String moteur,
@@ -60,6 +71,39 @@ public class ConfigurationAssistant {
             case "ouvert" -> ouvert(modele, cleApi, urlBase, fournisseur, horsDuParc, lecteur);
             default -> new AssistantLocal();
         };
+    }
+
+    /**
+     * Les assistants offerts aux établissements (ADR-0027) : l'assistant local, toujours, en premier — il
+     * sert tant qu'un établissement n'en a pas retenu d'autre —, puis l'assistant configuré s'il est
+     * distant. Configurer un moteur distant l'<em>offre</em>; seul l'établissement le <em>retient</em>.
+     *
+     * <p>Le moteur distant déclare son fournisseur et son lieu de traitement; un lieu hors du Canada fait
+     * échouer le démarrage (Devis 20.3).
+     */
+    @Bean
+    public MoteursDIa<AssistantConversationnel> moteursDeLAssistant(
+            AssistantConversationnel assistantConversationnel,
+            @Value("${telesoin.assistant.moteur:local}") String moteur,
+            @Value("${telesoin.assistant.fournisseur:}") String fournisseur,
+            @Value("${telesoin.assistant.hebergement.pays:}") String pays,
+            @Value("${telesoin.assistant.hebergement.region:}") String region,
+            DepotChoixDesMoteursIa choix, DepotAutorisationsIa autorisations,
+            CalendrierDesEtablissements calendrier) {
+        List<MoteursDIa.Offert<AssistantConversationnel>> offerts = new ArrayList<>();
+        offerts.add(new MoteursDIa.Offert<>(new AssistantLocal(), assistant -> DeclarationDesMoteursIa.integre(
+                SYSTEME, assistant.signature(), assistant.estFondeSurUnModele(), assistant.transmetHorsDuParc())));
+        if (!(assistantConversationnel instanceof AssistantLocal)) {
+            String prefixe = "telesoin.assistant";
+            LieuDeTraitement lieu = DeclarationDesMoteursIa.lieuDeclare(prefixe, moteur, pays, region);
+            String quiFournit = assistantConversationnel instanceof AssistantClaude
+                    ? "Anthropic" : DeclarationDesMoteursIa.fournisseurExige(prefixe, fournisseur);
+            String cle = DeclarationDesMoteursIa.cleDistante(SYSTEME, moteur);
+            offerts.add(new MoteursDIa.Offert<>(assistantConversationnel, assistant -> new MoteurDIa(cle,
+                    assistant.signature(), quiFournit, lieu, assistant.estFondeSurUnModele(),
+                    assistant.transmetHorsDuParc())));
+        }
+        return new MoteursDIa<>(SYSTEME, offerts, choix, autorisations, calendrier);
     }
 
     private AssistantConversationnel anthropic(String modele, String cleApi) {

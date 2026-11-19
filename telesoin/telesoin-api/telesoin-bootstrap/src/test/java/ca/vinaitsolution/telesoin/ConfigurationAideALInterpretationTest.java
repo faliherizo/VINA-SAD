@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
  * Choix du rédacteur de l'aide à l'interprétation.
  *
  * <p>Ce qui est protégé : le rédacteur local est le défaut, et le rédacteur distant ne s'obtient
- * qu'explicitement — jamais par repli silencieux d'un côté ou de l'autre. Le choix reste pour
- * l'instant global à la plateforme; le rendre propre à chaque établissement est l'objet de
- * US-310 (module d'IA désactivé par défaut et registre d'autorisation, Contrat 10.26).
+ * qu'explicitement — jamais par repli silencieux d'un côté ou de l'autre. La configuration
+ * <em>offre</em> le rédacteur distant; chaque établissement le retient ou non (ADR-0027,
+ * {@code VerrouDeSouveraineteTest}).
  */
 @DisplayName("Configuration de l'aide à l'interprétation")
 class ConfigurationAideALInterpretationTest {

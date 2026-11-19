@@ -1930,8 +1930,68 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       json: { title: 'Règle métier', status: 422, detail: donneesGouvernanceIa.scenario.refusActivation },
     });
   });
+  /*
+   * Devis 20.3 (ADR-0027) — le moteur retenu par l'établissement, système par système. Comme le serveur :
+   * le motif est exigé, un moteur non offert est refusé, un modèle n'est retenu que sous une autorisation
+   * en vigueur (celle des données d'essai l'est), et le choix s'inscrit à l'historique, daté.
+   */
+  const usagesIa = structuredClone(donneesGouvernanceIa.usages).map((usage) => ({
+    ...usage,
+    moteurs: { ...usage.moteurs, choix: [] as object[] },
+  }));
   await page.route('**/api/gouvernance-ia', async (route) => {
-    await route.fulfill({ json: { ...donneesGouvernanceIa.etablissement, usages: donneesGouvernanceIa.usages } });
+    await route.fulfill({ json: { ...donneesGouvernanceIa.etablissement, usages: usagesIa } });
+  });
+  await page.route('**/api/gouvernance-ia/systemes/*/moteur', async (route) => {
+    const systeme = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[4] ?? '');
+    const usage = usagesIa.find((candidat) => candidat.cle === systeme);
+    const corps = route.request().postDataJSON() as { moteur: string; effectifDu: string | null; motif: string };
+    const moteur = usage?.moteurs.offerts.find((offert) => offert.cle === corps.moteur);
+    const refus = (detail: string, status = 422) =>
+      route.fulfill({ status, contentType: 'application/problem+json', json: { title: 'Règle métier', status, detail } });
+    if (!usage) {
+      await refus(`Aucun système d'IA « ${systeme} » n'est déclaré par la plateforme.`, 404);
+      return;
+    }
+    if (!moteur) {
+      await refus(`Ce moteur n'est pas offert pour « ${systeme} ».`);
+      return;
+    }
+    if (!corps.motif?.trim()) {
+      await refus(donneesGouvernanceIa.scenario.choixDeMoteur.motifManquant);
+      return;
+    }
+    const choix = {
+      moteur: moteur.cle,
+      effectifDu: corps.effectifDu ?? donneesGouvernanceIa.scenario.aujourdHui,
+      motif: corps.motif.trim(),
+      saisiPar: 'administration',
+      saisiA: new Date().toISOString(),
+    };
+    usage.moteurs.choix.unshift(choix);
+    if (choix.effectifDu <= donneesGouvernanceIa.scenario.aujourdHui) {
+      usage.moteurs.retenu = moteur;
+      usage.moteur = moteur.signature;
+    }
+    await route.fulfill({ status: 201, json: choix });
+  });
+  await page.route('**/api/gouvernance-ia/inventaire', async (route) => {
+    const { etablissement, situation, autorisations } = donneesGouvernanceIa.etablissement;
+    const tiers = usagesIa.flatMap((usage) => usage.moteurs.offerts).filter((moteur) => moteur.transmetHorsDuParc);
+    await route.fulfill({
+      headers: {
+        'Content-Disposition': `attachment; filename="inventaire-ia-${etablissement}-${donneesGouvernanceIa.scenario.aujourdHui}.json"`,
+      },
+      json: {
+        etablissement,
+        jour: donneesGouvernanceIa.scenario.aujourdHui,
+        produitA: new Date().toISOString(),
+        situation,
+        systemes: usagesIa,
+        tiers,
+        autorisations,
+      },
+    });
   });
 
   // ------------------------------------------------ FONC-S12 — nouveautés

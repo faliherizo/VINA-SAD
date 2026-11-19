@@ -121,6 +121,7 @@ http GET /api/extraction/{nomDuJeu}.xlsx
 http GET /api/formulaires
 http GET /api/formulaires/usagers/{usager}/fiches
 http GET /api/gouvernance-ia
+http GET /api/gouvernance-ia/inventaire
 http GET /api/interpretations/en-attente
 http GET /api/interpretations/{identifiant}
 http GET /api/interventions/charge
@@ -265,6 +266,7 @@ http POST /api/exploitation/modeles-de-parametrage
 http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions
 http POST /api/fin-de-contrat/accuse-de-reception
 http POST /api/formulaires/{code}/usagers/{usager}
+http POST /api/gouvernance-ia/systemes/{systeme}/moteur
 http POST /api/ingestion/mesures
 http POST /api/interpretations/{identifiant}/recommandations/{rang}/retenir
 http POST /api/interpretations/{identifiant}/revue

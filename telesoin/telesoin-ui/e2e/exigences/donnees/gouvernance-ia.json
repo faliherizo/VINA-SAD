@@ -1,35 +1,190 @@
 {
-  "source": "FONC-S13 — gouvernance de l'IA (Contrat 10.26.02-04, ADR-0016). Données d'essai : références fictives, préfixées ESSAI.",
+  "source": "FONC-S13 — gouvernance de l'IA (Contrat 10.26.02-04, ADR-0016); Devis 20.3, 21.1-21.4 (ADR-0027). Données d'essai : références fictives, préfixées ESSAI; le moteur distant, son fournisseur et sa région sont fictifs et nommés comme tels.",
   "usages": [
     {
       "cle": "assistant",
+      "nom": "Assistant du domicile",
       "module": "ia-assistance",
       "finalite": "Répondre aux questions que l'usager pose depuis son domicile par une réponse sourcée ou une orientation vers l'équipe.",
       "sources": "Prochaines mesures, messages de l'équipe et fiches remises, sous réserve du consentement à l'aide automatisée.",
       "moteur": "Assistant local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
       "transmetHorsDuParc": false,
       "soumisALAutorisation": true,
-      "assujettissement": "PAR_SON_MODULE"
+      "assujettissement": "PAR_SON_MODULE",
+      "fiche": {
+        "resultats": "Une réponse courte qui cite ses sources dans le dossier, ou une orientation vers l'équipe.",
+        "limites": "Ne reçoit ni valeurs de mesures, ni alertes : oriente toute question de santé vers l'équipe.",
+        "decisions": "Aucune décision clinique.",
+        "supervision": "Contrat restreint, signature affichée sous chaque réponse, question journalisée.",
+        "evaluation": "Essais de contrat contre chaque moteur. Aucune EFVP consignée dans la plateforme."
+      },
+      "moteurs": {
+        "retenu": {
+          "cle": "assistant-local",
+          "signature": "Assistant local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
+          "fournisseur": "plateforme (moteur intégré, aucun tiers)",
+          "pays": "CA",
+          "region": "hébergement de la plateforme (région du contrat de l'établissement)",
+          "fondeSurUnModele": false,
+          "transmetHorsDuParc": false
+        },
+        "offerts": [
+          {
+            "cle": "assistant-local",
+            "signature": "Assistant local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
+            "fournisseur": "plateforme (moteur intégré, aucun tiers)",
+            "pays": "CA",
+            "region": "hébergement de la plateforme (région du contrat de l'établissement)",
+            "fondeSurUnModele": false,
+            "transmetHorsDuParc": false
+          }
+        ],
+        "offreUnChoix": false,
+        "choix": [],
+        "empechement": null,
+        "choixNonOffert": null
+      }
     },
     {
       "cle": "guide",
+      "nom": "Guide de l'application",
       "module": "ia-assistance",
       "finalite": "Expliquer le fonctionnement de l'application à la personne qui s'en sert.",
       "sources": "Mode d'emploi de l'application seulement; aucun dossier d'usager.",
       "moteur": "Guide local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
       "transmetHorsDuParc": false,
       "soumisALAutorisation": true,
-      "assujettissement": "PAR_SON_MODULE"
+      "assujettissement": "PAR_SON_MODULE",
+      "fiche": {
+        "resultats": "Une explication tirée du mode d'emploi, citant la section consultée.",
+        "limites": "Ne connaît que le mode d'emploi des écrans ouverts à la personne.",
+        "decisions": "Aucune décision clinique ni administrative.",
+        "supervision": "Signature affichée sous la réponse; question journalisée.",
+        "evaluation": "Essais de contrat contre chaque moteur. Aucune EFVP consignée dans la plateforme."
+      },
+      "moteurs": {
+        "retenu": {
+          "cle": "guide-local",
+          "signature": "Guide local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
+          "fournisseur": "plateforme (moteur intégré, aucun tiers)",
+          "pays": "CA",
+          "region": "hébergement de la plateforme (région du contrat de l'établissement)",
+          "fondeSurUnModele": false,
+          "transmetHorsDuParc": false
+        },
+        "offerts": [
+          {
+            "cle": "guide-local",
+            "signature": "Guide local VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
+            "fournisseur": "plateforme (moteur intégré, aucun tiers)",
+            "pays": "CA",
+            "region": "hébergement de la plateforme (région du contrat de l'établissement)",
+            "fondeSurUnModele": false,
+            "transmetHorsDuParc": false
+          }
+        ],
+        "offreUnChoix": false,
+        "choix": [],
+        "empechement": null,
+        "choixNonOffert": null
+      }
     },
     {
       "cle": "interpretation",
+      "nom": "Aide à l'interprétation clinique",
       "module": "dossier-sante",
       "finalite": "Proposer à la personne soignante une lecture des mesures d'un usager, relue et statuée avant toute intégration au dossier.",
       "sources": "Mesures et observations d'une période bornée, dépouillées de tout identifiant direct.",
       "moteur": "Règles locales VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
       "transmetHorsDuParc": false,
       "soumisALAutorisation": false,
-      "assujettissement": "AUCUN_REGLES_DETERMINISTES"
+      "assujettissement": "AUCUN_REGLES_DETERMINISTES",
+      "fiche": {
+        "resultats": "Une synthèse : observations, pistes et recommandations, signée par son moteur.",
+        "limites": "Période bornée, sans identifiant direct; un modèle peut se tromper, d'où la revue.",
+        "decisions": "Peut influencer les décisions cliniques de la personne soignante qui la relit.",
+        "supervision": "Aucune synthèse n'est opposable sans revue professionnelle.",
+        "evaluation": "Essais automatisés de chaque rédacteur. Aucune EFVP consignée dans la plateforme."
+      },
+      "moteurs": {
+        "retenu": {
+          "cle": "interpretation-local",
+          "signature": "Règles locales VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
+          "fournisseur": "plateforme (moteur intégré, aucun tiers)",
+          "pays": "CA",
+          "region": "hébergement de la plateforme (région du contrat de l'établissement)",
+          "fondeSurUnModele": false,
+          "transmetHorsDuParc": false
+        },
+        "offerts": [
+          {
+            "cle": "interpretation-local",
+            "signature": "Règles locales VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",
+            "fournisseur": "plateforme (moteur intégré, aucun tiers)",
+            "pays": "CA",
+            "region": "hébergement de la plateforme (région du contrat de l'établissement)",
+            "fondeSurUnModele": false,
+            "transmetHorsDuParc": false
+          },
+          {
+            "cle": "interpretation-essai",
+            "signature": "Modèle d'essai v1 (ESSAI)",
+            "fournisseur": "Fournisseur d'essai (fictif)",
+            "pays": "CA",
+            "region": "Région d'essai (fictive)",
+            "fondeSurUnModele": true,
+            "transmetHorsDuParc": true
+          }
+        ],
+        "offreUnChoix": true,
+        "choix": [],
+        "empechement": null,
+        "choixNonOffert": null
+      }
+    },
+    {
+      "cle": "alertes",
+      "nom": "Alertes de télésurveillance",
+      "module": "telesurveillance",
+      "finalite": "Signaler à l'équipe soignante une mesure ou une réponse qui franchit un seuil du protocole publié.",
+      "sources": "Mesures et réponses de l'usager suivi, comparées aux seuils de son protocole.",
+      "moteur": "Règles de seuil du protocole publié (moteur de règles déterministe)",
+      "transmetHorsDuParc": false,
+      "soumisALAutorisation": false,
+      "assujettissement": "AUCUN_REGLES_DETERMINISTES",
+      "fiche": {
+        "resultats": "Une alerte portant son niveau, le seuil appliqué et une explication.",
+        "limites": "Applique les seuils tels que le protocole les fixe, sans apprentissage.",
+        "decisions": "Oriente l'attention de l'équipe soignante.",
+        "supervision": "Une personne prend en charge, escalade ou ferme l'alerte avec un motif.",
+        "evaluation": "Fonction pure rejouable sur l'historique. Pas de l'IA au sens du Contrat 10.26."
+      },
+      "moteurs": {
+        "retenu": {
+          "cle": "alertes-local",
+          "signature": "Règles de seuil du protocole publié (moteur de règles déterministe)",
+          "fournisseur": "plateforme (moteur intégré, aucun tiers)",
+          "pays": "CA",
+          "region": "hébergement de la plateforme (région du contrat de l'établissement)",
+          "fondeSurUnModele": false,
+          "transmetHorsDuParc": false
+        },
+        "offerts": [
+          {
+            "cle": "alertes-local",
+            "signature": "Règles de seuil du protocole publié (moteur de règles déterministe)",
+            "fournisseur": "plateforme (moteur intégré, aucun tiers)",
+            "pays": "CA",
+            "region": "hébergement de la plateforme (région du contrat de l'établissement)",
+            "fondeSurUnModele": false,
+            "transmetHorsDuParc": false
+          }
+        ],
+        "offreUnChoix": false,
+        "choix": [],
+        "empechement": null,
+        "choixNonOffert": null
+      }
     }
   ],
   "etablissement": {
@@ -45,12 +200,18 @@
         "valideAu": "2027-11-15",
         "natureEtFinalites": "Assistant du domicile et guide d'usage de l'application",
         "typesDeDonnees": "Questions de l'usager, prochaines mesures, messages de l'équipe",
-        "categories": ["RENSEIGNEMENTS_PERSONNELS", "RENSEIGNEMENTS_DE_SANTE"],
+        "categories": [
+          "RENSEIGNEMENTS_PERSONNELS",
+          "RENSEIGNEMENTS_DE_SANTE"
+        ],
         "mesures": "Moteur local; consentement de l'usager; revue humaine des synthèses",
         "tiers": "Aucun",
         "lieuDeTraitement": "Québec, parc informatique de l'établissement",
         "conditions": "Moteur local seulement",
-        "conditionsEnVigueur": ["Moteur local seulement", "Usagers majeurs seulement"],
+        "conditionsEnVigueur": [
+          "Moteur local seulement",
+          "Usagers majeurs seulement"
+        ],
         "inscritePar": "exploitation",
         "inscriteA": "2026-11-16T15:00:00Z",
         "decisions": [
@@ -85,6 +246,14 @@
       "dateDeLEcrit": "2026-11-17",
       "motif": "Risque jugé pour la confidentialité (10.26.03 a)"
     },
-    "refusActivation": "Aucune autorisation écrite de l'organisme d'utiliser l'IA n'est en vigueur (Contrat 10.26) : inscrivez-la au registre d'abord."
+    "refusActivation": "Aucune autorisation écrite de l'organisme d'utiliser l'IA n'est en vigueur (Contrat 10.26) : inscrivez-la au registre d'abord.",
+    "choixDeMoteur": {
+      "systeme": "interpretation",
+      "nom": "Aide à l'interprétation clinique",
+      "moteur": "interpretation-essai",
+      "signature": "Modèle d'essai v1 (ESSAI)",
+      "motif": "Décision ESSAI-2026-060 du comité de direction",
+      "motifManquant": "Un choix de moteur d'IA se motive (500 caractères au plus)."
+    }
   }
 }

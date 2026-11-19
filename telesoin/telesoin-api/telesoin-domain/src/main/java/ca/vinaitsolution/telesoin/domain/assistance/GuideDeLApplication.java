@@ -21,4 +21,7 @@ public interface GuideDeLApplication {
 
     /** Des données quittent-elles l'infrastructure de l'établissement ? */
     boolean transmetHorsDuParc();
+
+    /** Un modèle appris plutôt que des règles déclarées : soumis à l'autorisation de l'organisme (ADR-0020). */
+    boolean estFondeSurUnModele();
 }

@@ -68,6 +68,11 @@ public class AssistantClaude implements AssistantConversationnel {
     }
 
     @Override
+    public boolean estFondeSurUnModele() {
+        return true;
+    }
+
+    @Override
     public ReponseAssistant repondre(QuestionDuDomicile question) {
         StructuredMessageCreateParams<ConsigneDAssistance.ReponseJson> parametres = MessageCreateParams.builder()
                 .model(modele)

@@ -69,6 +69,11 @@ class PoserUneQuestionDUsageTest {
         public boolean transmetHorsDuParc() {
             return false;
         }
+
+        @Override
+        public boolean estFondeSurUnModele() {
+            return false;
+        }
     }
 
     /** Une section d'un module que l'établissement n'a pas activé : le guide ne doit pas la voir. */

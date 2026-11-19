@@ -107,6 +107,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
                 compte, "secret-totp-" + marque);
         StructureSadDEssai.peupler(jdbc, etablissement, usager, marque);
         FicheUsagerDEssai.peupler(jdbc, etablissement, usager, marque);
+        MoteursIaDEssai.peupler(jdbc, etablissement, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -178,6 +179,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/fiche_usager_changement.csv")).contains("preferences-" + marqueIci);
         assertThat(texte(paquet, "donnees/consigne_securite.csv")).contains("consigne-" + marqueIci);
         assertThat(texte(paquet, "donnees/fiche_usager.csv").lines().count()).as("une ligne d'en-tête, une fiche").isEqualTo(2);
+        assertThat(texte(paquet, "donnees/choix_moteur_ia.csv")).contains("motif-" + marqueIci, "interpretation-local");
         assertThat(texte(paquet, "donnees/questionnaire_version.csv")).contains("MPOC-SYMPTOMES");
         assertThat(texte(paquet, "donnees/compte_utilisateur.csv"))
                 .startsWith("identifiant,identifiant_metier,etablissement,nom_affichage,actif,")

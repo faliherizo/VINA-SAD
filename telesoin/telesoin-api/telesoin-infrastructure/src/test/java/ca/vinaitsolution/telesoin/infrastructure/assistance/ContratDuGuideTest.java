@@ -144,6 +144,8 @@ class ContratDuGuideTest {
     void se_nomme_et_declare(GuideDeLApplication guide) {
         assertThat(guide.signature()).isNotBlank();
         assertThatCode(guide::transmetHorsDuParc).doesNotThrowAnyException();
+        assertThat(guide.estFondeSurUnModele()).as("ADR-0027 : seul le guide local n'est pas un modèle")
+                .isEqualTo(!(guide instanceof GuideLocal));
     }
 
     @ParameterizedTest(name = "{0}")
