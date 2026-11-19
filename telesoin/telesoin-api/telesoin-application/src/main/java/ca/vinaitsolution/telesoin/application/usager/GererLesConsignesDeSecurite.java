@@ -62,6 +62,7 @@ public class GererLesConsignesDeSecurite {
     }
 
     /** Les consignes en vigueur aujourd'hui pour l'usager : ce que le bandeau met en évidence. */
+    @Journalise(ActeJournalise.CONSULTER_LES_CONSIGNES_DE_SECURITE)
     public List<VueConsigne> enVigueur(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return enVigueurPour(contexte, List.of(usager)).getOrDefault(usager, List.of());
     }
@@ -81,6 +82,7 @@ public class GererLesConsignesDeSecurite {
     }
 
     /** Toutes les consignes de l'usager, retirées et échues comprises : l'historique des risques. */
+    @Journalise(ActeJournalise.CONSULTER_LES_CONSIGNES_DE_SECURITE)
     public List<VueConsigne> toutes(ContexteAutorisation contexte, IdentifiantUsager usager) {
         exigerLaConsultation(contexte);
         LocalDate aujourdHui = calendrier.aujourdHui(contexte.etablissement());

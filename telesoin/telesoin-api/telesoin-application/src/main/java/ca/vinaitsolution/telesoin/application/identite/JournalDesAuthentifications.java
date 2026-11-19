@@ -18,4 +18,18 @@ public interface JournalDesAuthentifications {
     void refus(IdentifiantEtablissement etablissement, String compte, String motif);
 
     void reussite(IdentifiantEtablissement etablissement, String compte, String voie);
+
+    /**
+     * Le compte, ou son second facteur, vient de se verrouiller après des échecs répétés.
+     *
+     * @param motif ce qui s'est verrouillé, pour l'enquête; jamais montré à la personne
+     */
+    void verrouillage(IdentifiantEtablissement etablissement, String compte, String motif);
+
+    /**
+     * La session s'est fermée : déconnexion demandée, inactivité, revalidation échue ou compte retiré.
+     *
+     * @param cause la raison de la fermeture, pour l'enquête
+     */
+    void fermeture(IdentifiantEtablissement etablissement, String compte, String cause);
 }

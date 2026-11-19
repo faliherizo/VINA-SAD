@@ -129,6 +129,7 @@ public class GererConsentements {
         depotConsentements.enregistrer(consentement);
     }
 
+    @Journalise(ActeJournalise.CONSULTER_LES_CONSENTEMENTS)
     public List<VueConsentement> lister(ContexteAutorisation contexte, IdentifiantUsager usager) {
         contexte.exigerPermission("usager.consentements.consulter",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);

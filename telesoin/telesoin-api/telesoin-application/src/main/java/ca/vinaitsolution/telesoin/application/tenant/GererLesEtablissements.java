@@ -1,8 +1,11 @@
 package ca.vinaitsolution.telesoin.application.tenant;
 
+import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotFinsDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.FinDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.RemiseDeFinDeContratManquante;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -65,6 +68,7 @@ public class GererLesEtablissements {
         return depot.tous().stream().map(GererLesEtablissements::versVue).toList();
     }
 
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ETABLISSEMENT)
     public VueEtablissement inscrire(ContexteAutorisation contexte, Inscription demande) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
 
@@ -83,17 +87,20 @@ public class GererLesEtablissements {
         return versVue(etablissement);
     }
 
-    public void suspendre(ContexteAutorisation contexte, String code) {
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ETABLISSEMENT)
+    public void suspendre(ContexteAutorisation contexte, @EtablissementVise String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         depot.enregistrer(charger(code).suspendre());
     }
 
-    public void reactiver(ContexteAutorisation contexte, String code) {
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ETABLISSEMENT)
+    public void reactiver(ContexteAutorisation contexte, @EtablissementVise String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         depot.enregistrer(charger(code).reactiver());
     }
 
-    public void mettreEnService(ContexteAutorisation contexte, String code) {
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ETABLISSEMENT)
+    public void mettreEnService(ContexteAutorisation contexte, @EtablissementVise String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         depot.enregistrer(charger(code).mettreEnService());
     }
@@ -108,7 +115,8 @@ public class GererLesEtablissements {
      * engagement reste possible et garde la première échéance (le registre n'écrase rien); dans
      * l'ordre inverse, un établissement en clôture sans échéance ne pourrait plus jamais être clôturé.
      */
-    public void engagerLaCloture(ContexteAutorisation contexte, String code) {
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ETABLISSEMENT)
+    public void engagerLaCloture(ContexteAutorisation contexte, @EtablissementVise String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         Etablissement enCloture = charger(code).engagerLaCloture();
         finsDeContrat.enregistrer(FinDeContrat.engager(enCloture.identifiant(), contexte.identifiantUtilisateur(),
@@ -125,7 +133,8 @@ public class GererLesEtablissements {
      * l'extraction impossible. Un organisme qui ne veut pas de ses données ne bloque rien pour
      * autant : c'est la remise qui est exigée, non l'accusé de réception.
      */
-    public void cloturer(ContexteAutorisation contexte, String code) {
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ETABLISSEMENT)
+    public void cloturer(ContexteAutorisation contexte, @EtablissementVise String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         Etablissement cloture = charger(code).cloturer();
         finsDeContrat.de(cloture.identifiant()).orElseThrow(RemiseDeFinDeContratManquante::new)
@@ -133,7 +142,8 @@ public class GererLesEtablissements {
         depot.enregistrer(cloture);
     }
 
-    public void renommer(ContexteAutorisation contexte, String code, String nouveauNom) {
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ETABLISSEMENT)
+    public void renommer(ContexteAutorisation contexte, @EtablissementVise String code, String nouveauNom) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         depot.enregistrer(charger(code).renommer(nouveauNom));
     }

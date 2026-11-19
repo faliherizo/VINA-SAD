@@ -6,10 +6,8 @@ import ca.vinaitsolution.telesoin.application.espaceusager.RepondreAuQuestionnai
 import ca.vinaitsolution.telesoin.application.espaceusager.SaisirMesureParUsager;
 import ca.vinaitsolution.telesoin.application.interpretation.ConsulterLesSyntheses;
 import ca.vinaitsolution.telesoin.application.interpretation.GererLeConsentementALAide;
-import ca.vinaitsolution.telesoin.application.sante.TenirLaListeDesProblemes;
-import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
+import ca.vinaitsolution.telesoin.application.sante.ConsulterLeDossierDeSante;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesAllergies;
-import ca.vinaitsolution.telesoin.application.sante.TenirLesConsultations;
 import ca.vinaitsolution.telesoin.application.sante.VuesDuDossierDeSante;
 import ca.vinaitsolution.telesoin.application.interpretation.InterpreterLeDossier;
 import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
@@ -60,10 +58,7 @@ public class EspaceUsagerController {
     private final InterpreterLeDossier interpreterLeDossier;
     private final ConsulterLesSyntheses consulterLesSyntheses;
     private final GererLeConsentementALAide gererLeConsentement;
-    private final TenirLaListeDesProblemes problemes;
-    private final TenirLesAllergies allergies;
-    private final TenirLeProfilMedicamenteux medication;
-    private final TenirLesConsultations consultations;
+    private final ConsulterLeDossierDeSante dossierDeSante;
     private final FournisseurContexte fournisseurContexte;
 
     public EspaceUsagerController(ConsulterEspaceUsager consulterEspaceUsager,
@@ -73,9 +68,7 @@ public class EspaceUsagerController {
                                   InterpreterLeDossier interpreterLeDossier,
                                   ConsulterLesSyntheses consulterLesSyntheses,
                                   GererLeConsentementALAide gererLeConsentement,
-                                  TenirLaListeDesProblemes problemes, TenirLesAllergies allergies,
-                                  TenirLeProfilMedicamenteux medication,
-                                  TenirLesConsultations consultations,
+                                  ConsulterLeDossierDeSante dossierDeSante,
                                   FournisseurContexte fournisseurContexte) {
         this.consulterEspaceUsager = consulterEspaceUsager;
         this.saisirMesureParUsager = saisirMesureParUsager;
@@ -84,10 +77,7 @@ public class EspaceUsagerController {
         this.interpreterLeDossier = interpreterLeDossier;
         this.consulterLesSyntheses = consulterLesSyntheses;
         this.gererLeConsentement = gererLeConsentement;
-        this.problemes = problemes;
-        this.allergies = allergies;
-        this.medication = medication;
-        this.consultations = consultations;
+        this.dossierDeSante = dossierDeSante;
         this.fournisseurContexte = fournisseurContexte;
     }
 
@@ -216,13 +206,9 @@ public class EspaceUsagerController {
      */
     @GetMapping("/{identifiantUsager}/sante")
     public MaSante maSante(HttpServletRequest requete, @PathVariable UUID identifiantUsager) {
-        ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
-        IdentifiantUsager usager = new IdentifiantUsager(identifiantUsager);
-        return new MaSante(
-                problemes.consulter(contexte, usager),
-                allergies.consulter(contexte, usager),
-                medication.consulter(contexte, usager),
-                consultations.consulter(contexte, usager));
+        ConsulterLeDossierDeSante.VueDossier dossier = dossierDeSante.pourLaPersonne(
+                fournisseurContexte.depuis(requete), new IdentifiantUsager(identifiantUsager));
+        return new MaSante(dossier.problemes(), dossier.allergies(), dossier.medication(), dossier.consultations());
     }
 
     /** Vue de « Ma santé » : les quatre volets, sans aucune action. */

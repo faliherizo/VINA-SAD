@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -39,8 +41,26 @@ public class ConsulterLeDossierDeSante {
                              List<VuesDuDossierDeSante.VueConsultation> consultations) {
     }
 
+    @Journalise(ActeJournalise.CONSULTER_DOSSIER_DE_SANTE)
     public VueDossier executer(ContexteAutorisation contexte, IdentifiantUsager usager) {
         contexte.exigerPermission("dossier-sante.dossier.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        return volets(contexte, usager);
+    }
+
+    /**
+     * « Ma santé » : les mêmes volets, lus par la personne elle-même ou par le proche consenti.
+     *
+     * <p>Sans la permission de l'équipe : chaque volet vérifie déjà le titre de lecture, qui admet
+     * l'usager et le proche. Elle passe pourtant par ici plutôt que par les quatre volets appelés un à
+     * un depuis l'adresse, pour que la lecture d'un proche laisse sa trace au journal comme celle de
+     * l'équipe (devis 16.13, ADR-0031).
+     */
+    @Journalise(ActeJournalise.CONSULTER_DOSSIER_DE_SANTE)
+    public VueDossier pourLaPersonne(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return volets(contexte, usager);
+    }
+
+    private VueDossier volets(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return new VueDossier(
                 problemes.consulter(contexte, usager),
                 allergies.consulter(contexte, usager),

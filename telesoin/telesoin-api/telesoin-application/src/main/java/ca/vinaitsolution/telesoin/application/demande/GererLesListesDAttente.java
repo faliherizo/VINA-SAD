@@ -61,6 +61,7 @@ public class GererLesListesDAttente {
     }
 
     /** La liste d'attente d'un service, dans la portée de la personne. */
+    @Journalise(ActeJournalise.CONSULTER_LA_FILE_DES_DEMANDES)
     public Page<VueInscription> liste(ContexteAutorisation contexte, UUID service, Pagination pagination) {
         AccesAuxDemandes.exigerLaConsultationDesListes(contexte);
         IdentifiantValeur leService = acces.sources().referentiels().referentiel(contexte.etablissement(),
@@ -96,6 +97,7 @@ public class GererLesListesDAttente {
     }
 
     /** L'historique des priorités d'une inscription, depuis son inscription, en ajout seul. */
+    @Journalise(ActeJournalise.CONSULTER_UNE_DEMANDE)
     public List<VueChangement> historique(ContexteAutorisation contexte, String inscription) {
         AccesAuxDemandes.exigerLaConsultationDesListes(contexte);
         InscriptionEnListeDAttente lue = charger(contexte, inscription, AccesAuxDemandes.CONSULTER_LES_LISTES);

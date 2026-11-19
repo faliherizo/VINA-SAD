@@ -104,6 +104,7 @@ public class GererLesConsentementsParFinalite {
     }
 
     /** Les finalités actives, et celles qui, désactivées depuis, gardent un historique pour cet usager. */
+    @Journalise(ActeJournalise.CONSULTER_LES_CONSENTEMENTS)
     public List<VueFinalite> consulter(ContexteAutorisation contexte, IdentifiantUsager usager) {
         contexte.exigerPermission(CONSULTER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
                 Role.ROLE_TS_INSCRIPTION);

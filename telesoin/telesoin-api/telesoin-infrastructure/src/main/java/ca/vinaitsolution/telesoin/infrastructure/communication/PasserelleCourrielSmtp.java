@@ -77,8 +77,10 @@ public class PasserelleCourrielSmtp implements PasserelleDEnvoi {
             return ResultatEnvoi.aboutit();
         } catch (MailException echec) {
             // Le motif va au journal, jamais à l'usager : « adresse rejetée par le serveur » se dit
-            // à l'exploitation, pas à une personne de quatre-vingts ans qui n'y peut rien.
-            JOURNAL.warn("Courriel non remis à l'usager {} : {}", envoi.usager(), echec.getMessage());
+            // à l'exploitation, pas à une personne de quatre-vingts ans qui n'y peut rien. Le journal
+            // technique n'en reçoit que la nature : le texte du serveur de courriel cite l'adresse du
+            // destinataire, un renseignement personnel qui n'y a pas sa place (ADR-0031).
+            JOURNAL.warn("Courriel non remis à l'usager {} : {}", envoi.usager(), echec.getClass().getSimpleName());
             return ResultatEnvoi.echoue(echec.getMessage());
         }
     }

@@ -106,6 +106,7 @@ public class ConsulterFileAlertes {
      * de la personne par son épisode ouvert, comme pour la lecture du dossier : l'adresse saisie à la
      * main n'ouvre pas ce que la cohorte a caché.
      */
+    @Journalise(ActeJournalise.CONSULTER_FILE_ALERTES)
     public List<LigneFile> parUsager(ContexteAutorisation contexte, IdentifiantUsager usager, int limite) {
         contexte.exigerPermission("telesurveillance.alertes.consulter",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);

@@ -43,6 +43,7 @@ public class ConsulterLesDemandes {
      * @param categorie {@link CategorieDeFile} attendue; toutes les demandes ouvertes si absente
      * @param service   valeur du référentiel des services offerts, pour n'en regarder qu'un
      */
+    @Journalise(ActeJournalise.CONSULTER_LA_FILE_DES_DEMANDES)
     public Page<VueDemande> file(ContexteAutorisation contexte, String categorie, UUID service,
                                  Pagination pagination) {
         AccesAuxDemandes.exigerLaConsultation(contexte);

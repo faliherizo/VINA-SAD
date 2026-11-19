@@ -168,11 +168,16 @@ public class OuvrirUneSession {
         }
         CompteUtilisateur compte = trouve.get();
         boolean motDePasseJuste = empreintes.correspond(identifiants.motDePasse(), compte.empreinteMotDePasse());
-        if (!motDePasseJuste || !compte.peutSeConnecterA(maintenant)) {
+        boolean ouvert = compte.peutSeConnecterA(maintenant);
+        if (!motDePasseJuste || !ouvert) {
             compte.constaterUnEchec(maintenant, regles.politiqueDe(compte).verrouillage());
             depotComptes.enregistrer(compte);
             journal.refus(compte.etablissement(), compte.identifiant(),
                     motDePasseJuste ? "compte désactivé ou verrouillé" : "mot de passe erroné");
+            if (ouvert && compte.estVerrouilleA(maintenant)) {
+                journal.verrouillage(compte.etablissement(), compte.identifiant(),
+                        "mot de passe : seuil d'échecs atteint");
+            }
             throw refus();
         }
         return compte;
@@ -191,9 +196,11 @@ public class OuvrirUneSession {
                 .orElseThrow(OuvrirUneSession::refus);
         SecondFacteur facteur = depotFacteurs.parCompte(identifiantCompte).orElseThrow(OuvrirUneSession::refus);
         if (!compte.peutSeConnecterA(maintenant)) {
+            journal.refus(compte.etablissement(), compte.identifiant(),
+                    "second facteur : compte désactivé ou verrouillé");
             throw refus();
         }
-        if (!codeAccepte(facteur, code, codeDeSecours, maintenant)) {
+        if (!codeAccepte(compte, facteur, new Code(code, codeDeSecours), maintenant)) {
             journal.refus(compte.etablissement(), compte.identifiant(), "second facteur erroné");
             throw refus();
         }
@@ -216,7 +223,8 @@ public class OuvrirUneSession {
         }
         CompteUtilisateur compte = compteAuthentifie(new Identifiants(identifiantCompte, motDePasse), maintenant);
         Optional<SecondFacteur> facteur = depotFacteurs.parCompte(compte.identifiant()).filter(SecondFacteur::estActif);
-        if (facteur.isPresent() && (estVide(code) || !codeAccepte(facteur.get(), code.strip(), false, maintenant))) {
+        if (facteur.isPresent()
+                && (estVide(code) || !codeAccepte(compte, facteur.get(), new Code(code.strip(), false), maintenant))) {
             journal.refus(compte.etablissement(), compte.identifiant(), "réauthentification : second facteur erroné");
             throw refus();
         }
@@ -224,14 +232,25 @@ public class OuvrirUneSession {
         return maintenant;
     }
 
-    private boolean codeAccepte(SecondFacteur facteur, String code, boolean codeDeSecours, Instant maintenant) {
+    /** Le code saisi, et s'il s'agit d'un code de secours. */
+    private record Code(String valeur, boolean deSecours) {
+    }
+
+    private boolean codeAccepte(CompteUtilisateur compte, SecondFacteur facteur, Code code, Instant maintenant) {
+        boolean ouvert = !facteur.estVerrouilleA(maintenant);
         try {
-            return codeDeSecours
-                    ? facteur.consommerUnCodeDeSecours(code, empreintes, maintenant)
-                    : facteur.verifier(code, calcul, maintenant);
+            boolean accepte = code.deSecours()
+                    ? facteur.consommerUnCodeDeSecours(code.valeur(), empreintes, maintenant)
+                    : facteur.verifier(code.valeur(), calcul, maintenant);
+            if (!accepte && ouvert && facteur.estVerrouilleA(maintenant)) {
+                journal.verrouillage(compte.etablissement(), compte.identifiant(),
+                        "second facteur : seuil d'échecs atteint");
+            }
+            return accepte;
         } catch (RegleMetierViolee verrou) {
             // Le verrouillage doit être *dit* : « reprenez dans quelques minutes » ne renseigne pas
-            // sur le compte, et évite de s'acharner.
+            // sur le compte, et évite de s'acharner. Le refus, lui, laisse sa trace comme les autres.
+            journal.refus(compte.etablissement(), compte.identifiant(), "second facteur verrouillé ou inactif");
             throw new AccesRefuse(verrou.getMessage());
         } finally {
             depotFacteurs.enregistrer(facteur);

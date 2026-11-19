@@ -9,7 +9,6 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.Optional;
 import org.springframework.lang.NonNull;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -36,9 +35,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class FiltreSessionEnVigueur extends OncePerRequestFilter {
 
     private final ComptesEnVigueur comptes;
+    private final FermetureDeSession fermeture;
 
-    public FiltreSessionEnVigueur(ComptesEnVigueur comptes) {
+    public FiltreSessionEnVigueur(ComptesEnVigueur comptes, FermetureDeSession fermeture) {
         this.comptes = comptes;
+        this.fermeture = fermeture;
     }
 
     @Override
@@ -48,8 +49,7 @@ public class FiltreSessionEnVigueur extends OncePerRequestFilter {
         Optional<UtilisateurTelesoin> utilisateur = EtablirLaSessionHttp.identiteDeposee(session);
         if (utilisateur.isPresent()
                 && !comptes.enVigueur(utilisateur.get().identifiant(), utilisateur.get().etablissement())) {
-            session.invalidate();
-            SecurityContextHolder.clearContext();
+            fermeture.fermer(session, FermetureDeSession.COMPTE_RETIRE);
             reponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }

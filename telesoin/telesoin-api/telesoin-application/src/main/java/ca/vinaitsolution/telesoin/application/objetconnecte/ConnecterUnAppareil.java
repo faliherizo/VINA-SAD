@@ -116,6 +116,7 @@ public class ConnecterUnAppareil {
      * ici (DYN-09) : l'adresse lisait le dépôt sans rien vérifier, la porte du transport filtrant
      * seule par rôle codé.
      */
+    @Journalise(ActeJournalise.CONSULTER_LES_TRAMES)
     public Page<DepotObjetsConnectes.TrameArchivee> trames(ContexteAutorisation contexte, String numeroDeSerie,
                                                            Pagination pagination) {
         contexte.exigerPermission("objets-connectes.appareils.consulter",

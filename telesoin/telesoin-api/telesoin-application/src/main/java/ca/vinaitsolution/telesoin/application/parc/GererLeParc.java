@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.parc;
 
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.parc.Appareil;
 import ca.vinaitsolution.telesoin.domain.parc.DepotParc;
 import ca.vinaitsolution.telesoin.domain.parc.EtatAppareil;
@@ -40,6 +42,7 @@ public class GererLeParc {
     public record CommandeEntree(String numeroDeSerie, FamilleAppareil famille, String modele) {
     }
 
+    @Journalise(ActeJournalise.ADMINISTRER_LE_PARC)
     public void entrerEnParc(ContexteAutorisation contexte, CommandeEntree commande) {
         contexte.exigerPermission("objets-connectes.parc.gerer", Role.ROLE_TS_PARC);
 
@@ -60,6 +63,7 @@ public class GererLeParc {
      * pas suivi produit un appareil sorti du stock, jamais réclamé, et invisible dans les compteurs
      * de réserve.
      */
+    @Journalise(ActeJournalise.ADMINISTRER_LE_PARC)
     public void attribuer(ContexteAutorisation contexte, String numeroDeSerie,
                           IdentifiantUsager usager) {
         contexte.exigerPermission("objets-connectes.parc.attribuer",
@@ -74,6 +78,7 @@ public class GererLeParc {
         depotParc.enregistrer(appareil);
     }
 
+    @Journalise(ActeJournalise.ADMINISTRER_LE_PARC)
     public void activer(ContexteAutorisation contexte, String numeroDeSerie) {
         contexte.exigerPermission("objets-connectes.parc.gerer", Role.ROLE_TS_PARC);
         Appareil appareil = charger(contexte, numeroDeSerie);
@@ -81,6 +86,7 @@ public class GererLeParc {
         depotParc.enregistrer(appareil);
     }
 
+    @Journalise(ActeJournalise.ADMINISTRER_LE_PARC)
     public void signalerUnDefaut(ContexteAutorisation contexte, String numeroDeSerie, String motif) {
         contexte.exigerPermission("objets-connectes.parc.suivre",
                 Role.ROLE_TS_PARC, Role.ROLE_TS_INTERVENANT);
@@ -89,6 +95,7 @@ public class GererLeParc {
         depotParc.enregistrer(appareil);
     }
 
+    @Journalise(ActeJournalise.ADMINISTRER_LE_PARC)
     public void demanderLaRecuperation(ContexteAutorisation contexte, String numeroDeSerie,
                                        String motif) {
         contexte.exigerPermission("objets-connectes.parc.suivre",
@@ -98,6 +105,7 @@ public class GererLeParc {
         depotParc.enregistrer(appareil);
     }
 
+    @Journalise(ActeJournalise.ADMINISTRER_LE_PARC)
     public void mettreEnDesinfection(ContexteAutorisation contexte, String numeroDeSerie) {
         contexte.exigerPermission("objets-connectes.parc.gerer", Role.ROLE_TS_PARC);
         Appareil appareil = charger(contexte, numeroDeSerie);
@@ -105,6 +113,7 @@ public class GererLeParc {
         depotParc.enregistrer(appareil);
     }
 
+    @Journalise(ActeJournalise.ADMINISTRER_LE_PARC)
     public void remettreEnStock(ContexteAutorisation contexte, String numeroDeSerie) {
         contexte.exigerPermission("objets-connectes.parc.gerer", Role.ROLE_TS_PARC);
         Appareil appareil = charger(contexte, numeroDeSerie);

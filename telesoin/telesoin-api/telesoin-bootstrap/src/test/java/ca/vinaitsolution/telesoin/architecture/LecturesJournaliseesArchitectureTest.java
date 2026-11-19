@@ -1,0 +1,336 @@
+package ca.vinaitsolution.telesoin.architecture;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaCodeUnit;
+import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.SortedMap;
+import java.util.SortedSet;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Devis 16.13 et 18.13 (lot 11, ADR-0031) — chaque lecture d'un renseignement de santé laisse une
+ * trace au journal de l'établissement.
+ *
+ * <p>Le journal est tenu par un aspect ({@code AspectJournalisation}) qui consigne toute méthode
+ * portant {@link Journalise} : un cas d'utilisation sans l'annotation ne laisse aucune trace, et
+ * rien ne le signale. Cet essai en fait une règle vérifiée. Est <em>à journaliser</em> toute méthode
+ * publique d'un cas d'utilisation qui reçoit un {@link ContexteAutorisation} — c'est-à-dire qu'une
+ * personne déclenche — et qui :
+ *
+ * <ul>
+ *   <li>appartient à un contexte qui tient des renseignements de santé
+ *       ({@link #CONTEXTES_DE_SANTE}), qu'elle lise ou écrive;</li>
+ *   <li>ou, dans tout autre contexte, désigne un usager ({@link IdentifiantUsager}).</li>
+ * </ul>
+ *
+ * <p>Elle est en règle si elle porte {@link Journalise}, ou si <strong>tous</strong> ses appelants
+ * sont eux-mêmes en règle — une lecture composée par un cas d'utilisation journalisé (les quatre
+ * volets du dossier de santé, lus par {@code ConsulterLeDossierDeSante}) n'a pas à laisser quatre
+ * traces de plus. Un seul appelant non journalisé, un contrôleur par exemple, et elle redevient
+ * fautive. Sinon, elle figure nommément parmi les {@link #EXCEPTIONS}, avec son motif.
+ *
+ * <p>Refus par défaut : un contexte nouveau doit être classé avant que l'essai passe, et une
+ * exception qui ne sert plus fait échouer l'essai, pour qu'elle ne survive pas à sa raison.
+ */
+@DisplayName("Chaque lecture d'un renseignement de santé est journalisée (devis 16.13, ADR-0031)")
+class LecturesJournaliseesArchitectureTest {
+
+    private static final JavaClasses CLASSES = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            // Les classes d'essai des modules voisins arrivent par leur archive « -tests » : leurs
+            // appels ne sont pas des appelants de production.
+            .withImportOption(emplacement -> !emplacement.contains("-tests.jar")
+                    && !emplacement.contains("/test-classes/"))
+            .importPackages("ca.vinaitsolution.telesoin");
+
+    private static final Pattern CONTEXTE =
+            Pattern.compile("^ca\\.vinaitsolution\\.telesoin\\.application\\.(\\w+)$");
+
+    /** Contexte → les renseignements de santé qu'il tient. */
+    private static final Map<String, String> CONTEXTES_DE_SANTE = Map.ofEntries(
+            Map.entry("alerte", "alertes cliniques d'un usager"),
+            Map.entry("assistance", "questions posées à l'assistant, qui portent souvent le symptôme"),
+            Map.entry("cohorte", "usagers suivis et leur état"),
+            Map.entry("communication", "messages, appels et rappels échangés avec un usager"),
+            Map.entry("consentement", "consentements d'un usager"),
+            Map.entry("demande", "demandes de services : motif, besoins, usager visé"),
+            Map.entry("donnees", "export et destruction de toutes les données de l'établissement"),
+            Map.entry("dossier", "dossier de télésurveillance : mesures, alertes, suivi"),
+            Map.entry("education", "fiches éducatives remises à un usager"),
+            Map.entry("espaceusager", "ce que l'usager ou son proche lit de son propre dossier"),
+            Map.entry("evaluation", "extraction des données d'évaluation"),
+            Map.entry("interpretation", "synthèses d'aide à l'interprétation"),
+            Map.entry("intervention", "notes d'intervention"),
+            Map.entry("mesure", "mesures reçues"),
+            Map.entry("objetconnecte", "trames reçues des objets connectés"),
+            Map.entry("questionnaire", "formulaires remplis au sujet d'un usager"),
+            Map.entry("rapport", "rapports produits sur les données de l'établissement"),
+            Map.entry("sante", "dossier de santé : problèmes, allergies, médication, consultations"),
+            Map.entry("suivi", "épisodes de suivi"),
+            Map.entry("tableaubord", "file d'alertes"),
+            Map.entry("tache", "tâches de suivi d'un usager"),
+            Map.entry("usager", "registre, fiche et consignes de sécurité d'un usager"));
+
+    /**
+     * Contexte → pourquoi il ne tient aucun renseignement de santé. Ses méthodes qui désignent un
+     * usager restent néanmoins soumises à la règle.
+     */
+    private static final Map<String, String> CONTEXTES_SANS_SANTE = Map.ofEntries(
+            Map.entry("compte", "compte de la personne connectée"),
+            Map.entry("cyclevie", "définition des cycles de vie : configuration"),
+            Map.entry("documentation", "mode d'emploi de l'application"),
+            Map.entry("identite", "comptes, rôles et facteurs d'authentification, journalisés au titre des "
+                    + "privilèges"),
+            Map.entry("journal", "journal d'utilisation : références seulement (ADR-0013); sa consultation et son "
+                    + "export sont eux-mêmes journalisés"),
+            Map.entry("modele", "modèles de paramétrage"),
+            Map.entry("organisation", "territoires, points de service, équipes et paramètres locaux"),
+            Map.entry("parc", "inventaire des appareils; leur attribution à un usager tombe sous la règle de "
+                    + "l'identifiant d'usager"),
+            Map.entry("plateforme", "modules, paramètres et gouvernance de l'IA"),
+            Map.entry("profil", "profil professionnel de la personne connectée"),
+            Map.entry("protocole", "définition des protocoles, sans usager"),
+            Map.entry("referentiel", "valeurs des référentiels"),
+            Map.entry("securite", "registre des événements de sécurité, journalisé à part"),
+            Map.entry("tenant", "registre des établissements et de leurs contrats"),
+            Map.entry("volumetrie", "dénombrements agrégés"));
+
+    private static final String CONFIGURATION = "configuration ou catalogue, sans usager ni renseignement de santé";
+    private static final String DENOMBREMENT = "dénombrement agrégé, non nominatif";
+    private static final String GARDE = "garde d'accès : refuse ou laisse passer, ne rend aucune donnée";
+    private static final String DEFINITION_D_INSTRUMENT = "définition d'un instrument, sans usager";
+    private static final String REGISTRE_DES_DONNEES = "registre de l'exploitation : dates, portée et empreintes, "
+            + "aucune donnée de l'établissement";
+
+    /** Méthode (classe.méthode) laissée sans trace → pourquoi ce n'est pas une lecture à journaliser. */
+    private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
+            Map.entry("ConsulterLesCorrespondants.executer", "membres de l'équipe que l'usager peut joindre : "
+                    + "noms de professionnels, rien du dossier"),
+            Map.entry("EchangerDesMessages.marquerLu", "accusé de lecture : écrit une date, ne rend aucun contenu; "
+                    + "la lecture du fil est journalisée (CONSULTER_LES_MESSAGES)"),
+            Map.entry("HoraireDesRappels.enVigueur", CONFIGURATION),
+            Map.entry("ReglerLesRappels.consulter", CONFIGURATION),
+            Map.entry("PasserUnAppel.quitter", "départ d'un participant : ne lit ni n'écrit rien du dossier; "
+                    + "l'entrée et la fin de l'appel sont journalisées"),
+            Map.entry("PasserUnAppel.appelsOuvertsDe", "sonde des appels entrants : identifiant et état de "
+                    + "l'appel, sans contenu clinique; l'ouverture et l'entrée sont journalisées"),
+            Map.entry("PasserUnAppel.historique", "métadonnées d'appels (dates, durées, participants), sans "
+                    + "contenu clinique; chaque appel est journalisé à l'ouverture, à l'entrée et à la fin"),
+            Map.entry("PasserUnAppel.compteurs", DENOMBREMENT),
+            Map.entry("SuivreUnDossierEnDirect.exigerLAbonnement", "garde d'abonnement au flux en direct d'un "
+                    + "dossier ouvert : la lecture du dossier est journalisée (CONSULTER_DOSSIER)"),
+            Map.entry("ConsulterLesDemandes.compteurs", DENOMBREMENT),
+            Map.entry("ConduireLaFinDeContrat.consulter", REGISTRE_DES_DONNEES),
+            Map.entry("ConduireLaFinDeContrat.verifierLaProduction", GARDE + "; la production est journalisée "
+                    + "(EXPORTER_LES_DONNEES)"),
+            Map.entry("ConsulterLesDestructions.lister", REGISTRE_DES_DONNEES),
+            Map.entry("ConsulterLesDestructions.attestation", REGISTRE_DES_DONNEES),
+            Map.entry("DetruireLesDonnees.lister", REGISTRE_DES_DONNEES),
+            Map.entry("DetruireLesDonnees.attestation", REGISTRE_DES_DONNEES),
+            Map.entry("ExporterLesDonnees.verifier", GARDE + "; l'export est journalisé (EXPORTER_LES_DONNEES)"),
+            Map.entry("ExporterLesDonnees.lister", REGISTRE_DES_DONNEES),
+            Map.entry("GererLesDemandesDeTransmission.lister", REGISTRE_DES_DONNEES),
+            Map.entry("GererLeContenuEducatif.bibliotheque", CONFIGURATION),
+            Map.entry("GererLeContenuEducatif.mesFiches", "fiches génériques lues par la personne à qui elles ont "
+                    + "été remises; la remise est journalisée (REMETTRE_FICHE_EDUCATIVE)"),
+            Map.entry("GererLeContenuEducatif.marquerLue", "accusé de lecture d'une fiche générique"),
+            Map.entry("ConsulterMesAcces.executer", "personnes dont la personne connectée peut ouvrir l'espace : "
+                    + "identités, sans renseignement de santé"),
+            Map.entry("ConsulterDictionnaire.executer", "description des variables des jeux de données"),
+            Map.entry("ExtraireJeuDeDonnees.verifierLAcces", GARDE + "; l'extraction est journalisée "
+                    + "(EXTRAIRE_DONNEES)"),
+            Map.entry("DocumenterUneIntervention.charge", DENOMBREMENT),
+            Map.entry("ConnecterUnAppareil.appairagesDe", "appareils appairés : modèle, numéro de série, état, sans "
+                    + "mesure; l'appairage est journalisé (APPAIRER_APPAREIL), les trames le sont à la lecture"),
+            Map.entry("ConnecterUnAppareil.lister", "appareils appairés : modèle, numéro de série, état, sans mesure"),
+            Map.entry("ConsulterLeCatalogueDesAppareils.modeles", CONFIGURATION),
+            Map.entry("ConsulterLeCatalogueDesAppareils.modele", CONFIGURATION),
+            Map.entry("ConsulterLeCatalogueDesAppareils.exigerLaConsultation", GARDE),
+            Map.entry("RedigerQuestionnaire.referentielsUtilisables", DEFINITION_D_INSTRUMENT),
+            Map.entry("RedigerQuestionnaire.series", DEFINITION_D_INSTRUMENT),
+            Map.entry("RedigerQuestionnaire.typesDeQuestion", DEFINITION_D_INSTRUMENT),
+            Map.entry("RedigerQuestionnaire.provenances", DEFINITION_D_INSTRUMENT),
+            Map.entry("RedigerQuestionnaire.consulter", DEFINITION_D_INSTRUMENT),
+            Map.entry("RedigerQuestionnaire.lister", DEFINITION_D_INSTRUMENT),
+            Map.entry("RedigerQuestionnaire.versions", DEFINITION_D_INSTRUMENT),
+            Map.entry("RemplirUnFormulaire.offerts", CONFIGURATION),
+            Map.entry("ProduireUnRapport.catalogue", CONFIGURATION),
+            Map.entry("TenirLeProfilMedicamenteux.chercherUnProduit", "recherche au catalogue des produits, sans "
+                    + "usager"),
+            Map.entry("PorteeDuDossier.exigerLAcces", GARDE),
+            Map.entry("PorteeDuDossier.exiger", GARDE),
+            Map.entry("GererLesTaches.compteurs", DENOMBREMENT),
+            Map.entry("ConsulterLaChargeDesTerritoires.consulter", DENOMBREMENT),
+            Map.entry("GererLesUsagers.colonnesDImport", "description du format d'import"),
+            Map.entry("GererLeParc.chezLUsager", "appareils prêtés : modèle et numéro de série, sans mesure; "
+                    + "l'attribution est journalisée (ADMINISTRER_LE_PARC)"));
+
+    private static Optional<String> contexteDe(JavaClass classe) {
+        Matcher correspondance = CONTEXTE.matcher(classe.getPackageName());
+        return correspondance.matches() ? Optional.of(correspondance.group(1)) : Optional.empty();
+    }
+
+    private static Stream<JavaClass> casDUtilisation() {
+        return CLASSES.stream()
+                .filter(classe -> contexteDe(classe).isPresent())
+                .filter(classe -> classe.getModifiers().contains(JavaModifier.PUBLIC))
+                .filter(classe -> !classe.isInterface() && !classe.isRecord() && !classe.isEnum()
+                        && !classe.isAnnotation() && classe.isTopLevelClass());
+    }
+
+    private static boolean recoitUnContexte(JavaMethod methode) {
+        return methode.getRawParameterTypes().stream().anyMatch(type -> type.isEquivalentTo(ContexteAutorisation.class));
+    }
+
+    private static boolean designeUnUsager(JavaMethod methode) {
+        return methode.getRawParameterTypes().stream().anyMatch(type -> type.isEquivalentTo(IdentifiantUsager.class));
+    }
+
+    /** Méthodes publiques qu'une personne déclenche et que la règle couvre. */
+    private static Stream<JavaMethod> methodesSoumises() {
+        return casDUtilisation().flatMap(classe -> classe.getMethods().stream())
+                .filter(methode -> methode.getModifiers().contains(JavaModifier.PUBLIC))
+                .filter(methode -> !methode.getModifiers().contains(JavaModifier.STATIC))
+                .filter(LecturesJournaliseesArchitectureTest::recoitUnContexte)
+                .filter(methode -> CONTEXTES_DE_SANTE.containsKey(contexteDe(methode.getOwner()).orElseThrow())
+                        || designeUnUsager(methode));
+    }
+
+    private static String cle(JavaCodeUnit methode) {
+        return methode.getOwner().getSimpleName() + "." + methode.getName();
+    }
+
+    /** Les accès à la méthode, et à la méthode d'interface qu'elle réalise : on l'appelle souvent par son port. */
+    private static Set<JavaCodeUnit> appelants(JavaMethod methode) {
+        String[] parametres = methode.getRawParameterTypes().stream().map(JavaClass::getName).toArray(String[]::new);
+        Stream<JavaMethod> declarations = Stream.concat(Stream.of(methode),
+                methode.getOwner().getAllRawInterfaces().stream()
+                        .map(port -> port.tryGetMethod(methode.getName(), parametres))
+                        .flatMap(Optional::stream));
+        return declarations.flatMap(declaration -> declaration.getAccessesToSelf().stream())
+                .map(acces -> acces.getOrigin())
+                .collect(Collectors.toSet());
+    }
+
+    /** Journalisée, ou appelée seulement par du code qui l'est (cycles exclus). */
+    private static boolean enRegle(JavaCodeUnit unite, Set<JavaCodeUnit> parcourues) {
+        if (unite.isAnnotatedWith(Journalise.class)) {
+            return true;
+        }
+        if (!(unite instanceof JavaMethod methode) || !parcourues.add(unite)) {
+            return false;
+        }
+        Set<JavaCodeUnit> appelants = appelants(methode);
+        return !appelants.isEmpty() && appelants.stream().allMatch(appelant -> enRegle(appelant, parcourues));
+    }
+
+    private static SortedSet<String> fautives() {
+        return methodesSoumises()
+                .filter(methode -> !enRegle(methode, new HashSet<>()))
+                .map(LecturesJournaliseesArchitectureTest::cle)
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    @Test
+    @DisplayName("chaque contexte applicatif est classé : renseignements de santé ou non, avec son motif")
+    void contextesClasses() {
+        SortedSet<String> contextes = casDUtilisation().map(classe -> contexteDe(classe).orElseThrow())
+                .collect(Collectors.toCollection(TreeSet::new));
+        SortedSet<String> nonClasses = new TreeSet<>(contextes);
+        nonClasses.removeAll(CONTEXTES_DE_SANTE.keySet());
+        nonClasses.removeAll(CONTEXTES_SANS_SANTE.keySet());
+        Set<String> enDouble = new TreeSet<>(CONTEXTES_DE_SANTE.keySet());
+        enDouble.retainAll(CONTEXTES_SANS_SANTE.keySet());
+        SortedSet<String> perimes = new TreeSet<>(CONTEXTES_DE_SANTE.keySet());
+        perimes.addAll(CONTEXTES_SANS_SANTE.keySet());
+        perimes.removeAll(contextes);
+
+        assertThat(nonClasses).as("contextes à classer").isEmpty();
+        assertThat(enDouble).as("contextes classés deux fois").isEmpty();
+        assertThat(perimes).as("contextes classés qui n'existent plus").isEmpty();
+    }
+
+    @Test
+    @DisplayName("chaque lecture ou écriture d'un renseignement de santé porte @Journalise, ou figure parmi les "
+            + "exceptions motivées")
+    void lecturesJournalisees() {
+        SortedSet<String> nonExceptees = fautives();
+        nonExceptees.removeAll(EXCEPTIONS.keySet());
+
+        assertThat(methodesSoumises().count()).as("le périmètre n'est pas vide").isGreaterThan(100);
+        assertThat(nonExceptees).as("cas d'utilisation sans trace au journal").isEmpty();
+    }
+
+    @Test
+    @DisplayName("une exception qui ne correspond plus à une méthode laissée sans trace fait échouer l'essai")
+    void exceptionsVivantes() {
+        SortedSet<String> perimees = new TreeSet<>(EXCEPTIONS.keySet());
+        perimees.removeAll(fautives());
+
+        assertThat(perimees).as("exceptions sans objet").isEmpty();
+        assertThat(EXCEPTIONS.values()).allSatisfy(motif -> assertThat(motif).isNotBlank());
+    }
+
+    @Test
+    @DisplayName("une lecture composée n'est en règle que si tous ses appelants le sont")
+    void compositionVerifiee() {
+        SortedMap<String, Boolean> volets = new TreeMap<>();
+        methodesSoumises().filter(methode -> methode.getOwner().getPackageName().endsWith(".sante"))
+                .filter(methode -> methode.getName().equals("consulter"))
+                .forEach(methode -> volets.put(cle(methode), enRegle(methode, new HashSet<>())));
+
+        assertThat(volets).as("les quatre volets, lus par le dossier de santé journalisé")
+                .containsOnlyKeys("TenirLaListeDesProblemes.consulter", "TenirLeProfilMedicamenteux.consulter",
+                        "TenirLesAllergies.consulter", "TenirLesConsultations.consulter")
+                .containsValues(true)
+                .doesNotContainValue(false);
+    }
+
+    @Test
+    @DisplayName("@Journalise n'est posée que sur une méthode qui reçoit le contexte : sans lui, l'aspect "
+            + "n'écrit rien")
+    void journaliseAvecUnContexte() {
+        SortedSet<String> sansContexte = casDUtilisation().flatMap(classe -> classe.getMethods().stream())
+                .filter(methode -> methode.isAnnotatedWith(Journalise.class))
+                .filter(methode -> !recoitUnContexte(methode))
+                .map(LecturesJournaliseesArchitectureTest::cle)
+                .collect(Collectors.toCollection(TreeSet::new));
+
+        assertThat(sansContexte).as("annotations sans effet").isEmpty();
+    }
+
+    @Test
+    @DisplayName("un point d'entrée HTTP ne lit aucun dépôt : il passe par un cas d'utilisation, qui journalise")
+    void pointsDEntreeParLesCasDUtilisation() {
+        SortedSet<String> lecturesDirectes = CLASSES.stream()
+                .filter(classe -> classe.getPackageName().equals("ca.vinaitsolution.telesoin.infrastructure.web"))
+                .flatMap(classe -> classe.getFields().stream())
+                .filter(champ -> champ.getRawType().getPackageName().startsWith("ca.vinaitsolution.telesoin.domain"))
+                .filter(champ -> champ.getRawType().getSimpleName().startsWith("Depot"))
+                .map(JavaField::getFullName)
+                .collect(Collectors.toCollection(TreeSet::new));
+
+        assertThat(lecturesDirectes).as("contrôleurs branchés sur un dépôt").isEmpty();
+    }
+}

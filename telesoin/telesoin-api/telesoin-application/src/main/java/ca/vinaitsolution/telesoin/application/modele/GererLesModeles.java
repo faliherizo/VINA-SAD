@@ -1,8 +1,11 @@
 package ca.vinaitsolution.telesoin.application.modele;
 
+import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -11,14 +14,14 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModeles;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
-import ca.vinaitsolution.telesoin.domain.plateforme.ModeleDeParametrage;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModeleDeParametrage.ParametreDeModele;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModeleDeParametrage.RoleDeModele;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModeleDeParametrage.ValeurDeModele;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModeleDeParametrage;
 import ca.vinaitsolution.telesoin.domain.plateforme.ParametresDuModule;
-import ca.vinaitsolution.telesoin.domain.plateforme.RapportDApplication;
 import ca.vinaitsolution.telesoin.domain.plateforme.RapportDApplication.Issue;
 import ca.vinaitsolution.telesoin.domain.plateforme.RapportDApplication.Ligne;
+import ca.vinaitsolution.telesoin.domain.plateforme.RapportDApplication;
 import ca.vinaitsolution.telesoin.domain.plateforme.VoletDeModele;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Libelles;
@@ -75,6 +78,7 @@ public class GererLesModeles {
      * Capture les valeurs actives, les rôles personnalisés actifs, les paramètres fixés, les
      * formulaires publiés et les cycles de vie configurés.
      */
+    @Journalise(ActeJournalise.APPLIQUER_UN_MODELE)
     public ModeleDeParametrage capturer(ContexteAutorisation contexte, String code, String libelle, String depuis) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement source = inscrit(depuis);
@@ -85,7 +89,8 @@ public class GererLesModeles {
         return modele;
     }
 
-    public RapportDApplication appliquer(ContexteAutorisation contexte, String code, String modele, boolean aligner) {
+    @Journalise(ActeJournalise.APPLIQUER_UN_MODELE)
+    public RapportDApplication appliquer(ContexteAutorisation contexte, @EtablissementVise String code, String modele, boolean aligner) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement cible = inscrit(code);
         ModeleDeParametrage applique = modeles.parCode(modele)

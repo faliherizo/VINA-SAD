@@ -108,6 +108,7 @@ public class OrienterLesDemandes {
     }
 
     /** Les orientations d'une demande, avec leurs commentaires, les plus récentes d'abord. */
+    @Journalise(ActeJournalise.CONSULTER_UNE_DEMANDE)
     public List<VueOrientation> deLaDemande(ContexteAutorisation contexte, String demande) {
         AccesAuxDemandes.exigerLaConsultation(contexte);
         DemandeDeService lue = acces.demande(contexte, demande, AccesAuxDemandes.CONSULTER);
@@ -115,6 +116,7 @@ public class OrienterLesDemandes {
     }
 
     /** Les orientations qui attendent une réponse des équipes de la personne — ou de tout l'établissement. */
+    @Journalise(ActeJournalise.CONSULTER_LA_FILE_DES_DEMANDES)
     public List<VueOrientation> aRepondre(ContexteAutorisation contexte) {
         AccesAuxDemandes.exigerLOrientation(contexte);
         return vues(contexte, orientations.enAttente(contexte, acces.porteeDe(contexte, AccesAuxDemandes.ORIENTER)));

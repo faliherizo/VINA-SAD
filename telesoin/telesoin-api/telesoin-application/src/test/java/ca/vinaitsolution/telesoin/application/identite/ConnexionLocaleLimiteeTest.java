@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.ConnexionInstitutionnelleExigee;
 import ca.vinaitsolution.telesoin.domain.identite.MotifDAccesLocal;
 import ca.vinaitsolution.telesoin.domain.identite.PolitiqueDAuthentification;
+import ca.vinaitsolution.telesoin.domain.identite.SecondFacteur;
 import ca.vinaitsolution.telesoin.domain.identite.SeuilsDeVerrouillage;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -178,6 +179,9 @@ class ConnexionLocaleLimiteeTest {
         assertThatThrownBy(() -> entrer("inf.tremblay", MOT_DE_PASSE)).isInstanceOf(AccesRefuse.class);
         assertThat(memoire.journal.contient("REFUS|SQ-CN|inf.tremblay|mot de passe erroné")).isTrue();
         assertThat(memoire.journal.contient("REFUS|SQ-CN|inf.tremblay|compte désactivé ou verrouillé")).isTrue();
+        // Le verrouillage est un événement à lui seul, consigné une fois — au moment où il survient.
+        assertThat(memoire.journal.lignes).filteredOn(ligne -> ligne.startsWith("VERROUILLAGE|"))
+                .containsExactly("VERROUILLAGE|SQ-CN|inf.tremblay|mot de passe : seuil d'échecs atteint");
     }
 
     @Test
@@ -187,6 +191,36 @@ class ConnexionLocaleLimiteeTest {
         assertThatThrownBy(() -> ouvrirUneSession.acheverAvecLeSecondFacteur("inf.tremblay", "C0", false))
                 .isInstanceOf(AccesRefuse.class);
         assertThat(memoire.journal.contient("second facteur erroné")).isTrue();
+    }
+
+    @Test
+    @DisplayName("le verrouillage du second facteur, puis chaque refus qui le heurte, sont journalisés (lot 11)")
+    void verrouillageDuSecondFacteur() {
+        memoire.facteurs.enregistrer(AuthentificationEnMemoire.facteurActif("inf.tremblay", MAINTENANT));
+        for (int essai = 0; essai < SecondFacteur.ECHECS_AVANT_VERROUILLAGE; essai++) {
+            assertThatThrownBy(() -> ouvrirUneSession.acheverAvecLeSecondFacteur("inf.tremblay", "C0", false))
+                    .isInstanceOf(AccesRefuse.class);
+        }
+        assertThat(memoire.journal.contient("VERROUILLAGE|SQ-CN|inf.tremblay|second facteur : seuil d'échecs atteint"))
+                .isTrue();
+
+        assertThatThrownBy(() -> ouvrirUneSession.acheverAvecLeSecondFacteur("inf.tremblay", "C0", false))
+                .isInstanceOf(AccesRefuse.class).hasMessageContaining("quelques minutes");
+        assertThat(memoire.journal.contient("REFUS|SQ-CN|inf.tremblay|second facteur verrouillé ou inactif")).isTrue();
+        assertThat(memoire.journal.lignes).filteredOn(ligne -> ligne.startsWith("VERROUILLAGE|")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("un compte verrouillé qui présente son second facteur est refusé, et le refus journalisé")
+    void secondFacteurSurCompteVerrouille() {
+        memoire.facteurs.enregistrer(AuthentificationEnMemoire.facteurActif("inf.tremblay", MAINTENANT));
+        CompteUtilisateur compte = memoire.comptes.parIdentifiantDeConnexion("inf.tremblay").orElseThrow();
+        compte.desactiver();
+        memoire.comptes.enregistrer(compte);
+        assertThatThrownBy(() -> ouvrirUneSession.acheverAvecLeSecondFacteur("inf.tremblay", "C0", false))
+                .isInstanceOf(AccesRefuse.class);
+        assertThat(memoire.journal.contient("REFUS|SQ-CN|inf.tremblay|second facteur : compte désactivé ou verrouillé"))
+                .isTrue();
     }
 
     @Test

@@ -45,10 +45,11 @@ public class PasserelleJournalSeul implements PasserelleDEnvoi {
 
     @Override
     public ResultatEnvoi envoyer(EnvoiNotification envoi) {
-        // Le contenu journalisé est sans risque : le domaine interdit le clinique sur ce canal, et
-        // ce qui reste est une invitation neutre à ouvrir la plateforme.
-        JOURNAL.info("Notification non émise (aucun relais {} configuré) — usager {}, message « {} »",
-                canal.libelle(), envoi.usager(), envoi.message());
+        // Le corps du message n'est pas journalisé (ADR-0031). Le domaine interdit déjà le clinique
+        // sur ce canal, mais le journal technique ne doit pas dépendre de cette garantie lointaine :
+        // un texte de rappel paramétré par l'établissement peut nommer une mesure ou un traitement.
+        JOURNAL.info("Notification non émise (aucun relais {} configuré) — usager {}",
+                canal.libelle(), envoi.usager());
         return ResultatEnvoi.echoue("aucun relais " + canal.libelle() + " configuré");
     }
 }

@@ -60,6 +60,7 @@ public class GererLeConsentementALAide {
                            boolean autoriseLeRedacteurDistant, String note) {
     }
 
+    @Journalise(ActeJournalise.CONSULTER_LES_CONSENTEMENTS)
     public Decision consulter(ContexteAutorisation contexte, IdentifiantUsager usager) {
         exigerLeTitre(contexte, usager);
         return versDecision(contexte.etablissement(), usager, depot.pour(contexte, usager));

@@ -66,6 +66,7 @@ public class RattacherLesUsagers {
     }
 
     /** Une page du registre, chaque usager avec son rattachement — ou sans, s'il n'en a pas. */
+    @Journalise(ActeJournalise.CONSULTER_LE_REGISTRE_DES_USAGERS)
     public Page<VueRattachement> rechercher(ContexteAutorisation contexte, String terme, Pagination pagination) {
         exigerLaGestion(contexte);
         Page<Usager> page = usagers.rechercher(contexte, terme, pagination);

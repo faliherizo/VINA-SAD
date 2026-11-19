@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.interpretation;
 
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
@@ -8,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.interpretation.Observation;
 import ca.vinaitsolution.telesoin.domain.interpretation.PisteClinique;
 import ca.vinaitsolution.telesoin.domain.interpretation.Recommandation;
 import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -92,6 +94,7 @@ public class ConsulterLesSyntheses {
      * {@link #parIdentifiant} : l'usager et le proche consenti ne lisent que l'extrait relu
      * ({@link #pourLUsager}). C'est ce qui ouvre l'adresse à un rôle personnalisé sans l'ouvrir à eux.
      */
+    @Journalise(ActeJournalise.CONSULTER_LES_SYNTHESES)
     public List<VueSynthese> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager,
                                        Integer limite) {
         contexte.exigerPermission("dossier-sante.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
@@ -110,6 +113,7 @@ public class ConsulterLesSyntheses {
      * ({@link #pourLUsager}). La porte du transport les tenait à l'écart de cette adresse; la
      * permission le fait désormais ici, ce qui permet à la porte de ne plus filtrer par rôle codé.
      */
+    @Journalise(ActeJournalise.CONSULTER_LES_SYNTHESES)
     public VueSynthese parIdentifiant(ContexteAutorisation contexte, UUID identifiant) {
         contexte.exigerPermission("dossier-sante.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, identifiant)
@@ -126,6 +130,7 @@ public class ConsulterLesSyntheses {
      * synthèse produite et jamais relue n'a servi à rien, et le savoir est la condition pour retirer
      * la fonction si elle n'apporte pas.
      */
+    @Journalise(ActeJournalise.CONSULTER_LES_SYNTHESES)
     public List<VueSynthese> enAttenteDeRevue(ContexteAutorisation contexte, Integer limite) {
         contexte.exigerPermission("dossier-sante.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         Instant maintenant = horloge.instant();
@@ -135,6 +140,7 @@ public class ConsulterLesSyntheses {
     }
 
     /** Extraits relus du dossier de l'usager courant — son espace, et l'application mobile. */
+    @Journalise(ActeJournalise.CONSULTER_LES_SYNTHESES)
     public List<VueExtrait> pourLUsager(ContexteAutorisation contexte, IdentifiantUsager usager,
                                         Integer limite) {
         exigerLaLecture(contexte, usager);

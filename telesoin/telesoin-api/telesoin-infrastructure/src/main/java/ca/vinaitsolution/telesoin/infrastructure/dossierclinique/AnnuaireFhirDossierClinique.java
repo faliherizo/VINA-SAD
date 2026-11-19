@@ -112,13 +112,17 @@ public class AnnuaireFhirDossierClinique implements AnnuaireDossierClinique {
      */
     private JsonNode interroger(String parametre, String valeur) {
         try {
-            JOURNAL.info("Recherche au dossier clinique {} ({}={})", adresse, parametre, valeur);
+            // Le critère cherché — un NAM ou un nom — n'est pas journalisé : seul le paramètre l'est
+            // (ADR-0031). La trace de qui a cherché qui est au journal d'utilisation.
+            JOURNAL.info("Recherche au dossier clinique {} (paramètre {})", adresse, parametre);
             return client.get()
                     .uri(adresse + "/Patient", uri -> uri.queryParam(parametre, valeur).build())
                     .retrieve()
                     .body(JsonNode.class);
         } catch (RuntimeException injoignable) {
-            JOURNAL.warn("Dossier clinique injoignable : {}", injoignable.getMessage());
+            // La nature de l'échec seulement : le message d'un client HTTP cite l'adresse demandée,
+            // critère de recherche compris.
+            JOURNAL.warn("Dossier clinique injoignable : {}", injoignable.getClass().getSimpleName());
             return null;
         }
     }
@@ -159,7 +163,7 @@ public class AnnuaireFhirDossierClinique implements AnnuaireDossierClinique {
                     telecom(patient, "phone"),
                     telecom(patient, "email")));
         } catch (RuntimeException inexploitable) {
-            JOURNAL.warn("Ressource Patient écartée : {}", inexploitable.getMessage());
+            JOURNAL.warn("Ressource Patient écartée : {}", inexploitable.getClass().getSimpleName());
             return Optional.empty();
         }
     }

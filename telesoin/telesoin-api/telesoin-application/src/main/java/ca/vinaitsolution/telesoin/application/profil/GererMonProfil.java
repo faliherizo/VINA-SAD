@@ -1,6 +1,8 @@
 package ca.vinaitsolution.telesoin.application.profil;
 
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -60,6 +62,7 @@ public class GererMonProfil {
         return versVue(charger(contexte, identifiantUtilisateur), professions(contexte));
     }
 
+    @Journalise(ActeJournalise.MODIFIER_SON_PROFIL)
     public void decrire(ContexteAutorisation contexte, Description description) {
         ProfilUtilisateur profil = charger(contexte, contexte.identifiantUtilisateur());
         // Un métier désactivé reste lisible sur les profils qui le portent, mais ne se choisit plus.
@@ -78,6 +81,7 @@ public class GererMonProfil {
      * de vue, coordonnées GPS comprises — relèvent de l'adaptateur, qui seul dispose d'une
      * bibliothèque d'images. Le domaine, lui, n'a pas à connaître les formats.
      */
+    @Journalise(ActeJournalise.MODIFIER_SON_PROFIL)
     public void deposerLaPhoto(ContexteAutorisation contexte, byte[] contenu, String typeMime) {
         ProfilUtilisateur profil = charger(contexte, contexte.identifiantUtilisateur());
         profil.deposerLaPhoto(
@@ -85,6 +89,7 @@ public class GererMonProfil {
         depot.enregistrer(profil);
     }
 
+    @Journalise(ActeJournalise.MODIFIER_SON_PROFIL)
     public void retirerLaPhoto(ContexteAutorisation contexte) {
         ProfilUtilisateur profil = charger(contexte, contexte.identifiantUtilisateur());
         profil.retirerLaPhoto(horloge.instant());

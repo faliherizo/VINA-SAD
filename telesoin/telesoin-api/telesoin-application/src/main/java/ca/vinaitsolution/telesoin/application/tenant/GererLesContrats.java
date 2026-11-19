@@ -1,5 +1,8 @@
 package ca.vinaitsolution.telesoin.application.tenant;
 
+import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -53,7 +56,8 @@ public class GererLesContrats {
         return vue(etablissement, contrats.de(etablissement));
     }
 
-    public VueContrat definir(ContexteAutorisation contexte, String code, Saisie saisie) {
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ETABLISSEMENT)
+    public VueContrat definir(ContexteAutorisation contexte, @EtablissementVise String code, Saisie saisie) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement etablissement = inscrit(code);
         if (!regionsAutorisees.contains(saisie.regionDHebergement())) {
@@ -68,7 +72,8 @@ public class GererLesContrats {
         return vue(etablissement, Optional.of(contrat));
     }
 
-    public VueContrat exercerUneOption(ContexteAutorisation contexte, String code) {
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ETABLISSEMENT)
+    public VueContrat exercerUneOption(ContexteAutorisation contexte, @EtablissementVise String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement etablissement = inscrit(code);
         ContratDeLicence prolonge = contrats.de(etablissement)

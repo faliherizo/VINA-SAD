@@ -1,8 +1,10 @@
 package ca.vinaitsolution.telesoin.application.modele;
 
-import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements.Inscription;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements.VueEtablissement;
+import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -38,6 +40,7 @@ public class InscrireSelonUnModele {
     public record Inscrit(VueEtablissement etablissement, RapportDApplication rapport) {
     }
 
+    @Journalise(ActeJournalise.ADMINISTRER_UN_ETABLISSEMENT)
     public Inscrit inscrire(ContexteAutorisation contexte, Inscription demande, String modele) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         if (modeles.parCode(modele).isEmpty()) {

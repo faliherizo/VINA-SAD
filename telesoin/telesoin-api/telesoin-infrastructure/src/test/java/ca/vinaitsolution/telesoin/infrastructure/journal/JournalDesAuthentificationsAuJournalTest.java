@@ -41,6 +41,19 @@ class JournalDesAuthentificationsAuJournalTest {
     }
 
     @Test
+    @DisplayName("verrouillage et fermeture de session ont chacun leur acte (lot 11)")
+    void verrouillageEtFermeture() {
+        ArgumentCaptor<EntreeJournal> entrees = ArgumentCaptor.forClass(EntreeJournal.class);
+        journal.verrouillage(SQ_CN, "inf.tremblay", "mot de passe : seuil d'échecs atteint");
+        journal.fermeture(SQ_CN, "inf.tremblay", "déconnexion");
+        verify(depot, org.mockito.Mockito.times(2)).consigner(entrees.capture());
+        assertThat(entrees.getAllValues()).extracting(EntreeJournal::acte)
+                .containsExactly(ActeJournalise.VERROUILLER_UN_COMPTE, ActeJournalise.FERMER_SESSION);
+        assertThat(entrees.getAllValues()).extracting(EntreeJournal::reussi).containsOnly(true);
+        assertThat(entrees.getAllValues()).extracting(EntreeJournal::etablissement).containsOnly(SQ_CN);
+    }
+
+    @Test
     @DisplayName("un journal indisponible ne change pas la décision d'authentification")
     void indisponible() {
         doThrow(new IllegalStateException("base indisponible")).when(depot).consigner(any());

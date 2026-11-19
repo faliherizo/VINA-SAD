@@ -34,6 +34,7 @@ d'architecture avant le début de la release concernée.
 | [0027](ADR-0027-moteur-ia-par-etablissement-et-verrou-de-souverainete.md) | Moteur d'IA retenu par l'établissement, verrou de souveraineté au démarrage et à l'usage, inventaire exporté | Devis 20.3, 21.1-21.4 | Lot TI 15 | R1 |
 | [0028](ADR-0028-consentements-par-finalite.md) | Consentements par finalité : référentiel de finalités, historique de preuve en ajout seul, vérification par chaque traitement concerné | Devis 16.18 | Lot TI 10 | R1 |
 | [0029](ADR-0029-demandes-de-services-cycle-de-vie-et-listes-d-attente.md) | Demandes de services : cycle de vie configurable, historique en ajout seul, orientation interne, listes d'attente par service | Devis 2.1, 2.2, 2.3, 2.4, 2.5 | Lot C1 | R1 |
+| [0031](ADR-0031-journalisation-complete-lectures-et-journaux-techniques.md) | Journalisation complète : chaque lecture de santé tracée par règle vérifiée (exceptions motivées), actes de transmission, d'administration et d'authentification, journaux techniques sans renseignement de santé | Devis 16.13, 16.15, 18.13 | Lot TI 11 | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,
