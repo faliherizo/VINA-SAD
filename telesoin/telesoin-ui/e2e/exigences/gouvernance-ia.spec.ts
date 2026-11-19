@@ -57,12 +57,19 @@ test.describe('FONC-S13 — gouvernance de l’IA', () => {
   }
 
   test('continuité signalée, inscription, puis retrait : l’usage cesse et l’historique demeure', async ({ page }) => {
+    // Parcours complet (inscription, retrait) avec un contrôle axe-core par état, sur un registre qui porte
+    // désormais les fiches de chaque système (lot 15) : ≈ 55 s seul, au-delà de 60 s sous charge parallèle.
+    test.slow();
     await ouvrirLePanneau(page);
     const panneau = page.locator('ts-autorisations-ia');
     await expect(panneau.getByText('Actif sans autorisation enregistrée.')).toBeVisible();
     await expect(panneau.getByText('Aucune autorisation inscrite.')).toBeVisible();
     // ADR-0020 : l'aide à l'interprétation par règles est décrite, et dite non-IA, plutôt que tue.
-    await expect(panneau.getByText(/règles déterministes : pas un système d’IA au sens du contrat/)).toBeVisible();
+    // Les alertes de télésurveillance (lot 15) sont aussi des règles : la fiche visée est nommée.
+    const interpretation = panneau.locator('li.usage').filter({
+      has: page.getByRole('heading', { name: 'Aide à l\'interprétation clinique' }),
+    });
+    await expect(interpretation.getByText(/règles déterministes : pas un système d’IA au sens du contrat/)).toBeVisible();
     await verifierLAccessibilite(page, 'FONC-S13 — registre, actif sans autorisation enregistrée');
 
     // Des tiers « en blanc » passent le navigateur, pas le serveur : la rubrique en cause est nommée.
@@ -93,7 +100,9 @@ test.describe('FONC-S13 — gouvernance de l’IA', () => {
     await expect(panneau.getByText('Usage suspendu.')).toBeVisible();
     await expect(panneau.getByText('Retirée', { exact: true })).toBeVisible();
     await expect(panneau.getByText(scenario.retrait.motif)).toBeVisible();
-    await expect(panneau.getByText(scenario.autorisation.natureEtFinalites), 'les termes accordés restent lisibles')
+    // La fiche du système porte aussi ce nom (lot 15) : le terme est lu dans l'autorisation retirée.
+    await expect(panneau.locator('li.autorisation').getByText(scenario.autorisation.natureEtFinalites),
+      'les termes accordés restent lisibles')
       .toBeVisible();
     const ligneIa = page.getByRole('list', { name: `Modules de ${scenario.etablissement}` })
       .getByRole('listitem').filter({ hasText: IA });
