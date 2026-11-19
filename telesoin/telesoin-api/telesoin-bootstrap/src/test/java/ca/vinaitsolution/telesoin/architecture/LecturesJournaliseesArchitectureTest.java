@@ -116,6 +116,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("protocole", "définition des protocoles, sans usager"),
             Map.entry("referentiel", "valeurs des référentiels"),
             Map.entry("securite", "registre des événements de sécurité, journalisé à part"),
+            Map.entry("soutien", "accès de soutien de la plateforme : demandes, décisions, paramètres et journal "
+                    + "lus sans l'usager concerné (ADR-0037); chaque lecture est journalisée chez l'établissement"),
             Map.entry("tenant", "registre des établissements et de leurs contrats"),
             Map.entry("volumetrie", "dénombrements agrégés"));
 

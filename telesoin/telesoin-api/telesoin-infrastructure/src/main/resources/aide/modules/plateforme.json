@@ -319,6 +319,66 @@
           "texte": "Une destruction de tout l'établissement est refusée tant qu'il n'est pas clôturé, et la clôture attend la remise du paquet de fin de contrat (écran Registre des établissements, « Fin de contrat »)."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/soutien",
+      "titre": "Accès de soutien",
+      "pourQui": "Administration de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Autoriser, refuser ou retirer l'accès que le soutien de la plateforme demande à votre établissement (Devis 16.7), et voir ce qu'il a lu. Rien n'est ouvert sans votre approbation; l'accès s'éteint de lui-même à son échéance, à l'heure de votre établissement."
+        },
+        {
+          "titre": "Lire une demande",
+          "texte": "Chaque demande indique qui la fait, son motif, la référence du billet de soutien, ce qu'elle permet de lire (paramètres en vigueur, journal d'utilisation sans l'usager concerné) et la durée demandée. Sa situation est « En attente », « En cours », « Refusé », « Révoqué » ou « Expiré »."
+        },
+        {
+          "titre": "Approuver ou refuser",
+          "texte": "Sous une demande « En attente », « Approuver » ouvre l'accès pour la durée demandée, ou pour moins si vous indiquez une « Durée accordée (heures) ». « Refuser » exige un motif. Votre identité vous est redemandée si votre dernière confirmation est ancienne."
+        },
+        {
+          "titre": "Révoquer un accès en cours",
+          "texte": "Sous un accès « En cours », indiquez un motif puis « Révoquer » : la lecture suivante du soutien est refusée. Tant qu'un accès est en cours, un bandeau le signale en haut de chaque page."
+        },
+        {
+          "titre": "Voir ce qui a été lu",
+          "texte": "« Voir les actes » liste chaque lecture faite sous l'accès, avec sa portée, son auteur et son heure. Les mêmes lectures figurent au journal des accès de votre établissement, marquées comme faites par la plateforme."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Déjà décidée » : une autre personne de l'administration a répondu avant vous; actualisez. La durée maximale qu'on peut vous demander est le paramètre « soutienDureeMaximaleHeures » de l'écran Paramètres."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/soutien",
+      "titre": "Accès de soutien (exploitation)",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Demander à un établissement un accès de soutien motivé, borné dans le temps et limité à ce qu'il faut lire, puis lire sous cet accès une fois qu'il l'a approuvé (Devis 16.7). Aucun renseignement de santé n'est accessible par ce moyen."
+        },
+        {
+          "titre": "Demander un accès",
+          "texte": "Dans « Demander un accès », indiquez le code de l'établissement, le motif et la référence du billet de soutien, cochez ce qu'il faut lire (paramètres en vigueur, journal d'utilisation) et la durée en heures, au plus le plafond fixé par l'établissement, puis « Envoyer la demande »."
+        },
+        {
+          "titre": "Suivre ses demandes",
+          "texte": "« Demandes d'accès » montre chaque demande et sa situation. Rien n'est lisible tant qu'elle est « En attente »; l'échéance s'affiche à l'heure de l'établissement une fois l'accès approuvé."
+        },
+        {
+          "titre": "Lire sous un accès en cours",
+          "texte": "Sous un accès « En cours », « Lire les paramètres » ou « Lire le journal » affiche ce que la portée permet. Chaque lecture est vérifiée à l'instant même, rattachée à l'accès et versée au journal de l'établissement."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Accès refusé » : l'accès a expiré, a été révoqué, ou ne couvre pas cette lecture; faites une nouvelle demande. Seule la personne qui a demandé l'accès peut l'utiliser."
+        }
+      ]
     }
   ],
   "questions": [

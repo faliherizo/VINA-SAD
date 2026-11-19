@@ -32,8 +32,8 @@
 | Grille | Critères | ✅ | 🟡 | ❌ | 📄 | 🏗️ |
 |---|---:|---:|---:|---:|---:|---:|
 | Fonctionnelle (1 à 12) | 70 | 12 | 27 | 31 | 0 | 0 |
-| Technologique (13 à 23) | 111 | 14 | 26 | 12 | 48 | 11 |
-| **Total** | **181** | **26** | **53** | **43** | **48** | **11** |
+| Technologique (13 à 23) | 111 | 15 | 25 | 12 | 48 | 11 |
+| **Total** | **181** | **27** | **52** | **43** | **48** | **11** |
 
 **Lecture.** La solution actuelle est née comme plateforme de télésoins et de télésurveillance; elle
 apporte un socle réutilisable (référentiels et règles configurables, formulaires versionnés, cycles
@@ -390,7 +390,7 @@ L'ordre suit les dépendances. Les lots marqués **[INT]** exigent une intégrat
 | 16.4 | Un processus documenté de gestion des vulnérabilités et correctifs couvre la SOLUTION, ses interfaces, dépendances, images et infrastructures. | Politique | 📄 | Prévu (`05 §5.4`) mais aucun outil en service (pas de CI, pas d'analyse de dépendances ni d'images). | Politique + outillage (Dependabot/Renovate, OWASP DC ou équivalent, Trivy, `npm audit`). |
 | 16.5 | Les correctifs critiques sont validés et déployés selon un délai fondé sur le risque, sans dépasser trois semaines sauf mesure compensatoire approuvée et documentée. | Politique · Exemple de rapport | 📄 | `05 §5.3` : « correctifs sous 72 h pour une faille critique ». | Politique écrite + exemple de rapport des correctifs. |
 | 16.6 | Le SOUMISSIONNAIRE avise sans délai l'ORGANISME PUBLIC de toute vulnérabilité importante touchant la SOLUTION et communique le risque, les mesures de mitigation et l'échéancier de correction. | Processus | 📄 | Rien. | Processus d'avis de vulnérabilité. |
-| 16.7 | Toute prise en charge à distance d'une session ou tout accès de soutien aux données est autorisé, signalé à l'utilisateur lorsque pertinent, limité dans le temps et journalisé. | Processus · Exemple de logs | 🟡 | Le rôle `ROLE_TS_SUPER_ADMIN` n'a aucun accès aux données de santé (`06_ecarts §2`); les actes de la plateforme sur un établissement sont inscrits à son journal (`application/journal/EtablissementVise`). Aucun mécanisme d'accès de soutien autorisé et borné dans le temps; aucune prise en main à distance. | Créer un « accès de soutien » demandé, approuvé par l'établissement, borné dans le temps, signalé et journalisé; processus pour l'accès bastion (`09 §9.2`). |
+| 16.7 | Toute prise en charge à distance d'une session ou tout accès de soutien aux données est autorisé, signalé à l'utilisateur lorsque pertinent, limité dans le temps et journalisé. | Processus · Exemple de logs | ✅ | **Lot TI 12 (ADR-0037, Liquibase 083)** : accès de soutien demandé par l'exploitation (motif, billet, portée fermée — paramètres en vigueur, journal sans usager —, durée bornée par le paramètre `soutienDureeMaximaleHeures` de l'établissement), **approuvé, refusé ou révoqué par l'établissement** (`plateforme.soutien.decider`, jamais le demandeur), expiré de lui-même et **vérifié à chaque requête** (`D/soutien/AccesDeSoutien`, `A/soutien/AgirSousAccesDeSoutien`); **bandeau** « Accès de soutien en cours » pour l'administration de l'établissement; chaque lecture rattachée à l'accès (`acte_sous_acces_de_soutien`) et versée au journal chaîné de l'établissement avec sa provenance (`@EtablissementVise`), demande et décisions journalisées. Exemple de logs : `GET /api/administration/soutien/acces/{acces}/actes` et journal de l'établissement. Aucune prise en main à distance d'une session n'existe dans la plateforme; le rôle d'exploitation ne lit toujours aucune donnée de santé. | Rédiger le processus d'accès de soutien (livrable § 3) et celui de l'accès bastion (`09 §9.2`, hébergeur); faire valider le plafond par défaut (8 h), les portées et les destinataires du signalement. |
 | 16.8 | Les données sensibles sont chiffrées au repos par défaut, incluant les bases de données, fichiers, sauvegardes, journaux et supports temporaires. | Architecture crypto | ❌ | Aucun chiffrement applicatif (aucune clé par tenant, aucun `pgcrypto`); export et paquet de fin de contrat produits en ZIP **non chiffré** (« reste : chiffrement de l'archive », journal de réalisation); file d'envoi mobile et session mobile en clair dans `AsyncStorage` (`telesoin-mobile/src/services/file-envoi.ts`, `session.ts`). Cible décrite (ADR-0015, `05 §5.3`) mais non réalisée. | Chiffrement des volumes, sauvegardes et journaux par l'hébergeur (🏗️) **et** côté logiciel : clé par tenant (enveloppe KMS), chiffrement des archives d'export, stockage mobile chiffré. Document « architecture crypto ». |
 | 16.9 | Les données sensibles en transit doivent être protégées au moyen de TLS 1.2 ou d'une version supérieure activement supportée. Les protocoles SSL, TLS 1.0 et TLS 1.1 ainsi que les suites cryptographiques faibles sont interdits. | Configuration/protocoles | 🏗️ | Témoin de session `Secure`, `HttpOnly`, `SameSite=Lax` en production (`application.yml`); WebRTC chiffré (DTLS-SRTP, LiveKit). nginx écoute en HTTP 8080 : terminaison TLS prévue à l'équilibreur (`09 §9.2`); aucun en-tête HSTS dans `entetes-securite.conf`; connexion JDBC sans `sslmode`. | Terminaison TLS 1.2+/1.3 avec suites restreintes (preuve par scan); HSTS; TLS entre API et PostgreSQL et vers les fournisseurs. |
 | 16.10 | Le SOUMISSIONNAIRE documente et applique le cycle de vie des clés cryptographiques, incluant génération, stockage, accès, rotation, révocation, sauvegarde et destruction. | Politique clés | ❌ | Aucun KMS ni coffre; secrets par variables d'environnement (`.env`, `application.yml`). Sel de pseudonymisation stable par variable. | Politique de gestion des clés + intégration KMS/coffre canadien; rotation; destruction de clé (effacement cryptographique, 22.4). |
@@ -511,14 +511,14 @@ L'ordre suit les dépendances. Les lots marqués **[INT]** exigent une intégrat
 
 | État | Nombre | Part |
 |---|---:|---:|
-| ✅ Conforme | 14 | 12,6 % |
-| 🟡 Partiel | 26 | 23,4 % |
+| ✅ Conforme | 15 | 13,5 % |
+| 🟡 Partiel | 25 | 22,5 % |
 | ❌ Absent | 12 | 10,8 % |
 | 📄 Engagement / livrable | 48 | 43,2 % |
 | 🏗️ Infrastructure | 11 | 9,9 % |
 | **Total** | **111** | 100 % |
 
-Les 14 critères conformes : 16.15 (contenu des journaux, lot 11), 16.16 (export du journal), 18.1, 18.2, 18.3, 18.4, 18.5, 18.7, 18.9,
+Les 15 critères conformes : 16.7 (accès de soutien encadré, lot TI 12 — processus documentaire à joindre), 16.15 (contenu des journaux, lot 11), 16.16 (export du journal), 18.1, 18.2, 18.3, 18.4, 18.5, 18.7, 18.9,
 18.12, 18.14 (identités et accès, ADR-0025 — sous réserve de la démonstration contre l'IdP réel de
 l'organisme, QR-29), 21.5 (traçabilité IA), 21.6 (désactivation de l'IA), 21.8 (supervision humaine
 de l'IA).
@@ -530,7 +530,7 @@ de l'IA).
 | 13. Gouvernance, architecture, exploitation | 14 | 0 | 2 | 0 | 9 | 3 |
 | 14. Soutien, incidents, maintenance | 8 | 0 | 0 | 0 | 8 | 0 |
 | 15. Formation, transfert de connaissances | 6 | 0 | 1 | 0 | 5 | 0 |
-| 16. Protection, sécurité, journalisation | 19 | 2 | 7 | 3 | 6 | 1 |
+| 16. Protection, sécurité, journalisation | 19 | 3 | 6 | 3 | 6 | 1 |
 | 17. Disponibilité, continuité, sauvegarde | 5 | 0 | 0 | 0 | 0 | 5 |
 | 18. Identités et accès | 14 | 9 | 3 | 0 | 2 | 0 |
 | 19. Interfaces et interopérabilité | 14 | 0 | 4 | 8 | 2 | 0 |
@@ -538,10 +538,10 @@ de l'IA).
 | 21. Intelligence artificielle | 8 | 3 | 0 | 0 | 5 | 0 |
 | 22. Réversibilité | 5 | 0 | 4 | 0 | 1 | 0 |
 | 23. Architecture client | 12 | 0 | 4 | 1 | 7 | 0 |
-| **Total** | **111** | **14** | **26** | **12** | **48** | **11** |
+| **Total** | **111** | **15** | **25** | **12** | **48** | **11** |
 
 **Lecture.** Les 48 critères 📄 sont atteignables par des livrables documentaires et des engagements,
-mais tous sont exigés au dépôt avec preuve. Les 38 critères 🟡 et ❌ demandent du logiciel; le bloc le
+mais tous sont exigés au dépôt avec preuve. Les 37 critères 🟡 et ❌ demandent du logiciel; le bloc le
 plus lourd est l'interopérabilité (8 ❌ en section 19 : HL7 v2, I-CLSC, index patient, DCI), suivi du
 chiffrement et du cycle de vie des clés (16.8, 16.10, 16.11), de l'archivage (16.19, partiel depuis le lot 9) et de
 l'identité (3 🟡 restants en section 18, après ADR-0025). Les 11 critères 🏗️ supposent un hébergeur retenu et une
@@ -567,7 +567,7 @@ destruction; le moteur d'interface conditionne I-CLSC, l'index patient et le DCI
 | 9 | **Conservation, gel, épuration** — *réalisé (ADR-0036, Liquibase 082); reste : archivage, granularité par document, ancrage externe* | 16.19, 16.14 (politique de rétention) | Lot 3 (destruction cryptographique) | `JournalDEffacement`, `EffaceurDeDonneesJdbc`, paramètres typés | Calendriers par type de donnée/document, gel légal, archivage, épuration planifiée avec rapport d'exécution; rétention paramétrable du journal (≥ 12 mois); ancrage externe des têtes de chaîne. |
 | 10 | **Consentements par finalité** — *réalisé (ADR-0028, Liquibase 075); reste : portail, recherche, saisie par l'usager* | 16.18 | — | `domain/consentement/Consentement`, `ConsentementALAideAutomatisee` | Référentiel de finalités (communications, portail, recherche, objets connectés, partenaires), preuve, révocation, vérification par chaque traitement. |
 | 11 | **Journalisation complète** — *réalisé (ADR-0031); reste : signature (US-408), impression, transmissions d'interface (lot 5)* | 16.13 / 18.13, 16.15 | Lot 5 (transmissions); US-408 (signatures) | `AspectJournalisation`, `ActeJournalise` | Actes d'impression, signature, transmission; essai vérifiant que chaque lecture de renseignement de santé est journalisée; essai interdisant les renseignements de santé dans les journaux techniques. **Fait** : `LecturesJournaliseesArchitectureTest` (176 méthodes soumises, 47 exceptions motivées), lectures non journalisées corrigées, actes de transmission, d'exportation, d'administration et d'authentification ajoutés; `JournauxTechniquesArchitectureTest` et deux contrôles dynamiques, masquage à la source. |
-| 12 | **Accès de soutien encadré** | 16.7 | Lot 2 (MFA) | `EtablissementVise` | Demande d'accès de soutien approuvée par l'établissement, bornée dans le temps, signalée, journalisée. |
+| 12 | **Accès de soutien encadré** — *réalisé (ADR-0037, Liquibase 083); reste : processus documentaire, accès bastion* | 16.7 | Lot 2 (MFA) | `EtablissementVise` | Demande d'accès de soutien approuvée par l'établissement, bornée dans le temps, signalée, journalisée. **Fait** : demande motivée et bornée par le plafond de l'établissement, approbation, refus et révocation par l'établissement, expiration calculée, vérification à chaque requête, portées fermées (paramètres, journal sans usager), bandeau pour l'administration, actes rattachés à l'accès et versés au journal chaîné de l'établissement. |
 | 13 | **Haute disponibilité de l'API et observabilité** | 17.5, 13.8, 14.4, 19.2 | — | Sondes Actuator | Sessions partagées (Spring Session JDBC), verrou d'ordonnanceur (ShedLock), métriques Micrometer/Prometheus par point d'entrée, sondes synthétiques; données du rapport mensuel. |
 | 14 | **Chaîne de livraison et sécurité de la chaîne** | 13.11, 16.3, 16.4, 16.5, 14.7 | — | JaCoCo, PIT, ArchUnit existants | CI réelle (portes déjà décrites en `09 §9.3`), SBOM CycloneDX, analyse des dépendances et des images, secrets; migration Spring Boot 4.x si 3.5 n'est plus soutenue (13.10). |
 | 15 | **Déclaration de l'IA et verrou de souveraineté** — **réalisé le 2026-11-19 (ADR-0027)** | 20.3, 21.1-21.4 | — | `SystemeDIa`, `RegistreDesAutorisationsIa` | Fait : refus de démarrer un moteur IA sans lieu déclaré ou hors Canada, refus de l'invoquer sans autorisation en vigueur; moteur retenu par établissement (Liquibase 074, `ChoisirLeMoteurIa`); export de l'inventaire, des fiches et des tiers (`ExporterLInventaireDeLIa`). Reste (non logiciel) : preuve contractuelle du lieu des fournisseurs, mise en forme pour la soumission. |

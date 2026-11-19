@@ -7,6 +7,7 @@ import { simulerLesDemandes } from './demandes-simulees';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
+import { simulerLeSoutien } from './soutien-simule';
 import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
 
@@ -695,7 +696,8 @@ const ECRANS_WEB: readonly string[] = [
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
-  '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
+  '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation', '/soutien',
+  '/exploitation/soutien',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2616,6 +2618,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot TI 9 (critère 16.19) : calendrier de conservation, gels et épurations.
   await simulerLaConservation(page);
+
+  // Lot TI 12 (critère 16.7) : accès de soutien demandés, décidés, signalés et journalisés.
+  await simulerLeSoutien(page);
 }
 
 async function repondreALEcriture(

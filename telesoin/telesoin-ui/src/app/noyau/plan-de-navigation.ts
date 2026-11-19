@@ -266,6 +266,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Export complet, manifeste et demandes de transmission',
       },
       {
+        libelle: 'Accès de soutien',
+        chemin: '/soutien',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Approuver, refuser ou révoquer l’accès du soutien de la plateforme',
+      },
+      {
         libelle: 'Destruction des renseignements',
         chemin: '/destructions',
         roles: ['ROLE_TS_ADMINISTRATION'],
@@ -330,6 +336,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         chemin: '/exploitation/destructions',
         roles: ['ROLE_TS_SUPER_ADMIN'],
         precision: 'Consigner, exécuter et attester (Contrat 10.23.06)',
+      },
+      {
+        libelle: 'Accès de soutien',
+        chemin: '/exploitation/soutien',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Demander un accès borné à un établissement, puis lire sous lui',
       },
     ],
   },

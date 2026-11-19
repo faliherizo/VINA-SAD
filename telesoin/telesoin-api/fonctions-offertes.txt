@@ -30,6 +30,7 @@ ecran WEB /exploitation/destructions
 ecran WEB /exploitation/evenements-de-securite
 ecran WEB /exploitation/modeles-de-parametrage
 ecran WEB /exploitation/modules
+ecran WEB /exploitation/soutien
 ecran WEB /extraction
 ecran WEB /gouvernance-ia
 ecran WEB /horaire-des-rappels
@@ -54,6 +55,7 @@ ecran WEB /rattachements
 ecran WEB /referentiels
 ecran WEB /registre-usagers
 ecran WEB /roles
+ecran WEB /soutien
 ecran WEB /tableau-bord
 ecran WEB /taches
 ecran WEB /utilisation
@@ -82,6 +84,9 @@ http GET /api/administration/referentiels/{type}/valeurs
 http GET /api/administration/roles
 http GET /api/administration/roles/permissions
 http GET /api/administration/roles/{id}/historique
+http GET /api/administration/soutien/acces
+http GET /api/administration/soutien/acces/en-cours
+http GET /api/administration/soutien/acces/{acces}/actes
 http GET /api/aide
 http GET /api/appels/compteurs
 http GET /api/appels/usagers/{identifiantUsager}
@@ -126,9 +131,12 @@ http GET /api/exploitation/etablissements/{code}/fin-de-contrat/paquet
 http GET /api/exploitation/etablissements/{code}/modeles-de-parametrage/rapports
 http GET /api/exploitation/etablissements/{code}/modules
 http GET /api/exploitation/etablissements/{code}/modules/{cle}/configuration
+http GET /api/exploitation/etablissements/{code}/soutien/{acces}/configuration
+http GET /api/exploitation/etablissements/{code}/soutien/{acces}/journal
 http GET /api/exploitation/evenements-de-securite
 http GET /api/exploitation/modeles-de-parametrage
 http GET /api/exploitation/modules
+http GET /api/exploitation/soutien
 http GET /api/extraction/dictionnaire
 http GET /api/extraction/{nomDuJeu}.csv
 http GET /api/extraction/{nomDuJeu}.json
@@ -237,6 +245,9 @@ http POST /api/administration/referentiels/{type}/valeurs/{id}/reactivation
 http POST /api/administration/roles
 http POST /api/administration/roles/{id}/desactivation
 http POST /api/administration/roles/{id}/reactivation
+http POST /api/administration/soutien/acces/{acces}/approbation
+http POST /api/administration/soutien/acces/{acces}/refus
+http POST /api/administration/soutien/acces/{acces}/revocation
 http POST /api/aide/questions
 http POST /api/alertes/{identifiant}/consultation
 http POST /api/alertes/{identifiant}/escalade
@@ -303,6 +314,7 @@ http POST /api/exploitation/etablissements/{code}/modules/{cle}/activation
 http POST /api/exploitation/etablissements/{code}/modules/{cle}/desactivation
 http POST /api/exploitation/etablissements/{code}/nom
 http POST /api/exploitation/etablissements/{code}/reactivation
+http POST /api/exploitation/etablissements/{code}/soutien
 http POST /api/exploitation/etablissements/{code}/suspension
 http POST /api/exploitation/modeles-de-parametrage
 http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions

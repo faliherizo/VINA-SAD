@@ -121,6 +121,8 @@ public class ConfigurationNavigation {
                 web("/donnees", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.donnees.exporter"),
                 web("/destructions", PLATEFORME, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("plateforme.destructions.consulter"),
+                // Devis 16.7 (ADR-0037) : accès de soutien demandés par la plateforme, décidés par l'établissement.
+                web("/soutien", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.soutien.consulter"),
                 // Devis 16.19 (ADR-0036) : calendrier de conservation, gels et épurations.
                 web("/conservation", "conservation", ROLE_TS_ADMINISTRATION)
                         .ouvertPar("conservation.calendrier.consulter"),
@@ -130,6 +132,7 @@ public class ConfigurationNavigation {
                 web("/exploitation/modules", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/evenements-de-securite", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/destructions", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                web("/exploitation/soutien", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modeles-de-parametrage", "modele", ROLE_TS_SUPER_ADMIN),
                 /*
                  * Onglets de l'application du domicile : chacun s'ouvre par la permission « domicile »

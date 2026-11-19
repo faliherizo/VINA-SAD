@@ -12,6 +12,7 @@ import { Notifications } from './noyau/notifications';
 import { GroupeDeNavigation, PLAN_DE_NAVIGATION } from './noyau/plan-de-navigation';
 import { Session } from './noyau/session';
 import { ServiceMessagerie } from './fonctionnalites/messagerie/service-messagerie';
+import { BanniereDuSoutien } from './partage/banniere-du-soutien';
 import { DialogueReauthentification } from './partage/dialogue-reauthentification';
 
 type Theme = 'clair' | 'sombre' | 'systeme';
@@ -27,7 +28,7 @@ type Theme = 'clair' | 'sombre' | 'systeme';
 @Component({
   selector: 'ts-racine',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogueReauthentification],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogueReauthentification, BanniereDuSoutien],
   template: `
     <!--
       Le lien d'évitement déplace le focus lui-même, et n'emprunte pas la navigation par ancre.
@@ -166,6 +167,8 @@ type Theme = 'clair' | 'sombre' | 'systeme';
         }
       </div>
       </header>
+      <!-- Devis 16.7 (ADR-0037) : un accès de soutien en cours est signalé à l'établissement. -->
+      <ts-banniere-du-soutien />
     }
 
     <main id="contenu" class="contenu" [class.contenu--pleine-largeur]="!avecCoquille()" tabindex="-1">

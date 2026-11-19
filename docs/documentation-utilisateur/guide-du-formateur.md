@@ -449,6 +449,25 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Attestation** — « Télécharger l'attestation (PDF) » produit le document fidèle au journal; les champs de signature restent à remplir par la personne autorisée.
 - **En cas de difficulté** — Une destruction de tout l'établissement est refusée tant qu'il n'est pas clôturé, et la clôture attend la remise du paquet de fin de contrat (écran Registre des établissements, « Fin de contrat »).
 
+### Écran « Accès de soutien » — web, `/soutien`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Autoriser, refuser ou retirer l'accès que le soutien de la plateforme demande à votre établissement (Devis 16.7), et voir ce qu'il a lu. Rien n'est ouvert sans votre approbation; l'accès s'éteint de lui-même à son échéance, à l'heure de votre établissement.
+- **Lire une demande** — Chaque demande indique qui la fait, son motif, la référence du billet de soutien, ce qu'elle permet de lire (paramètres en vigueur, journal d'utilisation sans l'usager concerné) et la durée demandée. Sa situation est « En attente », « En cours », « Refusé », « Révoqué » ou « Expiré ».
+- **Approuver ou refuser** — Sous une demande « En attente », « Approuver » ouvre l'accès pour la durée demandée, ou pour moins si vous indiquez une « Durée accordée (heures) ». « Refuser » exige un motif. Votre identité vous est redemandée si votre dernière confirmation est ancienne.
+- **Révoquer un accès en cours** — Sous un accès « En cours », indiquez un motif puis « Révoquer » : la lecture suivante du soutien est refusée. Tant qu'un accès est en cours, un bandeau le signale en haut de chaque page.
+- **Voir ce qui a été lu** — « Voir les actes » liste chaque lecture faite sous l'accès, avec sa portée, son auteur et son heure. Les mêmes lectures figurent au journal des accès de votre établissement, marquées comme faites par la plateforme.
+- **En cas de difficulté** — « Déjà décidée » : une autre personne de l'administration a répondu avant vous; actualisez. La durée maximale qu'on peut vous demander est le paramètre « soutienDureeMaximaleHeures » de l'écran Paramètres.
+
+### Écran « Accès de soutien (exploitation) » — web, `/exploitation/soutien`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Demander à un établissement un accès de soutien motivé, borné dans le temps et limité à ce qu'il faut lire, puis lire sous cet accès une fois qu'il l'a approuvé (Devis 16.7). Aucun renseignement de santé n'est accessible par ce moyen.
+- **Demander un accès** — Dans « Demander un accès », indiquez le code de l'établissement, le motif et la référence du billet de soutien, cochez ce qu'il faut lire (paramètres en vigueur, journal d'utilisation) et la durée en heures, au plus le plafond fixé par l'établissement, puis « Envoyer la demande ».
+- **Suivre ses demandes** — « Demandes d'accès » montre chaque demande et sa situation. Rien n'est lisible tant qu'elle est « En attente »; l'échéance s'affiche à l'heure de l'établissement une fois l'accès approuvé.
+- **Lire sous un accès en cours** — Sous un accès « En cours », « Lire les paramètres » ou « Lire le journal » affiche ce que la portée permet. Chaque lecture est vérifiée à l'instant même, rattachée à l'accès et versée au journal de l'établissement.
+- **En cas de difficulté** — « Accès refusé » : l'accès a expiré, a été révoqué, ou ne couvre pas cette lecture; faites une nouvelle demande. Seule la personne qui a demandé l'accès peut l'utiliser.
+
 ### Dépannage : Pourquoi un écran m'est-il refusé ?
 
 Deux messages, deux causes. « Écran non accessible » : votre habilitation ne l'ouvre pas. « Fonction non offerte à votre établissement » : le module de cet écran n'est pas activé pour votre établissement. Dans les deux cas, adressez-vous à la personne qui gère les accès de votre établissement. Un écran absent de votre barre de navigation ne vous est pas caché par erreur, et son mode d'emploi n'est pas affiché non plus.

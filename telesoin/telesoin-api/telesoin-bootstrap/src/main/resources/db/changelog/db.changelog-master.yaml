@@ -158,3 +158,5 @@ databaseChangeLog:
       file: db/changelog/077-plans-d-intervention.sql
   - include:
       file: db/changelog/082-conservation-gel-et-epuration.sql
+  - include:
+      file: db/changelog/083-acces-de-soutien.sql

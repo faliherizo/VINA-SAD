@@ -38,6 +38,7 @@ d'architecture avant le début de la release concernée.
 | [0031](ADR-0031-journalisation-complete-lectures-et-journaux-techniques.md) | Journalisation complète : chaque lecture de santé tracée par règle vérifiée (exceptions motivées), actes de transmission, d'administration et d'authentification, journaux techniques sans renseignement de santé | Devis 16.13, 16.15, 18.13 | Lot TI 11 | R1 |
 | [0035](ADR-0035-scenarios-bdd-par-module.md) | Scénarios BDD par module (Cucumber, Gherkin en français, `src/bdd`), cas d'essai écrits d'abord | Définition de « terminé » | toutes | R1 |
 | [0036](ADR-0036-conservation-gel-et-epuration.md) | Conservation, gel et épuration : calendrier versionné par catégorie (référentiel), gel motivé, épuration proposée puis approuvée par une autre personne via le moteur de destruction, rapport d'exécution, journal épuré par son début sous ancre | Devis 16.19, 16.14 | Lot TI 9 | R1 |
+| [0037](ADR-0037-acces-de-soutien-encadre.md) | Accès de soutien encadré : demandé par la plateforme, autorisé, refusé ou révoqué par l'établissement, borné dans le temps et à une portée fermée, vérifié à chaque requête, signalé par un bandeau, rattaché à l'accès et versé au journal de l'établissement | Devis 16.7 | Lot TI 12 | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

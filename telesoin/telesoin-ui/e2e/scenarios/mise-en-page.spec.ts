@@ -151,6 +151,22 @@ const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Critère 16.7 — accès de soutien vus par l'établissement (ADR-0037).
+    nom: 'Accès de soutien',
+    compte: 'administration' as const,
+    chemin: '/soutien',
+    pret: '.ligne',
+    rangees: [],
+  },
+  {
+    // Critère 16.7 — demander un accès de soutien et lire sous lui (ADR-0037).
+    nom: 'Accès de soutien (exploitation)',
+    compte: 'exploitation' as const,
+    chemin: '/exploitation/soutien',
+    pret: '.ligne',
+    rangees: [],
+  },
+  {
     // Critères 4.2 et 4.11 — plans d'intervention, versions et comparaison (ADR-0030).
     nom: 'Plans d’intervention',
     compte: 'intervenant' as const,

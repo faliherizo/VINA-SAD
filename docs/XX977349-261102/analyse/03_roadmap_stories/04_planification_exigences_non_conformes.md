@@ -240,7 +240,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 9 | Conservation, gel, épuration | 16.19, 16.14 | ✅ Fait (ADR-0036, Liquibase 082) — reste archivage, épuration par type de document, ancrage externe; 16.19 ❌ → 🟡, 16.14 reste 🟡 |
 | 10 | Consentements par finalité | 16.18 | ✅ Fait (ADR-0028, Liquibase 075) — reste portail, recherche, saisie par l'usager |
 | 11 | Journalisation complète | 16.13, 18.13, 16.15 | ✅ Fait — develop `859cdd8` (16.15 ✅ ; politique de journalisation à rédiger par l’organisme) |
-| 12 | Accès de soutien encadré | 16.7 | ⏳ À traiter |
+| 12 | Accès de soutien encadré | 16.7 | ✅ Fait (ADR-0037, Liquibase 083) — reste processus documentaire et accès bastion; 16.7 🟡 → ✅ |
 | 13 | Haute disponibilité et observabilité | 17.5, 13.8, 14.4, 19.2 | ⏳ À traiter — dépendances à obtenir hors ligne |
 | 14 | Chaîne de livraison, SBOM | 13.11, 16.3-16.5, 14.7 | ⏳ À traiter |
 | 15 | Déclaration de l'IA, verrou de souveraineté | 20.3, 21.1-21.4 | ✅ Fait (ADR-0027, Liquibase 074) |
@@ -357,3 +357,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Planificateur | Les 70 critères fonctionnels du Devis planifiés par lot, story et statut; vague 3 rattachée aux lots |
 | 2026-11-19 | Lot TI 11 | Intégré et vérifié sur develop (Maven, Karma 553, e2e 841, exigences 237); types de plan et responsables possibles classés lectures sans usager |
 | 2026-11-19 | Lot TI 9 — Devis 16.19, 16.14 | (agent) Calendrier de conservation par catégorie en référentiel, versions datées sans durée semée, gel motivé, épuration proposée par l'ordonnanceur et approuvée par une autre personne via le moteur de destruction, rapport d'exécution, journal épuré par son début sous ancre vérifiable (ADR-0036, Liquibase 082). 16.19 ❌ → 🟡; 16.14 reste 🟡 |
+| 2026-11-19 | Lot TI 12 — Devis 16.7 | (agent) Accès de soutien demandé par l'exploitation (motif, billet, portée fermée, durée bornée par le plafond de l'établissement), approuvé, refusé ou révoqué par l'établissement, expiré de lui-même et vérifié à chaque requête, bandeau pour l'administration, actes rattachés à l'accès et versés au journal chaîné de l'établissement (ADR-0037, Liquibase 083). 16.7 🟡 → ✅ |
