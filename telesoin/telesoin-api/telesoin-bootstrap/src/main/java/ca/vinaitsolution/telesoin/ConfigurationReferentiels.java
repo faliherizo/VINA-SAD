@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.EchangerLesReferentiel
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
@@ -434,6 +435,50 @@ public class ConfigurationReferentiels {
                 de("RISQUE_AU_DOMICILE", "Risque au domicile").enAnglais("Home hazard"),
                 de("CONSIGNE_DE_DEPLACEMENT", "Consigne de déplacement").enAnglais("Travel instruction"),
                 de("INTERVENTION_A_DEUX", "Intervention à deux").enAnglais("Two-person visit"));
+    }
+
+    /*
+     * Demandes de services (critères 2.1 à 2.5 du Devis, ADR-0029). Semences génériques : ni le Devis ni
+     * un cadre ministériel transmis ne fixent de liste; l'établissement renomme, complète ou désactive
+     * chaque valeur sans livraison.
+     */
+
+    /**
+     * Priorités d'une demande ou d'une inscription en liste d'attente. Le code ne lit que deux attributs :
+     * le rang, qui ordonne la file et les listes (1 d'abord), et « urgente », qui range la demande parmi
+     * les urgentes (critère 2.1). Leurs défauts — rang 50, non urgente — font qu'une priorité ajoutée sans
+     * se prononcer passe après celles qui sont classées et n'alarme personne. Trois niveaux, la gradation
+     * la plus courte qui distingue l'urgence de l'ordinaire.
+     */
+    @Bean
+    public TypeDeReferentiel prioriteDeDemande() {
+        String rang = ReferentielsDesDemandes.RANG;
+        String urgente = ReferentielsDesDemandes.URGENTE;
+        return TypeDeReferentiel.declarer(ReferentielsDesDemandes.PRIORITE, "demandes")
+                .attribut(ChampDeConfiguration.entier(rang, 1, 99, 50))
+                .attribut(ChampDeConfiguration.booleen(urgente, false))
+                .valeurs(
+                        de("URGENTE", "Urgente").enAnglais("Urgent").avec(rang, "1").avec(urgente, "true"),
+                        de("PRIORITAIRE", "Prioritaire").enAnglais("High priority").avec(rang, "2")
+                                .avec(urgente, "false"),
+                        de("REGULIERE", "Régulière").enAnglais("Routine").avec(rang, "3").avec(urgente, "false"));
+    }
+
+    /**
+     * Provenances d'une demande : qui l'adresse au soutien à domicile. Les catégories les plus générales —
+     * l'usager ou ses proches, un médecin, un centre hospitalier, un autre service de l'établissement, un
+     * partenaire du réseau — et « autre ».
+     */
+    @Bean
+    public TypeDeReferentiel provenanceDeDemande() {
+        return TypeDeReferentiel.declarer(ReferentielsDesDemandes.PROVENANCE, "demandes").valeurs(
+                de("USAGER_OU_PROCHE", "Usager ou proche").enAnglais("Patient or relative"),
+                de("MEDECIN", "Médecin").enAnglais("Physician"),
+                de("CENTRE_HOSPITALIER", "Centre hospitalier").enAnglais("Hospital"),
+                de("SERVICE_DE_L_ETABLISSEMENT", "Autre service de l'établissement")
+                        .enAnglais("Another service of the institution"),
+                de("PARTENAIRE", "Partenaire du réseau").enAnglais("Network partner"),
+                de("AUTRE", "Autre").enAnglais("Other"));
     }
 
     private static SemenceDeValeur soignante(SemenceDeValeur semence) {

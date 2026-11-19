@@ -155,6 +155,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         MoteursIaDEssai.peupler(jdbc, etablissement, marque);
         // Lot 10 (075) : accord puis révocation, dans l'historique en ajout seul des consentements par finalité.
         ConsentementsParFinaliteDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot C1 (076) : demande, historique, orientation répondue et commentée, liste d'attente.
+        DemandesDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -283,6 +285,12 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             assertThat(lignes(table, "usager_id", vise)).as("fiche SAD détruite, verrous en ajout seul compris : " + table)
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
+        }
+        for (String table : java.util.List.of("demande_service", "demande_evenement", "demande_orientation",
+                "demande_orientation_commentaire", "liste_attente_inscription", "liste_attente_priorite")) {
+            assertThat(lignes(table, "usager_id", vise)).as("demandes détruites, verrous en ajout seul compris : " + table)
+                    .isZero();
+            assertThat(lignes(table, "usager_id", garde)).as("celles d'un autre usager restent : " + table).isOne();
         }
         assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
         assertThat(lignes("usager", "identifiant", garde)).isOne();
@@ -498,13 +506,17 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot B1 (073) : historique de la fiche et consignes, effacés avec l'usager ou l'établissement.
                         "fiche_usager_version", "fiche_usager_changement", "consigne_securite",
                         // Lot 10 (075) : consentements par finalité, en ajout seul.
-                        "consentement_finalite");
+                        "consentement_finalite",
+                        // Lot C1 (076) : historiques des demandes et orientations, effacés avec l'usager ou l'établissement.
+                        "demande_evenement", "demande_orientation", "demande_orientation_commentaire",
+                        "liste_attente_priorite");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
                 + "'historique_des_taches_en_ajout_seul', 'historique_de_la_fiche_en_ajout_seul', "
-                + "'consigne_retiree_sans_reecriture', 'consentements_par_finalite_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(9).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'consigne_retiree_sans_reecriture', 'consentements_par_finalite_en_ajout_seul', "
+                + "'historique_des_demandes_en_ajout_seul', 'orientation_repondue_une_fois')", String.class);
+        assertThat(fonctions).hasSize(11).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

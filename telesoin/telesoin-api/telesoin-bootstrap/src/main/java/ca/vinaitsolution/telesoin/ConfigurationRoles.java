@@ -84,6 +84,17 @@ public class ConfigurationRoles {
     private static final String FICHES_MODIFIER = "usager.fiches.modifier";
     private static final String CONSIGNES_CONSULTER = "usager.consignes.consulter";
     private static final String CONSIGNES_GERER = "usager.consignes.gerer";
+    /*
+     * Demandes de services (critères 2.1 à 2.5, ADR-0029) : l'inscription reçoit les demandes et lit la
+     * file et les listes; l'intervenant et le pilotage clinique les traitent, les orientent et tiennent
+     * les listes d'attente.
+     */
+    private static final String DEMANDES_CONSULTER = "demandes.demandes.consulter";
+    private static final String DEMANDES_RECEVOIR = "demandes.demandes.recevoir";
+    private static final String LISTES_CONSULTER = "demandes.listes-d-attente.consulter";
+    private static final List<String> DEMANDES = List.of(DEMANDES_CONSULTER, DEMANDES_RECEVOIR,
+            "demandes.demandes.traiter", "demandes.orientations.gerer", LISTES_CONSULTER,
+            "demandes.listes-d-attente.gerer");
     private static final String APPAIRER = "objets-connectes.appareils.appairer";
     private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
@@ -118,7 +129,8 @@ public class ConfigurationRoles {
 
     public static List<ModeleDeRole> modeles() {
         return List.of(
-                de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(ACTES_DE_SOIN, PROFIL, MESSAGES,
+                de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(Stream.concat(ACTES_DE_SOIN.stream(),
+                                DEMANDES.stream()).toList(), PROFIL, MESSAGES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
@@ -132,12 +144,13 @@ public class ConfigurationRoles {
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, PROFIL, USAGERS_CONSULTER, "usager.usagers.inscrire",
+                        DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER,
                         CONSENTEMENTS_GERER, CONSENTEMENTS_CONSULTER, "telesurveillance.cohorte.consulter",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, SUIVIS_GERER, "telesurveillance.suivis.inscrire",
                         ALLERGIES, CONSENTEMENT_AIDE, ORGANISATION_CONSULTER, POINTS_DE_SERVICE, RAPPELS_CONSULTER,
                         APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer", CATALOGUE),
-                de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, PROFIL, MESSAGES, JOURNAL,
+                de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, avec(DEMANDES, PROFIL, MESSAGES, JOURNAL,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,
@@ -148,7 +161,7 @@ public class ConfigurationRoles {
                         CONSENTEMENTS_CONSULTER, "communication.rappels.regler", RAPPELS_CONSULTER, APPELS_COMPTER,
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE, FICHES_CONSULTER, CONSIGNES_CONSULTER,
-                        CONSIGNES_GERER),
+                        CONSIGNES_GERER)),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,

@@ -3,6 +3,7 @@ import { Page } from '@playwright/test';
 import { PLAN_DE_NAVIGATION } from '../../src/app/noyau/plan-de-navigation';
 import { identiteDuScenario } from './connexion';
 import { modeDEmploiLivre } from './mode-d-emploi-livre';
+import { simulerLesDemandes } from './demandes-simulees';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
@@ -674,7 +675,7 @@ interface Options {
 const MODULES_DECLARES: readonly string[] = [
   'plateforme', 'referentiel', 'identite', 'modele', 'organisation', 'usager', 'questionnaires',
   'telesurveillance', 'dossier-sante', 'education', 'espace-usager', 'objets-connectes',
-  'communication', 'rapports', 'ia-assistance',
+  'communication', 'rapports', 'ia-assistance', 'demandes',
 ];
 
 /**
@@ -692,7 +693,7 @@ const ECRANS_WEB: readonly string[] = [
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
-  '/consentements',
+  '/consentements', '/demandes', '/listes-d-attente',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2469,6 +2470,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // Lot B1 (critères 3.2 à 3.5) : fiche synthèse, historique, recherche détaillée, consignes. Après le
   // registre, dont la route générale couvrirait sinon ces adresses.
   await simulerLaFicheUsager(page);
+
+  // Lot C1 (critères 2.1 à 2.5) : file des demandes, traitement, orientations et listes d'attente.
+  await simulerLesDemandes(page);
 
   await page.route('**/api/organisation/mes-equipes', async (route) => {
     await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });

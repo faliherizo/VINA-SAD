@@ -1,0 +1,97 @@
+package ca.vinaitsolution.telesoin.application.demande;
+
+import ca.vinaitsolution.telesoin.application.demande.VuesDesDemandes.VueDemande;
+import ca.vinaitsolution.telesoin.application.demande.VuesDesDemandes.VueDetail;
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
+import ca.vinaitsolution.telesoin.domain.demande.CategorieDeFile;
+import ca.vinaitsolution.telesoin.domain.demande.DemandeDeService;
+import ca.vinaitsolution.telesoin.domain.demande.DepotDemandes;
+import ca.vinaitsolution.telesoin.domain.demande.EvenementDeDemande;
+import ca.vinaitsolution.telesoin.domain.demande.JalonsDeLaDemande;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.Page;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * File de travail des demandes et lecture d'une demande (critères 2.1 et 2.3 du Devis, ADR-0029).
+ *
+ * <p>La file se filtre par catégorie — nouvelles, urgentes, incomplètes, assignées, en attente,
+ * échues — et par service, avec un compteur par catégorie; elle est paginée et filtrée en base dans la
+ * portée de la personne. Une demande se lit avec son historique complet et ses jalons.
+ */
+public class ConsulterLesDemandes {
+
+    private final AccesAuxDemandes acces;
+
+    public ConsulterLesDemandes(SourcesDesDemandes sources) {
+        this.acces = new AccesAuxDemandes(sources);
+    }
+
+    /**
+     * Une page de la file.
+     *
+     * @param categorie {@link CategorieDeFile} attendue; toutes les demandes ouvertes si absente
+     * @param service   valeur du référentiel des services offerts, pour n'en regarder qu'un
+     */
+    public Page<VueDemande> file(ContexteAutorisation contexte, String categorie, UUID service,
+                                 Pagination pagination) {
+        AccesAuxDemandes.exigerLaConsultation(contexte);
+        RedactionDesVues redaction = new RedactionDesVues(acces, contexte);
+        DepotDemandes.Critere critere = new DepotDemandes.Critere(categorie(categorie),
+                Optional.ofNullable(service).map(IdentifiantValeur::new), lecture(contexte, redaction));
+        Page<DemandeDeService> page = acces.sources().demandes().file(contexte, critere,
+                acces.porteeDe(contexte, AccesAuxDemandes.CONSULTER), pagination);
+        redaction.nommer(RedactionDesVues.usagersDe(page.elements()));
+        return page.transformer(redaction::demande);
+    }
+
+    /** Le nombre de demandes de chaque catégorie, dans la même portée que la file. */
+    public Map<String, Long> compteurs(ContexteAutorisation contexte) {
+        AccesAuxDemandes.exigerLaConsultation(contexte);
+        RedactionDesVues redaction = new RedactionDesVues(acces, contexte);
+        Map<CategorieDeFile, Long> lus = acces.sources().demandes().compteurs(contexte, lecture(contexte, redaction),
+                acces.porteeDe(contexte, AccesAuxDemandes.CONSULTER));
+        Map<String, Long> compteurs = new LinkedHashMap<>();
+        Arrays.stream(CategorieDeFile.values()).forEach(c -> compteurs.put(c.name(), lus.getOrDefault(c, 0L)));
+        return compteurs;
+    }
+
+    /**
+     * Une demande, son historique en ajout seul et ses jalons (critère 2.3). La lecture est tracée :
+     * une demande dit de qui il s'agit et ce qu'on lui veut.
+     */
+    @Journalise(ActeJournalise.CONSULTER_UNE_DEMANDE)
+    public VueDetail consulter(ContexteAutorisation contexte, String identifiant) {
+        AccesAuxDemandes.exigerLaConsultation(contexte);
+        DemandeDeService demande = acces.demande(contexte, identifiant, AccesAuxDemandes.CONSULTER);
+        RedactionDesVues redaction = new RedactionDesVues(acces, contexte);
+        DefinitionDeCycleDeVie cycle = redaction.cycleDe(demande);
+        List<EvenementDeDemande> historique = acces.sources().demandes().historique(contexte, demande.identifiant());
+        return new VueDetail(redaction.demande(demande),
+                RedactionDesVues.jalons(JalonsDeLaDemande.de(demande.recueA(), historique)),
+                historique.stream().map(ligne -> redaction.evenement(ligne, cycle)).toList());
+    }
+
+    private DepotDemandes.Lecture lecture(ContexteAutorisation contexte, RedactionDesVues redaction) {
+        return new DepotDemandes.Lecture(acces.maintenant(contexte), redaction.valeurs().urgentes());
+    }
+
+    private static CategorieDeFile categorie(String saisie) {
+        if (saisie == null || saisie.isBlank()) {
+            return CategorieDeFile.OUVERTES;
+        }
+        return Arrays.stream(CategorieDeFile.values()).filter(c -> c.name().equals(saisie.strip())).findFirst()
+                .orElseThrow(() -> new RegleMetierViolee("Catégorie de file inconnue : « %s »; attendue : %s."
+                        .formatted(saisie, Arrays.toString(CategorieDeFile.values()))));
+    }
+}

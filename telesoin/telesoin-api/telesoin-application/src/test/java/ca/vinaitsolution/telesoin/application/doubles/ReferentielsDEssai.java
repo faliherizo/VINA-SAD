@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.FinaliteDeConsentement;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
@@ -110,6 +111,19 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     .valeurs(SemenceDeValeur.de("RISQUE_AU_DOMICILE", "Risque au domicile"),
                             SemenceDeValeur.de("INTERVENTION_A_DEUX", "Intervention à deux")));
 
+    /* Demandes de services (ADR-0029) : mêmes codes et mêmes attributs que la semence de production. */
+    private static final List<TypeDeReferentiel> DEMANDES = List.of(
+            TypeDeReferentiel.declarer(ReferentielsDesDemandes.PRIORITE, "demandes")
+                    .attribut(ChampDeConfiguration.entier(ReferentielsDesDemandes.RANG, 1, 99, 50))
+                    .attribut(ChampDeConfiguration.booleen(ReferentielsDesDemandes.URGENTE, false))
+                    .valeurs(SemenceDeValeur.de("URGENTE", "Urgente").avec(ReferentielsDesDemandes.RANG, "1")
+                                    .avec(ReferentielsDesDemandes.URGENTE, "true"),
+                            SemenceDeValeur.de("PRIORITAIRE", "Prioritaire").avec(ReferentielsDesDemandes.RANG, "2"),
+                            SemenceDeValeur.de("REGULIERE", "Régulière").avec(ReferentielsDesDemandes.RANG, "3")),
+            TypeDeReferentiel.declarer(ReferentielsDesDemandes.PROVENANCE, "demandes")
+                    .valeurs(SemenceDeValeur.de("USAGER_OU_PROCHE", "Usager ou proche"),
+                            SemenceDeValeur.de("CENTRE_HOSPITALIER", "Centre hospitalier")));
+
     private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
     private final ChargementDesReferentiels chargement;
     private final ConsulterLesReferentiels consultation;
@@ -136,7 +150,9 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                                 FinaliteDeConsentement.REFERENTIEL, FinaliteDeConsentement.REFERENTIEL_DU_MOYEN),
                 DescripteurDeModule.declarer("organisation", "1", Set.of(), Set.of("organisation"), false)
                         .avecReferentiels(ReferentielsDeLOrganisation.PROGRAMME,
-                                ReferentielsDeLOrganisation.SERVICE_OFFERT, ReferentielsDeLOrganisation.TYPE_D_UNITE)));
+                                ReferentielsDeLOrganisation.SERVICE_OFFERT, ReferentielsDeLOrganisation.TYPE_D_UNITE),
+                DescripteurDeModule.declarer("demandes", "1", Set.of(), Set.of("demande"), false)
+                        .avecReferentiels(ReferentielsDesDemandes.PRIORITE, ReferentielsDesDemandes.PROVENANCE)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -167,6 +183,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 temperatures, natures, sources(), categories(), criticites(), niveaux(), professions,
                 motifsDeFermeture(), TYPES_DE_BENEFICIAIRE, PROGRAMMES, SERVICES, TYPES_D_UNITE, FINALITES, MOYENS_DE_RECUEIL));
         declares.addAll(FICHE_USAGER);
+        declares.addAll(DEMANDES);
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules, declares),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {

@@ -116,10 +116,19 @@ class ListesMetierArchitectureTest {
                     + " consulte ConsentementsParFinalite avant d'agir; une finalité s'y rattache par son attribut"
                     + " traitementConcerne, et une valeur ajoutée par l'établissement ne serait consultée par aucun code"),
             Map.entry("consentement/DeclarationDeConsentement.Nature", "accord, refus, révocation : les trois actes"
-                    + " dont le code tire l'état et les enchaînements admis (HistoriqueDuConsentement)"));
+                    + " dont le code tire l'état et les enchaînements admis (HistoriqueDuConsentement)"),
+            // ADR-0029 : la file et l'historique des demandes lisent ces valeurs, aucune n'est saisie.
+            Map.entry("demande/CategorieDeFile", "vues de la file de travail (critère 2.1), chacune une règle "
+                    + "calculée par le code (DemandeDeService.relevDe) et traduite en clause par le dépôt"),
+            Map.entry("demande/EvenementDeDemande.Nature", "nature d'une ligne d'historique, posée par le geste qui "
+                    + "la produit; les jalons du critère 2.3 se lisent par elle"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("alerte/EtatAlerte", "US-208"),
+            Map.entry("demande/NatureDeDemande", "natures que lit le code; les états d'une demande sont ceux du "
+                    + "cycle de vie configuré par l'établissement (DYN-08, ADR-0029)"),
+            Map.entry("demande/StatutDOrientation", "proposée puis une réponse unique, dont l'acceptation seule "
+                    + "change l'équipe de la demande (ADR-0029)"),
             Map.entry("tenant/EtatDuTenant", "US-208 — cycle de vie plateforme (DYN-SA-02)"),
             Map.entry("donnees/SituationDeLaDemande", "position d'une demande par rapport au délai de l'organisme, calculée"),
             Map.entry("donnees/SituationDeLExtraction", "position de l'extraction de fin de contrat par rapport au délai de 30 jours (Contrat 10.06), calculée"),

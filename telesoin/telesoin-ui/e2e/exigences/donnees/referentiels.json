@@ -70,6 +70,23 @@
       "module": "usager",
       "parent": null,
       "attributs": []
+    },
+    {
+      "cle": "priorite-de-demande",
+      "libelle": "Priorités des demandes",
+      "module": "demandes",
+      "parent": null,
+      "attributs": [
+        "rang",
+        "urgente"
+      ]
+    },
+    {
+      "cle": "provenance-de-demande",
+      "libelle": "Provenances des demandes",
+      "module": "demandes",
+      "parent": null,
+      "attributs": []
     }
   ],
   "valeurs": {
@@ -1072,6 +1089,118 @@
         "libelleFrancais": "Intervention à deux",
         "libelleAnglais": "Two-person visit",
         "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "priorite-de-demande": [
+      {
+        "id": "00000016-0000-4000-8000-000000000001",
+        "code": "URGENTE",
+        "libelleFrancais": "Urgente",
+        "libelleAnglais": "Urgent",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "rang": "1",
+          "urgente": "true"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000002",
+        "code": "PRIORITAIRE",
+        "libelleFrancais": "Prioritaire",
+        "libelleAnglais": "High priority",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "rang": "2",
+          "urgente": "false"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000003",
+        "code": "REGULIERE",
+        "libelleFrancais": "Régulière",
+        "libelleAnglais": "Routine",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "rang": "3",
+          "urgente": "false"
+        },
+        "codeExterne": null
+      }
+    ],
+    "provenance-de-demande": [
+      {
+        "id": "00000017-0000-4000-8000-000000000001",
+        "code": "USAGER_OU_PROCHE",
+        "libelleFrancais": "Usager ou proche",
+        "libelleAnglais": "Patient or relative",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000017-0000-4000-8000-000000000002",
+        "code": "MEDECIN",
+        "libelleFrancais": "Médecin",
+        "libelleAnglais": "Physician",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000017-0000-4000-8000-000000000003",
+        "code": "CENTRE_HOSPITALIER",
+        "libelleFrancais": "Centre hospitalier",
+        "libelleAnglais": "Hospital",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000017-0000-4000-8000-000000000004",
+        "code": "SERVICE_DE_L_ETABLISSEMENT",
+        "libelleFrancais": "Autre service de l'établissement",
+        "libelleAnglais": "Another service of the institution",
+        "ordre": 3,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000017-0000-4000-8000-000000000005",
+        "code": "PARTENAIRE",
+        "libelleFrancais": "Partenaire du réseau",
+        "libelleAnglais": "Network partner",
+        "ordre": 4,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000017-0000-4000-8000-000000000006",
+        "code": "AUTRE",
+        "libelleFrancais": "Autre",
+        "libelleAnglais": "Other",
+        "ordre": 5,
         "active": true,
         "parent": null,
         "attributs": {},

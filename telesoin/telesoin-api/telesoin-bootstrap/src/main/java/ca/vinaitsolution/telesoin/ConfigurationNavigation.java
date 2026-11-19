@@ -62,6 +62,11 @@ public class ConfigurationNavigation {
                 web("/taches", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
                         ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("telesurveillance.taches.consulter"),
                 web("/protocoles", TELESURVEILLANCE, ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.protocoles.configurer"),
+                // Lot C1 (critères 2.1 à 2.5, ADR-0029) : file des demandes et listes d'attente par service.
+                web("/demandes", "demandes", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION)
+                        .ouvertPar("demandes.demandes.consulter"),
+                web("/listes-d-attente", "demandes", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION)
+                        .ouvertPar("demandes.listes-d-attente.consulter"),
                 web("/horaire-des-rappels", "communication", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
                         ROLE_TS_INSCRIPTION).ouvertPar("communication.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,

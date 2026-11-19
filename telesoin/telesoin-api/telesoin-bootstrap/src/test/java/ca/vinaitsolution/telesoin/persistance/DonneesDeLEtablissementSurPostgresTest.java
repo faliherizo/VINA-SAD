@@ -109,6 +109,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         FicheUsagerDEssai.peupler(jdbc, etablissement, usager, marque);
         MoteursIaDEssai.peupler(jdbc, etablissement, marque);
         ConsentementsParFinaliteDEssai.peupler(jdbc, etablissement, usager, marque);
+        DemandesDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -185,6 +186,15 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/consigne_securite.csv")).contains("consigne-" + marqueIci);
         assertThat(texte(paquet, "donnees/fiche_usager.csv").lines().count()).as("une ligne d'en-tête, une fiche").isEqualTo(2);
         assertThat(texte(paquet, "donnees/choix_moteur_ia.csv")).contains("motif-" + marqueIci, "interpretation-local");
+        // Lot C1 (076) : demandes, historique, orientations, commentaires et listes d'attente partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/demande_service.csv")).contains("objet-" + marqueIci);
+        assertThat(texte(paquet, "donnees/demande_evenement.csv")).contains("auteur-" + marqueIci);
+        assertThat(texte(paquet, "donnees/demande_orientation.csv")).contains("orientation-" + marqueIci);
+        assertThat(texte(paquet, "donnees/demande_orientation_commentaire.csv")).contains("commentaire-" + marqueIci);
+        assertThat(texte(paquet, "donnees/liste_attente_inscription.csv")).contains("auteur-" + marqueIci);
+        assertThat(texte(paquet, "donnees/liste_attente_priorite.csv")).contains("auteur-" + marqueIci);
+        assertThat(texte(paquet, "donnees/demande_service.csv").lines().count()).as("une ligne d'en-tête, une demande")
+                .isEqualTo(2);
         assertThat(texte(paquet, "donnees/questionnaire_version.csv")).contains("MPOC-SYMPTOMES");
         assertThat(texte(paquet, "donnees/compte_utilisateur.csv"))
                 .startsWith("identifiant,identifiant_metier,etablissement,nom_affichage,actif,")

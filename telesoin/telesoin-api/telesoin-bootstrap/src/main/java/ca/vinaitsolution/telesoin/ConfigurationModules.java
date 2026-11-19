@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferenti
 import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
+import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
@@ -172,6 +173,19 @@ public class ConfigurationModules {
                         "finalite-de-consentement", "moyen-de-recueil-du-consentement")
                 .avecParametres(ChampDeConfiguration.entier(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE, 0, 500, 0))
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
+    }
+
+    /**
+     * Demandes de services, orientations et listes d'attente (critères 2.1 à 2.5 du Devis, ADR-0029).
+     * Au-dessus d'« usager » — une demande vise un usager du registre, rattaché à un territoire et à des
+     * programmes — et, par lui, de l'organisation : équipes, territoires et services offerts.
+     */
+    @Bean
+    public DescripteurDeModule moduleDemandes() {
+        return DescripteurDeModule.declarer("demandes", VERSION, Set.of("usager"), Set.of("demande"), false)
+                .avecPermissions("demandes.consulter", "demandes.recevoir", "demandes.traiter", "orientations.gerer",
+                        "listes-d-attente.consulter", "listes-d-attente.gerer")
+                .avecReferentiels(ReferentielsDesDemandes.PRIORITE, ReferentielsDesDemandes.PROVENANCE);
     }
 
     @Bean

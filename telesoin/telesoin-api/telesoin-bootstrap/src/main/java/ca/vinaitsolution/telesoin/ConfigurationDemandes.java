@@ -1,0 +1,59 @@
+package ca.vinaitsolution.telesoin;
+
+import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
+import ca.vinaitsolution.telesoin.application.demande.ConsulterLesDemandes;
+import ca.vinaitsolution.telesoin.application.demande.GererLesDemandes;
+import ca.vinaitsolution.telesoin.application.demande.GererLesListesDAttente;
+import ca.vinaitsolution.telesoin.application.demande.OrienterLesDemandes;
+import ca.vinaitsolution.telesoin.application.demande.SourcesDesDemandes;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.demande.DepotDemandes;
+import ca.vinaitsolution.telesoin.domain.demande.DepotListesDAttente;
+import ca.vinaitsolution.telesoin.domain.demande.DepotOrientations;
+import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.usager.DepotRattachementsDesUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import java.util.UUID;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Demandes de services, orientations et listes d'attente (critères 2.1 à 2.5 du Devis, ADR-0029).
+ * L'horloge est celle de l'établissement, les identifiants aléatoires : les essais les remplacent.
+ *
+ * <p>Les sources communes ne sont pas un bean : une classe de la couche application exposée comme bean
+ * serait enveloppée par les aspects de garde et de journal, qui ne s'appliquent qu'aux cas d'utilisation.
+ */
+@Configuration
+public class ConfigurationDemandes {
+
+    private final SourcesDesDemandes sources;
+
+    public ConfigurationDemandes(DepotDemandes demandes, DepotUsagers usagers, DepotOrganisation organisation,
+                                 ConsulterLesReferentiels referentiels, CyclesDeVie cycles,
+                                 CalendrierDesEtablissements calendrier) {
+        this.sources = new SourcesDesDemandes(demandes, usagers, organisation, referentiels, cycles, calendrier,
+                UUID::randomUUID);
+    }
+
+    @Bean
+    public GererLesDemandes gererLesDemandes(DepotRattachementsDesUsagers rattachements) {
+        return new GererLesDemandes(sources, rattachements);
+    }
+
+    @Bean
+    public ConsulterLesDemandes consulterLesDemandes() {
+        return new ConsulterLesDemandes(sources);
+    }
+
+    @Bean
+    public OrienterLesDemandes orienterLesDemandes(DepotOrientations orientations) {
+        return new OrienterLesDemandes(sources, orientations);
+    }
+
+    @Bean
+    public GererLesListesDAttente gererLesListesDAttente(DepotListesDAttente listes) {
+        return new GererLesListesDAttente(sources, listes);
+    }
+}

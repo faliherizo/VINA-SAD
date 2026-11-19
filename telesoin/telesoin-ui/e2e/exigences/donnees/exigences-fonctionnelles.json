@@ -429,9 +429,31 @@
     {
       "id": "FONC-P01",
       "titre": "Demande de services",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-401",
-      "critere": "Une demande se reçoit, se trie et se priorise."
+      "critere": "Une demande se reçoit, se trie et se priorise.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/demandes",
+          "titre": "Demandes de services",
+          "textes": [
+            "Urgentes",
+            "Boucher, Sophie"
+          ]
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/listes-d-attente",
+          "titre": "Listes d'attente"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "magasinier",
+          "chemin": "/demandes"
+        }
+      ]
     },
     {
       "id": "FONC-P02",

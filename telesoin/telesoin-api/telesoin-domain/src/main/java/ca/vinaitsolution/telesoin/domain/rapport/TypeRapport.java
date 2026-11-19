@@ -48,6 +48,24 @@ public enum TypeRapport {
                     "Délai médian entre génération et prise en charge", "entier"),
             new ColonneRapport("faux_positifs", "Fermées sur un motif de faux positif", "entier"))),
 
+    /*
+     * Critère 2.3 du Devis (ADR-0029) : trois intervalles mesurés depuis la réception, chacun sur les
+     * seules demandes qui ont atteint le jalon — une demande encore sans assignation n'a pas de délai
+     * d'assignation, et la compter pour zéro flatterait le service.
+     */
+    DELAIS_DES_DEMANDES("delais_des_demandes", "Délais des demandes de services",
+            "Délais entre la réception d'une demande et son assignation, sa première intervention et sa prise "
+                    + "en charge, par service et par territoire, pour les demandes reçues sur la période.", List.of(
+            new ColonneRapport("service", "Service demandé", "texte"),
+            new ColonneRapport("territoire", "Territoire de la demande; vide si non rattachée", "texte"),
+            new ColonneRapport("intervalle", "Réception → assignation, première intervention ou prise en charge",
+                    "texte"),
+            new ColonneRapport("demandes", "Demandes ayant atteint le jalon", "entier"),
+            new ColonneRapport("moyenne_heures", "Délai moyen", "décimal"),
+            new ColonneRapport("mediane_heures", "Délai médian", "décimal"),
+            new ColonneRapport("percentile_75_heures", "75e percentile du délai", "décimal"),
+            new ColonneRapport("percentile_90_heures", "90e percentile du délai", "décimal"))),
+
     PARC("parc", "État du parc d'appareils",
             "Répartition des appareils par famille et par état, et rotation constatée.", List.of(
             new ColonneRapport("famille", "Famille d'appareil", "texte"),

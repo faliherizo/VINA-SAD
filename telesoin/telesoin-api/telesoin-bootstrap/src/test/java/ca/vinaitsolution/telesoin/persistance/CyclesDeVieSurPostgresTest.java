@@ -59,7 +59,8 @@ class CyclesDeVieSurPostgresTest extends SurPostgresReel {
         IdentifiantEtablissement etablissement = nouvelEtablissement();
         String administration = "ROLE_TS_ADMINISTRATION";
         mvc.perform(en(get(ADRESSE), etablissement, administration))
-                .andExpect(jsonPath("$[0]").value(CycleDeVieDesTaches.OBJET));
+                // Les objets, par ordre alphabétique : les demandes de services (ADR-0029), puis les tâches.
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.contains("demande", CycleDeVieDesTaches.OBJET)));
         mvc.perform(en(get(ADRESSE + "/tache"), etablissement, administration))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.versions.length()").value(1))
