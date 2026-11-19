@@ -527,7 +527,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot TI 9 (082) : registres de la conservation, effacés avec l'établissement seulement.
                         "regle_de_conservation", "gel_de_conservation", "levee_de_gel", "proposition_d_epuration",
                         "element_d_epuration", "decision_d_epuration", "rapport_d_epuration", "resultat_d_epuration",
-                        "ancre_du_journal");
+                        "ancre_du_journal",
+                        // Lot TI 16 (084) : notes de version publiées, figées; communes à la plateforme, la
+                        // destruction les conserve (portée commune) et n'a rien à y effacer.
+                        "note_de_version", "note_de_version_element");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

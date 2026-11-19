@@ -7,6 +7,7 @@ import { simulerLesDemandes } from './demandes-simulees';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
+import { simulerLesNotesDeVersion } from './notes-de-version-simulees';
 import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
 
@@ -696,6 +697,7 @@ const ECRANS_WEB: readonly string[] = [
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
+  '/exploitation/notes-de-version',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2616,6 +2618,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot TI 9 (critère 16.19) : calendrier de conservation, gels et épurations.
   await simulerLaConservation(page);
+
+  // Lot TI 16 (critère 15.3) : notes de version; reprend « Nouveautés », qu'elles complètent.
+  await simulerLesNotesDeVersion(page);
 }
 
 async function repondreALEcriture(

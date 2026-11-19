@@ -159,6 +159,73 @@ class PaquetDeDonneesInfrastructureTest {
     }
 
     @Nested
+    @DisplayName("JSON Lines (Devis 22.2, ADR-0038)")
+    class JsonLignes {
+
+        @Test
+        @DisplayName("un objet par ligne, terminé par LF, clés dans l'ordre des colonnes, types préservés")
+        void typesPreserves() throws IOException {
+            List<String> colonnes = List.of("id", "actif", "rang", "total", "petit", "grand", "ratio", "simple",
+                    "absent", "vide", "naissance", "recu_a", "photo", "uuid");
+            List<Object> valeurs = Arrays.asList(7, true, 12_000_000_000L, new BigDecimal("1E+3"), (short) 2,
+                    new java.math.BigInteger("123456789012345678901234567890"), 0.25d, 1.5f, null, "",
+                    Date.valueOf(LocalDate.of(1950, 1, 2)), Timestamp.valueOf(LocalDateTime.of(2026, 11, 17, 15, 0, 1)),
+                    new byte[] {1, 2, 3}, UUID.fromString("0f0f0f0f-0000-4000-8000-000000000001"));
+
+            String ligne = RedactionJsonLignes.ligne(colonnes, valeurs);
+
+            assertThat(ligne).endsWith("}\n").doesNotContain("\r");
+            assertThat(ligne).startsWith("{\"id\":7,\"actif\":true,\"rang\":12000000000,\"total\":1000,\"petit\":2,"
+                    + "\"grand\":123456789012345678901234567890,\"ratio\":0.25,\"simple\":1.5,\"absent\":null,"
+                    + "\"vide\":\"\",\"naissance\":\"1950-01-02\",\"recu_a\":\"2026-11-17T15:00:01\",\"photo\":\"AQID\","
+                    + "\"uuid\":\"0f0f0f0f-0000-4000-8000-000000000001\"}");
+            JsonNode relu = new ObjectMapper().readTree(ligne);
+            assertThat(relu.get("total").isNumber()).isTrue();
+            assertThat(relu.get("absent").isNull()).isTrue();
+            assertThat(relu.get("actif").isBoolean()).isTrue();
+        }
+
+        @Test
+        @DisplayName("un saut de ligne dans une valeur est échappé : un enregistrement reste une ligne")
+        void sautDeLigneEchappe() {
+            assertThat(RedactionJsonLignes.ligne(List.of("texte"), Arrays.asList("l1\nl2\r\"dit\"")))
+                    .isEqualTo("{\"texte\":\"l1\\nl2\\r\\\"dit\\\"\"}\n");
+        }
+
+        @Test
+        @DisplayName("le format CSV écrit l'en-tête et les valeurs textuelles; JSON Lines, aucun en-tête")
+        void formats() {
+            assertThat(ProducteurDePaquetZip.Format.CSV.entete(List.of("a", "b"))).isEqualTo("a,b\r\n");
+            assertThat(ProducteurDePaquetZip.Format.CSV.ligne(List.of("a", "b"), Arrays.asList(1, null)))
+                    .isEqualTo("1,\r\n");
+            assertThat(ProducteurDePaquetZip.Format.JSON_LIGNES.entete(List.of("a"))).isEmpty();
+            assertThat(ProducteurDePaquetZip.Format.JSON_LIGNES.ligne(List.of("a"), Arrays.asList((Object) null)))
+                    .isEqualTo("{\"a\":null}\n");
+        }
+
+        @Test
+        @DisplayName("une ligne impossible à écrire est une erreur dite")
+        void ligneImpossible() {
+            Object illisible = new Object() {
+                @SuppressWarnings("unused")
+                public String getValeur() {
+                    throw new IllegalArgumentException("illisible");
+                }
+            };
+
+            assertThatThrownBy(() -> RedactionJsonLignes.texte(illisible))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("Ligne JSON");
+        }
+
+        @Test
+        @DisplayName("chaque table exportée a son fichier JSON Lines à côté de son CSV")
+        void fichier() {
+            assertThat(perimetre.selectionner(List.of(table("usager", "identifiant", "etablissement")))
+                    .getFirst().fichierJsonLignes()).isEqualTo("donnees-jsonl/usager.jsonl");
+        }
+    }
+
+    @Nested
     @DisplayName("Empreinte en flux")
     class EmpreinteEnFluxTest {
 
@@ -218,6 +285,7 @@ class PaquetDeDonneesInfrastructureTest {
             assertThat(dictionnaire.get("format").asText()).isEqualTo(DescriptionDuPaquet.FORMAT);
             JsonNode usager = dictionnaire.get("tables").get(0);
             assertThat(usager.get("fichier").asText()).isEqualTo("donnees/usager.csv");
+            assertThat(usager.get("fichierJsonLignes").asText()).isEqualTo("donnees-jsonl/usager.jsonl");
             assertThat(usager.get("signification").asText()).isEqualTo("Table usager");
             assertThat(usager.get("colonnes")).hasSize(3);
             assertThat(usager.get("colonnes").get(2).get("nom").asText()).isEqualTo("nam");
@@ -226,8 +294,10 @@ class PaquetDeDonneesInfrastructureTest {
             DescriptionDuPaquet.ContenuTexte csv = DescriptionDuPaquet.dictionnaireCsv(tables);
             assertThat(csv.lignes()).isEqualTo(3);
             assertThat(new String(csv.octets(), StandardCharsets.UTF_8))
-                    .startsWith("table,fichier,portee,signification_table,colonne,type,obligatoire,signification_colonne\r\n")
-                    .contains("usager,donnees/usager.csv,établissement,Table usager,nam,character varying,true,Colonne\r\n");
+                    .startsWith("table,fichier,fichier_json_lignes,portee,signification_table,colonne,type,obligatoire,"
+                            + "signification_colonne\r\n")
+                    .contains("usager,donnees/usager.csv,donnees-jsonl/usager.jsonl,établissement,Table usager,nam,"
+                            + "character varying,true,Colonne\r\n");
         }
 
         @Test
@@ -265,7 +335,8 @@ class PaquetDeDonneesInfrastructureTest {
             java.sql.ResultSet ligne = (java.sql.ResultSet) java.lang.reflect.Proxy.newProxyInstance(
                     getClass().getClassLoader(), new Class<?>[] {java.sql.ResultSet.class},
                     (mandataire, methode, arguments) -> "valeur");
-            ProducteurDePaquetZip.LignesEcrites lignes = new ProducteurDePaquetZip.LignesEcrites(rompu, 1);
+            ProducteurDePaquetZip.LignesEcrites lignes = new ProducteurDePaquetZip.LignesEcrites(rompu, List.of("nom"),
+                    ProducteurDePaquetZip.Format.JSON_LIGNES);
 
             assertThatThrownBy(() -> lignes.processRow(ligne)).isInstanceOf(java.io.UncheckedIOException.class);
         }
@@ -288,6 +359,8 @@ class PaquetDeDonneesInfrastructureTest {
             assertThat(manifeste.get("versionDuSchema").asText()).isEqualTo("045-donnees-de-l-etablissement");
             assertThat(manifeste.get("algorithmeDEmpreinte").asText()).isEqualTo("SHA-256");
             assertThat(manifeste.get("conventions").asText()).contains("RFC 4180", "UTC");
+            assertThat(manifeste.get("conventionsJsonLignes").asText()).contains("JSON Lines", "ISO 8601", "null");
+            assertThat(manifeste.get("format").asText()).isEqualTo("telesoin-paquet-de-donnees/2");
             assertThat(manifeste.get("fichiers").get(0).get("sha256").asText()).isEqualTo("c".repeat(64));
             assertThat(manifeste.get("fichiers").get(0).get("lignes").asLong()).isEqualTo(2);
             assertThat(manifeste.get("fichiers").get(0).get("octets").asLong()).isEqualTo(90);

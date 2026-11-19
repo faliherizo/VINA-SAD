@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { ElementDeNote, RUBRIQUES, RubriqueDeNote, parPublic } from './rubriques-de-note';
 
 /** Version servie, telle que la construction l'a écrite ; commit et date peuvent être inconnus. */
 export interface VueVersion {
@@ -19,9 +20,21 @@ export interface VueNote {
   readonly references: readonly string[];
 }
 
+/** Devis 15.3 — une note de version parue ; « enVigueur » est faux tant que la date d'effet n'est pas venue. */
+export interface VueNoteDeVersion {
+  readonly numeroDeVersion: string;
+  readonly titre: string;
+  readonly publieeLe: string;
+  readonly dateDEffet: string;
+  readonly enVigueur: boolean;
+  readonly elements: readonly ElementDeNote[];
+}
+
 export interface VueNouveautes {
   readonly version: VueVersion;
   readonly notes: readonly VueNote[];
+  /** Absent d'un serveur antérieur au critère 15.3 : l'écran le lit comme une liste vide. */
+  readonly notesDeVersion?: readonly VueNoteDeVersion[];
 }
 
 /**
@@ -31,6 +44,9 @@ export interface VueNouveautes {
  * <p>Ouvert à tout compte : savoir ce qui a changé dans l'outil n'est pas réservé à l'exploitation.
  * Chaque note nomme le commit qui l'a livrée ; l'écran le montre pour que la note se vérifie.
  * Un commit ou une date que la construction ignore est dit « inconnu », jamais deviné.
+ *
+ * <p>Devis 15.3 (ADR-0038) — les notes de version publiées avant chaque mise à jour viennent en
+ * premier : ce qui va changer, par rubrique et par public, avec la date d'effet en production.
  */
 @Component({
   selector: 'ts-nouveautes',
@@ -77,6 +93,51 @@ export interface VueNouveautes {
               </dd>
             </div>
           </dl>
+        </div>
+      </section>
+
+      <section class="ts-carte" aria-labelledby="titre-notes-de-version">
+        <div class="ts-carte__entete">
+          <h2 id="titre-notes-de-version">Notes de version</h2>
+        </div>
+        <div class="ts-carte__corps">
+          <p class="precision">
+            Chaque mise à jour est annoncée avant son déploiement : ce qui arrive, ce qui change, ses
+            impacts connus et ce que l'on attend de vous.
+          </p>
+          @for (note of annonces(); track note.numeroDeVersion) {
+            <article class="annonce" [attr.aria-labelledby]="'annonce-' + $index">
+              <h3 class="annonce__titre" [id]="'annonce-' + $index">
+                Version {{ note.numeroDeVersion }} — {{ note.titre }}
+              </h3>
+              <p class="annonce__meta">
+                <span class="ts-badge">{{ note.enVigueur ? 'En vigueur' : 'À venir' }}</span>
+                <span>
+                  Date d'effet :
+                  <time [attr.datetime]="note.dateDEffet">{{ note.dateDEffet | date: 'longDate' : 'UTC' }}</time>
+                  · publiée le
+                  <time [attr.datetime]="note.publieeLe">{{ note.publieeLe | date: 'longDate' : 'UTC' }}</time>
+                </span>
+              </p>
+              @for (rubrique of rubriques; track rubrique.cle) {
+                @if (groupes(note, rubrique.cle); as parPublic) {
+                  @if (parPublic.length > 0) {
+                    <h4 class="annonce__rubrique">{{ rubrique.libelle }}</h4>
+                    @for (groupe of parPublic; track groupe.libelle) {
+                      <p class="annonce__public">{{ groupe.libelle }}</p>
+                      <ul class="annonce__elements">
+                        @for (texte of groupe.textes; track $index) {
+                          <li>{{ texte }}</li>
+                        }
+                      </ul>
+                    }
+                  }
+                }
+              }
+            </article>
+          } @empty {
+            <p class="precision">Aucune note de version publiée pour le moment.</p>
+          }
         </div>
       </section>
 
@@ -169,6 +230,46 @@ export interface VueNouveautes {
       font-size: var(--ts-taille-s);
     }
 
+    .annonce {
+      border-top: 1px solid var(--ts-bordure);
+      padding-top: var(--ts-espace-3);
+      margin-top: var(--ts-espace-3);
+      min-width: 0;
+    }
+
+    .annonce__titre {
+      margin: 0;
+      font-size: 1.05rem;
+      overflow-wrap: anywhere;
+    }
+
+    .annonce__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ts-espace-1) var(--ts-espace-2);
+      margin: var(--ts-espace-1) 0 0;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
+
+    .annonce__rubrique {
+      margin: var(--ts-espace-3) 0 0;
+      font-size: var(--ts-taille-s);
+    }
+
+    .annonce__public {
+      margin: var(--ts-espace-1) 0 0;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
+
+    .annonce__elements {
+      margin: var(--ts-espace-1) 0 0;
+      padding-left: var(--ts-espace-4);
+      overflow-wrap: anywhere;
+    }
+
     .note__references {
       list-style: none;
       display: flex;
@@ -185,6 +286,15 @@ export class Nouveautes implements OnInit {
   protected readonly nouveautes = signal<VueNouveautes | null>(null);
   protected readonly chargement = signal(true);
   protected readonly annonce = signal('');
+  protected readonly rubriques = RUBRIQUES;
+
+  protected annonces(): readonly VueNoteDeVersion[] {
+    return this.nouveautes()?.notesDeVersion ?? [];
+  }
+
+  protected groupes(note: VueNoteDeVersion, rubrique: RubriqueDeNote): ReturnType<typeof parPublic> {
+    return parPublic(note.elements, rubrique);
+  }
 
   ngOnInit(): void {
     void this.charger();
@@ -194,8 +304,10 @@ export class Nouveautes implements OnInit {
     try {
       const vues = await firstValueFrom(this.http.get<VueNouveautes>(urlApi('/api/nouveautes')));
       this.nouveautes.set(vues);
+      const parues = vues.notesDeVersion?.length ?? 0;
       this.annonce.set(
-        `Version ${vues.version.numero}, ${vues.notes.length} ${vues.notes.length > 1 ? 'notes' : 'note'} de livraison.`,
+        `Version ${vues.version.numero}, ${vues.notes.length} ${vues.notes.length > 1 ? 'notes' : 'note'} de livraison` +
+          (parues > 0 ? `, ${parues} ${parues > 1 ? 'notes' : 'note'} de version.` : '.'),
       );
     } catch {
       this.annonce.set('Les nouveautés sont indisponibles pour le moment.');

@@ -11,11 +11,16 @@ import java.util.Set;
  *
  * <p>Un même commit noté deux fois est refusé : deux notes divergentes pour un même changement
  * laisseraient choisir celle qu'on préfère croire.
+ *
+ * <p>Devis 15.3 (ADR-0038) — s'y ajoutent les notes de version parues, annoncées avant leur date
+ * d'effet : la plus lointaine date d'effet d'abord, pour que la prochaine mise à jour soit en tête.
+ *
+ * @param annonces notes de version publiées et parues ce jour
  */
-public record Nouveautes(VersionDeLApplication version, List<NoteDeLivraison> notes) {
+public record Nouveautes(VersionDeLApplication version, List<NoteDeLivraison> notes, List<NoteDeVersion> annonces) {
 
     public Nouveautes {
-        if (version == null || notes == null) {
+        if (version == null || notes == null || annonces == null) {
             throw new LivraisonInvalide("Les nouveautés portent une version et des notes.");
         }
         Set<String> commits = new HashSet<>();
@@ -26,5 +31,13 @@ public record Nouveautes(VersionDeLApplication version, List<NoteDeLivraison> no
         }
         // Tri stable : deux livraisons du même jour gardent l'ordre du fichier, celui de l'historique.
         notes = notes.stream().sorted(Comparator.comparing(NoteDeLivraison::date).reversed()).toList();
+        annonces = annonces.stream()
+                .sorted(Comparator.comparing((NoteDeVersion note) -> note.contenu().dateDEffet()).reversed())
+                .toList();
+    }
+
+    /** Sans note de version : la forme d'avant le critère 15.3. */
+    public Nouveautes(VersionDeLApplication version, List<NoteDeLivraison> notes) {
+        this(version, notes, List.of());
     }
 }

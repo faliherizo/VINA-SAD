@@ -76,7 +76,9 @@ public class ConfigurationModules {
                         "gouvernance-ia.consulter", "gouvernance-ia.choisir-moteur", "evenements-securite.consulter",
                         "evenements-securite.observer",
                         "donnees.exporter", "cycles-de-vie.administrer",
-                        "destructions.consulter", "utilisation.consulter")
+                        "destructions.consulter", "utilisation.consulter",
+                        // Devis 15.3 (ADR-0038) : réservée à l'exploitation, comme l'activation des modules.
+                        "notes-de-version.rediger")
                 .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
                         // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une

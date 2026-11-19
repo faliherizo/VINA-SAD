@@ -136,7 +136,7 @@
         },
         {
           "titre": "Exporter",
-          "texte": "« Exporter toutes les données (ZIP) » produit une archive : un fichier CSV UTF-8 par table, le dictionnaire des données et un manifeste d'empreintes SHA-256. Les secrets d'authentification n'en font pas partie. L'export est journalisé, et la plateforme ne conserve pas les paquets : enregistrez l'archive."
+          "texte": "« Exporter toutes les données (ZIP) » produit une archive : chaque table en deux formats — un fichier CSV UTF-8 (dossier « donnees ») pour le tableur, et le même en JSON Lines (dossier « donnees-jsonl ») qui garde les types : nombres, booléens, valeurs absentes, dates ISO 8601 — avec le dictionnaire des données et un manifeste d'empreintes SHA-256 de chaque fichier. Les secrets d'authentification n'en font pas partie. L'export est journalisé, et la plateforme ne conserve pas les paquets : enregistrez l'archive."
         },
         {
           "titre": "Consigner une demande",
@@ -189,6 +189,30 @@
         {
           "titre": "Règle",
           "texte": "Le catalogue est déclaré par le code déployé : il ne se modifie pas ici. Un module « Socle, toujours actif » ne se désactive pas ; les autres s'activent par établissement, depuis le registre des établissements."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/notes-de-version",
+      "titre": "Notes de version",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Rédiger la note d'une mise à jour, puis la publier avant son déploiement en production : publiée, elle paraît dans l'écran « Nouveautés » de tous les comptes à partir de sa date de publication."
+        },
+        {
+          "titre": "Rédiger un brouillon",
+          "texte": "« Numéro de version », « Titre », « Publication prévue le » et « Date d'effet en production » sont obligatoires; la publication précède la date d'effet. Chaque rubrique — nouveautés, modifications, impacts connus, actions attendues — a deux zones, une pour les utilisateurs et une pour les administrateurs : un élément par ligne. Puis « Enregistrer le brouillon »."
+        },
+        {
+          "titre": "Modifier",
+          "texte": "« Modifier » rouvre un brouillon dans le formulaire. Une note publiée ne se modifie plus : ce qui a été annoncé reste tel qu'annoncé."
+        },
+        {
+          "titre": "Publier",
+          "texte": "« Publier » fige la note. La publication est refusée le jour de la date d'effet ou après, et pour une note sans nouveauté ni modification. Une seule note par numéro de version."
         }
       ]
     },
@@ -252,11 +276,15 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Il dit quelle version de la plateforme est en service et ce qui a été livré."
+          "texte": "Il dit quelle version de la plateforme est en service, ce que la prochaine mise à jour va changer pour vous, et ce qui a été livré."
         },
         {
           "titre": "Version en service",
           "texte": "La carte « Version en service » donne la version, le commit et la date de construction. « Inconnu : construite hors du dépôt git » signifie que la version a été construite sans historique : donnez alors la version et la date."
+        },
+        {
+          "titre": "Notes de version",
+          "texte": "La carte « Notes de version » présente chaque mise à jour annoncée, avec sa date d'effet : « À venir » tant qu'elle n'est pas déployée, « En vigueur » ensuite. Chaque note est publiée avant son déploiement et se lit par rubrique — nouveautés, modifications, impacts connus, actions attendues — avec le public visé : utilisateurs ou administrateurs. Lisez les actions attendues avant la date d'effet."
         },
         {
           "titre": "Notes de livraison",

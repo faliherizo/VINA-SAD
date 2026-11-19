@@ -421,6 +421,14 @@ const declarees: Routes = [
       ),
   },
   {
+    // Devis 15.3 — notes de version rédigées et publiées avant la mise à jour (ADR-0038).
+    path: 'exploitation/notes-de-version',
+    title: 'Notes de version — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/exploitation/notes-de-version').then((module) => module.NotesDeVersion),
+  },
+  {
     // Le seul écran qui traverse les locataires — et il n'entre dans aucun.
     path: 'exploitation',
     title: 'Registre des établissements — VINA TÉLÉSOIN',

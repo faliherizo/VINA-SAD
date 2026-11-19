@@ -29,7 +29,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Paquet de réversibilité au format ouvert (ADR-0014) : une archive ZIP contenant un fichier CSV
- * UTF-8 par table, le dictionnaire des données et le manifeste.
+ * UTF-8 par table, le même en JSON Lines (Devis 22.2, ADR-0038), le dictionnaire des données et le
+ * manifeste.
  *
  * <p>Pourquoi CSV par table, et non une copie de la base ({@code pg_dump}) : une copie ne se lit
  * qu'avec PostgreSQL et le schéma du fournisseur, et contiendrait les autres établissements de la
@@ -83,7 +84,8 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
         Archive cible = new Archive(zip, entete.produitA().toEpochMilli());
         List<FichierDuPaquet> fichiers = new ArrayList<>();
         for (PerimetreDeLExport.TableExportee table : tables) {
-            fichiers.add(ecrireLaTable(cible, table, entete));
+            fichiers.add(ecrireLaTable(cible, table.fichier(), table, entete, Format.CSV));
+            fichiers.add(ecrireLaTable(cible, table.fichierJsonLignes(), table, entete, Format.JSON_LIGNES));
         }
         fichiers.add(cible.ajouter("dictionnaire.json",
                 DescriptionDuPaquet.dictionnaireJson(tables, perimetre.exclusions()), 0));
@@ -96,37 +98,75 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
         return new ContenuDuPaquet(version, fichiers, archive.empreinte(), archive.octets());
     }
 
-    private FichierDuPaquet ecrireLaTable(Archive cible, PerimetreDeLExport.TableExportee table,
-                                          EnTeteDuPaquet entete) throws IOException {
-        EmpreinteEnFlux fichier = cible.ouvrir(table.fichier());
+    /*
+     * Chaque format relit la table : l'archive n'ouvre qu'un fichier à la fois, et garder la table en
+     * mémoire pour l'écrire deux fois irait contre l'écriture en flux. La transaction en lecture
+     * répétable garantit que les deux lectures voient la même photographie.
+     */
+    private FichierDuPaquet ecrireLaTable(Archive cible, String nom, PerimetreDeLExport.TableExportee table,
+                                          EnTeteDuPaquet entete, Format format) throws IOException {
+        EmpreinteEnFlux fichier = cible.ouvrir(nom);
         Writer redacteur = new BufferedWriter(new OutputStreamWriter(fichier, StandardCharsets.UTF_8));
-        redacteur.write(RedactionCsv.ligne(table.nomsDesColonnes()));
-        LignesEcrites lignes = new LignesEcrites(redacteur, table.nomsDesColonnes().size());
+        redacteur.write(format.entete(table.nomsDesColonnes()));
+        LignesEcrites lignes = new LignesEcrites(redacteur, table.nomsDesColonnes(), format);
         lecture.query(table.requete(), Map.of("etablissement", entete.etablissement().code()), lignes);
         redacteur.flush();
-        return cible.fermer(table.fichier(), fichier, lignes.nombre);
+        return cible.fermer(nom, fichier, lignes.nombre);
+    }
+
+    /** Les deux formats de données du paquet : CSV pour le tableur, JSON Lines pour les types (ADR-0038). */
+    enum Format {
+        CSV {
+            @Override
+            String entete(List<String> colonnes) {
+                return RedactionCsv.ligne(colonnes);
+            }
+
+            @Override
+            String ligne(List<String> colonnes, List<Object> valeurs) {
+                return RedactionCsv.ligne(valeurs.stream().map(RedactionCsv::texte).toList());
+            }
+        },
+        JSON_LIGNES {
+            @Override
+            String entete(List<String> colonnes) {
+                return "";
+            }
+
+            @Override
+            String ligne(List<String> colonnes, List<Object> valeurs) {
+                return RedactionJsonLignes.ligne(colonnes, valeurs);
+            }
+        };
+
+        /** Ce qui précède les lignes de données : les noms des colonnes en CSV, rien en JSON Lines. */
+        abstract String entete(List<String> colonnes);
+
+        abstract String ligne(List<String> colonnes, List<Object> valeurs);
     }
 
     /** Écrit chaque ligne lue, au fil de la lecture. */
     static final class LignesEcrites implements RowCallbackHandler {
 
         private final Writer redacteur;
-        private final int colonnes;
+        private final List<String> colonnes;
+        private final Format format;
         private long nombre;
 
-        LignesEcrites(Writer redacteur, int colonnes) {
+        LignesEcrites(Writer redacteur, List<String> colonnes, Format format) {
             this.redacteur = redacteur;
             this.colonnes = colonnes;
+            this.format = format;
         }
 
         @Override
         public void processRow(ResultSet ligne) throws SQLException {
-            List<String> valeurs = new ArrayList<>(colonnes);
-            for (int colonne = 1; colonne <= colonnes; colonne++) {
-                valeurs.add(RedactionCsv.texte(ligne.getObject(colonne)));
+            List<Object> valeurs = new ArrayList<>(colonnes.size());
+            for (int colonne = 1; colonne <= colonnes.size(); colonne++) {
+                valeurs.add(ligne.getObject(colonne));
             }
             try {
-                redacteur.write(RedactionCsv.ligne(valeurs));
+                redacteur.write(format.ligne(colonnes, valeurs));
             } catch (IOException echec) {
                 throw new UncheckedIOException(echec);
             }

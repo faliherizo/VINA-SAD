@@ -49,8 +49,8 @@ const PREFIXE = '/api/administration/donnees';
  *
  * <p>L'organisme est le seul propriétaire de ses données et y accède librement (Contrat 10.09) :
  * l'administration emporte ici, sans intervention du fournisseur, la totalité de ce que la
- * plateforme détient pour l'établissement — une archive ZIP, un CSV par table, le dictionnaire et
- * le manifeste. La plateforme ne garde pas le paquet, seulement sa preuve : l'écran la rend lisible,
+ * plateforme détient pour l'établissement — une archive ZIP, un CSV et un JSON Lines par table
+ * (Devis 22.2, ADR-0038), le dictionnaire et le manifeste. La plateforme ne garde pas le paquet, seulement sa preuve : l'écran la rend lisible,
  * pour qu'on puisse vérifier plus tard le fichier reçu.
  *
  * <p>Le registre consigne les demandes de transmission de l'organisme avec le délai qu'il a fixé;
@@ -77,9 +77,11 @@ const PREFIXE = '/api/administration/donnees';
       </div>
       <div class="ts-carte__corps">
         <p class="explication">
-          L'archive ZIP contient un fichier CSV (UTF-8) par table — identités, dossiers, mesures,
-          réponses, journal et paramétrage compris —, le dictionnaire des données et un manifeste
-          donnant, pour chaque fichier, son nombre de lignes et son empreinte SHA-256. Les secrets
+          L'archive ZIP contient chaque table — identités, dossiers, mesures, réponses, journal et
+          paramétrage compris — en deux formats : un fichier CSV (UTF-8) pour le tableur, et le même
+          en JSON Lines, qui garde les types (nombres, booléens, valeurs absentes, dates ISO 8601).
+          S'y ajoutent le dictionnaire des données et un manifeste donnant, pour chaque fichier, son
+          nombre de lignes et son empreinte SHA-256. Les secrets
           d'authentification n'en font pas partie; le dictionnaire dit pourquoi. L'export est
           journalisé.
         </p>

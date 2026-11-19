@@ -345,7 +345,14 @@ public enum ActeJournalise {
     LEVER_UN_GEL("Gel de conservation levé", false),
     PROPOSER_UNE_EPURATION("Épuration selon le calendrier de conservation proposée", false),
     APPROUVER_UNE_EPURATION("Épuration approuvée et exécutée", false),
-    REFUSER_UNE_EPURATION("Épuration refusée", false);
+    REFUSER_UNE_EPURATION("Épuration refusée", false),
+
+    /*
+     * Notes de version publiées avant la mise à jour (devis 15.3, ADR-0038) : la rédaction d'un
+     * brouillon et sa publication, qui le fige.
+     */
+    REDIGER_UNE_NOTE_DE_VERSION("Note de version rédigée ou modifiée en brouillon", false),
+    PUBLIER_UNE_NOTE_DE_VERSION("Note de version publiée avant sa date d'effet", false);
 
     private final String libelle;
     private final boolean clinique;

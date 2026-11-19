@@ -38,6 +38,7 @@ d'architecture avant le début de la release concernée.
 | [0031](ADR-0031-journalisation-complete-lectures-et-journaux-techniques.md) | Journalisation complète : chaque lecture de santé tracée par règle vérifiée (exceptions motivées), actes de transmission, d'administration et d'authentification, journaux techniques sans renseignement de santé | Devis 16.13, 16.15, 18.13 | Lot TI 11 | R1 |
 | [0035](ADR-0035-scenarios-bdd-par-module.md) | Scénarios BDD par module (Cucumber, Gherkin en français, `src/bdd`), cas d'essai écrits d'abord | Définition de « terminé » | toutes | R1 |
 | [0036](ADR-0036-conservation-gel-et-epuration.md) | Conservation, gel et épuration : calendrier versionné par catégorie (référentiel), gel motivé, épuration proposée puis approuvée par une autre personne via le moteur de destruction, rapport d'exécution, journal épuré par son début sous ancre | Devis 16.19, 16.14 | Lot TI 9 | R1 |
+| [0038](ADR-0038-notes-de-version-prealables-et-export-json-lines.md) | Notes de version rédigées et publiées par l'exploitation avant la date d'effet (rubriques par public, figées une fois publiées, lues dans « Nouveautés »); export complet aussi en JSON Lines typé, au manifeste et au dictionnaire, vérifié par réimport sur PostgreSQL | Devis 15.3, 22.2 | Lot TI 16 | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

@@ -143,6 +143,14 @@ const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.recherche', enfants: '.champ' }],
   },
   {
+    // Critère 15.3 — notes de version publiées avant la mise à jour (ADR-0038).
+    nom: 'Notes de version',
+    compte: 'exploitation' as const,
+    chemin: '/exploitation/notes-de-version',
+    pret: '.ligne',
+    rangees: [],
+  },
+  {
     // Critère 16.19 — calendrier de conservation, gels et épurations (ADR-0036).
     nom: 'Conservation et épuration',
     compte: 'administration' as const,

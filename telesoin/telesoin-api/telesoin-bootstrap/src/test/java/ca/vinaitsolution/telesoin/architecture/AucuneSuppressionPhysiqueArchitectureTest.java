@@ -84,6 +84,10 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             "DepotRattachementsDesUsagersJdbc", "programmes d'un usager remplacés en bloc : rattachement "
                     + "administratif, non clinique, sans rien d'écrit au dossier; l'acte est journalisé "
                     + "(RATTACHER_UN_USAGER)",
+            "DepotNotesDeVersionJdbc", "Devis 15.3 (ADR-0038) : éléments d'un brouillon de note de version "
+                    + "remplacés en bloc; documentation de la plateforme, non clinique; la base refuse de toucher aux "
+                    + "éléments d'une note publiée (Liquibase 084), et la rédaction est journalisée "
+                    + "(REDIGER_UNE_NOTE_DE_VERSION)",
             "EpurateurDuJournalJdbc", "Devis 16.14, 16.19 (ADR-0036) : épuration approuvée du début du journal "
                     + "d'utilisation, au-delà de sa durée de conservation (au moins 12 mois); la base n'ouvre que les "
                     + "entrées antérieures au seuil et de rang au plus celui de l'ancre posée dans la même "

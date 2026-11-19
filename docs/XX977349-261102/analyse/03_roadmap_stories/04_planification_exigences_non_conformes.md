@@ -244,7 +244,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 13 | Haute disponibilité et observabilité | 17.5, 13.8, 14.4, 19.2 | ⏳ À traiter — dépendances à obtenir hors ligne |
 | 14 | Chaîne de livraison, SBOM | 13.11, 16.3-16.5, 14.7 | ⏳ À traiter |
 | 15 | Déclaration de l'IA, verrou de souveraineté | 20.3, 21.1-21.4 | ✅ Fait (ADR-0027, Liquibase 074) |
-| 16 | Notes de version, réversibilité, migration | 15.3, 22.2, 19.13 | ⏳ À traiter |
+| 16 | Notes de version, réversibilité, migration | 15.3, 22.2, 19.13 | 🟡 En partie — 15.3 et 22.2 ✅ (ADR-0038, Liquibase 084); reste 19.13 (import des données de démarrage), FHIR R4 à confirmer (Q-22.2) |
 | 17 | Réseau client (TURN sur 443) | 23.5, 23.10 | ⏳ À traiter |
 
 ---
@@ -357,3 +357,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Planificateur | Les 70 critères fonctionnels du Devis planifiés par lot, story et statut; vague 3 rattachée aux lots |
 | 2026-11-19 | Lot TI 11 | Intégré et vérifié sur develop (Maven, Karma 553, e2e 841, exigences 237); types de plan et responsables possibles classés lectures sans usager |
 | 2026-11-19 | Lot TI 9 — Devis 16.19, 16.14 | (agent) Calendrier de conservation par catégorie en référentiel, versions datées sans durée semée, gel motivé, épuration proposée par l'ordonnanceur et approuvée par une autre personne via le moteur de destruction, rapport d'exécution, journal épuré par son début sous ancre vérifiable (ADR-0036, Liquibase 082). 16.19 ❌ → 🟡; 16.14 reste 🟡 |
+| 2026-11-19 | Lot TI 16 (15.3, 22.2) — Devis 15.3, 22.2 | (agent) Notes de version en base rédigées par l'exploitation : rubriques nouveautés, modifications, impacts connus, actions attendues, par public (utilisateurs, administrateurs); brouillon puis publiée avant la date d'effet, figée, lue « À venir » dans Nouveautés (écran /exploitation/notes-de-version, 4 adresses, GET /api/nouveautes enrichie). Export complet aussi en JSON Lines typé, au manifeste et au dictionnaire (format /2), réimport vérifié sur PostgreSQL réel (ADR-0038, Liquibase 084). 15.3 🟡 → ✅; 22.2 🟡 → ✅; 19.13 hors lot |

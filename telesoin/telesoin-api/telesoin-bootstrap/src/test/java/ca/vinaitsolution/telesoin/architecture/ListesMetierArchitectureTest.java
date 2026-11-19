@@ -85,6 +85,11 @@ class ListesMetierArchitectureTest {
             Map.entry("plateforme/SituationDeLIa", "situation calculée d'un établissement au regard de l'IA"),
             Map.entry("plateforme/AssujettissementALAutorisationIa",
                     "déduit du code en service (module ou moteur déclaré), jamais saisi (ADR-0020)"),
+            // ADR-0038 : les rubriques et les publics sont ceux que nomme le critère 15.3 du Devis.
+            Map.entry("plateforme/RubriqueDeNote", "nouveautés, modifications, impacts connus, actions attendues : les"
+                    + " quatre rubriques exigées par le Devis (15.3); la publication en exige une des deux premières"),
+            Map.entry("plateforme/PublicDeLaNote", "utilisateurs ou administrateurs : les deux publics que nomme le"
+                    + " Devis (15.3)"),
             Map.entry("securite/EtatDeLaMesure", "mesure prise ou envisagée, les deux cas du contrat (10.23.05 b vi)"),
             Map.entry("securite/RubriqueDuSignalement", "rubriques i à vi du signalement, fixées par le contrat (10.23.05 b)"),
             Map.entry("securite/EtapeDeLEvenement", "étape calculée de ce qui est inscrit, non saisie"),
@@ -140,6 +145,8 @@ class ListesMetierArchitectureTest {
                     + " saisie"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
+            Map.entry("plateforme/EtatDeLaNote", "brouillon, puis publiée et figée : la publication se décide par le"
+                    + " code (NoteDeVersion.publier) avant la date d'effet (ADR-0038)"),
             Map.entry("alerte/EtatAlerte", "US-208"),
             Map.entry("demande/NatureDeDemande", "natures que lit le code; les états d'une demande sont ceux du "
                     + "cycle de vie configuré par l'établissement (DYN-08, ADR-0029)"),

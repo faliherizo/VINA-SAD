@@ -128,6 +128,8 @@ public class ConfigurationNavigation {
                 web("/nouveautes", PLATEFORME, Role.values()),
                 web("/exploitation", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modules", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                // Devis 15.3 (ADR-0038) : notes de version publiées avant la mise à jour.
+                web("/exploitation/notes-de-version", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/evenements-de-securite", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/destructions", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modeles-de-parametrage", "modele", ROLE_TS_SUPER_ADMIN),

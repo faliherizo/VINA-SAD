@@ -388,7 +388,7 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 
 - **Ouvert à** : Administration des comptes
 - **À quoi sert l'écran** — Exporter toutes les données de l'établissement dans un format ouvert, et suivre les demandes de transmission de l'organisme.
-- **Exporter** — « Exporter toutes les données (ZIP) » produit une archive : un fichier CSV UTF-8 par table, le dictionnaire des données et un manifeste d'empreintes SHA-256. Les secrets d'authentification n'en font pas partie. L'export est journalisé, et la plateforme ne conserve pas les paquets : enregistrez l'archive.
+- **Exporter** — « Exporter toutes les données (ZIP) » produit une archive : chaque table en deux formats — un fichier CSV UTF-8 (dossier « donnees ») pour le tableur, et le même en JSON Lines (dossier « donnees-jsonl ») qui garde les types : nombres, booléens, valeurs absentes, dates ISO 8601 — avec le dictionnaire des données et un manifeste d'empreintes SHA-256 de chaque fichier. Les secrets d'authentification n'en font pas partie. L'export est journalisé, et la plateforme ne conserve pas les paquets : enregistrez l'archive.
 - **Consigner une demande** — « Objet de la demande », « Reçue le » et « Délai fixé par l'organisme » sont obligatoires, puis « Consigner la demande ». Le délai restant ou le dépassement s'affiche pour chaque demande.
 - **Répondre à une demande** — Choisissez la demande dans « En réponse à une demande » avant d'exporter : la remise s'inscrit d'elle-même.
 
@@ -406,6 +406,14 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Ouvert à** : Exploitation de la plateforme
 - **À quoi sert l'écran** — Lister, en lecture seule, les modules que la version déployée sait offrir : version, dépendances, nature, permissions et état.
 - **Règle** — Le catalogue est déclaré par le code déployé : il ne se modifie pas ici. Un module « Socle, toujours actif » ne se désactive pas ; les autres s'activent par établissement, depuis le registre des établissements.
+
+### Écran « Notes de version » — web, `/exploitation/notes-de-version`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Rédiger la note d'une mise à jour, puis la publier avant son déploiement en production : publiée, elle paraît dans l'écran « Nouveautés » de tous les comptes à partir de sa date de publication.
+- **Rédiger un brouillon** — « Numéro de version », « Titre », « Publication prévue le » et « Date d'effet en production » sont obligatoires; la publication précède la date d'effet. Chaque rubrique — nouveautés, modifications, impacts connus, actions attendues — a deux zones, une pour les utilisateurs et une pour les administrateurs : un élément par ligne. Puis « Enregistrer le brouillon ».
+- **Modifier** — « Modifier » rouvre un brouillon dans le formulaire. Une note publiée ne se modifie plus : ce qui a été annoncé reste tel qu'annoncé.
+- **Publier** — « Publier » fige la note. La publication est refusée le jour de la date d'effet ou après, et pour une note sans nouveauté ni modification. Une seule note par numéro de version.
 
 ### Écran « Événements de sécurité (exploitation) » — web, `/exploitation/evenements-de-securite`
 
@@ -427,8 +435,9 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 ### Écran « Nouveautés » — web, `/nouveautes`
 
 - **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Gestion du parc, Extraction des données, Personnel de milieu de vie, Proche aidant, Personne suivie, Administration des comptes, Exploitation de la plateforme
-- **À quoi sert l'écran** — Il dit quelle version de la plateforme est en service et ce qui a été livré.
+- **À quoi sert l'écran** — Il dit quelle version de la plateforme est en service, ce que la prochaine mise à jour va changer pour vous, et ce qui a été livré.
 - **Version en service** — La carte « Version en service » donne la version, le commit et la date de construction. « Inconnu : construite hors du dépôt git » signifie que la version a été construite sans historique : donnez alors la version et la date.
+- **Notes de version** — La carte « Notes de version » présente chaque mise à jour annoncée, avec sa date d'effet : « À venir » tant qu'elle n'est pas déployée, « En vigueur » ensuite. Chaque note est publiée avant son déploiement et se lit par rubrique — nouveautés, modifications, impacts connus, actions attendues — avec le public visé : utilisateurs ou administrateurs. Lisez les actions attendues avant la date d'effet.
 - **Notes de livraison** — La carte « Notes de livraison » liste les livraisons, la plus récente d'abord, avec leur commit et les exigences livrées.
 - **En cas de difficulté** — « Les nouveautés sont indisponibles pour le moment » : réessayez plus tard; la version reste aussi indiquée dans l'application mobile, onglet Compte.
 
