@@ -50,7 +50,7 @@
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
 | Devis — fonctionnel (1.1 à 12.2) | 70 | 18 | 24 | 28 | — |
-| Devis — technologique (13.1 à 23.12) | 111 | 17 | 23 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
+| Devis — technologique (13.1 à 23.12) | 111 | 14 | 26 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 14 | 4 | 2 ⚪ hors logiciel |
 
 Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19). Statuts d'exécution
@@ -240,11 +240,11 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 9 | Conservation, gel, épuration | 16.19, 16.14 | ✅ Fait (ADR-0036, Liquibase 082) — reste archivage, épuration par type de document, ancrage externe; 16.19 ❌ → 🟡, 16.14 reste 🟡 |
 | 10 | Consentements par finalité | 16.18 | ✅ Fait (ADR-0028, Liquibase 075) — reste portail, recherche, saisie par l'usager |
 | 11 | Journalisation complète | 16.13, 18.13, 16.15 | ✅ Fait — develop `859cdd8` (16.15 ✅ ; politique de journalisation à rédiger par l’organisme) |
-| 12 | Accès de soutien encadré | 16.7 | ✅ Fait (ADR-0037, Liquibase 083) — reste processus documentaire et accès bastion; 16.7 🟡 → ✅ |
+| 12 | Accès de soutien encadré | 16.7 | ✅ Fait (ADR-0037, Liquibase 083) — reste processus documentaire et accès bastion; 16.7 reste 🟡 tant que la preuve n'est pas produite |
 | 13 | Haute disponibilité et observabilité | 17.5, 13.8, 14.4, 19.2 | ⏳ À traiter — dépendances à obtenir hors ligne |
 | 14 | Chaîne de livraison, SBOM | 13.11, 16.3-16.5, 14.7 | ⏳ À traiter |
 | 15 | Déclaration de l'IA, verrou de souveraineté | 20.3, 21.1-21.4 | ✅ Fait (ADR-0027, Liquibase 074) |
-| 16 | Notes de version, réversibilité, migration | 15.3, 22.2, 19.13 | 🟡 En partie — 15.3 et 22.2 ✅ (ADR-0038, Liquibase 084); reste 19.13 (import des données de démarrage), FHIR R4 à confirmer (Q-22.2) |
+| 16 | Notes de version, réversibilité, migration | 15.3, 22.2, 19.13 | 🟡 En partie — 15.3 et 22.2 réalisés mais 🟡 jusqu'aux preuves (exemple de fiche, exemple d'export) (ADR-0038, Liquibase 084); reste 19.13 (import des données de démarrage), FHIR R4 à confirmer (Q-22.2) |
 | 17 | Réseau client (TURN sur 443) | 23.5, 23.10 | ⏳ À traiter |
 
 ---
@@ -360,3 +360,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot K1 — Devis 11.2, 11.3, 11.4 | (agent, en intégration) Filtres et tri des rapports sur leurs colonnes déclarées, vues enregistrées et partagées (paramètres seulement), détail nominatif du rapport des délais sous la portée des demandes et journalisé, dictionnaire de données consultable et téléchargeable, dictionnaire des interventions et des services avec correspondances datées (ADR-0034, Liquibase 081). 11.2 et 11.4 🟡 → ✅; 11.3 reste 🟡 (exploitation autonome : question à l'organisme) |
 | 2026-11-19 | Lot TI 12 — Devis 16.7 | (agent) Accès de soutien demandé par l'exploitation (motif, billet, portée fermée, durée bornée par le plafond de l'établissement), approuvé, refusé ou révoqué par l'établissement, expiré de lui-même et vérifié à chaque requête, bandeau pour l'administration, actes rattachés à l'accès et versés au journal chaîné de l'établissement (ADR-0037, Liquibase 083). 16.7 🟡 → ✅ |
 | 2026-11-19 | Lot TI 16 (15.3, 22.2) — Devis 15.3, 22.2 | (agent) Notes de version en base rédigées par l'exploitation : rubriques nouveautés, modifications, impacts connus, actions attendues, par public (utilisateurs, administrateurs); brouillon puis publiée avant la date d'effet, figée, lue « À venir » dans Nouveautés (écran /exploitation/notes-de-version, 4 adresses, GET /api/nouveautes enrichie). Export complet aussi en JSON Lines typé, au manifeste et au dictionnaire (format /2), réimport vérifié sur PostgreSQL réel (ADR-0038, Liquibase 084). 15.3 🟡 → ✅; 22.2 🟡 → ✅; 19.13 hors lot |
+| 2026-11-19 | Décision | 15.3, 16.7 et 22.2 laissés 🟡 tant que leur preuve documentaire n'est pas produite (exemple de fiche, processus d'accès de soutien et bastion, exemple d'export) |
