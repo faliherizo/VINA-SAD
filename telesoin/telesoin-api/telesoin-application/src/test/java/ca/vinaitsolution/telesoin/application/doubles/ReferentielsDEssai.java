@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
+import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
@@ -70,6 +71,25 @@ public final class ReferentielsDEssai implements DepotReferentiels {
             .declarer(ReferentielsDeLOrganisation.TYPE_D_UNITE, "organisation")
             .valeurs(SemenceDeValeur.de("CLSC", "CLSC"), SemenceDeValeur.de("PORT_D_ATTACHE", "Port d'attache"));
 
+    /* Fiche usager SAD (ADR-0026) : mêmes codes que la semence de production (ConfigurationReferentiels). */
+    private static final List<TypeDeReferentiel> FICHE_USAGER = List.of(
+            TypeDeReferentiel.declarer(ReferentielsDeLaFiche.LANGUE, "usager")
+                    .valeurs(SemenceDeValeur.de("FR", "Français"), SemenceDeValeur.de("EN", "Anglais")),
+            TypeDeReferentiel.declarer(ReferentielsDeLaFiche.TYPE_D_ADRESSE, "usager")
+                    .valeurs(SemenceDeValeur.de("DOMICILE", "Domicile"), SemenceDeValeur.de("POSTALE", "Adresse postale"),
+                            SemenceDeValeur.de("TEMPORAIRE", "Adresse temporaire")),
+            TypeDeReferentiel.declarer(ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER, "usager")
+                    .valeurs(SemenceDeValeur.de("CONJOINT", "Conjoint ou conjointe"), SemenceDeValeur.de("ENFANT", "Enfant"),
+                            SemenceDeValeur.de("AUTRE", "Autre")),
+            TypeDeReferentiel.declarer(ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, "usager")
+                    .valeurs(SemenceDeValeur.de("PERSONNE_A_JOINDRE", "Personne à joindre en cas d'urgence"),
+                            SemenceDeValeur.de("PROCHE_AIDANT", "Proche aidant")),
+            TypeDeReferentiel.declarer(ReferentielsDeLaFiche.SYSTEME_SOURCE, "usager")
+                    .valeurs(SemenceDeValeur.de("ICLSC", "I-CLSC"), SemenceDeValeur.de("IPM", "Index patient maître")),
+            TypeDeReferentiel.declarer(ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, "usager")
+                    .valeurs(SemenceDeValeur.de("RISQUE_AU_DOMICILE", "Risque au domicile"),
+                            SemenceDeValeur.de("INTERVENTION_A_DEUX", "Intervention à deux")));
+
     private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
     private final ChargementDesReferentiels chargement;
     private final ConsulterLesReferentiels consultation;
@@ -89,7 +109,10 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 DescripteurDeModule.declarer("telesurveillance", "1", Set.of(), Set.of("alerte"), false)
                         .avecReferentiels(Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE),
                 DescripteurDeModule.declarer("usager", "1", Set.of(), Set.of("consentement"), false)
-                        .avecReferentiels(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE),
+                        .avecReferentiels(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE, ReferentielsDeLaFiche.LANGUE,
+                                ReferentielsDeLaFiche.TYPE_D_ADRESSE, ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER,
+                                ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, ReferentielsDeLaFiche.SYSTEME_SOURCE,
+                                ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE),
                 DescripteurDeModule.declarer("organisation", "1", Set.of(), Set.of("organisation"), false)
                         .avecReferentiels(ReferentielsDeLOrganisation.PROGRAMME,
                                 ReferentielsDeLOrganisation.SERVICE_OFFERT, ReferentielsDeLOrganisation.TYPE_D_UNITE)));
@@ -119,10 +142,11 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                                 .avec(ProfilUtilisateur.ATTRIBUT_SOIGNANTE, "true"),
                         SemenceDeValeur.de("MEDECIN", "Médecin").avec(ProfilUtilisateur.ATTRIBUT_SOIGNANTE, "true"),
                         SemenceDeValeur.de("AUTRE", "Autre").avec(ProfilUtilisateur.ATTRIBUT_GENERIQUE, "true"));
-        chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules,
-                List.of(types, voies, consultations, temperatures, natures, sources(), categories(), criticites(),
-                        niveaux(), professions, motifsDeFermeture(), TYPES_DE_BENEFICIAIRE, PROGRAMMES, SERVICES,
-                        TYPES_D_UNITE)),
+        List<TypeDeReferentiel> declares = new java.util.ArrayList<>(List.of(types, voies, consultations,
+                temperatures, natures, sources(), categories(), criticites(), niveaux(), professions,
+                motifsDeFermeture(), TYPES_DE_BENEFICIAIRE, PROGRAMMES, SERVICES, TYPES_D_UNITE));
+        declares.addAll(FICHE_USAGER);
+        chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules, declares),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {
             @Override

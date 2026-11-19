@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
+import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.plateforme.CycleDeModele;
@@ -161,8 +162,12 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("usager", VERSION, Set.of("organisation"),
                 Set.of("usager", "consentement", "compte"), false)
                 .avecPermissions("usagers.consulter", "usagers.inscrire", "consentements.gerer",
-                        "consentements.consulter", "rattachements.gerer", "charge-des-territoires.consulter")
-                .avecReferentiels("type-de-beneficiaire")
+                        "consentements.consulter", "rattachements.gerer", "charge-des-territoires.consulter",
+                        "fiches.consulter", "fiches.modifier", "consignes.consulter", "consignes.gerer")
+                .avecReferentiels("type-de-beneficiaire", ReferentielsDeLaFiche.LANGUE,
+                        ReferentielsDeLaFiche.TYPE_D_ADRESSE, ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER,
+                        ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, ReferentielsDeLaFiche.SYSTEME_SOURCE,
+                        ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE)
                 .avecParametres(ChampDeConfiguration.entier(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE, 0, 500, 0))
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
     }

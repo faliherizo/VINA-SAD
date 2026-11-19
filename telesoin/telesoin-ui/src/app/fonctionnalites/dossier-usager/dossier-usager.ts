@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { RouterLink } from '@angular/router';
 
 import { BadgeNiveau } from '../../partage/badge-niveau';
+import { BandeauConsignes } from '../../partage/bandeau-consignes';
 import { Echanges } from '../../partage/echanges';
 import { SuiviClinique } from '../../partage/suivi-clinique';
 import { GraphiqueTendance, PointTendance } from '../../partage/graphique-tendance';
@@ -42,6 +43,7 @@ import { ServiceDossier } from './service-dossier';
     FormulairesCliniques,
     SiModuleOffert,
     DatePipe,
+    BandeauConsignes,
   ],
   template: `
     <nav class="fil" aria-label="Fil d'Ariane">
@@ -67,6 +69,9 @@ import { ServiceDossier } from './service-dossier';
         <a routerLink="/tableau-bord" class="ts-bouton ts-bouton--compact">Revenir au tableau de bord</a>
       </div>
     } @else if (service.dossier(); as dossier) {
+      <!-- Critère 3.5 : ce qu'il faut savoir avant d'intervenir, en tête du dossier. -->
+      <ts-bandeau-consignes [usager]="identifiant()" />
+
       <section class="entete">
         <div>
           <h1>Dossier de télésuivi</h1>
@@ -80,6 +85,11 @@ import { ServiceDossier } from './service-dossier';
           <a class="ts-bouton ts-bouton--compact" [routerLink]="['/usagers', identifiant(), 'sante']">
             Ouvrir le dossier de santé
           </a>
+          @if (peutLireLaFiche()) {
+            <a class="ts-bouton ts-bouton--compact" [routerLink]="['/usagers', identifiant(), 'fiche']">
+              Ouvrir la fiche de l'usager
+            </a>
+          }
         </div>
 
         <div class="indicateurs">
@@ -409,6 +419,15 @@ export class DossierUsager {
   private readonly contexte = inject(ContexteUtilisateur);
   /** DYN-07 : remplir un formulaire clinique est un acte de l'intervenant, non du pilotage. */
   protected readonly estIntervenant = computed(() => this.contexte.possedeUnDes('ROLE_TS_INTERVENANT'));
+  /** La fiche SAD (critère 3.2), sous sa propre permission (GererLaFicheUsager). */
+  protected readonly peutLireLaFiche = computed(() =>
+    this.contexte.possedeLaPermission(
+      'usager.fiches.consulter',
+      'ROLE_TS_INTERVENANT',
+      'ROLE_TS_INSCRIPTION',
+      'ROLE_TS_PILOTAGE',
+    ),
+  );
 
   protected readonly resumeAdherence = computed(() => {
     const adherence = this.service.dossier()?.adherence;

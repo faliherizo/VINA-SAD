@@ -64,8 +64,10 @@ class ModelesSurPostgresTest extends SurPostgresReel {
                 // 9 voies d'administration, 5 types de consultation, 5 voies de mesure, 3 sources de la
                 // médication, 4 catégories et 4 criticités d'allergie, 5 niveaux d'urgence, 4 natures d'appel,
                 // 12 professions, 8 motifs de fermeture d'alerte, 2 types de bénéficiaire; puis la structure
-                // SAD (ADR-0024) : 3 programmes, 6 services offerts, 3 types d'unité administrative.
-                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(82)));
+                // SAD (ADR-0024) : 3 programmes, 6 services offerts, 3 types d'unité administrative; puis la fiche
+                // usager (ADR-0026) : 2 langues, 3 types d'adresse, 6 liens, 3 rôles de personne-ressource,
+                // 2 systèmes sources, 3 catégories de consigne de sécurité.
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(101)));
 
         String application = "/api/exploitation/etablissements/" + cible.code() + "/modeles-de-parametrage/" + code
                 + "/application";

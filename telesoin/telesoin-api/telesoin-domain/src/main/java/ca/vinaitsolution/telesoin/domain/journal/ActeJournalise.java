@@ -134,6 +134,16 @@ public enum ActeJournalise {
     RATTACHER_UN_INTERVENANT("Port d'attache d'un intervenant fixé ou retiré", false),
     RATTACHER_UN_USAGER("Territoire ou programmes d'un usager fixés", false),
 
+    /*
+     * Fiche usager SAD (critères 3.2 à 3.5 du Devis, ADR-0026). La consultation est tracée : la fiche
+     * porte adresses et personnes à joindre, et l'organisme doit pouvoir dire qui l'a lue. La valeur
+     * avant/après d'une modification est à l'historique de la fiche; le journal dit qui a agi.
+     */
+    CONSULTER_LA_FICHE_USAGER("Consultation de la fiche d'un usager", true),
+    MODIFIER_LA_FICHE_USAGER("Modification de la fiche d'un usager", true),
+    CONSIGNER_UNE_CONSIGNE_DE_SECURITE("Consigne de sécurité ajoutée au dossier", true),
+    RETIRER_UNE_CONSIGNE_DE_SECURITE("Consigne de sécurité retirée, avec son motif", true),
+
     /** Publication d'une version du cycle de vie d'un objet (DYN-08). */
     PUBLIER_UN_CYCLE_DE_VIE("Publication d'un cycle de vie", false),
 

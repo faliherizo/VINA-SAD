@@ -75,7 +75,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | ID | Capacité | Statut | Preuve | Manque | Test e2e | Story |
 |---|---|---|---|---|---|---|
 | FONC-P01 | Demande de services, triage | ❌ | — | Tout | fixme | US-401 |
-| FONC-P02 | Identification de l'usager, proches, milieu de vie | 🟡 | Registre des usagers (NAM validé, recherche); espaces proche et milieu de vie | Rapprochement de doublons, index patient | `sad.spec.ts` › P02 | US-402 |
+| FONC-P02 | Identification de l'usager, proches, milieu de vie | 🟡 | Registre des usagers (NAM validé, recherche); espaces proche et milieu de vie; **lot B1 (2026-11-19, ADR-0026)** : fiche SAD (adresses et lieu de prestation, langue, préférences, personnes-ressources sans compte, identifiants sources, numéro de dossier), recherche multicritère, historique de la fiche, consignes de sécurité | Rapprochement de doublons, index patient (IPM), connecteur I-CLSC | `sad.spec.ts` › P02; `scenarios/fiche-usager.spec.ts` | US-402 |
 | FONC-P03 | Évaluations standardisées | ❌ | — | OEMC / ISO-SMAF | fixme | US-403 |
 | FONC-P04 | Plan d'intervention / PSI | ❌ | — | Tout | fixme | US-404 |
 | FONC-P05 | Planification des visites | ❌ | — | Tout | fixme | US-405 |

@@ -1,0 +1,58 @@
+package ca.vinaitsolution.telesoin.persistance;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * Une ligne dans chaque table de la fiche usager SAD (Liquibase 073, ADR-0026), pour que l'export
+ * complet et la destruction s'éprouvent sur elles : fiche, adresse, personne-ressource, identifiant
+ * source, version d'historique et son changement, consigne de sécurité retirée.
+ *
+ * <p>Les valeurs de référentiel sont insérées ici plutôt que semées : elles appartiennent à
+ * l'établissement, et leur clé étrangère éprouve l'ordre de la destruction.
+ */
+final class FicheUsagerDEssai {
+
+    private FicheUsagerDEssai() {
+    }
+
+    static void peupler(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, UUID usager, String marque) {
+        String code = etablissement.code();
+        UUID langue = valeur(jdbc, etablissement, "langue", "LANGUE-" + marque);
+        UUID type = valeur(jdbc, etablissement, "type-d-adresse", "TYPE-" + marque);
+        UUID lien = valeur(jdbc, etablissement, "lien-avec-l-usager", "LIEN-" + marque);
+        UUID role = valeur(jdbc, etablissement, "role-de-personne-ressource", "ROLE-" + marque);
+        UUID systeme = valeur(jdbc, etablissement, "systeme-source", "SYSTEME-" + marque);
+        UUID categorie = valeur(jdbc, etablissement, "categorie-de-consigne-de-securite", "CATEGORIE-" + marque);
+        jdbc.update("insert into fiche_usager (usager_id, etablissement, version, numero_dossier, langue_valeur_id, "
+                + "preferences) values (?, ?, 1, ?, ?, ?)", usager, code, ("D-" + marque).toUpperCase(), langue,
+                "preferences-" + marque);
+        jdbc.update("insert into fiche_usager_adresse (usager_id, etablissement, rang, type_valeur_id, adresse_civique, "
+                + "municipalite, lieu_de_prestation) values (?, ?, 1, ?, ?, 'Gaspé', true)", usager, code, type,
+                "adresse-" + marque);
+        jdbc.update("insert into fiche_usager_personne_ressource (usager_id, etablissement, rang, nom, lien_valeur_id, "
+                + "role_valeur_id, telephone) values (?, ?, 1, ?, ?, ?, '418-555-0100')", usager, code,
+                "personne-" + marque, lien, role);
+        jdbc.update("insert into fiche_usager_identifiant_source (usager_id, etablissement, rang, systeme_valeur_id, "
+                + "valeur) values (?, ?, 1, ?, ?)", usager, code, systeme, "source-" + marque);
+        UUID version = UUID.randomUUID();
+        jdbc.update("insert into fiche_usager_version (identifiant, usager_id, etablissement, numero, auteur, survenue_a) "
+                + "values (?, ?, ?, 1, ?, ?)", version, usager, code, "auteur-" + marque, LocalDateTime.now());
+        jdbc.update("insert into fiche_usager_changement (version_id, usager_id, etablissement, champ, avant, apres) "
+                + "values (?, ?, ?, 'preferences', null, ?)", version, usager, code, "preferences-" + marque);
+        jdbc.update("insert into consigne_securite (identifiant, usager_id, etablissement, categorie_valeur_id, texte, "
+                + "debut, auteur, consignee_a, retiree_par, retiree_a, motif_retrait) values (?, ?, ?, ?, ?, ?, 'essai', ?, "
+                + "'essai', ?, 'motif')", UUID.randomUUID(), usager, code, categorie, "consigne-" + marque,
+                LocalDate.of(2027, 1, 1), LocalDateTime.now(), LocalDateTime.now());
+    }
+
+    private static UUID valeur(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, String type, String code) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
+                + "values (?, ?, ?, ?, null, 99, true)", id, etablissement.code(), type, code.toUpperCase());
+        return id;
+    }
+}

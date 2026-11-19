@@ -170,7 +170,11 @@ http GET /api/registre-usagers/dossier-clinique
 http GET /api/registre-usagers/dossier-clinique/{nam}/comparaison
 http GET /api/registre-usagers/import/format
 http GET /api/registre-usagers/rattachements
+http GET /api/registre-usagers/recherche
 http GET /api/registre-usagers/{identifiant}
+http GET /api/registre-usagers/{identifiant}/consignes-de-securite
+http GET /api/registre-usagers/{identifiant}/fiche
+http GET /api/registre-usagers/{identifiant}/fiche/historique
 http GET /api/second-facteur
 http GET /api/session
 http GET /api/session/federation
@@ -295,6 +299,8 @@ http POST /api/questions-de-recuperation/comptes/{identifiantCompte}/verificatio
 http POST /api/registre-usagers
 http POST /api/registre-usagers/dossier-clinique/rapatriement
 http POST /api/registre-usagers/import
+http POST /api/registre-usagers/{identifiant}/consignes-de-securite
+http POST /api/registre-usagers/{identifiant}/consignes-de-securite/{consigne}/retrait
 http POST /api/second-facteur
 http POST /api/second-facteur/codes-de-secours
 http POST /api/second-facteur/confirmation
@@ -341,6 +347,7 @@ http PUT /api/questionnaires/{code}
 http PUT /api/questionnaires/{code}/destination
 http PUT /api/questionnaires/{code}/provenance
 http PUT /api/questions-de-recuperation
+http PUT /api/registre-usagers/{identifiant}/fiche
 http PUT /api/registre-usagers/{identifiant}/rattachement
 
 module communication

@@ -106,6 +106,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         jdbc.update("insert into second_facteur (compte, secret, etat, echecs_consecutifs) values (?, ?, 'ACTIF', 0)",
                 compte, "secret-totp-" + marque);
         StructureSadDEssai.peupler(jdbc, etablissement, usager, marque);
+        FicheUsagerDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -168,6 +169,15 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/rattachement_usager.csv")).contains(territoire);
         assertThat(texte(paquet, "donnees/usager_programme.csv").lines().count()).isEqualTo(2);
         assertThat(texte(paquet, "donnees/parametre_localise.csv")).contains("auteur-" + marqueIci, territoire);
+        // Lot B1 (073) : la fiche SAD, son historique et les consignes partent avec l'établissement, rien d'un autre.
+        assertThat(texte(paquet, "donnees/fiche_usager.csv")).contains("preferences-" + marqueIci);
+        assertThat(texte(paquet, "donnees/fiche_usager_adresse.csv")).contains("adresse-" + marqueIci);
+        assertThat(texte(paquet, "donnees/fiche_usager_personne_ressource.csv")).contains("personne-" + marqueIci);
+        assertThat(texte(paquet, "donnees/fiche_usager_identifiant_source.csv")).contains("source-" + marqueIci);
+        assertThat(texte(paquet, "donnees/fiche_usager_version.csv")).contains("auteur-" + marqueIci);
+        assertThat(texte(paquet, "donnees/fiche_usager_changement.csv")).contains("preferences-" + marqueIci);
+        assertThat(texte(paquet, "donnees/consigne_securite.csv")).contains("consigne-" + marqueIci);
+        assertThat(texte(paquet, "donnees/fiche_usager.csv").lines().count()).as("une ligne d'en-tête, une fiche").isEqualTo(2);
         assertThat(texte(paquet, "donnees/questionnaire_version.csv")).contains("MPOC-SYMPTOMES");
         assertThat(texte(paquet, "donnees/compte_utilisateur.csv"))
                 .startsWith("identifiant,identifiant_metier,etablissement,nom_affichage,actif,")

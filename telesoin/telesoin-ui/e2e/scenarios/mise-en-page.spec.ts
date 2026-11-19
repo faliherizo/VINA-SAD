@@ -143,6 +143,24 @@ const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Critères 3.2 et 3.5 — fiche synthèse de l'usager et ses consignes de sécurité (ADR-0026).
+    nom: "Fiche de l'usager",
+    compte: 'intervenant' as const,
+    chemin: '/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche',
+    pret: '.proprietes',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critère 3.4 — historique de la fiche, champ par champ.
+    nom: 'Historique de la fiche',
+    compte: 'pilote' as const,
+    chemin: '/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche/historique',
+    pret: '.ts-tableau',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     nom: "Mode d'emploi",
     compte: 'intervenant' as const,
     chemin: '/aide',

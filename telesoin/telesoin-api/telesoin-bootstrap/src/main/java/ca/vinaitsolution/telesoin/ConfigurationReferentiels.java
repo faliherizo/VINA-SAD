@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferenti
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
+import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.referentiel.CatalogueDesReferentiels;
 import ca.vinaitsolution.telesoin.domain.referentiel.DepotReferentiels;
@@ -305,6 +306,78 @@ public class ConfigurationReferentiels {
                 de("CLSC", "CLSC").enAnglais("Local community service centre (CLSC)"),
                 de("POINT_DE_SERVICE", "Point de service").enAnglais("Service point"),
                 de("PORT_D_ATTACHE", "Port d'attache").enAnglais("Home base"));
+    }
+
+    /*
+     * Fiche usager SAD (critères 3.2 et 3.5 du Devis, ADR-0026). Le code n'en lit aucune valeur
+     * particulière : il les montre et en garde l'historique. Les semences sont génériques et chacune a
+     * sa source; l'établissement complète chaque liste sans livraison.
+     */
+
+    /**
+     * Langues de communication. Le français et l'anglais seulement : la langue officielle, et celle dans
+     * laquelle la loi permet à une personne d'expression anglaise de recevoir ses services. Toute autre
+     * langue (langues autochtones, langues d'immigration) s'ajoute par l'établissement.
+     */
+    @Bean
+    public TypeDeReferentiel langue() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaFiche.LANGUE, "usager").valeurs(
+                de("FR", "Français").enAnglais("French"),
+                de("EN", "Anglais").enAnglais("English"));
+    }
+
+    /** Natures d'une adresse; le lieu de prestation n'en est pas une, c'est une marque de la fiche. */
+    @Bean
+    public TypeDeReferentiel typeDAdresse() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaFiche.TYPE_D_ADRESSE, "usager").valeurs(
+                de("DOMICILE", "Domicile").enAnglais("Home"),
+                de("POSTALE", "Adresse postale").enAnglais("Mailing address"),
+                de("TEMPORAIRE", "Adresse temporaire").enAnglais("Temporary address"));
+    }
+
+    /** Liens de parenté ou de voisinage d'une personne-ressource : les plus généraux, et « autre ». */
+    @Bean
+    public TypeDeReferentiel lienAvecLUsager() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER, "usager").valeurs(
+                de("CONJOINT", "Conjoint ou conjointe").enAnglais("Spouse or partner"),
+                de("ENFANT", "Enfant").enAnglais("Child"),
+                de("PARENT", "Parent").enAnglais("Parent"),
+                de("FRATRIE", "Frère ou sœur").enAnglais("Sibling"),
+                de("AMI_OU_VOISIN", "Ami ou voisin").enAnglais("Friend or neighbour"),
+                de("AUTRE", "Autre").enAnglais("Other"));
+    }
+
+    /**
+     * Rôles d'une personne-ressource : la personne à joindre, le proche aidant, et le représentant légal
+     * que prévoit le Code civil (mandataire, tuteur, curateur).
+     */
+    @Bean
+    public TypeDeReferentiel roleDePersonneRessource() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, "usager").valeurs(
+                de("PERSONNE_A_JOINDRE", "Personne à joindre en cas d'urgence").enAnglais("Emergency contact"),
+                de("PROCHE_AIDANT", "Proche aidant").enAnglais("Caregiver"),
+                de("REPRESENTANT_LEGAL", "Représentant légal (mandataire, tuteur, curateur)")
+                        .enAnglais("Legal representative"));
+    }
+
+    /** Systèmes sources d'identifiants : les deux que nomme le Devis (critère 3.1). */
+    @Bean
+    public TypeDeReferentiel systemeSource() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaFiche.SYSTEME_SOURCE, "usager").valeurs(
+                de("ICLSC", "I-CLSC").enAnglais("I-CLSC"),
+                de("IPM", "Index patient maître (IPM)").enAnglais("Master patient index (MPI)"));
+    }
+
+    /**
+     * Catégories de consigne de sécurité : les trois que relève l'analyse du critère 3.5 — risque au
+     * domicile, consigne de déplacement, intervention à deux. Aucune n'est clinique.
+     */
+    @Bean
+    public TypeDeReferentiel categorieDeConsigneDeSecurite() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, "usager").valeurs(
+                de("RISQUE_AU_DOMICILE", "Risque au domicile").enAnglais("Home hazard"),
+                de("CONSIGNE_DE_DEPLACEMENT", "Consigne de déplacement").enAnglais("Travel instruction"),
+                de("INTERVENTION_A_DEUX", "Intervention à deux").enAnglais("Two-person visit"));
     }
 
     private static SemenceDeValeur soignante(SemenceDeValeur semence) {
