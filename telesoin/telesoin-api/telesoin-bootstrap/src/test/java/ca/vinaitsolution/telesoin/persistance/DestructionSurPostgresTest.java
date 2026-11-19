@@ -294,6 +294,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             assertThat(lignes(table, "usager_id", vise)).as("demandes détruites, verrous en ajout seul compris : " + table)
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celles d'un autre usager restent : " + table).isOne();
+        }
         for (String table : java.util.List.of("plan_intervention", "plan_intervention_version",
                 "plan_intervention_element", "plan_intervention_responsable")) {
             assertThat(lignes(table, "usager_id", vise)).as("plan détruit, verrous en ajout seul compris : " + table)

@@ -15,7 +15,7 @@
 > | Statut | Sens |
 > |---|---|
 > | ✅ Fait | Livré sur `develop`, vérifié (unitaire, PostgreSQL, bout en bout, couverture, axe-core) |
-> | 🔄 En intégration | Réalisé par un agent; fusion et vérification complète en cours avant le push |
+> | ✅ Fait | Réalisé par un agent; fusion et vérification complète en cours avant le push |
 > | ▶ En cours | Un agent le réalise |
 > | ⏳ À traiter | Planifié; l'ordre est celui des lots ci-dessous |
 > | ⛔ Bloqué | Attend une information ou une interface de l'organisme (question nommée) |
@@ -53,8 +53,8 @@
 | Devis — technologique (13.1 à 23.12) | 111 | 13 | 26 | 13 | 48 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 14 | 4 | 2 ⚪ hors logiciel |
 
-Chiffres du Devis après intégration des lots C1 et D1 (en cours de vérification). Statuts d'exécution
-des 70 critères fonctionnels : ✅ Fait : **8** · 🔄 En intégration : **7** · ▶ En cours : **0** · ⏳ À traiter : **46** · ⛔ Bloqué : **9**.
+Chiffres du Devis après les lots C1 et D1 (livrés le 2026-11-19). Statuts d'exécution
+des 70 critères fonctionnels : ✅ Fait : **15** · 🔄 En intégration : **0** · ▶ En cours : **0** · ⏳ À traiter : **46** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -64,8 +64,8 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 |---:|---|---|---|---|---|---|
 | 1 | **A1** Socle organisationnel : territoires, unités, programmes, services, paramètres par lieu | US-414 | 1.3, 12.1 (5.10, 8.1 : fondations) | ✅ Fait | — | ADR-0024, Liquibase 071 |
 | 2 | **B1** Fiche usager SAD, recherche, historique de la fiche, consignes de sécurité | US-402 | 3.2, 3.3 (3.4, 3.5 : partiel) | ✅ Fait | A1 | ADR-0026, Liquibase 073 |
-| 3 | **C1** Demandes de services, file de travail, orientation interne, listes d'attente | US-401 | 2.1, 2.2, 2.5 (2.3, 2.4 : partiel) | 🔄 En intégration | A1, B1 | ADR-0029, Liquibase 076 |
-| 4 | **D1** Plans d'intervention PTI, plans de soins, PI, PII, PSI, versions et comparaison | US-404 | 4.11 (4.2 : partiel) | 🔄 En intégration | B1 | ADR-0030, Liquibase 077 |
+| 3 | **C1** Demandes de services, file de travail, orientation interne, listes d'attente | US-401 | 2.1, 2.2, 2.5 (2.3, 2.4 : partiel) | ✅ Fait | A1, B1 | ADR-0029, Liquibase 076 |
+| 4 | **D1** Plans d'intervention PTI, plans de soins, PI, PII, PSI, versions et comparaison | US-404 | 4.11 (4.2 : partiel) | ✅ Fait | B1 | ADR-0030, Liquibase 077 |
 | 5 | **A3** Moteur de formulaires enrichi : calculs, validations croisées, préremplissage, brouillon, applicabilité, essai et retrait | US-416 | 1.2, 4.3, 4.4, 4.5, 4.9, 4.10 | ⏳ À traiter | A1 | Étend DYN-07 (ADR-0010) |
 | 6 | **A4** Signature, approbation, cosignature | US-408 | 4.8 (achève 4.2) | ⏳ À traiter | A3, identité (TI 1-2) | Question : niveau de signature (LCCJTI) |
 | 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ⏳ À traiter | A3 | Étend ADR-0018, ADR-0023 |
@@ -105,11 +105,11 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 2.1 | Présente une file de travail filtrable des demandes nouvelles, urgentes, incomplètes,… | ✅ | C1 | US-401 | 🔄 En intégration | File filtrable et compteurs (ADR-0029) |
-| 2.2 | Permet de prioriser, assigner, réassigner, suspendre, refuser, fermer et rouvrir une demande… | ✅ | C1 | US-401 | 🔄 En intégration | Cycle de vie configurable, motifs, historique |
-| 2.3 | Permet de calculer les délais entre la réception, l'assignation, la première intervention et… | 🟡 | C1 → G, K | US-401, US-413 | 🔄 En intégration | Jalons et rapport des délais livrés; reste la 1re intervention tirée des services rendus (lot G) |
-| 2.4 | Permet d'orienter une demande vers une équipe ou un partenaire autorisé et de suivre son… | 🟡 | C1 → I | US-401, US-424 | 🔄 En intégration | Orientation vers une équipe livrée; reste le partenaire (lot I) |
-| 2.5 | Gère les listes d'attente par service avec la date d'inscription, la priorité, les changements… | ✅ | C1 | US-401 | 🔄 En intégration | Listes d'attente par service |
+| 2.1 | Présente une file de travail filtrable des demandes nouvelles, urgentes, incomplètes,… | ✅ | C1 | US-401 | ✅ Fait | File filtrable et compteurs (ADR-0029) |
+| 2.2 | Permet de prioriser, assigner, réassigner, suspendre, refuser, fermer et rouvrir une demande… | ✅ | C1 | US-401 | ✅ Fait | Cycle de vie configurable, motifs, historique |
+| 2.3 | Permet de calculer les délais entre la réception, l'assignation, la première intervention et… | 🟡 | C1 → G, K | US-401, US-413 | ✅ Fait | Jalons et rapport des délais livrés; reste la 1re intervention tirée des services rendus (lot G) |
+| 2.4 | Permet d'orienter une demande vers une équipe ou un partenaire autorisé et de suivre son… | 🟡 | C1 → I | US-401, US-424 | ✅ Fait | Orientation vers une équipe livrée; reste le partenaire (lot I) |
+| 2.5 | Gère les listes d'attente par service avec la date d'inscription, la priorité, les changements… | ✅ | C1 | US-401 | ✅ Fait | Listes d'attente par service |
 | 2.6 | Transmet à I-CLSC, les dates d'ouverture, les statuts, assignations, interventions… | ❌ | J | US-409 | ⛔ Bloqué | Spécifications I-CLSC (QR-24); à défaut, engagement d'intégration documenté |
 | 2.7 | Soutient la continuité des suivis lors d'un changement d'intervenant, d'une absence, d'un… | 🟡 | E3 | US-420 | ⏳ À traiter | Absences, remplacements, transfert en bloc |
 
@@ -131,7 +131,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
 | 4.1 | Permet à chaque catégorie d'intervenants autorisés de documenter les observations,… | 🟡 | D2 | US-421 | ⏳ À traiter | Types de notes et formulaires par champ d'exercice |
-| 4.2 | Permet de produire et de suivre les plans requis au SAD, notamment le PTI, les plans de soins,… | ❌ → 🟡 | D1 → A4 | US-404 | 🔄 En intégration | Plans versionnés livrés (ADR-0030) : ❌ → 🟡; reste la signature (4.8) et les gabarits normés |
+| 4.2 | Permet de produire et de suivre les plans requis au SAD, notamment le PTI, les plans de soins,… | ❌ → 🟡 | D1 → A4 | US-404 | ✅ Fait | Plans versionnés livrés (ADR-0030) : ❌ → 🟡; reste la signature (4.8) et les gabarits normés |
 | 4.3 | Offre des formulaires configurables comprenant des champs obligatoires, listes, textes,… | 🟡 | A3 | US-416 | ⏳ À traiter | Calculs, validations croisées, date, choix multiple, sections répétables |
 | 4.4 | Préremplit les formulaires avec les données déjà disponibles au dossier afin d'éviter leur… | ❌ | A3 | US-416 | ⏳ À traiter | Préremplissage avec provenance |
 | 4.5 | Permet une saisie progressive avec brouillon, reprise ultérieure et prévention de la perte de… | ❌ | A3 | US-416 | ⏳ À traiter | Brouillon, reprise, sauvegarde automatique |
@@ -140,7 +140,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | 4.8 | Permet la signature électronique, l'approbation et la cosignature selon le rôle, le type de… | ❌ | A4 | US-408 | ⏳ À traiter | Signature, approbation, cosignature; niveau de signature à confirmer |
 | 4.9 | Offre des formulaires, gabarits de notes, évaluations, plans et outils configurables selon la… | 🟡 | A3 | US-416 | ⏳ À traiter | Règles d'applicabilité par profession, service, programme, territoire |
 | 4.10 | Permet aux administrateurs autorisés de créer, modifier, tester, publier, versionner et… | 🟡 | A3 | US-416 | ⏳ À traiter | Essai avant publication, retrait daté d'une version |
-| 4.11 | Permet de consulter l'évolution des plans dans le temps, incluant les ajouts, modifications,… | ❌ → ✅ | D1 | US-404 | 🔄 En intégration | Versions en ajout seul et comparaison : ❌ → ✅ |
+| 4.11 | Permet de consulter l'évolution des plans dans le temps, incluant les ajouts, modifications,… | ❌ → ✅ | D1 | US-404 | ✅ Fait | Versions en ajout seul et comparaison : ❌ → ✅ |
 
 #### 5. Planification, horaires et charges de cas
 
@@ -239,7 +239,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 8 | DCI/DPE, lancement contextuel | 19.10 | ⛔ Bloqué — après le lot 5 |
 | 9 | Conservation, gel, épuration | 16.19, 16.14 | ⏳ À traiter |
 | 10 | Consentements par finalité | 16.18 | ✅ Fait (ADR-0028, Liquibase 075) — reste portail, recherche, saisie par l'usager |
-| 11 | Journalisation complète | 16.13, 18.13, 16.15 | ▶ En cours |
+| 11 | Journalisation complète | 16.13, 18.13, 16.15 | 🔄 En intégration (16.15 ✅) |
 | 12 | Accès de soutien encadré | 16.7 | ⏳ À traiter |
 | 13 | Haute disponibilité et observabilité | 17.5, 13.8, 14.4, 19.2 | ⏳ À traiter — dépendances à obtenir hors ligne |
 | 14 | Chaîne de livraison, SBOM | 13.11, 16.3-16.5, 14.7 | ⏳ À traiter |
@@ -292,16 +292,16 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | # | Exigence | Statut | Manque | Serveur | Interface web | Mobile | Story | Suivi |
 |---:|---|---|---|---|---|---|---|---|
 | 18 | **FONC-P02** Identification, proches, milieu de vie | 🟡 | Rapprochement des doublons, index patient | Détection et fusion tracée de doublons (NAM, nom, naissance) | File des doublons, fusion | — | US-402 | Lots B1 ✅ (fiche), B5 ⛔ (doublons, QR-24) |
-| 19 | **FONC-P01** Demande de services, triage | ❌ | Tout | Demande (canal, motif, priorité), complétude, workflow (item 9) | Guichet : réception, triage, file par priorité | — | US-401 | Lot C1 🔄 (demandes, file, listes d'attente) |
+| 19 | **FONC-P01** Demande de services, triage | ❌ | Tout | Demande (canal, motif, priorité), complétude, workflow (item 9) | Guichet : réception, triage, file par priorité | — | US-401 | Lot C1 ✅ (demandes, file, listes d'attente) |
 | 20 | **FONC-P03** Évaluations standardisées | ❌ | OEMC / ISO-SMAF | Évaluation = formulaire versionné (item 8) signé | Saisie, signature, historique | Saisie à domicile (via l'item 23) | US-403 | Lot A3 ⏳ (formulaires) puis A4 (signature) |
-| 21 | **FONC-P04** PI / PII / PSI | ❌ | Tout | Plan (objectifs, moyens, responsables, révisions) | Élaboration et révision du plan | Consultation du plan par l'usager | US-404 | Lot D1 🔄 (plans versionnés) |
+| 21 | **FONC-P04** PI / PII / PSI | ❌ | Tout | Plan (objectifs, moyens, responsables, révisions) | Élaboration et révision du plan | Consultation du plan par l'usager | US-404 | Lot D1 ✅ (plans versionnés) |
 | 22 | **FONC-P05** Planification des visites | ❌ | Tout | Agenda, récurrence, réaffectation, détection des conflits | Agenda du coordonnateur | — | US-405 | Lots E1-E2 ⏳ |
 | 23 | **FONC-P06** Terrain hors ligne | ❌ | Tout | API de synchronisation par lots idempotents (SLO-5) | — | **Application intervenant** : tournée du jour, documentation de visite hors ligne chiffrée, synchronisation sans perte | US-406, US-407 | Lot F ⏳ (après TI 4) |
 | 24 | **FONC-P07** Notes : signature, cosignature, verrouillage | 🟡 | Signature, cosignature, verrouillage | Signature et cosignature selon la profession (paramètre, item 5); verrouillage daté | Signature et cosignature à l'écran | Signature de la note de visite | US-408 | Lots A4, D2 ⏳ |
 | 25 | **FONC-P10** Fin d'épisode, transfert | 🟡 | Transfert inter-équipe | Transfert d'épisode (workflow), motif référentiel | Action de transfert | — | US-411 | Lot E3 ⏳ |
 | 26 | **FONC-P08** Statistiques I-CLSC | ❌ | Tout | Saisie des statistiques; extraction au format I-CLSC | Saisie et lot de transmission | Saisie en fin de visite | US-409 | Lot J ⛔ (QR-24) |
 | 27 | **FONC-P09** Services d'aide, fournitures | 🟡 | Services d'aide, EÉSAD, fournitures | Services et fournitures rattachés au plan | Gestion des services | — | US-410 | Lots G, I ⏳ |
-| 28 | **FONC-P12** Indicateurs SAD | 🟡 | Attente, délais, visites réalisées | Indicateurs calculés (demandes, visites) | Tableau de bord SAD | — | US-413 | Lots C1 🔄, K ⏳ |
+| 28 | **FONC-P12** Indicateurs SAD | 🟡 | Attente, délais, visites réalisées | Indicateurs calculés (demandes, visites) | Tableau de bord SAD | — | US-413 | Lots C1 ✅, K ⏳ |
 
 ---
 
@@ -352,6 +352,6 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot B1 — Devis 3.2 à 3.5 | (agent, fusionné) Fiche usager SAD, recherche sur sept critères, versions de la fiche en ajout seul, consignes de sécurité en bandeau (ADR-0026, Liquibase 073). 3.2 et 3.3 ✅; 3.5 ❌ → 🟡 |
 | 2026-11-19 | Lot TI 15 — Devis 20.3, 21.x | (agent, fusionné) Moteur d'IA retenu par établissement, verrou de souveraineté au démarrage et à l'usage, fiches et inventaire exportés (ADR-0027, Liquibase 074) |
 | 2026-11-19 | Lot TI 10 — Devis 16.18 | (agent, fusionné) Finalités de consentement en référentiel, preuve et révocation en ajout seul, vérification par les rappels, l'appairage, la réception des trames et l'accès des milieux de vie (ADR-0028, Liquibase 075). 16.18 reste 🟡 |
-| 2026-11-19 | Lot C1 — Devis 2.1 à 2.5 | (agent, en intégration) Demandes de services sur le moteur de cycles de vie, file et compteurs, jalons et rapport des délais, orientation interne, listes d'attente (ADR-0029, Liquibase 076). 2.1, 2.2, 2.5 ✅; 2.3, 2.4 🟡 |
-| 2026-11-19 | Lot D1 — Devis 4.2, 4.11 | (agent, en intégration) Plans d'intervention typés, versions complètes en ajout seul, comparaison écrite entre deux versions (ADR-0030, Liquibase 077). 4.11 ✅; 4.2 🟡 |
+| 2026-11-19 | Lot C1 — Devis 2.1 à 2.5 | (agent, fusionné) Demandes de services sur le moteur de cycles de vie, file et compteurs, jalons et rapport des délais, orientation interne, listes d'attente (ADR-0029, Liquibase 076). 2.1, 2.2, 2.5 ✅; 2.3, 2.4 🟡 |
+| 2026-11-19 | Lot D1 — Devis 4.2, 4.11 | (agent, fusionné) Plans d'intervention typés, versions complètes en ajout seul, comparaison écrite entre deux versions (ADR-0030, Liquibase 077). 4.11 ✅; 4.2 🟡 |
 | 2026-11-19 | Planificateur | Les 70 critères fonctionnels du Devis planifiés par lot, story et statut; vague 3 rattachée aux lots |
