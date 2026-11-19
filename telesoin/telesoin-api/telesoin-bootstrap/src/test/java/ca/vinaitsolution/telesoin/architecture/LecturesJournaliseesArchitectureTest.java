@@ -84,6 +84,7 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("intervention", "notes d'intervention"),
             Map.entry("mesure", "mesures reçues"),
             Map.entry("objetconnecte", "trames reçues des objets connectés"),
+            Map.entry("plan", "plans d'intervention : problématiques, objectifs, moyens et résultats d'un usager"),
             Map.entry("questionnaire", "formulaires remplis au sujet d'un usager"),
             Map.entry("rapport", "rapports produits sur les données de l'établissement"),
             Map.entry("sante", "dossier de santé : problèmes, allergies, médication, consultations"),
