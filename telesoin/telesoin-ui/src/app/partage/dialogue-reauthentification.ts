@@ -23,6 +23,12 @@ import { Dialogue } from './dialogue';
   imports: [Dialogue, FormsModule],
   template: `
     <ts-dialogue titre="Confirmez votre identité" [ouvert]="reauthentification.ouverte()" (ferme)="abandonner()">
+      <!--
+        Contenu rendu seulement à l'ouverture : la boîte est montée sur tous les écrans, et ses
+        champs « Mot de passe » et « Code », même masqués, doubleraient ceux de l'écran de connexion
+        ou d'un formulaire pour qui cherche un champ par son libellé.
+      -->
+      @if (reauthentification.ouverte()) {
       <p class="explication">
         Cette action est protégée : elle exige une preuve d'identité récente.
       </p>
@@ -56,6 +62,7 @@ import { Dialogue } from './dialogue';
       }
       @if (echec()) {
         <p class="echec" role="alert">{{ echec() }}</p>
+      }
       }
     </ts-dialogue>
   `,

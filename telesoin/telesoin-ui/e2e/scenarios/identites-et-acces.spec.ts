@@ -33,11 +33,11 @@ test.describe('Identités et accès', () => {
     await panneau.getByLabel('Identifiant du compte').fill('adm.urgence');
     await panneau.getByLabel('Justification').fill('Bris de glace — procédure PAM');
     await panneau.getByLabel('À revoir avant (au plus un an)').fill('2027-02-01');
-    await panneau.getByRole('button', { name: 'Autoriser l’accès local' }).click();
-    await expect(panneau.getByRole('cell', { name: 'adm.urgence' })).toBeVisible();
+    await panneau.getByRole('button', { name: "Autoriser l'accès local" }).click();
+    await expect(panneau.getByRole('cell', { name: 'adm.urgence', exact: true })).toBeVisible();
     await verifierLAccessibilite(page, 'Identités — fournisseur et inventaire');
 
-    await panneau.getByRole('button', { name: 'Retirer l’accès local de adm.urgence' }).click();
+    await panneau.getByRole('button', { name: "Retirer l'accès local de adm.urgence" }).click();
     await expect(panneau).toContainText('Aucun accès local autorisé');
   });
 
