@@ -204,6 +204,33 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critère 5.1 — sa semaine, ses absences et son horaire type (ADR-0033).
+    nom: 'Mon horaire',
+    compte: 'intervenant' as const,
+    chemin: '/mon-horaire',
+    pret: '.jour',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critère 5.1 — la semaine d'une équipe, une liste par jour.
+    nom: "Disponibilités de l'équipe",
+    compte: 'pilote' as const,
+    chemin: '/disponibilites-de-l-equipe',
+    pret: '.barre',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critère 5.1 — horaire type daté, exceptions et absences des intervenants.
+    nom: 'Gestion des horaires',
+    compte: 'pilote' as const,
+    chemin: '/horaires',
+    pret: '.barre',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     // Critère 3.4 — historique de la fiche, champ par champ.
     nom: 'Historique de la fiche',
     compte: 'pilote' as const,

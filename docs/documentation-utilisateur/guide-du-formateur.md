@@ -242,6 +242,41 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Prendre en charge ou orienter** — L'intervenante de l'équipe prend la demande en charge, ou l'oriente vers l'équipe du secteur de l'usager, qui l'accepte ou la refuse avec un motif.
 - **Faute de place, inscrire en liste d'attente** — Inscrivez la demande sur la liste de son service; ajustez sa priorité avec un motif à mesure que la situation évolue, et sortez-la de la liste à la prise en charge.
 
+## Horaires, disponibilités et absences des intervenants (module `horaires`)
+
+### Écran « Mon horaire et mes absences » — web, `/mon-horaire`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Votre semaine, jour par jour : vos heures disponibles, vos absences, et le statut de chaque jour écrit en toutes lettres (« Disponible », « Disponible en partie », « Absent », « Aucun quart prévu »). Les heures sont celles du fuseau de votre établissement.
+- **Changer de semaine** — « Semaine précédente » et « Semaine suivante » parcourent les semaines; « Cette semaine » y revient. Le total d'heures prévues et disponibles de la semaine est affiché sous les boutons.
+- **Déclarer une absence** — « Déclarer une absence » : choisissez le type, puis le premier et le dernier jour. « Journées entières » est cochée d'office; décochez-la pour indiquer une heure de début et une heure de fin (la fin n'est pas comprise). Ajoutez une précision si vous le souhaitez. Une absence de quelques heures ne retire que ces heures de votre journée. Une absence se déclare aussi après coup.
+- **Annuler une absence** — « Annuler » sous une absence, avec le motif. L'absence annulée reste visible, barrée de la mention « Annulée », avec son motif.
+- **Votre horaire type** — La version en vigueur de votre horaire type — quarts par jour, pauses, secteurs desservis — et celles à venir. C'est la personne qui gère les horaires de votre équipe qui les fixe.
+- **En cas de difficulté** — « Une absence déclarée couvre déjà une partie de cette période » : annulez l'absence existante ou choisissez d'autres heures. « Une période finit après son début » : la fin doit suivre le début.
+
+### Écran « Disponibilités de l'équipe » — web, `/disponibilites-de-l-equipe`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — La semaine d'une équipe, du lundi au dimanche : pour chaque jour, chaque membre, son statut écrit en toutes lettres, ses heures disponibles et ses absences avec leur type. Une liste par jour, lisible sur un téléphone.
+- **Choisir l'équipe et la semaine** — Choisissez l'équipe, puis parcourez les semaines. Vous ne voyez que vos équipes quand votre rôle est limité à vos équipes.
+- **Lire un jour** — L'en-tête de chaque jour donne le nombre de membres disponibles. « Disponible en partie » signale une absence de quelques heures dans un quart; les heures qui restent sont listées.
+
+### Écran « Gestion des horaires » — web, `/horaires`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Fixer l'horaire type d'un intervenant, prévoir une exception ponctuelle, déclarer ou annuler ses absences, et voir sa semaine. Choisissez d'abord l'intervenant : son port d'attache et ses équipes s'affichent.
+- **Fixer l'horaire type** — « Nouvelle version de l'horaire » : la date d'effet (aujourd'hui ou plus tard, jamais dans le passé), puis un quart par jour travaillé — début, fin et, au besoin, une pause. Une fin plus tôt que le début termine le quart le lendemain (quart de nuit). Cochez les secteurs desservis : ce sont les territoires de l'établissement. L'ancienne version vaut jusqu'à la veille de la date d'effet et reste lisible.
+- **Prévoir une exception** — « Prévoir une exception » remplace, pour un jour, les quarts qui y commencent : « Jour non travaillé » est cochée d'office; décochez-la pour indiquer d'autres heures. Le motif est obligatoire. Une seule exception active par jour : annulez-la pour en prévoir une autre.
+- **Absences** — Déclarez une absence pour l'intervenant, avec son type; annulez-la avec un motif. Les types d'absence se règlent à l'écran Référentiels.
+- **En cas de difficulté** — « Un horaire ne s'applique pas rétroactivement » : choisissez une date d'effet d'aujourd'hui ou plus tard. « Deux quarts se chevauchent » : un quart de nuit déborde sur le lendemain; décalez le quart suivant. « Cet intervenant n'est membre d'aucune de vos équipes » : votre rôle limite la gestion à vos équipes.
+
+### Parcours : Tenir l'horaire et les absences d'une équipe
+
+- **Pour** : Pilote clinique
+- **Fixer les horaires types** — Écran Gestion des horaires : pour chaque intervenant, une version de l'horaire à compter de sa date d'effet, avec ses quarts, ses pauses et ses secteurs.
+- **Ajuster ponctuellement** — Un échange de quart ou une journée de formation : « Prévoir une exception » pour ce jour, avec le motif. Une absence : déclarez-la avec son type.
+- **Lire la semaine de l'équipe** — Écran Disponibilités de l'équipe : qui est disponible chaque jour, et à quelles heures.
+
 ## Organisation : territoires, points de service, équipes (module `organisation`)
 
 ### Écran « Organisation du réseau » — web, `/organisation`

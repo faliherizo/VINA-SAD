@@ -69,8 +69,9 @@ class ModelesSurPostgresTest extends SurPostgresReel {
                 // 2 systèmes sources, 3 catégories de consigne de sécurité; enfin les consentements par finalité
                 // (ADR-0028) : 5 finalités, 3 moyens de recueil; puis les demandes de services
                 // (ADR-0029) : 3 priorités, 6 provenances; puis les plans d'intervention (ADR-0030) :
-                // 5 types de plan; puis les catégories de conservation (ADR-0036) : 2.
-                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(125)));
+                // 5 types de plan; puis les catégories de conservation (ADR-0036) : 2;
+                // puis les horaires (ADR-0033) : 4 types d'absence.
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(129)));
 
         String application = "/api/exploitation/etablissements/" + cible.code() + "/modeles-de-parametrage/" + code
                 + "/application";

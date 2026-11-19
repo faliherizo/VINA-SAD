@@ -187,6 +187,28 @@ const declarees: Routes = [
       import('./fonctionnalites/demandes/listes-d-attente').then((module) => module.ListesDAttente),
   },
   {
+    // Critère 5.1 (ADR-0033) : son horaire, sa semaine et ses absences.
+    path: 'mon-horaire',
+    title: 'Mon horaire — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/horaires/mon-horaire').then((module) => module.MonHoraire),
+  },
+  {
+    // Critère 5.1 : la semaine d'une équipe, une liste par jour.
+    path: 'disponibilites-de-l-equipe',
+    title: 'Disponibilités de l’équipe — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/horaires/disponibilites-de-l-equipe').then((module) => module.DisponibilitesDeLEquipe),
+  },
+  {
+    // Critère 5.1 : horaire type daté, exceptions et absences des intervenants de ses équipes.
+    path: 'horaires',
+    title: 'Gestion des horaires — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/horaires/horaires').then((module) => module.Horaires),
+  },
+  {
     path: 'rapports',
     title: 'Rapports — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],

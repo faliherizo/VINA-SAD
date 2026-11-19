@@ -70,6 +70,13 @@ public class ConfigurationNavigation {
                         .ouvertPar("demandes.demandes.consulter"),
                 web("/listes-d-attente", "demandes", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION)
                         .ouvertPar("demandes.listes-d-attente.consulter"),
+                // Lot E1 (critère 5.1, ADR-0033) : son horaire et ses absences; la semaine de l'équipe et la
+                // gestion des horaires, réservées au pilotage.
+                web("/mon-horaire", "horaires", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION)
+                        .ouvertPar("horaires.mon-horaire.consulter"),
+                web("/disponibilites-de-l-equipe", "horaires", ROLE_TS_PILOTAGE)
+                        .ouvertPar("horaires.equipe.consulter"),
+                web("/horaires", "horaires", ROLE_TS_PILOTAGE).ouvertPar("horaires.horaires.gerer"),
                 web("/horaire-des-rappels", "communication", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
                         ROLE_TS_INSCRIPTION).ouvertPar("communication.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,

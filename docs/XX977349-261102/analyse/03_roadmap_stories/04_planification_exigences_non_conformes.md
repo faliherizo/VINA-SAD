@@ -49,12 +49,12 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 12 | 27 | 31 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 13 | 27 | 30 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 13 | 26 | 13 | 48 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 14 | 4 | 2 ⚪ hors logiciel |
 
-Chiffres du Devis après les lots C1 et D1 (livrés le 2026-11-19). Statuts d'exécution
-des 70 critères fonctionnels : ✅ Fait : **15** · 🔄 En intégration : **0** · ▶ En cours : **0** · ⏳ À traiter : **46** · ⛔ Bloqué : **9**.
+Chiffres du Devis après les lots C1, D1 et E1 (livrés le 2026-11-19). Statuts d'exécution
+des 70 critères fonctionnels : ✅ Fait : **16** · 🔄 En intégration : **0** · ▶ En cours : **0** · ⏳ À traiter : **45** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -70,7 +70,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 6 | **A4** Signature, approbation, cosignature | US-408 | 4.8 (achève 4.2) | ⏳ À traiter | A3, identité (TI 1-2) | Question : niveau de signature (LCCJTI) |
 | 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ⏳ À traiter | A3 | Étend ADR-0018, ADR-0023 |
 | 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4, 3.6 | ⏳ À traiter | B1, D2 | — |
-| 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ⏳ À traiter | A1 | — |
+| 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | 🔄 En intégration | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
 | 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ⏳ À traiter | E1, C1, D1 | — |
 | 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.6, 5.7, 5.11, 5.12 | ⏳ À traiter | E2 | Étend ADR-0023 |
 | 12 | **E4** Charges de travail et charges de cas | US-413 | 5.9, 5.10 | ⏳ À traiter | E2 | — |
@@ -146,7 +146,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 5.1 | Gère les horaires, disponibilités, absences, pauses, quarts de travail, secteurs et ports… | ❌ | E1 | US-425 | ⏳ À traiter | Horaires, disponibilités, absences, ports d'attache |
+| 5.1 | Gère les horaires, disponibilités, absences, pauses, quarts de travail, secteurs et ports… | ✅ | E1 | US-425 | 🔄 En intégration | Démontrable (ADR-0033); hors critère : import paie/horaires, approbation des absences |
 | 5.2 | Permet la planification des interventions uniques ou récurrentes avec le service, la durée, la… | ❌ | E2 | US-405 | ⏳ À traiter | Interventions uniques et récurrentes |
 | 5.3 | Détecte les conflits d'horaire, indisponibilités et chevauchements, et signale une assignation… | ❌ | E2 | US-405 | ⏳ À traiter | Conflits, chevauchements, compétences |
 | 5.4 | Permet de recevoir ou d'identifier, lorsque l'interface est disponible, à partir des systèmes… | ❌ | J | US-409 | ⛔ Bloqué | « lorsque l'interface est disponible » : interface à identifier |
@@ -295,7 +295,7 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 19 | **FONC-P01** Demande de services, triage | ❌ | Tout | Demande (canal, motif, priorité), complétude, workflow (item 9) | Guichet : réception, triage, file par priorité | — | US-401 | Lot C1 ✅ (demandes, file, listes d'attente) |
 | 20 | **FONC-P03** Évaluations standardisées | ❌ | OEMC / ISO-SMAF | Évaluation = formulaire versionné (item 8) signé | Saisie, signature, historique | Saisie à domicile (via l'item 23) | US-403 | Lot A3 ⏳ (formulaires) puis A4 (signature) |
 | 21 | **FONC-P04** PI / PII / PSI | ❌ | Tout | Plan (objectifs, moyens, responsables, révisions) | Élaboration et révision du plan | Consultation du plan par l'usager | US-404 | Lot D1 ✅ (plans versionnés) |
-| 22 | **FONC-P05** Planification des visites | ❌ | Tout | Agenda, récurrence, réaffectation, détection des conflits | Agenda du coordonnateur | — | US-405 | Lots E1-E2 ⏳ |
+| 22 | **FONC-P05** Planification des visites | ❌ | Tout | Agenda, récurrence, réaffectation, détection des conflits | Agenda du coordonnateur | — | US-405 | E1 ✅ (disponibilités, ADR-0033); E2 ⏳ |
 | 23 | **FONC-P06** Terrain hors ligne | ❌ | Tout | API de synchronisation par lots idempotents (SLO-5) | — | **Application intervenant** : tournée du jour, documentation de visite hors ligne chiffrée, synchronisation sans perte | US-406, US-407 | Lot F ⏳ (après TI 4) |
 | 24 | **FONC-P07** Notes : signature, cosignature, verrouillage | 🟡 | Signature, cosignature, verrouillage | Signature et cosignature selon la profession (paramètre, item 5); verrouillage daté | Signature et cosignature à l'écran | Signature de la note de visite | US-408 | Lots A4, D2 ⏳ |
 | 25 | **FONC-P10** Fin d'épisode, transfert | 🟡 | Transfert inter-équipe | Transfert d'épisode (workflow), motif référentiel | Action de transfert | — | US-411 | Lot E3 ⏳ |

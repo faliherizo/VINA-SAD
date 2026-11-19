@@ -111,6 +111,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         ConsentementsParFinaliteDEssai.peupler(jdbc, etablissement, usager, marque);
         DemandesDEssai.peupler(jdbc, etablissement, usager, marque);
         PlansDInterventionDEssai.peupler(jdbc, etablissement, usager, marque);
+        HorairesDEssai.peupler(jdbc, etablissement, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -200,6 +201,16 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/demande_orientation_commentaire.csv")).contains("commentaire-" + marqueIci);
         assertThat(texte(paquet, "donnees/liste_attente_inscription.csv")).contains("auteur-" + marqueIci);
         assertThat(texte(paquet, "donnees/liste_attente_priorite.csv")).contains("auteur-" + marqueIci);
+        // Lot E1 (080) : horaires, quarts, pauses, secteurs, exceptions et absences partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/horaire_type.csv")).contains("intervenant-" + marqueIci);
+        assertThat(texte(paquet, "donnees/horaire_type_quart.csv")).contains("08:00");
+        assertThat(texte(paquet, "donnees/horaire_type_pause.csv")).contains("12:30");
+        assertThat(texte(paquet, "donnees/horaire_type_secteur.csv")).contains("SECTEUR-" + marqueIci);
+        assertThat(texte(paquet, "donnees/horaire_exception.csv")).contains("exception-" + marqueIci);
+        assertThat(texte(paquet, "donnees/horaire_exception_plage.csv")).contains("06:00");
+        assertThat(texte(paquet, "donnees/absence_intervenant.csv")).contains("annulation-" + marqueIci);
+        assertThat(texte(paquet, "donnees/horaire_type.csv").lines().count()).as("une ligne d'en-tête, une version")
+                .isEqualTo(2);
         assertThat(texte(paquet, "donnees/demande_service.csv").lines().count()).as("une ligne d'en-tête, une demande")
                 .isEqualTo(2);
         assertThat(texte(paquet, "donnees/questionnaire_version.csv")).contains("MPOC-SYMPTOMES");

@@ -345,7 +345,18 @@ public enum ActeJournalise {
     LEVER_UN_GEL("Gel de conservation levé", false),
     PROPOSER_UNE_EPURATION("Épuration selon le calendrier de conservation proposée", false),
     APPROUVER_UNE_EPURATION("Épuration approuvée et exécutée", false),
-    REFUSER_UNE_EPURATION("Épuration refusée", false);
+    REFUSER_UNE_EPURATION("Épuration refusée", false),
+
+    /*
+     * Horaires, exceptions et absences des intervenants (critère 5.1 du Devis, ADR-0033). La version, le
+     * motif et l'auteur sont dans leurs tables; le journal place ces gestes parmi les autres actes, refus
+     * compris. Gérer un horaire n'est pas un acte clinique.
+     */
+    FIXER_UN_HORAIRE("Horaire type d'un intervenant fixé à compter d'une date", false),
+    PREVOIR_UNE_EXCEPTION_D_HORAIRE("Exception ponctuelle à l'horaire d'un intervenant", false),
+    ANNULER_UNE_EXCEPTION_D_HORAIRE("Exception d'horaire annulée, avec son motif", false),
+    DECLARER_UNE_ABSENCE("Absence d'un intervenant déclarée", false),
+    ANNULER_UNE_ABSENCE("Absence d'un intervenant annulée, avec son motif", false);
 
     private final String libelle;
     private final boolean clinique;

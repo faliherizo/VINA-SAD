@@ -4,6 +4,7 @@ import { PLAN_DE_NAVIGATION } from '../../src/app/noyau/plan-de-navigation';
 import { identiteDuScenario } from './connexion';
 import { modeDEmploiLivre } from './mode-d-emploi-livre';
 import { simulerLesDemandes } from './demandes-simulees';
+import { simulerLesHoraires } from './horaires-simules';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
@@ -677,7 +678,7 @@ interface Options {
 const MODULES_DECLARES: readonly string[] = [
   'plateforme', 'referentiel', 'identite', 'modele', 'organisation', 'usager', 'questionnaires',
   'telesurveillance', 'dossier-sante', 'education', 'espace-usager', 'objets-connectes',
-  'communication', 'rapports', 'ia-assistance', 'demandes', 'conservation',
+  'communication', 'rapports', 'ia-assistance', 'demandes', 'conservation', 'horaires',
 ];
 
 /**
@@ -696,6 +697,7 @@ const ECRANS_WEB: readonly string[] = [
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
+  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2475,6 +2477,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot C1 (critères 2.1 à 2.5) : file des demandes, traitement, orientations et listes d'attente.
   await simulerLesDemandes(page);
+
+  // Lot E1 (critère 5.1) : horaires, exceptions, absences et disponibilités des intervenants.
+  await simulerLesHoraires(page);
 
   await page.route('**/api/organisation/mes-equipes', async (route) => {
     await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });

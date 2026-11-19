@@ -103,6 +103,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("compte", "compte de la personne connectée"),
             Map.entry("cyclevie", "définition des cycles de vie : configuration"),
             Map.entry("documentation", "mode d'emploi de l'application"),
+            Map.entry("horaire", "horaires, exceptions et absences des intervenants : aucun usager; les "
+                    + "écritures sont journalisées (ADR-0033)"),
             Map.entry("identite", "comptes, rôles et facteurs d'authentification, journalisés au titre des "
                     + "privilèges"),
             Map.entry("journal", "journal d'utilisation : références seulement (ADR-0013); sa consultation et son "

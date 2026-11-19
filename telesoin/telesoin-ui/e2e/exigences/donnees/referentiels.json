@@ -87,6 +87,13 @@
       "module": "demandes",
       "parent": null,
       "attributs": []
+    },
+    {
+      "cle": "type-d-absence",
+      "libelle": "Types d'absence",
+      "module": "horaires",
+      "parent": null,
+      "attributs": []
     }
   ],
   "valeurs": {
@@ -1201,6 +1208,52 @@
         "libelleFrancais": "Autre",
         "libelleAnglais": "Other",
         "ordre": 5,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "type-d-absence": [
+      {
+        "id": "00000018-0000-4000-8000-000000000001",
+        "code": "VACANCES",
+        "libelleFrancais": "Vacances",
+        "libelleAnglais": "Vacation",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000002",
+        "code": "MALADIE",
+        "libelleFrancais": "Maladie",
+        "libelleAnglais": "Sick leave",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000003",
+        "code": "FORMATION",
+        "libelleFrancais": "Formation",
+        "libelleAnglais": "Training",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000004",
+        "code": "AUTRE",
+        "libelleFrancais": "Autre",
+        "libelleAnglais": "Other",
+        "ordre": 3,
         "active": true,
         "parent": null,
         "attributs": {},

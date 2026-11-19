@@ -291,7 +291,10 @@ public class ConfigurationSecurite {
                                 "/api/usagers/*/interpretations",
                                 // Lot C1 (ADR-0029) : demandes, orientations et listes d'attente décident
                                 // par permission et portée d'équipe dans leurs cas d'utilisation.
-                                "/api/demandes/**")
+                                "/api/demandes/**",
+                                // Lot E1 (ADR-0033) : horaires, absences et disponibilités décident par
+                                // permission et portée d'équipe dans leurs cas d'utilisation.
+                                "/api/horaires/**")
                             .authenticated()
                         // La messagerie sert l'équipe, l'usager et ses proches ; comme pour
                         // l'espace usager, c'est le domaine qui tranche à partir des consentements.

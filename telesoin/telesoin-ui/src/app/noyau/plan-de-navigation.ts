@@ -126,6 +126,18 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION'],
         precision: 'Attente par service, par priorité puis par ancienneté',
       },
+      {
+        libelle: 'Mon horaire',
+        chemin: '/mon-horaire',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION'],
+        precision: 'Ma semaine, mes absences, mon horaire type',
+      },
+      {
+        libelle: 'Disponibilités de l’équipe',
+        chemin: '/disponibilites-de-l-equipe',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Qui est disponible chaque jour de la semaine',
+      },
     ],
   },
   {
@@ -154,6 +166,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         chemin: '/rattachements',
         roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'],
         precision: 'Territoire et programmes des usagers, port d’attache, charge',
+      },
+      {
+        libelle: 'Horaires',
+        chemin: '/horaires',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Horaire type, exceptions et absences des intervenants',
       },
       {
         libelle: 'Consentements',

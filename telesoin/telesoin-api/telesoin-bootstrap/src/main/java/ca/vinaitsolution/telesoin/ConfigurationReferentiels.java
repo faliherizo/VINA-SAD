@@ -23,6 +23,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferenti
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
+import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
@@ -535,6 +536,21 @@ public class ConfigurationReferentiels {
                 de("SERVICE_DE_L_ETABLISSEMENT", "Autre service de l'établissement")
                         .enAnglais("Another service of the institution"),
                 de("PARTENAIRE", "Partenaire du réseau").enAnglais("Network partner"),
+                de("AUTRE", "Autre").enAnglais("Other"));
+    }
+
+    /**
+     * Types d'absence d'un intervenant (critère 5.1 du Devis, ADR-0033). Semences génériques : ni le Devis
+     * ni une convention collective transmise ne fixent de liste, et aucune règle n'y est attachée — toute
+     * absence active retire son temps de la disponibilité. L'établissement renomme, complète ou désactive
+     * chaque valeur sans livraison.
+     */
+    @Bean
+    public TypeDeReferentiel typeDAbsence() {
+        return TypeDeReferentiel.declarer(ReferentielsDesHoraires.TYPE_D_ABSENCE, "horaires").valeurs(
+                de("VACANCES", "Vacances").enAnglais("Vacation"),
+                de("MALADIE", "Maladie").enAnglais("Sick leave"),
+                de("FORMATION", "Formation").enAnglais("Training"),
                 de("AUTRE", "Autre").enAnglais("Other"));
     }
 

@@ -77,7 +77,7 @@
 | US-422 | Confirmer et concilier les services rendus (Devis 7.1-7.6, 9.1) | `sad-services` | P1 | R4 | US-405 | — | — |
 | US-423 | Générer, ajuster et afficher les routes (Devis 6.1-6.3, 6.5-6.7) [INT] | `sad-routes` | P2 | R5 | US-405, US-406 | — | — |
 | US-424 | Gérer les partenaires et leur portail (Devis 8.1-8.6, 2.4) | `partenaires` | P2 | R5 | US-401, US-422 | — | — |
-| US-425 | Gérer horaires, disponibilités, absences et ports d'attache (Devis 5.1) | `sad-planification` | P1 | R4 | US-414 | — | — |
+| US-425 | Gérer horaires, disponibilités, absences et ports d'attache (Devis 5.1) | `sad-planification` | P1 | R4 | US-414 | 0033 | — |
 
 ## 5. Correspondance avec les anciennes stories
 

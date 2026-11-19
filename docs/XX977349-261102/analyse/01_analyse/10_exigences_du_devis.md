@@ -115,7 +115,7 @@ Abréviations de chemins : `D/` = `telesoin-api/telesoin-domain/src/main/java/ca
 
 | No | Critère (texte intégral de la grille) | Preuve attendue (grille) | État | Ce qui existe (preuve vérifiée) | Écart à combler |
 |---|---|---|---|---|---|
-| 5.1 | La SOLUTION gère les horaires, disponibilités, absences, pauses, quarts de travail, secteurs et ports d'attache des intervenants. | Démonstration | ❌ Absent | Équipes et points de service (`/organisation`); aucun horaire d'intervenant. (L'« horaire des rappels » `/horaire-des-rappels` concerne les rappels aux usagers.) | Agrégat `HoraireIntervenant` (quarts, disponibilités, absences, pauses), secteur et port d'attache géocodé; écran de gestion; import éventuel du système de paie/horaires. |
+| 5.1 | La SOLUTION gère les horaires, disponibilités, absences, pauses, quarts de travail, secteurs et ports d'attache des intervenants. | Démonstration | ✅ Conforme | **Lot E1 (2026-11-19, ADR-0033, Liquibase 080)** : **horaire type** en versions datées sans rétroactivité (date d'effet ≥ aujourd'hui au calendrier de l'établissement) — **quarts** par jour de la semaine, quart de nuit qui chevauche minuit, **pauses**, **secteurs** desservis (territoires de l'établissement, ADR-0024) —; **exceptions** ponctuelles (autres heures ou jour non travaillé, motif, annulation motivée); **absences** typées (référentiel `type-d-absence` : vacances, maladie, formation, autre), partielles ou sur plusieurs jours, déclarées par l'intervenant ou par le pilotage, annulées avec motif; **disponibilité effective** calculée au **fuseau de l'établissement** (`D/horaire/CalculDeDisponibilite.java`, changement d'heure compris) et offerte à la planification par le port `DisponibilitesDesIntervenants` (`couvre`, `manquesSur`, `absencesSur`); **ports d'attache** du lot A1 affichés avec l'horaire. Écrans `/mon-horaire`, `/disponibilites-de-l-equipe` (semaine d'une équipe, une liste par jour), `/horaires`; ajout seul imposé par déclencheur; actes journalisés; portée d'équipe. Tests : `CalculDeDisponibiliteTest`, `IntervalleEtPlagesTest`, `HoraireEtAbsencesTest`, `HorairesApplicationTest`, `HorairesSurPostgresTest`, `E2E/horaires-et-disponibilites.spec.ts`. | Démontrable. Hors critère : import depuis un système de paie ou d'horaires (aucune interface identifiée), approbation des absences et soldes de congés (non demandés; aucune règle de convention collective transmise), adresse géocodée du port d'attache (lot H). |
 | 5.2 | La SOLUTION permet la planification des interventions uniques ou récurrentes avec le service, la durée, la fenêtre horaire, la priorité, le lieu et les compétences requises. | Démonstration | ❌ Absent | Aucun rendez-vous/visite (FONC-P05 ❌, test `fixme`). Les protocoles planifient des **occurrences de mesures** attendues de l'usager, non des interventions. | Agrégat `InterventionPlanifiee` + règle de récurrence (RRULE), service, durée, fenêtre, priorité, lieu, compétences requises (référentiel). |
 | 5.3 | La SOLUTION détecte les conflits d'horaire, indisponibilités et chevauchements, et signale une assignation incompatible avec les qualifications, habilitations, permissions ou compétences configurées. | Démonstration de cas d'exception | ❌ Absent | — | Moteur de contrôles à l'assignation (chevauchement, indisponibilité, compétence/qualification manquante) avec avertissement ou blocage selon règle configurée. |
 | 5.4 | La SOLUTION permet de recevoir ou d'identifier, lorsque l'interface est disponible, à partir des systèmes sources autorisés, les changements de situation pouvant avoir une incidence sur la prestation des services SAD, notamment une hospitalisation, une admission en hébergement, un décès ou un retour à domicile via une alerte. | Démonstration | ❌ Absent | Motifs de clôture d'épisode saisis à la main (`D/suivi/EtatSuivi.java` : HOSPITALISATION, CHANGEMENT_MILIEU_VIE, DECES); alertes existantes mais nées des **mesures**. Aucun flux d'événements entrant. | Port entrant « événements de situation » (ADT HL7 v2 / FHIR Encounter, avis de décès…), règle de rapprochement à l'usager, alerte aux responsables et proposition de suspension des services planifiés. |
@@ -202,7 +202,7 @@ Abréviations de chemins : `D/` = `telesoin-api/telesoin-domain/src/main/java/ca
 | 2. Demandes, assignation, listes d'attente | 7 | 3 | 3 | 1 | 0 |
 | 3. Dossier usager SAD | 8 | 2 | 5 | 1 | 0 |
 | 4. Documentation et collaboration cliniques | 11 | 1 | 7 | 3 | 0 |
-| 5. Planification, horaires, charges de cas | 12 | 0 | 6 | 6 | 0 |
+| 5. Planification, horaires, charges de cas | 12 | 1 | 6 | 5 | 0 |
 | 6. Routes, mobilité, hors ligne | 9 | 0 | 0 | 9 | 0 |
 | 7. Services rendus | 6 | 0 | 0 | 6 | 0 |
 | 8. Partenaires et services achetés | 6 | 0 | 2 | 4 | 0 |
@@ -210,12 +210,12 @@ Abréviations de chemins : `D/` = `telesoin-api/telesoin-domain/src/main/java/ca
 | 10. Communications et notifications | 1 | 1 | 0 | 0 | 0 |
 | 11. Rapports et données | 4 | 1 | 3 | 0 | 0 |
 | 12. Interopérabilité et adaptation | 2 | 2 | 0 | 0 | 0 |
-| **Total** | **70** | **12** | **27** | **31** | **0** |
+| **Total** | **70** | **13** | **27** | **30** | **0** |
 
-**Lecture** : 12 critères sur 70 sont démontrables aujourd'hui (1.1, 1.3, 2.1, 2.2, 2.5, 3.2, 3.3, 4.11, 10.1, 11.1, 12.1, 12.2 — 1.3 et 12.1 depuis le lot A1 du 2026-11-18, 3.2 et 3.3 depuis le lot B1 du 2026-11-19, 2.1, 2.2 et 2.5 depuis le lot C1, 4.11 depuis le lot D1 du 2026-11-19). Les 27 partiels
+**Lecture** : 13 critères sur 70 sont démontrables aujourd'hui (1.1, 1.3, 2.1, 2.2, 2.5, 3.2, 3.3, 4.11, 5.1, 10.1, 11.1, 12.1, 12.2 — 1.3 et 12.1 depuis le lot A1 du 2026-11-18, 3.2 et 3.3 depuis le lot B1 du 2026-11-19, 2.1, 2.2 et 2.5 depuis le lot C1, 4.11 depuis le lot D1 du 2026-11-19, 5.1 depuis le lot E1 du 2026-11-19). Les 27 partiels
 reposent surtout sur le **socle de plateforme** (référentiels, formulaires versionnés, cycles de vie,
-permissions et portée, journal, export), qui est solide et réutilisable. Les 31 absents forment le
-cœur SAD : agenda et horaires, routes et carte, application
+permissions et portée, journal, export), qui est solide et réutilisable. Les 30 absents forment le
+cœur SAD : agenda, routes et carte, application
 intervenant hors ligne, services rendus, partenaires, conciliation, I-CLSC. Au sens de la grille
 (oui/non, rejet automatique), la solution **n'est pas conforme aujourd'hui** ; 2.6 seul admet un
 engagement d'intégration documenté comme preuve.
@@ -258,6 +258,7 @@ L'ordre suit les dépendances. Les lots marqués **[INT]** exigent une intégrat
 
 ### Lot E — Agenda, horaires et charges de cas
 - **Critères** : 5.1, 5.2, 5.3, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12.
+- **Réalisé — E1, horaires et disponibilités (2026-11-19, ADR-0033, Liquibase 080)** : horaire type daté sans rétroactivité (quarts, pauses, secteurs = territoires), exceptions ponctuelles, absences typées et annulables, disponibilité effective au fuseau de l'établissement offerte par le port `DisponibilitesDesIntervenants`, vue d'équipe par semaine. Critère 5.1 ✅. Reste du lot E : interventions et conflits (E2, qui consomme ce port), continuité (E3), charges (E4).
 - **Contenu** : horaires/disponibilités/absences/ports d'attache, interventions uniques et récurrentes, agenda multi-modes, détection de conflits et d'incompatibilités de compétences, réassignation et transfert en bloc tracés, suspension/report de services, tableaux de charge (planifié vs réalisé, heures directes), charges de cas par programme/territoire.
 - **Réutilise** : tâches et leur cycle de vie, appels et consultations (modes d'activité), équipes et territoires, rapports d'intervention.
 - **Dépendances** : A, B, C (les interventions découlent des demandes/plans), D pour le lien au plan. **Ordre** : 5.
