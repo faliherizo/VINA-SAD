@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.modele.CiblesDesModeles;
 import ca.vinaitsolution.telesoin.application.modele.GererLesModeles;
 import ca.vinaitsolution.telesoin.application.modele.InscrireSelonUnModele;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
+import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
@@ -162,7 +163,11 @@ public class ConfigurationModules {
                 .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer",
                         "protocoles.consulter", "taches.consulter", "taches.gerer", "taches.compter", "mesures.saisir",
                         "mesures.saisir-pour-autrui", "suivis.gerer", "suivis.inscrire", "domicile.consulter")
-                .avecReferentiels("motif-de-fermeture-d-alerte");
+                .avecReferentiels("motif-de-fermeture-d-alerte")
+                // Devis 2.7, 5.5 — la réassignation d'une tâche est toujours tracée; le motif est
+                // exigé par défaut, et l'établissement qui fait circuler ses tâches au fil des quarts
+                // peut le rendre facultatif.
+                .avecParametres(ChampDeConfiguration.booleen(MotifDeReassignation.PARAMETRE, true));
     }
 
     /**

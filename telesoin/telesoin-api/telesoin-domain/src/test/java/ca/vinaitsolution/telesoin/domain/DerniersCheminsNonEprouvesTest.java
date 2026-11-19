@@ -136,7 +136,7 @@ class DerniersCheminsNonEprouvesTest {
         private NoteIntervention note(String auteur, Instant realiseeA, Instant consigneeA) {
             return new NoteIntervention(UUID.randomUUID(), USAGER, CIUSSS,
                     TYPE_D_INTERVENTION, "Appel de suivi", Duration.ofMinutes(10),
-                    null, null, auteur, realiseeA, consigneeA);
+                    null, null, null, auteur, realiseeA, consigneeA);
         }
 
         @Test

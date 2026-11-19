@@ -334,6 +334,70 @@ test.describe("Ce que l'intervenante peut, et que le pilote ne peut pas", () => 
   test('peut rectifier une note existante', async ({ page }) => {
     await expect(page.getByRole('button', { name: /Rectifier/ }).first()).toBeVisible();
   });
+
+  test('rectifie une note avec un motif obligatoire, sans toucher à l’originale (Devis 4.6, 4.7)', async ({
+    page,
+  }) => {
+    let corps: unknown = null;
+    await page.route('**/api/interventions/*/rectification', async (route) => {
+      corps = route.request().postDataJSON();
+      await route.fulfill({ status: 201, json: { identifiant: 'n-2', message: 'Rectification consignée.' } });
+    });
+    const bloc = page.getByRole('region', { name: 'Interventions réalisées' });
+    await bloc.getByRole('button', { name: /Rectifier/ }).first().click();
+
+    const dialogue = page.getByRole('dialog', { name: 'Rectifier la note' });
+    await expect(dialogue).toBeVisible();
+    await expect(dialogue).toContainText('Appel de suivi hebdomadaire');
+    const valider = dialogue.getByRole('button', { name: 'Rectifier', exact: true });
+    const motif = dialogue.getByRole('textbox', { name: /Motif de la rectification \(obligatoire\)/ });
+    await expect(motif).toHaveAttribute('required', '');
+
+    await dialogue.getByRole('textbox', { name: 'Texte rectifié' }).fill('Appel de suivi : dyspnée signalée');
+    await expect(valider).toBeDisabled();
+    await verifierLAccessibilite(page, 'Dossier — rectification, motif manquant');
+
+    await motif.fill('Symptôme omis à la saisie');
+    await valider.click();
+
+    await expect(dialogue).toBeHidden();
+    expect(corps).toEqual({ resume: 'Appel de suivi : dyspnée signalée', motif: 'Symptôme omis à la saisie' });
+  });
+
+  test('une rectification dit son motif, ou qu’elle est antérieure à son exigence', async ({ page }) => {
+    const NOTE = {
+      identifiant: 'no000000-0000-4000-8000-000000000001',
+      type: 'APPEL_TELEPHONIQUE',
+      libelleType: 'Appel téléphonique',
+      resume: 'Appel de suivi hebdomadaire',
+      dureeMinutes: 12,
+      alerteLiee: null,
+      noteRectifiee: null,
+      motifRectification: null,
+      auteur: 'inf.tremblay',
+      realiseeA: '2026-08-17T14:00:00Z',
+      consigneeA: '2026-08-17T14:00:00Z',
+    };
+    await simulerLApi(page, {
+      notes: {
+        elements: [
+          { ...NOTE, identifiant: 'no-2', resume: 'Correction motivée', noteRectifiee: NOTE.identifiant,
+            motifRectification: 'Symptôme omis à la saisie' },
+          { ...NOTE, identifiant: 'no-3', resume: 'Correction ancienne', noteRectifiee: NOTE.identifiant },
+          NOTE,
+        ],
+        numeroPage: 0,
+        taillePage: 25,
+        total: 3,
+      },
+    });
+    await page.goto('/usagers/44444444-4444-4444-8444-444444444444');
+
+    const notes = page.getByRole('region', { name: 'Interventions réalisées' }).getByRole('listitem');
+    await expect(notes.filter({ hasText: 'Correction motivée' })).toContainText('Motif : Symptôme omis à la saisie');
+    await expect(notes.filter({ hasText: 'Correction ancienne' })).toContainText('Motif : non consigné (antérieur)');
+    await expect(notes.filter({ hasText: 'Appel de suivi hebdomadaire' })).not.toContainText('Motif');
+  });
 });
 
 test.describe('Quand la liaison média échoue', () => {

@@ -69,6 +69,8 @@ class GererLesTachesTest {
     private DepotsEnMemoire.Usagers usagers;
     private GererLesTaches gerer;
     private final CyclesDeVieDEssai cyclesDEssai = new CyclesDeVieDEssai(Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+    /** La règle de l'établissement, réglable par essai : exigé par défaut, comme le paramètre. */
+    private boolean motifDeReassignationExige;
 
     @BeforeEach
     void preparer() {
@@ -76,8 +78,10 @@ class GererLesTachesTest {
         episodes = new DepotsEnMemoire.Episodes();
         organisation = new DepotsEnMemoire.Organisation();
         usagers = new DepotsEnMemoire.Usagers();
+        motifDeReassignationExige = true;
         gerer = new GererLesTaches(taches, episodes, organisation, usagers,
-                cyclesDEssai.cycles(), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+                new GererLesTaches.Regles(cyclesDEssai.cycles(), etablissement -> motifDeReassignationExige),
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
     private ContexteAutorisation contexte(IdentifiantEtablissement etablissement, Role... roles) {
@@ -249,7 +253,7 @@ class GererLesTachesTest {
             ouvrirUnEpisode(equipe);
             String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
 
-            gerer.reassigner(intervenante(), identifiant, "inf.lavoie");
+            gerer.reassigner(intervenante(), identifiant, new GererLesTaches.Reassignation("inf.lavoie", "Absence"));
 
             GererLesTaches.VueTache vue = seule();
             assertThat(vue.assigneA()).isEqualTo("inf.lavoie");
@@ -287,6 +291,115 @@ class GererLesTachesTest {
             assertThatThrownBy(() -> gerer.transiter(contexte(ABITIBI, Role.ROLE_TS_INTERVENANT), identifiant,
                     new GererLesTaches.Passage("DEMARRER", null)))
                     .isInstanceOf(RessourceIntrouvable.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Réassignation tracée (Devis 2.7, 5.5)")
+    class ReassignationTracee {
+
+        private String ouverte(IdentifiantEquipe equipe) {
+            ouvrirUnEpisode(equipe);
+            return gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+        }
+
+        @Test
+        @DisplayName("l'historique la relit : nature, état inchangé, porteurs d'avant et d'après, auteur, instant, motif")
+        void historisee() {
+            String identifiant = ouverte(null);
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("DEMARRER", null));
+
+            gerer.reassigner(intervenante(), identifiant,
+                    new GererLesTaches.Reassignation("inf.lavoie", " Congé de maladie de l'infirmière "));
+
+            GererLesTaches.VueHistorique historique = gerer.historique(intervenante(), identifiant);
+            assertThat(historique.complet()).as("la réassignation n'interrompt pas la suite").isTrue();
+            assertThat(historique.transitions()).extracting(GererLesTaches.VueEtapeDeTache::nature)
+                    .containsExactly(GererLesTaches.NatureDEtape.OUVERTURE, GererLesTaches.NatureDEtape.TRANSITION,
+                            GererLesTaches.NatureDEtape.REASSIGNATION);
+            assertThat(historique.transitions().getLast()).isEqualTo(new GererLesTaches.VueEtapeDeTache(
+                    GererLesTaches.NatureDEtape.REASSIGNATION, "EN_COURS", "En cours", "EN_COURS", "En cours", null,
+                    null, 1, "inf.tremblay", MAINTENANT, "Congé de maladie de l'infirmière", "inf.gagnon",
+                    "inf.lavoie"));
+            assertThat(historique.transitions().get(1).intervenantAvant()).isNull();
+            assertThat(historique.transitions().get(1).libelleTransition()).isEqualTo("Démarrer");
+        }
+
+        @Test
+        @DisplayName("sans motif, refusée quand l'établissement l'exige; la tâche et son historique sont inchangés")
+        void motifExige() {
+            String identifiant = ouverte(null);
+
+            for (String motif : new String[] {null, "  "}) {
+                assertThatThrownBy(() -> gerer.reassigner(intervenante(), identifiant,
+                        new GererLesTaches.Reassignation("inf.lavoie", motif)))
+                        .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("exige un motif");
+            }
+
+            assertThat(seule().assigneA()).isEqualTo("inf.gagnon");
+            assertThat(gerer.historique(intervenante(), identifiant).transitions()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("sans motif, acceptée et tracée quand l'établissement ne l'exige pas; la file le dit")
+        void motifFacultatif() {
+            String identifiant = ouverte(null);
+            assertThat(seule().motifDeReassignationExige()).isTrue();
+            motifDeReassignationExige = false;
+
+            gerer.reassigner(intervenante(), identifiant, new GererLesTaches.Reassignation("inf.lavoie", null));
+
+            assertThat(seule().motifDeReassignationExige()).isFalse();
+            assertThat(gerer.historique(intervenante(), identifiant).transitions().getLast())
+                    .satisfies(etape -> {
+                        assertThat(etape.nature()).isEqualTo(GererLesTaches.NatureDEtape.REASSIGNATION);
+                        assertThat(etape.motif()).isNull();
+                        assertThat(etape.intervenantApres()).isEqualTo("inf.lavoie");
+                    });
+        }
+
+        @Test
+        @DisplayName("rendue à son équipe : le porteur d'après est l'équipe seule")
+        void renduALEquipe() {
+            IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+            String identifiant = ouverte(equipe);
+
+            gerer.reassigner(intervenante(), identifiant, new GererLesTaches.Reassignation(null, "Retour à l'équipe"));
+
+            assertThat(seule().assigneA()).isNull();
+            assertThat(gerer.historique(intervenante(), identifiant).transitions().getLast().intervenantApres())
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("cloisonnée : permission, établissement et portée d'équipe, sans rien écrire")
+        void cloisonnee() {
+            IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+            String identifiant = ouverte(equipe);
+            GererLesTaches.Reassignation demande = new GererLesTaches.Reassignation("inf.lavoie", "Absence");
+
+            assertThatThrownBy(() -> gerer.reassigner(contexte(CAPITALE, Role.ROLE_TS_PILOTAGE), identifiant, demande))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> gerer.reassigner(contexte(ABITIBI, Role.ROLE_TS_INTERVENANT), identifiant,
+                    demande)).isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gerer.reassigner(intervenante().avecPortee(
+                    Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES)), identifiant, demande))
+                    .as("hors de ses équipes, l'adresse saisie à la main ne déplace rien")
+                    .isInstanceOf(AccesRefuse.class);
+
+            assertThat(seule().assigneA()).isEqualTo("inf.gagnon");
+            assertThat(gerer.historique(intervenante(), identifiant).transitions()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("une tâche close ne change plus de porteur")
+        void tacheClose() {
+            String identifiant = ouverte(null);
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null));
+
+            assertThatThrownBy(() -> gerer.reassigner(intervenante(), identifiant,
+                    new GererLesTaches.Reassignation("inf.lavoie", "Trop tard")))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("close");
         }
     }
 
@@ -490,9 +603,10 @@ class GererLesTachesTest {
             assertThat(ouverture.auteur()).isEqualTo("inf.tremblay");
             assertThat(ouverture.survenueA()).isEqualTo(MAINTENANT);
             GererLesTaches.VueEtapeDeTache soumission = historique.transitions().get(1);
-            assertThat(soumission).isEqualTo(new GererLesTaches.VueEtapeDeTache("A_FAIRE", "À faire", "A_VALIDER",
-                    "À valider par le médecin", "SOUMETTRE", "Soumettre au médecin", 2, "inf.tremblay", MAINTENANT,
-                    "Dose à revoir"));
+            assertThat(ouverture.nature()).isEqualTo(GererLesTaches.NatureDEtape.OUVERTURE);
+            assertThat(soumission).isEqualTo(new GererLesTaches.VueEtapeDeTache(GererLesTaches.NatureDEtape.TRANSITION,
+                    "A_FAIRE", "À faire", "A_VALIDER", "À valider par le médecin", "SOUMETTRE", "Soumettre au médecin",
+                    2, "inf.tremblay", MAINTENANT, "Dose à revoir", null, null));
         }
 
         @Test

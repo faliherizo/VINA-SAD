@@ -49,7 +49,8 @@ public class InterventionController {
                               @Min(1) int dureeMinutes, UUID alerteLiee, Instant realiseeA) {
     }
 
-    public record DemandeRectification(@NotBlank String resume) {
+    /** Le texte corrigé, et pourquoi (Devis 4.7) : le motif est exigé par le domaine, qui le dit. */
+    public record DemandeRectification(@NotBlank String resume, String motif) {
     }
 
     public record VueCharge(long nombreDeNotes, long dureeTotaleMinutes, long usagersRejoints) {
@@ -84,7 +85,7 @@ public class InterventionController {
                                                    @Valid @RequestBody
                                                    DemandeRectification demande) {
         String nouvelle = documenterUneIntervention.rectifier(contexte(requete), identifiant,
-                demande.resume());
+                new DocumenterUneIntervention.Rectification(demande.resume(), demande.motif()));
         return new EspaceUsagerController.Accuse(nouvelle,
                 "Rectification consignée. La note d'origine demeure lisible.");
     }

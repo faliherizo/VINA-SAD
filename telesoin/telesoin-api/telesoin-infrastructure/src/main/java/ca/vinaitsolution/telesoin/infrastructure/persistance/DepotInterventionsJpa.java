@@ -40,6 +40,7 @@ public class DepotInterventionsJpa implements DepotInterventions {
         entite.setDureeMinutes((int) note.duree().toMinutes());
         entite.setAlerteLiee(note.alerteLiee());
         entite.setNoteRectifiee(note.noteRectifiee());
+        entite.setMotifRectification(note.motifRectification());
         entite.setAuteur(note.auteur());
         entite.setRealiseeA(note.realiseeA());
         entite.setConsigneeA(note.consigneeA());
@@ -83,7 +84,8 @@ public class DepotInterventionsJpa implements DepotInterventions {
                 new IdentifiantEtablissement(entite.getEtablissement()),
                 new IdentifiantValeur(entite.getTypeValeurId()),
                 entite.getResume(), Duration.ofMinutes(entite.getDureeMinutes()),
-                entite.getAlerteLiee(), entite.getNoteRectifiee(), entite.getAuteur(),
+                entite.getAlerteLiee(), entite.getNoteRectifiee(), entite.getMotifRectification(),
+                entite.getAuteur(),
                 entite.getRealiseeA(), entite.getConsigneeA());
     }
 }

@@ -50,6 +50,8 @@ export interface VueTache {
   readonly etatDuCycle: string;
   /** Transitions que la personne peut emprunter depuis l'état courant, calculées par le serveur. */
   readonly transitions: readonly VueTransition[];
+  /** Règle de l'établissement : la réassignation exige-t-elle un motif ? Le serveur la refait. */
+  readonly motifDeReassignationExige: boolean;
 }
 
 /** Une action offerte par le cycle de vie de l'établissement. */
@@ -59,11 +61,19 @@ export interface VueTransition {
   readonly motifExige: boolean;
 }
 
+/** Nature d'un pas d'historique : l'écran ne la devine pas à partir de champs absents. */
+export type NatureDEtape = 'OUVERTURE' | 'TRANSITION' | 'REASSIGNATION';
+
 /**
  * Un pas de l'historique d'une tâche (DYN-08), nommé dans la version du cycle qu'elle suit. La
- * ligne d'ouverture n'a ni état de départ ni transition.
+ * ligne d'ouverture n'a ni état de départ ni transition. La réassignation (Devis 2.7, 5.5) n'a pas
+ * de transition, reste dans son état, et dit qui portait la tâche et qui la porte — `null` désignant
+ * l'équipe seule.
  */
 export interface VueEtapeDeTache {
+  readonly nature: NatureDEtape;
+  readonly intervenantAvant: string | null;
+  readonly intervenantApres: string | null;
   readonly de: string | null;
   readonly libelleDe: string | null;
   readonly vers: string;
@@ -178,8 +188,17 @@ export class ServiceTaches {
     }
   }
 
-  async reassigner(identifiant: string, assigneA: string): Promise<boolean> {
-    return this.transition(identifiant, 'reassignation', 'Tâche réassignée.', { assigneA });
+  /**
+   * Confie la tâche à une autre personne (Devis 2.7, 5.5). Le motif part dès qu'il est saisi, exigé
+   * ou non : il est consigné à l'historique de la tâche, que lira la personne qui la reprend.
+   */
+  async reassigner(identifiant: string, assigneA: string, motif = ''): Promise<boolean> {
+    return this.transition(
+      identifiant,
+      'reassignation',
+      'Tâche réassignée.',
+      motif ? { assigneA, motif } : { assigneA },
+    );
   }
 
   private async transition(

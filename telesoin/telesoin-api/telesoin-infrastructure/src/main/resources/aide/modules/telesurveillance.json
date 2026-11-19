@@ -64,11 +64,11 @@
         },
         {
           "titre": "Faire avancer",
-          "texte": "Les actions de la ligne sont celles du cycle de vie de votre établissement, et seulement celles que vous avez la permission d'emprunter (par défaut « Démarrer », « Terminer », « Annuler… »). Une action marquée « … » demande d'abord un motif. « Réassigner… » confie la tâche à une autre personne."
+          "texte": "Les actions de la ligne sont celles du cycle de vie de votre établissement, et seulement celles que vous avez la permission d'emprunter (par défaut « Démarrer », « Terminer », « Annuler… »). Une action marquée « … » demande d'abord un motif. « Réassigner… » confie la tâche à une autre personne, avec un motif : obligatoire par défaut, facultatif si votre établissement l'a réglé ainsi (paramètre « tacheMotifDeReassignationExige »). La réassignation est inscrite à l'historique de la tâche."
         },
         {
           "titre": "Consulter l'historique",
-          "texte": "« Historique » sur la ligne d'une tâche : l'ouverture puis chaque action, dans l'ordre — l'état de départ et d'arrivée, qui l'a faite, quand, et le motif saisi. Rien ne s'y efface ni ne s'y corrige. Une tâche ouverte avant la conservation de l'historique n'en montre que le début, et l'écran le signale."
+          "texte": "« Historique » sur la ligne d'une tâche : l'ouverture puis chaque action, dans l'ordre — l'état de départ et d'arrivée, qui l'a faite, quand, et le motif saisi. Une « Réassignation » dit à qui la tâche était confiée et à qui elle l'est désormais (« l’équipe » si elle revient à l'équipe seule), qui l'a décidée, quand et pourquoi. Rien ne s'y efface ni ne s'y corrige. Une tâche ouverte avant la conservation de l'historique n'en montre que le début, et l'écran le signale."
         },
         {
           "titre": "En cas de difficulté",
@@ -143,7 +143,7 @@
         },
         {
           "titre": "Ouvrir le dossier, documenter sur place",
-          "texte": "Mesures, tendance, seuils appliqués, appareils connectés. L'intervention se consigne au bas du dossier : une note ne s'efface pas, une correction est une nouvelle ligne qui désigne la précédente."
+          "texte": "Mesures, tendance, seuils appliqués, appareils connectés. L'intervention se consigne au bas du dossier : une note ne s'efface pas : « Rectifier » ajoute une nouvelle note qui désigne la précédente, laquelle reste lisible et inchangée. Le motif de la rectification est obligatoire et s'affiche sous la note rectificative ; une rectification antérieure à cette exigence indique « Motif : non consigné (antérieur) »."
         },
         {
           "titre": "Appeler, écrire, enseigner",

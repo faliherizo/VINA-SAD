@@ -131,6 +131,19 @@ public enum ActeJournalise {
     FAIRE_AVANCER_UNE_TACHE("Changement d'état d'une tâche", true),
 
     /*
+     * Changement de porteur d'une tâche (Devis 2.7, 5.5). Acte propre, et non replié sur le
+     * changement d'état : un audit du transfert de charge de cas pendant une absence se lit sur cet
+     * acte seul, sans trier les démarrages et les clôtures.
+     */
+    REASSIGNER_UNE_TACHE("Réassignation d'une tâche", true),
+
+    /*
+     * Correction d'une note d'intervention par une note rectificative (Devis 4.6, 4.7). Distincte de
+     * la consignation : une revue de dossier cherche les corrections, non les notes ordinaires.
+     */
+    RECTIFIER_UNE_INTERVENTION("Rectification d'une note d'intervention", true),
+
+    /*
      * Inscription d'une autorisation d'utiliser l'IA, ou d'une restriction ou d'un retrait (Contrat
      * 10.26, FONC-S13). Le registre garde déjà l'auteur; le journal le place parmi les autres actes,
      * pour qu'un audit lise d'un trait qui a ouvert ou fermé l'IA, et quand.

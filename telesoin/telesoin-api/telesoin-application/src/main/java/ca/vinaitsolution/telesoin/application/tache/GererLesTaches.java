@@ -30,6 +30,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -58,13 +59,24 @@ public class GererLesTaches {
     private final DepotEpisodesSuivi depotEpisodes;
     private final PorteeDesEquipes portee;
     private final DepotUsagers depotUsagers;
+    private static final String GERER = "telesurveillance.taches.gerer";
+
     private final CyclesDeVie cycles;
+    private final MotifDeReassignation motifDeReassignation;
     private final Clock horloge;
+
+    /**
+     * Les règles de l'établissement que suivent les tâches : leur cycle de vie (DYN-08) et
+     * l'exigence d'un motif à la réassignation.
+     */
+    public record Regles(CyclesDeVie cycles, MotifDeReassignation motifDeReassignation) {
+    }
 
     public GererLesTaches(DepotTaches depot, DepotEpisodesSuivi depotEpisodes,
                           DepotOrganisation depotOrganisation, DepotUsagers depotUsagers,
-                          CyclesDeVie cycles, Clock horloge) {
-        this.cycles = cycles;
+                          Regles regles, Clock horloge) {
+        this.cycles = regles.cycles();
+        this.motifDeReassignation = regles.motifDeReassignation();
         this.depot = depot;
         this.depotEpisodes = depotEpisodes;
         this.portee = new PorteeDesEquipes(depotOrganisation);
@@ -78,6 +90,13 @@ public class GererLesTaches {
 
     /** Transition demandée, et son motif quand elle en exige un. */
     public record Passage(String transition, String motif) {
+    }
+
+    /**
+     * Réassignation demandée : l'intervenant à qui confier la tâche — aucun pour la rendre à son
+     * équipe — et le motif, exigé selon la règle de l'établissement.
+     */
+    public record Reassignation(String intervenant, String motif) {
     }
 
     public record CommandeOuverture(IdentifiantUsager usager, String libelle, Instant echeance,
@@ -96,16 +115,23 @@ public class GererLesTaches {
                            Instant echeance, String assigneA, String equipeAssignee, String etat,
                            String libelleEtat, String origine, String libelleOrigine,
                            boolean enRetard, String motifDeCloture, String creePar, Instant creeeA,
-                           String etatDuCycle, List<VueTransition> transitions) {
+                           String etatDuCycle, List<VueTransition> transitions,
+                           boolean motifDeReassignationExige) {
     }
+
+    /** Nature d'un pas de l'historique : l'écran ne la devine pas à partir de champs absents. */
+    public enum NatureDEtape { OUVERTURE, TRANSITION, REASSIGNATION }
 
     /**
      * Un pas de l'historique d'une tâche, nommé dans les termes de la version du cycle qu'elle suit.
-     * La ligne d'ouverture n'a ni état de départ ni transition.
+     * La ligne d'ouverture n'a ni état de départ ni transition; la réassignation n'a pas de
+     * transition, reste dans son état et dit qui portait la tâche et qui la porte — un intervenant
+     * absent signifiant l'équipe seule.
      */
-    public record VueEtapeDeTache(String de, String libelleDe, String vers, String libelleVers,
-                                  String transition, String libelleTransition, int versionDuCycle,
-                                  String auteur, Instant survenueA, String motif) {
+    public record VueEtapeDeTache(NatureDEtape nature, String de, String libelleDe, String vers,
+                                  String libelleVers, String transition, String libelleTransition,
+                                  int versionDuCycle, String auteur, Instant survenueA, String motif,
+                                  String intervenantAvant, String intervenantApres) {
     }
 
     /**
@@ -187,15 +213,39 @@ public class GererLesTaches {
     }
 
     private static VueEtapeDeTache versVue(TransitionDeTache pas, DefinitionDeCycleDeVie cycle) {
-        return new VueEtapeDeTache(pas.de(), pas.estOrigine() ? null : cycle.etat(pas.de()).libelle(),
+        NatureDEtape nature = natureDe(pas);
+        Optional<TransitionDeTache.ChangementDePorteur> porteurs = Optional.ofNullable(pas.reassignation());
+        return new VueEtapeDeTache(nature, pas.de(), pas.estOrigine() ? null : cycle.etat(pas.de()).libelle(),
                 pas.vers(), cycle.etat(pas.vers()).libelle(), pas.transition(),
-                pas.estOrigine() ? null : cycle.transition(pas.transition(), pas.de()).libelle(),
-                pas.versionDuCycle(), pas.auteur(), pas.survenueA(), pas.motif());
+                nature == NatureDEtape.TRANSITION ? cycle.transition(pas.transition(), pas.de()).libelle() : null,
+                pas.versionDuCycle(), pas.auteur(), pas.survenueA(), pas.motif(),
+                porteurs.map(TransitionDeTache.ChangementDePorteur::intervenantAvant).orElse(null),
+                porteurs.map(TransitionDeTache.ChangementDePorteur::intervenantApres).orElse(null));
     }
 
-    public void reassigner(ContexteAutorisation contexte, String identifiant, String intervenant) {
+    private static NatureDEtape natureDe(TransitionDeTache pas) {
+        if (pas.estOrigine()) {
+            return NatureDEtape.OUVERTURE;
+        }
+        return pas.estReassignation() ? NatureDEtape.REASSIGNATION : NatureDEtape.TRANSITION;
+    }
+
+    /**
+     * Confie la tâche à un autre intervenant, ou la rend à son équipe (Devis 2.7, 5.5).
+     *
+     * <p>Le passage est tracé deux fois, pour deux lectures : une ligne d'historique de la tâche,
+     * qui dit qui la portait, qui la porte, qui l'a décidé, quand et pourquoi — c'est ce que lit
+     * l'équipe —, et l'acte au journal d'utilisation, que lit l'audit. Mêmes habilitations que les
+     * autres gestes sur la tâche, et même portée d'équipe que sa lecture : une adresse saisie à la
+     * main ne doit pas déplacer une tâche que la file a cachée.
+     */
+    @Journalise(ActeJournalise.REASSIGNER_UNE_TACHE)
+    public void reassigner(ContexteAutorisation contexte, String identifiant, Reassignation demande) {
         Tache tache = charger(contexte, identifiant);
-        tache.assigner(intervenant, tache.equipeAssignee().orElse(null));
+        portee.exiger(contexte, GERER, tache.equipeAssignee());
+        tache.reassigner(new Tache.Reassignation(demande.intervenant(), demande.motif(),
+                        contexte.identifiantUtilisateur(), horloge.instant()),
+                motifDeReassignation.estExige(tache.etablissement()));
         depot.enregistrer(tache);
     }
 
@@ -208,9 +258,10 @@ public class GererLesTaches {
         Page<Tache> page = depot.file(contexte,
                 critere == null ? DepotTaches.CritereTaches.aucun() : critere,
                 portee.de(contexte, CONSULTER), pagination);
-        Map<IdentifiantUsager, String> noms = nommer(contexte, page.elements());
+        Lecture lecture = new Lecture(nommer(contexte, page.elements()), maintenant,
+                motifDeReassignation.estExige(contexte.etablissement()));
         Map<Integer, DefinitionDeCycleDeVie> parVersion = new java.util.HashMap<>();
-        return page.transformer(tache -> versVue(tache, noms, maintenant, new Cycle(
+        return page.transformer(tache -> versVue(tache, lecture, new Cycle(
                 parVersion.computeIfAbsent(tache.position().version(), version -> cycleDe(tache)), contexte)));
     }
 
@@ -245,7 +296,7 @@ public class GererLesTaches {
     }
 
     private Tache charger(ContexteAutorisation contexte, String identifiant) {
-        contexte.exigerPermission("telesurveillance.taches.gerer",
+        contexte.exigerPermission(GERER,
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
         Tache tache = depot.tache(contexte, cle(identifiant))
                 .orElseThrow(() -> new RessourceIntrouvable("Tâche introuvable : " + identifiant));
@@ -274,17 +325,24 @@ public class GererLesTaches {
         }
     }
 
-    private static VueTache versVue(Tache tache, Map<IdentifiantUsager, String> noms,
-                                    Instant maintenant, Cycle cycle) {
+    /**
+     * Ce qu'une page de la file partage entre ses lignes, lu une fois : les noms, l'instant de
+     * lecture et la règle du motif de réassignation, qui ne varie pas d'une tâche à l'autre.
+     */
+    private record Lecture(Map<IdentifiantUsager, String> noms, Instant maintenant,
+                           boolean motifDeReassignationExige) {
+    }
+
+    private static VueTache versVue(Tache tache, Lecture lecture, Cycle cycle) {
         return new VueTache(tache.identifiant().toString(), tache.usager().toString(),
                 // « Personne suivie » plutôt qu'un identifiant technique : une file ne doit jamais
                 // afficher un UUID, même quand le registre n'a rien rendu.
-                noms.getOrDefault(tache.usager(), "Personne suivie"),
+                lecture.noms().getOrDefault(tache.usager(), "Personne suivie"),
                 tache.libelle(), tache.echeance(), tache.assigneA().orElse(null),
                 tache.equipeAssignee().map(equipe -> equipe.valeur().toString()).orElse(null),
                 tache.etat().name(), cycle.definition().etat(tache.position().etat()).libelle(),
-                tache.origine().name(), tache.origine().libelle(), tache.estEnRetardA(maintenant),
+                tache.origine().name(), tache.origine().libelle(), tache.estEnRetardA(lecture.maintenant()),
                 tache.motifDeCloture().orElse(null), tache.creePar(), tache.creeeA(),
-                tache.position().etat(), cycle.offertes(tache));
+                tache.position().etat(), cycle.offertes(tache), lecture.motifDeReassignationExige());
     }
 }

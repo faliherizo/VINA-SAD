@@ -203,7 +203,7 @@ class TacheTest {
         void reassignationEtReport() {
             Tache tache = ouvrir("inf.tremblay", null);
 
-            tache.assigner("inf.lavoie", null);
+            tache.reassigner(new Tache.Reassignation("inf.lavoie", null, "inf.tremblay", MAINTENANT), false);
             assertThat(tache.assigneA()).contains("inf.lavoie");
 
             Instant apres = DEMAIN.plus(Duration.ofDays(3));
@@ -390,6 +390,95 @@ class TacheTest {
             Tache tache = ouvrirSous(avecValidation);
             assertThatThrownBy(() -> tache.transiter(CYCLE, new Tache.Passage("DEMARRER", null, "inf.tremblay", MAINTENANT)))
                     .isInstanceOf(CycleDeVieInvalide.class).hasMessageContaining("version 3");
+        }
+    }
+
+    @Nested
+    @DisplayName("Réassignation tracée (Devis 2.7, 5.5)")
+    class Reassignation {
+
+        private Tache.Reassignation vers(String intervenant, String motif) {
+            return new Tache.Reassignation(intervenant, motif, "chef.equipe", DEMAIN);
+        }
+
+        @Test
+        @DisplayName("consigne une ligne : porteur d'avant et d'après, auteur, instant, motif, sans changer l'état")
+        void ligneConsignee() {
+            IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+            Tache tache = ouvrir("inf.gagnon", equipe);
+            tache.transiter(CYCLE, new Tache.Passage("DEMARRER", null, "inf.gagnon", MAINTENANT));
+
+            tache.reassigner(vers("inf.lavoie", "  Absence de l'infirmière  "), true);
+
+            assertThat(tache.assigneA()).contains("inf.lavoie");
+            assertThat(tache.equipeAssignee()).as("l'équipe ne change pas").contains(equipe);
+            assertThat(tache.etat()).isEqualTo(EtatTache.EN_COURS);
+            TransitionDeTache ligne = tache.transitionsEmpruntees().getLast();
+            assertThat(ligne.estReassignation()).isTrue();
+            assertThat(ligne.de()).isEqualTo("EN_COURS");
+            assertThat(ligne.vers()).isEqualTo("EN_COURS");
+            assertThat(ligne.transition()).isNull();
+            assertThat(ligne.versionDuCycle()).isEqualTo(1);
+            assertThat(ligne.auteur()).isEqualTo("chef.equipe");
+            assertThat(ligne.survenueA()).isEqualTo(DEMAIN);
+            assertThat(ligne.motif()).isEqualTo("Absence de l'infirmière");
+            assertThat(ligne.reassignation())
+                    .isEqualTo(new TransitionDeTache.ChangementDePorteur("inf.gagnon", "inf.lavoie"));
+            assertThat(new HistoriqueDeTache(tache.transitionsEmpruntees()).estComplet(tache.position())).isTrue();
+        }
+
+        @Test
+        @DisplayName("refuse sans motif quand la règle l'exige, et ne change alors rien")
+        void motifExige() {
+            Tache tache = ouvrir("inf.gagnon", null);
+            for (String motif : new String[] {null, "   "}) {
+                assertThatThrownBy(() -> tache.reassigner(vers("inf.lavoie", motif), true))
+                        .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("exige un motif");
+            }
+            assertThat(tache.assigneA()).contains("inf.gagnon");
+            assertThat(tache.transitionsEmpruntees()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("accepte sans motif quand la règle ne l'exige pas; la ligne est écrite quand même")
+        void motifFacultatif() {
+            Tache tache = ouvrir("inf.gagnon", null);
+
+            tache.reassigner(vers("inf.lavoie", null), false);
+
+            assertThat(tache.transitionsEmpruntees().getLast().motif()).isNull();
+            assertThat(tache.transitionsEmpruntees().getLast().estReassignation()).isTrue();
+        }
+
+        @Test
+        @DisplayName("rend la tâche à son équipe, jamais à personne")
+        void renduALEquipe() {
+            IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+            Tache avecEquipe = ouvrir("inf.gagnon", equipe);
+            avecEquipe.reassigner(vers(" ", "Retour à l'équipe"), true);
+            assertThat(avecEquipe.assigneA()).isEmpty();
+            assertThat(avecEquipe.transitionsEmpruntees().getLast().reassignation().intervenantApres()).isNull();
+
+            Tache sansEquipe = ouvrir("inf.gagnon", null);
+            assertThatThrownBy(() -> sansEquipe.reassigner(vers(null, "Retour"), true))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("à défaut, par une équipe");
+            assertThat(sansEquipe.transitionsEmpruntees()).as("un refus n'écrit rien").hasSize(1);
+        }
+
+        @Test
+        @DisplayName("refuse de réassigner au même porteur, ou une tâche close")
+        void refus() {
+            Tache tache = ouvrir("inf.gagnon", null);
+            assertThatThrownBy(() -> tache.reassigner(vers("inf.gagnon", "Rien"), true))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà confiée");
+            assertThatThrownBy(() -> tache.reassigner(vers("inf.lavoie", "m".repeat(513)), true))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("512");
+            assertThat(tache.assigneA()).contains("inf.gagnon");
+
+            tache.transiter(CYCLE, new Tache.Passage("TERMINER", null, "inf.gagnon", MAINTENANT));
+            assertThatThrownBy(() -> tache.reassigner(vers("inf.lavoie", "Trop tard"), true))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("close");
+            assertThat(tache.transitionsEmpruntees()).hasSize(2);
         }
     }
 }

@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.application.questionnaire.FormulairesDansLesMo
 import ca.vinaitsolution.telesoin.application.questionnaire.RedigerQuestionnaire;
 import ca.vinaitsolution.telesoin.application.rapport.ProduireUnRapport;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
+import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.education.DepotEducation;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
@@ -615,9 +616,10 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public GererLesTaches gererLesTaches(DepotTaches depotTaches, DepotEpisodesSuivi depotEpisodes,
                                          DepotOrganisation depotOrganisation,
-                                         DepotUsagers depotUsagers, CyclesDeVie cycles, Clock horloge) {
+                                         DepotUsagers depotUsagers, CyclesDeVie cycles,
+                                         ParametresDEtablissement parametres, Clock horloge) {
         return new GererLesTaches(depotTaches, depotEpisodes, depotOrganisation, depotUsagers,
-                cycles, horloge);
+                new GererLesTaches.Regles(cycles, MotifDeReassignation.selon(parametres)), horloge);
     }
 
     @Bean

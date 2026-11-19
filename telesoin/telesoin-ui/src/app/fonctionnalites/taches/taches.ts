@@ -277,23 +277,49 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
             >
               @if (tacheAReassigner(); as tache) {
                 <p class="dialogue__contexte">{{ tache.libelle }} — {{ tache.nomUsager }}</p>
-                <form class="reassignation__forme" (submit)="reassigner($event, tache.identifiant)">
+                <!--
+                  Devis 2.7, 5.5 : la réassignation est consignée à l'historique de la tâche, avec
+                  son motif. Qu'il soit exigé ou non est une règle de l'établissement, que la file
+                  transmet ; le champ le dit en toutes lettres, et non par un astérisque seul.
+                -->
+                <form class="reassignation__forme" (submit)="reassigner($event, tache)">
                   <label class="ts-champ">
-                    <span class="ts-champ__intitule" for="qui-reassignation">Confier à</span>
+                    <span class="ts-champ__intitule">Confier à</span>
                     <input
                       id="qui-reassignation"
                       class="ts-champ__controle"
                       name="assigneA"
                       required
+                      autocomplete="off"
                       placeholder="Identifiant de la personne"
                       [value]="destinataire()"
                       (input)="changerLeDestinataire($event)"
                     />
                   </label>
+                  <label class="ts-champ reassignation__motif">
+                    <span class="ts-champ__intitule">
+                      Motif {{ tache.motifDeReassignationExige ? '(obligatoire)' : '(facultatif)' }}
+                    </span>
+                    <textarea
+                      id="motif-reassignation"
+                      class="ts-champ__controle"
+                      name="motif"
+                      rows="2"
+                      maxlength="512"
+                      aria-describedby="aide-motif-reassignation"
+                      [required]="tache.motifDeReassignationExige"
+                      [value]="motifSaisi()"
+                      (input)="changerLeMotif($event)"
+                    ></textarea>
+                  </label>
+                  <p id="aide-motif-reassignation" class="reassignation__aide">
+                    Le motif est consigné à l'historique de la tâche : la personne qui la reprend
+                    saura pourquoi elle lui revient.
+                  </p>
                   <button
                     type="submit"
                     class="ts-bouton ts-bouton--principal"
-                    [disabled]="destinataire().trim().length === 0"
+                    [disabled]="!reassignationPrete(tache)"
                   >
                     Réassigner
                   </button>
@@ -341,15 +367,29 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
                           @for (etape of lu.transitions; track $index) {
                             <li class="historique__etape">
                               <p class="historique__action">
-                                <strong>{{ etape.libelleTransition ?? 'Ouverture' }}</strong>
-                                <span class="historique__etats">
-                                  @if (etape.libelleDe) {
-                                    {{ etape.libelleDe }}
-                                    <span aria-hidden="true">→</span
-                                    ><span class="ts-lecteur-ecran"> vers </span>
+                                @switch (etape.nature) {
+                                  @case ('REASSIGNATION') {
+                                    <!-- Le porteur change, non l'état : l'étape dit de qui à qui. -->
+                                    <strong>Réassignation</strong>
+                                    <span class="historique__etats">
+                                      {{ porteur(etape.intervenantAvant) }}
+                                      <span aria-hidden="true">→</span
+                                      ><span class="ts-lecteur-ecran"> confiée à </span>
+                                      {{ porteur(etape.intervenantApres) }}
+                                    </span>
                                   }
-                                  {{ etape.libelleVers }}
-                                </span>
+                                  @default {
+                                    <strong>{{ etape.libelleTransition ?? 'Ouverture' }}</strong>
+                                    <span class="historique__etats">
+                                      @if (etape.libelleDe) {
+                                        {{ etape.libelleDe }}
+                                        <span aria-hidden="true">→</span
+                                        ><span class="ts-lecteur-ecran"> vers </span>
+                                      }
+                                      {{ etape.libelleVers }}
+                                    </span>
+                                  }
+                                }
                               </p>
                               <p class="historique__circonstances">
                                 <time [attr.datetime]="etape.survenueA">{{
@@ -532,6 +572,18 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
       min-width: 0;
     }
 
+    /* Le motif prend toute la largeur : une phrase ne tient pas dans un demi-champ. */
+    .reassignation__forme .reassignation__motif {
+      flex-basis: 100%;
+    }
+
+    .reassignation__aide {
+      flex-basis: 100%;
+      margin: 0;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
+
     .historique {
       display: flex;
       flex-direction: column;
@@ -660,21 +712,50 @@ export class Taches implements OnInit {
   private readonly destinataireSaisi = signal('');
   protected readonly destinataire = this.destinataireSaisi.asReadonly();
 
+  private readonly motifDeReassignation = signal('');
+  protected readonly motifSaisi = this.motifDeReassignation.asReadonly();
+
   protected basculerLaReassignation(identifiant: string): void {
     this.reassignationEnCours.update((courant) => (courant === identifiant ? null : identifiant));
     this.destinataireSaisi.set('');
+    this.motifDeReassignation.set('');
   }
 
   protected changerLeDestinataire(evenement: Event): void {
     this.destinataireSaisi.set((evenement.target as HTMLInputElement).value);
   }
 
-  protected async reassigner(evenement: Event, identifiant: string): Promise<void> {
+  protected changerLeMotif(evenement: Event): void {
+    this.motifDeReassignation.set((evenement.target as HTMLTextAreaElement).value);
+  }
+
+  /** Une personne désignée, et le motif quand l'établissement l'exige : le serveur refuserait sinon. */
+  protected reassignationPrete(tache: VueTache): boolean {
+    const motifManquant =
+      tache.motifDeReassignationExige && this.motifDeReassignation().trim().length === 0;
+    return this.destinataireSaisi().trim().length > 0 && !motifManquant;
+  }
+
+  protected async reassigner(evenement: Event, tache: VueTache): Promise<void> {
     evenement.preventDefault();
-    if (await this.service.reassigner(identifiant, this.destinataireSaisi().trim())) {
+    if (!this.reassignationPrete(tache)) {
+      return;
+    }
+    const reassignee = await this.service.reassigner(
+      tache.identifiant,
+      this.destinataireSaisi().trim(),
+      this.motifDeReassignation().trim(),
+    );
+    if (reassignee) {
       this.reassignationEnCours.set(null);
       this.destinataireSaisi.set('');
+      this.motifDeReassignation.set('');
     }
+  }
+
+  /** Un intervenant absent de l'historique signifie que la tâche est portée par son équipe seule. */
+  protected porteur(intervenant: string | null): string {
+    return intervenant ?? 'l’équipe';
   }
 
   private readonly historiqueDe = signal<VueTache | null>(null);

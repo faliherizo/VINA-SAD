@@ -5,6 +5,7 @@ import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ModulesOfferts } from '../noyau/modules-offerts';
 import { SelectionReferentiel } from './selection-referentiel';
 import { ChargeurProgressif } from './chargeur-progressif';
+import { Dialogue } from './dialogue';
 import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
 
 /**
@@ -21,7 +22,7 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
   selector: 'ts-suivi-clinique',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ServiceDossierClinique],
-  imports: [ChargeurProgressif, DatePipe, SelectionReferentiel],
+  imports: [ChargeurProgressif, DatePipe, Dialogue, SelectionReferentiel],
   template: `
     @if (vueProfessionnelle()) {
       <section class="ts-carte bloc" aria-label="Interventions réalisées">
@@ -92,6 +93,15 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
                 <p class="note__resume">{{ note.resume }}</p>
                 @if (note.noteRectifiee) {
                   <p class="note__mention">Rectifie une note antérieure, qui demeure lisible.</p>
+                  <!-- Une rectification antérieure à l'exigence du motif n'en a pas : l'écran le
+                       dit, plutôt que de laisser croire à un oubli ou d'inventer une raison. -->
+                  <p class="note__mention">
+                    @if (note.motifRectification) {
+                      Motif : {{ note.motifRectification }}
+                    } @else {
+                      Motif : non consigné (antérieur)
+                    }
+                  </p>
                 }
                 @if (peutConsigner()) {
                   <!-- Rectifier ajoute une note qui désigne la précédente : c'est un acte
@@ -99,7 +109,8 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
                   <button
                     type="button"
                     class="ts-bouton ts-bouton--compact"
-                    (click)="rectifier(note)"
+                    aria-haspopup="dialog"
+                    (click)="ouvrirLaRectification(note)"
                   >
                     Rectifier<span class="ts-lecteur-ecran"> cette note</span>
                   </button>
@@ -107,6 +118,63 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
               </li>
             }
           </ul>
+
+          <!--
+            Devis 4.6, 4.7 : une rectification dit pourquoi elle corrige. Un dialogue plutôt que
+            l'invite du navigateur, qui ne portait qu'un champ : il en faut deux, nommés, et
+            l'invite native échappe aux contrôles d'accessibilité de l'écran.
+          -->
+          <ts-dialogue
+            titre="Rectifier la note"
+            [ouvert]="noteARectifier() !== null"
+            (ferme)="fermerLaRectification()"
+          >
+            @if (noteARectifier(); as note) {
+              <p class="rectification__originale">
+                Note d’origine, qui demeure lisible et inchangée : « {{ note.resume }} »
+              </p>
+              <form class="rectification" (submit)="rectifier($event, note)">
+                <label class="ts-champ">
+                  <span class="ts-champ__intitule">Texte rectifié</span>
+                  <textarea
+                    id="texte-rectifie"
+                    class="ts-champ__controle"
+                    name="resume"
+                    rows="3"
+                    maxlength="4000"
+                    required
+                    [value]="texteRectifie()"
+                    (input)="changerLeTexte($event)"
+                  ></textarea>
+                </label>
+                <label class="ts-champ">
+                  <span class="ts-champ__intitule">Motif de la rectification (obligatoire)</span>
+                  <textarea
+                    id="motif-rectification"
+                    class="ts-champ__controle"
+                    name="motif"
+                    rows="2"
+                    maxlength="512"
+                    required
+                    aria-describedby="aide-motif-rectification"
+                    [value]="motifRectification()"
+                    (input)="changerLeMotif($event)"
+                  ></textarea>
+                </label>
+                <p id="aide-motif-rectification" class="precision">
+                  Le motif est consigné avec la note rectificative, son auteur, sa date et son heure.
+                  Le texte doit différer de celui de la note d’origine.
+                </p>
+                <button
+                  type="submit"
+                  class="ts-bouton ts-bouton--principal"
+                  [disabled]="!rectificationPrete(note)"
+                >
+                  Rectifier
+                </button>
+              </form>
+            }
+          </ts-dialogue>
 
           <ts-chargeur-progressif
             [charges]="service.nombreCharges()"
@@ -323,6 +391,23 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
       align-self: flex-start;
     }
 
+    .rectification {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-3);
+      padding: var(--ts-espace-3) 0;
+    }
+
+    .rectification button {
+      align-self: flex-start;
+    }
+
+    .rectification__originale {
+      margin: 0;
+      overflow-wrap: anywhere;
+      max-width: 68ch;
+    }
+
     .squelette-fil {
       height: 6rem;
     }
@@ -408,10 +493,46 @@ export class SuiviClinique {
     }
   }
 
-  protected async rectifier(note: VueNote): Promise<void> {
-    const resume = window.prompt('Texte rectifié :', note.resume);
-    if (resume && resume.trim() && resume.trim() !== note.resume) {
-      await this.service.rectifier(note.identifiant, resume.trim());
+  /** Note visée par le dialogue de rectification; une seule à la fois. */
+  private readonly noteVisee = signal<VueNote | null>(null);
+  protected readonly noteARectifier = this.noteVisee.asReadonly();
+  private readonly texteSaisi = signal('');
+  protected readonly texteRectifie = this.texteSaisi.asReadonly();
+  private readonly motifSaisi = signal('');
+  protected readonly motifRectification = this.motifSaisi.asReadonly();
+
+  /** Le texte d'origine est proposé : on corrige le plus souvent un détail, non toute la note. */
+  protected ouvrirLaRectification(note: VueNote): void {
+    this.noteVisee.set(note);
+    this.texteSaisi.set(note.resume);
+    this.motifSaisi.set('');
+  }
+
+  protected fermerLaRectification(): void {
+    this.noteVisee.set(null);
+  }
+
+  protected changerLeTexte(evenement: Event): void {
+    this.texteSaisi.set((evenement.target as HTMLTextAreaElement).value);
+  }
+
+  protected changerLeMotif(evenement: Event): void {
+    this.motifSaisi.set((evenement.target as HTMLTextAreaElement).value);
+  }
+
+  /** Un texte qui change quelque chose, et un motif : le serveur refuserait la rectification sinon. */
+  protected rectificationPrete(note: VueNote): boolean {
+    const texte = this.texteSaisi().trim();
+    return texte.length > 0 && texte !== note.resume && this.motifSaisi().trim().length > 0;
+  }
+
+  protected async rectifier(evenement: Event, note: VueNote): Promise<void> {
+    evenement.preventDefault();
+    if (!this.rectificationPrete(note)) {
+      return;
+    }
+    if (await this.service.rectifier(note.identifiant, this.texteSaisi().trim(), this.motifSaisi().trim())) {
+      this.noteVisee.set(null);
     }
   }
 

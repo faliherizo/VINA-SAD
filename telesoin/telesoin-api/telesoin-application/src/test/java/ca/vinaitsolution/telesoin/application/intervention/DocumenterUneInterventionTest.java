@@ -49,6 +49,8 @@ class DocumenterUneInterventionTest {
     private static final IdentifiantEtablissement ABITIBI =
             IdentifiantEtablissement.abitibiTemiscamingue();
     private static final Instant MAINTENANT = Instant.parse("2027-11-15T12:00:00Z");
+    private static final DocumenterUneIntervention.Rectification RECTIFICATION =
+            new DocumenterUneIntervention.Rectification("Nouveau résumé", "Erreur de saisie");
 
     private DepotsEnMemoire.Interventions interventions;
     private DepotsEnMemoire.Episodes episodes;
@@ -136,7 +138,8 @@ class DocumenterUneInterventionTest {
         String originale = consigner("Usager joint, va bien.", 5);
 
         String rectification = documenter.rectifier(intervenante(), originale,
-                "Usager joint ; essoufflement signalé, visite planifiée.");
+                new DocumenterUneIntervention.Rectification(
+                        "Usager joint ; essoufflement signalé, visite planifiée.", "Essoufflement omis à la saisie"));
 
         assertThat(notes()).hasSize(2);
         assertThat(notes()).extracting(DocumenterUneIntervention.VueNote::identifiant)
@@ -145,7 +148,29 @@ class DocumenterUneInterventionTest {
                 .singleElement().satisfies(vue -> {
                     assertThat(vue.noteRectifiee()).isEqualTo(originale);
                     assertThat(vue.resume()).contains("essoufflement signalé");
+                    assertThat(vue.motifRectification()).isEqualTo("Essoufflement omis à la saisie");
                 });
+        assertThat(notes()).filteredOn(vue -> vue.identifiant().equals(originale))
+                .as("l'originale demeure intacte, sans motif puisqu'elle ne rectifie rien")
+                .singleElement().satisfies(vue -> {
+                    assertThat(vue.resume()).isEqualTo("Usager joint, va bien.");
+                    assertThat(vue.motifRectification()).isNull();
+                    assertThat(vue.noteRectifiee()).isNull();
+                });
+    }
+
+    @Test
+    @DisplayName("une rectification sans motif est refusée, et n'ajoute rien au dossier")
+    void rectifierSansMotif() {
+        ouvrirUnEpisode();
+        String originale = consigner("Usager joint, va bien.", 5);
+
+        for (String motif : new String[] {null, "  "}) {
+            assertThatThrownBy(() -> documenter.rectifier(intervenante(), originale,
+                    new DocumenterUneIntervention.Rectification("Correction", motif)))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("motif est obligatoire");
+        }
+        assertThat(notes()).singleElement().satisfies(vue -> assertThat(vue.identifiant()).isEqualTo(originale));
     }
 
     @Test
@@ -163,10 +188,10 @@ class DocumenterUneInterventionTest {
         String originale = consigner("Appel de suivi.", 12);
 
         assertThatThrownBy(() -> documenter.rectifier(intervenante(),
-                UUID.randomUUID().toString(), "Nouveau résumé"))
+                UUID.randomUUID().toString(), RECTIFICATION))
                 .isInstanceOf(RessourceIntrouvable.class);
         assertThatThrownBy(() -> documenter.rectifier(
-                contexte(ABITIBI, Role.ROLE_TS_INTERVENANT), originale, "Nouveau résumé"))
+                contexte(ABITIBI, Role.ROLE_TS_INTERVENANT), originale, RECTIFICATION))
                 .isInstanceOf(RessourceIntrouvable.class);
     }
 
@@ -243,9 +268,9 @@ class DocumenterUneInterventionTest {
         String originale = consigner("Appel de suivi.", 12);
 
         assertThatThrownBy(() -> documenter.rectifier(
-                contexte(CAPITALE, Role.ROLE_TS_PILOTAGE), originale, "Autre résumé"))
+                contexte(CAPITALE, Role.ROLE_TS_PILOTAGE), originale, RECTIFICATION))
                 .isInstanceOf(AccesRefuse.class);
-        assertThatThrownBy(() -> documenter.rectifier(contexte(CAPITALE), originale, "Autre"))
+        assertThatThrownBy(() -> documenter.rectifier(contexte(CAPITALE), originale, RECTIFICATION))
                 .isInstanceOf(AccesRefuse.class);
     }
 
