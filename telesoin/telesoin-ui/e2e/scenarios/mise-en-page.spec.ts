@@ -409,6 +409,34 @@ const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Devis 4.3 à 4.5, 4.9 (lot A3, ADR-0032) : saisie progressive préremplie, sections, groupe répétable.
+    nom: 'Dossier — saisie progressive d’un formulaire enrichi',
+    compte: 'intervenant' as const,
+    chemin: '/usagers/44444444-4444-4444-8444-444444444444',
+    pret: '.barre',
+    ouvrir: async (page) => {
+      const section = page.getByRole('region', { name: 'Formulaires cliniques' });
+      await section.getByLabel("Contexte d'intervention").selectOption('DOMICILE');
+      await section.getByLabel('Formulaire à remplir').selectOption('SUIVI-PLAIES');
+      await section.getByRole('button', { name: 'Ouvrir la saisie' }).click();
+      await expect(section.getByRole('button', { name: 'Finaliser la fiche' })).toBeVisible();
+    },
+    rangees: [],
+  },
+  {
+    // Devis 4.3, 4.9, 4.10 (lot A3) : conception enrichie, essai en bac à sable.
+    nom: 'Questionnaires — conception enrichie et essai',
+    compte: 'pilote' as const,
+    chemin: '/questionnaires',
+    pret: '.colonnes',
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: /Essoufflement quotidien/ }).first().click();
+      await page.locator('[id$="-essayer"]').click();
+      await expect(page.getByRole('region', { name: 'Essai en bac à sable' }).locator('form')).toBeVisible();
+    },
+    rangees: [],
+  },
+  {
     nom: 'Comptes — dialogue de réinitialisation',
     compte: 'administration' as const,
     chemin: '/administration',

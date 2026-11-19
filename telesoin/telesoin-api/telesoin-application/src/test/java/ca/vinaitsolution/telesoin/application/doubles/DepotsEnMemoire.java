@@ -1303,7 +1303,8 @@ public final class DepotsEnMemoire {
         static BrouillonQuestionnaire copie(BrouillonQuestionnaire brouillon) {
             return BrouillonQuestionnaire.reconstituer(brouillon.code(), brouillon.etablissement(),
                     brouillon.titre(), List.copyOf(brouillon.questions()),
-                    brouillon.modifiePar(), brouillon.modifieA()).destineA(brouillon.destination());
+                    brouillon.modifiePar(), brouillon.modifieA()).destineA(brouillon.destination())
+                    .enrichiDe(brouillon.sections(), brouillon.validations(), brouillon.applicabilite());
         }
 
         @Override

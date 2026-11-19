@@ -12,7 +12,15 @@ import {
   pageVide,
 } from '../../partage/modeles-pagination';
 
-export type TypeQuestion = 'OUI_NON' | 'ECHELLE' | 'CHOIX_UNIQUE' | 'NUMERIQUE' | 'TEXTE';
+export type TypeQuestion =
+  | 'OUI_NON'
+  | 'ECHELLE'
+  | 'CHOIX_UNIQUE'
+  | 'NUMERIQUE'
+  | 'TEXTE'
+  | 'DATE'
+  | 'CHOIX_MULTIPLE'
+  | 'CALCUL';
 
 export interface VueTypeQuestion {
   readonly code: TypeQuestion;
@@ -47,6 +55,40 @@ export interface QuestionSaisie {
   readonly obligatoire: boolean;
   /** Absente pour la très grande majorité des questions, qui sont toujours posées. */
   readonly condition: ConditionSaisie | null;
+  /** Lot A3 (ADR-0032) : code de la section qui contient la question. */
+  readonly section?: string | null;
+  /** Lot A3 : condition d'affichage exprimée dans le langage d'expressions. */
+  readonly afficherSi?: string | null;
+  /** Lot A3 : expression d'une valeur calculée (type CALCUL). */
+  readonly calcul?: string | null;
+  /** Lot A3 : source du dossier qui préremplit la question à l'ouverture. */
+  readonly source?: string | null;
+}
+
+/** Section d'un formulaire (lot A3) : un bloc de questions, éventuellement répétable. */
+export interface SectionSaisie {
+  readonly code: string;
+  readonly libelle: string;
+  readonly repetable: boolean;
+  readonly maximum: number;
+}
+
+/** Validation croisée (lot A3) : ce qui doit être vrai, et quoi corriger sinon. */
+export interface ValidationSaisie {
+  readonly code: string;
+  readonly expression: string;
+  readonly message: string;
+  readonly codeQuestion: string;
+}
+
+/** Règle d'applicabilité (critère 4.9) : par dimension, les codes nommés; vide, rien n'est restreint. */
+export interface ApplicabiliteSaisie {
+  readonly professions: readonly string[];
+  readonly roles: readonly string[];
+  readonly services: readonly string[];
+  readonly programmes: readonly string[];
+  readonly territoires: readonly string[];
+  readonly contextes: readonly string[];
 }
 
 /** Série clinique prête à l'emploi, proposée comme point de départ. */
@@ -68,6 +110,9 @@ export interface VueBrouillon {
   readonly modifieA: string | null;
   readonly questions: readonly QuestionSaisie[];
   readonly destination: Destination;
+  readonly sections?: readonly SectionSaisie[];
+  readonly validations?: readonly ValidationSaisie[];
+  readonly applicabilite?: ApplicabiliteSaisie;
 }
 
 export interface VueVersion {

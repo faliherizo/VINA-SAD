@@ -1,7 +1,11 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Fonctions;
+import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Valeur;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -17,9 +21,14 @@ import java.util.Optional;
  * couleur ? » se pose en une ligne, et l'explication de ce qu'on entend par là se lit dessous, par
  * qui en a besoin. Reformuler la question pour y loger l'explication produit des libellés que
  * personne ne lit jusqu'au bout.
+ *
+ * <p>Les {@link ProprietesDuChamp propriétés du champ} (lot A3, ADR-0032) ajoutent la section, la
+ * condition et le calcul déclaratifs, et la source de préremplissage. Une question publiée avant le
+ * lot n'en a aucune, et se relit à l'identique.
  */
 public record Question(String code, String libelle, String aide, TypeQuestion type,
-                       List<Choix> choix, boolean obligatoire, ConditionAffichage condition) {
+                       List<Choix> choix, boolean obligatoire, ConditionAffichage condition,
+                       ProprietesDuChamp proprietes) {
 
     public Question {
         if (code == null || code.isBlank()) {
@@ -44,6 +53,18 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
                     "Deux options de réponse ne peuvent pas partager le même code : la réponse "
                             + "recueillie serait inattribuable à l'analyse.");
         }
+        proprietes = proprietes == null ? ProprietesDuChamp.AUCUNE : proprietes;
+        exigerUnCalculCoherent(code, type, choix, obligatoire, proprietes);
+        if (condition != null && proprietes.afficherSi() != null) {
+            throw new RegleMetierViolee(("« %s » porte deux conditions d'affichage : gardez la condition simple ou "
+                    + "l'expression, pas les deux.").formatted(code));
+        }
+    }
+
+    /** Question sans propriété du lot A3 — toutes celles publiées avant lui. */
+    public Question(String code, String libelle, String aide, TypeQuestion type,
+                    List<Choix> choix, boolean obligatoire, ConditionAffichage condition) {
+        this(code, libelle, aide, type, choix, obligatoire, condition, ProprietesDuChamp.AUCUNE);
     }
 
     /** Question toujours posée — la forme la plus courante, et celle qu'on veut par défaut. */
@@ -61,13 +82,52 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
                 graduations.stream().map(Choix::depuisLeLibelle).toList(), true);
     }
 
+    /**
+     * Une valeur calculée ne se saisit pas : elle n'a ni option, ni obligation, ni source, et elle
+     * porte son calcul. Inversement, un calcul posé sur une question saisie écraserait la saisie.
+     */
+    private static void exigerUnCalculCoherent(String code, TypeQuestion type, List<Choix> choix,
+                                               boolean obligatoire, ProprietesDuChamp proprietes) {
+        if (type != TypeQuestion.CALCUL) {
+            if (proprietes.calcul() != null) {
+                throw new RegleMetierViolee(
+                        "« %s » porte un calcul : seule une question de type « Valeur calculée » en porte."
+                                .formatted(code));
+            }
+            return;
+        }
+        if (proprietes.calcul() == null) {
+            throw new RegleMetierViolee(("La valeur calculée « %s » dit comment la calculer : l'expression est "
+                    + "obligatoire.").formatted(code));
+        }
+        if (obligatoire || !choix.isEmpty() || proprietes.source() != null) {
+            throw new RegleMetierViolee(("La valeur calculée « %s » ne se saisit pas : elle n'est ni obligatoire, "
+                    + "ni à choix, ni préremplie.").formatted(code));
+        }
+    }
+
     /** La même question, posée seulement si la condition est satisfaite. */
     public Question conditionnee(ConditionAffichage condition) {
-        return new Question(code, libelle, aide, type, choix, obligatoire, condition);
+        return new Question(code, libelle, aide, type, choix, obligatoire, condition, proprietes);
+    }
+
+    /** La même question, avec les propriétés du lot A3. */
+    public Question avec(ProprietesDuChamp nouvelles) {
+        return new Question(code, libelle, aide, type, choix, obligatoire, condition, nouvelles);
     }
 
     public Optional<ConditionAffichage> conditionEventuelle() {
         return Optional.ofNullable(condition);
+    }
+
+    /** Code de la section qui contient la question, s'il y en a une. */
+    public Optional<String> section() {
+        return proprietes.sectionEventuelle();
+    }
+
+    /** La question relève-t-elle du seul moteur d'origine, celui que rend l'application mobile ? */
+    public boolean estRendueParLeMobile() {
+        return type.estRenduParLeMobile() && proprietes.estVide();
     }
 
     /**
@@ -76,7 +136,7 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
      * <p>Sans condition, elle l'est toujours : c'est le cas de la très grande majorité, et faire
      * porter à l'auteur le poids de déclarer « toujours » n'apporterait rien.
      */
-    public boolean estPoseeAvec(java.util.Map<String, String> reponses) {
+    public boolean estPoseeAvec(Map<String, String> reponses) {
         return condition == null || condition.estSatisfaitePar(reponses);
     }
 
@@ -104,7 +164,46 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
             case ECHELLE, CHOIX_UNIQUE ->
                     choix.stream().anyMatch(option -> option.code().equalsIgnoreCase(valeur));
             case NUMERIQUE -> valeur.matches("-?\\d+([.,]\\d+)?");
-            case TEXTE -> true;
+            case DATE -> !(Fonctions.jour(valeur.trim()) instanceof Valeur.Nulle);
+            case CHOIX_MULTIPLE -> accepteLesCodes(codesChoisis(valeur));
+            case TEXTE, CALCUL -> true;
         };
+    }
+
+    /** Un choix multiple : au moins un code, chacun offert, aucun répété. */
+    private boolean accepteLesCodes(List<String> codes) {
+        return !codes.isEmpty() && codes.stream().distinct().count() == codes.size()
+                && codes.stream().allMatch(code -> choix.stream().anyMatch(option -> option.code().equals(code)));
+    }
+
+    /**
+     * Valeur d'une réponse brute dans le langage d'expressions : nombre, jour, booléen (oui/non),
+     * liste (choix multiple) ou texte. Une réponse vide ou illisible est « inconnue ».
+     */
+    public Valeur valeurDe(String brute) {
+        if (brute == null || brute.isBlank()) {
+            return Valeur.NUL;
+        }
+        String reponse = brute.trim();
+        return switch (type) {
+            case NUMERIQUE -> Fonctions.nombreSaisi(reponse);
+            case DATE -> Fonctions.jour(reponse);
+            case OUI_NON -> ouiNon(reponse);
+            case CHOIX_MULTIPLE -> new Valeur.Liste(codesChoisis(reponse).stream()
+                    .map(code -> (Valeur) new Valeur.Texte(code)).toList());
+            default -> new Valeur.Texte(reponse);
+        };
+    }
+
+    private static Valeur ouiNon(String reponse) {
+        if ("OUI".equalsIgnoreCase(reponse)) {
+            return Valeur.VRAI;
+        }
+        return "NON".equalsIgnoreCase(reponse) ? Valeur.FAUX : Valeur.NUL;
+    }
+
+    /** Codes d'un choix multiple, conservé sous la forme « A,B,C ». */
+    private static List<String> codesChoisis(String reponse) {
+        return Arrays.stream(reponse.split(",")).map(String::trim).filter(code -> !code.isEmpty()).toList();
     }
 }

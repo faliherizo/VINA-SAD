@@ -287,7 +287,20 @@ public enum ActeJournalise {
      * en garde la preuve; le journal dit qui l'a consigné, et quand, au même titre que l'octroi d'un
      * accès à un tiers.
      */
-    DECLARER_CONSENTEMENT_A_UNE_FINALITE("Consentement à une finalité consigné (accord, refus ou révocation)", true);
+    DECLARER_CONSENTEMENT_A_UNE_FINALITE("Consentement à une finalité consigné (accord, refus ou révocation)", true),
+
+    // Lot A3 — moteur de formulaires enrichi (ADR-0032).
+    /**
+     * Ouverture, enregistrement ou abandon d'une saisie progressive (critère 4.5). Distinct de la fiche :
+     * un brouillon n'entre pas au dossier, mais l'ouvrir lit le dossier pour le préremplir.
+     */
+    SAISIR_UN_BROUILLON_DE_FORMULAIRE("Saisie progressive d'un formulaire clinique", true),
+    /** Retrait daté d'une version de formulaire (critère 4.10). */
+    RETIRER_UNE_VERSION("Retrait d'une version de formulaire", false),
+    /** Lecture des formulaires applicables, des saisies et des provenances d'un usager. */
+    CONSULTER_LES_SAISIES_DE_FORMULAIRE("Consultation des formulaires et des saisies d'un usager", true),
+    /** Lecture des outils de conception : sources, dimensions, retraits, essai en bac à sable. */
+    CONSULTER_LA_CONCEPTION_D_UN_FORMULAIRE("Consultation de la conception d'un formulaire", false);
 
     private final String libelle;
     private final boolean clinique;

@@ -163,13 +163,13 @@ class FormulairesDansLesModelesTest extends ContratDUnVoletDeModele<FormulaireDe
                 new QuestionDeModele("CHUTE", "Chute?", null, "OUI_NON", List.of(), true, null)),
                 new ProvenanceDeModele("SOUS_LICENCE", null, null));
         FormulaireDeModele typeInconnu = new FormulaireDeModele(CODE, "Échelle", "USAGER", List.of(
-                new QuestionDeModele("DATE", "Date?", null, "DATE", List.of(), true, null)), null);
+                new QuestionDeModele("HEURE", "Heure?", null, "HEURE", List.of(), true, null)), null);
         FormulaireDeModele licenceInconnue = new FormulaireDeModele(CODE, "Échelle", "USAGER", List.of(),
                 new ProvenanceDeModele("PROPRIETAIRE", null, null));
 
         assertThat(formulaires.appliquer(CIBLE, sansDetenteur, EN_ALIGNANT).motif()).contains("détenteur");
         assertThat(formulaires.appliquer(CIBLE, typeInconnu, EN_ALIGNANT).motif())
-                .isEqualTo("Valeur inconnue du moteur de formulaires pour le type de question : « DATE ».");
+                .isEqualTo("Valeur inconnue du moteur de formulaires pour le type de question : « HEURE ».");
         assertThat(formulaires.appliquer(CIBLE, licenceInconnue, EN_ALIGNANT).motif()).contains("la licence");
         assertThat(redaction.brouillon(dans(CIBLE), CODE)).isEmpty();
         assertThat(provenances.provenanceDe(dans(CIBLE), CODE)).isEmpty();

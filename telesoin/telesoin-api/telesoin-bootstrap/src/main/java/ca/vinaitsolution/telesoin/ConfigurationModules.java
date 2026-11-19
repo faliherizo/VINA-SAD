@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.modele.CiblesDesModeles;
 import ca.vinaitsolution.telesoin.application.modele.GererLesModeles;
@@ -193,7 +194,9 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("questionnaires", VERSION, Set.of("usager"),
                 Set.of("questionnaire"), false)
                 .avecPermissions("questionnaires.configurer", "questionnaires.consulter", "questionnaires.repondre",
-                        "formulaires.remplir", "domicile.consulter");
+                        "formulaires.remplir", "domicile.consulter", "versions.retirer")
+                // Lot A3 (critère 4.9, ADR-0032) : le contexte d'intervention, dimension d'applicabilité.
+                .avecReferentiels(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION);
     }
 
     @Bean

@@ -117,4 +117,125 @@ describe('Formulaire dynamique', () => {
     fixture.detectChanges();
     expect(racine().querySelector<HTMLInputElement>('#grille-poids')!.value).toBe('');
   });
+
+  describe('moteur enrichi (lot A3)', () => {
+    const enrichi: FormulairePublie = {
+      code: 'PLAIES',
+      numeroVersion: 1,
+      titre: 'Suivi des plaies',
+      sections: [
+        { code: 'IDENTITE', libelle: 'Identité', repetable: false, maximum: 1 },
+        { code: 'PLAIES', libelle: 'Plaies', repetable: true, maximum: 2 },
+      ],
+      validations: [
+        {
+          code: 'FIN',
+          expression: 'FIN >= DEBUT',
+          message: 'La date de fin suit la date de début : corrigez la date de fin.',
+          codeQuestion: 'FIN',
+        },
+      ],
+      questions: [
+        question({ code: 'DEBUT', type: 'DATE', libelle: 'Début', section: 'IDENTITE' }),
+        question({ code: 'FIN', type: 'DATE', libelle: 'Fin', section: 'IDENTITE' }),
+        question({
+          code: 'SYMPTOMES',
+          type: 'CHOIX_MULTIPLE',
+          libelle: 'Symptômes',
+          choix: [
+            { code: 'TOUX', libelle: 'Toux' },
+            { code: 'FIEVRE', libelle: 'Fièvre' },
+          ],
+        }),
+        question({ code: 'SIEGE', type: 'TEXTE', libelle: 'Siège', section: 'PLAIES', obligatoire: true }),
+        question({ code: 'SURFACE', type: 'NUMERIQUE', libelle: 'Surface', section: 'PLAIES' }),
+        question({ code: 'TOTAL', type: 'CALCUL', libelle: 'Surface totale', calcul: 'somme(SURFACE)' }),
+        question({ code: 'SUIVI', type: 'TEXTE', libelle: 'Suivi', afficherSi: 'TOTAL > 10' }),
+      ],
+    };
+    let modifications: Record<string, string>[];
+
+    beforeEach(() => {
+      fixture = TestBed.createComponent(FormulaireDynamique);
+      fixture.componentRef.setInput('formulaire', enrichi);
+      fixture.componentRef.setInput('aujourdhui', '2026-11-19');
+      fixture.componentRef.setInput('reponsesInitiales', { 'SURFACE[2]': '4' });
+      envois = [];
+      modifications = [];
+      fixture.componentInstance.soumis.subscribe((reponses) => envois.push(reponses));
+      fixture.componentInstance.modifie.subscribe((reponses) => modifications.push(reponses));
+      fixture.detectChanges();
+    });
+
+    function cocherCase(valeur: string, coche: boolean): void {
+      const caseACocher = racine().querySelector<HTMLInputElement>(`input[type="checkbox"][value="${valeur}"]`)!;
+      caseACocher.checked = coche;
+      caseACocher.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+
+    function bouton(texte: string): HTMLButtonElement {
+      return Array.from(racine().querySelectorAll<HTMLButtonElement>('button')).find((candidat) =>
+        candidat.textContent?.includes(texte),
+      )!;
+    }
+
+    it('regroupe en sections, rend une ligne par occurrence et calcule à la frappe', () => {
+      const legendes = Array.from(racine().querySelectorAll('legend')).map((legende) => legende.textContent?.trim());
+      expect(legendes).toContain('Identité');
+      expect(legendes).toContain('Plaies — ligne 2');
+      expect(racine().querySelector('#plaies-total')!.textContent).toContain('4');
+      saisir('#plaies-surface-1', '7,5');
+      expect(racine().querySelector('#plaies-total')!.textContent).toContain('11.5');
+      expect(racine().querySelector('#plaies-suivi')).not.toBeNull();
+      expect(modifications.at(-1)).toEqual({ 'SURFACE[2]': '4', 'SURFACE[1]': '7,5' });
+    });
+
+    it('ajoute et retire des lignes, borné par le maximum, en renumérotant', () => {
+      expect(bouton('Ajouter une ligne').disabled).toBeTrue();
+      bouton('Retirer la ligne 1').click();
+      fixture.detectChanges();
+      expect(racine().querySelector<HTMLInputElement>('#plaies-surface-1')!.value).toBe('4');
+      expect(racine().querySelector('#plaies-surface-2')).toBeNull();
+      expect(bouton('Ajouter une ligne').disabled).toBeFalse();
+      bouton('Ajouter une ligne').click();
+      fixture.detectChanges();
+      expect(racine().querySelector('#plaies-surface-2')).not.toBeNull();
+    });
+
+    it('relie l’erreur de validation croisée au champ, et dit quoi corriger', () => {
+      saisir('#plaies-debut', '2026-11-20');
+      saisir('#plaies-fin', '2026-11-19');
+      saisir('#plaies-siege-1', 'Talon');
+      saisir('#plaies-siege-2', 'Sacrum');
+      envoyer();
+      const fin = racine().querySelector<HTMLInputElement>('#plaies-fin')!;
+      expect(fin.getAttribute('aria-invalid')).toBe('true');
+      expect(fin.getAttribute('aria-describedby')).toBe('plaies-fin-erreur');
+      expect(racine().querySelector('#plaies-fin-erreur')!.textContent).toContain('corrigez la date de fin');
+      expect(racine().querySelector('[role="alert"] a')!.getAttribute('href')).toBe('#plaies-fin');
+      expect(envois).toEqual([]);
+
+      saisir('#plaies-fin', '2026-11-21');
+      cocherCase('FIEVRE', true);
+      cocherCase('TOUX', true);
+      cocherCase('FIEVRE', false);
+      envoyer();
+      expect(envois).toEqual([
+        {
+          DEBUT: '2026-11-20',
+          FIN: '2026-11-21',
+          SYMPTOMES: 'TOUX',
+          'SIEGE[1]': 'Talon',
+          'SIEGE[2]': 'Sacrum',
+          'SURFACE[2]': '4',
+        },
+      ]);
+    });
+
+    it('nomme la ligne d’une réponse obligatoire manquante', () => {
+      envoyer();
+      expect(racine().querySelector('[role="alert"]')!.textContent).toContain('Siège (ligne 1)');
+    });
+  });
 });

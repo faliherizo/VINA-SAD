@@ -157,6 +157,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         ConsentementsParFinaliteDEssai.peupler(jdbc, etablissement, usager, marque);
         // Lot C1 (076) : demande, historique, orientation répondue et commentée, liste d'attente.
         DemandesDEssai.peupler(jdbc, etablissement, usager, marque);
+        FormulairesEnrichisDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -292,6 +293,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celles d'un autre usager restent : " + table).isOne();
         }
+        // Lot A3 (079) : la saisie close, verrouillée par déclencheur, part avec son usager.
+        assertThat(lignes("formulaire_saisie", "usager_id", vise)).as("saisie de l'usager détruite").isZero();
+        assertThat(lignes("formulaire_saisie", "usager_id", garde)).as("celle d'un autre usager reste").isOne();
         assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
         assertThat(lignes("usager", "identifiant", garde)).isOne();
         assertThat(jdbc.queryForObject("select count(*) from synthese_piste_element where element = ?", Long.class,
@@ -509,14 +513,17 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "consentement_finalite",
                         // Lot C1 (076) : historiques des demandes et orientations, effacés avec l'usager ou l'établissement.
                         "demande_evenement", "demande_orientation", "demande_orientation_commentaire",
-                        "liste_attente_priorite");
+                        "liste_attente_priorite",
+                        // Lot A3 (079) : retraits de versions en ajout seul, saisies closes figées.
+                        "questionnaire_retrait", "formulaire_saisie");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
                 + "'historique_des_taches_en_ajout_seul', 'historique_de_la_fiche_en_ajout_seul', "
                 + "'consigne_retiree_sans_reecriture', 'consentements_par_finalite_en_ajout_seul', "
-                + "'historique_des_demandes_en_ajout_seul', 'orientation_repondue_une_fois')", String.class);
-        assertThat(fonctions).hasSize(11).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'historique_des_demandes_en_ajout_seul', 'orientation_repondue_une_fois', "
+                + "'retraits_de_versions_en_ajout_seul', 'saisie_close_sans_reecriture')", String.class);
+        assertThat(fonctions).hasSize(13).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

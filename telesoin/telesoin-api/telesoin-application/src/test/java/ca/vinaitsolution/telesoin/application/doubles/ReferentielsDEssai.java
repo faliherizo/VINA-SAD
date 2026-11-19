@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.doubles;
 
+import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
@@ -152,7 +153,9 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         .avecReferentiels(ReferentielsDeLOrganisation.PROGRAMME,
                                 ReferentielsDeLOrganisation.SERVICE_OFFERT, ReferentielsDeLOrganisation.TYPE_D_UNITE),
                 DescripteurDeModule.declarer("demandes", "1", Set.of(), Set.of("demande"), false)
-                        .avecReferentiels(ReferentielsDesDemandes.PRIORITE, ReferentielsDesDemandes.PROVENANCE)));
+                        .avecReferentiels(ReferentielsDesDemandes.PRIORITE, ReferentielsDesDemandes.PROVENANCE),
+                DescripteurDeModule.declarer("questionnaires", "1", Set.of(), Set.of("questionnaire"), false)
+                        .avecReferentiels(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -184,6 +187,10 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 motifsDeFermeture(), TYPES_DE_BENEFICIAIRE, PROGRAMMES, SERVICES, TYPES_D_UNITE, FINALITES, MOYENS_DE_RECUEIL));
         declares.addAll(FICHE_USAGER);
         declares.addAll(DEMANDES);
+        // Lot A3 (ADR-0032) : mêmes codes que la semence de production (ConfigurationFormulairesEnrichis).
+        declares.add(TypeDeReferentiel.declarer(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION, "questionnaires")
+                .valeurs(SemenceDeValeur.de("DOMICILE", "Visite à domicile"),
+                        SemenceDeValeur.de("TELECONSULTATION", "Téléconsultation")));
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules, declares),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {

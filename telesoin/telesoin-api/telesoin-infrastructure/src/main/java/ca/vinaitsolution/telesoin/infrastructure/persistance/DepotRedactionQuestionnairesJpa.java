@@ -45,6 +45,8 @@ public class DepotRedactionQuestionnairesJpa implements DepotRedactionQuestionna
         entite.setDestination(brouillon.destination());
         entite.setModifiePar(brouillon.modifiePar());
         entite.setModifieA(brouillon.modifieA());
+        entite.setEnrichissement(DefinitionEnrichieJson.ecrire(brouillon.questions(), brouillon.sections(),
+                brouillon.validations(), brouillon.applicabilite()));
 
         entite.getQuestions().clear();
         for (Question question : brouillon.questions()) {
@@ -98,6 +100,8 @@ public class DepotRedactionQuestionnairesJpa implements DepotRedactionQuestionna
         entite.setEntreeEnVigueur(version.entreeEnVigueur());
         entite.setEtablissement(contexte.etablissement().code());
         entite.setDestination(version.destination());
+        entite.setEnrichissement(DefinitionEnrichieJson.ecrire(version.questions(), version.sections(),
+                version.validations(), version.applicabilite()));
 
         for (Question question : version.questions()) {
             QuestionnaireJpa.QuestionJpa ligne = new QuestionnaireJpa.QuestionJpa();
@@ -189,14 +193,17 @@ public class DepotRedactionQuestionnairesJpa implements DepotRedactionQuestionna
     }
 
     private static BrouillonQuestionnaire versDomaine(QuestionnaireBrouillonJpa entite) {
+        DefinitionEnrichieJson.Lue enrichie = DefinitionEnrichieJson.lire(entite.getEnrichissement());
         List<Question> questions = entite.getQuestions().stream()
                 .map(ligne -> new Question(ligne.getCode(), ligne.getLibelle(), ligne.getAide(),
                         ligne.getType(), versChoix(ligne.getChoix()), ligne.isObligatoire(),
-                        conditionDe(ligne)))
+                        conditionDe(ligne), enrichie.proprietesDe(ligne.getCode())))
                 .toList();
 
         return BrouillonQuestionnaire.reconstituer(entite.getCode(),
                 new IdentifiantEtablissement(entite.getEtablissement()), entite.getTitre(),
-                questions, entite.getModifiePar(), entite.getModifieA()).destineA(entite.getDestination());
+                questions, entite.getModifiePar(), entite.getModifieA())
+                .destineA(entite.getDestination())
+                .enrichiDe(enrichie.sections(), enrichie.validations(), enrichie.applicabilite());
     }
 }

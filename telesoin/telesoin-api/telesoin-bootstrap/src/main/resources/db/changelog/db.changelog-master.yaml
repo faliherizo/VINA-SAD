@@ -154,3 +154,5 @@ databaseChangeLog:
       file: db/changelog/075-consentements-par-finalite.sql
   - include:
       file: db/changelog/076-demandes-de-services.sql
+  - include:
+      file: db/changelog/079-formulaires-enrichis.sql

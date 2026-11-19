@@ -67,4 +67,11 @@ public class QuestionnaireBrouillonJpa {
     public void setModifieA(Instant modifieA) { this.modifieA = modifieA; }
     public List<QuestionBrouillonJpa> getQuestions() { return questions; }
     public void setQuestions(List<QuestionBrouillonJpa> questions) { this.questions = questions; }
+
+    /** Définition enrichie (lot A3, ADR-0032), en JSON écrit par le code; NULL pour le moteur d'origine. */
+    @Column(name = "enrichissement", columnDefinition = "text")
+    private String enrichissement;
+
+    public String getEnrichissement() { return enrichissement; }
+    public void setEnrichissement(String enrichissement) { this.enrichissement = enrichissement; }
 }

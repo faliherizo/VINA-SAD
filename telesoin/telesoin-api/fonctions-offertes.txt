@@ -58,6 +58,7 @@ ecran WEB /utilisation
 
 http DELETE /api/administration/roles/{id}/comptes/{compte}
 http DELETE /api/exploitation/etablissements/{code}/acces-locaux/{compte}
+http DELETE /api/formulaires/usagers/{usager}/saisies/{saisie}
 http DELETE /api/organisation/equipes/{identifiant}/membres/{membre}
 http DELETE /api/profils/moi/photo
 http DELETE /api/questionnaires/{code}/provenance/droit-d-usage
@@ -129,7 +130,11 @@ http GET /api/extraction/{nomDuJeu}.json
 http GET /api/extraction/{nomDuJeu}.pdf
 http GET /api/extraction/{nomDuJeu}.xlsx
 http GET /api/formulaires
+http GET /api/formulaires/usagers/{usager}/applicables
 http GET /api/formulaires/usagers/{usager}/fiches
+http GET /api/formulaires/usagers/{usager}/provenances
+http GET /api/formulaires/usagers/{usager}/saisies
+http GET /api/formulaires/usagers/{usager}/saisies/{saisie}
 http GET /api/gouvernance-ia
 http GET /api/gouvernance-ia/inventaire
 http GET /api/interpretations/en-attente
@@ -163,11 +168,14 @@ http GET /api/protocoles/{code}
 http GET /api/protocoles/{code}/simulation
 http GET /api/protocoles/{code}/versions
 http GET /api/questionnaires
+http GET /api/questionnaires/applicabilite/dimensions
 http GET /api/questionnaires/provenances
 http GET /api/questionnaires/referentiels
 http GET /api/questionnaires/series
+http GET /api/questionnaires/sources-de-preremplissage
 http GET /api/questionnaires/types-de-question
 http GET /api/questionnaires/{code}
+http GET /api/questionnaires/{code}/retraits
 http GET /api/questionnaires/{code}/versions
 http GET /api/questions-de-recuperation
 http GET /api/questions-de-recuperation/comptes/{identifiantCompte}
@@ -289,7 +297,9 @@ http POST /api/exploitation/etablissements/{code}/suspension
 http POST /api/exploitation/modeles-de-parametrage
 http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions
 http POST /api/fin-de-contrat/accuse-de-reception
+http POST /api/formulaires/usagers/{usager}/saisies/{saisie}/finalisation
 http POST /api/formulaires/{code}/usagers/{usager}
+http POST /api/formulaires/{code}/usagers/{usager}/saisies
 http POST /api/gouvernance-ia/systemes/{systeme}/moteur
 http POST /api/ingestion/mesures
 http POST /api/interpretations/{identifiant}/recommandations/{rang}/retenir
@@ -318,9 +328,11 @@ http POST /api/protocoles
 http POST /api/protocoles/{code}/publication
 http POST /api/questionnaires
 http POST /api/questionnaires/{code}/champs-referentiel
+http POST /api/questionnaires/{code}/essai
 http POST /api/questionnaires/{code}/provenance/droit-d-usage
 http POST /api/questionnaires/{code}/publication
 http POST /api/questionnaires/{code}/series/{codeSerie}
+http POST /api/questionnaires/{code}/versions/{numero}/retrait
 http POST /api/questions-de-recuperation/comptes/{identifiantCompte}/verification
 http POST /api/registre-usagers
 http POST /api/registre-usagers/dossier-clinique/rapatriement
@@ -364,6 +376,7 @@ http PUT /api/communication/reglage-des-rappels
 http PUT /api/exploitation/etablissements/{code}/contrat
 http PUT /api/exploitation/etablissements/{code}/federation
 http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration
+http PUT /api/formulaires/usagers/{usager}/saisies/{saisie}
 http PUT /api/organisation/parametres-locaux/{module}/{cle}
 http PUT /api/organisation/points-de-service/{code}
 http PUT /api/organisation/rattachements/intervenants/{intervenant}/port-d-attache
@@ -371,8 +384,10 @@ http PUT /api/organisation/territoires/{code}
 http PUT /api/profils/moi
 http PUT /api/protocoles/{code}
 http PUT /api/questionnaires/{code}
+http PUT /api/questionnaires/{code}/applicabilite
 http PUT /api/questionnaires/{code}/destination
 http PUT /api/questionnaires/{code}/provenance
+http PUT /api/questionnaires/{code}/structure
 http PUT /api/questions-de-recuperation
 http PUT /api/registre-usagers/{identifiant}/fiche
 http PUT /api/registre-usagers/{identifiant}/rattachement

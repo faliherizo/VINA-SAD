@@ -1,0 +1,65 @@
+package ca.vinaitsolution.telesoin.domain.questionnaire;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import java.time.Duration;
+import java.time.Instant;
+
+/**
+ * Retrait daté d'une version publiée (critère 4.10 du Devis, ADR-0032).
+ *
+ * <p>Retirer n'efface rien : la version reste lisible, et chaque fiche qu'elle a recueillie se relit
+ * avec ses libellés d'alors. Le retrait dit seulement qu'à partir d'un instant, elle ne s'offre plus
+ * à une nouvelle saisie. Retirer la version en vigueur retire donc l'outil, sans faire revivre en
+ * silence une version antérieure; republier le rend de nouveau disponible.
+ *
+ * <p>Un retrait se date au présent ou à l'avenir — jamais dans le passé, ce qui ferait paraître
+ * irrégulières des fiches remplies de bonne foi —, porte un motif, et ne se reprend pas : il est
+ * consigné en ajout seul.
+ *
+ * @param effectifA instant à partir duquel la version ne s'offre plus
+ * @param consigneA instant où le retrait a été décidé
+ */
+public record RetraitDeVersion(String code, int numeroVersion, IdentifiantEtablissement etablissement,
+                               Instant effectifA, Instant consigneA, String auteur, String motif) {
+
+    /** Tolérance d'horloge entre le poste qui date le retrait et le serveur qui le consigne. */
+    private static final Duration TOLERANCE = Duration.ofMinutes(5);
+
+    public RetraitDeVersion {
+        if (code == null || code.isBlank() || numeroVersion < 1 || etablissement == null) {
+            throw new RegleMetierViolee("Un retrait désigne une version publiée de l'établissement.");
+        }
+        if (effectifA == null || consigneA == null) {
+            throw new RegleMetierViolee("Un retrait est daté.");
+        }
+        if (auteur == null || auteur.isBlank()) {
+            throw new RegleMetierViolee("Un retrait est toujours imputable.");
+        }
+        if (motif == null || motif.isBlank()) {
+            throw new RegleMetierViolee("Un retrait dit pourquoi la version cesse d'être offerte : le motif est "
+                    + "obligatoire.");
+        }
+        motif = motif.trim();
+        if (motif.length() > 500) {
+            throw new RegleMetierViolee("Le motif d'un retrait tient en 500 caractères.");
+        }
+    }
+
+    /** Décide un retrait, effectif maintenant ou à la date choisie. */
+    public static RetraitDeVersion decider(VersionQuestionnaire version, IdentifiantEtablissement etablissement,
+                                           Instant effectifA, String auteur, String motif, Instant maintenant) {
+        Instant effectif = effectifA == null ? maintenant : effectifA;
+        if (effectif.isBefore(maintenant.minus(TOLERANCE))) {
+            throw new RegleMetierViolee("Un retrait ne se date pas dans le passé : les fiches déjà remplies avec "
+                    + "cette version l'ont été régulièrement.");
+        }
+        return new RetraitDeVersion(version.code(), version.numeroVersion(), etablissement, effectif, maintenant,
+                auteur, motif);
+    }
+
+    /** La version est-elle retirée à cet instant ? */
+    public boolean estEffectifA(Instant instant) {
+        return !instant.isBefore(effectifA);
+    }
+}
