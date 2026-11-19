@@ -1,369 +1,312 @@
 # Questions issues de la réalisation — AO XX977349-261102
 
-> Créé le 2026-11-18. Ces questions sont nées **en réalisant** la solution. Chaque fois, un choix
-> provisoire a été fait pour avancer — **prudent par défaut** — et il reste réversible : la réponse
-> de l'organisme le confirme ou le remplace.
+> Créé le 2026-11-18, **révisé le 2026-11-18 à la réception du Devis**. Ces questions sont nées
+> **en réalisant** la solution. Chaque fois, un choix provisoire a été fait pour avancer — **prudent
+> par défaut** — et reste réversible : la réponse de l'organisme le confirme ou le remplace.
 >
 > **Sources.** Chaque question est rattachée aux **documents officiels de l'appel d'offres** :
-> le *Contrat*, la *Régie* et le *Formulaire de soumission* (versions converties dans
-> [`docs/XX977349-261102/`](../../)). Le **Devis**, qui décrit la Solution attendue (Régie 0.01.10),
-> **n'a pas été transmis** : lorsque le besoin relève du Devis, la clause du Contrat qui y renvoie
-> est citée et la mention *« à préciser au Devis »* l'indique. Aucune exigence n'est supposée.
+> le *Contrat*, la *Régie*, le *Formulaire de soumission* et le **Devis**
+> ([`Devis, conformité et bordereau de prix.md`](../../Devis,%20conformit%C3%A9%20et%20bordereau%20de%20prix.md),
+> converti du classeur qui fait foi). Les critères du Devis sont cités par leur numéro de grille :
+> **1.1 à 12.2** = conformité fonctionnelle, **13.1 à 23.12** = conformité TI. Rappel du Devis
+> (onglet « Instructions ») : **tous les critères de conformité sont obligatoires** — une soumission
+> qui ne les rencontre pas tous est **rejetée automatiquement** — et l'implantation complète est
+> attendue **au plus tard le 31 mars 2027**.
+>
+> **Statut de chaque question après lecture du Devis** : **Ouverte** (à poser) · **Reformulée**
+> (le Devis tranche une partie, il reste une précision à demander) · **Répondue** (le Devis tranche;
+> conservée pour mémoire avec la réponse) · **Interne** (devient une décision de l'équipe).
 >
 > Elles complètent, sans les répéter, [questions.md](questions.md),
 > [questions_metier_complementaires.md](questions_metier_complementaires.md) et
-> [questions_metier_essentielles.md](questions_metier_essentielles.md); les recoupements sont
-> signalés par leur numéro (QM-…).
->
-> **Colonnes.** *Source officielle* = clause et extrait du document d'appel d'offres ·
-> *Besoin du client* = ce que la réponse protège ou permet pour l'établissement · *Choix provisoire*
-> = ce qui est réalisé aujourd'hui · *Prio* = **P0** avant le dépôt (une question écrite n'est plus
-> considérée à 5 jours ouvrables ou moins de la clôture, Régie 1.04.01), **P1** avant la conception
-> détaillée, **P2** avant la réalisation de la fonction · *Dest.* = **Client** (à poser à
-> l'organisme) ou **Équipe** (décision interne).
+> [questions_metier_essentielles.md](questions_metier_essentielles.md) (renvois par numéro QM-…).
+> *Prio* : **P0** avant le dépôt (une question n'est plus considérée à 5 jours ouvrables ou moins de
+> la clôture, Régie 1.04.01), **P1** avant la conception détaillée, **P2** avant la réalisation de la
+> fonction.
 
 ## Synthèse
 
-| # | Question (courte) | Source officielle | Prio | Dest. |
+| # | Question (courte) | Source officielle | Statut | Prio |
 |---|---|---|---|---|
-| QR-01 | Les règles d'alerte sont-elles communes ou propres à chaque établissement? | Contrat 0.01.11 et annexe A; Devis | P1 | Client |
-| QR-02 | Les rôles livrés au départ sont-ils modifiables par l'établissement? | Contrat 10.23.03 d) i) | P1 | Client |
-| QR-03 | Valider les valeurs par défaut des listes administrées | Contrat 10.23.03 d) i); Devis | P1 | Client |
-| QR-04 | Confirmer les listes laissées au logiciel (non administrables) | Contrat 10.17; Devis | P2 | Client |
-| QR-05 | À quoi doit servir le caractère « soignant » d'une profession? | Devis | P2 | Client |
-| QR-06 | Que signifient « territoire » et « relation de soins » pour l'accès au dossier? | Contrat 10.23.03 a), c), d) i) | **P0** | Client |
-| QR-07 | Qui consulte les rapports et l'utilisation de la plateforme? | Contrat 10.23.03 d) i) | P1 | Client |
-| QR-08 | Que peut lire un proche consenti d'une synthèse clinique? | Contrat 10.23.03 a), d) i); 10.26.04 e) | P1 | Client |
-| QR-09 | Une équipe doit-elle répondre aux questionnaires pour l'usager et voir son espace? | Contrat 10.23.03 d) i) | P2 | Client |
-| QR-10 | Que montre l'application mobile quand l'espace usager n'est pas acquis? | Régie (contrat à commandes); Contrat 10.09 | P2 | Client |
-| QR-11 | « Mon compte » doit-il rester disponible quels que soient les modules acquis? | Régie (contrat à commandes); Contrat 10.09 | P2 | Client |
-| QR-12 | Masquer les liens vers la fiche d'un usager sans le dossier de santé? | Régie (contrat à commandes); Contrat 10.09 | P2 | Client |
-| QR-13 | Quelle numérotation l'établissement doit-il paramétrer? | Devis; Régie 1.04.02 | **P0** | Client |
-| QR-14 | Le jour affiché est-il celui de l'établissement ou du poste de travail? | Contrat 10.12.01, 10.06, 10.23.06 b) iv) | P2 | Client |
-| QR-15 | Quelles entités ont un cycle de vie configurable, avec quelles échéances? | Contrat 10.07; Devis | P1 | Client |
-| QR-16 | L'historique incomplet des tâches antérieures est-il acceptable? | Contrat 10.12.01 | P2 | Client |
-| QR-17 | Des règles déterministes relèvent-elles de la clause sur l'IA? | Contrat 10.26 | **P0** | Client |
-| QR-18 | Une autorisation d'IA vaut-elle pour tous les usages ou par finalité? | Contrat 10.26.02 a), 10.26.03, 10.26.04 a) | P1 | Client |
-| QR-19 | Effacement cryptographique : clés, inventaire, sauvegardes | Contrat 10.23.06 b) ii), annexe 10.23.06 A, 10.23.04 | **P0** | Client |
-| QR-20 | Qui signe l'attestation de destruction, et quelle case cocher? | Contrat 10.23.06 b) iv), annexe 10.23.06 C | P1 | Client |
-| QR-21 | Une destruction ciblée doit-elle fermer les comptes des proches? | Contrat 10.23.06 a) | P2 | Client |
-| QR-22 | Où héberger le compte de l'exploitant de la plateforme? | Contrat 10.23.04, 10.05, 10.23.06 b) | P1 | Client |
-| QR-23 | Le délai de constat d'un appel manqué (≤ 1 min) convient-il? | Devis | P2 | Client |
-| QR-24 | Des systèmes externes consomment-ils l'API ou les extractions? | Contrat 10.09, 10.06, 10.23.03 d) vi), 10.26.01 | P1 | Client |
-| QR-25 | Une version anglaise de l'interface est-elle attendue en plus du français? | Contrat 10.03 a); Formulaire, annexe Charte de la langue française | **P0** | Client |
-| QR-26 | Quelle volumétrie et quels indicateurs afficher ou transmettre? | Devis; Contrat 10.12.02 | P2 | Client |
-| QE-01 à QE-09 | Décisions internes (qualité, sécurité, ergonomie) | — | — | Équipe |
+| QR-01 | La télésurveillance (alertes, objets connectés) fait-elle partie du périmètre, et ses règles sont-elles communes ou propres à chaque établissement? | Devis 16.18 (seule mention des objets connectés); Contrat 0.01.11, annexe A | Reformulée | **P0** |
+| QR-02 | Les rôles se gèrent-ils dans la Solution ou viennent-ils du service institutionnel d'identités? | Devis 18.1, 18.8, 1.2; Contrat 10.23.03 d) i) | Reformulée | P1 |
+| QR-03 | Valider les valeurs par défaut des listes administrées | Devis 1.2; Contrat 10.23.03 d) i) | Ouverte | P1 |
+| QR-04 | Confirmer les listes laissées au logiciel (non administrables) | **Devis 1.2** | Ouverte | **P0** |
+| QR-05 | Les catégories d'intervenants du bordereau doivent-elles structurer les professions? | Devis bordereaux (items 5 à 10), 4.1, 4.9 | Reformulée | P1 |
+| QR-06 | Quels territoires et unités administratives paramétrer, et l'accès est-il limité par territoire? | Devis 1.3, 4.9, 5.9, 5.10, 12.1, mise en contexte; Contrat 10.23.03 | Reformulée | **P0** |
+| QR-07 | Qui consulte les rapports et l'utilisation de la plateforme? | Devis 11.1, 11.2; Contrat 10.23.03 d) i) | Ouverte | P1 |
+| QR-08 | Que peut lire un proche consenti d'une synthèse clinique? | Devis 21.8, 16.18; Contrat 10.26.04 e) | Ouverte | P1 |
+| QR-09 | Une équipe doit-elle répondre aux questionnaires pour l'usager et voir son espace? | Contrat 10.23.03 d) i) | Ouverte | P2 |
+| QR-10 à QR-12 | Fonctions « non acquises » (onglets mobiles, « Mon compte », liens vers la fiche) | Devis bordereaux (licences, pas de modules) | **Interne** | — |
+| QR-13 | Quel est le « numéro de dossier » à rechercher, et quels identifiants sources conserver? | Devis 3.1, 3.3, 19.7, 19.9 | Reformulée | P1 |
+| QR-14 | Le jour affiché est-il celui de l'établissement ou du poste de travail? | Devis mise en contexte (deux établissements au Québec) | **Répondue** | — |
+| QR-15 | Délais cibles et échéances des demandes, services et plans | Devis 2.1, 2.2, 2.3, 2.5, 5.6, 5.11, 7.2, 7.3 | Reformulée | P1 |
+| QR-16 | L'historique incomplet des tâches antérieures est-il acceptable? | Devis 3.4, 4.11; Contrat 10.12.01 | Ouverte | P2 |
+| QR-17 | Un mécanisme de décision par règles fixes exige-t-il l'autorisation écrite de l'IA? | **Devis 21.1**, 21.2, 21.6, 21.8; Contrat 10.26 | Reformulée | **P0** |
+| QR-18 | Une autorisation d'IA vaut-elle pour tous les usages ou par finalité? | Devis 21.6, 21.7; Contrat 10.26.02 a), 10.26.03, 10.26.04 a) | Ouverte | P1 |
+| QR-19 | Chiffrement au repos et clés : service de clés, séquestre, conservation des sauvegardes | **Devis 16.8, 16.10**, 17.4, 22.4; Contrat 10.23.06, annexe A | Reformulée | **P0** |
+| QR-20 | Qui signe l'attestation de destruction, et quelle case cocher? | Devis 22.4; Contrat 10.23.06 b) iv), annexe C | Ouverte | P1 |
+| QR-21 | Une destruction ciblée doit-elle fermer les comptes des proches? | Contrat 10.23.06 a) | Ouverte | P2 |
+| QR-22 | Où héberger le compte de l'exploitant de la plateforme? | **Devis 18.3, 18.10**; Contrat 10.23.04 | **Répondue** | — |
+| QR-23 | Le délai de constat d'un appel manqué (≤ 1 min) convient-il? | Devis 5.8 | Ouverte | P2 |
+| QR-24 | Spécifications et accès d'essai pour I-CLSC, l'index patient maître et le DCI/DPE | **Devis 19.1 à 19.14**, 2.6, 3.1, 5.4 | Reformulée | **P0** |
+| QR-25 | Une version anglaise de l'interface est-elle attendue? | **Devis 1.1**; Contrat 10.03 a) | **Répondue** | — |
+| QR-26 | Quels rapports et indicateurs, et sous quelle forme? | Devis 11.1 à 11.4, 5.9, 2.3 | Reformulée | P1 |
+| QE-01 à QE-12 | Décisions internes (qualité, sécurité, ergonomie) | — | Interne | — |
 
 ---
 
-## A. Listes de valeurs administrées par l'établissement
+## A. Paramétrage par l'établissement (Devis 1.2, 1.3, 12.1)
 
-Contexte commun : la Solution sert **deux établissements participants** (Contrat 0.01.11 et
-annexe A : *Santé Québec Gaspésie – lot 1*, *Santé Québec Bas-St-Laurent – lot 2*), et d'autres
-établissements membres peuvent **adhérer ultérieurement** au Contrat (0.01.11). Chaque établissement
-adapte donc ses listes (types, motifs, catégories) **sans livraison**, tandis que le logiciel ne
-décide que sur des propriétés de chaque valeur.
+Le Devis exige que « les libellés, listes de valeurs, règles, formulaires et paramètres locaux
+peuvent être configurés par des administrateurs autorisés du FOURNISSEUR ou de l'ÉTABLISSEMENT
+**sans développement du FOURNISSEUR** » (1.2), avec des « paramètres distincts selon les territoires
+ou unités administratives » (1.3), et l'intégration progressive de « professions, catégories
+d'intervenants, programmes et territoires, au moyen de paramètres configurables » (12.1).
+La Solution sert deux établissements distincts — Santé Québec Gaspésie (lot 1) et Santé Québec
+Bas-Saint-Laurent (lot 2) — dont les lots sont adjugés séparément (Devis, bordereaux; Contrat
+annexe A).
 
-### QR-01 — Règles d'alerte communes ou propres à chaque établissement?
-
-| | |
-|---|---|
-| **Question** | Les règles d'alerte de la télésurveillance (seuils par condition, niveaux de gravité, délais de prise en charge) sont-elles **les mêmes pour tous les établissements** — fixées par un cadre provincial ou par le fournisseur — ou **chaque établissement** les adapte-t-il? |
-| **Source officielle** | Contrat 0.01.11 « Établissement Participant » et annexe A (deux établissements, adhésion ultérieure possible). Le contenu des règles cliniques est **à préciser au Devis**. Recoupe **QM-04** et **QM-28** (périmètre de la télésurveillance). |
-| **Besoin du client** | Les niveaux d'alerte décident de la priorité dans la file de travail, du délai de prise en charge et de l'escalade : une règle commune garantit un même filet de sécurité partout; une règle propre permet d'adapter les seuils à la clientèle de chaque établissement. |
-| **Constat** | Les règles sont aujourd'hui communes aux établissements. Rendre leurs niveaux de gravité modifiables par établissement est impossible tant qu'une règle commune ne peut désigner la valeur d'un établissement précis : une alerte pourrait ne plus se lever là où la valeur manque. |
-| **Options** | (a) Règles communes, niveaux fixés par le fournisseur. (b) Chaque établissement possède ses règles, copiées d'un gabarit commun puis adaptables. (c) Règles communes adoptées explicitement par l'établissement, qui peut les compléter. |
-| **Choix provisoire** | (a). |
-| **Prio / Dest.** | P1 · Client |
-
-### QR-02 — Les rôles livrés au départ sont-ils modifiables?
+### QR-01 — Télésurveillance : dans le périmètre? règles communes ou propres?
 
 | | |
 |---|---|
-| **Question** | Les rôles livrés au départ (intervenant, pilotage clinique, inscription, parc d'appareils, extraction, administration, usager, proche, milieu de vie) doivent-ils pouvoir être **renommés, modifiés ou retirés** par l'établissement, ou rester des gabarits fournis auxquels s'ajoutent les rôles qu'il compose lui-même? |
-| **Source officielle** | Contrat 10.23.03 d) i) : communiquer les renseignements « uniquement aux personnes affectées à l'exécution du Contrat ou qui doivent en prendre connaissance dans l'exercice de leurs fonctions ». Recoupe **QM-32** (gabarits provinciaux) et **QM-33** (qui administre). |
-| **Besoin du client** | Faire correspondre les accès à l'organisation réelle de chaque établissement (titres d'emploi, partage des tâches), sans perdre les garanties d'accès minimal des rôles livrés. |
-| **Constat** | L'établissement compose déjà ses propres rôles à partir de permissions, limités à tout l'établissement ou à ses équipes. Les rôles livrés au départ restent fixes. |
-| **Options** | (a) Gabarits fixes + rôles composés (situation actuelle). (b) Rôles de départ entièrement modifiables, avec un garde-fou empêchant de retirer le dernier administrateur. |
-| **Choix provisoire** | (a). |
-| **Prio / Dest.** | P1 · Client |
+| **Question** | (1) La **télésurveillance** (mesures à domicile, objets connectés, règles d'alerte et file d'alertes) fait-elle partie du périmètre attendu? Le Devis ne la décrit pas; seul le critère 16.18 mentionne le consentement aux « objets connectés ». (2) Si oui, les règles d'alerte (seuils par condition, niveaux de gravité, délais de prise en charge) sont-elles communes aux deux établissements ou propres à chacun? |
+| **Source officielle** | Devis 16.18; Devis 1.2 (règles configurables sans développement); mise en contexte (solution unique pour la région, lots distincts). Recoupe **QM-28** et **QM-04**. |
+| **Besoin du client** | Savoir si cette fonction doit être offerte, chiffrée et démontrée, et à quel niveau ses règles cliniques se décident. |
+| **Constat** | La Solution dispose d'une télésurveillance complète; ses règles d'alerte sont communes aux établissements, et les niveaux de gravité restent dans le code tant qu'une règle commune ne peut désigner la valeur d'un établissement. |
+| **Choix provisoire** | Fonction conservée, règles communes. |
+| **Statut / Prio** | Reformulée · **P0** (périmètre et prix) |
+
+### QR-02 — Rôles : dans la Solution ou depuis le service d'identités?
+
+| | |
+|---|---|
+| **Question** | Les droits doivent pouvoir être attribués « en fonction de rôles, groupes ou attributs appropriés au modèle de gestion des accès de l'ORGANISME PUBLIC » (18.8), l'authentification passant par son « service institutionnel de gestion des identités » (18.1). Les rôles seront-ils **attribués dans la Solution** par ses administrateurs, ou **transmis par le service d'identités** (groupes, attributs)? Dans le premier cas, les rôles livrés au départ doivent-ils être modifiables ou retirables par l'établissement? |
+| **Source officielle** | Devis 18.1, 18.2 (minimisation des attributs transmis), 18.8 (moindre privilège, séparation des tâches), 1.2; Contrat 10.23.03 d) i). Recoupe **QM-32**, **QM-33** et **QM-38**. |
+| **Constat** | La Solution compose déjà des rôles à partir de permissions, limités à l'établissement ou à des équipes, et attribués dans la Solution; la fédération d'identités existe. |
+| **Choix provisoire** | Rôles attribués dans la Solution; rôles de départ fixes, rôles composés librement. |
+| **Statut / Prio** | Reformulée · P1 |
 
 ### QR-03 — Valeurs par défaut des listes administrées
 
 | | |
 |---|---|
-| **Question** | Valider le comportement d'une valeur **ajoutée par l'établissement sans réglage particulier**. Le choix le plus prudent a été retenu partout : |
-| | • *Nature d'appel* : réservée à l'équipe (l'usager ne peut pas l'utiliser pour appeler). |
-| | • *Niveau d'urgence* d'une consultation : exige une suite décidée avant la clôture. |
-| | • *Criticité d'allergie* : rang le plus bas; la réaction n'est exigée que si l'établissement le précise. |
-| | • *Source de la médication* : n'exige pas de prescripteur (et le refuse, pour ne pas donner l'apparence d'une ordonnance). |
-| | • *Motif de fermeture d'alerte* : ne compte **pas** comme faux positif dans les indicateurs. |
-| | • *Type de bénéficiaire* d'un consentement : présenté comme « proche aidant ». |
-| | • *Profession* : générique seulement si l'établissement l'indique. |
-| **Source officielle** | Contrat 10.23.03 d) i) (accès limité à l'exercice des fonctions). Le contenu clinique des listes est **à préciser au Devis**. |
+| **Question** | Valider le comportement d'une valeur **ajoutée par l'établissement sans réglage particulier**. Le choix le plus prudent a été retenu partout : nature d'appel réservée à l'équipe; niveau d'urgence exigeant une suite; criticité d'allergie au rang le plus bas, réaction exigée seulement si précisé; source de médication sans prescripteur; motif de fermeture d'alerte ne comptant pas comme faux positif; type de bénéficiaire présenté comme « proche aidant »; profession générique seulement si indiqué. |
+| **Source officielle** | Devis 1.2 (listes de valeurs et règles configurables); Contrat 10.23.03 d) i). |
 | **Besoin du client** | Qu'un ajout fait sans réflexion n'ouvre aucun accès, ne fausse aucun indicateur et ne laisse aucun constat clinique sans suite. |
-| **Choix provisoire** | Valeurs ci-dessus; chaque propriété reste modifiable par l'établissement, valeur par valeur. |
-| **Prio / Dest.** | P1 · Client (direction clinique; personne responsable de la protection des renseignements pour le type de bénéficiaire) |
+| **Statut / Prio** | Ouverte · P1 (direction clinique; responsable de la protection des renseignements pour le type de bénéficiaire) |
 
-### QR-04 — Listes laissées au logiciel
-
-| | |
-|---|---|
-| **Question** | Confirmer que l'établissement n'a **pas** à administrer les listes suivantes, parce que le logiciel pose ou traite lui-même chacune de leurs valeurs : canal de communication (chaque canal correspond à un moyen d'envoi), titre d'un correspondant (calculé), origine d'une tâche et source d'une fiche d'usager (enregistrées automatiquement), famille d'appareil (chaque famille a son décodeur et figure au contrat d'intégration des fabricants), séries de questions (gabarits de contenu), niveau de préoccupation (résultat de l'aide à l'interprétation). |
-| **Source officielle** | Contrat 10.17 « Mise à jour et rehaussement » (exigences au Devis) : ces listes ne changent que par une mise à jour de la Solution. Paramétrage attendu **à préciser au Devis**. |
-| **Besoin du client** | Éviter qu'un établissement crée une valeur que le logiciel ne saurait pas traiter (un canal sans moyen d'envoi, un appareil sans décodeur). |
-| **Prio / Dest.** | P2 · Client |
-
-### QR-05 — À quoi sert une profession « soignante »?
+### QR-04 — Listes laissées au logiciel : conformes au critère 1.2?
 
 | | |
 |---|---|
-| **Question** | La propriété « soignante » d'une profession doit-elle **décider** de quelque chose — qui peut consigner au dossier, qui apparaît comme répondant clinique, statistiques par profession? Aucune règle ne l'utilise aujourd'hui. |
-| **Source officielle** | **À préciser au Devis.** |
-| **Besoin du client** | Ne garder que les propriétés qui servent; à défaut, la retirer. |
-| **Prio / Dest.** | P2 · Client |
+| **Question** | Le critère 1.2 exige que les « listes de valeurs » soient configurables **sans développement du fournisseur**. Quelques listes restent définies par le logiciel parce que chacune de leurs valeurs est **posée ou traitée par le code** : canal de communication (chaque canal correspond à un moyen d'envoi), titre d'un correspondant (calculé), origine d'une tâche et source d'une fiche (enregistrées automatiquement), famille d'appareil (chaque famille a son décodeur), séries de questions (gabarits de contenu), niveau de préoccupation (résultat de l'aide à l'interprétation). L'organisme considère-t-il ces listes **techniques** comme hors du champ de 1.2? Le libellé affiché de chacune peut-il, à défaut, être rendu configurable sans ouvrir l'ajout de valeurs? |
+| **Source officielle** | **Devis 1.2** (critère obligatoire); Contrat 10.17 (mises à jour). |
+| **Besoin du client** | Paramétrer tout ce qui relève de sa pratique sans attendre une livraison, sans pouvoir créer de valeur que le logiciel ne saurait traiter. |
+| **Statut / Prio** | Ouverte · **P0** (risque de non-conformité au critère 1.2) |
+
+### QR-05 — Professions et catégories d'intervenants
+
+| | |
+|---|---|
+| **Question** | Les bordereaux facturent des licences par **catégorie d'utilisateurs** : soins infirmiers (inf. et inf. aux.), soins d'assistance (ASSS), social (TS, TTS, TES, ARH, autres), administrative, réadaptation (ergothérapeute, kinésiologue, physiothérapeute…), pilote et co-pilote (items 5 à 10). Les **professions** paramétrées dans la Solution doivent-elles être rattachées à ces catégories (pour le décompte des licences et pour configurer formulaires et accès « selon la profession », 4.1 et 4.9)? La propriété « soignante » actuellement prévue sur une profession devient-elle inutile? |
+| **Source officielle** | Devis, bordereaux lots 1 et 2 (items 5 à 10); Devis 4.1, 4.9, 12.1. |
+| **Statut / Prio** | Reformulée · P1 |
+
+### QR-06 — Territoires, unités administratives et limitation de l'accès
+
+| | |
+|---|---|
+| **Question** | Le Devis fait du **territoire** une dimension de paramétrage (1.3), de formulaires (4.9), de charge de travail (5.9) et de charges de cas (5.10). La mise en contexte décrit les **réseaux locaux de services** : Gaspésie, 4 RLS et 5 équipes SAD; Bas-Saint-Laurent, 8 RLS. (1) Les territoires à paramétrer sont-ils ces RLS, et quelles **unités administratives** s'y ajoutent (CLSC, équipes, ports d'attache)? (2) L'**accès** d'un intervenant au dossier doit-il être limité à son territoire (en plus de son équipe), ou le territoire ne sert-il qu'au paramétrage et à la planification? (3) La « relation de soins » doit-elle limiter l'accès? |
+| **Source officielle** | Devis 1.3, 4.9, 5.9, 5.10, 8.1, 12.1, 18.8 (moindre privilège); mise en contexte; Contrat 10.23.03 a), c), d) i). Recoupe **QM-09** (intervenant pivot). |
+| **Constat** | La limitation par **équipe** est réalisée sur tout le dossier; la Solution n'a ni territoire ni unité administrative. |
+| **Statut / Prio** | Reformulée · **P0** (structure de données et de paramétrage) |
 
 ---
 
-## B. Accès aux renseignements
-
-Contexte commun : le Contrat limite l'usage des renseignements « aux fins pour lesquelles ils ont
-été divulgués » et leur collecte à ceux « nécessaires » (10.23.03 a)), et leur communication aux
-seules personnes qui doivent en prendre connaissance « dans l'exercice de leurs fonctions »
-(10.23.03 d) i)). Les politiques de gouvernance applicables sont « décrites au Devis »
-(10.23.03 c)).
-
-### QR-06 — « Territoire » et « relation de soins »
-
-| | |
-|---|---|
-| **Question** | Au-delà de l'**équipe** responsable de l'usager, l'accès au dossier doit-il aussi être limité par **territoire** (RLS, CLSC, secteur d'intervention?) ou par **relation de soins** (intervenant pivot, membre de l'équipe du plan, toute personne ayant consigné au dossier?)? D'où viennent ces données : saisies dans la Solution, référentiel régional, dossier clinique de l'établissement? |
-| **Source officielle** | Contrat 10.23.03 a) (usage aux seules fins, collecte du nécessaire), c) (politiques de gouvernance « décrites au Devis »), d) i) (communication dans l'exercice des fonctions). Recoupe **QM-09** (intervenant pivot) et **QM-01** (programmes). |
-| **Besoin du client** | Restreindre l'accès d'un intervenant aux seuls usagers qu'il dessert. |
-| **Constat** | La limitation par **équipe** est réalisée sur tout le dossier : lectures, listes, actes de soin. La Solution ne contient aucune donnée de territoire ni de relation de soins : rien ne peut être limité sur ces axes sans les définir. |
-| **Prio / Dest.** | **P0** (le périmètre et le prix en dépendent) · Client |
+## B. Accès aux renseignements (Contrat 10.23.03; Devis 18.8)
 
 ### QR-07 — Rapports et utilisation de la plateforme
 
 | | |
 |---|---|
-| **Question** | (1) Les intervenantes doivent-elles consulter les **rapports**, ou seulement le pilotage clinique et l'extraction? (2) L'écran d'**utilisation de la Solution** (volumes d'utilisation, appels, licences) doit-il rester disponible même si l'établissement n'acquiert pas le module de rapports? |
-| **Source officielle** | Contrat 10.23.03 d) i). |
-| **Choix provisoire** | (1) Pilotage et extraction seulement : les intervenantes n'y avaient pas accès en pratique. (2) Oui : l'écran fait partie du socle. |
-| **Prio / Dest.** | P1 · Client |
+| **Question** | (1) Quels profils consultent les **rapports** et leur détail (11.2 : « les utilisateurs autorisés peuvent filtrer, trier, enregistrer des vues et accéder au détail soutenant un indicateur »)? Les intervenants y ont-ils accès, ou seulement la gestion et le pilotage? (2) L'écran d'**utilisation de la Solution** (volumes d'utilisation, appels, licences) relève-t-il des mêmes profils? |
+| **Source officielle** | Devis 11.1, 11.2, 13.8 (rapport opérationnel); Contrat 10.23.03 d) i). |
+| **Choix provisoire** | Rapports réservés au pilotage et à l'extraction; écran d'utilisation dans le socle. |
+| **Statut / Prio** | Ouverte · P1 |
 
 ### QR-08 — Ce qu'un proche consenti peut lire d'une synthèse
 
 | | |
 |---|---|
-| **Question** | Un proche aidant consenti doit-il lire la **synthèse clinique complète** produite par l'aide à l'interprétation, ou seulement l'**extrait relu et validé** destiné à l'usager? Et une personne à qui un administrateur confie une permission professionnelle (p. ex. un proche à qui l'on donne un rôle) doit-elle être traitée comme une professionnelle? |
-| **Source officielle** | Contrat 10.23.03 a) et d) i); 10.26.04 e) : toute sortie d'un outil d'intelligence artificielle doit être « validée par une personne compétente » avant d'être communiquée. |
-| **Besoin du client** | Protéger l'usager d'une information clinique brute non relue, tout en informant le proche. |
-| **Choix provisoire** | Extrait validé seulement; toute personne qui porte une permission est traitée selon cette permission. C'est déjà la règle pour la consultation du dossier. |
-| **Prio / Dest.** | P1 · Client (personne responsable de la protection des renseignements; direction clinique) |
+| **Question** | Un proche aidant consenti doit-il lire la **synthèse clinique complète** produite par l'aide à l'interprétation, ou seulement l'**extrait relu et validé** destiné à l'usager? Et une personne à qui un administrateur confie une permission professionnelle doit-elle être traitée comme une professionnelle? |
+| **Source officielle** | Devis 21.8 (l'intervention de l'IA identifiable, « supervision humaine »), 16.18 (consentements et leurs finalités); Contrat 10.26.04 e), 10.23.03 a) et d) i). |
+| **Choix provisoire** | Extrait validé seulement; toute personne est traitée selon les permissions qu'elle porte. |
+| **Statut / Prio** | Ouverte · P1 (responsable de la protection des renseignements; direction clinique) |
 
 ### QR-09 — Questionnaires remplis pour l'usager, espace usager vu par l'équipe
 
 | | |
 |---|---|
 | **Question** | Un membre d'une équipe doit-il pouvoir **répondre à un questionnaire à la place de l'usager** (p. ex. lors d'un appel) et **voir l'espace de l'usager** tel que celui-ci le voit? |
-| **Source officielle** | Contrat 10.23.03 d) i). |
-| **Choix provisoire** | Fermé aux rôles limités à une équipe (refus par défaut); ouvert, comme avant, aux rôles livrés au départ. |
-| **Prio / Dest.** | P2 · Client |
+| **Source officielle** | Devis 4.1 (documentation selon le rôle et le champ d'exercice); Contrat 10.23.03 d) i). |
+| **Choix provisoire** | Fermé aux rôles limités à une équipe; ouvert aux rôles livrés au départ. |
+| **Statut / Prio** | Ouverte · P2 |
+
+### QR-10 à QR-12 — Fonctions « non acquises » → décision interne
+
+Le Devis demande une **solution unique** couvrant tout le continuum (mise en contexte) et les
+bordereaux facturent des **licences par catégorie d'utilisateurs ou par usager**, pas des modules
+optionnels. La question de l'affichage d'une fonction « non acquise » par un établissement ne se pose
+donc pas au client : elle devient une décision interne de cohérence (voir QE-10).
 
 ---
 
-## C. Fonctions non acquises par un établissement
+## C. Identifiants, délais et suivi
 
-Contexte commun : le contrat est un **contrat à commandes, un seul fournisseur par lot** (Régie,
-modalités), avec une **Licence d'Utilisation** (Contrat 0.01.15). Un établissement peut donc ne pas
-acquérir certaines fonctions. Celles-ci disparaissent alors de son interface, sans que ses données
-soient détruites : l'organisme reste « le seul propriétaire des données » et doit pouvoir y
-« accéder librement » (Contrat 10.09).
-
-### QR-10 — Application mobile sans l'espace usager
+### QR-13 — Numéro de dossier et identifiants sources
 
 | | |
 |---|---|
-| **Question** | Les onglets *Mesures*, *Questions* et *Santé* de l'application mobile dépendent à la fois de leur propre fonction et de l'**espace usager**. Si l'établissement n'acquiert pas l'espace usager, ces onglets doivent-ils disparaître (recommandé), ou l'espace usager est-il réputé acquis dès qu'une de ces fonctions l'est? |
-| **Source officielle** | Régie (contrat à commandes); Contrat 10.09. Découpage des fonctions offertes **à préciser au Devis** et au Bordereau de prix (Formulaire, annexe 2.00). |
-| **Constat** | Aujourd'hui, ces onglets restent visibles et échouent si l'espace usager n'est pas actif. |
-| **Prio / Dest.** | P2 · Client |
+| **Question** | La recherche doit couvrir le « **numéro de dossier** » et l'« identifiant source » (3.3), et le dossier usager est créé ou rapproché « à partir de l'index patient maître et des identifiants I-CLSC » (3.1, 19.9). (1) Le numéro de dossier est-il celui de l'index patient **local** de chaque établissement, celui d'I-CLSC, ou un numéro propre à la Solution? (2) Quels identifiants sources la Solution doit-elle conserver (index maître, index locaux, I-CLSC, DCI)? Aucune numérotation propre n'étant demandée, la Solution ne génère-t-elle aucun numéro? |
+| **Source officielle** | Devis 3.1, 3.3, 19.7 (conserver les identifiants des systèmes sources, prévenir les doublons, fusion et annulation de fusion), 19.9. |
+| **Statut / Prio** | Reformulée · P1 (la numérotation propre initialement envisagée n'est pas demandée) |
 
-### QR-11 — « Mon compte »
+### QR-14 — Jour affiché → répondue
 
-| | |
-|---|---|
-| **Question** | L'écran « Mon compte » (profil, mot de passe, second facteur, accès) doit-il rester disponible **quelles que soient** les fonctions acquises? Il dépend aujourd'hui de la gestion des usagers. |
-| **Source officielle** | Régie (contrat à commandes); Contrat 10.09. |
-| **Recommandation** | Le rattacher au socle, toujours actif. |
-| **Prio / Dest.** | P2 · Client |
+Les deux établissements sont au Québec (mise en contexte) : le jour de l'établissement et celui du
+poste de travail coïncident en pratique. **Réponse retenue** : jour de l'établissement côté serveur,
+jour du poste à l'écran, sans autre précision à demander.
 
-### QR-12 — Liens vers la fiche d'un usager
+### QR-15 — Délais cibles et échéances
 
 | | |
 |---|---|
-| **Question** | Si l'établissement n'acquiert pas le **dossier de santé**, auquel appartient la fiche de l'usager, faut-il masquer les liens vers cette fiche depuis le tableau de bord, la cohorte et les tâches? Ou la fiche doit-elle faire partie du socle? |
-| **Source officielle** | Régie (contrat à commandes); Contrat 10.09. |
-| **Prio / Dest.** | P2 · Client |
+| **Question** | Le Devis définit les **états** attendus : demande priorisée, assignée, réassignée, suspendue, refusée, fermée, rouverte « avec motif » (2.2); file des demandes nouvelles, urgentes, incomplètes, assignées, en attente et **échues** (2.1); services réalisés, partiellement réalisés, non réalisés, refusés, annulés, reportés, remplacés, avec justification « selon des règles configurables » (7.2, 7.3). Il reste à connaître : (1) les **délais cibles** par priorité qui rendent une demande « échue » (cadre MSSS ou établissement?); (2) les **niveaux de priorité** en vigueur; (3) les échéances de **révision des plans** (4.2, 4.11). |
+| **Source officielle** | Devis 2.1, 2.2, 2.3, 2.5, 4.2, 4.11, 5.6, 5.11, 7.2, 7.3. Recoupe **QM-04** et **QM-06**. |
+| **Constat** | Le moteur de cycles de vie configurables (états, transitions par permission, motif exigé, historique) existe et s'applique aux tâches; il sera appliqué aux demandes, services et plans. |
+| **Statut / Prio** | Reformulée · P1 |
+
+### QR-16 — Historique incomplet des tâches antérieures
+
+| | |
+|---|---|
+| **Question** | Les tâches créées avant la conservation de l'historique n'ont que leur ligne d'ouverture; le reste n'a jamais été conservé. Est-ce acceptable avec la mention « historique partiel », puisque le Devis exige l'historique des modifications au dossier (3.4)? Un motif de passage limité à 512 caractères suffit-il? |
+| **Source officielle** | Devis 3.4, 4.7, 4.11; Contrat 10.12.01. |
+| **Statut / Prio** | Ouverte · P2 (ne concerne que des données de démonstration si aucune donnée réelle n'a été versée) |
 
 ---
 
-## D. Paramètres et dates
+## D. Intelligence artificielle (Devis 21; Contrat 10.26)
 
-### QR-13 — Numérotation
-
-| | |
-|---|---|
-| **Question** | Quels objets doivent porter un **numéro propre à l'établissement** : dossiers, demandes de services, épisodes, documents remis? Selon quel format : préfixe d'établissement, année, séquence, remise à zéro annuelle? Ce numéro remplace-t-il un numéro existant, comme le numéro de dossier de l'établissement ou le NAM? |
-| **Source officielle** | **À préciser au Devis** : aucune clause du Contrat, de la Régie ni du Formulaire ne traite de numérotation. Régie 1.04.02 : faute de question, le soumissionnaire est « présumé satisfait des renseignements ». |
-| **Constat** | Rien n'a été inventé. Les délais, seuils et fuseau horaire propres à l'établissement sont réalisés. |
-| **Prio / Dest.** | **P0** · Client |
-
-### QR-14 — Jour affiché à l'écran
+### QR-17 — Un mécanisme de décision par règles fixes exige-t-il l'autorisation de l'IA?
 
 | | |
 |---|---|
-| **Question** | Les dates proposées à l'écran (« aujourd'hui », bornes de saisie) doivent-elles suivre le **fuseau de l'établissement** ou celui du **poste de travail**? La différence ne touche qu'une personne qui travaille depuis un autre fuseau. |
-| **Source officielle** | Contrat 10.12.01 : les journaux doivent « démontrer leur date »; 10.06 : extraction dans les 30 jours suivant l'expiration; 10.23.06 b) iv) : attestation dans les 60 jours suivant la fin du Contrat. |
-| **Choix provisoire** | À l'écran, le poste de travail. Le serveur applique toujours le jour de l'établissement à ce qu'il valide : échéances, entrée en vigueur des fonctions, fin de contrat, attestation. |
-| **Prio / Dest.** | P2 · Client |
-
----
-
-## E. Étapes et suivi des dossiers
-
-### QR-15 — Cycles de vie configurables et échéances
-
-| | |
-|---|---|
-| **Question** | Les **tâches** suivent déjà des étapes que l'établissement configure : chaque passage est réservé à une permission, un motif peut être exigé et l'historique est conservé. Quelles autres entités doivent suivre des étapes configurables : épisode de services, note, demande de services, plan d'intervention? Faut-il des **échéances automatiques**, par exemple une révision du plan après N jours ou la relance d'une demande non traitée? |
-| **Source officielle** | Contrat 10.07 : déploiement selon « l'échéancier prévu au Devis »; processus cliniques **à préciser au Devis**. Recoupe **QM-06** (révision des plans). |
-| **Prio / Dest.** | P1 · Client (dépend du Devis) |
-
-### QR-16 — Historique des tâches antérieures
-
-| | |
-|---|---|
-| **Question** | Les tâches créées avant la conservation de l'historique n'ont que leur ligne d'ouverture : le reste n'a jamais été conservé. Est-ce acceptable avec la mention « historique partiel »? Un **motif** de passage limité à 512 caractères suffit-il? |
-| **Source officielle** | Contrat 10.12.01 : les journaux « doivent consigner les opérations, événements ou autres faits relatifs aux données et permettre notamment de démontrer leur date et d'identifier leurs auteurs », conservés au moins 12 mois. |
-| **Prio / Dest.** | P2 · Client |
-
----
-
-## F. Intelligence artificielle (Contrat 10.26)
-
-### QR-17 — Des règles déterministes sont-elles de l'IA?
-
-| | |
-|---|---|
-| **Question** | L'aide à l'interprétation peut rédiger ses lectures de deux façons. La première applique des **règles fixes** : comparaison aux seuils publiés du protocole et table d'associations connues, si bien que les mêmes données donnent le même texte. La seconde passe par un **modèle de langage**. L'organisme considère-t-il les règles fixes comme une « utilisation de l'intelligence artificielle » soumise à son autorisation? |
-| **Source officielle** | Contrat 10.26.02 a) : demande d'autorisation sur « la nature et les finalités de l'utilisation envisagée de l'intelligence artificielle »; 10.26.04 c) : « documenter et tenir à jour la description des systèmes d'intelligence artificielle utilisés »; 10.26.04 e) : validation « par une personne compétente ». Le Contrat ne définit pas ce qu'est un système d'IA. Par ailleurs, le texte de 10.26.01 (« Autorisation préalable requise ») porte sur la certification TGV, ce qui semble une erreur de rédaction à faire confirmer. Recoupe **questions.md, § 11**. |
-| **Besoin du client** | Savoir quelles fonctions exigent son autorisation écrite avant usage. |
-| **Choix provisoire** | Règles fixes : pas de l'IA, donc utilisables sans autorisation, mais déclarées par transparence dans la description des systèmes. Modèle de langage : refusé sans autorisation écrite en vigueur de l'établissement. |
-| **Prio / Dest.** | **P0** · Client |
+| **Question** | Le Devis exige de **déclarer** toute fonctionnalité utilisant « intelligence artificielle; apprentissage automatique; intelligence artificielle générative; modèle fondamental; service IA d'un tiers; **mécanisme de décision automatisée** » (21.1), avec sa finalité, ses données, ses résultats, ses limites (21.2). L'aide à l'interprétation peut rédiger par **règles fixes** (comparaison aux seuils publiés, table d'associations connues) ou par **modèle de langage**. Les deux seront déclarées. La question restante : la rédaction par règles fixes, déclarée comme mécanisme de décision automatisée, exige-t-elle aussi l'**autorisation écrite préalable** du Contrat 10.26 et la **désactivation** prévue au 21.6, comme la rédaction par modèle de langage? |
+| **Source officielle** | **Devis 21.1**, 21.2, 21.6, 21.8; Contrat 10.26.02 a), 10.26.04 c) et e). Le titre de Contrat 10.26.01 (« Autorisation préalable requise ») porte un texte sur la certification TGV, à faire confirmer. Recoupe **questions.md, § 11**. |
+| **Choix provisoire** | Règles fixes déclarées au registre des usages, utilisables sans autorisation; modèle de langage refusé sans autorisation écrite. Les deux restent désactivables par l'établissement. |
+| **Statut / Prio** | Reformulée · **P0** |
 
 ### QR-18 — Portée d'une autorisation d'IA
 
 | | |
 |---|---|
-| **Question** | Une autorisation d'utiliser l'IA vaut-elle pour **tous** les usages (assistant de l'usager, rédaction des lectures cliniques), ou chaque usage exige-t-il une autorisation dont la **finalité** le couvre? Les établissements qui utilisaient déjà l'assistant avant la tenue du registre des autorisations doivent-ils fournir une autorisation écrite pour continuer? |
-| **Source officielle** | Contrat 10.26.02 a) (« nature et finalités »); 10.26.03 (droit de « refuser, retirer son autorisation, restreindre ou émettre des conditions »); 10.26.04 a) (« conformément à l'usage permis et selon les modalités approuvées »). |
-| **Choix provisoire** | Une autorisation en vigueur couvre tous les usages qui y sont soumis. Les établissements déjà actifs sont maintenus et signalés « actif sans autorisation enregistrée ». Si la Solution passe à la rédaction par modèle de langage, un établissement sans autorisation perd cette rédaction : à annoncer avant toute bascule. |
-| **Prio / Dest.** | P1 · Client |
+| **Question** | Une autorisation vaut-elle pour **tous** les usages de l'IA (assistant de l'usager, rédaction des lectures cliniques), ou chaque usage exige-t-il une autorisation dont la **finalité** le couvre, avec son évaluation des facteurs relatifs à la vie privée (21.7)? |
+| **Source officielle** | Devis 21.6, 21.7; Contrat 10.26.02 a), 10.26.03, 10.26.04 a). |
+| **Choix provisoire** | Une autorisation en vigueur couvre tous les usages qui y sont soumis. |
+| **Statut / Prio** | Ouverte · P1 |
 
 ---
 
-## G. Destruction des renseignements (Contrat 10.23.06)
+## E. Sécurité des données et destruction (Devis 16, 17, 22; Contrat 10.23.06)
 
-### QR-19 — Effacement cryptographique
+### QR-19 — Chiffrement au repos et cycle de vie des clés
 
 | | |
 |---|---|
-| **Question** | Pour rendre la destruction **irréversible jusque dans les sauvegardes**, nous proposons de chiffrer les renseignements avec une clé propre à chaque établissement, puis de détruire cette clé au terme du Contrat. Il nous faut trois choses : (1) l'**inventaire** des renseignements à chiffrer, validé par la personne responsable de la protection des renseignements ; (2) le **service de gestion des clés** accepté, hébergé au Canada, et la politique de **séquestre** des clés ; (3) la **durée de conservation des sauvegardes**, qui fixe le délai au-delà duquel aucune copie en clair ne subsiste. |
-| **Source officielle** | Contrat 10.23.06 b) ii) : destruction selon l'annexe 10.23.06 A, « irréversible afin d'empêcher la reconstitution du renseignement ». Annexe 10.23.06 A : effacement « conformes aux standards définis par le NIST 800-88 »; portée incluant « copies, répliques et sauvegardes »; « les clés de chiffrement et de déchiffrement associées aux données doivent être remplacées et détruites de manière sécurisée »; supports, caches et préproduction compris; journaux d'effacement conservés 3 ans et transmis en 10 jours ouvrables. Contrat 10.23.04 : hébergement au Canada, y compris « sites de relève et de sauvegarde »; Formulaire, annexe « Infrastructures informatiques pour l'hébergement ». Recoupe **questions.md** (clés, conservation et région des sauvegardes, destruction chez les sous-traitants). |
-| **Constat** | La destruction logique est réalisée. L'effacement est vérifié table par table et consigné dans un journal en ajout seul, les sessions sont coupées, et l'attestation dit ce qui est fait **et ce qui ne l'est pas**. L'effacement cryptographique n'est **pas** réalisé : l'attestation le déclare « non effectué ». |
-| **Prio / Dest.** | **P0** (coût d'infrastructure et de mise en œuvre) · Client |
+| **Question** | Le Devis rend **obligatoires** le chiffrement au repos « par défaut, incluant les bases de données, fichiers, sauvegardes, journaux et supports temporaires » (16.8) et un cycle de vie documenté des clés « incluant génération, stockage, accès, rotation, révocation, sauvegarde et destruction » (16.10). Nous proposons des clés **propres à chaque établissement**, dont la destruction rend aussi irrécupérables ses copies dans les sauvegardes (Contrat, annexe 10.23.06 A). Il nous faut : (1) le **service de gestion des clés** accepté (hébergé au Canada, 20.3) et la politique de **séquestre**; (2) la **durée de conservation des sauvegardes** (17.4), qui fixe le délai au-delà duquel aucune copie ne subsiste après la suppression du 22.4; (3) si le chiffrement doit être **applicatif** (champ par champ) ou si un chiffrement du stockage et des sauvegardes par l'hébergeur suffit pour 16.8. |
+| **Source officielle** | **Devis 16.8, 16.10**, 17.4, 20.3, 22.4; Contrat 10.23.06 b) ii), annexe 10.23.06 A (« les clés de chiffrement et de déchiffrement associées aux données doivent être remplacées et détruites de manière sécurisée »), 10.23.04. Recoupe **questions.md** (clés, conservation et région des sauvegardes). |
+| **Constat** | La destruction logique est réalisée (effacement vérifié, journal d'effacement, attestation véridique, sessions coupées). Aucun chiffrement applicatif ni gestion de clés propre n'existe encore. |
+| **Statut / Prio** | Reformulée · **P0** (critère obligatoire; coût d'infrastructure) |
 
 ### QR-20 — Signature et forme de l'attestation
 
 | | |
 |---|---|
-| **Question** | Qui, chez le fournisseur, est la « personne autorisée désignée » pour signer l'attestation? Sous quelle forme : signature manuscrite numérisée ou signature électronique? Pour des renseignements informatiques, la case visée est-elle « destruction logique et effacement physique en utilisant un logiciel de réécriture », alors qu'en infonuagique la réécriture des supports physiques relève de l'hébergeur? |
-| **Source officielle** | Contrat 10.23.06 b) iv) : l'attestation, « jointe à l'annexe 10.23.06 C, signée par une personne autorisée désignée à cette fin », est transmise dans les 60 jours suivant la fin du Contrat avec les engagements de confidentialité. Annexe 10.23.06 C (cases à cocher). Annexe 10.23.06 A : « un rapport de destruction physique pourrait être demandé ». |
-| **Choix provisoire** | Attestation générée en PDF avec les champs du signataire à remplir. Elle indique « non effectué » pour la réécriture des supports. Un accusé de réception de l'organisme est possible sur preuve de l'empreinte du document. |
-| **Prio / Dest.** | P1 · Client |
+| **Question** | Qui, chez le fournisseur, est la « personne autorisée désignée » pour signer l'attestation, et sous quelle forme? Pour des renseignements informatiques hébergés en infonuagique, la case « destruction logique et effacement physique en utilisant un logiciel de réécriture » de l'annexe C est-elle attendue, alors que la réécriture des supports physiques relève de l'hébergeur? Le Devis ajoute que la suppression suit la confirmation de récupération des données par l'organisme (22.4). |
+| **Source officielle** | Devis 22.4; Contrat 10.23.06 b) iv), annexes 10.23.06 A et C. |
+| **Statut / Prio** | Ouverte · P1 |
 
 ### QR-21 — Comptes des proches lors d'une destruction en cours de contrat
 
 | | |
 |---|---|
-| **Question** | Quand l'organisme fait détruire les renseignements d'un usager en cours de contrat, ses proches et le personnel de son milieu de vie gardent leur compte, puisqu'ils peuvent accompagner d'autres usagers : seul leur accès à cet usager disparaît avec ses données. Est-ce satisfaisant, ou faut-il fermer leurs comptes s'ils n'accompagnaient que lui? |
-| **Source officielle** | Contrat 10.23.06 a) : destruction « dans un délai raisonnable » selon « les instructions de l'ORGANISME PUBLIC », avec reddition de comptes « lorsqu'exigé ». |
-| **Prio / Dest.** | P2 · Client |
+| **Question** | Lors d'une destruction ciblée d'un usager, ses proches et le personnel de son milieu de vie gardent leur compte (ils peuvent accompagner d'autres usagers); seul leur accès à cet usager disparaît avec ses données. Faut-il fermer leurs comptes s'ils n'accompagnaient que lui? |
+| **Source officielle** | Contrat 10.23.06 a); Devis 18.7 (désactivation des identités). |
+| **Statut / Prio** | Ouverte · P2 |
 
-### QR-22 — Compte de l'exploitant de la plateforme
+### QR-22 — Compte de l'exploitant → répondue
 
-| | |
-|---|---|
-| **Question** | Le compte qui conduit la fin de contrat d'un établissement (extraction, destruction) doit-il être hébergé dans un **espace propre au fournisseur**, distinct des établissements participants? |
-| **Source officielle** | Contrat 10.23.06 b) (destruction au terme du Contrat); 10.05 « Stratégie à la sortie » (exigences au Devis); 10.23.04 (lieu d'hébergement). |
-| **Constat** | En démonstration, ce compte est rattaché à un établissement. Clôturer cet établissement couperait donc la session de l'exploitant lui-même, puisque le refus par défaut s'applique sans exception. |
-| **Prio / Dest.** | P1 · Client (et équipe d'exploitation) |
+Le Devis limite les comptes privilégiés ou locaux « aux besoins techniques ou de continuité
+expressément autorisés », protégés, journalisés et revus (18.3), et réserve des « comptes d'accès
+urgent distincts » (18.10). **Réponse retenue** : le compte de l'exploitant est un compte privilégié
+distinct, hors des établissements clients, avec second facteur (18.5) et revue périodique.
 
 ---
 
-## H. Communication, indicateurs et échanges de données
+## F. Interfaces, communications et indicateurs
 
 ### QR-23 — Constat d'un appel manqué
 
 | | |
 |---|---|
-| **Question** | Un appel vidéo ou audio resté sans réponse est constaté par le serveur au plus **une minute** après l'expiration du délai de réponse, puis inscrit comme « manqué » à l'historique. Ce délai convient-il? |
-| **Source officielle** | **À préciser au Devis.** Recoupe **QM-36** (portée de la messagerie et des communications). |
-| **Prio / Dest.** | P2 · Client |
+| **Question** | Les appels et téléconsultations sont planifiés et suivis dans l'agenda (5.8). Un appel resté sans réponse est constaté par le serveur au plus **une minute** après l'expiration du délai de réponse. Ce délai convient-il? |
+| **Source officielle** | Devis 5.8. Recoupe **QM-36**. |
+| **Statut / Prio** | Ouverte · P2 |
 
-### QR-24 — Systèmes externes qui lisent les données
-
-| | |
-|---|---|
-| **Question** | Des systèmes de l'établissement ou du réseau consommeront-ils directement l'**interface de programmation** de la Solution ou ses **extractions**? Si oui, lesquels? Plusieurs champs désignent désormais une valeur de liste par son **identifiant** plutôt que par un code fixe : nature d'appel, source de médication, catégorie et criticité d'allergie, niveau d'urgence, profession, type de bénéficiaire, motif de fermeture d'alerte. L'extraction d'évaluation comporte aussi une colonne « faux positif ». |
-| **Source officielle** | Contrat 10.09 : accès aux données « dans un format lisible et exploitable »; 10.06 : format « lisible, exploitable et couramment utilisé dans l'industrie »; 10.23.03 d) vi) : remise « dans un format technologique structuré et couramment utilisé »; 10.26.01 : certification TGV attestant notamment l'« interopérabilité ». |
-| **Besoin du client** | Prévenir toute rupture d'intégration et publier un contrat d'échange stable. Chaque valeur porte déjà un code externe. |
-| **Prio / Dest.** | P1 · Client |
-
-### QR-25 — Version anglaise de l'interface
+### QR-24 — Interfaces avec I-CLSC, l'index patient maître et le DCI/DPE
 
 | | |
 |---|---|
-| **Question** | Le français est obligatoire pour la Solution et ses interfaces. Une **version anglaise** est-elle **aussi** attendue, par exemple pour les usagers anglophones ou dans des installations désignées? Ou la Solution doit-elle être offerte en français seulement? |
-| **Source officielle** | Contrat 10.03 a) : respect de la Charte de la langue française, « notamment en ce qui concerne l'utilisation du français pour : a) la Solution et ses interfaces »; b) et c) : documentation et formation en français. Formulaire de soumission, annexe « Charte de la langue française ». |
-| **Constat** | Les libellés des listes se saisissent en français (obligatoire) et en anglais (facultatif). Les textes des écrans ne sont qu'en français. |
-| **Prio / Dest.** | **P0** (charge de traduction et de mise en œuvre) · Client |
+| **Question** | Le Devis exige des interfaces documentées « fondées sur les standards requis, notamment **HL7 v2.3** ou supérieur et transfert sécurisé de fichiers » (19.3), avec **I-CLSC** maintenu comme système source des redditions (19.8, 2.6), l'**index patient maître** et les index locaux (19.9, 3.1) et le **DCI/DPE** (19.10), ainsi que la réception des changements de situation (hospitalisation, admission, décès, retour à domicile — 5.4). Pour chacun des deux établissements, il nous faut : (1) le **produit et la version** de chaque système (I-CLSC, index patient, DCI/DPE, moteur d'interface); (2) les **spécifications** (segments HL7, événements, tables de correspondance) et un **environnement d'essai**; (3) qui réalise la **partie établissement** des interfaces et à quel coût récurrent (19.11); (4) le calendrier compatible avec l'implantation complète au 31 mars 2027. |
+| **Source officielle** | **Devis 19.1 à 19.14**, 2.6, 3.1, 5.4, 13.5 (composante locale d'interconnexion autorisée). Recoupe **questions.md** (interopérabilité). |
+| **Constat** | Aucune interface HL7, I-CLSC, index patient ni DCI n'existe encore. Les données de la Solution désignent déjà chaque valeur de liste par un identifiant stable et un code externe. |
+| **Statut / Prio** | Reformulée · **P0** (charge et calendrier d'intégration) |
 
-### QR-26 — Volumétrie et indicateurs
+### QR-25 — Version anglaise → répondue
+
+Le Devis exige que « la SOLUTION et toute la documentation destinée aux utilisateurs sont offertes en
+**français** » (1.1), comme le Contrat 10.03 a). Aucune version anglaise n'est demandée. **Réponse
+retenue** : interface en français; les libellés anglais facultatifs des listes restent permis.
+
+### QR-26 — Rapports et indicateurs
 
 | | |
 |---|---|
-| **Question** | La Solution affiche la volumétrie de l'établissement : usagers recrutés et suivis, appareils actifs, en réserve, réattribués ou indisponibles. Faut-il y ajouter les alertes et les suivis suspendus, terminés ou interrompus? Ces indicateurs doivent-ils aussi être **transmis** à l'organisme, et sous quelle forme? |
-| **Source officielle** | **À préciser au Devis.** Contrat 10.12.02 : accès « sur demande » aux journaux et registres. Recoupe **QM-27** (indicateurs MSSS). |
-| **Prio / Dest.** | P2 · Client |
+| **Question** | Le Devis demande l'extraction de rapports (11.1), des vues enregistrables avec accès au détail (11.2), un dictionnaire de données permettant à l'établissement de créer **lui-même** ses rapports et tableaux de bord (11.3), un dictionnaire configurable des interventions et services harmonisé avec ses nomenclatures (11.4), la charge de travail par période, territoire, type d'activité et heures directes (5.9) et les délais de la demande à la prise en charge (2.3). (1) Quels **indicateurs** sont attendus à la livraison (liste, définitions)? (2) Quel **outil** l'établissement utilise-t-il pour son exploitation autonome des données (Power BI, entrepôt, extraction CSV)? (3) Quelles **nomenclatures** d'interventions (I-CLSC, MSSS) servent de référence au dictionnaire? |
+| **Source officielle** | Devis 2.3, 5.9, 11.1 à 11.4. Recoupe **QM-27**. |
+| **Statut / Prio** | Reformulée · P1 |
 
 ---
 
-## I. Décisions internes (équipe)
+## G. Décisions internes (équipe)
 
-Ces points ne sont pas à transmettre au client. Ils relèvent de la qualité et de la sécurité de la
-réalisation ; la clause officielle concernée est citée quand il y en a une.
+Ces points ne sont pas à transmettre au client. Ils relèvent de la qualité, de la sécurité et de la
+cohérence de la réalisation; la clause ou le critère concerné est cité quand il y en a un.
 
-| # | Décision à prendre | Clause liée | Recommandation |
+| # | Décision à prendre | Critère ou clause | Recommandation |
 |---|---|---|---|
-| QE-01 | La porte de couverture des tests de l'interface compte les écrans importés par un test : tester un écran fait **baisser** le chiffre. | — | Mesurer tous les fichiers, écrans compris, avec un seuil propre aux écrans, plutôt que de décourager leurs tests. |
-| QE-02 | Les textes d'écran sont écrits directement dans le code. | Contrat 10.03 a); voir QR-25 | Extraire les textes vers des fichiers de traduction, quelle que soit la réponse à QR-25. |
-| QE-03 | L'interface web envoie encore en production les en-têtes d'identité de développement, que le serveur ignore. | Contrat 10.23.02 b) | Les limiter au développement. |
-| QE-04 | La clôture d'une consultation passe par des fenêtres de saisie successives du navigateur. | — | Formulaire accessible (WCAG 2.2 AA). |
-| QE-05 | La création d'une tâche accepte une origine fournie par l'appelant, ce qui pourrait fausser le décompte des tâches. | Contrat 10.12.01 | N'accepter que l'origine « manuelle » depuis l'interface de programmation. |
-| QE-06 | L'écran d'administration des listes affiche les propriétés par leur nom technique (« estGenerique »). | — | Libellés compréhensibles des propriétés. |
-| QE-07 | Les tâches n'ont pas de verrou contre les modifications concurrentes : deux modifications simultanées ajoutent un passage. | Contrat 10.12.01 | Ajouter une version à la tâche. |
-| QE-08 | L'attestation déclare les connexions en temps réel « non révoquées », même pour les destructions récentes, qui les ferment pourtant. | Annexe 10.23.06 A (journaux d'effacement) | Consigner dans le journal d'effacement le sort des connexions en temps réel. |
-| QE-09 | Chaque diffusion en temps réel est revérifiée, ce qui a un coût. | Contrat 10.08 (disponibilité, exigences au Devis) | Mesurer au pilote ; mettre en cache si un sujet compte beaucoup d'abonnés. |
+| QE-01 | La porte de couverture des tests de l'interface compte les écrans importés par un test : tester un écran fait **baisser** le chiffre. | — | Mesurer tous les fichiers, écrans compris, avec un seuil propre aux écrans. |
+| QE-02 | Textes d'écran écrits directement dans le code. | Devis 1.1; Contrat 10.03 a) | Extraire vers des fichiers de libellés (français), pour la cohérence et la relecture. |
+| QE-03 | L'interface web envoie encore en production les en-têtes d'identité de développement, que le serveur ignore. | Devis 18.1; Contrat 10.23.02 b) | Les limiter au développement. |
+| QE-04 | La clôture d'une consultation passe par des fenêtres de saisie successives du navigateur. | Devis 4.5 (saisie progressive, brouillon) | Formulaire accessible avec brouillon. |
+| QE-05 | La création d'une tâche accepte une origine fournie par l'appelant. | Devis 16.17 (intégrité, provenance) | N'accepter que l'origine « manuelle » depuis l'interface de programmation. |
+| QE-06 | L'administration des listes affiche les propriétés par leur nom technique. | Devis 1.2 | Libellés compréhensibles des propriétés. |
+| QE-07 | Pas de verrou contre les modifications concurrentes des tâches. | Devis 6.9 (conflits gérés sans perte), 16.17 | Version sur la tâche, et plus largement sur tout objet synchronisé hors ligne. |
+| QE-08 | L'attestation déclare les connexions en temps réel « non révoquées » même quand elles ont été fermées. | Contrat, annexe 10.23.06 A | Consigner le sort des connexions dans le journal d'effacement. |
+| QE-09 | Coût de la revalidation de chaque diffusion en temps réel. | Devis 17.1 (disponibilité 99,9 %) | Mesurer au pilote; mettre en cache au besoin. |
+| QE-10 | Onglets mobiles, « Mon compte » et liens vers la fiche selon les fonctions actives (ex-QR-10 à QR-12). | Devis bordereaux (licences, solution unique) | Traiter comme cohérence interne : onglet exigeant ses deux fonctions, « Mon compte » au socle, liens masqués si la fiche est inactive. |
+| QE-11 | Le Devis exige deux environnements isolés (test/formation avec données fictives, production). | Devis 13.14, 16.12 | Profils et données de démonstration déjà fictifs; documenter la séparation. |
+| QE-12 | Session : inactivité, verrouillage et réauthentification configurables. | Devis 18.14 | Vérifier et compléter le paramétrage par établissement. |
