@@ -52,6 +52,13 @@
 | QR-24 | Spécifications et accès d'essai pour I-CLSC, l'index patient maître et le DCI/DPE | **Devis 19.1 à 19.14**, 2.6, 3.1, 5.4 | Reformulée | **P0** |
 | QR-25 | Une version anglaise de l'interface est-elle attendue? | **Devis 1.1**; Contrat 10.03 a) | **Répondue** | — |
 | QR-26 | Quels rapports et indicateurs, et sous quelle forme? | Devis 11.1 à 11.4, 5.9, 2.3 | Reformulée | P1 |
+| QR-27 | La conformité est-elle jugée au dépôt ou à l'implantation du 31 mars 2027? | Devis, onglet Instructions; Régie 1.06.19 | Ouverte | **P0** |
+| QR-28 | La certification TGV doit-elle être détenue au dépôt? | Devis 16.1; Contrat 10.26.01, 10.27 | Ouverte | **P0** |
+| QR-29 | Quel service institutionnel d'identités (produit, protocole, provisionnement)? | Devis 18.1, 18.4, 18.7, 18.12 | Ouverte | **P0** |
+| QR-30 | Que recouvre la cote Pb-E-M et quelle qualification d'hébergeur est exigée? | Devis 20.3, 20.4; Contrat 10.23.04 | Ouverte | **P0** |
+| QR-31 | Une passerelle d'interface hébergée chez le fournisseur, reliée par VPN, satisfait-elle 13.4 et 13.5? | Devis 13.4, 13.5 | Ouverte | P1 |
+| QR-32 | Quel préavis de maintenance s'applique : 20/30 jours ouvrables (14.8) ou 7 jours civils (17.1)? | Devis 14.8, 17.1 | Ouverte | P1 |
+| QR-33 | Autres précisions relevées par les grilles (plans, signature, routes, hors ligne, partenaires, facturation, archivage, rapports…) | Voir le document des exigences du Devis | Ouverte | P1 |
 | QE-01 à QE-12 | Décisions internes (qualité, sécurité, ergonomie) | — | Interne | — |
 
 ---
@@ -291,7 +298,85 @@ retenue** : interface en français; les libellés anglais facultatifs des listes
 
 ---
 
-## G. Décisions internes (équipe)
+## G. Questions soulevées par l'évaluation des grilles du Devis
+
+L'évaluation critère par critère des 181 exigences
+([10_exigences_du_devis.md](../01_analyse/10_exigences_du_devis.md)) a relevé des ambiguïtés du texte.
+Les plus déterminantes sont détaillées ci-dessous; les autres sont listées, avec leur critère et leur
+impact, dans les sections « Points ambigus » des parties A et B de ce document (QR-33).
+
+### QR-27 — Conformité jugée au dépôt ou à l'implantation?
+
+| | |
+|---|---|
+| **Question** | La grille demande « oui ou non » par critère, avec preuve et souvent une **démonstration**. La réponse « oui » doit-elle décrire une fonction **existante et démontrable au dépôt**, ou un **engagement de réalisation** compris dans le plan d'implantation, livré au plus tard le 31 mars 2027 (et démontrable aux essais de conformité prévus à la Régie 1.13.03 b))? |
+| **Source officielle** | Devis, onglet « Instructions » (critères obligatoires, rejet automatique, implantation complète au 31 mars 2027, plan de réalisation engageant); Régie 1.06.19 (grille des exigences de conformité), 1.13.03 b) et c) (essais et démonstration); Devis 2.6 (seul critère qui accepte explicitement un « engagement d'intégration documenté »). |
+| **Besoin du client** | Recevoir des soumissions comparables et une solution complète au 31 mars 2027. |
+| **Constat** | Sur 181 critères, 8 sont démontrables aujourd'hui; une grande partie du cœur SAD et des exigences TI est à réaliser. |
+| **Statut / Prio** | Ouverte · **P0** — à poser avant tout chiffrage : elle décide de la recevabilité de la soumission. |
+
+### QR-28 — Certification TGV au dépôt?
+
+| | |
+|---|---|
+| **Question** | « Le SOUMISSIONNAIRE doit détenir la certification TGV applicable » (16.1). Doit-elle être détenue **au dépôt**, ou obtenue avant la mise en service et maintenue pendant le contrat (Contrat 10.27 et texte de 10.26.01, « pour toute la durée du contrat »)? Un engagement assorti d'un échéancier (Formulaire, annexe « Certification des produits et services technologiques », seconde case) est-il recevable? |
+| **Source officielle** | Devis 16.1; Contrat 10.26.01, 10.27; Régie 1.06.21; Formulaire, annexe « Certification des produits et services technologiques ». |
+| **Statut / Prio** | Ouverte · **P0** |
+
+### QR-29 — Service institutionnel d'identités
+
+| | |
+|---|---|
+| **Question** | Quel service d'identités chaque établissement utilise-t-il (p. ex. Entra ID de Santé Québec ou autre), par quel protocole (OIDC ou SAML 2.0), avec quel provisionnement (SCIM?) et quelle authentification multifacteur (réalisée par le service d'identités ou aussi par la Solution)? Les rôles ou groupes peuvent-ils être transmis comme attributs (voir QR-02)? |
+| **Source officielle** | Devis 18.1, 18.2, 18.4, 18.5, 18.7, 18.12. Recoupe **QM-38**. |
+| **Constat** | La fédération existe mais n'a jamais été éprouvée contre un fournisseur réel et la connexion par mot de passe local reste le mode normal; le Devis fait de la connexion institutionnelle le mode normal et limite les comptes locaux. |
+| **Statut / Prio** | Ouverte · **P0** |
+
+### QR-30 — Classification Pb-E-M et hébergeur
+
+| | |
+|---|---|
+| **Question** | Que recouvre la classification « **Pb-E-M** » (protégé B, intégrité élevée, disponibilité moyenne?), quelle grille de correspondance est attendue et quelle **qualification d'hébergeur** est exigée (fournisseur infonuagique qualifié par le gouvernement du Québec?)? |
+| **Source officielle** | Devis 20.3, 20.4; Contrat 10.23.04; Formulaire, annexe « Infrastructures informatiques pour l'hébergement ». |
+| **Statut / Prio** | Ouverte · **P0** (choix et coût de l'hébergement) |
+
+### QR-31 — Passerelle d'interface hébergée par le fournisseur
+
+| | |
+|---|---|
+| **Question** | Une passerelle d'interface (HL7 sur MLLP, transfert sécurisé de fichiers) hébergée chez le fournisseur et reliée au réseau de l'établissement par VPN satisfait-elle 13.4 (aucune infrastructure dans les locaux de l'organisme), ou faut-il la « composante technologique locale » prévue au 13.5? |
+| **Source officielle** | Devis 13.4, 13.5, 19.3. |
+| **Statut / Prio** | Ouverte · P1 |
+
+### QR-32 — Préavis de maintenance
+
+| | |
+|---|---|
+| **Question** | Le Devis prévoit un préavis de 20 jours ouvrables (test/formation) et 30 jours ouvrables (production) pour un travail planifié (14.8), et un préavis de 7 jours civils pour une maintenance exclue du calcul de disponibilité (17.1). Lequel s'applique à une maintenance de production? Les correctifs de sécurité urgents (16.5 : au plus trois semaines) en sont-ils exemptés? |
+| **Source officielle** | Devis 14.8, 17.1, 16.5. |
+| **Statut / Prio** | Ouverte · P1 |
+
+### QR-33 — Autres précisions relevées par les grilles
+
+Les sections « Points ambigus » de [10_exigences_du_devis.md](../01_analyse/10_exigences_du_devis.md)
+listent, critère par critère, les autres précisions à obtenir : configuration par le fournisseur ou
+par l'établissement (1.2), hiérarchie des territoires (1.3, 12.1, voir QR-06), index patient maître
+et gestion des doublons (3.1), formats d'archivage d'un dossier (3.8), formats normés des plans PTI,
+PI, PII, PSI (4.2), niveau de signature électronique (4.8), interface des changements de situation
+(5.4), critères et volume de démonstration de l'optimisation des routes (6.1), appareils et durée hors
+ligne (6.8), sources de facturation (7.4, 9.1), mécanismes de confirmation des services (7.6), comptes
+des partenaires et licences (8.2, 8.3), exploitation autonome des données (11.3), environnements
+(13.14, 15.5), exportation du journal par le pilote (16.16), finalités des consentements (16.18),
+calendriers de conservation (16.19), versions HL7, I-CLSC, index patient et DCI (19.3, 19.8 à 19.10,
+voir QR-24), fonctionnalités essentielles pour la disponibilité (17.1), RPO en cas de rançongiciel
+(17.2, 17.4), qualification de l'IA « non essentielle » (21.6, voir QR-17) et gestion des appareils
+mobiles (23.8).
+
+**Statut / Prio** : Ouverte · P1 — à regrouper par thème avec QR-01 à QR-32 lors de l'envoi.
+
+---
+
+## H. Décisions internes (équipe)
 
 Ces points ne sont pas à transmettre au client. Ils relèvent de la qualité, de la sécurité et de la
 cohérence de la réalisation; la clause ou le critère concerné est cité quand il y en a un.
