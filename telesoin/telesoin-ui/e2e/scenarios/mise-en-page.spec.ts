@@ -315,6 +315,24 @@ const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.groupe', enfants: 'button' }],
   },
   {
+    // Critère 11.3 — dictionnaire de données consultable et téléchargeable (ADR-0034).
+    nom: 'Dictionnaire de données',
+    compte: 'pilote' as const,
+    chemin: '/dictionnaire-de-donnees',
+    pret: '.tables',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critère 11.4 — dictionnaire des interventions et des services (ADR-0034).
+    nom: 'Dictionnaire des interventions',
+    compte: 'administration' as const,
+    chemin: '/dictionnaire-des-interventions',
+    pret: '.ligne',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     nom: 'Questionnaires',
     compte: 'pilote' as const,
     chemin: '/questionnaires',

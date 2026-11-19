@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
+import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
@@ -96,8 +97,12 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule moduleReferentiel() {
         return DescripteurDeModule.declarer("referentiel", VERSION, Set.of("plateforme"),
-                Set.of("referentiel"), true)
-                .avecPermissions("referentiels.administrer");
+                Set.of("referentiel", "dictionnaire"), true)
+                .avecPermissions("referentiels.administrer", "dictionnaire.consulter", "dictionnaire.administrer")
+                // Critère 11.4 (ADR-0034) : le dictionnaire des interventions et des services documente des
+                // valeurs de tout module; ses unités et ses nomenclatures sont donc du socle, comme lui.
+                .avecReferentiels(EntreeDuDictionnaire.REFERENTIEL_DES_UNITES,
+                        EntreeDuDictionnaire.REFERENTIEL_DES_NOMENCLATURES);
     }
 
     @Bean
@@ -268,7 +273,9 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleRapports() {
         return DescripteurDeModule.declarer("rapports", VERSION, Set.of("objets-connectes"),
                 Set.of("rapport", "volumetrie", "evaluation"), false)
-                .avecPermissions("rapports.consulter", "rapports.produire", "donnees.extraire", "volumetrie.consulter");
+                .avecPermissions("rapports.consulter", "rapports.produire", "donnees.extraire", "volumetrie.consulter",
+                        // Critères 11.2 et 11.3 (ADR-0034) : détail nominatif, partage des vues, dictionnaire.
+                        "detail.consulter", "vues.partager", "dictionnaire.consulter");
     }
 
     /*

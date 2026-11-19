@@ -22,6 +22,8 @@ ecran WEB /console-objets
 ecran WEB /cycles-de-vie
 ecran WEB /demandes
 ecran WEB /destructions
+ecran WEB /dictionnaire-de-donnees
+ecran WEB /dictionnaire-des-interventions
 ecran WEB /donnees
 ecran WEB /evenements-de-securite
 ecran WEB /exploitation
@@ -63,6 +65,7 @@ http DELETE /api/organisation/equipes/{identifiant}/membres/{membre}
 http DELETE /api/profils/moi/photo
 http DELETE /api/questionnaires/{code}/provenance/droit-d-usage
 http DELETE /api/questions-de-recuperation
+http DELETE /api/rapports/vues/{identifiant}
 http DELETE /api/second-facteur
 http DELETE /api/second-facteur/comptes/{identifiantCompte}
 http DELETE /api/session
@@ -99,6 +102,8 @@ http GET /api/demandes/{identifiant}
 http GET /api/demandes/{identifiant}/orientations
 http GET /api/destructions
 http GET /api/destructions/{instruction}/attestation
+http GET /api/dictionnaire-des-interventions
+http GET /api/dictionnaire-des-interventions/csv
 http GET /api/education/fiches
 http GET /api/education/usagers/{identifiantUsager}/remises
 http GET /api/espace-usager/mes-acces
@@ -179,8 +184,12 @@ http GET /api/questionnaires/{code}/versions
 http GET /api/questions-de-recuperation
 http GET /api/questions-de-recuperation/comptes/{identifiantCompte}
 http GET /api/rapports
+http GET /api/rapports/dictionnaire-de-donnees
+http GET /api/rapports/dictionnaire-de-donnees/csv
+http GET /api/rapports/vues
 http GET /api/rapports/{code}
 http GET /api/rapports/{code}/csv
+http GET /api/rapports/{code}/detail
 http GET /api/referentiels/{type}
 http GET /api/registre-usagers
 http GET /api/registre-usagers/charge-des-territoires
@@ -258,6 +267,8 @@ http POST /api/demandes/{identifiant}/orientations
 http POST /api/demandes/{identifiant}/premiere-intervention
 http POST /api/demandes/{identifiant}/priorite
 http POST /api/demandes/{identifiant}/transitions
+http POST /api/dictionnaire-des-interventions/{type}/{valeur}/correspondances
+http POST /api/dictionnaire-des-interventions/{type}/{valeur}/correspondances/{correspondance}/fermeture
 http POST /api/education/fiches
 http POST /api/education/remises/{identifiant}/lecture
 http POST /api/education/usagers/{identifiantUsager}/remises
@@ -331,6 +342,7 @@ http POST /api/questionnaires/{code}/provenance/droit-d-usage
 http POST /api/questionnaires/{code}/publication
 http POST /api/questionnaires/{code}/series/{codeSerie}
 http POST /api/questions-de-recuperation/comptes/{identifiantCompte}/verification
+http POST /api/rapports/vues
 http POST /api/registre-usagers
 http POST /api/registre-usagers/dossier-clinique/rapatriement
 http POST /api/registre-usagers/import
@@ -370,6 +382,7 @@ http PUT /api/administration/roles/{id}
 http PUT /api/administration/roles/{id}/comptes/{compte}
 http PUT /api/administration/roles/{id}/portee
 http PUT /api/communication/reglage-des-rappels
+http PUT /api/dictionnaire-des-interventions/{type}/{valeur}
 http PUT /api/exploitation/etablissements/{code}/contrat
 http PUT /api/exploitation/etablissements/{code}/federation
 http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration
@@ -383,6 +396,7 @@ http PUT /api/questionnaires/{code}
 http PUT /api/questionnaires/{code}/destination
 http PUT /api/questionnaires/{code}/provenance
 http PUT /api/questions-de-recuperation
+http PUT /api/rapports/vues/{identifiant}
 http PUT /api/registre-usagers/{identifiant}/fiche
 http PUT /api/registre-usagers/{identifiant}/rattachement
 

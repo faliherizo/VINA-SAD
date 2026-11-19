@@ -224,6 +224,18 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_EXTRACTION', 'ROLE_TS_PILOTAGE'],
         precision: 'Jeu de données d’évaluation, pseudonymisé',
       },
+      {
+        libelle: 'Dictionnaire de données',
+        chemin: '/dictionnaire-de-donnees',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION', 'ROLE_TS_ADMINISTRATION'],
+        precision: 'Tables, colonnes et ce qu’elles signifient',
+      },
+      {
+        libelle: 'Dictionnaire des interventions',
+        chemin: '/dictionnaire-des-interventions',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION', 'ROLE_TS_ADMINISTRATION'],
+        precision: 'Définitions, unités et codes des interventions et des services',
+      },
     ],
   },
   {

@@ -194,6 +194,26 @@ const declarees: Routes = [
       import('./fonctionnalites/rapports/rapports').then((module) => module.Rapports),
   },
   {
+    // Critère 11.3 (ADR-0034) : le dictionnaire de données, consultable et téléchargeable.
+    path: 'dictionnaire-de-donnees',
+    title: 'Dictionnaire de données — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/rapports/dictionnaire-de-donnees').then(
+        (module) => module.DictionnaireDeDonneesEcran,
+      ),
+  },
+  {
+    // Critère 11.4 (ADR-0034) : le dictionnaire des interventions et des services.
+    path: 'dictionnaire-des-interventions',
+    title: 'Dictionnaire des interventions et des services — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/dictionnaire-des-interventions/dictionnaire-des-interventions').then(
+        (module) => module.DictionnaireDesInterventions,
+      ),
+  },
+  {
     path: 'objets-connectes',
     title: 'Objets connectés — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],

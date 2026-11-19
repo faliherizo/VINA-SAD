@@ -128,7 +128,13 @@ class ListesMetierArchitectureTest {
                     + " actif, une équipe active, ou rien pour un partenaire nommé (SaisieDesPlans); une nature ajoutée"
                     + " ne serait vérifiée par aucun code"),
             Map.entry("plan/ComparaisonDeVersions.Nature", "nature d'un changement calculée par la comparaison de"
-                    + " deux versions, jamais saisie"));
+                    + " deux versions, jamais saisie"),
+            // ADR-0034 : ce qu'un écran de rapport sait faire d'une colonne, et à qui une vue se montre.
+            Map.entry("rapport/OperateurDeFiltre", "comparaisons que le code applique à une cellule"
+                    + " (FiltreDeColonne); une comparaison ajoutée ne serait appliquée par aucun code"),
+            Map.entry("rapport/SensDuTri", "les deux sens d'un tri"),
+            Map.entry("rapport/PorteeDuPartage", "règles de visibilité d'une vue enregistrée que le code vérifie"
+                    + " (VueEnregistree.estVisiblePar), comme la portée d'un rôle"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("alerte/EtatAlerte", "US-208"),

@@ -49,12 +49,12 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 12 | 27 | 31 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 14 | 25 | 31 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 13 | 26 | 13 | 48 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 14 | 4 | 2 ⚪ hors logiciel |
 
-Chiffres du Devis après intégration des lots C1 et D1 (en cours de vérification). Statuts d'exécution
-des 70 critères fonctionnels : ✅ Fait : **8** · 🔄 En intégration : **7** · ▶ En cours : **0** · ⏳ À traiter : **46** · ⛔ Bloqué : **9**.
+Chiffres du Devis après intégration des lots C1, D1 et K1 (en cours de vérification). Statuts d'exécution
+des 70 critères fonctionnels : ✅ Fait : **8** · 🔄 En intégration : **10** · ▶ En cours : **0** · ⏳ À traiter : **43** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -77,7 +77,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1 à 7.6, 9.1 (achève 2.3) | ⏳ À traiter | E2 | — |
 | 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 (saisie de 7.1) | ⏳ À traiter | E2, G, TI 4 | ADR-0012; question MDM et cache |
 | 15 | **I** Partenaires, portail, prestataires, échanges et notifications | US-424 | 8.1 à 8.6 (achève 2.4) | ⏳ À traiter | C1, G | — |
-| 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.3, 11.4 (5.9) | ⏳ À traiter (continu) | C1, E, G | Question 11.3 |
+| 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.4 (11.3 : partiel; 5.9) | 🔄 K1 en intégration (continu) | C1, E, G | ADR-0034, Liquibase 081; question 11.3 |
 | 17 | **B3** Pièces jointes au dossier | US-418 | 3.7 | ⏳ À traiter | TI 3 (chiffrement) | QR-19 |
 | 18 | **B4** Export complet d'un dossier | US-419 | 3.8 | ⏳ À traiter | B2, B3 | Question : format d'archivage |
 | 19 | **H** Routes et carte **[INT]** | US-423 | 6.1, 6.2, 6.3, 6.5, 6.6, 6.7 | ⛔ Bloqué | E2, F | Service cartographique; critères minimaux 6.1 |
@@ -212,9 +212,9 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
 | 11.1 | Permet l'extraction de rapports en fonction des données cliniques disponible. | ✅ | — | — | ✅ Fait | Socle existant |
-| 11.2 | Les utilisateurs autorisés peuvent filtrer, trier, enregistrer des vues et accéder au détail… | 🟡 | K | US-413 | ⏳ À traiter | Vues enregistrées, tri, accès au détail |
-| 11.3 | Fournit un dictionnaire de données documenté et permet l'exploitation autonome des données par… | 🟡 | K | US-413 | ⏳ À traiter | Exploitation autonome à préciser |
-| 11.4 | Permet la gestion d'un dictionnaire configurable des interventions et services pouvant être… | 🟡 | K | US-413 | ⏳ À traiter | Dictionnaire des interventions et services |
+| 11.2 | Les utilisateurs autorisés peuvent filtrer, trier, enregistrer des vues et accéder au détail… | ✅ | K1 | US-413 | 🔄 En intégration | Filtres, tri, vues partagées et détail livrés (ADR-0034); reste le détail des autres rapports |
+| 11.3 | Fournit un dictionnaire de données documenté et permet l'exploitation autonome des données par… | 🟡 | K1 / K | US-413 | 🔄 En intégration | Dictionnaire consultable et téléchargeable livré; exploitation autonome : question ouverte à l'organisme |
+| 11.4 | Permet la gestion d'un dictionnaire configurable des interventions et services pouvant être… | ✅ | K1 | US-413 | 🔄 En intégration | Définitions, unités, durées, validité et correspondances datées livrées (ADR-0034) |
 
 #### 12. Interopérabilité et évolution
 
@@ -301,7 +301,7 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 25 | **FONC-P10** Fin d'épisode, transfert | 🟡 | Transfert inter-équipe | Transfert d'épisode (workflow), motif référentiel | Action de transfert | — | US-411 | Lot E3 ⏳ |
 | 26 | **FONC-P08** Statistiques I-CLSC | ❌ | Tout | Saisie des statistiques; extraction au format I-CLSC | Saisie et lot de transmission | Saisie en fin de visite | US-409 | Lot J ⛔ (QR-24) |
 | 27 | **FONC-P09** Services d'aide, fournitures | 🟡 | Services d'aide, EÉSAD, fournitures | Services et fournitures rattachés au plan | Gestion des services | — | US-410 | Lots G, I ⏳ |
-| 28 | **FONC-P12** Indicateurs SAD | 🟡 | Attente, délais, visites réalisées | Indicateurs calculés (demandes, visites) | Tableau de bord SAD | — | US-413 | Lots C1 🔄, K ⏳ |
+| 28 | **FONC-P12** Indicateurs SAD | 🟡 | Attente, délais, visites réalisées | Indicateurs calculés (demandes, visites) | Tableau de bord SAD | — | US-413 | Lots C1 🔄, K1 🔄 (filtres, vues, détail), K ⏳ |
 
 ---
 
@@ -355,3 +355,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot C1 — Devis 2.1 à 2.5 | (agent, en intégration) Demandes de services sur le moteur de cycles de vie, file et compteurs, jalons et rapport des délais, orientation interne, listes d'attente (ADR-0029, Liquibase 076). 2.1, 2.2, 2.5 ✅; 2.3, 2.4 🟡 |
 | 2026-11-19 | Lot D1 — Devis 4.2, 4.11 | (agent, en intégration) Plans d'intervention typés, versions complètes en ajout seul, comparaison écrite entre deux versions (ADR-0030, Liquibase 077). 4.11 ✅; 4.2 🟡 |
 | 2026-11-19 | Planificateur | Les 70 critères fonctionnels du Devis planifiés par lot, story et statut; vague 3 rattachée aux lots |
+| 2026-11-19 | Lot K1 — Devis 11.2, 11.3, 11.4 | (agent, en intégration) Filtres et tri des rapports sur leurs colonnes déclarées, vues enregistrées et partagées (paramètres seulement), détail nominatif du rapport des délais sous la portée des demandes et journalisé, dictionnaire de données consultable et téléchargeable, dictionnaire des interventions et des services avec correspondances datées (ADR-0034, Liquibase 081). 11.2 et 11.4 🟡 → ✅; 11.3 reste 🟡 (exploitation autonome : question à l'organisme) |

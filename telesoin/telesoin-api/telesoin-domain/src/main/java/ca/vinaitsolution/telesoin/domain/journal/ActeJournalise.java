@@ -295,7 +295,18 @@ public enum ActeJournalise {
      * en garde la preuve; le journal dit qui l'a consigné, et quand, au même titre que l'octroi d'un
      * accès à un tiers.
      */
-    DECLARER_CONSENTEMENT_A_UNE_FINALITE("Consentement à une finalité consigné (accord, refus ou révocation)", true);
+    DECLARER_CONSENTEMENT_A_UNE_FINALITE("Consentement à une finalité consigné (accord, refus ou révocation)", true),
+
+    /*
+     * Devis 11.2 et 11.4 (ADR-0034). Le détail d'un indicateur est une liste nominative : sa lecture est
+     * tracée comme celle de la liste d'origine. Partager une vue de rapport, et changer la définition ou
+     * le code d'un service, changent ce que d'autres liront : leur trace dit qui l'a fait. Aucun n'est un
+     * acte clinique — ils ne disent rien du suivi d'une personne.
+     */
+    CONSULTER_LE_DETAIL_D_UN_INDICATEUR("Consultation de la liste nominative derrière un indicateur", false),
+    ENREGISTRER_UNE_VUE_DE_RAPPORT("Vue de rapport enregistrée, modifiée, partagée ou supprimée", false),
+    ADMINISTRER_LE_DICTIONNAIRE_DES_INTERVENTIONS(
+            "Définition ou correspondance du dictionnaire des interventions et des services modifiée", false);
 
     private final String libelle;
     private final boolean clinique;

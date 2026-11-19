@@ -85,7 +85,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-P09 | Services d'aide, équipements | 🟡 | Parc d'appareils (cycle logistique) | Services d'aide, EÉSAD, fournitures | `sad.spec.ts` › P09 | US-410 |
 | FONC-P10 | Fin d'épisode, transfert | 🟡 | Clôture d'épisode de suivi (`GererEpisodeSuivi`) | Transfert inter-équipe | `sad.spec.ts` › P10 | US-411 |
 | FONC-P11 | Messagerie, notifications | ✅ | Messagerie et temps réel, rappels réglables | — | `sad.spec.ts` › P11 | US-412 |
-| FONC-P12 | Tableaux de bord | 🟡 | File d'alertes, cohorte, rapports, volumétrie | Indicateurs SAD (attente, délais, visites) | `sad.spec.ts` › P12 | US-413 |
+| FONC-P12 | Tableaux de bord | 🟡 | File d'alertes, cohorte, rapports, volumétrie; rapports filtrés, triés, vues enregistrées et détail des délais des demandes (lot K1, ADR-0034) | Indicateurs SAD (visites, charge) | `sad.spec.ts` › P12, `rapports-et-vues.spec.ts` | US-413 |
 | FONC-P13 | Télésurveillance | ✅ | Ingestion, protocoles, alertes, questionnaires, objets connectés | — | `sad.spec.ts` › P13 | Existant |
 | FONC-P14 | Assistance IA, désactivée par défaut | ✅ | Moteur `local` par défaut; module désactivable; consentement; activation conditionnée à l'autorisation écrite de l'organisme (FONC-S13) | — | `sad.spec.ts` › P14 | US-310 |
 
