@@ -2,7 +2,10 @@ package ca.vinaitsolution.telesoin.application.communication;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement;
 import ca.vinaitsolution.telesoin.domain.communication.CanalCommunication;
 import ca.vinaitsolution.telesoin.domain.communication.EnvoiNotification;
 import ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi;
@@ -74,6 +77,7 @@ class NotifierLesMesuresManqueesTest {
     private DepotsEnMemoire.Usagers usagers;
     private DepotsEnMemoire.Reglages reglages;
     private DepotsEnMemoire.Communication communication;
+    private ConsentementsParFinalite consentements;
     private NotifierLesMesuresManquees notifier;
 
     private void inscrireAvecCourriel(String courriel) {
@@ -102,7 +106,7 @@ class NotifierLesMesuresManqueesTest {
         Clock horloge = Clock.fixed(instant, ZoneOffset.UTC);
         return new NotifierLesMesuresManquees(attendues, usagers,
                 new HoraireDesRappels(reglages, etablissement -> horloge.withZone(fuseauDeLEtablissement)),
-                communication, passerelle, horloge);
+                communication, passerelle, consentements, horloge);
     }
 
     @BeforeEach
@@ -112,7 +116,27 @@ class NotifierLesMesuresManqueesTest {
         usagers = new DepotsEnMemoire.Usagers();
         reglages = new DepotsEnMemoire.Reglages();
         communication = new DepotsEnMemoire.Communication();
+        consentements = ConsentementsParFinaliteDEssai.toutAdmis();
         notifier = a(MAINTENANT);
+    }
+
+    @Test
+    @DisplayName("16.18 : l'usager qui a refusé les communications est retiré de la série, sans envoi ni trace d'envoi")
+    void sansConsentementAuxCommunications() {
+        /*
+         * Rien n'est tenté : consigner un échec laisserait croire à un problème d'adresse. Les autres
+         * traitements ne sont pas touchés — le refus porte sur les communications seulement.
+         */
+        inscrireAvecCourriel("louise@example.ca");
+        occurrenceEchue();
+        consentements = ConsentementsParFinaliteDEssai.refuse(TraitementSoumisAuConsentement.COMMUNICATIONS, USAGER);
+
+        assertThat(a(MAINTENANT).executer()).isZero();
+        assertThat(passerelle.transportes).isEmpty();
+        assertThat(communication.envois).isEmpty();
+
+        consentements = ConsentementsParFinaliteDEssai.refuse(TraitementSoumisAuConsentement.OBJETS_CONNECTES, USAGER);
+        assertThat(a(MAINTENANT).executer()).as("un refus d'une autre finalité ne retient pas le rappel").isEqualTo(1);
     }
 
     @Test

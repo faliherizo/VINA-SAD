@@ -4,6 +4,7 @@ import { PLAN_DE_NAVIGATION } from '../../src/app/noyau/plan-de-navigation';
 import { identiteDuScenario } from './connexion';
 import { modeDEmploiLivre } from './mode-d-emploi-livre';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
+import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
@@ -691,6 +692,7 @@ const ECRANS_WEB: readonly string[] = [
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
+  '/consentements',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2599,6 +2601,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await page.route('**/api/destructions/*/attestation', async (route) => {
     await attestationPdf(route, new URL(route.request().url()).pathname.split('/').at(-2)!);
   });
+
+  // Lot 10 (critère 16.18) : déclarées en dernier, elles l'emportent sur le registre et les référentiels.
+  await simulerLesConsentementsParFinalite(page);
 }
 
 async function repondreALEcriture(

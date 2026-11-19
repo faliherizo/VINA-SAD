@@ -280,6 +280,14 @@ const declarees: Routes = [
       import('./fonctionnalites/rattachements/rattachements').then((module) => module.Rattachements),
   },
   {
+    // Critère 16.18 — consentements de l'usager par finalité, preuve, révocation et historique (ADR-0028).
+    path: 'consentements',
+    title: 'Consentements par finalité — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/consentements/consentements').then((module) => module.Consentements),
+  },
+  {
     // DYN-08 — cycles de vie configurables, versionnés.
     path: 'cycles-de-vie',
     title: 'Cycles de vie — VINA TÉLÉSOIN',

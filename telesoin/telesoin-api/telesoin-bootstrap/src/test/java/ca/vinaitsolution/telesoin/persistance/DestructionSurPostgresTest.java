@@ -153,6 +153,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         FicheUsagerDEssai.peupler(jdbc, etablissement, usager, marque);
         // Lot 15 (074) : un moteur d'IA retenu, effacé avec l'établissement.
         MoteursIaDEssai.peupler(jdbc, etablissement, marque);
+        // Lot 10 (075) : accord puis révocation, dans l'historique en ajout seul des consentements par finalité.
+        ConsentementsParFinaliteDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -253,6 +255,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'synthese_recommandation')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'second_facteur')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'tache_transition')].lignes").value(2))
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'consentement_finalite')].lignes").value(2))
                 .andExpect(jsonPath("$.execution.conservations[?(@.table == 'journal_utilisation')]").exists());
 
         assertThat(lignes("usager", "identifiant", vise)).isZero();
@@ -270,6 +273,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(lignes("usager_programme", "usager_id", vise)).isZero();
         assertThat(lignes("rattachement_usager", "usager_id", garde)).as("celui d'un autre usager reste").isOne();
         assertThat(lignes("usager_programme", "usager_id", garde)).isOne();
+        assertThat(lignes("consentement_finalite", "usager_id", vise)).as("consentements de l'usager détruits").isZero();
+        assertThat(lignes("consentement_finalite", "usager_id", garde)).as("ceux d'un autre usager restent").isEqualTo(2);
         assertThat(lignes("territoire", "etablissement", ici.code()))
                 .as("la structure n'est pas une donnée de l'usager").isEqualTo(2);
         for (String table : java.util.List.of("fiche_usager", "fiche_usager_adresse", "fiche_usager_personne_ressource",
@@ -342,7 +347,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'alerte_transition')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'episode_suivi_transition')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'synthese_recommandation')].lignes").value(1))
-                .andExpect(jsonPath("$.execution.operations[?(@.table == 'tache_transition')].lignes").value(2));
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'tache_transition')].lignes").value(2))
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'consentement_finalite')].lignes").value(2));
 
         volumes(fin).forEach((table, nombre) -> {
             if (!CONSERVEES_A_LA_FIN.contains(table)) {
@@ -490,13 +496,15 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "synthese_observation", "synthese_piste", "synthese_piste_element",
                         "synthese_recommandation", "tache_transition",
                         // Lot B1 (073) : historique de la fiche et consignes, effacés avec l'usager ou l'établissement.
-                        "fiche_usager_version", "fiche_usager_changement", "consigne_securite");
+                        "fiche_usager_version", "fiche_usager_changement", "consigne_securite",
+                        // Lot 10 (075) : consentements par finalité, en ajout seul.
+                        "consentement_finalite");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
                 + "'historique_des_taches_en_ajout_seul', 'historique_de_la_fiche_en_ajout_seul', "
-                + "'consigne_retiree_sans_reecriture')", String.class);
-        assertThat(fonctions).hasSize(8).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'consigne_retiree_sans_reecriture', 'consentements_par_finalite_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(9).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

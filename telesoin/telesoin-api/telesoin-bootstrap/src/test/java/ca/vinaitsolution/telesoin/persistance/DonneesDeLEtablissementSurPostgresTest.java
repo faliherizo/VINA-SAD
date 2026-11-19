@@ -108,6 +108,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         StructureSadDEssai.peupler(jdbc, etablissement, usager, marque);
         FicheUsagerDEssai.peupler(jdbc, etablissement, usager, marque);
         MoteursIaDEssai.peupler(jdbc, etablissement, marque);
+        ConsentementsParFinaliteDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -169,6 +170,10 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/port_d_attache.csv")).contains("intervenant-" + marqueIci);
         assertThat(texte(paquet, "donnees/rattachement_usager.csv")).contains(territoire);
         assertThat(texte(paquet, "donnees/usager_programme.csv").lines().count()).isEqualTo(2);
+        // Lot 10 (075) : l'historique des consentements par finalité part avec l'établissement, preuve comprise.
+        assertThat(texte(paquet, "donnees/consentement_finalite.csv")).contains("texte-" + marqueIci)
+                .contains("REVOCATION");
+        assertThat(texte(paquet, "donnees/consentement_finalite.csv").lines().count()).isEqualTo(3);
         assertThat(texte(paquet, "donnees/parametre_localise.csv")).contains("auteur-" + marqueIci, territoire);
         // Lot B1 (073) : la fiche SAD, son historique et les consignes partent avec l'établissement, rien d'un autre.
         assertThat(texte(paquet, "donnees/fiche_usager.csv")).contains("preferences-" + marqueIci);

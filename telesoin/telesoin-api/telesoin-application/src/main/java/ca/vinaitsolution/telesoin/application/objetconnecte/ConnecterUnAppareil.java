@@ -1,6 +1,8 @@
 package ca.vinaitsolution.telesoin.application.objetconnecte;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.AppairageAppareil;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.CatalogueDesModeles;
@@ -31,17 +33,23 @@ import java.util.List;
  *       réattribution mal close range les mesures du nouvel usager au dossier du précédent — un
  *       incident de confidentialité qui ne se découvre qu'en relisant les dossiers.</li>
  * </ul>
+ *
+ * <p>S'y ajoute le consentement de l'usager à la finalité qui encadre les objets connectés (critère
+ * 16.18 du Devis, ADR-0028) : un refus ou une révocation consignés — ou, si l'établissement l'exige,
+ * l'absence d'accord — refusent l'appairage, motif en clair.
  */
 public class ConnecterUnAppareil {
 
     private final DepotObjetsConnectes depot;
     private final DepotEpisodesSuivi depotEpisodes;
+    private final ConsentementsParFinalite consentements;
     private final Clock horloge;
 
     public ConnecterUnAppareil(DepotObjetsConnectes depot, DepotEpisodesSuivi depotEpisodes,
-                               Clock horloge) {
+                               ConsentementsParFinalite consentements, Clock horloge) {
         this.depot = depot;
         this.depotEpisodes = depotEpisodes;
+        this.consentements = consentements;
         this.horloge = horloge;
     }
 
@@ -65,6 +73,8 @@ public class ConnecterUnAppareil {
         depotEpisodes.episodeOuvertDe(contexte, usager).orElseThrow(() -> new RegleMetierViolee(
                 "Cet usager n'a aucun suivi ouvert : l'appareil émettrait des mesures que personne "
                         + "ne regarderait."));
+
+        consentements.exiger(contexte.etablissement(), usager, TraitementSoumisAuConsentement.OBJETS_CONNECTES);
 
         depot.appairageActif(numeroDeSerie).ifPresent(existant -> {
             throw new RegleMetierViolee(

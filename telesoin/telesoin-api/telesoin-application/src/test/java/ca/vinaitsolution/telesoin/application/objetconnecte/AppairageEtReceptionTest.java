@@ -1,5 +1,9 @@
 package ca.vinaitsolution.telesoin.application.objetconnecte;
 
+import ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementManquant;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -71,6 +75,12 @@ class AppairageEtReceptionTest {
     private DepotsEnMemoire.Protocoles protocolesDuSuivi;
     private ConnecterUnAppareil connecter;
     private RecevoirUneTrame recevoir;
+    /** Ce que disent les consentements par finalité; chaque test peut le changer après la préparation. */
+    private ConsentementsParFinalite politique;
+
+    private ConsentementsParFinalite parFinalite() {
+        return (etablissement, usager, traitement) -> politique.verifier(etablissement, usager, traitement);
+    }
 
     @BeforeEach
     void preparer() {
@@ -79,13 +89,14 @@ class AppairageEtReceptionTest {
         protocolesDuSuivi = new DepotsEnMemoire.Protocoles();
         DepotsEnMemoire.Protocoles protocoles = protocolesDuSuivi;
         Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
+        politique = ConsentementsParFinaliteDEssai.toutAdmis();
 
-        connecter = new ConnecterUnAppareil(objets, episodes, horloge);
+        connecter = new ConnecterUnAppareil(objets, episodes, parFinalite(), horloge);
         mesuresRecues = new DepotsEnMemoire.Mesures();
         alertesRecues = new DepotsEnMemoire.Alertes();
         recevoir = new RecevoirUneTrame(objets, new EnregistrerMesureRecue(
                 mesuresRecues, new DepotsEnMemoire.MesuresAttendues(), alertesRecues, episodes,
-                protocoles, horloge, new DepotsEnMemoire.Questionnaires()));
+                protocoles, horloge, new DepotsEnMemoire.Questionnaires()), parFinalite());
 
         protocoles.enregistrerSeuils(JeuDeSeuils.initial(USAGER,
                 MAINTENANT.minus(Duration.ofDays(20)), "pilote.clinique",
@@ -116,6 +127,18 @@ class AppairageEtReceptionTest {
     @Nested
     @DisplayName("Appairage")
     class Appairage {
+
+        @Test
+        @DisplayName("16.18 : sans consentement aux objets connectés, l'appairage est refusé, motif en clair")
+        void sansConsentement() {
+            ouvrirUnEpisode();
+            politique = ConsentementsParFinaliteDEssai.refuse(TraitementSoumisAuConsentement.OBJETS_CONNECTES, USAGER);
+
+            assertThatThrownBy(() -> connecter.appairer(magasinier(), "OX-1", OXYMETRE, USAGER))
+                    .isInstanceOf(ConsentementManquant.class)
+                    .hasMessageContaining("la collecte de mesures par un objet connecté");
+            assertThat(connecter.appairagesDe(magasinier(), USAGER)).isEmpty();
+        }
 
         @Test
         @DisplayName("un appareil s'apparie à un usager suivi et se relit")
@@ -254,7 +277,7 @@ class AppairageEtReceptionTest {
             // Réappairage plus tard, comme dans la vie : l'appareil revient au parc, est
             // désinfecté, puis repart chez quelqu'un. Les deux appairages coexistent, et c'est
             // ainsi qu'on retrouve à qui l'appareil appartenait lors d'une mesure ancienne.
-            ConnecterUnAppareil leLendemain = new ConnecterUnAppareil(objets, episodes,
+            ConnecterUnAppareil leLendemain = new ConnecterUnAppareil(objets, episodes, parFinalite(),
                     Clock.fixed(MAINTENANT.plus(Duration.ofDays(1)), ZoneOffset.UTC));
             leLendemain.appairer(magasinier(), "OX-1", OXYMETRE, USAGER);
 
@@ -310,6 +333,20 @@ class AppairageEtReceptionTest {
     @Nested
     @DisplayName("Réception d'une trame")
     class Reception {
+
+        @Test
+        @DisplayName("16.18 : une révocation après l'appairage refuse la trame suivante, sans la décoder ni l'archiver")
+        void revocationApresLAppairage() {
+            ouvrirUnEpisode();
+            connecter.appairer(magasinier(), "OX-1", OXYMETRE, USAGER);
+            politique = ConsentementsParFinaliteDEssai.refuse(TraitementSoumisAuConsentement.OBJETS_CONNECTES, USAGER);
+
+            assertThatThrownBy(() -> recevoir.executer(trame("OX-1", OXYMETRE, "00 6100 4800")))
+                    .isInstanceOf(ConsentementManquant.class)
+                    .hasMessageContaining("« Essai »");
+            assertThat(mesuresRecues.contenu).isEmpty();
+            assertThat(objets.archive).isEmpty();
+        }
 
         @Test
         @DisplayName("une trame appariée est décodée, enregistrée et archivée")

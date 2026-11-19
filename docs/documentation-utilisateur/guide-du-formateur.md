@@ -168,6 +168,15 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Lire la charge des territoires** — Section « Charge des territoires » : usagers rattachés, intervenants attachés et capacité, unité par unité, selon la charge de cas cible qui y vaut (et sa provenance). Une cible à zéro signifie qu'aucune cible n'est fixée : fixez-la à l'écran Paramètres, ou par lieu à l'écran Paramètres par territoire.
 - **En cas de difficulté** — « … est désactivé » : un territoire, une unité ou un programme désactivé ne se choisit plus; ce qui le porte déjà le garde. Le rattachement n'ouvre ni ne ferme l'accès au dossier.
 
+### Écran « Consentements par finalité » — web, `/consentements`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Consigner ce que l'usager accepte ou refuse pour chaque finalité — communications, portail, recherche, objets connectés, partage avec les partenaires du réseau — avec la preuve : qui l'a recueilli, quand, par quel moyen et sur quelle version du texte d'information. L'historique de chaque finalité se lit sous elle, de la plus récente déclaration à la plus ancienne.
+- **Consigner un accord ou un refus** — Recherchez l'usager, « Voir ses consentements », puis « Consigner » sous la finalité. Choisissez « Accord » ou « Refus », le moyen de recueil, et indiquez la référence de la version du texte présenté (par exemple le numéro et la version du formulaire). Le motif est facultatif. L'instant et votre identité sont ajoutés par la plateforme.
+- **Révoquer** — Un accord en vigueur ne se refuse pas : il se révoque. « Consigner », puis « Révocation » et le moyen par lequel l'usager l'a demandé. La révocation est datée; l'accord qu'elle retire reste à l'historique, et les traitements concernés cessent dès le traitement suivant.
+- **Lire l'effet** — Chaque finalité dit le traitement qu'elle encadre et s'il agit aujourd'hui. « Consentement exigé » : rien n'agit tant qu'un accord n'est pas consigné. Sinon, le traitement agit tant que l'usager ne s'y est pas opposé. Les finalités, leur traitement et cette règle se règlent à l'écran Référentiels (« finalite-de-consentement »).
+- **En cas de difficulté** — « … est désactivée » : une finalité ou un moyen retiré de la liste ne se choisit plus pour un accord ou un refus; une révocation reste toujours possible. Un appairage d'appareil, un rappel ou l'accès d'un milieu de vie refusé « faute de consentement » nomme la finalité en cause : consignez la déclaration de l'usager ici, s'il y a lieu.
+
 ### Parcours : Inscrire une personne au suivi
 
 - **Pour** : Agent d'inscription

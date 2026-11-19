@@ -150,3 +150,5 @@ databaseChangeLog:
       file: db/changelog/073-fiche-usager.sql
   - include:
       file: db/changelog/074-moteurs-ia-par-etablissement.sql
+  - include:
+      file: db/changelog/075-consentements-par-finalite.sql

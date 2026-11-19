@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
+import ca.vinaitsolution.telesoin.domain.consentement.FinaliteDeConsentement;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
@@ -266,6 +267,61 @@ public class ConfigurationReferentiels {
                         de("PERSONNEL_MILIEU_VIE", "Personnel d'une RI ou d'une RPA")
                                 .enAnglais("Staff of an intermediate resource or private seniors' residence")
                                 .avec(titre, Consentement.TITRE_MILIEU_DE_VIE));
+    }
+
+    /**
+     * Finalités auxquelles l'usager consent ou non (critère 16.18 du Devis, ADR-0028) : les cinq que
+     * nomme le Devis. L'établissement en ajoute, en renomme ou en désactive sans livraison.
+     *
+     * <p>Deux attributs portent tout ce que le code en décide (ADR-0004). Le <em>traitement concerné</em>
+     * rattache la finalité au traitement codé qui la consulte; une finalité ajoutée sans traitement se
+     * consigne et se prouve sans rien bloquer. <em>Consentement exigé</em> dit ce que vaut l'absence de
+     * déclaration : vrai, le traitement attend un accord (refus par défaut); faux, il agit tant que
+     * l'usager ne s'y est pas opposé. Son défaut est vrai : une finalité créée sans se prononcer ne
+     * prête pas à l'usager un accord qu'il n'a pas donné.
+     *
+     * <p>Les valeurs semées ne sont pas des règles cliniques ni un avis juridique : elles reconduisent le
+     * fonctionnement en place, et l'établissement les ajuste avec son responsable de la protection des
+     * renseignements personnels. Les communications, le portail, les objets connectés et les
+     * partenaires servent un suivi déjà en cours, qui fonctionnait sans consentement par finalité :
+     * exiger un accord dès la mise à jour couperait rappels, appareils et accès des milieux de vie de
+     * tous les usagers suivis, faute d'un accord que personne n'a encore eu l'occasion de recueillir.
+     * Ils sont semés par opposition. La recherche ne sert pas le suivi de l'usager et aucun traitement
+     * de la plateforme n'en relève encore : elle est semée avec consentement exigé.
+     */
+    @Bean
+    public TypeDeReferentiel finaliteDeConsentement() {
+        String traitement = FinaliteDeConsentement.ATTRIBUT_TRAITEMENT;
+        String exige = FinaliteDeConsentement.ATTRIBUT_CONSENTEMENT_EXIGE;
+        return TypeDeReferentiel.declarer(FinaliteDeConsentement.REFERENTIEL, "usager")
+                .attribut(ChampDeConfiguration.choix(traitement, FinaliteDeConsentement.AUCUN_TRAITEMENT,
+                        FinaliteDeConsentement.choixDeTraitement()))
+                .attribut(ChampDeConfiguration.booleen(exige, true))
+                .valeurs(
+                        de("COMMUNICATIONS", "Communications (rappels par courriel ou SMS)")
+                                .enAnglais("Communications (email or text reminders)")
+                                .avec(traitement, "COMMUNICATIONS").avec(exige, "false"),
+                        de("PORTAIL", "Portail de l'usager").enAnglais("Patient portal")
+                                .avec(traitement, "PORTAIL").avec(exige, "false"),
+                        de("RECHERCHE", "Recherche").enAnglais("Research")
+                                .avec(traitement, "RECHERCHE").avec(exige, "true"),
+                        de("OBJETS_CONNECTES", "Objets connectés").enAnglais("Connected devices")
+                                .avec(traitement, "OBJETS_CONNECTES").avec(exige, "false"),
+                        de("PARTENAIRES", "Partage avec les partenaires du réseau (RI, RPA…)")
+                                .enAnglais("Sharing with network partners")
+                                .avec(traitement, "PARTENAIRES").avec(exige, "false"));
+    }
+
+    /**
+     * Moyens par lesquels un consentement par finalité est recueilli (critère 16.18 du Devis) : la
+     * preuve dit par quel moyen l'usager s'est prononcé. Le code n'en lit aucun attribut.
+     */
+    @Bean
+    public TypeDeReferentiel moyenDeRecueilDuConsentement() {
+        return TypeDeReferentiel.declarer(FinaliteDeConsentement.REFERENTIEL_DU_MOYEN, "usager").valeurs(
+                de("VERBAL_EN_PERSONNE", "Verbalement, en personne").enAnglais("Verbally, in person"),
+                de("VERBAL_AU_TELEPHONE", "Verbalement, au téléphone").enAnglais("Verbally, by phone"),
+                de("ECRIT_SIGNE", "Formulaire écrit signé").enAnglais("Signed written form"));
     }
 
     /**

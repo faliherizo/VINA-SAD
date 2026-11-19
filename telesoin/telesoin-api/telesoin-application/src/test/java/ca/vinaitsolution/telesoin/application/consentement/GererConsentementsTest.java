@@ -3,10 +3,14 @@ package ca.vinaitsolution.telesoin.application.consentement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementManquant;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -51,12 +55,15 @@ class GererConsentementsTest {
     private DepotsEnMemoire.Consentements consentements;
     private ReferentielsDEssai referentiels;
     private GererConsentements gerer;
+    private ConsentementsParFinalite parFinalite;
 
     @BeforeEach
     void preparer() {
+        parFinalite = ConsentementsParFinaliteDEssai.toutAdmis();
         consentements = new DepotsEnMemoire.Consentements();
         referentiels = new ReferentielsDEssai();
         gerer = new GererConsentements(consentements, referentiels.consultation(),
+                (etablissement, usager, traitement) -> parFinalite.verifier(etablissement, usager, traitement),
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
@@ -83,6 +90,20 @@ class GererConsentementsTest {
 
     private GererConsentements.VueConsentement seul() {
         return gerer.lister(intervenante(), USAGER).getFirst();
+    }
+
+    @Test
+    @DisplayName("16.18 : ouvrir le dossier à un milieu de vie exige le consentement au partage avec les partenaires")
+    void milieuDeVieSansFinalite() {
+        parFinalite = ConsentementsParFinaliteDEssai.refuse(TraitementSoumisAuConsentement.PARTENAIRES, USAGER);
+
+        assertThatThrownBy(() -> accorderSous(TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE.valeur()))
+                .isInstanceOf(ConsentementManquant.class)
+                .hasMessageContaining("l'accès d'un partenaire du réseau au dossier");
+        assertThat(consentements.deLUsager(intervenante(), USAGER)).isEmpty();
+
+        accorderSous(TypesDeBeneficiaireDEssai.PROCHE_AIDANT.valeur());
+        assertThat(seul().typeBeneficiaire()).as("un proche aidant n'est pas un partenaire").isEqualTo("Proche aidant");
     }
 
     @Test
