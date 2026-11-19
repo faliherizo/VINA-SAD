@@ -32,14 +32,24 @@ export interface CourtierSimule {
   attendreLAbonnement(destination: string): Promise<void>;
   /** Trames envoyées par le client, pour vérifier ce qu'il déclare à la connexion. */
   envoisDuClient(): readonly Trame[];
+  /**
+   * Retire le droit, comme le fait le serveur depuis qu'il revalide chaque diffusion (ADR-0022) :
+   * une trame ERROR à chaque connexion ouverte, puis la fermeture. Toute connexion ultérieure est
+   * refusée de même, ce qui rend visible une reprise en boucle.
+   */
+  retirerLeDroit(motif: string): void;
 }
 
 export async function simulerLeTempsReel(page: Page): Promise<CourtierSimule> {
   const abonnements = new Map<string, { route: WebSocketRoute; identifiant: string }>();
   const envois: Trame[] = [];
   let compteurDeMessages = 0;
+  let droitRetire: string | null = null;
+  const connexions = new Set<WebSocketRoute>();
 
   await page.routeWebSocket('**/ws/telesoin', (route) => {
+    connexions.add(route);
+    route.onClose(() => connexions.delete(route));
     route.onMessage((charge) => {
       const brut = typeof charge === 'string' ? charge : charge.toString();
       for (const trame of decouper(brut)) {
@@ -54,6 +64,10 @@ export async function simulerLeTempsReel(page: Page): Promise<CourtierSimule> {
       case 'CONNECT':
       case 'STOMP':
         envois.push(trame);
+        if (droitRetire !== null) {
+          refuser(route, droitRetire);
+          break;
+        }
         // « heart-beat:0,0 » est indispensable : sans lui, le client réclamerait des battements que
         // ce courtier n'émet pas et couperait la liaison au bout de quelques secondes — le scénario
         // échouerait alors pour une raison étrangère à ce qu'il éprouve.
@@ -73,6 +87,11 @@ export async function simulerLeTempsReel(page: Page): Promise<CourtierSimule> {
       default:
         envois.push(trame);
     }
+  }
+
+  function refuser(route: WebSocketRoute, motif: string): void {
+    route.send(`ERROR\nmessage:${motif}\n\n${FIN_DE_TRAME}`);
+    void route.close();
   }
 
   return {
@@ -103,6 +122,14 @@ export async function simulerLeTempsReel(page: Page): Promise<CourtierSimule> {
     },
 
     envoisDuClient: () => envois,
+
+    retirerLeDroit(motif): void {
+      droitRetire = motif;
+      abonnements.clear();
+      for (const route of connexions) {
+        refuser(route, motif);
+      }
+    },
   };
 }
 

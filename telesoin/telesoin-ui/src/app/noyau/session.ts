@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -13,6 +13,14 @@ export interface OffreDeFederation {
   readonly disponible: boolean;
   readonly libelle: string;
 }
+
+/**
+ * Verdict d'une vérification de session.
+ *
+ * <p>« Injoignable » est distinct de « close » : un réseau coupé ne dit rien de la session, et la
+ * traiter comme close déconnecterait la personne à chaque hoquet du réseau.
+ */
+export type EtatDeSession = 'ouverte' | 'close' | 'injoignable';
 
 /** Ce que le serveur rend d'une session ouverte. Aucun jeton : le témoin fait tout. */
 interface VueSession {
@@ -132,38 +140,63 @@ export class Session {
       sessionStorage.setItem(CLE_SESSION, JSON.stringify(utilisateur));
       this.contexte.definir(utilisateur);
     } catch {
-      /*
-       * Pas de session côté serveur : on efface l'identité locale.
-       *
-       * Le stockage local était auparavant conservé, au motif que les scénarios de bout en bout y
-       * injectent leur identité. La conséquence se voyait en exploitation, pas en essai : une fois
-       * la session expirée, un simple rechargement rouvrait l'application <strong>comme si l'on
-       * était encore connecté</strong> — la garde laissait entrer, puis chaque requête répondait
-       * « Accès refusé ». On y lisait une application cassée, alors que la session avait
-       * simplement pris fin.
-       *
-       * Le double d'essai rend désormais la session qu'il a injectée, comme le ferait le vrai
-       * serveur. C'était à lui de ressembler au serveur, non à l'application de garder un repli
-       * permissif pour lui complaire.
-       */
-      const avaitUneIdentite = this.contexte.estAuthentifie();
-      sessionStorage.removeItem(CLE_SESSION);
-      this.contexte.effacer();
+      this.constaterLaFinDeSession();
+    }
+  }
 
-      /*
-       * Effacer ne suffit pas : il faut conduire à la connexion.
-       *
-       * La garde de route a déjà laissé passer — elle s'exécute avant que la sonde ne réponde, sur
-       * la foi du stockage local, et c'est ce qui permet à l'écran de s'afficher sans attendre le
-       * réseau. Sans redirection, la personne reste donc sur l'adresse demandée, devant un écran
-       * qui se vide sans rien expliquer.
-       *
-       * Seulement si une identité venait d'être invalidée : un visiteur qui n'était pas connecté
-       * lit la page publique du produit, et le renvoyer à la connexion serait un rapt.
-       */
-      if (avaitUneIdentite) {
-        void this.routeur.navigate(['/connexion']);
+  /**
+   * Demande au serveur si la session tient encore, sans rien changer si elle tient.
+   *
+   * <p>Sert à la voie temps réel : le navigateur ne lui rend pas le statut d'une poignée de main
+   * refusée, ni la cause d'une trame ERROR. Seule une requête ordinaire distingue une session close
+   * (401) d'un réseau coupé. Une session close est alors traitée exactement comme au démarrage —
+   * identité effacée, retour à la connexion —, pour qu'il n'existe qu'une seule façon de finir.
+   */
+  async verifierLaSession(): Promise<EtatDeSession> {
+    try {
+      await firstValueFrom(this.http.get<VueSession>(urlApi('/api/session')));
+      return 'ouverte';
+    } catch (erreur) {
+      if (erreur instanceof HttpErrorResponse && erreur.status === 401) {
+        this.constaterLaFinDeSession();
+        return 'close';
       }
+      return 'injoignable';
+    }
+  }
+
+  private constaterLaFinDeSession(): void {
+    /*
+     * Pas de session côté serveur : on efface l'identité locale.
+     *
+     * Le stockage local était auparavant conservé, au motif que les scénarios de bout en bout y
+     * injectent leur identité. La conséquence se voyait en exploitation, pas en essai : une fois
+     * la session expirée, un simple rechargement rouvrait l'application <strong>comme si l'on
+     * était encore connecté</strong> — la garde laissait entrer, puis chaque requête répondait
+     * « Accès refusé ». On y lisait une application cassée, alors que la session avait
+     * simplement pris fin.
+     *
+     * Le double d'essai rend désormais la session qu'il a injectée, comme le ferait le vrai
+     * serveur. C'était à lui de ressembler au serveur, non à l'application de garder un repli
+     * permissif pour lui complaire.
+     */
+    const avaitUneIdentite = this.contexte.estAuthentifie();
+    sessionStorage.removeItem(CLE_SESSION);
+    this.contexte.effacer();
+
+    /*
+     * Effacer ne suffit pas : il faut conduire à la connexion.
+     *
+     * La garde de route a déjà laissé passer — elle s'exécute avant que la sonde ne réponde, sur
+     * la foi du stockage local, et c'est ce qui permet à l'écran de s'afficher sans attendre le
+     * réseau. Sans redirection, la personne reste donc sur l'adresse demandée, devant un écran
+     * qui se vide sans rien expliquer.
+     *
+     * Seulement si une identité venait d'être invalidée : un visiteur qui n'était pas connecté
+     * lit la page publique du produit, et le renvoyer à la connexion serait un rapt.
+     */
+    if (avaitUneIdentite) {
+      void this.routeur.navigate(['/connexion']);
     }
   }
 
