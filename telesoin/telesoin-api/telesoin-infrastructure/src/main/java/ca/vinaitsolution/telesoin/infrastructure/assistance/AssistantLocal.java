@@ -60,6 +60,12 @@ public class AssistantLocal implements AssistantConversationnel {
         return false;
     }
 
+    /** Des règles déclarées, relisibles ligne par ligne : pas un modèle appris. */
+    @Override
+    public boolean estFondeSurUnModele() {
+        return false;
+    }
+
     @Override
     public ReponseAssistant repondre(QuestionDuDomicile question) {
         String texte = normaliser(question.question());

@@ -235,5 +235,9 @@ class ContratDAssistantTest {
         // C'est sur cette déclaration que le consentement de la personne est évalué. Elle n'a le
         // droit d'être ni approximative ni implicite.
         assertThatCode(assistant::transmetHorsDuParc).doesNotThrowAnyException();
+        // ADR-0027 : la nature du moteur soumet son usage à l'autorisation; seules les règles locales
+        // n'en sont pas un modèle.
+        org.assertj.core.api.Assertions.assertThat(assistant.estFondeSurUnModele())
+                .isEqualTo(!(assistant instanceof AssistantLocal));
     }
 }

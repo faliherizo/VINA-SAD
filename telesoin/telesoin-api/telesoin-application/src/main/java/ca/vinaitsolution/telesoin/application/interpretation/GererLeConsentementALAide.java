@@ -94,15 +94,15 @@ public class GererLeConsentementALAide {
 
     private Decision versDecision(IdentifiantEtablissement etablissement, IdentifiantUsager usager,
                                   Optional<ConsentementALAideAutomatisee> consignee) {
-        boolean transmet = interprete.transmetHorsDuParc();
-        boolean modele = interprete.estFondeSurUnModele();
+        boolean transmet = interprete.transmetHorsDuParc(etablissement);
+        boolean modele = interprete.estFondeSurUnModele(etablissement);
         String empechement = interprete.empechementPour(etablissement).orElse(null);
         return consignee
                 .map(decision -> new Decision(usager.toString(), true, decision.accorde(),
                         decision.autoriseLeRedacteurDistant(), decision.decideA(),
-                        decision.recueilliPar(), decision.note(), interprete.signature(), transmet,
+                        decision.recueilliPar(), decision.note(), interprete.signature(etablissement), transmet,
                         modele, empechement, empechement == null && decision.autorise(transmet)))
                 .orElseGet(() -> new Decision(usager.toString(), false, false, false, null, null,
-                        null, interprete.signature(), transmet, modele, empechement, false));
+                        null, interprete.signature(etablissement), transmet, modele, empechement, false));
     }
 }

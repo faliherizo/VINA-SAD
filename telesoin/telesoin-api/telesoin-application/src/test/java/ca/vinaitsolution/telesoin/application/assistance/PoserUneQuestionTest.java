@@ -75,6 +75,11 @@ class PoserUneQuestionTest {
         public boolean transmetHorsDuParc() {
             return distant;
         }
+
+        @Override
+        public boolean estFondeSurUnModele() {
+            return false;
+        }
     }
 
     private AssistantEspion assistant;
@@ -252,6 +257,50 @@ class PoserUneQuestionTest {
         assertThat(vue.texte()).isEqualTo("Votre mesure est à 8 h.");
         assertThat(vue.sources()).containsExactly("vos mesures attendues");
         assertThat(vue.orienteVersLEquipe()).isFalse();
+    }
+
+    @Test
+    @DisplayName("ADR-0027 : un modèle retenu sans autorisation écrite ne répond pas, et rien ne lui est transmis")
+    void modeleSansAutorisation() {
+        consentir(true, true);
+        ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa registreVide =
+                new ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa() {
+                    @Override
+                    public ca.vinaitsolution.telesoin.domain.plateforme.RegistreDesAutorisationsIa de(
+                            ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement) {
+                        return ca.vinaitsolution.telesoin.domain.plateforme.RegistreDesAutorisationsIa.vide(etablissement);
+                    }
+
+                    @Override
+                    public void inscrire(ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement etablissement,
+                                         ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIa autorisation) {
+                        throw new UnsupportedOperationException();
+                    }
+
+                    @Override
+                    public void ajouterDecision(java.util.UUID autorisation,
+                                                ca.vinaitsolution.telesoin.domain.plateforme.DecisionDeLOrganisme d) {
+                        throw new UnsupportedOperationException();
+                    }
+                };
+        DepotsEnMemoire.Episodes episodes = new DepotsEnMemoire.Episodes();
+        episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(USAGER, CIUSSS, "MPOC-STD", 1, null),
+                MAINTENANT.minus(Duration.ofDays(30)), "pilote.clinique"));
+        PoserUneQuestion parUnModele = new PoserUneQuestion(
+                ca.vinaitsolution.telesoin.application.plateforme.MoteursDIa.unique("assistant", assistant,
+                        espion -> new ca.vinaitsolution.telesoin.domain.plateforme.MoteurDIa("assistant-essai",
+                                espion.signature(), "Fournisseur d'essai (fictif)",
+                                new ca.vinaitsolution.telesoin.domain.plateforme.LieuDeTraitement("CA", "Essai"),
+                                true, true),
+                        registreVide, etablissement -> Clock.fixed(MAINTENANT, ZoneOffset.UTC)),
+                episodes, attendues, education, consentements, consentementsDAide,
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> parUnModele.executer(usager(), USAGER, "Quand est ma mesure ?"))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIaRequise.class)
+                .hasMessageStartingWith(PoserUneQuestion.USAGE_REFUSE)
+                .hasMessageContaining("aucune autorisation écrite");
+        assertThat(assistant.recue).as("aucune donnée assemblée ni transmise").isNull();
     }
 
     @Test

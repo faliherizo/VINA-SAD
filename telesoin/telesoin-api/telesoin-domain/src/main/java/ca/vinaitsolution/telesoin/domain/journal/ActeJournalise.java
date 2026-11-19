@@ -159,6 +159,13 @@ public enum ActeJournalise {
      * pour qu'un audit lise d'un trait qui a ouvert ou fermé l'IA, et quand.
      */
     ADMINISTRER_LES_AUTORISATIONS_IA("Autorisation d'utiliser l'IA inscrite, restreinte ou retirée", false),
+    /*
+     * Moteur d'IA retenu par l'établissement pour un système (Devis 20.3, ADR-0027). L'historique garde
+     * déjà l'auteur et le motif; le journal le place parmi les autres actes, avec les refus.
+     */
+    CHOISIR_LE_MOTEUR_IA("Moteur d'IA retenu par l'établissement", false),
+    /* Inventaire et fiches des systèmes d'IA exportés (Devis 21.1, 21.2, 21.4). */
+    EXPORTER_L_INVENTAIRE_IA("Inventaire des systèmes d'IA exporté", false),
 
     /*
      * Registre des événements de sécurité (Contrat 10.23.05, FONC-S08). Le registre signe déjà chaque

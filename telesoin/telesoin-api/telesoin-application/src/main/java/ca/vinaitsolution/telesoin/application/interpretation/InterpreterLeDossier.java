@@ -192,8 +192,8 @@ public class InterpreterLeDossier {
                             + "interpréter.").formatted(commande.joursDeFenetre()));
         }
 
-        SyntheseClinique synthese = SyntheseClinique.produire(donnees, interprete.rediger(donnees),
-                commande.declencheur(), maintenant);
+        SyntheseClinique synthese = SyntheseClinique.produire(donnees,
+                interprete.rediger(contexte.etablissement(), donnees), commande.declencheur(), maintenant);
         depotSyntheses.enregistrer(synthese);
         return synthese;
     }
@@ -217,10 +217,11 @@ public class InterpreterLeDossier {
                     "Aucune décision de consentement à l'aide automatisée n'est consignée pour "
                             + "cette personne. Recueillez-la avant de demander une lecture.");
         }
-        if (!decision.get().autorise(interprete.transmetHorsDuParc())) {
-            throw new AccesRefuse(interprete.transmetHorsDuParc() && decision.get().accorde()
+        boolean transmet = interprete.transmetHorsDuParc(contexte.etablissement());
+        if (!decision.get().autorise(transmet)) {
+            throw new AccesRefuse(transmet && decision.get().accorde()
                     ? "Cette personne accepte une relecture automatisée, mais refuse que ses "
-                            + "données sortent de l'établissement. Le rédacteur configuré transmet "
+                            + "données sortent de l'établissement. Le rédacteur retenu transmet "
                             + "hors du parc : la lecture n'est pas produite."
                     : "Cette personne a refusé l'aide automatisée sur son dossier.");
         }

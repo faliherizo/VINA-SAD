@@ -317,9 +317,11 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 ### Écran « Gouvernance de l'IA » — web, `/gouvernance-ia`
 
 - **Ouvert à** : Administration des comptes
-- **À quoi sert l'écran** — Consulter, en lecture seule, les autorisations écrites de l'organisme d'utiliser l'IA et les systèmes d'IA en service.
-- **Règle** — L'établissement ne modifie rien ici : pour changer une autorisation, adressez l'écrit de l'organisme à l'exploitation.
-- **En cas de difficulté** — « Aucune autorisation en vigueur, et aucun module d'IA n'est activé » décrit la situation normale d'un établissement sans IA. « Le registre est indisponible pour le moment » : réessayez plus tard.
+- **À quoi sert l'écran** — Consulter les autorisations écrites de l'organisme d'utiliser l'IA et la fiche de chaque système (finalité, données, résultats, limites, décisions influencées, supervision, évaluation, moteur, fournisseur et lieu de traitement); retenir le moteur de chaque système; exporter l'inventaire.
+- **Retenir un moteur** — Sous « Moteurs retenus et inventaire », choisissez le moteur, la date d'effet (vide : aujourd'hui) et le motif, puis « Retenir ce moteur ». Un modèle d'IA n'est retenu que sous une autorisation écrite en vigueur à cette date; revenir aux règles locales est toujours permis. Le choix est daté, conservé avec votre nom et journalisé.
+- **Exporter l'inventaire** — « Exporter l'inventaire et les fiches (JSON) » produit l'inventaire des systèmes, leurs fiches, les tiers qui reçoivent des données et le registre des autorisations, tel qu'il sert ce jour-là. L'export est journalisé.
+- **Règle** — Les autorisations ne se modifient pas ici : pour en changer une, adressez l'écrit de l'organisme à l'exploitation. Aucun moteur traité hors du Canada n'est offert (Devis 20.3).
+- **En cas de difficulté** — « Aucune autorisation en vigueur, et aucun module d'IA n'est activé » décrit la situation normale d'un établissement sans IA. « Ne sert pas aujourd'hui » : le moteur retenu est un modèle dont l'autorisation a expiré ou a été retirée; retenez les règles locales ou faites inscrire une nouvelle autorisation. « Le registre est indisponible pour le moment » : réessayez plus tard.
 
 ### Écran « Événements de sécurité » — web, `/evenements-de-securite`
 

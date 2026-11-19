@@ -34,4 +34,13 @@ public interface AssistantConversationnel {
      * déjà exprimé.
      */
     boolean transmetHorsDuParc();
+
+    /**
+     * Cet assistant est-il un modèle appris, plutôt qu'un jeu de règles déclarées ?
+     *
+     * <p>Déclaré par l'assistant, comme par le rédacteur clinique (ADR-0020) : c'est ce qui soumet son
+     * usage à l'autorisation écrite de l'organisme, et un nouvel assistant ne peut pas s'y soustraire par
+     * la configuration.
+     */
+    boolean estFondeSurUnModele();
 }

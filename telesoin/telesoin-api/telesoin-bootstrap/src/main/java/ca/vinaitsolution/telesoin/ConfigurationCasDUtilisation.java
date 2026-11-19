@@ -84,7 +84,6 @@ import ca.vinaitsolution.telesoin.domain.sante.RepertoireDesProduits;
 import ca.vinaitsolution.telesoin.application.interpretation.StatuerUneSynthese;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
-import ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa;
 import ca.vinaitsolution.telesoin.application.evaluation.ConsulterDictionnaire;
 import ca.vinaitsolution.telesoin.application.evaluation.ExtraireJeuDeDonnees;
 import ca.vinaitsolution.telesoin.application.assistance.PoserUneQuestion;
@@ -193,14 +192,14 @@ public class ConfigurationCasDUtilisation {
     }
 
     /*
-     * FONC-S13 (ADR-0020) : le rédacteur n'est servi aux cas d'utilisation qu'à travers le registre des
-     * autorisations d'IA, au jour de l'établissement — même calendrier que la garde des modules.
+     * FONC-S13 (ADR-0020, ADR-0027) : le rédacteur n'est servi aux cas d'utilisation qu'à travers le
+     * choix de l'établissement et le registre des autorisations d'IA, au jour de l'établissement — même
+     * calendrier que la garde des modules.
      */
     @Bean
-    public RedacteurSousAutorisation redacteurSousAutorisation(InterpreteClinique interpreteClinique,
-                                                               DepotAutorisationsIa autorisations,
-                                                               CalendrierDesEtablissements calendrier) {
-        return new RedacteurSousAutorisation(interpreteClinique, autorisations, calendrier);
+    public RedacteurSousAutorisation redacteurSousAutorisation(
+            ca.vinaitsolution.telesoin.application.plateforme.MoteursDIa<InterpreteClinique> moteursDeLInterpretation) {
+        return new RedacteurSousAutorisation(moteursDeLInterpretation);
     }
 
     // ------------------------------------------------------------------ Dossier de santé
@@ -479,12 +478,13 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public PoserUneQuestion poserUneQuestion(
-            ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel assistant,
+            ca.vinaitsolution.telesoin.application.plateforme.MoteursDIa<
+                    ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel> moteursDeLAssistant,
             DepotEpisodesSuivi depotEpisodes, DepotMesuresAttendues depotMesuresAttendues,
             ca.vinaitsolution.telesoin.domain.education.DepotEducation depotEducation,
             DepotConsentements depotConsentements,
             DepotConsentementsDAideAutomatisee depotConsentementsDAide, Clock horloge) {
-        return new PoserUneQuestion(assistant, depotEpisodes, depotMesuresAttendues, depotEducation,
+        return new PoserUneQuestion(moteursDeLAssistant, depotEpisodes, depotMesuresAttendues, depotEducation,
                 depotConsentements, depotConsentementsDAide, horloge);
     }
 

@@ -30,6 +30,20 @@ public enum AssujettissementALAutorisationIa {
         return fondeSurUnModele ? PAR_SON_MOTEUR : AUCUN_REGLES_DETERMINISTES;
     }
 
+    /**
+     * Le régime d'un système selon le moteur que l'établissement a retenu (Devis 20.3) : un modèle est
+     * soumis par nature; des règles le sont par leur module s'il l'exige, et sinon ne le sont pas.
+     *
+     * @param fondeSurUnModele ce que le moteur retenu déclare de lui-même
+     * @param moduleSoumis     le descripteur du module du système exige l'autorisation
+     */
+    public static AssujettissementALAutorisationIa de(boolean fondeSurUnModele, boolean moduleSoumis) {
+        if (fondeSurUnModele) {
+            return PAR_SON_MOTEUR;
+        }
+        return moduleSoumis ? PAR_SON_MODULE : AUCUN_REGLES_DETERMINISTES;
+    }
+
     /** @param moduleSoumis le descripteur du module du système exige l'autorisation */
     public boolean soumet(boolean moduleSoumis) {
         return this == PAR_SON_MOTEUR || this == PAR_SON_MODULE && moduleSoumis;

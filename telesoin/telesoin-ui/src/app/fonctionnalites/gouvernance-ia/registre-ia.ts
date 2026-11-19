@@ -32,9 +32,51 @@ export interface VueAutorisationIa {
   readonly decisions: readonly VueDecisionIa[];
 }
 
+/** Un moteur offert par la plateforme : qui le fournit, où il traite, ce qu'il est (Devis 20.3, 21.4). */
+export interface VueMoteurIa {
+  readonly cle: string;
+  readonly signature: string;
+  readonly fournisseur: string;
+  readonly pays: string;
+  readonly region: string;
+  readonly fondeSurUnModele: boolean;
+  readonly transmetHorsDuParc: boolean;
+}
+
+/** Un choix de moteur de l'établissement, daté et motivé (ADR-0027). */
+export interface VueChoixDeMoteurIa {
+  readonly moteur: string;
+  readonly effectifDu: string;
+  readonly motif: string;
+  readonly saisiPar: string;
+  readonly saisiA: string;
+}
+
+/** Les rubriques de la fiche d'un système (Devis 21.2, 21.7, 21.8). */
+export interface VueFicheIa {
+  readonly resultats: string;
+  readonly limites: string;
+  readonly decisions: string;
+  readonly supervision: string;
+  readonly evaluation: string;
+}
+
+/** Les moteurs d'un système pour l'établissement : celui qui sert, ceux qui sont offerts, l'historique. */
+export interface VueMoteursDuSysteme {
+  readonly retenu: VueMoteurIa;
+  readonly offerts: readonly VueMoteurIa[];
+  readonly offreUnChoix: boolean;
+  readonly choix: readonly VueChoixDeMoteurIa[];
+  /** Pourquoi le moteur retenu ne peut pas servir aujourd'hui; null s'il le peut. */
+  readonly empechement: string | null;
+  /** Moteur choisi que la plateforme n'offre plus; null sinon. */
+  readonly choixNonOffert: string | null;
+}
+
 /** Un système d'IA en service (10.26.04 c), décrit par le serveur à partir du code déployé. */
 export interface VueSystemeDIa {
   readonly cle: string;
+  readonly nom: string;
   readonly module: string;
   readonly finalite: string;
   readonly sources: string;
@@ -43,6 +85,8 @@ export interface VueSystemeDIa {
   readonly soumisALAutorisation: boolean;
   /** Ce qui le soumet à l'autorisation : son module, son moteur (un modèle), ou rien (ADR-0020). */
   readonly assujettissement: 'PAR_SON_MODULE' | 'PAR_SON_MOTEUR' | 'AUCUN_REGLES_DETERMINISTES';
+  readonly fiche: VueFicheIa;
+  readonly moteurs: VueMoteursDuSysteme;
 }
 
 export type SituationDeLIa =
@@ -107,6 +151,18 @@ export function regimeDuSysteme(usage: VueSystemeDIa): string {
   }
 }
 
+/** Où le moteur traite les données, en toutes lettres (Devis 20.3). */
+export function lieuDuMoteur(moteur: VueMoteurIa): string {
+  return `${moteur.pays === 'CA' ? 'Canada' : moteur.pays}, ${moteur.region}`;
+}
+
+/** Ce qu'est le moteur, dit sans couleur : un modèle exige l'autorisation écrite, des règles non. */
+export function natureDuMoteur(moteur: VueMoteurIa): string {
+  return moteur.fondeSurUnModele
+    ? 'modèle d’intelligence artificielle, autorisation écrite requise'
+    : 'règles déclarées, sans modèle';
+}
+
 const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
   A_VENIR: 'À venir',
   EN_VIGUEUR: 'En vigueur',
@@ -116,8 +172,9 @@ const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
 
 /**
  * Registre de la gouvernance de l'IA (FONC-S13, Contrat 10.26) : la situation de l'établissement,
- * chaque autorisation avec ses rubriques a) à e) et l'historique des décisions, puis la description des
- * systèmes d'IA en service.
+ * chaque autorisation avec ses rubriques a) à e) et l'historique des décisions, puis la fiche de chaque
+ * système (Devis 21.2) avec le moteur que l'établissement a retenu, son fournisseur et son lieu de
+ * traitement (Devis 20.3, 21.4, ADR-0027).
  *
  * <p>Lecture seule : l'exploitation y branche ses actions par {@link aDecider}; l'établissement le
  * consulte tel quel. La situation est dite en toutes lettres, jamais par la seule couleur.
@@ -189,10 +246,11 @@ const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
       }
     </ul>
 
-    <h3 class="titre" [id]="prefixe() + '-usages'">Registre des usages (10.26.04 c)</h3>
+    <h3 class="titre" [id]="prefixe() + '-usages'">Registre des usages et fiches (10.26.04 c, Devis 21.1-21.4)</h3>
     <ul class="usages" [attr.aria-labelledby]="prefixe() + '-usages'">
       @for (usage of vue.usages; track usage.cle) {
         <li class="usage">
+          <h4 class="usage__nom">{{ usage.nom }}</h4>
           <p><strong>{{ usage.finalite }}</strong></p>
           <p class="attenue">Sources : {{ usage.sources }}</p>
           <p class="attenue">
@@ -201,6 +259,50 @@ const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
             · module {{ usage.module }}
           </p>
           <p class="attenue">{{ regime(usage) }}</p>
+          <p class="attenue">
+            Moteur retenu : {{ usage.moteurs.retenu.signature }} — fournisseur : {{ usage.moteurs.retenu.fournisseur }}
+            — traitement : {{ lieu(usage.moteurs.retenu) }} — {{ nature(usage.moteurs.retenu) }}
+          </p>
+          @if (usage.moteurs.empechement) {
+            <p class="ts-avis ts-avis--avertissement">
+              <strong>Ne sert pas aujourd'hui.</strong> {{ usage.moteurs.empechement }}.
+            </p>
+          }
+          @if (usage.moteurs.choixNonOffert) {
+            <p class="ts-avis ts-avis--avertissement">
+              <strong>Moteur choisi retiré.</strong> La plateforme n'offre plus « {{ usage.moteurs.choixNonOffert }} » :
+              le moteur par défaut sert, sous sa propre signature.
+            </p>
+          }
+          <dl class="rubriques">
+            <dt>Résultats produits</dt>
+            <dd>{{ usage.fiche.resultats }}</dd>
+            <dt>Limites connues</dt>
+            <dd>{{ usage.fiche.limites }}</dd>
+            <dt>Processus et décisions influencés</dt>
+            <dd>{{ usage.fiche.decisions }}</dd>
+            <dt>Supervision humaine</dt>
+            <dd>{{ usage.fiche.supervision }}</dd>
+            <dt>Évaluation</dt>
+            <dd>{{ usage.fiche.evaluation }}</dd>
+            <dt>Moteurs offerts</dt>
+            <dd>
+              @for (offert of usage.moteurs.offerts; track offert.cle) {
+                <span class="offert">{{ offert.signature }} ({{ offert.fournisseur }}; {{ lieu(offert) }})</span>
+              }
+            </dd>
+          </dl>
+          @if (usage.moteurs.choix.length > 0) {
+            <ol class="decisions" [attr.aria-label]="'Choix de moteur — ' + usage.nom">
+              @for (choix of usage.moteurs.choix; track choix.saisiA) {
+                <li>
+                  <strong>{{ choix.moteur }}</strong> à partir du {{ choix.effectifDu | date: 'longDate' }} :
+                  {{ choix.motif }}
+                  <span class="attenue">— retenu par {{ choix.saisiPar }} le {{ choix.saisiA | date: 'medium' }}</span>
+                </li>
+              }
+            </ol>
+          }
         </li>
       }
     </ul>
@@ -267,6 +369,19 @@ const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
       margin: 0;
     }
 
+    .usage__nom {
+      margin: 0 0 var(--ts-espace-1);
+      font-size: var(--ts-taille-m);
+    }
+
+    .usage .ts-avis {
+      margin-top: var(--ts-espace-2);
+    }
+
+    .offert {
+      display: block;
+    }
+
     .attenue {
       color: var(--ts-texte-attenue);
       font-size: var(--ts-taille-s);
@@ -290,6 +405,14 @@ export class RegistreIa {
 
   protected regime(usage: VueSystemeDIa): string {
     return regimeDuSysteme(usage);
+  }
+
+  protected lieu(moteur: VueMoteurIa): string {
+    return lieuDuMoteur(moteur);
+  }
+
+  protected nature(moteur: VueMoteurIa): string {
+    return natureDuMoteur(moteur);
   }
 
   protected etat(autorisation: VueAutorisationIa): string {

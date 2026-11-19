@@ -149,6 +149,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 etablissement.code(), usager, maintenant);
         // Lot A1 (071) : structure, port d'attache, rattachement et paramètre local de l'établissement.
         StructureSadDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot 15 (074) : un moteur d'IA retenu, effacé avec l'établissement.
+        MoteursIaDEssai.peupler(jdbc, etablissement, marque);
         return usager;
     }
 
