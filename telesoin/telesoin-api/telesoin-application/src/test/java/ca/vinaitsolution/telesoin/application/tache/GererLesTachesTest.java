@@ -392,6 +392,23 @@ class GererLesTachesTest {
         }
 
         @Test
+        @DisplayName("faire avancer : hors de ses équipes, l'adresse saisie à la main ne fait rien avancer")
+        void transitionCloisonneeParLEquipe() {
+            String identifiant = ouverte(new IdentifiantEquipe(UUID.randomUUID()));
+            String etatAvant = seule().etat();
+
+            assertThatThrownBy(() -> gerer.transiter(intervenante().avecPortee(
+                    Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES)), identifiant,
+                    new GererLesTaches.Passage("DEMARRER", null)))
+                    .isInstanceOf(AccesRefuse.class);
+
+            assertThat(seule().etat()).isEqualTo(etatAvant);
+            assertThat(gerer.historique(intervenante(), identifiant).transitions()).hasSize(1);
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("DEMARRER", null));
+            assertThat(seule().etat()).isNotEqualTo(etatAvant);
+        }
+
+        @Test
         @DisplayName("une tâche close ne change plus de porteur")
         void tacheClose() {
             String identifiant = ouverte(null);

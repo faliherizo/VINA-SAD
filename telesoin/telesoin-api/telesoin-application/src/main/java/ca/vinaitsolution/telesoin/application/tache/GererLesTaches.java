@@ -179,11 +179,14 @@ public class GererLesTaches {
      * Fait avancer une tâche selon le cycle de vie qu'elle a retenu (DYN-08).
      *
      * <p>La permission vient de la transition configurée par l'établissement, non d'un rôle codé :
-     * c'est ce qui permet de réserver « Valider » au médecin sans livraison.
+     * c'est ce qui permet de réserver « Valider » au médecin sans livraison. Même portée d'équipe
+     * que la réassignation : une adresse saisie à la main ne doit pas faire avancer une tâche que
+     * la file a cachée.
      */
     @Journalise(ActeJournalise.FAIRE_AVANCER_UNE_TACHE)
     public void transiter(ContexteAutorisation contexte, String identifiant, Passage passage) {
         Tache tache = charger(contexte, identifiant);
+        portee.exiger(contexte, GERER, tache.equipeAssignee());
         DefinitionDeCycleDeVie cycle = cycleDe(tache);
         TransitionDuCycle transition = cycle.transition(passage.transition(), tache.position().etat());
         if (!contexte.possedePermission(transition.permission())) {

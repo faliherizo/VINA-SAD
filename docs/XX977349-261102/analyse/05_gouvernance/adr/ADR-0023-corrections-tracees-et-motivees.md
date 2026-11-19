@@ -60,5 +60,6 @@ et l'équipe ne le lit pas.
   déclencheur ni nouvelle exception de destruction (la table et ses exceptions de 067 suffisent).
 - Négatives : `VueEtapeDeTache` porte une `nature` et deux porteurs que les autres lignes laissent
   vides; un établissement peut rendre le motif de réassignation facultatif.
-- Hors portée : la transition du cycle de vie (`transiter`) ne contrôle pas encore la portée d'équipe;
-  les réassignations passées ne sont pas reconstituées (ni auteur ni instant connus).
+- Suivi : la transition du cycle de vie (`transiter`) exige désormais la même portée d'équipe que la
+  réassignation (2026-11-19, `GererLesTachesTest.transitionCloisonneeParLEquipe`).
+- Hors portée : les réassignations passées ne sont pas reconstituées (ni auteur ni instant connus).
