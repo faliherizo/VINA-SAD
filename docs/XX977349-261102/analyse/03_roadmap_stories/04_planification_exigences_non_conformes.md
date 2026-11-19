@@ -239,7 +239,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 8 | DCI/DPE, lancement contextuel | 19.10 | ⛔ Bloqué — après le lot 5 |
 | 9 | Conservation, gel, épuration | 16.19, 16.14 | ⏳ À traiter |
 | 10 | Consentements par finalité | 16.18 | ✅ Fait (ADR-0028, Liquibase 075) — reste portail, recherche, saisie par l'usager |
-| 11 | Journalisation complète | 16.13, 18.13, 16.15 | 🔄 En intégration (16.15 ✅) |
+| 11 | Journalisation complète | 16.13, 18.13, 16.15 | ✅ Fait — develop `859cdd8` (16.15 ✅ ; politique de journalisation à rédiger par l’organisme) |
 | 12 | Accès de soutien encadré | 16.7 | ⏳ À traiter |
 | 13 | Haute disponibilité et observabilité | 17.5, 13.8, 14.4, 19.2 | ⏳ À traiter — dépendances à obtenir hors ligne |
 | 14 | Chaîne de livraison, SBOM | 13.11, 16.3-16.5, 14.7 | ⏳ À traiter |
@@ -355,3 +355,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot C1 — Devis 2.1 à 2.5 | (agent, fusionné) Demandes de services sur le moteur de cycles de vie, file et compteurs, jalons et rapport des délais, orientation interne, listes d'attente (ADR-0029, Liquibase 076). 2.1, 2.2, 2.5 ✅; 2.3, 2.4 🟡 |
 | 2026-11-19 | Lot D1 — Devis 4.2, 4.11 | (agent, fusionné) Plans d'intervention typés, versions complètes en ajout seul, comparaison écrite entre deux versions (ADR-0030, Liquibase 077). 4.11 ✅; 4.2 🟡 |
 | 2026-11-19 | Planificateur | Les 70 critères fonctionnels du Devis planifiés par lot, story et statut; vague 3 rattachée aux lots |
+| 2026-11-19 | Lot TI 11 | Intégré et vérifié sur develop (Maven, Karma 553, e2e 841, exigences 237); types de plan et responsables possibles classés lectures sans usager |
