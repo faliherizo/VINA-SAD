@@ -38,11 +38,14 @@ async function ouvrir(page: Page, compte: NomDeCompte, chemin: string): Promise<
 /**
  * Les messages de confirmation appartiennent à la coquille, éprouvée par ses propres scénarios : on
  * les ferme avant de mesurer l'écran.
+ *
+ * <p>Un message peut aussi se retirer seul entre le décompte et le clic : le clic est donc borné, et
+ * son échec n'est pas une erreur — c'est le décompte suivant qui dit s'il en reste.
  */
 async function fermerLesMessages(page: Page): Promise<void> {
   const fermer = page.getByRole('button', { name: 'Fermer le message' });
   while ((await fermer.count()) > 0) {
-    await fermer.first().click();
+    await fermer.first().click({ timeout: 2_000 }).catch(() => undefined);
   }
 }
 
