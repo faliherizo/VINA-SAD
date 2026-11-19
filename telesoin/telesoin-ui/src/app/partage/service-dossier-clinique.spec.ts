@@ -26,7 +26,7 @@ describe('Dossier clinique d’un usager', () => {
 
   const note: VueNote = {
     identifiant: 'n-1', type: 'APPEL', libelleType: 'Appel', resume: 'Appel de suivi', dureeMinutes: 15,
-    alerteLiee: null, noteRectifiee: null, auteur: 'inf.tremblay',
+    alerteLiee: null, noteRectifiee: null, motifRectification: null, auteur: 'inf.tremblay',
     realiseeA: '2026-11-17T14:00:00Z', consigneeA: '2026-11-17T14:05:00Z',
   };
   const remise: VueRemise = {
@@ -159,17 +159,19 @@ describe('Dossier clinique d’un usager', () => {
     expect(succes).toHaveBeenCalledWith('Intervention consignée.');
   });
 
-  it('rectifie une note sans la modifier, et un refus le dit à l’appelant', async () => {
+  it('rectifie une note sans la modifier, motif transmis, et un refus le dit à l’appelant', async () => {
     await chargerProfessionnel();
     const adresse = urlApi('/api/interventions/n-1/rectification');
 
-    const acceptee = service.rectifier('n-1', 'Texte corrigé');
-    http.expectOne(adresse).flush({});
+    const acceptee = service.rectifier('n-1', 'Texte corrigé', 'Erreur de saisie');
+    const envoi = http.expectOne(adresse);
+    expect(envoi.request.body).toEqual({ resume: 'Texte corrigé', motif: 'Erreur de saisie' });
+    envoi.flush({});
     await laisserFiler();
     lire(notes).flush(page([note]));
     expect(await acceptee).toBeTrue();
 
-    const refusee = service.rectifier('n-1', 'Texte corrigé');
+    const refusee = service.rectifier('n-1', 'Texte corrigé', 'Erreur de saisie');
     http.expectOne(adresse).flush(null, { status: 409, statusText: 'Conflit' });
     expect(await refusee).toBeFalse();
   });

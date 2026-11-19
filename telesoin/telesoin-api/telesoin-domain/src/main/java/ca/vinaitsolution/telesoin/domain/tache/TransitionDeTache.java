@@ -13,15 +13,27 @@ import java.util.UUID;
  * sur la tâche; celui d'une étape intermédiaire (« Renvoyer à l'infirmière : dosage à revoir »)
  * n'existait qu'au journal d'utilisation, qui consigne l'acte sans son texte.
  *
- * <p>La ligne d'<strong>origine</strong> n'a ni état de départ ni transition : elle dit dans quel
- * état la tâche a été ouverte, par qui et quand. Une ligne immuable, conservée en ajout seul.
+ * <p>Trois natures de ligne, toutes immuables et conservées en ajout seul :
  *
- * @param de         code de l'état de départ; absent pour la ligne d'origine
- * @param vers       code de l'état d'arrivée
- * @param transition code de la transition empruntée; absent pour la ligne d'origine
+ * <ul>
+ *   <li>l'<strong>ouverture</strong>, sans état de départ ni transition : dans quel état la tâche a
+ *       été ouverte, par qui et quand ;</li>
+ *   <li>la <strong>transition</strong> du cycle de vie, d'un état à un autre ;</li>
+ *   <li>la <strong>réassignation</strong> (Devis 2.7 et 5.5), qui change le porteur et non l'état :
+ *       elle part de l'état courant et y reste, sans transition, et dit à qui la tâche était confiée
+ *       et à qui elle l'est désormais. Elle vit dans le même historique que les transitions parce
+ *       que c'est là que se relit la suite d'une tâche : une tâche passée de main en main pendant une
+ *       absence doit se lire d'un trait, et non en recoupant deux registres.</li>
+ * </ul>
+ *
+ * @param de            code de l'état de départ; absent pour la ligne d'origine
+ * @param vers          code de l'état d'arrivée
+ * @param transition    code de la transition empruntée; absent pour l'origine et la réassignation
+ * @param reassignation le changement de porteur; présent pour la seule réassignation
  */
 public record TransitionDeTache(UUID identifiant, String de, String vers, String transition,
-                                int versionDuCycle, String auteur, Instant survenueA, String motif) {
+                                int versionDuCycle, String auteur, Instant survenueA, String motif,
+                                ChangementDePorteur reassignation) {
 
     static final int MOTIF_MAXIMAL = 512;
 
@@ -31,9 +43,7 @@ public record TransitionDeTache(UUID identifiant, String de, String vers, String
         if (vers == null || vers.isBlank() || versionDuCycle < 1) {
             throw new RegleMetierViolee("Une ligne d'historique dit où la tâche est arrivée, sous quelle version.");
         }
-        if ((de == null) != (transition == null)) {
-            throw new RegleMetierViolee("Seule l'ouverture d'une tâche n'a ni état de départ ni transition.");
-        }
+        exigerUneNatureCoherente(de, vers, transition, reassignation);
         if (auteur == null || auteur.isBlank()) {
             throw new RegleMetierViolee("Chaque pas d'une tâche est imputable.");
         }
@@ -45,6 +55,38 @@ public record TransitionDeTache(UUID identifiant, String de, String vers, String
         }
     }
 
+    /** Un pas du cycle de vie, ou l'ouverture : aucune réassignation. */
+    public TransitionDeTache(UUID identifiant, String de, String vers, String transition, int versionDuCycle,
+                             String auteur, Instant survenueA, String motif) {
+        this(identifiant, de, vers, transition, versionDuCycle, auteur, survenueA, motif, null);
+    }
+
+    private static void exigerUneNatureCoherente(String de, String vers, String transition,
+                                                 ChangementDePorteur reassignation) {
+        if (reassignation == null && (de == null) != (transition == null)) {
+            throw new RegleMetierViolee("Seule l'ouverture d'une tâche n'a ni état de départ ni transition.");
+        }
+        if (reassignation != null && (transition != null || !vers.equals(de))) {
+            throw new RegleMetierViolee(
+                    "Une réassignation change le porteur, non l'état : elle reste dans l'état courant, sans transition.");
+        }
+    }
+
+    /**
+     * Qui portait la tâche, et qui la porte désormais. Un intervenant absent signifie que la tâche
+     * revient à son équipe seule — l'équipe, elle, ne change pas à la réassignation.
+     */
+    public record ChangementDePorteur(String intervenantAvant, String intervenantApres) {
+
+        public ChangementDePorteur {
+            intervenantAvant = intervenantAvant == null || intervenantAvant.isBlank() ? null : intervenantAvant.strip();
+            intervenantApres = intervenantApres == null || intervenantApres.isBlank() ? null : intervenantApres.strip();
+            if (Objects.equals(intervenantAvant, intervenantApres)) {
+                throw new RegleMetierViolee("La tâche est déjà confiée à ce porteur : rien n'est réassigné.");
+            }
+        }
+    }
+
     /** L'ouverture : la tâche naît dans l'état initial de sa version, sans transition ni motif. */
     public static TransitionDeTache origine(String etatInitial, int versionDuCycle, String auteur,
                                             Instant survenueA) {
@@ -53,6 +95,10 @@ public record TransitionDeTache(UUID identifiant, String de, String vers, String
     }
 
     public boolean estOrigine() {
-        return transition == null;
+        return de == null;
+    }
+
+    public boolean estReassignation() {
+        return reassignation != null;
     }
 }

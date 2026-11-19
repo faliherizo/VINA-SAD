@@ -20,6 +20,11 @@ export interface VueNote {
   readonly dureeMinutes: number;
   readonly alerteLiee: string | null;
   readonly noteRectifiee: string | null;
+  /**
+   * Pourquoi cette note en rectifie une autre (Devis 4.7). Absent d'une note originale, et d'une
+   * rectification consignée avant que le motif ne soit exigé : l'écran le dit, sans rien inventer.
+   */
+  readonly motifRectification: string | null;
   readonly auteur: string;
   readonly realiseeA: string;
   readonly consigneeA: string;
@@ -136,13 +141,14 @@ export class ServiceDossierClinique {
     );
   }
 
-  async rectifier(identifiant: string, resume: string): Promise<boolean> {
+  /** Ajoute une note rectificative motivée; le serveur refuse une rectification sans motif. */
+  async rectifier(identifiant: string, resume: string, motif: string): Promise<boolean> {
     return this.agir(
       () =>
         firstValueFrom(
           this.http.post(
             urlApi(`/api/interventions/${encodeURIComponent(identifiant)}/rectification`),
-            { resume },
+            { resume, motif },
           ),
         ) as Promise<unknown>,
       'Rectification consignée. La note d’origine demeure lisible.',

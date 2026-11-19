@@ -44,6 +44,7 @@ describe('ServiceTaches', () => {
     creeeA: '2027-11-15T12:00:00Z',
     etatDuCycle: 'A_FAIRE',
     transitions: [],
+    motifDeReassignationExige: true,
   };
 
   function page(elements: readonly VueTache[], numeroPage: number, total: number): Page<VueTache> {
@@ -202,7 +203,18 @@ describe('ServiceTaches', () => {
       expect(await attente).toBeTrue();
     });
 
-  it('une réassignation transmet la personne visée', async () => {
+  it('une réassignation transmet la personne visée et son motif', async () => {
+    const attente = service.reassigner('T-1', 'inf.gagnon', 'Absence de l’infirmière');
+    await laisserPartirLesRequetes();
+    const requete = http.expectOne((appel) => appel.url.endsWith('/api/taches/T-1/reassignation'));
+
+    expect(requete.request.body).toEqual({ assigneA: 'inf.gagnon', motif: 'Absence de l’infirmière' });
+    requete.flush({});
+    await repondre([tache]);
+    expect(await attente).toBeTrue();
+  });
+
+  it('une réassignation sans motif, là où il n’est pas exigé, ne transmet que la personne', async () => {
     const attente = service.reassigner('T-1', 'inf.gagnon');
     await laisserPartirLesRequetes();
     const requete = http.expectOne((appel) => appel.url.endsWith('/api/taches/T-1/reassignation'));
@@ -278,11 +290,19 @@ describe('ServiceTaches', () => {
       complet: true,
       transitions: [
         {
+          nature: 'OUVERTURE', intervenantAvant: null, intervenantApres: null,
           de: null, libelleDe: null, vers: 'A_FAIRE', libelleVers: 'À faire', transition: null,
           libelleTransition: null, versionDuCycle: 1, auteur: 'inf.tremblay',
           survenueA: '2027-11-15T12:00:00Z', motif: null,
         },
         {
+          nature: 'REASSIGNATION', intervenantAvant: 'inf.tremblay', intervenantApres: 'inf.lavoie',
+          de: 'A_FAIRE', libelleDe: 'À faire', vers: 'A_FAIRE', libelleVers: 'À faire', transition: null,
+          libelleTransition: null, versionDuCycle: 1, auteur: 'chef.equipe',
+          survenueA: '2027-11-15T12:30:00Z', motif: 'Absence',
+        },
+        {
+          nature: 'TRANSITION', intervenantAvant: null, intervenantApres: null,
           de: 'A_FAIRE', libelleDe: 'À faire', vers: 'ANNULEE', libelleVers: 'Annulée',
           transition: 'ANNULER', libelleTransition: 'Annuler', versionDuCycle: 1,
           auteur: 'inf.tremblay', survenueA: '2027-11-15T13:00:00Z', motif: 'Doublon',

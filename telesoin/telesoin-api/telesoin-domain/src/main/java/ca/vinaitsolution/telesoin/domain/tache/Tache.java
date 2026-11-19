@@ -110,6 +110,13 @@ public final class Tache {
     public record Passage(String transition, String motif, String auteur, Instant maintenant) {
     }
 
+    /**
+     * Une demande de réassignation : à quel intervenant confier la tâche — aucun pour la rendre à son
+     * équipe —, pourquoi, par qui et quand.
+     */
+    public record Reassignation(String intervenant, String motif, String auteur, Instant maintenant) {
+    }
+
     public static Tache reconstituer(UUID identifiant, IdentifiantUsager usager,
                                      IdentifiantEtablissement etablissement, OrigineTache origine,
                                      UUID faitDeclencheur, String creePar, Instant creeeA,
@@ -146,7 +153,11 @@ public final class Tache {
         echeance = nouvelleEcheance;
     }
 
-    public void assigner(String intervenant, IdentifiantEquipe equipe) {
+    /**
+     * Privée depuis que la réassignation est tracée : un changement de porteur passe par
+     * {@link #reassigner}, qui le consigne, et ne peut plus se faire en silence.
+     */
+    private void assigner(String intervenant, IdentifiantEquipe equipe) {
         boolean sansIntervenant = intervenant == null || intervenant.isBlank();
         if (sansIntervenant && equipe == null) {
             throw new RegleMetierViolee(
@@ -154,6 +165,34 @@ public final class Tache {
         }
         assigneA = sansIntervenant ? null : intervenant.trim();
         equipeAssignee = equipe;
+    }
+
+    /**
+     * Confie la tâche à un autre intervenant, ou la rend à son équipe, et le consigne à l'historique
+     * (Devis 2.7 et 5.5) : qui la portait, qui la porte, qui l'a décidé, quand et pourquoi.
+     *
+     * <p>Une réassignation silencieuse est exactement ce que le transfert de charge de cas doit
+     * éviter : la personne qui reçoit une tâche en cours doit pouvoir lire d'où elle vient. Le motif
+     * est exigé selon la règle de l'établissement, que le cas d'utilisation lit et passe ici.
+     *
+     * <p>Une tâche close ne se réassigne plus : il n'y a plus rien à reprendre, et changer son porteur
+     * réécrirait après coup qui en répondait.
+     */
+    public void reassigner(Reassignation demande, boolean motifExige) {
+        if (etat.estTerminale()) {
+            throw new RegleMetierViolee("Une tâche close ne change plus de porteur : il dit qui en répondait.");
+        }
+        if (motifExige && (demande.motif() == null || demande.motif().isBlank())) {
+            throw new RegleMetierViolee("La réassignation exige un motif : sans lui, la personne qui reprend la "
+                    + "tâche ne saura pas pourquoi elle lui revient.");
+        }
+        // La ligne est formée avant tout changement : un motif trop long ou un porteur inchangé est
+        // refusé sans que la tâche ait bougé.
+        TransitionDeTache ligne = new TransitionDeTache(UUID.randomUUID(), position.etat(), position.etat(), null,
+                position.version(), demande.auteur(), demande.maintenant(), demande.motif(),
+                new TransitionDeTache.ChangementDePorteur(assigneA, demande.intervenant()));
+        assigner(demande.intervenant(), equipeAssignee);
+        transitionsEmpruntees.add(ligne);
     }
 
     /**

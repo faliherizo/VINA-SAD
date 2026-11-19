@@ -168,6 +168,7 @@ const NOTES_SIMULEES = {
       consigneeA: '2026-08-17T14:00:00Z',
       consigneePar: 'inf.tremblay',
       noteRectifiee: null,
+      motifRectification: null,
     },
   ],
   numeroPage: 0,
@@ -589,6 +590,9 @@ const HISTORIQUE_PAR_DEFAUT = {
   complet: true,
   transitions: [
     {
+      nature: 'OUVERTURE',
+      intervenantAvant: null,
+      intervenantApres: null,
       de: null,
       libelleDe: null,
       vers: 'A_FAIRE',

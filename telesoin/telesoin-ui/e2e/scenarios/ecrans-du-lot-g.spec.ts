@@ -42,6 +42,8 @@ const TACHE_A_FAIRE = {
     { code: 'TERMINER', libelle: 'Terminer', motifExige: false },
     { code: 'ANNULER', libelle: 'Annuler', motifExige: true },
   ],
+  // Devis 2.7, 5.5 : règle de l'établissement, motif exigé par défaut.
+  motifDeReassignationExige: true,
 };
 
 const TACHE_EN_RETARD = {
@@ -158,6 +160,9 @@ const HISTORIQUE_PARTIEL = {
   complet: false,
   transitions: [
     {
+      nature: 'OUVERTURE',
+      intervenantAvant: null,
+      intervenantApres: null,
       de: null,
       libelleDe: null,
       vers: 'A_FAIRE',
@@ -170,6 +175,9 @@ const HISTORIQUE_PARTIEL = {
       motif: null,
     },
     {
+      nature: 'TRANSITION',
+      intervenantAvant: null,
+      intervenantApres: null,
       de: 'EN_COURS',
       libelleDe: 'En cours',
       vers: 'A_FAIRE',
@@ -181,8 +189,93 @@ const HISTORIQUE_PARTIEL = {
       survenueA: '2026-08-19T14:30:00Z',
       motif: 'Posologie à préciser avant validation',
     },
+    {
+      // Devis 2.7, 5.5 : la réassignation est un pas de l'historique, de qui à qui, et pourquoi.
+      nature: 'REASSIGNATION',
+      intervenantAvant: 'inf.tremblay',
+      intervenantApres: null,
+      de: 'A_FAIRE',
+      libelleDe: 'À faire',
+      vers: 'A_FAIRE',
+      libelleVers: 'À faire',
+      transition: null,
+      libelleTransition: null,
+      versionDuCycle: 1,
+      auteur: 'chef.equipe',
+      survenueA: '2026-08-20T08:00:00Z',
+      motif: 'Congé de l’infirmière',
+    },
   ],
 };
+
+/**
+ * Devis 2.7, 5.5 — la réassignation demande le motif que l'établissement exige, et le transmet.
+ */
+test.describe('Réassignation motivée d’une tâche', () => {
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page, { taches: FILE_TACHES });
+  });
+
+  test('le motif exigé est annoncé; sans lui, rien ne part; avec lui, il est transmis', async ({
+    page,
+  }) => {
+    let corps: unknown = null;
+    await page.route('**/api/taches/*/reassignation', async (route) => {
+      corps = route.request().postDataJSON();
+      await route.fulfill({ status: 204 });
+    });
+    await page.goto('/taches');
+    await page.getByRole('button', { name: /^Réassigner… — Rappeler/ }).click();
+
+    const dialogue = page.getByRole('dialog', { name: 'Réassigner la tâche' });
+    await expect(dialogue).toBeVisible();
+    const motif = dialogue.getByRole('textbox', { name: /Motif \(obligatoire\)/ });
+    await expect(motif).toHaveAttribute('required', '');
+    await expect(motif).toHaveAccessibleDescription(/consigné à l'historique/);
+    const valider = dialogue.getByRole('button', { name: 'Réassigner', exact: true });
+
+    await dialogue.getByRole('textbox', { name: 'Confier à' }).fill('inf.lavoie');
+    await expect(valider).toBeDisabled();
+    await verifierLAccessibilite(page, 'Tâches — réassignation, motif manquant');
+
+    await motif.fill('Congé de l’infirmière');
+    await expect(valider).toBeEnabled();
+    await valider.click();
+
+    await expect(dialogue).toBeHidden();
+    expect(corps).toEqual({ assigneA: 'inf.lavoie', motif: 'Congé de l’infirmière' });
+  });
+
+  test('là où l’établissement ne l’exige pas, le motif est facultatif', async ({ page }) => {
+    await simulerLApi(page, {
+      taches: { ...FILE_TACHES, elements: [{ ...TACHE_A_FAIRE, motifDeReassignationExige: false }] },
+    });
+    await page.goto('/taches');
+    await page.getByRole('button', { name: /^Réassigner… — Rappeler/ }).click();
+
+    const dialogue = page.getByRole('dialog', { name: 'Réassigner la tâche' });
+    await expect(dialogue.getByRole('textbox', { name: /Motif \(facultatif\)/ })).not.toHaveAttribute(
+      'required',
+      '',
+    );
+    await dialogue.getByRole('textbox', { name: 'Confier à' }).fill('inf.lavoie');
+    await expect(dialogue.getByRole('button', { name: 'Réassigner', exact: true })).toBeEnabled();
+  });
+
+  for (const { nom, largeur, hauteur } of LARGEURS) {
+    test(`réassignation ouverte, sans débordement ni recouvrement — ${nom}`, async ({ page }) => {
+      await page.setViewportSize({ width: largeur, height: hauteur });
+      await page.goto('/taches');
+      await page.getByRole('button', { name: /^Réassigner… — Rappeler/ }).click();
+      await expect(page.getByRole('dialog', { name: 'Réassigner la tâche' })).toBeVisible();
+      const ecran = `Tâches — réassignation (${nom})`;
+      await verifierAucunDebordement(page, ecran);
+      await verifierAucunRecouvrementGeneral(page, ecran);
+      await verifierLesCibles(page, ecran);
+    });
+  }
+});
 
 test.describe('Historique d’une tâche (DYN-08)', () => {
   test.beforeEach(async ({ page }) => {
@@ -201,11 +294,17 @@ test.describe('Historique d’une tâche (DYN-08)', () => {
     await expect(dialogue).toBeVisible();
     await expect(dialogue.getByText('Historique partiel')).toBeVisible();
     const pas = dialogue.getByRole('listitem');
-    await expect(pas).toHaveCount(2);
+    await expect(pas).toHaveCount(3);
     await expect(pas.nth(0)).toContainText('Ouverture');
     await expect(pas.nth(1)).toContainText('Renvoyer à l’infirmière');
     await expect(pas.nth(1)).toContainText('dr.gagnon');
     await expect(pas.nth(1)).toContainText('Motif : Posologie à préciser avant validation');
+    // Devis 2.7, 5.5 : la réassignation dit de qui à qui — « l’équipe » quand personne n'est nommé.
+    await expect(pas.nth(2)).toContainText('Réassignation');
+    await expect(pas.nth(2)).toContainText('inf.tremblay');
+    await expect(pas.nth(2)).toContainText('l’équipe');
+    await expect(pas.nth(2)).toContainText('chef.equipe');
+    await expect(pas.nth(2)).toContainText('Motif : Congé de l’infirmière');
     await verifierLAccessibilite(page, 'Tâches — historique ouvert');
 
     await page.keyboard.press('Escape');

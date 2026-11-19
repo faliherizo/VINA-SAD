@@ -908,18 +908,25 @@ class ParcoursHttpCompletTest {
             assertThat(note.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
             String identifiant = valeur(note.getBody(), "identifiant");
+            assertThat(post("/api/interventions/" + identifiant + "/rectification", intervenant(),
+                    "{\"resume\":\"Correction sans motif\"}").getStatusCode())
+                    .as("Devis 4.7 : une rectification sans motif est refusée")
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
             ResponseEntity<String> rectification =
                     post("/api/interventions/" + identifiant + "/rectification", intervenant(),
-                            "{\"resume\":\"Correction : l'appel portait sur la dyspnée.\"}");
+                            "{\"resume\":\"Correction : l'appel portait sur la dyspnée.\","
+                                    + "\"motif\":\"Sujet de l'appel mal consigné\"}");
             assertThat(rectification.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
             String notes = get("/api/interventions/usagers/" + USAGER + "?page=0&taille=20",
                     intervenant()).getBody();
             assertThat(notes)
-                    .as("la note d'origine demeure lisible à côté de sa rectification")
+                    .as("la note d'origine demeure lisible à côté de sa rectification, qui dit pourquoi")
                     .contains("saturation stable")
                     .contains("Correction")
-                    .contains("noteRectifiee");
+                    .contains("noteRectifiee")
+                    .contains("\"motifRectification\":\"Sujet de l'appel mal consigné\"")
+                    .doesNotContain("Correction sans motif");
         }
 
         @Test
@@ -997,6 +1004,10 @@ class ParcoursHttpCompletTest {
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
                     "{\"assigneA\":\"inf.lavoie\"}").getStatusCode())
+                    .as("Devis 2.7, 5.5 : sans motif, la réassignation est refusée par défaut")
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
+                    "{\"assigneA\":\"inf.lavoie\",\"motif\":\"Absence de l'infirmière\"}").getStatusCode())
                     .isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(post("/api/taches/" + identifiant + "/transitions/TERMINER", intervenant(), "")
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
@@ -1006,14 +1017,15 @@ class ParcoursHttpCompletTest {
                     .as("une tâche achevée ne se rouvre pas")
                     .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
 
-            // DYN-08 : l'ouverture et chaque pas, dans l'ordre; la réassignation n'est pas un pas,
-            // et le pas refusé n'a rien écrit.
+            // DYN-08 : l'ouverture et chaque pas, dans l'ordre, la réassignation comprise (Devis 2.7,
+            // 5.5) avec ses porteurs et son motif; les gestes refusés n'ont rien écrit.
             ResponseEntity<String> historique = get("/api/taches/" + identifiant + "/historique", intervenant());
             assertThat(historique.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(historique.getBody()).contains("\"complet\":true")
                     .containsSubsequence("\"vers\":\"A_FAIRE\"", "\"transition\":\"DEMARRER\"",
-                            "\"libelleVers\":\"Faite\"");
-            assertThat(historique.getBody().split("\"versionDuCycle\"")).hasSize(4);
+                            "\"nature\":\"REASSIGNATION\"", "\"motif\":\"Absence de l'infirmière\"",
+                            "\"intervenantApres\":\"inf.lavoie\"", "\"libelleVers\":\"Faite\"");
+            assertThat(historique.getBody().split("\"versionDuCycle\"")).hasSize(5);
             assertThat(get("/api/taches/" + UUID.randomUUID() + "/historique", intervenant()).getStatusCode())
                     .isEqualTo(HttpStatus.NOT_FOUND);
         }

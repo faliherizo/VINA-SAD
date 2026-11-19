@@ -52,7 +52,12 @@ public class TacheController {
     public record DemandeTransition(String motif) {
     }
 
-    public record DemandeReassignation(@NotBlank String assigneA) {
+    /**
+     * L'intervenant à qui confier la tâche — absent pour la rendre à son équipe — et le motif, que
+     * l'établissement exige ou non ({@code motifDeReassignationExige} sur chaque ligne de la file);
+     * le domaine tranche, comme pour une transition.
+     */
+    public record DemandeReassignation(String assigneA, String motif) {
     }
 
     @GetMapping
@@ -101,11 +106,13 @@ public class TacheController {
         return gererLesTaches.historique(contexte(requete), identifiant);
     }
 
+    /** Devis 2.7, 5.5 : réassignation tracée à l'historique de la tâche et au journal. */
     @PostMapping("/{identifiant}/reassignation")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reassigner(HttpServletRequest requete, @PathVariable String identifiant,
-                           @Valid @RequestBody DemandeReassignation demande) {
-        gererLesTaches.reassigner(contexte(requete), identifiant, demande.assigneA());
+                           @RequestBody DemandeReassignation demande) {
+        gererLesTaches.reassigner(contexte(requete), identifiant,
+                new GererLesTaches.Reassignation(demande.assigneA(), demande.motif()));
     }
 
     private ContexteAutorisation contexte(HttpServletRequest requete) {

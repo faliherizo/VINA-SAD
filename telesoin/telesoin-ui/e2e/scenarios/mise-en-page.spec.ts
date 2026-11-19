@@ -320,6 +320,18 @@ const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Devis 4.6, 4.7 : deux champs — texte rectifié et motif — remplacent l'invite du navigateur.
+    nom: 'Dossier — dialogue de rectification d’une note',
+    compte: 'intervenant' as const,
+    chemin: '/usagers/44444444-4444-4444-8444-444444444444',
+    pret: '.barre',
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: /Rectifier/ }).first().click();
+      await expect(page.getByRole('dialog', { name: 'Rectifier la note' })).toBeVisible();
+    },
+    rangees: [],
+  },
+  {
     nom: 'Comptes — dialogue de réinitialisation',
     compte: 'administration' as const,
     chemin: '/administration',

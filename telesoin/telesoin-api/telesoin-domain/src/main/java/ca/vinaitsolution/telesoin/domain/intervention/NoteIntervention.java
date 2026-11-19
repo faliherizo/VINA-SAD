@@ -19,6 +19,12 @@ import java.util.UUID;
  * clinique détruit la trace de ce qui était su au moment de la décision, ce qui est précisément ce
  * qu'une révision d'incident cherche à reconstituer.
  *
+ * <p>Une rectification dit <strong>pourquoi</strong> elle corrige (Devis 4.6 et 4.7) : sans motif,
+ * personne ne distingue une faute de frappe d'un fait clinique révisé, et c'est précisément la
+ * question que pose la relecture d'un dossier. Les rectifications consignées avant que le motif ne
+ * soit exigé n'en ont pas, et n'en reçoivent pas après coup : le composant reste absent, et l'écran
+ * le dit plutôt que d'inventer une raison.
+ *
  * <p>La durée est saisie parce que la section 12 de l'avis demande de mesurer la charge réelle du
  * télésuivi. Elle est plafonnée à huit heures : au-delà, il s'agit d'une saisie erronée, et laisser
  * passer une note de 400 heures fausserait toute moyenne d'activité sans que personne ne le voie.
@@ -26,8 +32,8 @@ import java.util.UUID;
 public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
                                IdentifiantEtablissement etablissement, IdentifiantValeur type,
                                String resume, Duration duree, UUID alerteLiee,
-                               UUID noteRectifiee, String auteur, Instant realiseeA,
-                               Instant consigneeA) {
+                               UUID noteRectifiee, String motifRectification, String auteur,
+                               Instant realiseeA, Instant consigneeA) {
 
     /**
      * Référentiel des types d'intervention (DYN-03) : la note référence une valeur par son
@@ -36,6 +42,7 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
     public static final String REFERENTIEL_DU_TYPE = "type-d-intervention";
 
     private static final int RESUME_MAXIMAL = 4_000;
+    private static final int MOTIF_MAXIMAL = 512;
     private static final Duration DUREE_MAXIMALE = Duration.ofHours(8);
 
     public NoteIntervention {
@@ -70,6 +77,19 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
                     "Une intervention ne peut pas avoir été réalisée après avoir été consignée.");
         }
         resume = resume.trim();
+        motifRectification = motifCoherent(noteRectifiee, motifRectification);
+    }
+
+    private static String motifCoherent(UUID noteRectifiee, String saisi) {
+        String motif = saisi == null || saisi.isBlank() ? null : saisi.strip();
+        if (motif != null && noteRectifiee == null) {
+            throw new RegleMetierViolee("Seule une rectification porte un motif de rectification.");
+        }
+        if (motif != null && motif.length() > MOTIF_MAXIMAL) {
+            throw new RegleMetierViolee(
+                    "Le motif de rectification tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+        }
+        return motif;
     }
 
     public static NoteIntervention consigner(IdentifiantUsager usager,
@@ -78,16 +98,20 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
                                              UUID alerteLiee, String auteur, Instant realiseeA,
                                              Instant maintenant) {
         return new NoteIntervention(UUID.randomUUID(), usager, etablissement, type, resume, duree,
-                alerteLiee, null, auteur, realiseeA == null ? maintenant : realiseeA, maintenant);
+                alerteLiee, null, null, auteur, realiseeA == null ? maintenant : realiseeA, maintenant);
     }
 
     /**
-     * Note rectificative : elle s'ajoute et désigne celle qu'elle corrige, laquelle demeure lisible.
+     * Note rectificative : elle s'ajoute et désigne celle qu'elle corrige, laquelle demeure lisible
+     * et inchangée. Le motif est obligatoire (Devis 4.7).
      */
-    public NoteIntervention rectifier(String nouveauResume, String auteurRectification,
+    public NoteIntervention rectifier(String nouveauResume, String motif, String auteurRectification,
                                       Instant maintenant) {
+        if (motif == null || motif.isBlank()) {
+            throw new RegleMetierViolee("Une rectification dit pourquoi elle corrige : le motif est obligatoire.");
+        }
         return new NoteIntervention(UUID.randomUUID(), usager, etablissement, type, nouveauResume,
-                duree, alerteLiee, identifiant, auteurRectification, realiseeA, maintenant);
+                duree, alerteLiee, identifiant, motif, auteurRectification, realiseeA, maintenant);
     }
 
     public boolean estRectification() {

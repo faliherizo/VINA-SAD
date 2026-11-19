@@ -95,6 +95,8 @@ class PorteeDuDossierTest {
     private static final String CONSULTER = "dossier-sante.dossier.consulter";
     private static final String CONSIGNER = "dossier-sante.dossier.consigner";
     private static final String ALLERGIES = "dossier-sante.allergies.consigner";
+    private static final DocumenterUneIntervention.Rectification RECTIFIEE =
+            new DocumenterUneIntervention.Rectification("Rectifiée", "Erreur de saisie");
     private static final String LIRE_LES_SYNTHESES = "dossier-sante.interpretations.consulter";
     private static final String STATUER = "dossier-sante.interpretations.statuer";
     private static final String MESSAGES = "communication.messages.echanger";
@@ -323,9 +325,9 @@ class PorteeDuDossierTest {
                     .isInstanceOf(AccesRefuse.class);
             String deLOuest = documenter().consigner(dEtablissement(), note(DE_L_OUEST));
 
-            assertThatThrownBy(() -> documenter().rectifier(dEquipe(), deLOuest, "Rectifiée"))
+            assertThatThrownBy(() -> documenter().rectifier(dEquipe(), deLOuest, RECTIFIEE))
                     .isInstanceOf(AccesRefuse.class);
-            assertThat(documenter().rectifier(dEtablissement(), deLOuest, "Rectifiée")).isNotBlank();
+            assertThat(documenter().rectifier(dEtablissement(), deLOuest, RECTIFIEE)).isNotBlank();
         }
     }
 

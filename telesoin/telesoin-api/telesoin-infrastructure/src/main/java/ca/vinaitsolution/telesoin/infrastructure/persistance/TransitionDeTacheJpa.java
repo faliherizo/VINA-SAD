@@ -58,6 +58,16 @@ public class TransitionDeTacheJpa {
     @Column(name = "motif", length = 512)
     private String motif;
 
+    /** Liquibase 070 : la ligne change le porteur, non l'état (Devis 2.7, 5.5). */
+    @Column(name = "est_reassignation", nullable = false)
+    private boolean estReassignation;
+
+    @Column(name = "intervenant_avant", length = 128)
+    private String intervenantAvant;
+
+    @Column(name = "intervenant_apres", length = 128)
+    private String intervenantApres;
+
     /** Pour Hibernate : une ligne relue n'est jamais construite autrement. */
     protected TransitionDeTacheJpa() {
     }
@@ -76,9 +86,15 @@ public class TransitionDeTacheJpa {
         this.auteur = pas.auteur();
         this.survenueA = pas.survenueA();
         this.motif = pas.motif();
+        this.estReassignation = pas.estReassignation();
+        if (estReassignation) {
+            this.intervenantAvant = pas.reassignation().intervenantAvant();
+            this.intervenantApres = pas.reassignation().intervenantApres();
+        }
     }
 
     TransitionDeTache versDomaine() {
-        return new TransitionDeTache(identifiant, de, vers, transition, versionDuCycle, auteur, survenueA, motif);
+        return new TransitionDeTache(identifiant, de, vers, transition, versionDuCycle, auteur, survenueA, motif,
+                estReassignation ? new TransitionDeTache.ChangementDePorteur(intervenantAvant, intervenantApres) : null);
     }
 }

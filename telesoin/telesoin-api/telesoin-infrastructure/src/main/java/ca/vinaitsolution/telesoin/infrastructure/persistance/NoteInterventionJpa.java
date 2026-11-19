@@ -41,6 +41,10 @@ public class NoteInterventionJpa {
     @Column(name = "note_rectifiee", updatable = false)
     private UUID noteRectifiee;
 
+    /** Liquibase 070 : absent des rectifications antérieures, qui n'en reçoivent pas après coup. */
+    @Column(name = "motif_rectification", updatable = false, length = 512)
+    private String motifRectification;
+
     @Column(name = "auteur", nullable = false, updatable = false, length = 128)
     private String auteur;
 
@@ -66,6 +70,8 @@ public class NoteInterventionJpa {
     public void setAlerteLiee(UUID alerteLiee) { this.alerteLiee = alerteLiee; }
     public UUID getNoteRectifiee() { return noteRectifiee; }
     public void setNoteRectifiee(UUID noteRectifiee) { this.noteRectifiee = noteRectifiee; }
+    public String getMotifRectification() { return motifRectification; }
+    public void setMotifRectification(String motifRectification) { this.motifRectification = motifRectification; }
     public String getAuteur() { return auteur; }
     public void setAuteur(String auteur) { this.auteur = auteur; }
     public Instant getRealiseeA() { return realiseeA; }

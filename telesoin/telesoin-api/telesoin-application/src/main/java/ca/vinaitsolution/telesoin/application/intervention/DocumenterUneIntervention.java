@@ -69,12 +69,20 @@ public class DocumenterUneIntervention {
     }
 
     /**
-     * @param type        identifiant de la valeur du référentiel
-     * @param libelleType son libellé aujourd'hui — même désactivée, la valeur se relit
+     * @param type               identifiant de la valeur du référentiel
+     * @param libelleType        son libellé aujourd'hui — même désactivée, la valeur se relit
+     * @param motifRectification pourquoi cette note en rectifie une autre; absent d'une note
+     *                           originale, et d'une rectification consignée avant que le motif ne
+     *                           soit exigé — l'écran le dit, il ne l'invente pas
      */
     public record VueNote(String identifiant, String type, String libelleType, String resume,
-                          int dureeMinutes, String alerteLiee, String noteRectifiee, String auteur,
-                          Instant realiseeA, Instant consigneeA) {
+                          int dureeMinutes, String alerteLiee, String noteRectifiee,
+                          String motifRectification, String auteur, Instant realiseeA,
+                          Instant consigneeA) {
+    }
+
+    /** Le texte qui remplace celui de la note, et pourquoi (Devis 4.7). */
+    public record Rectification(String resume, String motif) {
     }
 
     @Journalise(ActeJournalise.CONSIGNER_INTERVENTION)
@@ -101,10 +109,14 @@ public class DocumenterUneIntervention {
         return note.identifiant().toString();
     }
 
-    /** Ajoute une note rectificative. L'originale demeure lisible, marquée comme rectifiée. */
-    @Journalise(ActeJournalise.CONSIGNER_INTERVENTION)
+    /**
+     * Ajoute une note rectificative, motivée. L'originale demeure lisible et inchangée, marquée
+     * comme rectifiée. L'acte est journalisé comme une rectification, non comme une consignation :
+     * une revue de dossier cherche les corrections.
+     */
+    @Journalise(ActeJournalise.RECTIFIER_UNE_INTERVENTION)
     public String rectifier(ContexteAutorisation contexte, String identifiantNote,
-                            String nouveauResume) {
+                            Rectification rectificationDemandee) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
 
         NoteIntervention originale = depot.note(contexte, UUID.fromString(identifiantNote))
@@ -112,8 +124,8 @@ public class DocumenterUneIntervention {
         contexte.exigerMemeEtablissement(originale.etablissement());
         portee.exiger(contexte, CONSIGNER, originale.usager());
 
-        NoteIntervention rectification = originale.rectifier(nouveauResume,
-                contexte.identifiantUtilisateur(), horloge.instant());
+        NoteIntervention rectification = originale.rectifier(rectificationDemandee.resume(),
+                rectificationDemandee.motif(), contexte.identifiantUtilisateur(), horloge.instant());
         depot.consigner(rectification);
         return rectification.identifiant().toString();
     }
@@ -149,6 +161,6 @@ public class DocumenterUneIntervention {
                 note.resume(), (int) note.duree().toMinutes(),
                 note.alerte().map(UUID::toString).orElse(null),
                 note.noteRectifiee() == null ? null : note.noteRectifiee().toString(),
-                note.auteur(), note.realiseeA(), note.consigneeA());
+                note.motifRectification(), note.auteur(), note.realiseeA(), note.consigneeA());
     }
 }

@@ -155,7 +155,8 @@ class DefenseEnProfondeurTest {
             }
         };
         GererLesTaches gerer = new GererLesTaches(quiFuit, new DepotsEnMemoire.Episodes(),
-                new DepotsEnMemoire.Organisation(), new DepotsEnMemoire.Usagers(), new CyclesDeVieDEssai().cycles(),
+                new DepotsEnMemoire.Organisation(), new DepotsEnMemoire.Usagers(),
+                new GererLesTaches.Regles(new CyclesDeVieDEssai().cycles(), etablissement -> true),
                 HORLOGE);
 
         assertThatThrownBy(() -> gerer.transiter(capitale(),
@@ -261,7 +262,7 @@ class DefenseEnProfondeurTest {
                         PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), HORLOGE);
 
         assertThatThrownBy(() -> documenter.rectifier(capitale(),
-                etrangere.identifiant().toString(), "Résumé corrigé"))
+                etrangere.identifiant().toString(), new DocumenterUneIntervention.Rectification("Résumé corrigé", "Erreur")))
                 .isInstanceOf(AccesRefuse.class);
     }
 

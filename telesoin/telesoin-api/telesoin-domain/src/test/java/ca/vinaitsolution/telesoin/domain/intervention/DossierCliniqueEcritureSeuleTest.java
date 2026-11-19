@@ -89,8 +89,10 @@ class DossierCliniqueEcritureSeuleTest {
 
             NoteIntervention rectification =
                     originale.rectifier("Correction : l'appel portait sur la dyspnée.",
-                            "inf.lavoie", plusTard);
+                            "  Erreur de saisie du sujet de l'appel ", "inf.lavoie", plusTard);
 
+            assertThat(rectification.motifRectification()).isEqualTo("Erreur de saisie du sujet de l'appel");
+            assertThat(originale.motifRectification()).isNull();
             assertThat(rectification.identifiant()).isNotEqualTo(originale.identifiant());
             assertThat(rectification.noteRectifiee()).isEqualTo(originale.identifiant());
             assertThat(rectification.estRectification()).isTrue();
@@ -101,6 +103,34 @@ class DossierCliniqueEcritureSeuleTest {
             assertThat(originale.resume())
                     .as("l'originale demeure intacte")
                     .isEqualTo("Appel portant sur la saturation.");
+        }
+
+        @Test
+        @DisplayName("refuse une rectification sans motif, et ne produit alors aucune note")
+        void rectificationSansMotif() {
+            NoteIntervention originale = note("Appel portant sur la saturation.", 12);
+            for (String motif : new String[] {null, "   "}) {
+                assertThatThrownBy(() -> originale.rectifier("Correction", motif, "inf.lavoie", MAINTENANT))
+                        .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("motif est obligatoire");
+            }
+            assertThatThrownBy(() -> originale.rectifier("Correction", "m".repeat(513), "inf.lavoie", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("512");
+            assertThat(originale.rectifier("Correction", "m".repeat(512), "inf.lavoie", MAINTENANT)
+                    .motifRectification()).hasSize(512);
+        }
+
+        @Test
+        @DisplayName("une rectification antérieure au motif se relit sans motif; une note originale n'en porte jamais")
+        void motifAbsentOuDeplace() {
+            UUID originale = UUID.randomUUID();
+            NoteIntervention anterieure = new NoteIntervention(UUID.randomUUID(), USAGER, SQ_CN, TYPE_D_INTERVENTION,
+                    "Correction", Duration.ofMinutes(5), null, originale, " ", "inf.lavoie", MAINTENANT, MAINTENANT);
+            assertThat(anterieure.estRectification()).isTrue();
+            assertThat(anterieure.motifRectification()).as("rien n'est inventé pour le passé").isNull();
+
+            assertThatThrownBy(() -> new NoteIntervention(UUID.randomUUID(), USAGER, SQ_CN, TYPE_D_INTERVENTION,
+                    "Appel", Duration.ofMinutes(5), null, null, "Motif égaré", "inf.lavoie", MAINTENANT, MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("Seule une rectification");
         }
 
         @Test
