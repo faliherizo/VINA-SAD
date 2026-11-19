@@ -36,6 +36,7 @@ d'architecture avant le début de la release concernée.
 | [0029](ADR-0029-demandes-de-services-cycle-de-vie-et-listes-d-attente.md) | Demandes de services : cycle de vie configurable, historique en ajout seul, orientation interne, listes d'attente par service | Devis 2.1, 2.2, 2.3, 2.4, 2.5 | Lot C1 | R1 |
 | [0030](ADR-0030-plans-d-intervention-versions-en-ajout-seul.md) | Plans d'intervention SAD : agrégat typé par référentiel, versions complètes en ajout seul, comparaison calculée | Devis 4.2, 4.11 | Lot D1 | R1 |
 | [0031](ADR-0031-journalisation-complete-lectures-et-journaux-techniques.md) | Journalisation complète : chaque lecture de santé tracée par règle vérifiée (exceptions motivées), actes de transmission, d'administration et d'authentification, journaux techniques sans renseignement de santé | Devis 16.13, 16.15, 18.13 | Lot TI 11 | R1 |
+| [0035](ADR-0035-scenarios-bdd-par-module.md) | Scénarios BDD par module (Cucumber, Gherkin en français, `src/bdd`), cas d'essai écrits d'abord | Définition de « terminé » | toutes | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

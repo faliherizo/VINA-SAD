@@ -125,6 +125,7 @@
 ## 7. Définition de « terminé » (toutes stories)
 
 - Critères d'acceptation automatisés (unitaires, intégration Testcontainers PostgreSQL, E2E Playwright).
+- **Scénarios BDD** (ADR-0035, [convention](../../../../telesoin/telesoin-api/SCENARIOS-BDD.md)) : les cas d'essai listés d'abord dans `src/bdd/cas-d-essai/*.md` du module concerné, puis une fonctionnalité Gherkin en français par liste et ses étapes; chaque nouveau point d'entrée a son scénario de bout en bout (succès et chaque refus : 400, 403, 404) dans `telesoin-bootstrap/src/bdd`.
 - Couverture ≥ 96 % globale **et par classe**, domaine 100 %; MSI maintenu ou amélioré.
 - Zéro valeur métier en dur : tests ArchUnit / schéma / UI de [08 §8.5](../01_analyse/08_exigences_plateforme_dynamique.md) verts.
 - Garde serveur : permission + tenant + **module actif**; refus par défaut; erreurs typées.
