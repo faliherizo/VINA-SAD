@@ -30,6 +30,7 @@ d'architecture avant le début de la release concernée.
 | [0023](ADR-0023-corrections-tracees-et-motivees.md) | La réassignation d’une tâche s’inscrit à son historique; toute correction est motivée | Devis 2.7, 4.6, 4.7, 5.5 | — | R1 |
 | [0024](ADR-0024-structure-organisationnelle-et-parametres-par-lieu.md) | Structure SAD : entités pour les lieux, référentiels pour les listes, paramètres surchargés par lieu | Devis 1.3, 12.1 | Lot A1 | R1 |
 | [0025](ADR-0025-federation-oidc-par-etablissement.md) | Fédération OpenID Connect par établissement (PKCE, jeton validé), comptes locaux limités, second facteur imposé, sessions encadrées | Devis 18.1 à 18.14 | — | R1 |
+| [0028](ADR-0028-consentements-par-finalite.md) | Consentements par finalité : référentiel de finalités, historique de preuve en ajout seul, vérification par chaque traitement concerné | Devis 16.18 | Lot TI 10 | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

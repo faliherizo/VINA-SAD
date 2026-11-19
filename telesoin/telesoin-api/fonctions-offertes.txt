@@ -17,6 +17,7 @@ ecran MOBILE sante
 ecran MOBILE taches
 ecran WEB /administration
 ecran WEB /cohorte
+ecran WEB /consentements
 ecran WEB /console-objets
 ecran WEB /cycles-de-vie
 ecran WEB /destructions
@@ -171,6 +172,7 @@ http GET /api/registre-usagers/dossier-clinique/{nam}/comparaison
 http GET /api/registre-usagers/import/format
 http GET /api/registre-usagers/rattachements
 http GET /api/registre-usagers/{identifiant}
+http GET /api/registre-usagers/{identifiant}/consentements-par-finalite
 http GET /api/second-facteur
 http GET /api/session
 http GET /api/session/federation
@@ -295,6 +297,7 @@ http POST /api/questions-de-recuperation/comptes/{identifiantCompte}/verificatio
 http POST /api/registre-usagers
 http POST /api/registre-usagers/dossier-clinique/rapatriement
 http POST /api/registre-usagers/import
+http POST /api/registre-usagers/{identifiant}/consentements-par-finalite
 http POST /api/second-facteur
 http POST /api/second-facteur/codes-de-secours
 http POST /api/second-facteur/confirmation

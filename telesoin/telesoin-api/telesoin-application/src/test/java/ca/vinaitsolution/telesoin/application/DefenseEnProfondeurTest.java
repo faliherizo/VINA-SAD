@@ -236,7 +236,8 @@ class DefenseEnProfondeurTest {
             }
         };
         ConnecterUnAppareil connecter =
-                new ConnecterUnAppareil(quiFuit, new DepotsEnMemoire.Episodes(), HORLOGE);
+                new ConnecterUnAppareil(quiFuit, new DepotsEnMemoire.Episodes(),
+                        ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai.toutAdmis(), HORLOGE);
 
         assertThatThrownBy(() -> connecter.clore(capitale(), "OX-1", "Fin de suivi"))
                 .isInstanceOf(AccesRefuse.class);
@@ -374,7 +375,8 @@ class DefenseEnProfondeurTest {
             }
         };
 
-        assertThatThrownBy(() -> new GererConsentements(quiFuit, new ReferentielsDEssai().consultation(), HORLOGE)
+        assertThatThrownBy(() -> new GererConsentements(quiFuit, new ReferentielsDEssai().consultation(),
+                ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai.toutAdmis(), HORLOGE)
                 .revoquer(capitale(), etranger.identifiant(), "motif"))
                 .isInstanceOf(AccesRefuse.class);
     }

@@ -4,6 +4,8 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -34,12 +36,14 @@ public class GererConsentements {
 
     private final DepotConsentements depotConsentements;
     private final ConsulterLesReferentiels referentiels;
+    private final ConsentementsParFinalite consentementsParFinalite;
     private final Clock horloge;
 
     public GererConsentements(DepotConsentements depotConsentements, ConsulterLesReferentiels referentiels,
-                              Clock horloge) {
+                              ConsentementsParFinalite consentementsParFinalite, Clock horloge) {
         this.depotConsentements = depotConsentements;
         this.referentiels = referentiels;
+        this.consentementsParFinalite = consentementsParFinalite;
         this.horloge = horloge;
     }
 
@@ -65,6 +69,7 @@ public class GererConsentements {
         // accordé sous lui le garde.
         ValeurDeReferentiel type = referentiels.exigerActive(contexte.etablissement(),
                 Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE, commande.typeBeneficiaire());
+        exigerLaFinaliteDesPartenaires(contexte, commande.usager(), type);
         Consentement consentement = Consentement.accorder(
                 commande.usager(),
                 contexte.etablissement(),
@@ -74,6 +79,22 @@ public class GererConsentements {
 
         depotConsentements.enregistrer(consentement);
         return consentement.identifiant();
+    }
+
+    /**
+     * Ouvrir le dossier au personnel d'un milieu de vie (RI, RPA…) le partage avec un partenaire du
+     * réseau : l'usager doit consentir à la finalité qui encadre ce partage (critère 16.18 du Devis,
+     * ADR-0028). Le consentement nominatif reste exigé en plus — la finalité dit si l'usager accepte
+     * le partage avec des partenaires, le consentement dit avec qui, et pour faire quoi. Un proche
+     * aidant n'est pas un partenaire : son accès ne relève que du consentement nominatif.
+     */
+    private void exigerLaFinaliteDesPartenaires(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                                ValeurDeReferentiel type) {
+        boolean estUnPartenaire = type.attribut(Consentement.TITRE_DU_CORRESPONDANT)
+                .filter(Consentement.TITRE_MILIEU_DE_VIE::equals).isPresent();
+        if (estUnPartenaire) {
+            consentementsParFinalite.exiger(contexte.etablissement(), usager, TraitementSoumisAuConsentement.PARTENAIRES);
+        }
     }
 
     @Journalise(ActeJournalise.REVOQUER_CONSENTEMENT)

@@ -138,6 +138,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Territoire et programmes des usagers, port d’attache, charge',
       },
       {
+        libelle: 'Consentements',
+        chemin: '/consentements',
+        roles: ['ROLE_TS_INSCRIPTION', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Finalités consenties par l’usager, preuve et révocation',
+      },
+      {
         libelle: 'Questionnaires',
         chemin: '/questionnaires',
         roles: ['ROLE_TS_PILOTAGE'],

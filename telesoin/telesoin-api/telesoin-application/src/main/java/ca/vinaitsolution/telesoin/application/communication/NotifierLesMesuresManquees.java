@@ -1,6 +1,8 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
 import ca.vinaitsolution.telesoin.domain.communication.CanalCommunication;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement;
 import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
 import ca.vinaitsolution.telesoin.domain.communication.EnvoiNotification;
 import ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi;
@@ -31,6 +33,10 @@ import java.util.Optional;
  *   <li>l'heure est <strong>ouvrable</strong> selon l'horaire de l'établissement. C'est tout
  *       l'objet du réglage des rappels : réveiller quelqu'un à trois heures du matin pour une
  *       mesure manquée est le meilleur moyen de lui faire désinstaller l'application ;</li>
+ *   <li>l'usager <strong>consent aux communications</strong> (critère 16.18 du Devis, ADR-0028) :
+ *       un refus ou une révocation consignés pour la finalité qui les encadre — ou, si
+ *       l'établissement l'exige, l'absence d'accord — retirent l'usager de la série, sans trace
+ *       d'envoi : rien n'a été tenté ;</li>
  *   <li>la personne a une <strong>adresse au dossier</strong>. Sans quoi il n'y a rien à faire, et
  *       le dire vaut mieux que d'échouer au niveau du relais.</li>
  * </ol>
@@ -50,18 +56,21 @@ public class NotifierLesMesuresManquees {
     private final HoraireDesRappels horaire;
     private final DepotCommunication depotCommunication;
     private final PasserelleDEnvoi passerelle;
+    private final ConsentementsParFinalite consentements;
     private final Clock horloge;
 
     public NotifierLesMesuresManquees(DepotMesuresAttendues depotMesuresAttendues,
                                       DepotUsagers depotUsagers,
                                       HoraireDesRappels horaire,
                                       DepotCommunication depotCommunication,
-                                      PasserelleDEnvoi passerelle, Clock horloge) {
+                                      PasserelleDEnvoi passerelle, ConsentementsParFinalite consentements,
+                                      Clock horloge) {
         this.depotMesuresAttendues = depotMesuresAttendues;
         this.depotUsagers = depotUsagers;
         this.horaire = horaire;
         this.depotCommunication = depotCommunication;
         this.passerelle = passerelle;
+        this.consentements = consentements;
         this.horloge = horloge;
     }
 
@@ -80,6 +89,10 @@ public class NotifierLesMesuresManquees {
 
             ReglageDesRappels reglage = horaire.enVigueur(systeme);
             if (!rappel.estPertinentA(maintenant, reglage) || dejaRappele(rappel, reglage)) {
+                continue;
+            }
+            if (!consentements.admet(occurrence.etablissement(), occurrence.usager(),
+                    TraitementSoumisAuConsentement.COMMUNICATIONS)) {
                 continue;
             }
 

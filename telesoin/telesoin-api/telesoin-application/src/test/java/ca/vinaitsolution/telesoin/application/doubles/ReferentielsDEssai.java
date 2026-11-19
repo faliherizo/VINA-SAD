@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
+import ca.vinaitsolution.telesoin.domain.consentement.FinaliteDeConsentement;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
@@ -57,6 +58,25 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     SemenceDeValeur.de("PERSONNEL_MILIEU_VIE", "Personnel d'une RI ou d'une RPA")
                             .avec(Consentement.TITRE_DU_CORRESPONDANT, Consentement.TITRE_MILIEU_DE_VIE));
 
+    /* Consentements par finalité (ADR-0028) : mêmes codes et mêmes attributs que la semence de production. */
+    private static final TypeDeReferentiel FINALITES = TypeDeReferentiel
+            .declarer(FinaliteDeConsentement.REFERENTIEL, "usager")
+            .attribut(ChampDeConfiguration.choix(FinaliteDeConsentement.ATTRIBUT_TRAITEMENT,
+                    FinaliteDeConsentement.AUCUN_TRAITEMENT, FinaliteDeConsentement.choixDeTraitement()))
+            .attribut(ChampDeConfiguration.booleen(FinaliteDeConsentement.ATTRIBUT_CONSENTEMENT_EXIGE, true))
+            .valeurs(finalite("COMMUNICATIONS", "Communications", false), finalite("PORTAIL", "Portail de l'usager", false),
+                    finalite("RECHERCHE", "Recherche", true), finalite("OBJETS_CONNECTES", "Objets connectés", false),
+                    finalite("PARTENAIRES", "Partage avec les partenaires du réseau", false));
+    private static final TypeDeReferentiel MOYENS_DE_RECUEIL = TypeDeReferentiel
+            .declarer(FinaliteDeConsentement.REFERENTIEL_DU_MOYEN, "usager")
+            .valeurs(SemenceDeValeur.de("VERBAL_EN_PERSONNE", "Verbalement, en personne"),
+                    SemenceDeValeur.de("ECRIT_SIGNE", "Formulaire écrit signé"));
+
+    private static SemenceDeValeur finalite(String code, String libelle, boolean exige) {
+        return SemenceDeValeur.de(code, libelle).avec(FinaliteDeConsentement.ATTRIBUT_TRAITEMENT, code)
+                .avec(FinaliteDeConsentement.ATTRIBUT_CONSENTEMENT_EXIGE, String.valueOf(exige));
+    }
+
     /* Structure SAD (ADR-0024) : mêmes codes que la semence de production (ConfigurationReferentiels). */
     private static final TypeDeReferentiel PROGRAMMES = TypeDeReferentiel
             .declarer(ReferentielsDeLOrganisation.PROGRAMME, "organisation")
@@ -89,7 +109,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 DescripteurDeModule.declarer("telesurveillance", "1", Set.of(), Set.of("alerte"), false)
                         .avecReferentiels(Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE),
                 DescripteurDeModule.declarer("usager", "1", Set.of(), Set.of("consentement"), false)
-                        .avecReferentiels(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE),
+                        .avecReferentiels(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE,
+                                FinaliteDeConsentement.REFERENTIEL, FinaliteDeConsentement.REFERENTIEL_DU_MOYEN),
                 DescripteurDeModule.declarer("organisation", "1", Set.of(), Set.of("organisation"), false)
                         .avecReferentiels(ReferentielsDeLOrganisation.PROGRAMME,
                                 ReferentielsDeLOrganisation.SERVICE_OFFERT, ReferentielsDeLOrganisation.TYPE_D_UNITE)));
@@ -122,7 +143,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules,
                 List.of(types, voies, consultations, temperatures, natures, sources(), categories(), criticites(),
                         niveaux(), professions, motifsDeFermeture(), TYPES_DE_BENEFICIAIRE, PROGRAMMES, SERVICES,
-                        TYPES_D_UNITE)),
+                        TYPES_D_UNITE, FINALITES, MOYENS_DE_RECUEIL)),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {
             @Override

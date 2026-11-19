@@ -72,6 +72,9 @@ public class ConfigurationNavigation {
                         .ouvertPar("usager.rattachements.gerer"),
                 web("/parametres-locaux", "organisation", ROLE_TS_ADMINISTRATION)
                         .ouvertPar("organisation.parametres-locaux.administrer"),
+                // Critère 16.18 (ADR-0028) : consentements de l'usager par finalité, preuve et historique.
+                web("/consentements", "usager", ROLE_TS_INSCRIPTION, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
+                        .ouvertPar("usager.consentements.consulter"),
                 web("/questionnaires", "questionnaires", ROLE_TS_PILOTAGE)
                         .ouvertPar("questionnaires.questionnaires.configurer"),
                 web("/parc", OBJETS_CONNECTES, ROLE_TS_PARC, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)

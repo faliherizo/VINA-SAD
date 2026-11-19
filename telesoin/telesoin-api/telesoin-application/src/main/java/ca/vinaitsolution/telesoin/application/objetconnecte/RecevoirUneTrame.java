@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.objetconnecte;
 
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement;
 import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.AppairageAppareil;
@@ -33,11 +35,14 @@ public class RecevoirUneTrame {
 
     private final DepotObjetsConnectes depot;
     private final EnregistrerMesureRecue enregistrerMesureRecue;
+    private final ConsentementsParFinalite consentements;
 
     public RecevoirUneTrame(DepotObjetsConnectes depot,
-                            EnregistrerMesureRecue enregistrerMesureRecue) {
+                            EnregistrerMesureRecue enregistrerMesureRecue,
+                            ConsentementsParFinalite consentements) {
         this.depot = depot;
         this.enregistrerMesureRecue = enregistrerMesureRecue;
+        this.consentements = consentements;
     }
 
     public record ResultatReception(String numeroDeSerie, String usager, int mesuresEnregistrees,
@@ -64,6 +69,14 @@ public class RecevoirUneTrame {
                             .formatted(trame.numeroDeSerieAppareil(), appairage.codeModele(),
                                     trame.codeModele()));
         }
+
+        /*
+         * Critère 16.18 (ADR-0028) : une révocation consignée après l'appairage produit son effet à la
+         * trame suivante. La trame n'est ni décodée ni archivée — en garder le contenu serait collecter
+         * ce que l'usager vient de refuser —, et le refus nomme la finalité.
+         */
+        consentements.exiger(appairage.etablissement(), appairage.usager(),
+                TraitementSoumisAuConsentement.OBJETS_CONNECTES);
 
         ModeleAppareil modele = CatalogueDesModeles.parCode(appairage.codeModele())
                 .orElseThrow(() -> new RessourceIntrouvable(

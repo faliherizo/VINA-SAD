@@ -160,7 +160,7 @@ class EcransParPermissionTest {
     @DisplayName("objets connectés : les trames archivées se lisent sous la consultation des appareils")
     void trames() {
         ConnecterUnAppareil connecter = new ConnecterUnAppareil(new DepotsEnMemoire.ObjetsConnectes(),
-                new DepotsEnMemoire.Episodes(), HORLOGE);
+                new DepotsEnMemoire.Episodes(), ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai.toutAdmis(), HORLOGE);
 
         assertThat(connecter.trames(en(Role.ROLE_TS_INSCRIPTION), null, Pagination.premiere()).elements()).isEmpty();
         assertThat(connecter.trames(personnalise("objets-connectes.appareils.consulter"), "SN-1",

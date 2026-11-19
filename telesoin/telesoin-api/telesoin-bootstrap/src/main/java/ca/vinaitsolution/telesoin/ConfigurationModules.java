@@ -162,7 +162,7 @@ public class ConfigurationModules {
                 Set.of("usager", "consentement", "compte"), false)
                 .avecPermissions("usagers.consulter", "usagers.inscrire", "consentements.gerer",
                         "consentements.consulter", "rattachements.gerer", "charge-des-territoires.consulter")
-                .avecReferentiels("type-de-beneficiaire")
+                .avecReferentiels("type-de-beneficiaire", "finalite-de-consentement", "moyen-de-recueil-du-consentement")
                 .avecParametres(ChampDeConfiguration.entier(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE, 0, 500, 0))
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
     }

@@ -243,7 +243,14 @@ public enum ActeJournalise {
      * au journal de l'établissement visé, non seulement à celui de l'exploitant.
      */
     ADMINISTRER_LA_FEDERATION("Fournisseur d'identités de l'établissement configuré", false),
-    ADMINISTRER_LES_ACCES_LOCAUX("Accès local par mot de passe autorisé ou retiré", false);
+    ADMINISTRER_LES_ACCES_LOCAUX("Accès local par mot de passe autorisé ou retiré", false),
+
+    /*
+     * Devis 16.18 (ADR-0028) — accord, refus ou révocation d'un usager pour une finalité. L'historique
+     * en garde la preuve; le journal dit qui l'a consigné, et quand, au même titre que l'octroi d'un
+     * accès à un tiers.
+     */
+    DECLARER_CONSENTEMENT_A_UNE_FINALITE("Consentement à une finalité consigné (accord, refus ou révocation)", true);
 
     private final String libelle;
     private final boolean clinique;

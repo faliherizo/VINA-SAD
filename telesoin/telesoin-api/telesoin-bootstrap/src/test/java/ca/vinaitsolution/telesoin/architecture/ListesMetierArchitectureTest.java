@@ -109,7 +109,14 @@ class ListesMetierArchitectureTest {
                     + "correspondant (l'usager, l'équipe de l'épisode, un consentement — par l'attribut "
                     + "titreDuCorrespondant de son type de bénéficiaire), jamais saisi : une valeur ajoutée ne serait "
                     + "attribuée à personne"),
-            Map.entry("consentement/AccesAuDossier.Action", "actions d'accès contrôlées par le code"));
+            Map.entry("consentement/AccesAuDossier.Action", "actions d'accès contrôlées par le code"),
+            // ADR-0028 : les finalités sont un référentiel (finalite-de-consentement); restent codés les
+            // traitements qui les consultent et les trois actes qui font l'historique.
+            Map.entry("consentement/TraitementSoumisAuConsentement", "chaque valeur désigne un traitement codé qui"
+                    + " consulte ConsentementsParFinalite avant d'agir; une finalité s'y rattache par son attribut"
+                    + " traitementConcerne, et une valeur ajoutée par l'établissement ne serait consultée par aucun code"),
+            Map.entry("consentement/DeclarationDeConsentement.Nature", "accord, refus, révocation : les trois actes"
+                    + " dont le code tire l'état et les enchaînements admis (HistoriqueDuConsentement)"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("alerte/EtatAlerte", "US-208"),
@@ -127,7 +134,9 @@ class ListesMetierArchitectureTest {
             Map.entry("sante/StatutAllergiqueDuDossier.Etat", "US-208"),
             Map.entry("parc/EtatAppareil", "US-208"),
             Map.entry("communication/EtatAppel", "US-208"),
-            Map.entry("interpretation/RevueProfessionnelle.Statut", "US-208"));
+            Map.entry("interpretation/RevueProfessionnelle.Statut", "US-208"),
+            Map.entry("consentement/EtatDuConsentement", "état calculé par la dernière déclaration de l'historique"
+                    + " d'un consentement par finalité (ADR-0028), jamais saisi"));
 
     /** Ne fait que raccourcir : migrer une liste, c'est la retirer d'ici et baisser le plafond. */
     private static final Map<String, String> A_MIGRER = Map.ofEntries(

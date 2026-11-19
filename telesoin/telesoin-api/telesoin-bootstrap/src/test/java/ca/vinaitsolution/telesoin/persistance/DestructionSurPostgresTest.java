@@ -149,6 +149,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 etablissement.code(), usager, maintenant);
         // Lot A1 (071) : structure, port d'attache, rattachement et paramètre local de l'établissement.
         StructureSadDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot 10 (075) : accord puis révocation, dans l'historique en ajout seul des consentements par finalité.
+        ConsentementsParFinaliteDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -249,6 +251,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'synthese_recommandation')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'second_facteur')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'tache_transition')].lignes").value(2))
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'consentement_finalite')].lignes").value(2))
                 .andExpect(jsonPath("$.execution.conservations[?(@.table == 'journal_utilisation')]").exists());
 
         assertThat(lignes("usager", "identifiant", vise)).isZero();
@@ -266,6 +269,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(lignes("usager_programme", "usager_id", vise)).isZero();
         assertThat(lignes("rattachement_usager", "usager_id", garde)).as("celui d'un autre usager reste").isOne();
         assertThat(lignes("usager_programme", "usager_id", garde)).isOne();
+        assertThat(lignes("consentement_finalite", "usager_id", vise)).as("consentements de l'usager détruits").isZero();
+        assertThat(lignes("consentement_finalite", "usager_id", garde)).as("ceux d'un autre usager restent").isEqualTo(2);
         assertThat(lignes("territoire", "etablissement", ici.code()))
                 .as("la structure n'est pas une donnée de l'usager").isEqualTo(2);
         assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
@@ -331,7 +336,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'alerte_transition')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'episode_suivi_transition')].lignes").value(1))
                 .andExpect(jsonPath("$.execution.operations[?(@.table == 'synthese_recommandation')].lignes").value(1))
-                .andExpect(jsonPath("$.execution.operations[?(@.table == 'tache_transition')].lignes").value(2));
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'tache_transition')].lignes").value(2))
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'consentement_finalite')].lignes").value(2));
 
         volumes(fin).forEach((table, nombre) -> {
             if (!CONSERVEES_A_LA_FIN.contains(table)) {
@@ -477,12 +483,12 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "cycle_de_vie_transition", "role_version", "attribution_role_mouvement",
                         "reglage_module_version", "alerte_transition", "episode_suivi_transition",
                         "synthese_observation", "synthese_piste", "synthese_piste_element",
-                        "synthese_recommandation", "tache_transition");
+                        "synthese_recommandation", "tache_transition", "consentement_finalite");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
-                + "'historique_des_taches_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(6).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'historique_des_taches_en_ajout_seul', 'consentements_par_finalite_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(7).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

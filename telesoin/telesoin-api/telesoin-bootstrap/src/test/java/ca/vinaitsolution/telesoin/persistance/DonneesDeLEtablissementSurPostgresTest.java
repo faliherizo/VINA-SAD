@@ -106,6 +106,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         jdbc.update("insert into second_facteur (compte, secret, etat, echecs_consecutifs) values (?, ?, 'ACTIF', 0)",
                 compte, "secret-totp-" + marque);
         StructureSadDEssai.peupler(jdbc, etablissement, usager, marque);
+        ConsentementsParFinaliteDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -167,6 +168,10 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/port_d_attache.csv")).contains("intervenant-" + marqueIci);
         assertThat(texte(paquet, "donnees/rattachement_usager.csv")).contains(territoire);
         assertThat(texte(paquet, "donnees/usager_programme.csv").lines().count()).isEqualTo(2);
+        // Lot 10 (075) : l'historique des consentements par finalité part avec l'établissement, preuve comprise.
+        assertThat(texte(paquet, "donnees/consentement_finalite.csv")).contains("texte-" + marqueIci)
+                .contains("REVOCATION");
+        assertThat(texte(paquet, "donnees/consentement_finalite.csv").lines().count()).isEqualTo(3);
         assertThat(texte(paquet, "donnees/parametre_localise.csv")).contains("auteur-" + marqueIci, territoire);
         assertThat(texte(paquet, "donnees/questionnaire_version.csv")).contains("MPOC-SYMPTOMES");
         assertThat(texte(paquet, "donnees/compte_utilisateur.csv"))

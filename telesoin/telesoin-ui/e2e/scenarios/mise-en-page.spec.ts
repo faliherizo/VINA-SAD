@@ -135,6 +135,14 @@ const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.recherche', enfants: '.champ' }],
   },
   {
+    // Critère 16.18 — consentements par finalité (ADR-0028).
+    nom: 'Consentements par finalité',
+    compte: 'intervenant' as const,
+    chemin: '/consentements',
+    pret: '.ligne',
+    rangees: [{ conteneur: '.recherche', enfants: '.champ' }],
+  },
+  {
     // Critère 1.3 — paramètres par territoire et par unité (ADR-0024).
     nom: 'Paramètres par territoire',
     compte: 'administration' as const,

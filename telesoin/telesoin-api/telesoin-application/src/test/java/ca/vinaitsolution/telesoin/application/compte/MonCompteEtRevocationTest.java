@@ -63,7 +63,7 @@ class MonCompteEtRevocationTest {
         organisation = new OrganisationEnMemoire();
         ConsulterLesReferentiels referentiels = new ReferentielsDEssai().consultation();
         consulterMonCompte = new ConsulterMonCompte(consentements, organisation, referentiels, horloge);
-        gererConsentements = new GererConsentements(consentements, referentiels, horloge);
+        gererConsentements = new GererConsentements(consentements, referentiels, ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai.toutAdmis(), horloge);
     }
 
     private ContexteAutorisation contexte(String utilisateur, Role... roles) {

@@ -471,9 +471,9 @@ public class ConfigurationCasDUtilisation {
             HoraireDesRappels horaireDesRappels,
             ca.vinaitsolution.telesoin.domain.communication.DepotCommunication depotCommunication,
             ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi passerelle,
-            Clock horloge) {
+            ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite consentementsParFinalite, Clock horloge) {
         return new NotifierLesMesuresManquees(depotMesuresAttendues, depotUsagers, horaireDesRappels,
-                depotCommunication, passerelle, horloge);
+                depotCommunication, passerelle, consentementsParFinalite, horloge);
     }
 
     @Bean
@@ -500,8 +500,31 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public GererConsentements gererConsentements(DepotConsentements depotConsentements,
-                                                 ConsulterLesReferentiels consulterLesReferentiels, Clock horloge) {
-        return new GererConsentements(depotConsentements, consulterLesReferentiels, horloge);
+                                                 ConsulterLesReferentiels consulterLesReferentiels,
+                                                 ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite consentementsParFinalite,
+                                                 Clock horloge) {
+        return new GererConsentements(depotConsentements, consulterLesReferentiels, consentementsParFinalite, horloge);
+    }
+
+    /*
+     * Critère 16.18 (ADR-0028) : le port que chaque traitement concerné consulte au moment d'agir, et
+     * la consignation des accords, refus et révocations par finalité, avec leur preuve.
+     */
+    @Bean
+    public ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite consentementsParFinalite(
+            ca.vinaitsolution.telesoin.domain.consentement.DepotDeclarationsDeConsentement depot,
+            ConsulterLesReferentiels consulterLesReferentiels) {
+        return new ca.vinaitsolution.telesoin.application.consentement.VerifierLesConsentementsParFinalite(depot,
+                consulterLesReferentiels);
+    }
+
+    @Bean
+    public ca.vinaitsolution.telesoin.application.consentement.GererLesConsentementsParFinalite
+            gererLesConsentementsParFinalite(
+            ca.vinaitsolution.telesoin.domain.consentement.DepotDeclarationsDeConsentement depot,
+            DepotUsagers depotUsagers, ConsulterLesReferentiels consulterLesReferentiels, Clock horloge) {
+        return new ca.vinaitsolution.telesoin.application.consentement.GererLesConsentementsParFinalite(depot,
+                depotUsagers, consulterLesReferentiels, horloge, java.util.UUID::randomUUID);
     }
 
     @Bean
@@ -681,8 +704,10 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public ConnecterUnAppareil connecterUnAppareil(DepotObjetsConnectes depot,
-                                                   DepotEpisodesSuivi depotEpisodes, Clock horloge) {
-        return new ConnecterUnAppareil(depot, depotEpisodes, horloge);
+                                                   DepotEpisodesSuivi depotEpisodes,
+                                                   ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite consentementsParFinalite,
+                                                   Clock horloge) {
+        return new ConnecterUnAppareil(depot, depotEpisodes, consentementsParFinalite, horloge);
     }
 
     @Bean
@@ -692,8 +717,9 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public RecevoirUneTrame recevoirUneTrame(DepotObjetsConnectes depot,
-                                             EnregistrerMesureRecue enregistrerMesureRecue) {
-        return new RecevoirUneTrame(depot, enregistrerMesureRecue);
+                                             EnregistrerMesureRecue enregistrerMesureRecue,
+                                             ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite consentementsParFinalite) {
+        return new RecevoirUneTrame(depot, enregistrerMesureRecue, consentementsParFinalite);
     }
 
     // --- Appels audio et vidéo — section 10.6 de l'avis.
