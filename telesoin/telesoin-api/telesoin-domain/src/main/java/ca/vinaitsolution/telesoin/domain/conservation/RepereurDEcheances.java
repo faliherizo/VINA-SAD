@@ -1,0 +1,120 @@
+package ca.vinaitsolution.telesoin.domain.conservation;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * Repère ce qui est échu au calendrier de conservation et que rien ne retient (Devis 16.19, ADR-0036).
+ *
+ * <p>Prudence d'abord : une seule catégorie visant un objet sans durée en mois — à fixer ou
+ * permanente — et rien de cet objet n'est proposé; un gel actif sur une catégorie suspend tout son
+ * objet. Le dossier d'un usager n'est échu que lorsque <strong>toutes</strong> les règles qui le visent
+ * le sont : la plus longue l'emporte. Le journal ne s'épure que par le début de sa chaîne (ADR-0013) :
+ * il ne sait pas épargner l'entrée d'un usager gelé au milieu des autres, et tout gel actif le suspend.
+ */
+public final class RepereurDEcheances {
+
+    private RepereurDEcheances() {
+    }
+
+    public static Reperage reperer(SituationDeLaConservation situation) {
+        List<String> raisons = new ArrayList<>();
+        List<ElementDEpuration> dossiers = dossiers(situation, raisons);
+        Optional<Reperage.SeuilDuJournal> journal = journal(situation, raisons);
+        return new Reperage(dossiers, journal, raisons);
+    }
+
+    private static List<ElementDEpuration> dossiers(SituationDeLaConservation situation, List<String> raisons) {
+        Optional<List<RegleDeConservation>> regles = reglesEnMois(situation, ObjetConserve.DOSSIER_DE_L_USAGER,
+                raisons);
+        if (regles.isEmpty()) {
+            return List.of();
+        }
+        String fondement = fondement(regles.get());
+        List<ElementDEpuration> echus = new ArrayList<>();
+        int gelees = 0;
+        for (FaitsDeLUsager faits : situation.usagers()) {
+            Optional<LocalDate> echeance = echeance(faits, regles.get(), situation);
+            if (echeance.isEmpty() || !situation.jour().isAfter(echeance.get())) {
+                continue;
+            }
+            if (situation.gels().stream().anyMatch(gel -> gel.suspendLUsager(faits.usager()))) {
+                gelees++;
+            } else {
+                echus.add(ElementDEpuration.dossier(faits.usager(), echeance.get(), fondement));
+            }
+        }
+        if (gelees > 0) {
+            raisons.add("%d dossier(s) échu(s) retenu(s) par un gel.".formatted(gelees));
+        }
+        return echus;
+    }
+
+    /** La plus tardive des échéances de l'usager, ou rien si l'une d'elles ne court pas encore. */
+    private static Optional<LocalDate> echeance(FaitsDeLUsager faits, List<RegleDeConservation> regles,
+                                                SituationDeLaConservation situation) {
+        LocalDate plusTardive = LocalDate.MIN;
+        for (RegleDeConservation regle : regles) {
+            Optional<LocalDate> echeance = faits.depart(regle.termes().pointDeDepart(), situation.zone())
+                    .flatMap(regle.termes().duree()::echeance);
+            if (echeance.isEmpty()) {
+                return Optional.empty();
+            }
+            plusTardive = echeance.get().isAfter(plusTardive) ? echeance.get() : plusTardive;
+        }
+        return Optional.of(plusTardive);
+    }
+
+    private static Optional<Reperage.SeuilDuJournal> journal(SituationDeLaConservation situation,
+                                                             List<String> raisons) {
+        Optional<List<RegleDeConservation>> regles = reglesEnMois(situation, ObjetConserve.JOURNAL_D_UTILISATION,
+                raisons);
+        if (regles.isEmpty()) {
+            return Optional.empty();
+        }
+        if (situation.gels().stream().anyMatch(GelDeConservation::estActif)) {
+            raisons.add("Un gel est actif : l'épuration du journal d'utilisation est suspendue, sa chaîne ne s'épurant "
+                    + "que par le début.");
+            return Optional.empty();
+        }
+        int mois = regles.get().stream().mapToInt(regle -> regle.termes().duree().mois()).max().orElseThrow();
+        return Optional.of(new Reperage.SeuilDuJournal(situation.jour().minusMonths(mois), fondement(regles.get())));
+    }
+
+    /**
+     * Les règles en vigueur des catégories actives qui visent cet objet, si toutes ont une durée en
+     * mois et qu'aucune n'est gelée; rien sinon, la raison étant consignée.
+     */
+    private static Optional<List<RegleDeConservation>> reglesEnMois(SituationDeLaConservation situation,
+                                                                    ObjetConserve objet, List<String> raisons) {
+        List<CategorieDeConservation> visees = situation.categories().stream()
+                .filter(categorie -> categorie.gouverne(objet)).toList();
+        if (visees.isEmpty()) {
+            raisons.add("Aucune catégorie active ne vise « %s » : rien n'en est épuré.".formatted(objet.libelle()));
+            return Optional.empty();
+        }
+        List<RegleDeConservation> regles = new ArrayList<>();
+        for (CategorieDeConservation categorie : visees) {
+            Optional<RegleDeConservation> regle = situation.calendrier().enVigueur(categorie.id(), situation.jour());
+            if (regle.isEmpty() || !regle.get().termes().duree().estEnMois()) {
+                raisons.add("« %s » : %s — rien n'en est épuré.".formatted(categorie.libelle(),
+                        regle.map(RegleDeConservation::enClair).orElse(DureeDeConservation.aFixer().enClair())));
+                return Optional.empty();
+            }
+            if (situation.gels().stream().anyMatch(gel -> gel.suspendLaCategorie(categorie.id()))) {
+                raisons.add("« %s » est gelée : rien n'en est épuré.".formatted(categorie.libelle()));
+                return Optional.empty();
+            }
+            regles.add(regle.get());
+        }
+        return Optional.of(regles);
+    }
+
+    private static String fondement(List<RegleDeConservation> regles) {
+        return regles.stream().map(regle -> "version %d : %s (%s)".formatted(regle.version(), regle.enClair(),
+                regle.termes().referenceDApprobation())).collect(Collectors.joining("; "));
+    }
+}

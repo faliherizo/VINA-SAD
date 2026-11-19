@@ -523,15 +523,19 @@ class DestructionSurPostgresTest extends SurPostgresReel {
 
                         // Lot D1 (077) : plans d'intervention et leurs versions, en ajout seul.
                         "plan_intervention", "plan_intervention_version", "plan_intervention_element",
-                        "plan_intervention_responsable");
+                        "plan_intervention_responsable",
+                        // Lot TI 9 (082) : registres de la conservation, effacés avec l'établissement seulement.
+                        "regle_de_conservation", "gel_de_conservation", "levee_de_gel", "proposition_d_epuration",
+                        "element_d_epuration", "decision_d_epuration", "rapport_d_epuration", "resultat_d_epuration",
+                        "ancre_du_journal");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
                 + "'historique_des_taches_en_ajout_seul', 'historique_de_la_fiche_en_ajout_seul', "
                 + "'consigne_retiree_sans_reecriture', 'consentements_par_finalite_en_ajout_seul', "
                 + "'historique_des_demandes_en_ajout_seul', 'orientation_repondue_une_fois', "
-                + "'plans_d_intervention_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(12).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'plans_d_intervention_en_ajout_seul', 'conservation_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(13).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

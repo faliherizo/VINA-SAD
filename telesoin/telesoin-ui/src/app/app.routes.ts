@@ -343,6 +343,14 @@ const declarees: Routes = [
       import('./fonctionnalites/destructions/destructions').then((module) => module.Destructions),
   },
   {
+    // Critère 16.19 — calendrier de conservation, gels et épurations approuvées avec rapport (ADR-0036).
+    path: 'conservation',
+    title: 'Conservation et épuration — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/conservation/conservation').then((module) => module.Conservation),
+  },
+  {
     // FONC-S13 — autorisations d'utiliser l'IA et systèmes en service, en lecture (Contrat 10.26).
     path: 'gouvernance-ia',
     title: 'Gouvernance de l’IA — VINA TÉLÉSOIN',

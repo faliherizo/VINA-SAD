@@ -18,6 +18,7 @@ ecran MOBILE taches
 ecran WEB /administration
 ecran WEB /cohorte
 ecran WEB /consentements
+ecran WEB /conservation
 ecran WEB /console-objets
 ecran WEB /cycles-de-vie
 ecran WEB /demandes
@@ -90,6 +91,10 @@ http GET /api/communication/mes-conversations
 http GET /api/communication/reglage-des-rappels
 http GET /api/communication/usagers/{identifiantUsager}/messages
 http GET /api/communication/usagers/{identifiantUsager}/rappels
+http GET /api/conservation/calendrier
+http GET /api/conservation/epurations
+http GET /api/conservation/epurations/{epuration}
+http GET /api/conservation/gels
 http GET /api/demandes
 http GET /api/demandes/compteurs
 http GET /api/demandes/listes-d-attente
@@ -245,6 +250,12 @@ http POST /api/appels/{identifiant}/sortie
 http POST /api/assistant/usagers/{identifiantUsager}/questions
 http POST /api/communication/messages/{identifiantMessage}/lecture
 http POST /api/communication/usagers/{identifiantUsager}/messages
+http POST /api/conservation/calendrier
+http POST /api/conservation/epurations
+http POST /api/conservation/epurations/{epuration}/approbation
+http POST /api/conservation/epurations/{epuration}/refus
+http POST /api/conservation/gels
+http POST /api/conservation/gels/{gel}/levee
 http POST /api/demandes
 http POST /api/demandes/listes-d-attente/{inscription}/priorite
 http POST /api/demandes/listes-d-attente/{inscription}/sortie
@@ -387,6 +398,7 @@ http PUT /api/registre-usagers/{identifiant}/fiche
 http PUT /api/registre-usagers/{identifiant}/rattachement
 
 module communication
+module conservation
 module demandes
 module dossier-sante
 module education

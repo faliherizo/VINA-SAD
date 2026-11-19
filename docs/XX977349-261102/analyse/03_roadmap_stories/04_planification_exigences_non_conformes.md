@@ -237,7 +237,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 6 | Index patient, fusion et annulation | 19.7, 19.9, 16.17 | ⛔ Bloqué — après le lot 5 |
 | 7 | I-CLSC | 19.8 | ⛔ Bloqué — après les lots 5, 6 |
 | 8 | DCI/DPE, lancement contextuel | 19.10 | ⛔ Bloqué — après le lot 5 |
-| 9 | Conservation, gel, épuration | 16.19, 16.14 | ⏳ À traiter |
+| 9 | Conservation, gel, épuration | 16.19, 16.14 | ✅ Fait (ADR-0036, Liquibase 082) — reste archivage, épuration par type de document, ancrage externe; 16.19 ❌ → 🟡, 16.14 reste 🟡 |
 | 10 | Consentements par finalité | 16.18 | ✅ Fait (ADR-0028, Liquibase 075) — reste portail, recherche, saisie par l'usager |
 | 11 | Journalisation complète | 16.13, 18.13, 16.15 | 🔄 En intégration (16.15 ✅) |
 | 12 | Accès de soutien encadré | 16.7 | ⏳ À traiter |
@@ -355,3 +355,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot C1 — Devis 2.1 à 2.5 | (agent, fusionné) Demandes de services sur le moteur de cycles de vie, file et compteurs, jalons et rapport des délais, orientation interne, listes d'attente (ADR-0029, Liquibase 076). 2.1, 2.2, 2.5 ✅; 2.3, 2.4 🟡 |
 | 2026-11-19 | Lot D1 — Devis 4.2, 4.11 | (agent, fusionné) Plans d'intervention typés, versions complètes en ajout seul, comparaison écrite entre deux versions (ADR-0030, Liquibase 077). 4.11 ✅; 4.2 🟡 |
 | 2026-11-19 | Planificateur | Les 70 critères fonctionnels du Devis planifiés par lot, story et statut; vague 3 rattachée aux lots |
+| 2026-11-19 | Lot TI 9 — Devis 16.19, 16.14 | (agent) Calendrier de conservation par catégorie en référentiel, versions datées sans durée semée, gel motivé, épuration proposée par l'ordonnanceur et approuvée par une autre personne via le moteur de destruction, rapport d'exécution, journal épuré par son début sous ancre vérifiable (ADR-0036, Liquibase 082). 16.19 ❌ → 🟡; 16.14 reste 🟡 |

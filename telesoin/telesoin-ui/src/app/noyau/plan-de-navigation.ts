@@ -272,6 +272,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Instructions de l’organisme, journal d’effacement et attestation',
       },
       {
+        libelle: 'Conservation et épuration',
+        chemin: '/conservation',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Calendrier de conservation, gels et épurations approuvées',
+      },
+      {
         libelle: 'Gouvernance de l’IA',
         chemin: '/gouvernance-ia',
         roles: ['ROLE_TS_ADMINISTRATION'],

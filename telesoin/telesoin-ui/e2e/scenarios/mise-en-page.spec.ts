@@ -143,6 +143,14 @@ const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.recherche', enfants: '.champ' }],
   },
   {
+    // Critère 16.19 — calendrier de conservation, gels et épurations (ADR-0036).
+    nom: 'Conservation et épuration',
+    compte: 'administration' as const,
+    chemin: '/conservation',
+    pret: '.ligne',
+    rangees: [],
+  },
+  {
     // Critères 4.2 et 4.11 — plans d'intervention, versions et comparaison (ADR-0030).
     nom: 'Plans d’intervention',
     compte: 'intervenant' as const,

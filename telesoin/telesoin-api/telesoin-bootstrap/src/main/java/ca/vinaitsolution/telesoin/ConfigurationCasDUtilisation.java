@@ -124,6 +124,7 @@ import ca.vinaitsolution.telesoin.domain.evaluation.DepotExtraction;
 import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
 import ca.vinaitsolution.telesoin.domain.parc.DepotParc;
 import ca.vinaitsolution.telesoin.domain.journal.ChaineDuJournal;
+import ca.vinaitsolution.telesoin.domain.journal.RegistreDesAncres;
 import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
 import ca.vinaitsolution.telesoin.domain.journal.FonctionDEmpreinte;
 import ca.vinaitsolution.telesoin.domain.mesure.DepotMesures;
@@ -457,8 +458,9 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public VerifierLIntegriteDuJournal verifierLIntegriteDuJournal(ChaineDuJournal chaine,
-                                                                   FonctionDEmpreinte fonction) {
-        return new VerifierLIntegriteDuJournal(chaine, fonction);
+                                                                   FonctionDEmpreinte fonction,
+                                                                   RegistreDesAncres ancres) {
+        return new VerifierLIntegriteDuJournal(chaine, fonction, ancres);
     }
 
     @Bean

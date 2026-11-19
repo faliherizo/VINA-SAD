@@ -1,0 +1,36 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/conservation",
+      "titre": "Conservation et épuration",
+      "pourQui": "Administration de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Appliquer le calendrier de conservation approuvé par votre organisme (Devis 16.19) : combien de temps chaque catégorie de données est conservée, les gels qui suspendent toute épuration, et les épurations qui détruisent ce qui est échu, après approbation, avec leur rapport d'exécution."
+        },
+        {
+          "titre": "Fixer une durée de conservation",
+          "texte": "Dans « Calendrier de conservation », « Nouvelle version » sous la catégorie : choisissez « À fixer », une durée en mois ou « Conservation permanente », le point de départ (inscription, dernière activité, fin du dernier épisode, ou date de l'entrée pour le journal), la date d'entrée en vigueur et la référence de l'approbation du calendrier, puis « Consigner la version ». Les versions précédentes restent lisibles sous « Versions de… ». Tant qu'une durée est à fixer, rien n'est détruit. Le journal d'utilisation se conserve au moins 12 mois."
+        },
+        {
+          "titre": "Poser ou lever un gel",
+          "texte": "Dans « Gels », « Poser un gel » : visez un usager (son identifiant, tel qu'à sa fiche) ou une catégorie, indiquez le motif et l'autorité qui l'ordonne, puis « Poser le gel ». Tant qu'il est actif, rien de ce qu'il vise n'est épuré, et le journal d'utilisation ne l'est pas non plus. « Lever » le retire, avec son propre motif et son autorité; le gel levé reste à l'historique."
+        },
+        {
+          "titre": "Proposer, approuver ou refuser une épuration",
+          "texte": "L'ordonnanceur propose chaque jour ce qui est échu et n'est pas gelé; « Proposer une épuration » le fait sur-le-champ. « Voir le détail » liste chaque élément, son échéance et la règle qui le fonde. Une autre personne que celle qui a proposé coche « Je comprends que cette destruction est irréversible » puis « Approuver et détruire », ou indique un motif et « Refuser l'épuration »."
+        },
+        {
+          "titre": "Lire le rapport d'exécution",
+          "texte": "Après l'approbation, « Rapport d'exécution » dit, élément par élément, ce qui a été détruit (avec l'instruction de destruction, visible aussi à l'écran Destruction des renseignements), épargné — gelé ou plus échu au moment d'agir — ou en échec. Le rapport est conservé."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Rien n'est échu » : aucune donnée n'a dépassé sa durée, ou les durées sont à fixer. « Une proposition attend déjà » : décidez d'abord celle qui attend. « Celui qui propose ne l'approuve pas » : demandez à une autre personne de l'administration."
+        }
+      ]
+    }
+  ]
+}

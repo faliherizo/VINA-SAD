@@ -84,6 +84,10 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             "DepotRattachementsDesUsagersJdbc", "programmes d'un usager remplacés en bloc : rattachement "
                     + "administratif, non clinique, sans rien d'écrit au dossier; l'acte est journalisé "
                     + "(RATTACHER_UN_USAGER)",
+            "EpurateurDuJournalJdbc", "Devis 16.14, 16.19 (ADR-0036) : épuration approuvée du début du journal "
+                    + "d'utilisation, au-delà de sa durée de conservation (au moins 12 mois); la base n'ouvre que les "
+                    + "entrées antérieures au seuil et de rang au plus celui de l'ancre posée dans la même "
+                    + "transaction (Liquibase 082), et la chaîne restante se vérifie depuis cette ancre",
             "EffaceurDeDonneesJdbc", "Contrat 10.23.06 a) et b), annexe A : destruction sur instruction de "
                     + "l'organisme, ou de tout l'établissement clôturé au terme du contrat; chaque sélection est "
                     + "ancrée sur l'établissement (DestructionSurPostgresTest prouve qu'un voisin est intact), et "

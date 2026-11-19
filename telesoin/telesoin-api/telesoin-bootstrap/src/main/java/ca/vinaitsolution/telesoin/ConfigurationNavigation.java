@@ -121,6 +121,9 @@ public class ConfigurationNavigation {
                 web("/donnees", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.donnees.exporter"),
                 web("/destructions", PLATEFORME, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("plateforme.destructions.consulter"),
+                // Devis 16.19 (ADR-0036) : calendrier de conservation, gels et épurations.
+                web("/conservation", "conservation", ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("conservation.calendrier.consulter"),
                 // FONC-S12 : la version servie et les notes de livraison, pour tout compte.
                 web("/nouveautes", PLATEFORME, Role.values()),
                 web("/exploitation", PLATEFORME, ROLE_TS_SUPER_ADMIN),

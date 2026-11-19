@@ -73,7 +73,9 @@ class VerifierLIntegriteDuJournalTest {
     }
 
     private final ChaineEnMemoire chaine = new ChaineEnMemoire();
-    private final VerifierLIntegriteDuJournal verifier = new VerifierLIntegriteDuJournal(chaine, EMPREINTE);
+    private TeteDeChaine ancre = TeteDeChaine.origine();
+    private final VerifierLIntegriteDuJournal verifier =
+            new VerifierLIntegriteDuJournal(chaine, EMPREINTE, etablissement -> ancre);
 
     private static ContexteAutorisation avec(Role role) {
         return new ContexteAutorisation("admin.capitale", CAPITALE, Set.of(), EnumSet.of(role));
@@ -93,6 +95,35 @@ class VerifierLIntegriteDuJournalTest {
         assertThat(vue.empreinteDeTete()).isEqualTo(chaine.tete.empreinte().valeur());
         assertThat(vue.rupture()).isNull();
         assertThat(chaine.lectures).as("deux lots").isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("après épuration du début (ADR-0036), la vérification repart de l'ancre et la chaîne restante est intègre")
+    void depuisLAncre() {
+        chaine.sceller(10);
+        ancre = chaine.maillons.get(3).commeTete();
+        chaine.maillons.subList(0, 4).clear();
+
+        var vue = verifier.executer(avec(Role.ROLE_TS_ADMINISTRATION));
+
+        assertThat(vue.integre()).isTrue();
+        assertThat(vue.entreesVerifiees()).isEqualTo(6);
+        assertThat(vue.entreesEpurees()).isEqualTo(4);
+        assertThat(vue.empreinteDeTete()).isEqualTo(chaine.tete.empreinte().valeur());
+    }
+
+    @Test
+    @DisplayName("une entrée retirée hors du début, après l'ancre, rompt encore la chaîne")
+    void ancreNeCouvrePasUnTrou() {
+        chaine.sceller(10);
+        ancre = chaine.maillons.get(3).commeTete();
+        chaine.maillons.subList(0, 5).clear();
+
+        var vue = verifier.executer(avec(Role.ROLE_TS_ADMINISTRATION));
+
+        assertThat(vue.integre()).isFalse();
+        assertThat(vue.rupture().rang()).isEqualTo(6);
+        assertThat(vue.rupture().motif()).isEqualTo("ENTREE_MANQUANTE");
     }
 
     @Test

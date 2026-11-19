@@ -4,6 +4,8 @@ import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.FinaliteDeConsentement;
+import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
+import ca.vinaitsolution.telesoin.domain.conservation.ObjetConserve;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
@@ -356,6 +358,28 @@ public class ConfigurationReferentiels {
                 de("VERBAL_EN_PERSONNE", "Verbalement, en personne").enAnglais("Verbally, in person"),
                 de("VERBAL_AU_TELEPHONE", "Verbalement, au téléphone").enAnglais("Verbally, by phone"),
                 de("ECRIT_SIGNE", "Formulaire écrit signé").enAnglais("Signed written form"));
+    }
+
+    /**
+     * Catégories du calendrier de conservation (critère 16.19 du Devis, ADR-0036). L'attribut
+     * objetConserve rattache une catégorie à ce que la plateforme sait épurer; une catégorie créée sans
+     * se prononcer (défaut « AUCUN ») se consigne au calendrier sans rien épurer.
+     *
+     * <p>Seuls les deux objets que la plateforme sait épurer sont semés, et sans durée : la règle de
+     * chacun reste « à fixer par l'établissement » d'après son calendrier approuvé, et rien n'est détruit
+     * d'ici là. L'établissement ajoute d'autres catégories (types de document) sans livraison.
+     */
+    @Bean
+    public TypeDeReferentiel categorieDeConservation() {
+        String objet = CategorieDeConservation.ATTRIBUT_OBJET;
+        return TypeDeReferentiel.declarer(CategorieDeConservation.REFERENTIEL, "conservation")
+                .attribut(ChampDeConfiguration.choix(objet, CategorieDeConservation.AUCUN_OBJET,
+                        CategorieDeConservation.choixDObjet()))
+                .valeurs(
+                        de("DOSSIER_USAGER", "Dossier de l'usager").enAnglais("Patient record")
+                                .avec(objet, ObjetConserve.DOSSIER_DE_L_USAGER.name()),
+                        de("JOURNAL_UTILISATION", "Journal d'utilisation").enAnglais("Usage log")
+                                .avec(objet, ObjetConserve.JOURNAL_D_UTILISATION.name()));
     }
 
     /**
