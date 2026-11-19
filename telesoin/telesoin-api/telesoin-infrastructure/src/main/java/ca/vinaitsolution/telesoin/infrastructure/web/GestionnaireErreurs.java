@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.application.identite.TropDeTentatives;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponible;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -147,5 +148,20 @@ public class GestionnaireErreurs {
         probleme.setTitle("Fichier trop volumineux");
         probleme.setDetail("Ce fichier dépasse la taille permise. Choisissez un fichier plus léger.");
         return probleme;
+    }
+
+    /**
+     * Trop de tentatives d'authentification (devis 18.14) : 429 et l'attente en secondes.
+     *
+     * <p>{@code Retry-After} dit quand réessayer sans dire quelle limite a joué.
+     */
+    @ExceptionHandler(TropDeTentatives.class)
+    public org.springframework.http.ResponseEntity<ProblemDetail> tropDeTentatives(TropDeTentatives exception) {
+        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.TOO_MANY_REQUESTS);
+        probleme.setTitle("Trop de tentatives");
+        probleme.setDetail(exception.getMessage());
+        return org.springframework.http.ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", Long.toString(Math.max(1, exception.attente().toSeconds())))
+                .body(probleme);
     }
 }

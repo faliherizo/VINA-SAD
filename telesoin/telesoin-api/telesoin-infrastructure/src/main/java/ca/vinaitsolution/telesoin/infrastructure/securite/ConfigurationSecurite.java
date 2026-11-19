@@ -52,12 +52,16 @@ public class ConfigurationSecurite {
     /** Les comptes que chaque requête d'une session relit avant d'être servie. */
     private final ComptesEnVigueur comptesEnVigueur;
 
+    /** Horloge des durées de session : inactivité, revalidation, fraîcheur de la preuve d'identité. */
+    private final java.time.Clock horloge;
+
     public ConfigurationSecurite(
             @org.springframework.beans.factory.annotation.Value(
                     "${telesoin.securite.entetes-de-developpement:false}")
-            boolean entetesDeDeveloppement, ComptesEnVigueur comptesEnVigueur) {
+            boolean entetesDeDeveloppement, ComptesEnVigueur comptesEnVigueur, java.time.Clock horloge) {
         this.entetesDeDeveloppement = entetesDeDeveloppement;
         this.comptesEnVigueur = comptesEnVigueur;
+        this.horloge = horloge;
     }
 
     @Bean
@@ -404,6 +408,11 @@ public class ConfigurationSecurite {
                 // Dès le contexte chargé de la session, avant toute autre décision : la session d'un
                 // compte détruit n'a plus rien à demander.
                 .addFilterAfter(new FiltreSessionEnVigueur(comptesEnVigueur), SecurityContextHolderFilter.class)
+                // Puis ses bornes (inactivité, revalidation institutionnelle), puis ses contrôles
+                // renforcés (second facteur à enrôler, réauthentification) : une session échue n'a
+                // pas à apprendre qu'elle devrait se réauthentifier (ADR-0025).
+                .addFilterAfter(new FiltreDureeDeSession(horloge), FiltreSessionEnVigueur.class)
+                .addFilterAfter(new FiltreProtectionDesActions(horloge), FiltreDureeDeSession.class)
                 .addFilterBefore(new FiltreIdentite(entetesDeDeveloppement),
                         UsernamePasswordAuthenticationFilter.class)
                 // Après le filtre d'anti-rejeu, qui a posé le jeton en attribut de requête : lu

@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
@@ -80,7 +81,73 @@ public class EtablirLaSessionHttp {
                 utilisateur.autorites()));
         SecurityContextHolder.setContext(contexte);
         depotDeContexte.saveContext(contexte, requete, reponse);
-        requete.getSession(true).setAttribute(OUVERTE_PAR_CONNEXION, Boolean.TRUE);
+        HttpSession ouverte = requete.getSession(true);
+        ouverte.setAttribute(OUVERTE_PAR_CONNEXION, Boolean.TRUE);
+        encadrer(ouverte, session);
+    }
+
+    /*
+     * Cadre de la session (devis 18.7, 18.9, 18.14; ADR-0025), en attributs simples : la session
+     * doit rester sérialisable si elle est un jour partagée entre instances.
+     */
+    static final String COMPTE_DE_CONNEXION = "telesoin.session.compte";
+    static final String INACTIVITE = "telesoin.session.inactivite-secondes";
+    static final String FENETRE_DE_REAUTHENTIFICATION = "telesoin.session.reauthentification-secondes";
+    static final String AUTHENTIFIEE_A = "telesoin.session.authentifiee-a";
+    static final String DERNIERE_ACTIVITE = "telesoin.session.derniere-activite";
+    static final String VALABLE_JUSQUA = "telesoin.session.valable-jusqua";
+    static final String ETABLISSEMENT_FEDERATION = "telesoin.session.etablissement-federation";
+    static final String SECOND_FACTEUR_A_ENROLER = "telesoin.session.second-facteur-a-enroler";
+
+    private static void encadrer(HttpSession session, OuvrirUneSession.SessionOuverte ouverte) {
+        OuvrirUneSession.Cadre cadre = ouverte.cadre();
+        session.setAttribute(COMPTE_DE_CONNEXION, ouverte.identifiantDeConnexion());
+        session.setAttribute(INACTIVITE, cadre.inactivite().toSeconds());
+        session.setAttribute(FENETRE_DE_REAUTHENTIFICATION, cadre.fenetreDeReauthentification().toSeconds());
+        session.setAttribute(AUTHENTIFIEE_A, cadre.authentifieeA());
+        session.setAttribute(DERNIERE_ACTIVITE, cadre.authentifieeA());
+        session.setAttribute(VALABLE_JUSQUA, cadre.valableJusqua());
+        session.setAttribute(ETABLISSEMENT_FEDERATION, cadre.etablissementFederation());
+        session.setAttribute(SECOND_FACTEUR_A_ENROLER, cadre.secondFacteurAEnroler());
+    }
+
+    /**
+     * Connexion institutionnelle en attente du second facteur local : l'établissement du
+     * fournisseur et l'échéance de revalidation, à reporter sur la session une fois le code vérifié.
+     */
+    public static final String FEDERATION_EN_ATTENTE = "telesoin.federation.en-attente";
+
+    /** Sérialisable : la session peut être conservée par le conteneur entre deux redémarrages. */
+    public record FederationEnAttente(String etablissement, Instant valableJusqua) implements java.io.Serializable {
+    }
+
+    /** Une nouvelle preuve d'identité vient d'être faite : les actions sensibles redeviennent permises. */
+    public static void constaterUneReauthentification(HttpSession session, Instant instant) {
+        session.setAttribute(AUTHENTIFIEE_A, instant);
+    }
+
+    /** Le second facteur imposé est désormais actif : la session cesse d'être limitée à son enrôlement. */
+    public static void constaterLEnrolement(HttpSession session) {
+        if (session != null) {
+            session.setAttribute(SECOND_FACTEUR_A_ENROLER, Boolean.FALSE);
+        }
+    }
+
+    /** L'identifiant de connexion du compte de cette session, pour le réauthentifier. */
+    public static Optional<String> compteDeConnexion(HttpSession session) {
+        return session == null ? Optional.empty()
+                : Optional.ofNullable((String) session.getAttribute(COMPTE_DE_CONNEXION));
+    }
+
+    /** L'établissement dont le fournisseur a ouvert cette session, s'il y en a un. */
+    public static Optional<String> etablissementFederation(HttpSession session) {
+        return session == null ? Optional.empty()
+                : Optional.ofNullable((String) session.getAttribute(ETABLISSEMENT_FEDERATION));
+    }
+
+    /** Le second facteur imposé reste-t-il à enrôler ? */
+    public static boolean secondFacteurAEnroler(HttpSession session) {
+        return session != null && Boolean.TRUE.equals(session.getAttribute(SECOND_FACTEUR_A_ENROLER));
     }
 
     /**

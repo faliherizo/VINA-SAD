@@ -1,0 +1,228 @@
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+
+import { Notifications } from '../../noyau/notifications';
+import { CLE_RETOUR_APRES_REAUTHENTIFICATION } from '../../noyau/reauthentification';
+import { Session } from '../../noyau/session';
+import { FENETRE } from '../../noyau/sortie-vers-le-fournisseur';
+import { Connexion } from './connexion';
+
+/**
+ * Écran de connexion (devis 18.1, 18.7, 18.14; ADR-0025) : la connexion institutionnelle d'abord,
+ * le compte local ensuite; les motifs de fin de session; les retours du fournisseur.
+ */
+describe('Connexion', () => {
+  let fixture: ComponentFixture<Connexion>;
+  let session: jasmine.SpyObj<Session>;
+  let navigation: jasmine.Spy;
+  let notifications: Notifications;
+  const fenetre = { location: { assign: jasmine.createSpy('assign') } };
+  const offre = { etablissement: 'SQ-CN', libelle: 'Entra ID du CIUSSS' };
+
+  type Ecran = {
+    identifiant: string;
+    motDePasse: string;
+    code: string;
+    entrer(): Promise<void>;
+    acheverLaConnexion(): Promise<void>;
+    passerParLeFournisseur(etablissement: string): Promise<void>;
+    basculerVersLeCodeDeSecours(): void;
+    preremplir(compte: { identifiant: string }): void;
+    metierDe(compte: { identifiant: string }): string;
+    echec(): string | null;
+    information(): string | null;
+    attendLeSecondFacteur(): boolean;
+    parCodeDeSecours(): boolean;
+  };
+
+  async function monter(parametres: Record<string, string> = {}, offres = [offre], reprise = true): Promise<Ecran> {
+    session = jasmine.createSpyObj<Session>('Session', [
+      'offresDeFederation', 'adresseDeFederation', 'reprendreDepuisLeServeur', 'ouvrirParMotDePasse',
+      'acheverAvecLeSecondFacteur',
+    ]);
+    session.offresDeFederation.and.resolveTo(offres);
+    session.adresseDeFederation.and.resolveTo('https://idp.exemple/autoriser');
+    session.reprendreDepuisLeServeur.and.resolveTo(reprise);
+    TestBed.configureTestingModule({
+      imports: [Connexion],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: Session, useValue: session },
+        { provide: FENETRE, useValue: fenetre },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(parametres) } } },
+      ],
+    });
+    navigation = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    notifications = TestBed.inject(Notifications);
+    spyOn(notifications, 'succes');
+    spyOn(notifications, 'erreur');
+    fixture = TestBed.createComponent(Connexion);
+    fixture.detectChanges();
+    // ngOnInit enchaîne plusieurs attentes (offres, motif, retour) : on laisse chacune se résoudre.
+    for (let tour = 0; tour < 5; tour++) {
+      await new Promise((resolution) => setTimeout(resolution, 0));
+    }
+    fixture.detectChanges();
+    return fixture.componentInstance as unknown as Ecran;
+  }
+
+  function texte(): string {
+    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+  }
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    fenetre.location.assign.calls.reset();
+  });
+
+  it('propose la connexion institutionnelle en premier, puis le compte local', async () => {
+    await monter();
+    const contenu = texte();
+    expect(contenu.indexOf('Connexion institutionnelle')).toBeLessThan(contenu.indexOf('Compte local autorisé'));
+    expect(contenu).toContain('Se connecter avec Entra ID du CIUSSS');
+  });
+
+  it('sans fournisseur, seul le formulaire du compte local paraît', async () => {
+    await monter({}, []);
+    expect(texte()).not.toContain('Connexion institutionnelle');
+  });
+
+  it('part chez le fournisseur choisi, ou dit qu’il ne répond pas', async () => {
+    const ecran = await monter();
+    await ecran.passerParLeFournisseur('SQ-CN');
+    expect(session.adresseDeFederation).toHaveBeenCalledWith('SQ-CN');
+    expect(fenetre.location.assign).toHaveBeenCalledWith('https://idp.exemple/autoriser');
+    session.adresseDeFederation.and.rejectWith(new Error('panne'));
+    await ecran.passerParLeFournisseur('SQ-CN');
+    expect(ecran.echec()).toContain('n’est pas joignable');
+  });
+
+  describe('compte local', () => {
+    it('ouvre la session, ou conduit à l’enrôlement du second facteur imposé', async () => {
+      const ecran = await monter();
+      ecran.identifiant = ' adm.roy ';
+      ecran.motDePasse = 'secret';
+      session.ouvrirParMotDePasse.and.resolveTo({ secondFacteurAEnroler: true } as never);
+      await ecran.entrer();
+      expect(session.ouvrirParMotDePasse).toHaveBeenCalledWith('adm.roy', 'secret');
+      expect(navigation).toHaveBeenCalledWith(['/second-facteur-requis']);
+      session.ouvrirParMotDePasse.and.resolveTo({} as never);
+      await ecran.entrer();
+      expect(navigation).toHaveBeenCalledWith(['/accueil']);
+    });
+
+    it('second facteur actif : la seconde étape, code ou code de secours', async () => {
+      const ecran = await monter();
+      session.ouvrirParMotDePasse.and.resolveTo({ secondFacteurExige: true } as never);
+      await ecran.entrer();
+      expect(ecran.attendLeSecondFacteur()).toBeTrue();
+      ecran.basculerVersLeCodeDeSecours();
+      expect(ecran.parCodeDeSecours()).toBeTrue();
+      ecran.code = ' ABCD ';
+      session.acheverAvecLeSecondFacteur.and.resolveTo({} as never);
+      await ecran.acheverLaConnexion();
+      expect(session.acheverAvecLeSecondFacteur).toHaveBeenCalledWith('ABCD', true);
+      session.acheverAvecLeSecondFacteur.and.rejectWith(new HttpErrorResponse({
+        status: 401, error: { detail: 'Trop de codes erronés. Reprenez dans quelques minutes.' },
+      }));
+      await ecran.acheverLaConnexion();
+      expect(ecran.echec()).toContain('quelques minutes');
+      session.acheverAvecLeSecondFacteur.and.rejectWith(new Error('faux'));
+      await ecran.acheverLaConnexion();
+      expect(ecran.echec()).toContain('ne correspond pas');
+    });
+
+    it('refus : indifférencié, sauf la connexion institutionnelle exigée et la limitation de débit', async () => {
+      const ecran = await monter();
+      session.ouvrirParMotDePasse.and.rejectWith(new HttpErrorResponse({ status: 401, error: { detail: 'x' } }));
+      await ecran.entrer();
+      expect(ecran.echec()).toBe('Identifiant ou mot de passe incorrect.');
+      session.ouvrirParMotDePasse.and.rejectWith(new HttpErrorResponse({
+        status: 401, error: { code: 'connexion-institutionnelle-exigee', detail: 'Utilisez le bouton institutionnel.' },
+      }));
+      await ecran.entrer();
+      expect(ecran.echec()).toBe('Utilisez le bouton institutionnel.');
+      session.ouvrirParMotDePasse.and.rejectWith(new HttpErrorResponse({ status: 429, error: { detail: 'Patientez.' } }));
+      await ecran.entrer();
+      expect(ecran.echec()).toBe('Patientez.');
+      session.ouvrirParMotDePasse.and.rejectWith(new HttpErrorResponse({ status: 429, error: 'texte' }));
+      await ecran.entrer();
+      expect(ecran.echec()).toBe('Identifiant ou mot de passe incorrect.');
+      session.ouvrirParMotDePasse.and.rejectWith(new Error('réseau'));
+      await ecran.entrer();
+      expect(ecran.echec()).toBe('Identifiant ou mot de passe incorrect.');
+    });
+
+    it('les comptes de démonstration préremplissent sans soumettre', async () => {
+      const ecran = await monter();
+      ecran.preremplir({ identifiant: 'inf.demo' });
+      expect(ecran.identifiant).toBe('inf.demo');
+      expect(typeof ecran.metierDe({ identifiant: 'inconnu' })).toBe('string');
+    });
+  });
+
+  describe('motifs de fin de session', () => {
+    it('inactivité : le dit', async () => {
+      const ecran = await monter({ motif: 'inactivite' });
+      expect(ecran.information()).toContain('inactivité');
+    });
+
+    it('revalidation : le dit et repart d’elle-même chez le fournisseur de l’établissement', async () => {
+      const ecran = await monter({ revalidation: 'SQ-CN' });
+      expect(ecran.information()).toContain('revalidée');
+      expect(fenetre.location.assign).toHaveBeenCalled();
+    });
+
+    it('revalidation d’un établissement sans fournisseur offert : seulement le dire', async () => {
+      await monter({ revalidation: 'SQ-AUTRE' });
+      expect(fenetre.location.assign).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('retours du fournisseur', () => {
+    it('accepté : vers l’accueil; session introuvable : échec dit', async () => {
+      await monter({ federation: 'ok' });
+      expect(navigation).toHaveBeenCalledWith(['/accueil']);
+    });
+
+    it('accepté, mais aucune session côté serveur : l’échec est dit', async () => {
+      const ecran = await monter({ federation: 'ok' }, [offre], false);
+      expect(ecran.echec()).toContain('n’a pas abouti');
+    });
+
+    it('réauthentifiée, mais la session a pris fin : rien à rejouer', async () => {
+      await monter({ federation: 'reauthentifiee' }, [offre], false);
+      expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('refusé : un message qui dit quoi faire', async () => {
+      const ecran = await monter({ federation: 'refus' });
+      expect(ecran.echec()).toContain('n’a pas abouti');
+    });
+
+    it('second facteur local dû : directement à la saisie du code', async () => {
+      const ecran = await monter({ federation: 'second-facteur' });
+      expect(ecran.attendLeSecondFacteur()).toBeTrue();
+    });
+
+    it('réauthentifiée : retour à l’écran d’où elle a été demandée', async () => {
+      sessionStorage.setItem(CLE_RETOUR_APRES_REAUTHENTIFICATION, '/parametres');
+      await monter({ federation: 'reauthentifiee' });
+      expect(notifications.succes).toHaveBeenCalled();
+      expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/parametres');
+      expect(sessionStorage.getItem(CLE_RETOUR_APRES_REAUTHENTIFICATION)).toBeNull();
+    });
+
+    it('réauthentification refusée : le dit, et revient à l’accueil faute de destination sûre', async () => {
+      sessionStorage.setItem(CLE_RETOUR_APRES_REAUTHENTIFICATION, 'https://ailleurs.exemple');
+      await monter({ federation: 'reauthentification-refusee' });
+      expect(notifications.erreur).toHaveBeenCalled();
+      expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/accueil');
+    });
+  });
+});

@@ -31,11 +31,14 @@ import java.util.Set;
  */
 public final class CompteUtilisateur {
 
-    /** Au-delà, le compte se verrouille : cinq essais suffisent à qui connaît son mot de passe. */
+    /**
+     * Seuil par défaut, tant que l'établissement n'en fixe pas d'autre ({@link SeuilsDeVerrouillage}) :
+     * cinq essais suffisent à qui connaît son mot de passe.
+     */
     public static final int ECHECS_AVANT_VERROUILLAGE = 5;
 
     /**
-     * Durée du verrouillage.
+     * Durée du verrouillage par défaut.
      *
      * <p>Temporaire, non définitif : un verrouillage définitif transforme une tentative
      * d'intrusion en déni de service contre la personne visée, qui ne peut plus travailler.
@@ -160,11 +163,16 @@ public final class CompteUtilisateur {
         derniereConnexion = maintenant;
     }
 
-    /** Constate un échec, et verrouille au cinquième d'affilée. */
-    public void constaterUnEchec(Instant maintenant) {
+    /**
+     * Constate un échec, et verrouille au seuil fixé par l'établissement (devis 18.14).
+     *
+     * <p>Les seuils sont passés plutôt que retenus par le compte : ils appartiennent à
+     * l'établissement, qui peut les changer à une date d'effet sans réécrire ses comptes.
+     */
+    public void constaterUnEchec(Instant maintenant, SeuilsDeVerrouillage seuils) {
         echecsConsecutifs++;
-        if (echecsConsecutifs >= ECHECS_AVANT_VERROUILLAGE) {
-            verrouilleJusqua = maintenant.plus(DUREE_DE_VERROUILLAGE);
+        if (echecsConsecutifs >= seuils.echecs()) {
+            verrouilleJusqua = maintenant.plus(seuils.duree());
             echecsConsecutifs = 0;
         }
     }

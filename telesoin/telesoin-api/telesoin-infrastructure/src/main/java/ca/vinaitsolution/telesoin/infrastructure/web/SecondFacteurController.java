@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.identite.GererLeSecondFacteur;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.infrastructure.securite.EtablirLaSessionHttp;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -63,7 +64,11 @@ public class SecondFacteurController {
     @PostMapping("/confirmation")
     public List<String> confirmer(HttpServletRequest requete,
                                   @Valid @RequestBody DemandeConfirmation demande) {
-        return gererLeSecondFacteur.confirmer(contexte(requete), demande.code());
+        List<String> codesDeSecours = gererLeSecondFacteur.confirmer(contexte(requete), demande.code());
+        // Devis 18.5 : le facteur imposé est désormais actif; la session cesse d'être limitée à
+        // son enrôlement.
+        EtablirLaSessionHttp.constaterLEnrolement(requete.getSession(false));
+        return codesDeSecours;
     }
 
     @PostMapping("/codes-de-secours")

@@ -224,7 +224,16 @@ public enum ActeJournalise {
      * d'une remise à zéro sur simple appel téléphonique.
      */
     DEFINIR_LES_QUESTIONS_DE_RECUPERATION("Questions de récupération rédigées", false),
-    VERIFIER_L_IDENTITE_PAR_QUESTIONS("Identité vérifiée par questions de récupération", false);
+    VERIFIER_L_IDENTITE_PAR_QUESTIONS("Identité vérifiée par questions de récupération", false),
+
+    /*
+     * Devis 18.3, 18.10, 18.12 (ADR-0025) — qui a confié l'authentification d'un établissement à
+     * quel fournisseur, et qui a soustrait un compte à la connexion institutionnelle. Ce sont les
+     * deux gestes par lesquels on ouvrirait la porte à côté de la serrure : leur trace est versée
+     * au journal de l'établissement visé, non seulement à celui de l'exploitant.
+     */
+    ADMINISTRER_LA_FEDERATION("Fournisseur d'identités de l'établissement configuré", false),
+    ADMINISTRER_LES_ACCES_LOCAUX("Accès local par mot de passe autorisé ou retiré", false);
 
     private final String libelle;
     private final boolean clinique;

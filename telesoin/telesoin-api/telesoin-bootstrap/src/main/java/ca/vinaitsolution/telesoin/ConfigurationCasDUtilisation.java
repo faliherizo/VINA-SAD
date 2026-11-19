@@ -53,9 +53,8 @@ import ca.vinaitsolution.telesoin.application.identite.ListerLesAdministrateursD
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUnAdministrateurDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.AnnuaireDesAdministrateurs;
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
-import ca.vinaitsolution.telesoin.application.identite.SeConnecterParFederation;
-import ca.vinaitsolution.telesoin.domain.identite.FournisseurDIdentite;
-import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
+import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications;
+import ca.vinaitsolution.telesoin.application.identite.ReglesDeConnexion;
 import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
 import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
@@ -633,29 +632,11 @@ public class ConfigurationCasDUtilisation {
     public OuvrirUneSession ouvrirUneSession(DepotSecondsFacteurs depotFacteurs, CalculTotp calcul,
                                              DepotComptes depotComptes,
                                              DepotEtablissements depotEtablissements,
-                                             EmpreinteMotDePasse empreintes, Clock horloge) {
+                                             EmpreinteMotDePasse empreintes, ReglesDeConnexion regles,
+                                             JournalDesAuthentifications journal, Clock horloge) {
+        // Règles de connexion : ConfigurationFederation (ADR-0025).
         return new OuvrirUneSession(depotFacteurs, calcul, depotComptes, depotEtablissements,
-                empreintes, horloge);
-    }
-
-    /**
-     * Connexion par le fournisseur d'identité de l'établissement.
-     *
-     * <p>Câblée sans condition : c'est le fournisseur injecté qui décide, et l'implantation par
-     * défaut ne fédère rien. Conditionner ce câblage à une propriété ferait exister ou disparaître
-     * une adresse d'API selon la configuration — et le contrôle des adresses orphelines n'aurait
-     * plus de vérité stable à comparer.
-     */
-    @Bean
-    public SeConnecterParFederation seConnecterParFederation(FournisseurDIdentite fournisseur,
-                                                             GenerateurDEtat generateurDEtat,
-                                                             DepotComptes depotComptes,
-                                                             DepotEtablissements depotEtablissements,
-                                                             DepotSecondsFacteurs depotFacteurs,
-                                                             OuvrirUneSession ouvrirUneSession,
-                                                             Clock horloge) {
-        return new SeConnecterParFederation(fournisseur, generateurDEtat, depotComptes,
-                depotEtablissements, depotFacteurs, ouvrirUneSession, horloge);
+                empreintes, new OuvrirUneSession.Encadrement(regles, journal, horloge));
     }
 
     @Bean

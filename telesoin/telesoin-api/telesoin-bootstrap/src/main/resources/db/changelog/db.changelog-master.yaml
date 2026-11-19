@@ -142,3 +142,5 @@ databaseChangeLog:
       file: db/changelog/069-sessions-des-comptes-detruits.sql
   - include:
       file: db/changelog/070-motifs-de-reassignation-et-de-rectification.sql
+  - include:
+      file: db/changelog/072-federation-par-etablissement.sql

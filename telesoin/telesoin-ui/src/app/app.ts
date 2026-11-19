@@ -12,6 +12,7 @@ import { Notifications } from './noyau/notifications';
 import { GroupeDeNavigation, PLAN_DE_NAVIGATION } from './noyau/plan-de-navigation';
 import { Session } from './noyau/session';
 import { ServiceMessagerie } from './fonctionnalites/messagerie/service-messagerie';
+import { DialogueReauthentification } from './partage/dialogue-reauthentification';
 
 type Theme = 'clair' | 'sombre' | 'systeme';
 
@@ -26,7 +27,7 @@ type Theme = 'clair' | 'sombre' | 'systeme';
 @Component({
   selector: 'ts-racine',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogueReauthentification],
   template: `
     <!--
       Le lien d'évitement déplace le focus lui-même, et n'emprunte pas la navigation par ancre.
@@ -170,6 +171,9 @@ type Theme = 'clair' | 'sombre' | 'systeme';
     <main id="contenu" class="contenu" [class.contenu--pleine-largeur]="!avecCoquille()" tabindex="-1">
       <router-outlet />
     </main>
+
+    <!-- Confirmation d'identité avant une action sensible (devis 18.9) : ouverte par l'intercepteur. -->
+    <ts-dialogue-reauthentification />
 
     <div class="messages" role="region" aria-live="polite" aria-label="Messages">
       @for (message of notifications.messages(); track message.identifiant) {

@@ -1,432 +1,372 @@
 package ca.vinaitsolution.telesoin.application.identite;
 
+import static ca.vinaitsolution.telesoin.application.identite.AuthentificationEnMemoire.EMPREINTES;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import ca.vinaitsolution.telesoin.domain.identite.AucuneFederation;
-import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
+import ca.vinaitsolution.telesoin.domain.identite.AttestationRefusee;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
-import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
-import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
-import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
-import ca.vinaitsolution.telesoin.domain.identite.FournisseurDIdentite;
-import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
-import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
-import ca.vinaitsolution.telesoin.domain.identite.SecondFacteur;
+import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation.Invite;
+import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.IdentiteAttestee;
+import ca.vinaitsolution.telesoin.domain.identite.PolitiqueDAuthentification;
+import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
+import ca.vinaitsolution.telesoin.domain.identite.SeuilsDeVerrouillage;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
-import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import java.net.URI;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
- * Connexion par un fournisseur d'identité externe.
+ * Connexion par le fournisseur d'identités de l'établissement — ce que la fédération ne doit pas
+ * permettre : créer un compte, ouvrir le compte d'un autre établissement, contourner une
+ * désactivation ou le second facteur, faire aboutir un retour qui n'est pas le nôtre.
  *
- * <p>Ce qui est éprouvé ici n'est pas « la fédération fonctionne » — cela ne peut l'être sans
- * fournisseur réel, et c'est dit ailleurs. C'est <strong>ce que la fédération ne doit pas
- * permettre</strong> : créer un compte, hériter de rôles venus d'un annuaire, contourner une
- * désactivation, sauter le second facteur, ou faire aboutir chez nous une autorisation obtenue
- * ailleurs.
- *
- * <p>Chacun de ces contournements ouvrirait un accès à des dossiers de santé sans qu'aucune panne
- * ne le signale. Ce sont donc eux qui sont écrits, pas le chemin heureux.
+ * <p>La validation du jeton lui-même (signature, émetteur, audience, échéance, nonce) est éprouvée
+ * contre un fournisseur simulé réel dans l'infrastructure ({@code FederationOidcTest}).
  */
+@DisplayName("Connexion par le fournisseur d'identités de l'établissement (devis 18.1, 18.7, 18.12)")
 class SeConnecterParFederationTest {
 
-    private static final IdentifiantEtablissement SQ_CN =
-            IdentifiantEtablissement.capitaleNationale();
-    private static final Instant MAINTENANT = Instant.parse("2026-08-25T12:00:00Z");
+    private static final IdentifiantEtablissement SQ_CN = IdentifiantEtablissement.capitaleNationale();
+    private static final IdentifiantEtablissement SQ_AT = IdentifiantEtablissement.abitibiTemiscamingue();
+    private static final Instant MAINTENANT = Instant.parse("2026-11-18T14:00:00Z");
 
-    private static final EmpreinteMotDePasse EMPREINTES = new EmpreinteMotDePasse() {
+    private final Map<String, IdentiteAttestee> attestations = new TreeMap<>();
+    private final Configurations configurations = new Configurations();
+    private AuthentificationEnMemoire memoire;
+    private Clock horloge;
+    private SeConnecterParFederation seConnecter;
+
+    private static final class Configurations implements DepotConfigurationsDeFederation {
+        final Map<String, ConfigurationDeFederation> contenu = new TreeMap<>();
+
         @Override
-        public String calculer(String motDePasseEnClair) {
-            return "empreinte:" + motDePasseEnClair;
+        public Optional<ConfigurationDeFederation> de(IdentifiantEtablissement etablissement) {
+            return Optional.ofNullable(contenu.get(etablissement.code()));
         }
 
         @Override
-        public boolean correspond(String motDePasseEnClair, String empreinte) {
-            return empreinte != null && empreinte.equals("empreinte:" + motDePasseEnClair);
+        public List<ConfigurationDeFederation> actives() {
+            return contenu.values().stream().filter(ConfigurationDeFederation::active).toList();
+        }
+
+        @Override
+        public void enregistrer(ConfigurationDeFederation configuration) {
+            contenu.put(configuration.etablissement().code(), configuration);
+        }
+    }
+
+    /** Protocole d'essai : il atteste ce qu'on lui a dit d'attester pour un code, ou refuse. */
+    private final ProtocoleDeFederation protocole = new ProtocoleDeFederation() {
+        @Override
+        public String adresseDAutorisation(ConfigurationDeFederation configuration, DemandeDeFederation demande) {
+            if (configuration.emetteur().getHost().startsWith("panne")) {
+                throw new AttestationRefusee(AttestationRefusee.Motif.FOURNISSEUR_INJOIGNABLE);
+            }
+            return configuration.emetteur() + "/autoriser?state=" + demande.etat();
+        }
+
+        @Override
+        public IdentiteAttestee attester(ConfigurationDeFederation configuration, DemandeDeFederation demande,
+                                         String code) {
+            IdentiteAttestee identite = attestations.get(code);
+            if (identite == null) {
+                throw new AttestationRefusee(AttestationRefusee.Motif.SIGNATURE_INVALIDE);
+            }
+            return identite;
         }
     };
 
-    /** Fournisseur d'essai : il atteste ce qu'on lui a dit d'attester, et rien de plus. */
-    private static final class FournisseurDEssai implements FournisseurDIdentite {
-        private final Map<String, String> attestations = new HashMap<>();
-        private final List<String> etatsRecus = new ArrayList<>();
-
-        @Override
-        public boolean estConfigure() {
-            return true;
-        }
-
-        @Override
-        public String adresseDAutorisation(String etat) {
-            return "https://fournisseur.exemple.quebec/autoriser?state=" + etat;
-        }
-
-        @Override
-        public Optional<String> identifiantAtteste(String code, String etat) {
-            etatsRecus.add(etat);
-            return Optional.ofNullable(attestations.get(code));
-        }
-
-        @Override
-        public String libelle() {
-            return "Annuaire de l'établissement";
-        }
+    private static ConfigurationDeFederation configuration(IdentifiantEtablissement etablissement, String libelle,
+                                                           boolean mfaExigee, boolean active) {
+        return new ConfigurationDeFederation(etablissement, libelle, URI.create("https://idp.exemple/" +
+                etablissement.code()), "telesoin", new ReferenceDeSecret("env:OIDC_SECRET"), "preferred_username",
+                List.of(), null, mfaExigee, active, "exploitant", MAINTENANT);
     }
-
-    private static final class ComptesEnMemoire implements DepotComptes {
-        private final Map<String, CompteUtilisateur> contenu = new HashMap<>();
-
-        @Override
-        public Optional<CompteUtilisateur> parIdentifiantDeConnexion(String identifiant) {
-            return Optional.ofNullable(
-                    contenu.get(identifiant == null ? "" : identifiant.toLowerCase()));
-        }
-
-        @Override
-        public List<CompteUtilisateur> deLEtablissement(ContexteAutorisation contexte,
-                                                        IdentifiantEtablissement etablissement) {
-            return List.copyOf(contenu.values());
-        }
-
-        @Override
-        public void enregistrer(CompteUtilisateur compte) {
-            contenu.put(compte.identifiant(), compte);
-        }
-    }
-
-    private static final class EtablissementsEnMemoire implements DepotEtablissements {
-        private final Map<String, Etablissement> contenu = new HashMap<>();
-
-        @Override
-        public Optional<Etablissement> parIdentifiant(IdentifiantEtablissement identifiant) {
-            return Optional.ofNullable(contenu.get(identifiant.code()));
-        }
-
-        @Override
-        public List<Etablissement> tous() {
-            return List.copyOf(contenu.values());
-        }
-
-        @Override
-        public void enregistrer(Etablissement etablissement) {
-            contenu.put(etablissement.identifiant().code(), etablissement);
-        }
-    }
-
-    private static final class FacteursEnMemoire implements DepotSecondsFacteurs {
-        private final Map<String, SecondFacteur> contenu = new HashMap<>();
-
-        @Override
-        public Optional<SecondFacteur> parCompte(String identifiantCompte) {
-            return Optional.ofNullable(contenu.get(identifiantCompte));
-        }
-
-        @Override
-        public void enregistrer(SecondFacteur facteur) {
-            contenu.put(facteur.identifiantCompte(), facteur);
-        }
-
-        @Override
-        public void retirer(String identifiantCompte) {
-            contenu.remove(identifiantCompte);
-        }
-    }
-
-    private FournisseurDEssai fournisseur;
-    private ComptesEnMemoire comptes;
-    private EtablissementsEnMemoire etablissements;
-    private FacteursEnMemoire facteurs;
-    private SeConnecterParFederation seConnecter;
-
-    /** Générateur d'essai : les états se suivent, ce qui rend chaque aller-retour reconnaissable. */
-    private int compteur;
 
     @BeforeEach
     void preparer() {
-        compteur = 0;
-        fournisseur = new FournisseurDEssai();
-        comptes = new ComptesEnMemoire();
-        etablissements = new EtablissementsEnMemoire();
-        facteurs = new FacteursEnMemoire();
-        Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
-        GenerateurDEtat generateur = () -> "etat-" + (++compteur);
+        memoire = new AuthentificationEnMemoire();
+        horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
+        memoire.etablissements.enregistrer(Etablissement.inscrire(SQ_CN, "Capitale-Nationale", "essai", MAINTENANT));
+        memoire.etablissements.enregistrer(Etablissement.inscrire(SQ_AT, "Abitibi", "essai", MAINTENANT));
+        compte("inf.tremblay", SQ_CN, Role.ROLE_TS_INTERVENANT);
+        compte("adm.roy", SQ_CN, Role.ROLE_TS_ADMINISTRATION);
+        compte("inf.lavoie", SQ_AT, Role.ROLE_TS_INTERVENANT);
+        configurations.enregistrer(configuration(SQ_CN, "Entra ID du CIUSSS", false, true));
+        AtomicInteger tirage = new AtomicInteger();
+        seConnecter = new SeConnecterParFederation(new SeConnecterParFederation.Federation(configurations, protocole,
+                () -> "alea-%040d".formatted(tirage.incrementAndGet())), memoire.comptes,
+                memoire.ouvrirUneSession(horloge), memoire.encadrement(horloge));
+    }
 
-        etablissements.enregistrer(Etablissement.inscrire(SQ_CN, "Capitale-Nationale", "essai", MAINTENANT));
-        comptes.enregistrer(CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
-                "inf.tremblay", null, SQ_CN, "Julie Tremblay",
-                EnumSet.of(Role.ROLE_TS_INTERVENANT), EMPREINTES.calculer("MotDePasseAssezLong!"),
-                false), MAINTENANT));
+    private void compte(String identifiant, IdentifiantEtablissement etablissement, Role role) {
+        memoire.comptes.enregistrer(CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(identifiant, null,
+                etablissement, "Compte " + identifiant, Set.of(role), EMPREINTES.calculer("x"), false), MAINTENANT));
+    }
 
-        CalculTotp calcul = (secret, pas) -> "C" + pas;
-        OuvrirUneSession ouvrir = new OuvrirUneSession(facteurs, calcul, comptes, etablissements,
-                EMPREINTES, horloge);
-        seConnecter = new SeConnecterParFederation(fournisseur, generateur, comptes, etablissements,
-                facteurs, ouvrir, horloge);
+    private DemandeDeFederation demande() {
+        return seConnecter.commencer("SQ-CN", Invite.CONNEXION, null).demande();
+    }
+
+    private void attester(String code, String identifiant, boolean mfa) {
+        attestations.put(code, new IdentiteAttestee(identifiant, MAINTENANT, mfa));
     }
 
     @Nested
-    @DisplayName("Sans fédération configurée")
-    class SansFederation {
+    @DisplayName("offre et départ")
+    class Depart {
 
-        private SeConnecterParFederation sans() {
-            Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
-            return new SeConnecterParFederation(new AucuneFederation(), () -> "etat", comptes,
-                    etablissements, facteurs,
-                    new OuvrirUneSession(facteurs, (secret, pas) -> "C" + pas, comptes, etablissements,
-                            EMPREINTES, horloge), horloge);
+        @Test
+        @DisplayName("un bouton par établissement dont le fournisseur est actif")
+        void offres() {
+            configurations.enregistrer(configuration(SQ_AT, "Annuaire Abitibi", false, true));
+            configurations.enregistrer(configuration(new IdentifiantEtablissement("SQ-ES"), "Inactif", false, false));
+            assertThat(seConnecter.offres()).containsExactly(
+                    new SeConnecterParFederation.Offre("SQ-AT", "Annuaire Abitibi"),
+                    new SeConnecterParFederation.Offre("SQ-CN", "Entra ID du CIUSSS"));
         }
 
         @Test
-        void l_ecran_de_connexion_n_offre_rien() {
-            // Le défaut n'est pas neutre : c'est le seul réglage sous lequel l'ouverture de session
-            // ne dépend d'aucun service extérieur. Il doit être atteint sans que personne n'écrive
-            // quoi que ce soit.
-            SeConnecterParFederation.Offre offre = sans().offre();
-
-            assertThat(offre.disponible()).isFalse();
-            assertThat(offre.libelle()).isEmpty();
+        @DisplayName("le départ porte l'état, le nonce et le vérificateur, tous distincts")
+        void depart() {
+            SeConnecterParFederation.Depart depart = seConnecter.commencer("sq-cn", Invite.CONNEXION, null);
+            DemandeDeFederation demande = depart.demande();
+            assertThat(depart.adresse()).startsWith("https://idp.exemple/SQ-CN/autoriser?state=" + demande.etat());
+            assertThat(Set.of(demande.etat(), demande.nonce(), demande.verificateur())).hasSize(3);
+            assertThat(demande.creeeA()).isEqualTo(MAINTENANT);
         }
 
         @Test
-        void un_retour_fabrique_de_toutes_pieces_n_ouvre_rien() {
-            /*
-             * Le contrôle qui compte le plus dans cette classe.
-             *
-             * Sans fédération configurée, l'adresse de retour existe quand même — elle est câblée
-             * sans condition. Si elle acceptait un code et un état inventés, la plateforme entière
-             * s'ouvrirait sur une adresse que personne ne croit active.
-             */
-            assertThatThrownBy(() -> sans().achever("code", "etat", "etat"))
+        @DisplayName("refusé pour un établissement inconnu, mal nommé ou sans fournisseur actif")
+        void refus() {
+            configurations.enregistrer(configuration(SQ_AT, "Inactif", false, false));
+            assertThatThrownBy(() -> seConnecter.commencer("SQ-AT", Invite.CONNEXION, null))
                     .isInstanceOf(AccesRefuse.class);
-        }
-
-        @Test
-        void il_n_y_a_nulle_part_ou_envoyer_la_personne() {
-            assertThatThrownBy(() -> sans().commencer())
-                    .isInstanceOf(AccesRefuse.class)
-                    .hasMessageContaining("Aucun fournisseur");
-        }
-    }
-
-    @Nested
-    @DisplayName("Aller-retour")
-    class AllerRetour {
-
-        @Test
-        void le_depart_retient_un_etat_imprevisible_et_l_emporte_dans_l_adresse() {
-            SeConnecterParFederation.Depart premier = seConnecter.commencer();
-            SeConnecterParFederation.Depart second = seConnecter.commencer();
-
-            assertThat(premier.adresse()).contains("state=" + premier.etat());
-            // Deux départs, deux états : un état réutilisé permettrait de rejouer un retour.
-            assertThat(second.etat()).isNotEqualTo(premier.etat());
-        }
-
-        @Test
-        void un_etat_qui_ne_concorde_pas_fait_echouer_le_retour() {
-            /*
-             * C'est ce contrôle, et lui seul, qui empêche un tiers de faire aboutir chez nous une
-             * autorisation qu'il a obtenue ailleurs — une session s'ouvrirait alors sans que
-             * personne ne l'ait demandée depuis cet appareil.
-             */
-            fournisseur.attestations.put("bon-code", "inf.tremblay");
-
-            assertThatThrownBy(() -> seConnecter.achever("bon-code", "etat-de-l-attaquant",
-                    "etat-attendu")).isInstanceOf(AccesRefuse.class);
-        }
-
-        @Test
-        void un_etat_absent_de_la_session_fait_echouer_le_retour() {
-            // Une session sans état en cours n'a pas commencé de fédération. Accepter reviendrait
-            // à ne comparer l'état qu'à lui-même.
-            fournisseur.attestations.put("bon-code", "inf.tremblay");
-
-            assertThatThrownBy(() -> seConnecter.achever("bon-code", null, null))
+            assertThatThrownBy(() -> seConnecter.commencer("SQ-XX", Invite.CONNEXION, null))
                     .isInstanceOf(AccesRefuse.class);
-            assertThatThrownBy(() -> seConnecter.achever("bon-code", "  ", "  "))
+            assertThatThrownBy(() -> seConnecter.commencer(" ", Invite.CONNEXION, null))
                     .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> seConnecter.commencer("SQ-CN", Invite.REAUTHENTIFICATION, null))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("incomplète");
         }
 
         @Test
-        void un_code_manquant_fait_echouer_le_retour() {
-            assertThatThrownBy(() -> seConnecter.achever(null, "etat", "etat"))
+        @DisplayName("un fournisseur injoignable au départ est refusé et journalisé")
+        void injoignable() {
+            configurations.enregistrer(new ConfigurationDeFederation(SQ_AT, "Panne", URI.create("https://panne.exemple"),
+                    "telesoin", new ReferenceDeSecret("env:OIDC_SECRET"), "sub", List.of(), null, false, true,
+                    "exploitant", MAINTENANT));
+            assertThatThrownBy(() -> seConnecter.commencer("SQ-AT", Invite.CONNEXION, null))
                     .isInstanceOf(AccesRefuse.class);
-            assertThatThrownBy(() -> seConnecter.achever("", "etat", "etat"))
-                    .isInstanceOf(AccesRefuse.class);
-        }
-
-        @Test
-        void une_attestation_illisible_fait_echouer_le_retour() {
-            // Le fournisseur n'a rien attesté d'exploitable : l'absence vaut refus, jamais
-            // « on verra bien ».
-            assertThatThrownBy(() -> seConnecter.achever("code-inconnu", "etat", "etat"))
-                    .isInstanceOf(AccesRefuse.class);
-        }
-
-        @Test
-        void une_identite_attestee_ouvre_la_session_du_compte_correspondant() {
-            fournisseur.attestations.put("bon-code", "INF.Tremblay");
-
-            OuvrirUneSession.PremiereEtape etape =
-                    seConnecter.achever("bon-code", "etat", "etat");
-
-            assertThat(etape.secondFacteurExige()).isFalse();
-            assertThat(etape.session().nomAffichage()).isEqualTo("Julie Tremblay");
-            // Les rôles viennent du compte, jamais du jeton : un groupe renommé dans l'annuaire ne
-            // doit ni ouvrir ni fermer de dossiers ici.
-            assertThat(etape.session().roles()).containsExactly("ROLE_TS_INTERVENANT");
-            assertThat(etape.session().etablissement()).isEqualTo(SQ_CN.code());
-        }
-
-        @Test
-        void l_etat_recu_est_celui_transmis_au_fournisseur() {
-            // Le code s'échange contre un jeton en présentant l'état : le transmettre modifié
-            // ferait refuser l'échange par un fournisseur conforme.
-            fournisseur.attestations.put("bon-code", "inf.tremblay");
-
-            seConnecter.achever("bon-code", "etat-partage", "etat-partage");
-
-            assertThat(fournisseur.etatsRecus).containsExactly("etat-partage");
+            assertThat(memoire.journal.contient("départ impossible : FOURNISSEUR_INJOIGNABLE")).isTrue();
         }
     }
 
     @Nested
-    @DisplayName("Ce que la fédération ne permet pas")
-    class CeQuElleNePermetPas {
+    @DisplayName("retour : ce qui ouvre une session")
+    class Ouverture {
 
         @Test
-        void aucun_compte_n_est_cree_a_la_volee() {
-            /*
-             * Provisionner à la volée paraîtrait commode et serait grave : quiconque figure dans
-             * l'annuaire — un stagiaire, un sous-traitant, un compte de service — entrerait dans un
-             * outil qui donne accès à des dossiers de santé, sans que personne ne l'y ait admis.
-             */
-            fournisseur.attestations.put("bon-code", "nouvelle.personne");
-
-            assertThatThrownBy(() -> seConnecter.achever("bon-code", "etat", "etat"))
-                    .isInstanceOf(AccesRefuse.class);
-            assertThat(comptes.parIdentifiantDeConnexion("nouvelle.personne")).isEmpty();
+        @DisplayName("un compte de l'établissement, actif, sans facteur : session institutionnelle à revalider")
+        void ouverte() {
+            memoire.politique = new PolitiqueDAuthentification(true, SeuilsDeVerrouillage.PAR_DEFAUT,
+                    Duration.ofMinutes(20), Duration.ofMinutes(10), Duration.ofMinutes(90));
+            DemandeDeFederation demande = demande();
+            attester("bon", "INF.Tremblay", false);
+            SeConnecterParFederation.Achevement fin = seConnecter.achever("bon", demande.etat(), demande);
+            OuvrirUneSession.SessionOuverte session = fin.etape().session();
+            assertThat(session.identifiant()).isEqualTo("inf.tremblay");
+            assertThat(session.cadre().etablissementFederation()).isEqualTo("SQ-CN");
+            assertThat(session.cadre().valableJusqua()).isEqualTo(MAINTENANT.plus(Duration.ofMinutes(90)));
+            assertThat(fin.valableJusqua()).isEqualTo(MAINTENANT.plus(Duration.ofMinutes(90)));
+            assertThat(fin.etablissement()).isEqualTo("SQ-CN");
+            assertThat(fin.mfaAttestee()).isFalse();
         }
 
         @Test
-        void un_compte_desactive_le_reste_quelle_que_soit_la_porte() {
-            // Sinon la fédération deviendrait le moyen de contourner une désactivation — le geste
-            // même par lequel une administration retire un accès.
-            CompteUtilisateur compte =
-                    comptes.parIdentifiantDeConnexion("inf.tremblay").orElseThrow();
-            compte.desactiver();
-            comptes.enregistrer(compte);
-            fournisseur.attestations.put("bon-code", "inf.tremblay");
-
-            assertThatThrownBy(() -> seConnecter.achever("bon-code", "etat", "etat"))
-                    .isInstanceOf(AccesRefuse.class);
+        @DisplayName("un second facteur local actif reste exigé si le fournisseur n'atteste pas de MFA")
+        void facteurLocal() {
+            memoire.facteurs.enregistrer(AuthentificationEnMemoire.facteurActif("inf.tremblay", MAINTENANT));
+            DemandeDeFederation demande = demande();
+            attester("bon", "inf.tremblay", true);
+            SeConnecterParFederation.Achevement fin = seConnecter.achever("bon", demande.etat(), demande);
+            assertThat(fin.etape().secondFacteurExige()).isTrue();
+            assertThat(fin.etape().session()).isNull();
         }
 
         @Test
-        void un_etablissement_debranche_n_ouvre_plus_de_session() {
-            etablissements.enregistrer(etablissements.parIdentifiant(SQ_CN).orElseThrow().suspendre());
-            fournisseur.attestations.put("bon-code", "inf.tremblay");
-
-            assertThatThrownBy(() -> seConnecter.achever("bon-code", "etat", "etat"))
-                    .isInstanceOf(AccesRefuse.class);
+        @DisplayName("une MFA exigée et attestée par le fournisseur tient lieu de second facteur")
+        void mfaDuFournisseur() {
+            configurations.enregistrer(configuration(SQ_CN, "Entra ID", true, true));
+            memoire.facteurs.enregistrer(AuthentificationEnMemoire.facteurActif("inf.tremblay", MAINTENANT));
+            DemandeDeFederation demande = demande();
+            attester("bon", "adm.roy", true);
+            SeConnecterParFederation.Achevement fin = seConnecter.achever("bon", demande.etat(), demande);
+            assertThat(fin.mfaAttestee()).isTrue();
+            assertThat(fin.etape().session().cadre().secondFacteurAEnroler()).isFalse();
         }
 
         @Test
-        void un_etablissement_inconnu_n_ouvre_pas_de_session() {
-            // Un compte dont l'établissement n'existe plus au registre ne doit pas entrer par
-            // défaut : c'est l'établissement qui porte le cloisonnement des dossiers.
-            EtablissementsEnMemoire vides = new EtablissementsEnMemoire();
-            Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
-            SeConnecterParFederation sansRegistre = new SeConnecterParFederation(fournisseur,
-                    () -> "etat", comptes, vides, facteurs,
-                    new OuvrirUneSession(facteurs, (secret, pas) -> "C" + pas, comptes, vides,
-                            EMPREINTES, horloge), horloge);
-            fournisseur.attestations.put("bon-code", "inf.tremblay");
-
-            assertThatThrownBy(() -> sansRegistre.achever("bon-code", "etat", "etat"))
-                    .isInstanceOf(AccesRefuse.class);
+        @DisplayName("un compte privilégié sans MFA attestée doit enrôler son second facteur")
+        void privilegie() {
+            DemandeDeFederation demande = demande();
+            attester("bon", "adm.roy", true);
+            assertThat(seConnecter.achever("bon", demande.etat(), demande).etape().session().cadre()
+                    .secondFacteurAEnroler()).isTrue();
         }
+    }
 
-        @Test
-        void le_second_facteur_local_reste_exige() {
-            /*
-             * Le fournisseur a peut-être demandé un second facteur de son côté ; nous n'en avons
-             * aucune preuve exploitable, et une preuve que l'on ne vérifie pas ne vaut rien. Lever
-             * le facteur ici offrirait un contournement : il suffirait de passer par cette porte.
-             */
-            facteurs.enregistrer(SecondFacteur.reconstituer("inf.tremblay", "SECRET",
-                    new SecondFacteur.EtatPersiste(SecondFacteur.Etat.ACTIF, java.util.Set.of(),
-                            null, 0, null)));
-            fournisseur.attestations.put("bon-code", "inf.tremblay");
+    @Nested
+    @DisplayName("retour : ce qui est refusé et journalisé")
+    class Refus {
 
-            OuvrirUneSession.PremiereEtape etape =
-                    seConnecter.achever("bon-code", "etat", "etat");
-
-            assertThat(etape.secondFacteurExige()).isTrue();
-            // Rien de l'identité n'est rendu tant que le facteur n'est pas fourni : le rendre
-            // « en attendant » suffirait à contourner la seconde étape.
-            assertThat(etape.session()).isNull();
-        }
-
-        @Test
-        void un_facteur_amorce_mais_jamais_confirme_n_arrete_pas_la_connexion() {
-            // Un secret remis mais jamais prouvé n'exige rien : sinon un compte se retrouverait
-            // enfermé par une inscription qu'il n'a pas terminée.
-            facteurs.enregistrer(SecondFacteur.amorcer("inf.tremblay", "SECRET"));
-            fournisseur.attestations.put("bon-code", "inf.tremblay");
-
-            assertThat(seConnecter.achever("bon-code", "etat", "etat").secondFacteurExige())
-                    .isFalse();
-        }
-
-        @Test
-        void le_refus_ne_distingue_pas_les_motifs() {
-            /*
-             * Compte inexistant, compte désactivé, attestation illisible : même message. Distinguer
-             * dirait à qui essaie quels comptes de l'annuaire ont accès à la plateforme — la même
-             * énumération que celle qu'on évite sur le mot de passe.
-             */
-            fournisseur.attestations.put("connu", "nouvelle.personne");
-
-            String sansCompte = motifDuRefus(() -> seConnecter.achever("connu", "e", "e"));
-            String sansAttestation = motifDuRefus(() -> seConnecter.achever("inconnu", "e", "e"));
-            String etatFaux = motifDuRefus(() -> seConnecter.achever("connu", "e", "autre"));
-
-            assertThat(sansAttestation).isEqualTo(sansCompte);
-            assertThat(etatFaux).isEqualTo(sansCompte);
-        }
-
-        private String motifDuRefus(Runnable tentative) {
-            try {
-                tentative.run();
-                throw new AssertionError("Cette tentative devait être refusée.");
-            } catch (AccesRefuse refus) {
-                return refus.getMessage();
+        private void refuse(String code, String etat, DemandeDeFederation demande, String motif) {
+            assertThatThrownBy(() -> seConnecter.achever(code, etat, demande)).isInstanceOf(AccesRefuse.class)
+                    .hasMessage("Connexion refusée par le fournisseur d'identités.");
+            if (motif != null) {
+                assertThat(memoire.journal.contient(motif)).as(memoire.journal.lignes.toString()).isTrue();
             }
         }
+
+        @Test
+        @DisplayName("sans demande en cours, état discordant, code absent, demande échue")
+        void liaison() {
+            attester("bon", "inf.tremblay", false);
+            refuse("bon", "x", null, null);
+            DemandeDeFederation demande = demande();
+            refuse("bon", "autre-etat", demande, "état discordant");
+            refuse(" ", demande.etat(), demande, "état discordant");
+            refuse(null, demande.etat(), demande, "état discordant");
+            DemandeDeFederation ancienne = new DemandeDeFederation(SQ_CN, demande.etat(), demande.nonce(),
+                    demande.verificateur(), Invite.CONNEXION, MAINTENANT.minus(Duration.ofMinutes(11)), null);
+            refuse("bon", ancienne.etat(), ancienne, "état discordant");
+        }
+
+        @Test
+        @DisplayName("une demande de réauthentification ne sert pas à se connecter")
+        void mauvaiseInvite() {
+            DemandeDeFederation reauth = seConnecter.commencer("SQ-CN", Invite.REAUTHENTIFICATION, "inf.tremblay")
+                    .demande();
+            attester("bon", "inf.tremblay", false);
+            refuse("bon", reauth.etat(), reauth, "état discordant");
+        }
+
+        @Test
+        @DisplayName("fournisseur désactivé entre le départ et le retour")
+        void desactive() {
+            DemandeDeFederation demande = demande();
+            configurations.enregistrer(configuration(SQ_CN, "Entra ID", false, false));
+            attester("bon", "inf.tremblay", false);
+            refuse("bon", demande.etat(), demande, "fournisseur désactivé");
+        }
+
+        @Test
+        @DisplayName("jeton refusé par le protocole : le motif est journalisé, jamais montré")
+        void jetonRefuse() {
+            DemandeDeFederation demande = demande();
+            refuse("forge", demande.etat(), demande, "jeton refusé : SIGNATURE_INVALIDE");
+        }
+
+        @Test
+        @DisplayName("MFA exigée mais non attestée")
+        void mfaNonAttestee() {
+            configurations.enregistrer(configuration(SQ_CN, "Entra ID", true, true));
+            DemandeDeFederation demande = demande();
+            attester("bon", "inf.tremblay", false);
+            refuse("bon", demande.etat(), demande, "MFA_NON_ATTESTEE");
+        }
+
+        @Test
+        @DisplayName("aucun compte n'est créé : identité inconnue refusée")
+        void inconnu() {
+            DemandeDeFederation demande = demande();
+            attester("bon", "stagiaire", false);
+            refuse("bon", demande.etat(), demande, "aucun compte de l'établissement");
+            assertThat(memoire.comptes.parIdentifiantDeConnexion("stagiaire")).isEmpty();
+        }
+
+        @Test
+        @DisplayName("le fournisseur d'un établissement n'ouvre pas le compte d'un autre")
+        void autreEtablissement() {
+            DemandeDeFederation demande = demande();
+            attester("bon", "inf.lavoie", false);
+            refuse("bon", demande.etat(), demande, "REFUS|SQ-CN|inf.lavoie|aucun compte de l'établissement");
+        }
+
+        @Test
+        @DisplayName("un compte désactivé localement reste fermé par cette porte aussi")
+        void desactiveLocalement() {
+            CompteUtilisateur compte = memoire.comptes.parIdentifiantDeConnexion("inf.tremblay").orElseThrow();
+            compte.desactiver();
+            DemandeDeFederation demande = demande();
+            attester("bon", "inf.tremblay", false);
+            refuse("bon", demande.etat(), demande, "compte désactivé ou verrouillé");
+        }
+
+        @Test
+        @DisplayName("un établissement suspendu ne s'ouvre plus")
+        void etablissementSuspendu() {
+            DemandeDeFederation demande = demande();
+            memoire.etablissements.enregistrer(memoire.etablissements.parIdentifiant(SQ_CN).orElseThrow().suspendre());
+            attester("bon", "inf.tremblay", false);
+            refuse("bon", demande.etat(), demande, "établissement inactif");
+        }
     }
 
-    @Test
-    void l_offre_nomme_a_qui_l_etablissement_a_confie_l_authentification() {
-        // Ce libellé s'affiche sur le bouton : une personne doit savoir chez qui elle va saisir son
-        // mot de passe avant d'y être envoyée.
-        assertThat(seConnecter.offre().disponible()).isTrue();
-        assertThat(seConnecter.offre().libelle()).isEqualTo("Annuaire de l'établissement");
+    @Nested
+    @DisplayName("réauthentification institutionnelle (18.9)")
+    class Reauthentification {
+
+        private DemandeDeFederation demande() {
+            return seConnecter.commencer("SQ-CN", Invite.REAUTHENTIFICATION, "inf.tremblay").demande();
+        }
+
+        @Test
+        @DisplayName("le même compte, fraîchement authentifié : l'instant de la preuve est rendu")
+        void reussie() {
+            DemandeDeFederation demande = demande();
+            attester("bon", "inf.tremblay", false);
+            assertThat(seConnecter.reauthentifier("bon", demande.etat(), demande)).isEqualTo(MAINTENANT);
+            assertThat(memoire.journal.contient("réauthentification institutionnelle")).isTrue();
+        }
+
+        @Test
+        @DisplayName("refusée pour un autre compte, ou une authentification antérieure à la demande")
+        void refusee() {
+            DemandeDeFederation demande = demande();
+            attester("autre", "adm.roy", false);
+            assertThatThrownBy(() -> seConnecter.reauthentifier("autre", demande.etat(), demande))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(memoire.journal.contient("réauthentification d'un autre compte")).isTrue();
+            attestations.put("ancien", new IdentiteAttestee("inf.tremblay", MAINTENANT.minus(Duration.ofHours(3)),
+                    false));
+            assertThatThrownBy(() -> seConnecter.reauthentifier("ancien", demande.etat(), demande))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(memoire.journal.contient("AUTHENTIFICATION_ANCIENNE")).isTrue();
+            DemandeDeFederation connexion = SeConnecterParFederationTest.this.demande();
+            attester("bon", "inf.tremblay", false);
+            assertThatThrownBy(() -> seConnecter.reauthentifier("bon", connexion.etat(), connexion))
+                    .isInstanceOf(AccesRefuse.class);
+        }
     }
 }

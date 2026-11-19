@@ -1,7 +1,9 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.identite.GererLesComptes;
+import ca.vinaitsolution.telesoin.application.identite.FreinDesTentatives;
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
+import ca.vinaitsolution.telesoin.domain.identite.ConnexionInstitutionnelleExigee;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -55,13 +57,17 @@ public class SessionController {
      */
     private final EtablirLaSessionHttp etablir;
 
+    /** Limitation de débit des tentatives (devis 18.14). */
+    private final FreinDesTentatives frein;
+
     public SessionController(OuvrirUneSession ouvrirUneSession, GererLesComptes gererLesComptes,
                              FournisseurContexte fournisseurContexte,
-                             EtablirLaSessionHttp etablir) {
+                             EtablirLaSessionHttp etablir, FreinDesTentatives frein) {
         this.ouvrirUneSession = ouvrirUneSession;
         this.gererLesComptes = gererLesComptes;
         this.fournisseurContexte = fournisseurContexte;
         this.etablir = etablir;
+        this.frein = frein;
     }
 
     public record DemandeConnexion(@NotBlank String identifiant, @NotBlank String motDePasse) {
@@ -90,11 +96,17 @@ public class SessionController {
      * rôle codé à montrer. {@code null} quand elles ne sont pas résolues : l'interface s'en remet
      * alors aux rôles de départ, comme le serveur. Elles n'ouvrent rien par elles-mêmes; chaque
      * adresse décide à nouveau.
+     *
+     * <p>{@code secondFacteurAEnroler} : le second facteur est imposé à ce compte et n'est pas encore
+     * actif — l'interface conduit à son enrôlement, seule chose que la session permet (devis 18.5).
+     * {@code etablissementFederation} : la session a été ouverte par le fournisseur de cet
+     * établissement — c'est chez lui que se fait la réauthentification, non par un mot de passe.
      */
     public record VueSession(String identifiant, String nomAffichage, String etablissement,
                              String nomEtablissement, List<String> roles,
                              boolean motDePasseAChanger, String jetonAntiRejeu,
-                             boolean secondFacteurExige, List<String> permissions) {
+                             boolean secondFacteurExige, List<String> permissions,
+                             boolean secondFacteurAEnroler, String etablissementFederation) {
 
         /**
          * Ce que rend la première étape quand un second facteur est exigé : presque rien.
@@ -105,7 +117,8 @@ public class SessionController {
          * avec lui que la seconde étape sera soumise.
          */
         static VueSession enAttenteDeSecondFacteur(String jetonAntiRejeu) {
-            return new VueSession(null, null, null, null, List.of(), false, jetonAntiRejeu, true, null);
+            return new VueSession(null, null, null, null, List.of(), false, jetonAntiRejeu, true, null, false,
+                    null);
         }
     }
 
@@ -123,6 +136,7 @@ public class SessionController {
     @PostMapping
     public VueSession ouvrir(HttpServletRequest requete, HttpServletResponse reponse,
                              @Valid @RequestBody DemandeConnexion demande) {
+        frein.exiger(requete.getRemoteAddr(), demande.identifiant());
         OuvrirUneSession.PremiereEtape etape = ouvrirUneSession.executer(
                 new OuvrirUneSession.Identifiants(demande.identifiant(), demande.motDePasse()));
 
@@ -166,9 +180,16 @@ public class SessionController {
         if (compte == null) {
             throw new AccesRefuse("Aucune connexion en attente. Reprenez depuis le début.");
         }
+        frein.exiger(requete.getRemoteAddr(), compte.toString());
 
         OuvrirUneSession.SessionOuverte ouverte = ouvrirUneSession.acheverAvecLeSecondFacteur(
                 compte.toString(), demande.code(), demande.codeDeSecours());
+        // Une connexion institutionnelle en attente de son facteur local reste institutionnelle :
+        // elle garde l'échéance de revalidation que le fournisseur lui a donnée.
+        if (session.getAttribute(EtablirLaSessionHttp.FEDERATION_EN_ATTENTE)
+                instanceof EtablirLaSessionHttp.FederationEnAttente federation) {
+            ouverte = ouverte.institutionnelle(federation.etablissement(), federation.valableJusqua(), false);
+        }
 
         // Renouvelée une seconde fois : l'identifiant sous lequel on attendait ne doit pas être
         // celui sous lequel on agit.
@@ -182,7 +203,34 @@ public class SessionController {
         return new VueSession(session.identifiant(), session.nomAffichage(),
                 session.etablissement(), session.nomEtablissement(), session.roles(),
                 session.motDePasseAChanger(), jetonAntiRejeu(requete), false,
-                permissionsDe(fournisseurContexte.courant()));
+                permissionsDe(fournisseurContexte.courant()), session.cadre().secondFacteurAEnroler(),
+                session.cadre().etablissementFederation());
+    }
+
+    public record DemandeReauthentification(@NotBlank String motDePasse, String code) {
+    }
+
+    /**
+     * Réauthentification avant une action sensible (devis 18.9, 18.14).
+     *
+     * <p>Par mot de passe — et second facteur s'il est actif — pour une session ouverte ainsi. Une
+     * session institutionnelle se réauthentifie chez son fournisseur
+     * ({@code /api/session/federation/depart?invite=reauthentification}) : demander ici un mot de
+     * passe local à qui n'est pas censé en gérer un contredirait 18.1.
+     */
+    @PostMapping("/reauthentification")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reauthentifier(HttpServletRequest requete, @Valid @RequestBody DemandeReauthentification demande) {
+        HttpSession session = requete.getSession(false);
+        String compte = EtablirLaSessionHttp.identiteOuverteParConnexion(session)
+                .flatMap(identite -> EtablirLaSessionHttp.compteDeConnexion(session))
+                .orElseThrow(() -> new AccesRefuse("Aucune session à réauthentifier."));
+        if (EtablirLaSessionHttp.etablissementFederation(session).isPresent()) {
+            throw new AccesRefuse("Confirmez votre identité auprès du service d'identités de votre établissement.");
+        }
+        frein.exiger(requete.getRemoteAddr(), compte);
+        EtablirLaSessionHttp.constaterUneReauthentification(session,
+                ouvrirUneSession.reauthentifier(compte, demande.motDePasse(), demande.code()));
     }
 
     private static List<String> permissionsDe(ContexteAutorisation contexte) {
@@ -205,10 +253,13 @@ public class SessionController {
                 ? utilisateur.nomAffichage()
                 : contexte.identifiantUtilisateur();
 
+        HttpSession session = requete.getSession(false);
         return new VueSession(contexte.identifiantUtilisateur(), nomAffichage,
                 contexte.etablissement().code(), contexte.etablissement().code(),
                 contexte.roles().stream().map(Role::name).sorted().toList(), false,
-                jetonAntiRejeu(requete), false, permissionsDe(contexte));
+                jetonAntiRejeu(requete), false, permissionsDe(contexte),
+                EtablirLaSessionHttp.secondFacteurAEnroler(session),
+                EtablirLaSessionHttp.etablissementFederation(session).orElse(null));
     }
 
     @DeleteMapping
@@ -241,5 +292,15 @@ public class SessionController {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public java.util.Map<String, String> refus(AccesRefuse refus) {
         return java.util.Map.of("detail", refus.getMessage());
+    }
+
+    /**
+     * La connexion institutionnelle est exigée : un code stable, pour que l'écran conduise au bouton
+     * du fournisseur plutôt que d'afficher un échec de mot de passe.
+     */
+    @org.springframework.web.bind.annotation.ExceptionHandler(ConnexionInstitutionnelleExigee.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public java.util.Map<String, String> institutionnelleExigee(ConnexionInstitutionnelleExigee refus) {
+        return java.util.Map.of("detail", refus.getMessage(), "code", "connexion-institutionnelle-exigee");
     }
 }

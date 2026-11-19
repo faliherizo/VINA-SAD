@@ -4,7 +4,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
 
+import { Notifications } from '../../noyau/notifications';
+import { CLE_RETOUR_APRES_REAUTHENTIFICATION } from '../../noyau/reauthentification';
 import { OffreDeFederation, Session } from '../../noyau/session';
+import { SortieVersLeFournisseur } from '../../noyau/sortie-vers-le-fournisseur';
 import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comptes-de-demonstration';
 
 /**
@@ -95,6 +98,42 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
             </button>
           </form>
         } @else {
+        @if (information()) {
+          <p class="information" role="status">{{ information() }}</p>
+        }
+
+        @if (federation().length > 0) {
+          <!--
+            Devis 18.1 (ADR-0025) : la connexion institutionnelle est la voie normale, elle vient donc
+            en premier. Un bouton par établissement qui a activé son fournisseur : le serveur tranche,
+            et le libellé nomme le fournisseur — une personne doit savoir chez qui elle va saisir son
+            mot de passe avant d'y être envoyée.
+          -->
+          <section class="federation" aria-labelledby="titre-institutionnelle">
+            <h2 id="titre-institutionnelle">Connexion institutionnelle</h2>
+            <p class="federation__aide">Avec le compte que vous utilisez dans votre établissement.</p>
+            @for (offre of federation(); track offre.etablissement) {
+              <button
+                type="button"
+                class="ts-bouton ts-bouton--principal federation__bouton"
+                [attr.aria-busy]="enCours() ? 'true' : null"
+                (click)="passerParLeFournisseur(offre.etablissement)"
+              >
+                Se connecter avec {{ offre.libelle }}
+              </button>
+            }
+          </section>
+
+          <!-- Un trait qui porte le mot « ou » : sans lui, les deux voies se lisent comme deux
+               étapes d'une même suite, et l'on croit devoir faire les deux. -->
+          <p class="federation__separateur"><span>ou</span></p>
+          <h2 class="local__titre">Compte local autorisé</h2>
+          <p class="federation__aide">
+            Réservé aux comptes que l'établissement autorise expressément (accès d'urgence,
+            exploitation), aux usagers et à leurs proches.
+          </p>
+        }
+
         <form class="formulaire" (ngSubmit)="entrer()">
           <div class="ts-champ">
             <label class="ts-champ__intitule" for="identifiant">Identifiant</label>
@@ -122,8 +161,8 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
           </div>
 
           @if (echec()) {
-            <!-- Un seul message pour toutes les causes : distinguer « ce compte n'existe pas » de
-                 « ce mot de passe est faux » offrirait la liste des comptes à qui essaie. -->
+            <!-- Un seul message pour toutes les causes d'échec : distinguer « ce compte n'existe
+                 pas » de « ce mot de passe est faux » offrirait la liste des comptes à qui essaie. -->
             <p class="echec" role="alert">{{ echec() }}</p>
           }
 
@@ -135,26 +174,6 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
             {{ enCours() ? 'Connexion…' : 'Se connecter' }}
           </button>
         </form>
-
-        @if (federation().disponible) {
-          <!--
-            Offert seulement si l'établissement a configuré un fournisseur : le serveur tranche,
-            et un bouton affiché d'après la configuration de l'interface finirait par mener nulle
-            part. Le libellé nomme le fournisseur — une personne doit savoir chez qui elle va
-            saisir son mot de passe avant d'y être envoyée.
-          -->
-          <div class="federation">
-            <p class="federation__separateur"><span>ou</span></p>
-            <button
-              type="button"
-              class="ts-bouton ts-bouton--discret federation__bouton"
-              [attr.aria-busy]="enCours() ? 'true' : null"
-              (click)="passerParLeFournisseur()"
-            >
-              Se connecter avec {{ federation().libelle }}
-            </button>
-          </div>
-        }
         }
 
         <details class="comptes">
@@ -311,7 +330,27 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
     .federation {
       display: flex;
       flex-direction: column;
-      gap: var(--ts-espace-4);
+      gap: var(--ts-espace-3);
+    }
+
+    .federation__aide {
+      margin: 0;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
+
+    .local__titre {
+      margin: 0;
+    }
+
+    .information {
+      margin: 0;
+      padding: var(--ts-espace-3);
+      color: var(--ts-texte);
+      background: var(--ts-surface-attenuee);
+      border-left: 3px solid var(--ts-accent);
+      border-radius: var(--ts-rayon-s);
+      font-size: var(--ts-taille-s);
     }
 
     /* Un trait qui porte le mot « ou » : sans lui, les deux boutons se lisent comme deux étapes
@@ -368,8 +407,10 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
 })
 export class Connexion implements OnInit {
   private readonly session = inject(Session);
+  private readonly sortie = inject(SortieVersLeFournisseur);
   private readonly routeur = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly notifications = inject(Notifications);
 
   /** Publié à l'écran : ces comptes n'existent que dans le jeu de démonstration. */
   protected readonly MOT_DE_PASSE_DEMONSTRATION = 'Telesoin2026!';
@@ -420,9 +461,9 @@ export class Connexion implements OnInit {
         this.secondFacteurAttendu.set(true);
         return;
       }
-      await this.routeur.navigate(['/accueil']);
-    } catch {
-      this.messageDEchec.set('Identifiant ou mot de passe incorrect.');
+      await this.routeur.navigate([session.secondFacteurAEnroler ? '/second-facteur-requis' : '/accueil']);
+    } catch (erreur) {
+      this.messageDEchec.set(messageDeRefus(erreur));
     } finally {
       this.connexionEnCours.set(false);
     }
@@ -456,18 +497,48 @@ export class Connexion implements OnInit {
     }
   }
 
-  private readonly offre = signal<OffreDeFederation>({ disponible: false, libelle: '' });
-  protected readonly federation = this.offre.asReadonly();
+  private readonly offres = signal<readonly OffreDeFederation[]>([]);
+  protected readonly federation = this.offres.asReadonly();
+
+  private readonly messageDInformation = signal<string | null>(null);
+  protected readonly information = this.messageDInformation.asReadonly();
 
   /**
-   * Deux choses au démarrage : savoir s'il y a une fédération, et traiter un retour s'il y en a un.
+   * Au démarrage : les fournisseurs offerts, le motif d'une fin de session, puis le retour d'une
+   * fédération s'il y en a un.
    *
    * <p>Le retour arrive par une redirection du serveur ; rien n'a transité par la page, et
    * l'application ne saurait pas qu'elle vient d'être authentifiée si elle ne le demandait pas.
    */
   async ngOnInit(): Promise<void> {
-    this.offre.set(await this.session.offreDeFederation());
+    this.offres.set(await this.session.offresDeFederation());
+    await this.traiterLeMotif();
     await this.traiterLeRetourDeFederation();
+  }
+
+  /**
+   * Inactivité ou revalidation institutionnelle (devis 18.7, 18.14).
+   *
+   * <p>La revalidation repart d'elle-même chez le fournisseur de l'établissement : s'il tient encore
+   * sa propre session, la personne revient sans rien saisir; s'il a désactivé l'identité, il refuse,
+   * et c'est ainsi que la désactivation dans l'annuaire ferme l'accès ici.
+   */
+  private async traiterLeMotif(): Promise<void> {
+    const parametres = this.route.snapshot.queryParamMap;
+    if (parametres.get('motif') === 'inactivite') {
+      this.messageDInformation.set(
+        'Votre session a été fermée après une période d’inactivité. Reconnectez-vous pour continuer.',
+      );
+    }
+    const revalidation = parametres.get('revalidation');
+    if (revalidation !== null) {
+      this.messageDInformation.set(
+        'Votre session doit être revalidée auprès du service d’identités de votre établissement.',
+      );
+      if (this.offres().some((offre) => offre.etablissement === revalidation)) {
+        await this.passerParLeFournisseur(revalidation);
+      }
+    }
   }
 
   private async traiterLeRetourDeFederation(): Promise<void> {
@@ -483,27 +554,45 @@ export class Connexion implements OnInit {
       return;
     }
 
-    if (issue !== 'ok') {
-      /*
-       * Message indifférencié, comme pour le mot de passe.
-       *
-       * Le serveur n'a d'ailleurs rien détaillé dans l'adresse de retour : ce qu'on y écrirait
-       * figurerait dans l'historique du navigateur et dans les journaux de tout intermédiaire.
-       */
-      this.messageDEchec.set(
-        'La connexion par votre fournisseur d’identité n’a pas abouti. Réessayez, ou connectez-vous avec votre mot de passe.',
-      );
+    if (issue === 'reauthentifiee' || issue === 'reauthentification-refusee') {
+      await this.revenirApresReauthentification(issue === 'reauthentifiee');
       return;
     }
 
-    // Le témoin est déposé côté serveur : c'est lui qu'on interroge, jamais le stockage local.
-    if (await this.session.reprendreDepuisLeServeur()) {
+    if (issue === 'ok' && (await this.session.reprendreDepuisLeServeur())) {
+      // Le témoin est déposé côté serveur : c'est lui qu'on interroge, jamais le stockage local.
       await this.routeur.navigate(['/accueil']);
       return;
     }
+    /*
+     * Message indifférencié, comme pour le mot de passe.
+     *
+     * Le serveur n'a d'ailleurs rien détaillé dans l'adresse de retour : ce qu'on y écrirait
+     * figurerait dans l'historique du navigateur et dans les journaux de tout intermédiaire.
+     */
     this.messageDEchec.set(
-      'La connexion par votre fournisseur d’identité n’a pas abouti. Réessayez, ou connectez-vous avec votre mot de passe.',
+      'La connexion par le service d’identités de votre établissement n’a pas abouti. Réessayez, ou adressez-vous au soutien de votre établissement.',
     );
+  }
+
+  /** Retour d'une réauthentification chez le fournisseur : vers l'écran d'où elle a été demandée. */
+  private async revenirApresReauthentification(aboutie: boolean): Promise<void> {
+    let destination = '/accueil';
+    try {
+      destination = sessionStorage.getItem(CLE_RETOUR_APRES_REAUTHENTIFICATION) ?? '/accueil';
+      sessionStorage.removeItem(CLE_RETOUR_APRES_REAUTHENTIFICATION);
+    } catch {
+      // Stockage indisponible : l'accueil reste une destination sûre.
+    }
+    if (!(await this.session.reprendreDepuisLeServeur())) {
+      return;
+    }
+    if (aboutie) {
+      this.notifications.succes('Identité confirmée', 'Vous pouvez refaire l’action protégée.');
+    } else {
+      this.notifications.erreur('Identité non confirmée', 'L’action protégée n’a pas été faite.');
+    }
+    await this.routeur.navigateByUrl(destination.startsWith('/') ? destination : '/accueil');
   }
 
   /**
@@ -514,14 +603,14 @@ export class Connexion implements OnInit {
    * saisit son mot de passe. C'est aussi ce qui lui permet de vérifier qu'elle n'est pas sur une
    * imitation.
    */
-  protected async passerParLeFournisseur(): Promise<void> {
+  protected async passerParLeFournisseur(etablissement: string): Promise<void> {
     this.connexionEnCours.set(true);
     this.messageDEchec.set(null);
     try {
-      globalThis.location.assign(await this.session.adresseDeFederation());
+      this.sortie.vers(await this.session.adresseDeFederation(etablissement));
     } catch {
       this.messageDEchec.set(
-        'Votre fournisseur d’identité n’est pas joignable. Connectez-vous avec votre mot de passe.',
+        'Le service d’identités de votre établissement n’est pas joignable. Réessayez dans quelques minutes.',
       );
       this.connexionEnCours.set(false);
     }
@@ -532,4 +621,21 @@ export class Connexion implements OnInit {
     this.code = '';
     this.messageDEchec.set(null);
   }
+}
+
+/**
+ * Le message d'un refus de connexion par mot de passe.
+ *
+ * <p>Indifférencié, sauf deux cas qui ne renseignent pas sur l'existence d'un compte : la connexion
+ * institutionnelle exigée — dite seulement après un mot de passe juste, elle indique la bonne
+ * porte — et la limitation de débit, qui dit d'attendre plutôt que de s'acharner.
+ */
+function messageDeRefus(erreur: unknown): string {
+  if (erreur instanceof HttpErrorResponse) {
+    const detail = typeof erreur.error?.detail === 'string' ? erreur.error.detail : null;
+    if (detail && (erreur.error?.code === 'connexion-institutionnelle-exigee' || erreur.status === 429)) {
+      return detail;
+    }
+  }
+  return 'Identifiant ou mot de passe incorrect.';
 }

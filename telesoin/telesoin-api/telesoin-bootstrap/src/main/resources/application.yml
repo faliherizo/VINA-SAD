@@ -33,6 +33,12 @@ server:
   error:
     include-message: never    # aucune trace technique n'est exposée au client
   shutdown: graceful
+  servlet:
+    session:
+      # Devis 18.14 (ADR-0025) : l'inactivité est fixée par chaque établissement (5 min à 8 h) et
+      # contrôlée par FiltreDureeDeSession. Le délai du conteneur n'est plus que la borne haute :
+      # laissé à 30 min par défaut, il fermerait la session avant le délai choisi.
+      timeout: 8h
 
 management:
   endpoints:
@@ -46,6 +52,24 @@ management:
       show-details: never
 
 telesoin:
+  securite:
+    # Devis 18.5 (ADR-0025) : second facteur imposé aux comptes privilégiés et aux accès locaux
+    # autorisés. Seuls les profils de développement et d'essai le lèvent, pour les comptes de
+    # démonstration; le profil « prod » refuse de démarrer s'il est levé.
+    second-facteur-impose: true
+    # Devis 18.14 : limitation de débit des points d'authentification, par adresse (pulvérisation,
+    # bourrage) et par identifiant (force brute). Valeurs de la plateforme : avant l'authentification,
+    # l'établissement n'est pas connu.
+    debit:
+      adresse-tentatives: 30
+      adresse-fenetre-minutes: 5
+      identifiant-tentatives: 10
+      identifiant-fenetre-minutes: 15
+  federation:
+    # Adresse de retour de la plateforme, déclarée à l'identique chez chaque fournisseur d'identités
+    # (ADR-0025). Les fournisseurs eux-mêmes se déclarent par établissement, à l'écran d'exploitation.
+    retour: ${TELESOIN_FEDERATION_RETOUR:http://localhost:8080/api/session/federation/retour}
+    retour-application: ${TELESOIN_FEDERATION_RETOUR_APPLICATION:/connexion}
   ordonnanceur:
     echeances-ms: 300000      # 5 minutes
     # Une minute : le délai de réponse d'un appel est de deux minutes, et un appel manqué doit
@@ -175,6 +199,13 @@ telesoin:
     # cloisonnement redeviendrait ouvert à la porte. Les centaines d'essais automatisés s'en
     # servent ; la production, jamais. Un essai vérifie qu'à faux, aucun en-tête n'authentifie.
     entetes-de-developpement: true
+    # Les comptes de démonstration n'ont pas de second facteur, et les essais ouvrent des centaines
+    # de sessions depuis la même adresse : ni l'un ni l'autre n'est imposé ici. Les essais dédiés
+    # (ReglesDAuthentificationSurPostgresTest) les rétablissent.
+    second-facteur-impose: false
+    debit:
+      adresse-tentatives: 100000
+      identifiant-tentatives: 100000
 
 ---
 # Tests d'intégration sur PostgreSQL réel : la source de données est injectée par Testcontainers.
@@ -188,6 +219,10 @@ spring:
 telesoin:
   securite:
     entetes-de-developpement: true
+    second-facteur-impose: false
+    debit:
+      adresse-tentatives: 100000
+      identifiant-tentatives: 100000
   ordonnanceur:
     echeances-ms: 3600000     # l'ordonnanceur ne doit pas interférer avec les assertions
 
@@ -210,6 +245,10 @@ telesoin:
     adresse: ${TELESOIN_MEDIA_ADRESSE}
     cle-api: ${TELESOIN_MEDIA_CLE}
     secret-api: ${TELESOIN_MEDIA_SECRET}
+  federation:
+    # Sans valeur de repli : une adresse de retour par défaut pointerait vers la machine locale, et
+    # chaque fournisseur refuserait la connexion sans que rien ne dise pourquoi.
+    retour: ${TELESOIN_FEDERATION_RETOUR}
 
 # ------------------------------------------------------------ Témoin de session, en production
 #

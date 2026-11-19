@@ -1,17 +1,20 @@
 package ca.vinaitsolution.telesoin.application.identite;
 
-import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
-import ca.vinaitsolution.telesoin.domain.identite.SecondFacteur;
-import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
+import ca.vinaitsolution.telesoin.domain.identite.ConnexionInstitutionnelleExigee;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
-import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
-import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import ca.vinaitsolution.telesoin.domain.identite.PolitiqueDAuthentification;
+import ca.vinaitsolution.telesoin.domain.identite.SecondFacteur;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -21,18 +24,20 @@ import java.util.Set;
  * Ouverture d'une session : la seule porte d'entrée de la plateforme.
  *
  * <p>Elle remplace un mécanisme provisoire dans lequel l'identité — et surtout
- * <strong>l'établissement</strong> — voyageait dans des en-têtes HTTP. Le cloisonnement était donc
- * rigoureux en base et ouvert à la porte : il suffisait de changer un en-tête pour lire les
- * dossiers d'un autre établissement. Ici, l'établissement vient du compte, jamais de l'appelant.
+ * <strong>l'établissement</strong> — voyageait dans des en-têtes HTTP. Ici, l'établissement vient
+ * du compte, jamais de l'appelant.
  *
- * <p>Trois refus, une seule réponse. Compte inconnu, mot de passe faux, compte verrouillé,
- * établissement suspendu : l'écran reçoit le même message. Distinguer « ce compte n'existe pas » de
- * « ce mot de passe est faux » offrirait à qui essaie la liste des comptes existants. Le motif
- * exact, lui, est journalisé.
+ * <p>Plusieurs refus, une seule réponse. Compte inconnu, mot de passe faux, compte verrouillé,
+ * établissement suspendu : l'écran reçoit le même message. Le motif exact, lui, est journalisé
+ * ({@link JournalDesAuthentifications}).
  *
  * <p>Le comptage des échecs s'applique <strong>même à un mot de passe correct sur un compte
- * verrouillé</strong> : sans quoi le verrou se contourne en attendant qu'il expire pendant qu'on
- * continue d'essayer.
+ * verrouillé</strong>, aux seuils que fixe l'établissement (devis 18.14).
+ *
+ * <p>Depuis ADR-0025, la porte du mot de passe est aussi celle des <strong>comptes locaux
+ * limités</strong> : quand l'établissement exige la connexion institutionnelle, son personnel ne
+ * passe plus par ici, sauf accès local expressément autorisé — et le second facteur est imposé à
+ * ce compte comme à tout compte privilégié (devis 18.3, 18.5).
  */
 public class OuvrirUneSession {
 
@@ -41,42 +46,85 @@ public class OuvrirUneSession {
     private final DepotComptes depotComptes;
     private final DepotEtablissements depotEtablissements;
     private final EmpreinteMotDePasse empreintes;
+    private final ReglesDeConnexion regles;
+    private final JournalDesAuthentifications journal;
     private final Clock horloge;
 
-    public OuvrirUneSession(DepotSecondsFacteurs depotFacteurs, CalculTotp calcul,
-                            DepotComptes depotComptes, DepotEtablissements depotEtablissements,
-                            EmpreinteMotDePasse empreintes, Clock horloge) {
+    /** Ce dont la session a besoin au-delà des ports d'identité, réuni pour garder la signature lisible. */
+    public record Encadrement(ReglesDeConnexion regles, JournalDesAuthentifications journal, Clock horloge) {
+    }
+
+    public OuvrirUneSession(DepotSecondsFacteurs depotFacteurs, CalculTotp calcul, DepotComptes depotComptes,
+                            DepotEtablissements depotEtablissements, EmpreinteMotDePasse empreintes,
+                            Encadrement encadrement) {
         this.depotFacteurs = depotFacteurs;
         this.calcul = calcul;
         this.depotComptes = depotComptes;
         this.depotEtablissements = depotEtablissements;
         this.empreintes = empreintes;
-        this.horloge = horloge;
+        this.regles = encadrement.regles();
+        this.journal = encadrement.journal();
+        this.horloge = encadrement.horloge();
+    }
+
+    /**
+     * Règles que la session devra faire respecter tant qu'elle vit (devis 18.7, 18.9, 18.14).
+     *
+     * @param inactivite                  au-delà sans activité, la session se ferme
+     * @param fenetreDeReauthentification ancienneté maximale de la preuve d'identité pour une action
+     *                                    sensible
+     * @param authentifieeA               instant de la dernière preuve d'identité
+     * @param valableJusqua               pour une session institutionnelle, l'instant où elle doit être
+     *                                    revalidée chez le fournisseur; {@code null} sinon
+     * @param etablissementFederation     établissement dont le fournisseur a ouvert la session;
+     *                                    {@code null} pour une connexion par mot de passe
+     * @param secondFacteurAEnroler       le second facteur est imposé à ce compte et n'est pas encore
+     *                                    configuré : la session ne sert qu'à l'enrôler
+     */
+    public record Cadre(Duration inactivite, Duration fenetreDeReauthentification, Instant authentifieeA,
+                        Instant valableJusqua, String etablissementFederation, boolean secondFacteurAEnroler) {
+
+        /**
+         * La même session, ouverte par le fournisseur d'un établissement et à revalider à cette
+         * échéance. Une authentification multifacteur attestée par le fournisseur tient lieu du
+         * second facteur imposé (devis 18.4) : il n'y a alors rien à enrôler.
+         */
+        public Cadre institutionnel(String etablissement, Instant echeance, boolean mfaAttestee) {
+            return new Cadre(inactivite, fenetreDeReauthentification, authentifieeA, echeance, etablissement,
+                    secondFacteurAEnroler && !mfaAttestee);
+        }
     }
 
     /**
      * Identité d'une session ouverte.
      *
-     * @param motDePasseAChanger le mot de passe initial est connu de deux personnes ; l'écran doit
-     *                           conduire à le changer avant toute autre chose
+     * @param motDePasseAChanger     le mot de passe initial est connu de deux personnes ; l'écran doit
+     *                               conduire à le changer avant toute autre chose
+     * @param identifiantDeConnexion le compte, tel qu'on le retrouve pour une réauthentification
      */
     public record SessionOuverte(String identifiant, String nomAffichage, String etablissement,
                                  String nomEtablissement, List<String> roles,
-                                 boolean motDePasseAChanger) {
+                                 boolean motDePasseAChanger, String identifiantDeConnexion, Cadre cadre) {
+
+        public SessionOuverte institutionnelle(String etablissementFederation, Instant echeance,
+                                               boolean mfaAttestee) {
+            return new SessionOuverte(identifiant, nomAffichage, etablissement, nomEtablissement, roles,
+                    motDePasseAChanger, identifiantDeConnexion,
+                    cadre.institutionnel(etablissementFederation, echeance, mfaAttestee));
+        }
     }
 
     /**
      * Résultat de la première étape : session ouverte, ou second facteur exigé.
      *
-     * <p>Deux issues et non une valeur nulle : un appelant qui reçoit « session ouverte = null »
-     * peut l'oublier, et ouvrirait alors une session sur un mot de passe seul. Ici la distinction
-     * se lit dans le type, et l'écran doit la traiter pour compiler.
+     * <p>Deux issues et non une valeur nulle : la distinction se lit dans le type, et l'écran doit
+     * la traiter pour compiler.
      *
      * @param identifiantCompte l'identifiant de connexion, retenu le temps de la seconde étape ;
      *                          jamais rendu au navigateur
      */
     public record PremiereEtape(SessionOuverte session, boolean secondFacteurExige,
-                                 String identifiantCompte) {
+                                String identifiantCompte) {
     }
 
     public record Identifiants(String identifiant, String motDePasse) {
@@ -84,137 +132,153 @@ public class OuvrirUneSession {
 
     public PremiereEtape executer(Identifiants identifiants) {
         Instant maintenant = horloge.instant();
-
-        if (identifiants == null || estVide(identifiants.identifiant())
-                || estVide(identifiants.motDePasse())) {
+        if (identifiants == null || estVide(identifiants.identifiant()) || estVide(identifiants.motDePasse())) {
             throw refus();
         }
+        CompteUtilisateur compte = compteAuthentifie(identifiants, maintenant);
+        Etablissement etablissement = etablissementActif(compte, "établissement inactif");
+        boolean accesLocal = regles.accesLocalEnVigueur(compte, maintenant);
+        if (regles.politiqueDe(compte).refuseLeMotDePasseLocal(compte.roles(), accesLocal)) {
+            journal.refus(compte.etablissement(), compte.identifiant(), "connexion institutionnelle exigée");
+            throw new ConnexionInstitutionnelleExigee();
+        }
+        /*
+         * Le mot de passe est juste — la session n'est pas ouverte pour autant si un second facteur
+         * est actif : rien n'est rendu de l'identité. La connexion n'est constatée qu'à la seconde
+         * étape, faute de quoi le journal daterait une connexion qui n'a peut-être jamais abouti.
+         */
+        if (facteurActif(compte)) {
+            return new PremiereEtape(null, true, compte.identifiant());
+        }
+        return new PremiereEtape(ouvrirPourDeBon(compte, etablissement, maintenant), false, compte.identifiant());
+    }
 
+    /**
+     * Vérifie le mot de passe et compte l'échec au seuil de l'établissement.
+     *
+     * <p>Compte inconnu : même délai, même message — l'empreinte est calculée à vide plutôt que
+     * court-circuitée, sans quoi l'écart de temps de réponse énumérerait les comptes.
+     */
+    private CompteUtilisateur compteAuthentifie(Identifiants identifiants, Instant maintenant) {
         Optional<CompteUtilisateur> trouve = depotComptes.parIdentifiantDeConnexion(
                 identifiants.identifiant().trim().toLowerCase());
         if (trouve.isEmpty()) {
-            // Même délai, même message : un compte inconnu ne doit pas se distinguer d'un mot de
-            // passe faux, ni par le texte, ni par le temps de réponse. L'empreinte est donc
-            // calculée à vide plutôt que court-circuitée.
             empreintes.correspond(identifiants.motDePasse(), EMPREINTE_LEURRE);
             throw refus();
         }
-
         CompteUtilisateur compte = trouve.get();
-        boolean motDePasseJuste =
-                empreintes.correspond(identifiants.motDePasse(), compte.empreinteMotDePasse());
-
+        boolean motDePasseJuste = empreintes.correspond(identifiants.motDePasse(), compte.empreinteMotDePasse());
         if (!motDePasseJuste || !compte.peutSeConnecterA(maintenant)) {
-            compte.constaterUnEchec(maintenant);
+            compte.constaterUnEchec(maintenant, regles.politiqueDe(compte).verrouillage());
             depotComptes.enregistrer(compte);
+            journal.refus(compte.etablissement(), compte.identifiant(),
+                    motDePasseJuste ? "compte désactivé ou verrouillé" : "mot de passe erroné");
             throw refus();
         }
-
-        Etablissement etablissement = depotEtablissements.parIdentifiant(compte.etablissement())
-                .orElseThrow(OuvrirUneSession::refus);
-        if (!etablissement.actif()) {
-            // L'établissement n'est plus raccordé : ses données demeurent, ses sessions ne
-            // s'ouvrent plus.
-            throw refus();
-        }
-
-        /*
-         * Le mot de passe est juste — la session n'est pas ouverte pour autant.
-         *
-         * Si un second facteur est actif, on s'arrête ici : rien n'est rendu de l'identité, ni le
-         * nom, ni les rôles, ni l'établissement. Les rendre « en attendant » suffirait à contourner
-         * le facteur, puisqu'un appelant qui ignore la seconde étape disposerait déjà de tout ce
-         * qu'il cherchait.
-         *
-         * La connexion n'est pas non plus constatée : elle ne l'est qu'à l'issue de la seconde
-         * étape, faute de quoi le journal daterait une connexion qui n'a peut-être jamais abouti.
-         */
-        boolean facteurExige = depotFacteurs.parCompte(compte.identifiant())
-                .map(facteur -> facteur.estActif())
-                .orElse(false);
-        if (facteurExige) {
-            return new PremiereEtape(null, true, compte.identifiant());
-        }
-
-        return new PremiereEtape(ouvrirPourDeBon(compte, etablissement, maintenant), false,
-                compte.identifiant());
+        return compte;
     }
 
     /**
      * Seconde étape : le code temporel, ou un code de secours.
      *
-     * <p>Le refus est <strong>indifférencié</strong>, comme à la première étape : un code faux, un
-     * facteur absent, un compte devenu inactif ou un établissement débranché rendent le même
-     * message. Distinguer renseignerait sur l'état d'un compte qu'on n'a pas fini d'authentifier.
-     *
-     * <p>La connexion n'est constatée qu'ici. La constater à la première étape aurait daté au
-     * journal des connexions qui n'ont jamais abouti — et masqué, du même coup, une campagne de
-     * mots de passe devinés qui s'arrêterait faute de second facteur.
+     * <p>Le refus est <strong>indifférencié</strong>, comme à la première étape. Seul le
+     * verrouillage se dit : c'est la seule information qui évite de s'acharner.
      */
     public SessionOuverte acheverAvecLeSecondFacteur(String identifiantCompte, String code,
                                                      boolean codeDeSecours) {
         Instant maintenant = horloge.instant();
-
         CompteUtilisateur compte = depotComptes.parIdentifiantDeConnexion(identifiantCompte)
                 .orElseThrow(OuvrirUneSession::refus);
-        SecondFacteur facteur = depotFacteurs.parCompte(identifiantCompte)
-                .orElseThrow(OuvrirUneSession::refus);
-
+        SecondFacteur facteur = depotFacteurs.parCompte(identifiantCompte).orElseThrow(OuvrirUneSession::refus);
         if (!compte.peutSeConnecterA(maintenant)) {
             throw refus();
         }
+        if (!codeAccepte(facteur, code, codeDeSecours, maintenant)) {
+            journal.refus(compte.etablissement(), compte.identifiant(), "second facteur erroné");
+            throw refus();
+        }
+        return ouvrirPourDeBon(compte, etablissementActif(compte, "établissement inactif"), maintenant);
+    }
 
-        boolean accepte;
+    /**
+     * Réauthentification avant une action sensible (devis 18.9, 18.14).
+     *
+     * <p>Le mot de passe, puis le second facteur s'il est actif : la preuve exigée pour agir ne
+     * doit pas être plus faible que celle exigée pour entrer. Les échecs comptent au verrouillage,
+     * sans quoi une session laissée ouverte deviendrait un banc d'essai de mots de passe.
+     *
+     * @return l'instant de la nouvelle preuve d'identité
+     */
+    public Instant reauthentifier(String identifiantCompte, String motDePasse, String code) {
+        Instant maintenant = horloge.instant();
+        if (estVide(identifiantCompte) || estVide(motDePasse)) {
+            throw refus();
+        }
+        CompteUtilisateur compte = compteAuthentifie(new Identifiants(identifiantCompte, motDePasse), maintenant);
+        Optional<SecondFacteur> facteur = depotFacteurs.parCompte(compte.identifiant()).filter(SecondFacteur::estActif);
+        if (facteur.isPresent() && (estVide(code) || !codeAccepte(facteur.get(), code.strip(), false, maintenant))) {
+            journal.refus(compte.etablissement(), compte.identifiant(), "réauthentification : second facteur erroné");
+            throw refus();
+        }
+        journal.reussite(compte.etablissement(), compte.identifiant(), "réauthentification");
+        return maintenant;
+    }
+
+    private boolean codeAccepte(SecondFacteur facteur, String code, boolean codeDeSecours, Instant maintenant) {
         try {
-            accepte = codeDeSecours
+            return codeDeSecours
                     ? facteur.consommerUnCodeDeSecours(code, empreintes, maintenant)
                     : facteur.verifier(code, calcul, maintenant);
         } catch (RegleMetierViolee verrou) {
-            // Le verrouillage doit être *dit* : « reprenez dans quelques minutes » est la seule
-            // information qui évite de s'acharner, et elle ne renseigne pas sur le compte.
-            depotFacteurs.enregistrer(facteur);
+            // Le verrouillage doit être *dit* : « reprenez dans quelques minutes » ne renseigne pas
+            // sur le compte, et évite de s'acharner.
             throw new AccesRefuse(verrou.getMessage());
+        } finally {
+            depotFacteurs.enregistrer(facteur);
         }
-        depotFacteurs.enregistrer(facteur);
-
-        if (!accepte) {
-            throw refus();
-        }
-
-        Etablissement etablissement = depotEtablissements.parIdentifiant(compte.etablissement())
-                .orElseThrow(OuvrirUneSession::refus);
-        if (!etablissement.actif()) {
-            throw refus();
-        }
-        return ouvrirPourDeBon(compte, etablissement, maintenant);
     }
 
     /**
      * Ouvre pour de bon : c'est ici, et ici seulement, que l'identité est rendue.
      *
-     * <p>Appelé par la première étape lorsqu'aucun second facteur n'est actif, et par la seconde
-     * lorsqu'un code a été vérifié. Un seul endroit compose l'identité rendue : deux auraient fini
-     * par diverger, et l'un des deux aurait oublié une vérification.
+     * <p>Un seul endroit compose l'identité rendue et son cadre : deux auraient fini par diverger,
+     * et l'un des deux aurait oublié une vérification.
      */
     public SessionOuverte ouvrirPourDeBon(CompteUtilisateur compte, Etablissement etablissement,
                                           Instant maintenant) {
         compte.constaterUneConnexion(maintenant);
         depotComptes.enregistrer(compte);
-
+        journal.reussite(compte.etablissement(), compte.identifiant(), "session ouverte");
+        PolitiqueDAuthentification politique = regles.politiqueDe(compte);
+        boolean aEnroler = regles.imposeLeSecondFacteur(compte, maintenant) && !facteurActif(compte);
+        Cadre cadre = new Cadre(politique.inactivite(), politique.fenetreDeReauthentification(), maintenant,
+                null, null, aEnroler);
         // L'identité métier, non l'identifiant de connexion : c'est elle que le domaine compare au
-        // dossier de l'usager, et c'est ce qui permet à celui-ci de se connecter sous un nom
-        // lisible plutôt que sous l'UUID de sa fiche.
+        // dossier de l'usager.
         return new SessionOuverte(compte.identifiantMetier(), compte.nomAffichage(),
                 compte.etablissement().code(), etablissement.nom(), libelles(compte.roles()),
-                compte.motDePasseAChanger());
+                compte.motDePasseAChanger(), compte.identifiant(), cadre);
+    }
+
+    /** L'établissement n'est plus raccordé : ses données demeurent, ses sessions ne s'ouvrent plus. */
+    Etablissement etablissementActif(CompteUtilisateur compte, String motif) {
+        Etablissement etablissement = depotEtablissements.parIdentifiant(compte.etablissement())
+                .filter(Etablissement::actif)
+                .orElse(null);
+        if (etablissement == null) {
+            journal.refus(compte.etablissement(), compte.identifiant(), motif);
+            throw refus();
+        }
+        return etablissement;
+    }
+
+    boolean facteurActif(CompteUtilisateur compte) {
+        return depotFacteurs.parCompte(compte.identifiant()).map(SecondFacteur::estActif).orElse(false);
     }
 
     /**
-     * Empreinte factice, comparée quand le compte n'existe pas.
-     *
-     * <p>Sans elle, une réponse immédiate signalerait « ce compte n'existe pas » — la comparaison
-     * d'empreinte coûte quelques dizaines de millisecondes, et cet écart se mesure depuis
-     * l'extérieur. L'énumération des comptes redeviendrait possible sans lire un seul message.
+     * Empreinte factice, comparée quand le compte n'existe pas : sans elle, une réponse immédiate
+     * signalerait « ce compte n'existe pas ».
      */
     private static final String EMPREINTE_LEURRE =
             "$2a$10$7EqJtq98hPqEX7fNZaFWoOa1u7Y8XmZ2xk5nQ0lQ8y3nT1oI3sK9C";

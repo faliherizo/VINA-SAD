@@ -52,6 +52,7 @@ ecran WEB /taches
 ecran WEB /utilisation
 
 http DELETE /api/administration/roles/{id}/comptes/{compte}
+http DELETE /api/exploitation/etablissements/{code}/acces-locaux/{compte}
 http DELETE /api/organisation/equipes/{identifiant}/membres/{membre}
 http DELETE /api/profils/moi/photo
 http DELETE /api/questionnaires/{code}/provenance/droit-d-usage
@@ -96,10 +97,12 @@ http GET /api/evenements-de-securite
 http GET /api/exploitation/destructions
 http GET /api/exploitation/detections-de-securite
 http GET /api/exploitation/etablissements
+http GET /api/exploitation/etablissements/{code}/acces-locaux
 http GET /api/exploitation/etablissements/{code}/administrateurs
 http GET /api/exploitation/etablissements/{code}/autorisations-ia
 http GET /api/exploitation/etablissements/{code}/contrat
 http GET /api/exploitation/etablissements/{code}/destructions/{instruction}/attestation
+http GET /api/exploitation/etablissements/{code}/federation
 http GET /api/exploitation/etablissements/{code}/fin-de-contrat
 http GET /api/exploitation/etablissements/{code}/fin-de-contrat/paquet
 http GET /api/exploitation/etablissements/{code}/modeles-de-parametrage/rapports
@@ -223,6 +226,7 @@ http POST /api/espace-usager/{identifiantUsager}/rapport-de-sante
 http POST /api/evenements-de-securite/{evenement}/observations
 http POST /api/exploitation/detections-de-securite/passage
 http POST /api/exploitation/etablissements
+http POST /api/exploitation/etablissements/{code}/acces-locaux
 http POST /api/exploitation/etablissements/{code}/administrateurs
 http POST /api/exploitation/etablissements/{code}/autorisations-ia
 http POST /api/exploitation/etablissements/{code}/autorisations-ia/{autorisation}/decisions
@@ -290,6 +294,7 @@ http POST /api/second-facteur/codes-de-secours
 http POST /api/second-facteur/confirmation
 http POST /api/session
 http POST /api/session/mot-de-passe
+http POST /api/session/reauthentification
 http POST /api/session/second-facteur
 http POST /api/suivis/consentements/{identifiantConsentement}/revocation
 http POST /api/suivis/{identifiantUsager}/cloture
@@ -318,6 +323,7 @@ http PUT /api/administration/roles/{id}/comptes/{compte}
 http PUT /api/administration/roles/{id}/portee
 http PUT /api/communication/reglage-des-rappels
 http PUT /api/exploitation/etablissements/{code}/contrat
+http PUT /api/exploitation/etablissements/{code}/federation
 http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration
 http PUT /api/profils/moi
 http PUT /api/protocoles/{code}
@@ -344,7 +350,7 @@ module usager
 
 # Retraits décidés : « retrait <entrée> | décision : <référence de la décision> ».
 retrait http GET /api/profils/professions | décision : FONC-T03, ADR-0004, ADR-0006 — la liste des métiers devient le référentiel « profession », servie par GET /api/referentiels/{type} (Liquibase 061)
+retrait http POST /api/appels/{identifiant}/sans-reponse | décision : ADR-0021 — aucune interface ne l'appelait; l'appel sans réponse est marqué « manqué » par le balayage du serveur (OrdonnanceurEcheances, PasserUnAppel.cloreLesAppelsSansReponse), sans dépendre d'un navigateur resté ouvert
 retrait http POST /api/taches/{identifiant}/achevement | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
 retrait http POST /api/taches/{identifiant}/annulation | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
 retrait http POST /api/taches/{identifiant}/demarrage | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
-retrait http POST /api/appels/{identifiant}/sans-reponse | décision : ADR-0021 — aucune interface ne l'appelait; l'appel sans réponse est marqué « manqué » par le balayage du serveur (OrdonnanceurEcheances, PasserUnAppel.cloreLesAppelsSansReponse), sans dépendre d'un navigateur resté ouvert

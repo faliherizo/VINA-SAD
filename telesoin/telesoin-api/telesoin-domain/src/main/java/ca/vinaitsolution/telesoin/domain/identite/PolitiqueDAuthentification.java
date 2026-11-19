@@ -1,0 +1,80 @@
+package ca.vinaitsolution.telesoin.domain.identite;
+
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import java.time.Duration;
+import java.util.EnumSet;
+import java.util.Set;
+
+/**
+ * Règles d'authentification d'un établissement (devis 18.1, 18.3, 18.5, 18.9, 18.14).
+ *
+ * <p>Elles décident ce que le code fixait jusqu'ici ou ne décidait pas : qui peut encore se
+ * connecter par mot de passe local, à qui le second facteur est imposé, et combien de temps une
+ * session vit sans activité ou sans nouvelle preuve d'identité.
+ *
+ * @param connexionInstitutionnelleObligatoire le mot de passe local est refusé au personnel de
+ *                                             l'établissement, sauf accès local autorisé
+ * @param inactivite                           durée sans activité au-delà de laquelle la session se ferme
+ * @param fenetreDeReauthentification          ancienneté maximale de la dernière preuve d'identité
+ *                                             pour une action sensible
+ * @param revalidationInstitutionnelle         durée de vie maximale d'une session ouverte par le
+ *                                             fournisseur institutionnel avant revalidation chez lui
+ */
+public record PolitiqueDAuthentification(boolean connexionInstitutionnelleObligatoire,
+                                         SeuilsDeVerrouillage verrouillage, Duration inactivite,
+                                         Duration fenetreDeReauthentification,
+                                         Duration revalidationInstitutionnelle) {
+
+    /**
+     * Rôles du personnel de l'établissement, celui que gère son service d'identités.
+     *
+     * <p>L'usager, le proche aidant et le personnel de milieu de vie ne figurent pas dans l'annuaire
+     * de l'établissement : leur imposer la connexion institutionnelle leur fermerait la porte. Le
+     * super-administrateur relève de l'exploitant de la plateforme, non de l'établissement.
+     */
+    private static final Set<Role> PERSONNEL_DE_L_ETABLISSEMENT = EnumSet.of(Role.ROLE_TS_INTERVENANT,
+            Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_PARC, Role.ROLE_TS_EXTRACTION,
+            Role.ROLE_TS_ADMINISTRATION);
+
+    /** Comptes à privilèges : le second facteur leur est imposé (devis 18.5, 18.9). */
+    private static final Set<Role> PRIVILEGIES = EnumSet.of(Role.ROLE_TS_ADMINISTRATION, Role.ROLE_TS_SUPER_ADMIN);
+
+    public static final PolitiqueDAuthentification PAR_DEFAUT = new PolitiqueDAuthentification(false,
+            SeuilsDeVerrouillage.PAR_DEFAUT, Duration.ofMinutes(30), Duration.ofMinutes(15), Duration.ofMinutes(240));
+
+    public PolitiqueDAuthentification {
+        if (verrouillage == null) {
+            throw new RegleMetierViolee("Une politique d'authentification fixe ses seuils de verrouillage.");
+        }
+        exigerPositive(inactivite, "délai d'inactivité");
+        exigerPositive(fenetreDeReauthentification, "fenêtre de réauthentification");
+        exigerPositive(revalidationInstitutionnelle, "durée de revalidation institutionnelle");
+    }
+
+    private static void exigerPositive(Duration duree, String nom) {
+        if (duree == null || duree.isNegative() || duree.isZero()) {
+            throw new RegleMetierViolee("La %s doit être une durée positive.".formatted(nom));
+        }
+    }
+
+    /**
+     * Ce compte doit-il passer par le fournisseur institutionnel ?
+     *
+     * @param accesLocalEnVigueur une autorisation d'accès local, inventoriée et non échue, l'en dispense
+     */
+    public boolean refuseLeMotDePasseLocal(Set<Role> roles, boolean accesLocalEnVigueur) {
+        return connexionInstitutionnelleObligatoire && !accesLocalEnVigueur
+                && roles.stream().anyMatch(PERSONNEL_DE_L_ETABLISSEMENT::contains);
+    }
+
+    /**
+     * Le second facteur est-il imposé à ce compte ?
+     *
+     * <p>À tout compte privilégié, et à tout compte autorisé à contourner la connexion
+     * institutionnelle : c'est précisément le compte que l'annuaire ne protège pas.
+     */
+    public static boolean imposeLeSecondFacteur(Set<Role> roles, boolean accesLocalEnVigueur) {
+        return accesLocalEnVigueur || roles.stream().anyMatch(PRIVILEGIES::contains);
+    }
+}

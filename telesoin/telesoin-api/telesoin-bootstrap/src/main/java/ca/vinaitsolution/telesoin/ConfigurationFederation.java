@@ -1,34 +1,45 @@
 package ca.vinaitsolution.telesoin;
 
-import ca.vinaitsolution.telesoin.domain.identite.AucuneFederation;
-import ca.vinaitsolution.telesoin.domain.identite.FournisseurDIdentite;
+import ca.vinaitsolution.telesoin.application.identite.CompteurDeTentatives;
+import ca.vinaitsolution.telesoin.application.identite.ConfigurerLaFederation;
+import ca.vinaitsolution.telesoin.application.identite.FreinDesTentatives;
+import ca.vinaitsolution.telesoin.application.identite.GererLesAccesLocaux;
+import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications;
+import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
+import ca.vinaitsolution.telesoin.application.identite.PolitiquesParParametres;
+import ca.vinaitsolution.telesoin.application.identite.ReglesDeConnexion;
+import ca.vinaitsolution.telesoin.application.identite.SeConnecterParFederation;
+import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.CoffreDeSecrets;
+import ca.vinaitsolution.telesoin.domain.identite.DepotAccesLocaux;
+import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
+import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.infrastructure.securite.CoffreParVariablesDEnvironnement;
+import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FederationOidc;
+import ca.vinaitsolution.telesoin.infrastructure.securite.MetadonneesOidc;
+import ca.vinaitsolution.telesoin.infrastructure.securite.ValidationDuJetonDIdentite;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
 import java.time.Duration;
-import java.util.Locale;
+import java.util.Arrays;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
- * Choix du fournisseur d'identité — même règle que pour l'assistant : rien par défaut.
+ * Identités et accès : fédération par établissement, règles de connexion, limitation de débit
+ * (devis 18.1 à 18.14; ADR-0025).
  *
- * <p><strong>Sans configuration, aucune fédération.</strong> L'écran de connexion n'affiche alors
- * aucun bouton, et la connexion se fait par mot de passe et second facteur. Un défaut qui pointerait
- * vers un fournisseur ferait dépendre l'ouverture de session d'un service que personne n'a choisi.
- *
- * <p><strong>Réserve, à lire avant d'activer.</strong> Cet adaptateur n'a jamais été éprouvé contre
- * un fournisseur réel — ni Entra ID, ni le Service d'authentification gouvernemental. Il compile,
- * il est couvert par des essais de forme, et il lui manque la validation cryptographique de la
- * signature du jeton d'identité (voir {@link FederationOidc}). Il est livré comme un adaptateur
- * prêt à brancher, non comme un maillon vérifié.
- *
- * <p>Comme pour l'assistant, une configuration incomplète <strong>fait échouer le démarrage</strong>
- * plutôt que de retomber en silence sur le mot de passe : un bouton absent là où l'établissement
- * croit avoir activé sa fédération se remarquerait tard, et un bouton présent qui mène nulle part
- * ne se remarquerait qu'au premier utilisateur.
+ * <p>Il n'y a plus de fournisseur unique déclaré au démarrage : chaque établissement déclare le sien,
+ * à l'écran d'exploitation. Seule l'adresse de retour de la plateforme est une propriété — c'est la
+ * même pour tous les fournisseurs.
  */
 @Configuration
 public class ConfigurationFederation {
@@ -36,54 +47,76 @@ public class ConfigurationFederation {
     private static final Duration DELAI_MAXIMAL = Duration.ofSeconds(15);
 
     @Bean
-    public FournisseurDIdentite fournisseurDIdentite(
-            @Value("${telesoin.federation.moteur:aucune}") String moteur,
-            @Value("${telesoin.federation.autorisation:}") String autorisation,
-            @Value("${telesoin.federation.jeton:}") String jeton,
-            @Value("${telesoin.federation.identifiant-client:}") String identifiantClient,
-            @Value("${telesoin.federation.secret-client:}") String secretClient,
-            @Value("${telesoin.federation.retour:}") String retour,
-            @Value("${telesoin.federation.champ-identifiant:preferred_username}")
-            String champIdentifiant,
-            @Value("${telesoin.federation.libelle:}") String libelle,
-            ObjectMapper lecteur) {
+    public CoffreDeSecrets coffreDeSecrets() {
+        return new CoffreParVariablesDEnvironnement(System::getenv);
+    }
 
-        String choisi = moteur == null ? "aucune" : moteur.strip().toLowerCase(Locale.ROOT);
-        if (!"oidc".equals(choisi)) {
-            // Toute autre valeur, y compris une faute de frappe, ne fédère rien. Une erreur de
-            // configuration doit faire obtenir moins, jamais plus.
-            return new AucuneFederation();
-        }
-
-        exiger(autorisation, "telesoin.federation.autorisation",
-                "l'adresse d'autorisation du fournisseur");
-        exiger(jeton, "telesoin.federation.jeton", "l'adresse d'échange du code contre un jeton");
-        exiger(identifiantClient, "telesoin.federation.identifiant-client",
-                "l'identifiant que le fournisseur a attribué à la plateforme");
-        exiger(secretClient, "telesoin.federation.secret-client",
-                "le secret associé, à fournir par variable d'environnement et jamais dans le dépôt");
-        exiger(retour, "telesoin.federation.retour",
-                "l'adresse de retour, qui doit être déclarée à l'identique chez le fournisseur");
-
+    @Bean
+    public ProtocoleDeFederation protocoleDeFederation(ObjectMapper lecteur, CoffreDeSecrets coffre, Clock horloge,
+                                                       @Value("${telesoin.federation.retour}") String retour) {
         SimpleClientHttpRequestFactory fabrique = new SimpleClientHttpRequestFactory();
         fabrique.setConnectTimeout((int) DELAI_MAXIMAL.toMillis());
         fabrique.setReadTimeout((int) DELAI_MAXIMAL.toMillis());
-
-        return new FederationOidc(RestClient.builder().requestFactory(fabrique).build(), lecteur,
-                autorisation, jeton, identifiantClient, secretClient, retour,
-                champIdentifiant == null || champIdentifiant.isBlank()
-                        ? "preferred_username" : champIdentifiant,
-                libelle == null || libelle.isBlank()
-                        ? "le fournisseur d'identité de votre établissement" : libelle);
+        RestClient client = RestClient.builder().requestFactory(fabrique).build();
+        MetadonneesOidc metadonnees = new MetadonneesOidc(client, lecteur, horloge);
+        return new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees,
+                new ValidationDuJetonDIdentite(metadonnees, horloge), coffre), retour);
     }
 
-    private static void exiger(String valeur, String propriete, String ceQueCest) {
-        if (valeur == null || valeur.isBlank()) {
-            throw new IllegalStateException(
-                    "telesoin.federation.moteur=oidc exige %s — %s. Aucun repli silencieux sur le "
-                            .formatted(propriete, ceQueCest)
-                            + "mot de passe : un établissement qui croit avoir activé sa fédération "
-                            + "doit l'apprendre au démarrage, non au premier utilisateur.");
+    /**
+     * Règles de connexion. Le second facteur imposé ne se lève que hors production : un profil
+     * « prod » qui le lèverait refuse de démarrer, plutôt que d'ouvrir en silence les comptes
+     * privilégiés au mot de passe seul.
+     */
+    @Bean
+    public ReglesDeConnexion reglesDeConnexion(ParametresDEtablissement parametres, DepotAccesLocaux accesLocaux,
+                                               @Value("${telesoin.securite.second-facteur-impose:true}")
+                                               boolean secondFacteurImpose, Environment environnement) {
+        if (!secondFacteurImpose && Arrays.asList(environnement.getActiveProfiles()).contains("prod")) {
+            throw new IllegalStateException("telesoin.securite.second-facteur-impose=false est refusé en "
+                    + "production : le devis 18.5 impose le second facteur aux comptes privilégiés.");
         }
+        return new ReglesDeConnexion(new PolitiquesParParametres(parametres), accesLocaux, secondFacteurImpose);
+    }
+
+    @Bean
+    public SeConnecterParFederation seConnecterParFederation(DepotConfigurationsDeFederation configurations,
+                                                             ProtocoleDeFederation protocole,
+                                                             GenerateurDEtat generateurDEtat, DepotComptes comptes,
+                                                             OuvrirUneSession ouvrirUneSession,
+                                                             ReglesDeConnexion regles,
+                                                             JournalDesAuthentifications journal, Clock horloge) {
+        return new SeConnecterParFederation(new SeConnecterParFederation.Federation(configurations, protocole,
+                generateurDEtat), comptes, ouvrirUneSession, new OuvrirUneSession.Encadrement(regles, journal, horloge));
+    }
+
+    @Bean
+    public ConfigurerLaFederation configurerLaFederation(DepotConfigurationsDeFederation configurations,
+                                                         DepotEtablissements etablissements, CoffreDeSecrets coffre,
+                                                         Clock horloge) {
+        return new ConfigurerLaFederation(configurations, etablissements, coffre, horloge);
+    }
+
+    @Bean
+    public GererLesAccesLocaux gererLesAccesLocaux(DepotAccesLocaux accesLocaux, DepotComptes comptes,
+                                                   DepotEtablissements etablissements, Clock horloge) {
+        return new GererLesAccesLocaux(accesLocaux, comptes, etablissements, horloge);
+    }
+
+    @Bean
+    public CompteurDeTentatives compteurDeTentatives(Clock horloge) {
+        return new CompteurDeTentativesEnMemoire(horloge);
+    }
+
+    @Bean
+    public FreinDesTentatives freinDesTentatives(
+            CompteurDeTentatives compteur,
+            @Value("${telesoin.securite.debit.adresse-tentatives:30}") int parAdresse,
+            @Value("${telesoin.securite.debit.adresse-fenetre-minutes:5}") long fenetreAdresse,
+            @Value("${telesoin.securite.debit.identifiant-tentatives:10}") int parIdentifiant,
+            @Value("${telesoin.securite.debit.identifiant-fenetre-minutes:15}") long fenetreIdentifiant) {
+        return new FreinDesTentatives(compteur,
+                new FreinDesTentatives.Limite(parAdresse, Duration.ofMinutes(fenetreAdresse)),
+                new FreinDesTentatives.Limite(parIdentifiant, Duration.ofMinutes(fenetreIdentifiant)));
     }
 }

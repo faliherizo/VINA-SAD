@@ -1,145 +1,158 @@
 package ca.vinaitsolution.telesoin.infrastructure.securite;
 
-import ca.vinaitsolution.telesoin.domain.identite.FournisseurDIdentite;
+import ca.vinaitsolution.telesoin.domain.identite.AttestationRefusee;
+import ca.vinaitsolution.telesoin.domain.identite.AttestationRefusee.Motif;
+import ca.vinaitsolution.telesoin.domain.identite.CoffreDeSecrets;
+import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.IdentiteAttestee;
+import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
-import java.util.Optional;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Fédération OpenID Connect — code d'autorisation avec preuve de clef (PKCE non inclus, voir plus
- * bas).
+ * OpenID Connect, flux du code d'autorisation avec PKCE (RFC 6749, RFC 7636, OpenID Connect Core
+ * 1.0; devis 18.12; ADR-0025).
  *
- * <p><strong>Réserve à lire avant d'activer.</strong> Cet adaptateur est écrit, compilé et couvert
- * par des essais de forme ; il n'a <strong>jamais été éprouvé contre un fournisseur réel</strong>.
- * Ni la découverte, ni la validation de signature, ni la propagation de déconnexion ne peuvent
- * l'être sans Entra ID ou le Service d'authentification gouvernemental. Il ne doit donc pas être
- * présenté comme un maillon vérifié : c'est un adaptateur prêt à être branché, et l'essai réel
- * reste à faire.
+ * <p>Standard, sans dépendre d'un produit : la découverte donne les points du fournisseur, le
+ * jeton d'identité est validé entièrement ({@link ValidationDuJetonDIdentite}). Éprouvé contre un
+ * fournisseur simulé qui émet de vrais jetons RS256 et publie ses clefs (essais d'infrastructure et
+ * de bout en bout du serveur); compatible avec Entra ID et Keycloak, dont c'est le flux nominal.
  *
- * <p><strong>Ce qu'il ne fait délibérément pas :</strong> il ne lit ni les rôles, ni le groupe, ni
- * l'établissement dans le jeton. Il n'en tire qu'un identifiant, que la plateforme confronte à ses
- * propres comptes. Laisser un annuaire externe dicter les habilitations reviendrait à confier le
- * contrôle d'accès d'un dossier de santé à une source que l'établissement n'administre pas
- * entièrement — et un groupe renommé ailleurs ouvrirait ou fermerait des dossiers ici.
+ * <p><strong>Minimisation (18.2).</strong> Seules les portées de la configuration sont demandées —
+ * {@code openid} par défaut —, et seule la revendication de l'identifiant est lue. Les rôles, le
+ * groupe et l'établissement ne viennent jamais du jeton.
  *
- * <p><strong>Ce qui manque, et qu'il faudra ajouter avant tout usage clinique :</strong> la
- * validation cryptographique de la signature du jeton d'identité contre les clefs publiques du
- * fournisseur. En l'état, l'adaptateur se fie au canal — le jeton est obtenu par un échange direct
- * de serveur à serveur, sur TLS, ce qui écarte l'attaquant du navigateur mais non un fournisseur
- * compromis. Cette limite est écrite ici plutôt que découverte plus tard.
+ * <p><strong>Ce qu'il ne fait pas.</strong> Ni SAML 2.0, ni provisionnement SCIM, ni déconnexion
+ * par canal arrière : voir ADR-0025. L'authentification du client se fait par secret
+ * ({@code client_secret_post}); par certificat ({@code private_key_jwt}), elle reste à ajouter si
+ * l'organisme l'exige.
  */
-public class FederationOidc implements FournisseurDIdentite {
+public class FederationOidc implements ProtocoleDeFederation {
 
     private final RestClient client;
     private final ObjectMapper lecteur;
-    private final String adresseDAutorisation;
-    private final String adresseDeJeton;
-    private final String identifiantClient;
-    private final String secretClient;
+    private final MetadonneesOidc metadonnees;
+    private final ValidationDuJetonDIdentite validation;
+    private final CoffreDeSecrets coffre;
     private final String adresseDeRetour;
-    private final String champDeLIdentifiant;
-    private final String libelle;
 
-    public FederationOidc(RestClient client, ObjectMapper lecteur, String adresseDAutorisation,
-                          String adresseDeJeton, String identifiantClient, String secretClient,
-                          String adresseDeRetour, String champDeLIdentifiant, String libelle) {
-        this.client = client;
-        this.lecteur = lecteur;
-        this.adresseDAutorisation = adresseDAutorisation;
-        this.adresseDeJeton = adresseDeJeton;
-        this.identifiantClient = identifiantClient;
-        this.secretClient = secretClient;
+    /** Les collaborateurs du protocole, réunis pour garder la signature lisible. */
+    public record Collaborateurs(RestClient client, ObjectMapper lecteur, MetadonneesOidc metadonnees,
+                                 ValidationDuJetonDIdentite validation, CoffreDeSecrets coffre) {
+    }
+
+    /**
+     * @param adresseDeRetour l'adresse de retour de la plateforme, déclarée à l'identique chez chaque
+     *                        fournisseur
+     */
+    public FederationOidc(Collaborateurs collaborateurs, String adresseDeRetour) {
+        this.client = collaborateurs.client();
+        this.lecteur = collaborateurs.lecteur();
+        this.metadonnees = collaborateurs.metadonnees();
+        this.validation = collaborateurs.validation();
+        this.coffre = collaborateurs.coffre();
         this.adresseDeRetour = adresseDeRetour;
-        this.champDeLIdentifiant = champDeLIdentifiant;
-        this.libelle = libelle;
     }
 
     @Override
-    public boolean estConfigure() {
-        return true;
+    public String adresseDAutorisation(ConfigurationDeFederation configuration, DemandeDeFederation demande) {
+        MetadonneesOidc.Points points = metadonnees.points(configuration.emetteur());
+        Map<String, String> parametres = new LinkedHashMap<>();
+        parametres.put("response_type", "code");
+        parametres.put("client_id", configuration.identifiantClient());
+        parametres.put("redirect_uri", adresseDeRetour);
+        parametres.put("scope", configuration.porteesDemandees());
+        parametres.put("state", demande.etat());
+        parametres.put("nonce", demande.nonce());
+        parametres.put("code_challenge", defi(demande.verificateur()));
+        parametres.put("code_challenge_method", "S256");
+        if (demande.invite() == DemandeDeFederation.Invite.REAUTHENTIFICATION) {
+            // Preuve fraîche exigée : le fournisseur ne doit pas se contenter de sa propre session.
+            parametres.put("prompt", "login");
+            parametres.put("max_age", "0");
+        }
+        String requete = parametres.entrySet().stream()
+                .map(parametre -> parametre.getKey() + "=" + encoder(parametre.getValue()))
+                .collect(Collectors.joining("&"));
+        String separateur = points.autorisation().getQuery() == null ? "?" : "&";
+        return points.autorisation() + separateur + requete;
     }
 
     @Override
-    public String libelle() {
-        return libelle;
-    }
-
-    @Override
-    public String adresseDAutorisation(String etat) {
-        /*
-         * « state » n'est pas décoratif : c'est lui qui lie le retour à la demande. Sans lui, un
-         * tiers peut faire aboutir chez nous une autorisation qu'il a obtenue ailleurs, et l'on
-         * ouvrirait une session que personne n'a demandée depuis cet appareil.
-         */
-        return "%s?response_type=code&client_id=%s&redirect_uri=%s&scope=%s&state=%s".formatted(
-                adresseDAutorisation,
-                encoder(identifiantClient),
-                encoder(adresseDeRetour),
-                encoder("openid profile email"),
-                encoder(etat));
-    }
-
-    @Override
-    public Optional<String> identifiantAtteste(String code, String etat) {
+    public IdentiteAttestee attester(ConfigurationDeFederation configuration, DemandeDeFederation demande,
+                                     String code) {
+        MetadonneesOidc.Points points = metadonnees.points(configuration.emetteur());
+        String secret = coffre.reveler(configuration.secret())
+                .orElseThrow(() -> new AttestationRefusee(Motif.SECRET_INDISPONIBLE));
         MultiValueMap<String, String> formulaire = new LinkedMultiValueMap<>();
         formulaire.add("grant_type", "authorization_code");
         formulaire.add("code", code);
         formulaire.add("redirect_uri", adresseDeRetour);
-        formulaire.add("client_id", identifiantClient);
-        formulaire.add("client_secret", secretClient);
+        formulaire.add("client_id", configuration.identifiantClient());
+        formulaire.add("client_secret", secret);
+        // Le vérificateur n'a jamais quitté le serveur : un code intercepté ne s'échange pas sans lui.
+        formulaire.add("code_verifier", demande.verificateur());
+        String jeton = jetonDIdentite(echanger(points, formulaire));
+        return validation.valider(jeton, configuration, demande, points);
+    }
 
-        String reponse;
+    private String echanger(MetadonneesOidc.Points points, MultiValueMap<String, String> formulaire) {
         try {
-            reponse = client.post()
-                    .uri(adresseDeJeton)
-                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .body(formulaire)
-                    .retrieve()
-                    .body(String.class);
-        } catch (RuntimeException erreur) {
-            // Un fournisseur muet ne doit pas ouvrir de session : l'absence vaut refus.
-            return Optional.empty();
-        }
-
-        try {
-            JsonNode jetons = lecteur.readTree(reponse);
-            String jetonDIdentite = jetons.path("id_token").asText(null);
-            if (jetonDIdentite == null || jetonDIdentite.isBlank()) {
-                return Optional.empty();
-            }
-            JsonNode revendications = revendicationsDe(jetonDIdentite);
-            String identifiant = revendications.path(champDeLIdentifiant).asText(null);
-            return identifiant == null || identifiant.isBlank()
-                    ? Optional.empty()
-                    : Optional.of(identifiant.trim().toLowerCase());
-        } catch (Exception erreur) {
-            return Optional.empty();
+            return client.post().uri(points.jeton()).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(formulaire).retrieve().body(String.class);
+        } catch (RestClientResponseException refuse) {
+            throw new AttestationRefusee(Motif.ECHANGE_REFUSE);
+        } catch (RestClientException injoignable) {
+            throw new AttestationRefusee(Motif.FOURNISSEUR_INJOIGNABLE);
         }
     }
 
-    /**
-     * Lit la charge utile du jeton d'identité.
-     *
-     * <p><strong>Sans vérifier la signature</strong> — c'est la limite annoncée en tête de classe.
-     * Le jeton provient d'un échange direct de serveur à serveur sur TLS, ce qui écarte
-     * l'attaquant du navigateur ; cela n'écarte ni un fournisseur compromis, ni un intermédiaire
-     * de confiance mal placé. La validation contre les clefs publiques du fournisseur reste à
-     * ajouter, et elle est la condition d'un usage clinique.
-     */
-    private JsonNode revendicationsDe(String jeton) throws Exception {
-        String[] parties = jeton.split("\\.");
-        if (parties.length < 2) {
-            throw new IllegalArgumentException("Jeton d'identité mal formé.");
+    private String jetonDIdentite(String reponse) {
+        try {
+            JsonNode jetons = lecteur.readTree(reponse == null ? "" : reponse);
+            String jeton = jetons.path("id_token").asText(null);
+            if (jeton == null || jeton.isBlank()) {
+                throw new AttestationRefusee(Motif.JETON_ABSENT);
+            }
+            return jeton;
+        } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
+            throw new AttestationRefusee(Motif.JETON_ABSENT);
         }
-        byte[] charge = Base64.getUrlDecoder().decode(parties[1]);
-        return lecteur.readTree(new String(charge, StandardCharsets.UTF_8));
+    }
+
+    /** Défi PKCE S256 : BASE64URL(SHA-256(vérificateur)), sans remplissage (RFC 7636 § 4.2). */
+    static String defi(String verificateur) {
+        return empreinte(verificateur, "SHA-256");
+    }
+
+    /**
+     * L'algorithme est un paramètre pour que le refus d'un algorithme absent s'éprouve : SHA-256
+     * est exigé de toute JVM, mais une JVM durcie (FIPS) pourrait en restreindre la liste, et l'on
+     * veut alors une erreur nette au départ de la connexion plutôt qu'un défi vide.
+     */
+    static String empreinte(String verificateur, String algorithme) {
+        try {
+            byte[] empreinte = MessageDigest.getInstance(algorithme)
+                    .digest(verificateur.getBytes(StandardCharsets.US_ASCII));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(empreinte);
+        } catch (NoSuchAlgorithmException absent) {
+            throw new IllegalStateException("Algorithme d'empreinte indisponible : " + algorithme, absent);
+        }
     }
 
     private static String encoder(String valeur) {

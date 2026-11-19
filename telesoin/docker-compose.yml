@@ -54,6 +54,10 @@ services:
       TELESOIN_ORIGINES_APPLICATION: ${TELESOIN_ORIGINES_APPLICATION:-http://localhost:4200,https://localhost:4200}
       TELESOIN_MEDIA_CLE: ${TELESOIN_MEDIA_CLE:-devkey}
       TELESOIN_MEDIA_SECRET: ${TELESOIN_MEDIA_SECRET:?le secret du serveur média doit être défini dans .env}
+      # Fédération OpenID Connect (ADR-0025) : adresse de retour publique, déclarée à l'identique
+      # chez chaque fournisseur d'identités. Les secrets de client, un par établissement, sont
+      # désignés à l'écran d'exploitation par « env:NOM » et ajoutés ici depuis le .env.
+      TELESOIN_FEDERATION_RETOUR: ${TELESOIN_FEDERATION_RETOUR:-http://localhost:4200/api/session/federation/retour}
     restart: unless-stopped
     read_only: true
     tmpfs:
