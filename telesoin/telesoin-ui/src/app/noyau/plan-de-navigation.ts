@@ -138,6 +138,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_PILOTAGE'],
         precision: 'Qui est disponible chaque jour de la semaine',
       },
+      {
+        libelle: 'Agenda',
+        chemin: '/agenda',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Visites, appels, rencontres : planifier et assigner',
+      },
     ],
   },
   {

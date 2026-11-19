@@ -1,0 +1,26 @@
+package ca.vinaitsolution.telesoin.domain.planification;
+
+/**
+ * Clés des référentiels que déclare le module de planification (ADR-0004, ADR-0040).
+ *
+ * <p>Mode, priorité et compétence sont des <strong>listes</strong> de l'établissement : il en ajoute, en
+ * renomme, en désactive sans livraison. Le code n'en lit aucun code de valeur : le mode se montre à
+ * l'agenda, la priorité ordonne par son rang, et une compétence n'est comparée qu'à elle-même.
+ */
+public final class ReferentielsDeLaPlanification {
+
+    /** Modes d'intervention : visite à domicile, appel, téléconsultation, rencontre, coordination… */
+    public static final String MODE = "mode-d-intervention";
+
+    /** Priorités d'une intervention planifiée, ordonnées par l'attribut {@link #ATTRIBUT_RANG}. */
+    public static final String PRIORITE = "priorite-d-intervention";
+
+    /** Compétences et qualifications qu'une intervention requiert, et qu'un intervenant détient. */
+    public static final String COMPETENCE = "competence";
+
+    /** Attribut entier de la priorité : 1 passe avant 2 à l'agenda. */
+    public static final String ATTRIBUT_RANG = "rang";
+
+    private ReferentielsDeLaPlanification() {
+    }
+}

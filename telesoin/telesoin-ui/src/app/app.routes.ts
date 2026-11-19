@@ -209,6 +209,13 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/horaires/horaires').then((module) => module.Horaires),
   },
   {
+    // Critères 5.2, 5.3 et 5.8 (ADR-0040) : agenda unifié, planification et assignation contrôlée.
+    path: 'agenda',
+    title: 'Agenda — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/planification/agenda').then((module) => module.Agenda),
+  },
+  {
     path: 'rapports',
     title: 'Rapports — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],

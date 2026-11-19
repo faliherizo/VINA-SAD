@@ -1,0 +1,41 @@
+package ca.vinaitsolution.telesoin.application.identite;
+
+import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
+import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
+import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.planification.PermissionsDesIntervenants;
+import java.util.Set;
+
+/**
+ * Les permissions qu'un autre compte tient de ses rôles connus de la plateforme (critère 5.3, ADR-0040) :
+ * les rôles de départ de son compte local, et les rôles personnalisés qui lui sont attribués dans
+ * l'établissement — la même résolution que {@link ResoudreLesPermissions}, sans la personne.
+ *
+ * <p>Un compte fédéré n'a pas de compte local : ses rôles de départ ne sont connus qu'à sa connexion, et
+ * seuls ses rôles personnalisés comptent ici.
+ */
+public class PermissionsConnuesDesComptes implements PermissionsDesIntervenants {
+
+    private final ChargementDesRoles roles;
+    private final DepotAttributionsDeRoles attributions;
+    private final DepotComptes comptes;
+
+    public PermissionsConnuesDesComptes(ChargementDesRoles roles, DepotAttributionsDeRoles attributions,
+                                        DepotComptes comptes) {
+        this.roles = roles;
+        this.attributions = attributions;
+        this.comptes = comptes;
+    }
+
+    @Override
+    public boolean detient(ContexteAutorisation contexte, String intervenant, String permission) {
+        Set<Role> deDepart = comptes.deLEtablissement(contexte, contexte.etablissement()).stream()
+                .filter(compte -> compte.identifiant().equalsIgnoreCase(intervenant))
+                .findFirst().map(CompteUtilisateur::roles).orElse(Set.of());
+        return roles.charger(contexte.etablissement())
+                .permissionsDe(deDepart, attributions.rolesDe(contexte.etablissement(), intervenant))
+                .contains(permission);
+    }
+}

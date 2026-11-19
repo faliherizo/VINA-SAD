@@ -399,7 +399,21 @@ public enum ActeJournalise {
      * brouillon et sa publication, qui le fige.
      */
     REDIGER_UNE_NOTE_DE_VERSION("Note de version rédigée ou modifiée en brouillon", false),
-    PUBLIER_UNE_NOTE_DE_VERSION("Note de version publiée avant sa date d'effet", false);
+    PUBLIER_UNE_NOTE_DE_VERSION("Note de version publiée avant sa date d'effet", false),
+
+    /*
+     * Planification des interventions et agenda (critères 5.2, 5.3 et 5.8 du Devis, ADR-0040). L'agenda
+     * nomme des usagers, le service et le lieu de leurs visites : sa lecture est tracée. L'assignation
+     * consigne en plus, dans ses tables, les avertissements acceptés et leur motif. Planifier n'est pas
+     * un acte clinique : la visite elle-même le sera, par sa note d'intervention.
+     */
+    PLANIFIER_UNE_INTERVENTION("Intervention unique ou récurrente planifiée", false),
+    ASSIGNER_UNE_INTERVENTION("Intervenants assignés à une occurrence, avertissements acceptés compris", false),
+    DEPLACER_UNE_OCCURRENCE("Occurrence d'une intervention planifiée déplacée", false),
+    ANNULER_UNE_OCCURRENCE("Occurrence d'une intervention planifiée annulée, avec son motif", false),
+    CONSULTER_L_AGENDA("Consultation de l'agenda des interventions planifiées", false),
+    CONSULTER_LES_COMPETENCES("Consultation des compétences reconnues à un intervenant", false),
+    GERER_LES_COMPETENCES("Compétence d'un intervenant reconnue ou retirée", false);
 
     private final String libelle;
     private final boolean clinique;

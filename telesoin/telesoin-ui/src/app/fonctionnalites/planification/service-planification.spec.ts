@@ -1,0 +1,145 @@
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+
+import { urlApi } from '../../noyau/configuration';
+import {
+  Occurrence,
+  ServicePlanification,
+  decaler,
+  participantsEnClair,
+  refusDAssignation,
+  texteOuRien,
+} from './service-planification';
+
+/**
+ * Planification et agenda (critères 5.2, 5.3 et 5.8) : chaque geste part à son adresse, les heures en
+ * heures locales; un refus d'assignation se lit 409 (avertissements à accepter) ou 422 (blocage).
+ */
+describe('Planification des interventions et agenda', () => {
+  let service: ServicePlanification;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    service = TestBed.inject(ServicePlanification);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('lit son agenda, celui d’un intervenant et celui d’une équipe', async () => {
+    const mien = service.agenda('SEMAINE');
+    const sansJour = http.expectOne((r) => r.url === urlApi('/api/planification/agenda'));
+    expect(sansJour.request.params.get('vue')).toBe('SEMAINE');
+    expect(sansJour.request.params.has('jour')).toBeFalse();
+    expect(sansJour.request.params.has('intervenant')).toBeFalse();
+    sansJour.flush({ portee: 'Mon agenda' });
+    expect((await mien).portee).toBe('Mon agenda');
+
+    const sien = service.agenda('JOUR', '2026-11-24', 'inf.a');
+    const avecTout = http.expectOne((r) => r.url === urlApi('/api/planification/agenda'));
+    expect(avecTout.request.params.get('jour')).toBe('2026-11-24');
+    expect(avecTout.request.params.get('intervenant')).toBe('inf.a');
+    avecTout.flush({ portee: 'Agenda de inf.a' });
+    await sien;
+
+    const dEquipe = service.agendaDeLEquipe('e 1', 'JOUR', '2026-11-24');
+    const equipe = http.expectOne((r) => r.url === urlApi('/api/planification/equipes/e%201/agenda'));
+    expect(equipe.request.params.get('jour')).toBe('2026-11-24');
+    equipe.flush({ portee: 'Agenda de l’équipe' });
+    await dEquipe;
+
+    const sansJourDEquipe = service.agendaDeLEquipe('e1', 'SEMAINE');
+    const semaine = http.expectOne((r) => r.url === urlApi('/api/planification/equipes/e1/agenda'));
+    expect(semaine.request.params.has('jour')).toBeFalse();
+    semaine.flush({});
+    await sansJourDEquipe;
+
+    const equipes = service.equipes();
+    http.expectOne(urlApi('/api/planification/equipes')).flush([{ identifiant: 'e1', libelle: 'SAD', membres: [] }]);
+    expect((await equipes).length).toBe(1);
+  });
+
+  it('planifie, assigne, déplace et annule', async () => {
+    const commande = {
+      equipe: 'e1', usager: null, service: 's', mode: 'm', priorite: 'p', lieu: 'Domicile', dureeMinutes: 45,
+      fenetreDebut: '09:00', fenetreFin: '11:00', premierJour: '2026-11-24', recurrence: null, competences: [],
+      demande: null, plan: null,
+    };
+    const planifiee = service.planifier(commande);
+    const planification = http.expectOne(urlApi('/api/planification/interventions'));
+    expect(planification.request.method).toBe('POST');
+    expect(planification.request.body).toEqual(commande);
+    planification.flush({ identifiant: 'i1', occurrences: [] });
+    expect((await planifiee).identifiant).toBe('i1');
+
+    const assignee = service.assigner('o 1', ['inf.a'], true, 'motif');
+    const assignation = http.expectOne(urlApi('/api/planification/occurrences/o%201/assignation'));
+    expect(assignation.request.body).toEqual({ intervenants: ['inf.a'], toutesLesOccurrencesAVenir: true,
+      motifDAcceptation: 'motif' });
+    assignation.flush({ occurrences: [], avertissementsAcceptes: [] });
+    await assignee;
+
+    const deplacee = service.deplacer('o1', '2026-11-24T10:00', null);
+    const deplacement = http.expectOne(urlApi('/api/planification/occurrences/o1/deplacement'));
+    expect(deplacement.request.body).toEqual({ debut: '2026-11-24T10:00', motifDAcceptation: null });
+    deplacement.flush({ statut: 'DEPLACEE' });
+    await deplacee;
+
+    const annulee = service.annuler('o1', 'Reportée');
+    const annulation = http.expectOne(urlApi('/api/planification/occurrences/o1/annulation'));
+    expect(annulation.request.body).toEqual({ motif: 'Reportée' });
+    annulation.flush({ statut: 'ANNULEE' });
+    expect((await annulee).statut).toBe('ANNULEE');
+  });
+
+  it('lit, reconnaît et retire les compétences; lit les référentiels et cherche les usagers', async () => {
+    const lues = service.competences('inf a');
+    http.expectOne(urlApi('/api/planification/intervenants/inf%20a/competences')).flush({ competences: [] });
+    await lues;
+    const reconnue = service.attribuer('inf.a', 'c1');
+    const attribution = http.expectOne(urlApi('/api/planification/intervenants/inf.a/competences'));
+    expect(attribution.request.method).toBe('POST');
+    expect(attribution.request.body).toEqual({ competence: 'c1' });
+    attribution.flush({ competences: [] });
+    await reconnue;
+    const retiree = service.retirer('inf.a', 'c 1');
+    const retrait = http.expectOne(urlApi('/api/planification/intervenants/inf.a/competences/c%201'));
+    expect(retrait.request.method).toBe('DELETE');
+    retrait.flush({ competences: [] });
+    await retiree;
+
+    const modes = service.referentiel('mode-d-intervention');
+    http.expectOne(urlApi('/api/referentiels/mode-d-intervention')).flush([]);
+    await modes;
+    const trouves = service.rechercherDesUsagers(' Bou ');
+    const recherche = http.expectOne((r) => r.url === urlApi('/api/registre-usagers/recherche'));
+    expect(recherche.request.params.get('nom')).toBe('Bou');
+    recherche.flush({ elements: [{ identifiant: 'u1', nomAffichage: 'Boucher, Sophie' }] });
+    expect((await trouves)[0].nomAffichage).toBe('Boucher, Sophie');
+  });
+
+  it('lit un refus d’assignation : 409 à accepter, 422 bloquant, autre refus ignoré', () => {
+    const conflits = [{ intervenant: 'inf.a', nature: 'INDISPONIBILITE', gravite: 'AVERTISSEMENT', libelle: 'x',
+      detail: 'y' }];
+    expect(refusDAssignation(new HttpErrorResponse({ status: 409, error: { conflits } })))
+      .toEqual({ bloquee: false, conflits: conflits as never });
+    expect(refusDAssignation(new HttpErrorResponse({ status: 422, error: { conflits } }))?.bloquee).toBeTrue();
+    expect(refusDAssignation(new HttpErrorResponse({ status: 422, error: { detail: 'autre' } }))).toBeNull();
+    expect(refusDAssignation(new HttpErrorResponse({ status: 403 }))).toBeNull();
+    expect(refusDAssignation(new Error('réseau'))).toBeNull();
+  });
+
+  it('décale d’un jour ou d’une semaine, dit les participants, et rogne un motif', () => {
+    expect(decaler('2026-11-24', 'JOUR', 1)).toBe('2026-11-25');
+    expect(decaler('2026-11-30', 'SEMAINE', -1)).toBe('2026-11-23');
+    const occurrence = { participants: [] } as unknown as Occurrence;
+    expect(participantsEnClair(occurrence)).toBe('À assigner');
+    expect(participantsEnClair({ participants: [{ intervenant: 'inf.a' }, { intervenant: 'inf.b' }] } as unknown as
+      Occurrence)).toBe('inf.a, inf.b');
+    expect(texteOuRien('  motif ')).toBe('motif');
+    expect(texteOuRien('   ')).toBeNull();
+    expect(texteOuRien(null)).toBeNull();
+  });
+});

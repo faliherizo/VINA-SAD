@@ -24,6 +24,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
+import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
@@ -578,6 +579,50 @@ public class ConfigurationReferentiels {
                 de("MALADIE", "Maladie").enAnglais("Sick leave"),
                 de("FORMATION", "Formation").enAnglais("Training"),
                 de("AUTRE", "Autre").enAnglais("Other"));
+    }
+
+    /**
+     * Modes d'intervention de l'agenda unifié (critère 5.8 du Devis, ADR-0040) : ceux que le critère
+     * énumère. Semences génériques, à valider avec l'organisme; aucune règle n'y est attachée — le mode se
+     * montre à l'agenda, il ne décide de rien.
+     */
+    @Bean
+    public TypeDeReferentiel modeDIntervention() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MODE, "planification").valeurs(
+                de("VISITE_A_DOMICILE", "Visite à domicile").enAnglais("Home visit"),
+                de("APPEL", "Appel").enAnglais("Phone call"),
+                de("TELECONSULTATION", "Téléconsultation").enAnglais("Teleconsultation"),
+                de("RENCONTRE_INTERPROFESSIONNELLE", "Rencontre interprofessionnelle")
+                        .enAnglais("Interprofessional meeting"),
+                de("INTERVENTION_CONJOINTE", "Intervention conjointe").enAnglais("Joint intervention"),
+                de("COORDINATION", "Activité de coordination").enAnglais("Coordination activity"));
+    }
+
+    /**
+     * Priorités d'une intervention planifiée (critère 5.2, ADR-0040), ordonnées par leur rang à l'agenda.
+     * Mêmes libellés que les priorités des demandes (ADR-0029), dans une liste propre : l'établissement
+     * peut graduer autrement la file des demandes et l'urgence d'une visite.
+     */
+    @Bean
+    public TypeDeReferentiel prioriteDIntervention() {
+        String rang = ReferentielsDeLaPlanification.ATTRIBUT_RANG;
+        return TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.PRIORITE, "planification")
+                .attribut(ChampDeConfiguration.entier(rang, 1, 99, 50))
+                .valeurs(de("URGENTE", "Urgente").enAnglais("Urgent").avec(rang, "1"),
+                        de("PRIORITAIRE", "Prioritaire").enAnglais("High priority").avec(rang, "2"),
+                        de("REGULIERE", "Régulière").enAnglais("Routine").avec(rang, "3"));
+    }
+
+    /**
+     * Compétences et qualifications requises par une intervention et reconnues aux intervenants (critère
+     * 5.3, ADR-0040). Deux semences génériques, ni cliniques ni réglementaires, pour la démonstration : la
+     * liste réelle — habilitations, actes réservés, langues — est celle de l'organisme, à saisir par lui.
+     */
+    @Bean
+    public TypeDeReferentiel competence() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.COMPETENCE, "planification").valeurs(
+                de("PERMIS_DE_CONDUIRE", "Permis de conduire valide").enAnglais("Valid driver licence"),
+                de("INTERVENTION_EN_ANGLAIS", "Intervention en anglais").enAnglais("Service in English"));
     }
 
     private static SemenceDeValeur soignante(SemenceDeValeur semence) {

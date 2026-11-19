@@ -49,12 +49,12 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 18 | 24 | 28 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 21 | 24 | 25 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 17 | 23 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
-| Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 14 | 4 | 2 ⚪ hors logiciel |
+| Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 15 | 3 | 2 ⚪ hors logiciel |
 
-Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19). Statuts d'exécution
-des 70 critères fonctionnels : ✅ Fait : **25** · 🔄 En intégration : **0** · ▶ En cours : **0** · ⏳ À traiter : **36** · ⛔ Bloqué : **9**.
+Chiffres du Devis après les lots C1, D1, E1, E2, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19). Statuts d'exécution
+des 70 critères fonctionnels : ✅ Fait : **28** · 🔄 En intégration : **0** · ▶ En cours : **0** · ⏳ À traiter : **33** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -71,7 +71,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ⏳ À traiter | A3 | Étend ADR-0018, ADR-0023 |
 | 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4, 3.6 | ⏳ À traiter | B1, D2 | — |
 | 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ✅ Fait | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
-| 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ⏳ À traiter | E1, C1, D1 | — |
+| 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ✅ Fait | E1, C1, D1 | ADR-0040, Liquibase 086; module `planification`, écran `/agenda`, BDD US-405 (domaine, application, 40 scénarios d'adresses) |
 | 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.6, 5.7, 5.11, 5.12 | ⏳ À traiter | E2 | Étend ADR-0023 |
 | 12 | **E4** Charges de travail et charges de cas | US-413 | 5.9, 5.10 | ⏳ À traiter | E2 | — |
 | 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1 à 7.6, 9.1 (achève 2.3) | ⏳ À traiter | E2 | — |
@@ -147,13 +147,13 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
 | 5.1 | Gère les horaires, disponibilités, absences, pauses, quarts de travail, secteurs et ports… | ✅ | E1 | US-425 | ✅ Fait | Démontrable (ADR-0033); hors critère : import paie/horaires, approbation des absences |
-| 5.2 | Permet la planification des interventions uniques ou récurrentes avec le service, la durée, la… | ❌ | E2 | US-405 | ⏳ À traiter | Interventions uniques et récurrentes |
-| 5.3 | Détecte les conflits d'horaire, indisponibilités et chevauchements, et signale une assignation… | ❌ | E2 | US-405 | ⏳ À traiter | Conflits, chevauchements, compétences |
+| 5.2 | Permet la planification des interventions uniques ou récurrentes avec le service, la durée, la… | ❌ → ✅ | E2 | US-405 | ✅ Fait | Série unique ou récurrente bornée (RFC 5545 restreinte), occurrences matérialisées, exception par occurrence (ADR-0040) |
+| 5.3 | Détecte les conflits d'horaire, indisponibilités et chevauchements, et signale une assignation… | ❌ → ✅ | E2 | US-405 | ✅ Fait | Chevauchement, indisponibilité (E1), compétence, permission; avertir ou bloquer selon les paramètres du module; avertissement accepté et motivé consigné |
 | 5.4 | Permet de recevoir ou d'identifier, lorsque l'interface est disponible, à partir des systèmes… | ❌ | J | US-409 | ⛔ Bloqué | « lorsque l'interface est disponible » : interface à identifier |
 | 5.5 | Permet de transférer ou réassigner une intervention ou une tâche ou rendez-vous à un autre… | 🟡 | E3 | US-411, US-420 | ⏳ À traiter | Réassignation tracée livrée pour les tâches (ADR-0023); reste interventions et rendez-vous |
 | 5.6 | Permet de suivre les tâches planifiées, réalisées, partiellement réalisées, refusées,… | 🟡 | E3 | US-411 | ⏳ À traiter | États partiellement réalisé, reporté, refusé |
 | 5.7 | Permet d'ajouter une tâche ponctuelle, de préciser son échéance et d'en documenter la… | 🟡 | E3 | US-411 | ⏳ À traiter | Tâche ponctuelle documentée sur l'intervention |
-| 5.8 | Permet de planifier et suivre les visites à domicile, appels, téléconsultations, rencontres… | ❌ | E2 | US-405 | ⏳ À traiter | Visites, appels, téléconsultations planifiés |
+| 5.8 | Permet de planifier et suivre les visites à domicile, appels, téléconsultations, rencontres… | ❌ → ✅ | E2 | US-405 | ✅ Fait | Agenda unifié jour/semaine, intervenant et équipe, six modes en référentiel, participants multiples; suivi du réalisé : lot G |
 | 5.9 | Permet de visualiser la charge de travail d'une équipe et de chacun de ses intervenants selon… | 🟡 | E4 / K | US-413 | ⏳ À traiter | Charge planifiée vs réalisée par équipe et intervenant |
 | 5.10 |  permet la gestion des charges de cas selon le programme, le territoire et les paramètres… | 🟡 | E4 | US-413 | ⏳ À traiter | Charge des territoires livrée (A1); reste programme et charge pondérée |
 | 5.11 | Permet de suspendre, annuler, reporter ou reprendre les services concernés selon les règles… | 🟡 | E3 | US-420 | ⏳ À traiter | Suspendre, reporter, reprendre des services |
@@ -295,7 +295,7 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 19 | **FONC-P01** Demande de services, triage | ❌ | Tout | Demande (canal, motif, priorité), complétude, workflow (item 9) | Guichet : réception, triage, file par priorité | — | US-401 | Lot C1 ✅ (demandes, file, listes d'attente) |
 | 20 | **FONC-P03** Évaluations standardisées | ❌ | OEMC / ISO-SMAF | Évaluation = formulaire versionné (item 8) signé | Saisie, signature, historique | Saisie à domicile (via l'item 23) | US-403 | Lot A3 🔄 (formulaires) puis A4 (signature) |
 | 21 | **FONC-P04** PI / PII / PSI | ❌ | Tout | Plan (objectifs, moyens, responsables, révisions) | Élaboration et révision du plan | Consultation du plan par l'usager | US-404 | Lot D1 ✅ (plans versionnés) |
-| 22 | **FONC-P05** Planification des visites | ❌ | Tout | Agenda, récurrence, réaffectation, détection des conflits | Agenda du coordonnateur | — | US-405 | E1 ✅ (disponibilités, ADR-0033); E2 ⏳ |
+| 22 | **FONC-P05** Planification des visites | ❌ → 🟡 | Tout | Agenda, récurrence, réaffectation, détection des conflits | Agenda du coordonnateur | — | US-405 | E1 ✅ (disponibilités, ADR-0033); E2 ✅ (agenda, récurrence, conflits, ADR-0040); réaffectation : E3 ⏳ |
 | 23 | **FONC-P06** Terrain hors ligne | ❌ | Tout | API de synchronisation par lots idempotents (SLO-5) | — | **Application intervenant** : tournée du jour, documentation de visite hors ligne chiffrée, synchronisation sans perte | US-406, US-407 | Lot F ⏳ (après TI 4) |
 | 24 | **FONC-P07** Notes : signature, cosignature, verrouillage | 🟡 | Signature, cosignature, verrouillage | Signature et cosignature selon la profession (paramètre, item 5); verrouillage daté | Signature et cosignature à l'écran | Signature de la note de visite | US-408 | Lots A4, D2 ⏳ |
 | 25 | **FONC-P10** Fin d'épisode, transfert | 🟡 | Transfert inter-équipe | Transfert d'épisode (workflow), motif référentiel | Action de transfert | — | US-411 | Lot E3 ⏳ |
@@ -360,3 +360,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot K1 — Devis 11.2, 11.3, 11.4 | (agent, en intégration) Filtres et tri des rapports sur leurs colonnes déclarées, vues enregistrées et partagées (paramètres seulement), détail nominatif du rapport des délais sous la portée des demandes et journalisé, dictionnaire de données consultable et téléchargeable, dictionnaire des interventions et des services avec correspondances datées (ADR-0034, Liquibase 081). 11.2 et 11.4 🟡 → ✅; 11.3 reste 🟡 (exploitation autonome : question à l'organisme) |
 | 2026-11-19 | Lot TI 12 — Devis 16.7 | (agent) Accès de soutien demandé par l'exploitation (motif, billet, portée fermée, durée bornée par le plafond de l'établissement), approuvé, refusé ou révoqué par l'établissement, expiré de lui-même et vérifié à chaque requête, bandeau pour l'administration, actes rattachés à l'accès et versés au journal chaîné de l'établissement (ADR-0037, Liquibase 083). 16.7 🟡 → ✅ |
 | 2026-11-19 | Lot TI 16 (15.3, 22.2) — Devis 15.3, 22.2 | (agent) Notes de version en base rédigées par l'exploitation : rubriques nouveautés, modifications, impacts connus, actions attendues, par public (utilisateurs, administrateurs); brouillon puis publiée avant la date d'effet, figée, lue « À venir » dans Nouveautés (écran /exploitation/notes-de-version, 4 adresses, GET /api/nouveautes enrichie). Export complet aussi en JSON Lines typé, au manifeste et au dictionnaire (format /2), réimport vérifié sur PostgreSQL réel (ADR-0038, Liquibase 084). 15.3 🟡 → ✅; 22.2 🟡 → ✅; 19.13 hors lot |
+| 2026-11-19 | Lot E2 — Devis 5.2, 5.3, 5.8 | (agent) Interventions planifiées uniques ou récurrentes (règle bornée RFC 5545 restreinte, horizon d'un an, occurrences matérialisées au fuseau de l'établissement), service, mode, priorité, lieu, durée, fenêtre, compétences requises (référentiels `mode-d-intervention`, `priorite-d-intervention`, `competence`), rattachement facultatif à une demande ou à un plan; contrôles à l'assignation (chevauchement, indisponibilité via le port E1, compétence, permission) avertissant ou bloquant selon les paramètres du module, avertissements acceptés consignés avec leur motif (ajout seul, déclencheur); déplacement et annulation par occurrence; agenda unifié jour/semaine par intervenant et par équipe, participants multiples. Module `planification`, ADR-0040, Liquibase 086, écran `/agenda`, BDD US-405 (domaine 12, application 8, points d'entrée 40). 5.2, 5.3, 5.8 ❌ → ✅; FONC-P05 ❌ → 🟡 (réaffectation : E3) |

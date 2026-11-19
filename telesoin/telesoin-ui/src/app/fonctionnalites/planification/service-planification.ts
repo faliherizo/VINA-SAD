@@ -1,0 +1,254 @@
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../../noyau/configuration';
+import { Choix } from '../organisation/service-organisation';
+
+/** Référentiels de la planification (ADR-0040), administrés à l'écran Référentiels. */
+export const MODE_D_INTERVENTION = 'mode-d-intervention';
+export const PRIORITE_D_INTERVENTION = 'priorite-d-intervention';
+export const COMPETENCE = 'competence';
+export const SERVICE_OFFERT = 'service-offert';
+
+export type Etendue = 'JOUR' | 'SEMAINE';
+export type Statut = 'PREVUE' | 'DEPLACEE' | 'ANNULEE';
+
+export interface ChoixAffiche {
+  readonly id: string;
+  readonly code: string | null;
+  readonly libelle: string;
+}
+
+export interface Participant {
+  readonly intervenant: string;
+  readonly motifDAcceptation: string | null;
+  readonly avertissementsAcceptes: readonly string[];
+}
+
+export interface Occurrence {
+  readonly identifiant: string;
+  readonly intervention: string;
+  readonly jour: string;
+  readonly debut: string;
+  readonly fin: string;
+  readonly debutLocal: string;
+  readonly dureeMinutes: number;
+  readonly mode: ChoixAffiche;
+  readonly service: ChoixAffiche;
+  readonly priorite: ChoixAffiche;
+  readonly lieu: string;
+  readonly usager: { readonly identifiant: string; readonly nom: string } | null;
+  readonly equipe: ChoixAffiche;
+  readonly participants: readonly Participant[];
+  readonly competencesRequises: readonly string[];
+  /** Toujours accompagné de son libellé : l'information ne tient pas à une couleur. */
+  readonly statut: Statut;
+  readonly libelleStatut: string;
+  readonly motifAnnulation: string | null;
+  readonly recurrence: string;
+}
+
+export interface JourDAgenda {
+  readonly date: string;
+  readonly libelle: string;
+  readonly occurrences: readonly Occurrence[];
+}
+
+export interface Agenda {
+  readonly portee: string;
+  readonly vue: Etendue;
+  readonly du: string;
+  readonly au: string;
+  readonly fuseau: string;
+  readonly jours: readonly JourDAgenda[];
+}
+
+export interface EquipeDePlanification {
+  readonly identifiant: string;
+  readonly libelle: string;
+  readonly membres: readonly string[];
+}
+
+export interface Conflit {
+  readonly intervenant: string;
+  readonly nature: string;
+  readonly gravite: 'AVERTISSEMENT' | 'BLOCAGE';
+  readonly libelle: string;
+  readonly detail: string;
+}
+
+export interface Assignation {
+  readonly occurrences: readonly Occurrence[];
+  readonly avertissementsAcceptes: readonly Conflit[];
+}
+
+export interface Intervention {
+  readonly identifiant: string;
+  readonly recurrence: string;
+  readonly regleRfc5545: string | null;
+  readonly occurrences: readonly Occurrence[];
+}
+
+export interface Competence {
+  readonly id: string;
+  readonly code: string;
+  readonly libelle: string;
+  readonly attribueePar: string;
+  readonly attribueeA: string;
+}
+
+export interface CompetencesDeLIntervenant {
+  readonly intervenant: string;
+  readonly competences: readonly Competence[];
+}
+
+export interface UsagerTrouve {
+  readonly identifiant: string;
+  readonly nomAffichage: string;
+}
+
+export interface CommandeDeRecurrence {
+  readonly frequence: 'QUOTIDIENNE' | 'HEBDOMADAIRE';
+  readonly intervalle: number;
+  readonly jours: readonly string[];
+  readonly jusquAu: string | null;
+  readonly nombre: number | null;
+}
+
+export interface CommandeDIntervention {
+  readonly equipe: string;
+  readonly usager: string | null;
+  readonly service: string;
+  readonly mode: string;
+  readonly priorite: string;
+  readonly lieu: string;
+  readonly dureeMinutes: number;
+  readonly fenetreDebut: string;
+  readonly fenetreFin: string;
+  readonly premierJour: string;
+  readonly recurrence: CommandeDeRecurrence | null;
+  readonly competences: readonly string[];
+  readonly demande: null;
+  readonly plan: null;
+}
+
+/** Le refus d'une assignation en conflit : 409 s'il ne faut qu'un motif, 422 si un conflit bloque. */
+export interface RefusDAssignation {
+  readonly bloquee: boolean;
+  readonly conflits: readonly Conflit[];
+}
+
+/**
+ * Planification des interventions et agenda unifié (critères 5.2, 5.3 et 5.8 du Devis, ADR-0040). Les
+ * heures circulent en heures locales de l'établissement : c'est le serveur qui les convertit à son
+ * fuseau, jamais le navigateur.
+ */
+@Injectable({ providedIn: 'root' })
+export class ServicePlanification {
+  private readonly http = inject(HttpClient);
+
+  /** Son agenda, ou celui d'un intervenant de ses équipes. */
+  agenda(vue: Etendue, jour?: string, intervenant?: string): Promise<Agenda> {
+    let params = new HttpParams().set('vue', vue);
+    params = jour ? params.set('jour', jour) : params;
+    params = intervenant ? params.set('intervenant', intervenant) : params;
+    return firstValueFrom(this.http.get<Agenda>(urlApi('/api/planification/agenda'), { params }));
+  }
+
+  agendaDeLEquipe(equipe: string, vue: Etendue, jour?: string): Promise<Agenda> {
+    let params = new HttpParams().set('vue', vue);
+    params = jour ? params.set('jour', jour) : params;
+    return firstValueFrom(
+      this.http.get<Agenda>(urlApi(`/api/planification/equipes/${encodeURIComponent(equipe)}/agenda`), { params }),
+    );
+  }
+
+  equipes(): Promise<EquipeDePlanification[]> {
+    return firstValueFrom(this.http.get<EquipeDePlanification[]>(urlApi('/api/planification/equipes')));
+  }
+
+  planifier(commande: CommandeDIntervention): Promise<Intervention> {
+    return firstValueFrom(this.http.post<Intervention>(urlApi('/api/planification/interventions'), commande));
+  }
+
+  assigner(occurrence: string, intervenants: readonly string[], toutesLesOccurrencesAVenir: boolean,
+           motifDAcceptation: string | null): Promise<Assignation> {
+    return firstValueFrom(this.http.post<Assignation>(
+      urlApi(`/api/planification/occurrences/${encodeURIComponent(occurrence)}/assignation`),
+      { intervenants, toutesLesOccurrencesAVenir, motifDAcceptation },
+    ));
+  }
+
+  deplacer(occurrence: string, debut: string, motifDAcceptation: string | null): Promise<Occurrence> {
+    return firstValueFrom(this.http.post<Occurrence>(
+      urlApi(`/api/planification/occurrences/${encodeURIComponent(occurrence)}/deplacement`),
+      { debut, motifDAcceptation },
+    ));
+  }
+
+  annuler(occurrence: string, motif: string): Promise<Occurrence> {
+    return firstValueFrom(this.http.post<Occurrence>(
+      urlApi(`/api/planification/occurrences/${encodeURIComponent(occurrence)}/annulation`), { motif },
+    ));
+  }
+
+  competences(intervenant: string): Promise<CompetencesDeLIntervenant> {
+    return firstValueFrom(this.http.get<CompetencesDeLIntervenant>(urlCompetences(intervenant)));
+  }
+
+  attribuer(intervenant: string, competence: string): Promise<CompetencesDeLIntervenant> {
+    return firstValueFrom(this.http.post<CompetencesDeLIntervenant>(urlCompetences(intervenant), { competence }));
+  }
+
+  retirer(intervenant: string, competence: string): Promise<CompetencesDeLIntervenant> {
+    return firstValueFrom(this.http.delete<CompetencesDeLIntervenant>(
+      `${urlCompetences(intervenant)}/${encodeURIComponent(competence)}`,
+    ));
+  }
+
+  referentiel(type: string): Promise<Choix[]> {
+    return firstValueFrom(this.http.get<Choix[]>(urlApi(`/api/referentiels/${encodeURIComponent(type)}`)));
+  }
+
+  /** Les usagers du registre dont le nom commence ainsi. */
+  async rechercherDesUsagers(nom: string): Promise<UsagerTrouve[]> {
+    const page = await firstValueFrom(this.http.get<{ elements: UsagerTrouve[] }>(
+      urlApi('/api/registre-usagers/recherche'),
+      { params: new HttpParams().set('nom', nom.trim()).set('page', 0).set('taille', 10) },
+    ));
+    return [...page.elements];
+  }
+}
+
+function urlCompetences(intervenant: string): string {
+  return urlApi(`/api/planification/intervenants/${encodeURIComponent(intervenant)}/competences`);
+}
+
+/** Le refus de conflit que porte l'erreur, ou rien si c'est un autre refus. */
+export function refusDAssignation(erreur: unknown): RefusDAssignation | null {
+  if (!(erreur instanceof HttpErrorResponse) || (erreur.status !== 409 && erreur.status !== 422)) {
+    return null;
+  }
+  const conflits = (erreur.error?.conflits ?? null) as Conflit[] | null;
+  return conflits ? { bloquee: erreur.status === 422, conflits } : null;
+}
+
+/** Le jour décalé d'un jour ou d'une semaine selon la vue; « 2026-11-24 » + 1 semaine = « 2026-12-01 ». */
+export function decaler(jour: string, vue: Etendue, sens: number): string {
+  const date = new Date(`${jour}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + sens * (vue === 'SEMAINE' ? 7 : 1));
+  return date.toISOString().slice(0, 10);
+}
+
+/** Les participants en clair : « inf.a, inf.b », ou « À assigner ». */
+export function participantsEnClair(occurrence: Occurrence): string {
+  return occurrence.participants.length === 0
+    ? 'À assigner'
+    : occurrence.participants.map((participant) => participant.intervenant).join(', ');
+}
+
+/** Un texte vide n'est pas un motif : il part comme « aucun ». */
+export function texteOuRien(texte: string | null | undefined): string | null {
+  return texte && texte.trim() ? texte.trim() : null;
+}

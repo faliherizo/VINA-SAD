@@ -16,6 +16,7 @@ ecran MOBILE questionnaires
 ecran MOBILE sante
 ecran MOBILE taches
 ecran WEB /administration
+ecran WEB /agenda
 ecran WEB /cohorte
 ecran WEB /consentements
 ecran WEB /conservation
@@ -70,6 +71,7 @@ http DELETE /api/administration/roles/{id}/comptes/{compte}
 http DELETE /api/exploitation/etablissements/{code}/acces-locaux/{compte}
 http DELETE /api/formulaires/usagers/{usager}/saisies/{saisie}
 http DELETE /api/organisation/equipes/{identifiant}/membres/{membre}
+http DELETE /api/planification/intervenants/{intervenant}/competences/{competence}
 http DELETE /api/profils/moi/photo
 http DELETE /api/questionnaires/{code}/provenance/droit-d-usage
 http DELETE /api/questions-de-recuperation
@@ -189,6 +191,10 @@ http GET /api/organisation/territoires
 http GET /api/parc
 http GET /api/parc/compteurs
 http GET /api/parc/usagers/{identifiantUsager}
+http GET /api/planification/agenda
+http GET /api/planification/equipes
+http GET /api/planification/equipes/{equipe}/agenda
+http GET /api/planification/intervenants/{intervenant}/competences
 http GET /api/plans-d-intervention/responsables
 http GET /api/plans-d-intervention/types
 http GET /api/plans-d-intervention/usagers/{usager}
@@ -382,6 +388,11 @@ http POST /api/parc/{numeroDeSerie}/defaut
 http POST /api/parc/{numeroDeSerie}/desinfection
 http POST /api/parc/{numeroDeSerie}/recuperation
 http POST /api/parc/{numeroDeSerie}/remise-en-stock
+http POST /api/planification/intervenants/{intervenant}/competences
+http POST /api/planification/interventions
+http POST /api/planification/occurrences/{occurrence}/annulation
+http POST /api/planification/occurrences/{occurrence}/assignation
+http POST /api/planification/occurrences/{occurrence}/deplacement
 http POST /api/plans-d-intervention/usagers/{usager}
 http POST /api/plans-d-intervention/usagers/{usager}/{plan}/versions
 http POST /api/profils/moi/photo
@@ -469,6 +480,7 @@ module identite
 module modele
 module objets-connectes
 module organisation
+module planification
 module plateforme
 module questionnaires
 module rapports

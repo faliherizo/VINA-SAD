@@ -246,6 +246,24 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critères 5.2, 5.3 et 5.8 — agenda unifié de l'intervenante, une liste par jour (ADR-0040).
+    nom: 'Agenda',
+    compte: 'intervenant' as const,
+    chemin: '/agenda',
+    pret: '.jours',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critères 5.2 et 5.3 — l'agenda du pilotage, d'où l'on planifie et assigne.
+    nom: 'Agenda du pilotage',
+    compte: 'pilote' as const,
+    chemin: '/agenda',
+    pret: '.barre',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     // Critère 5.1 — horaire type daté, exceptions et absences des intervenants.
     nom: 'Gestion des horaires',
     compte: 'pilote' as const,

@@ -168,3 +168,5 @@ databaseChangeLog:
       file: db/changelog/083-acces-de-soutien.sql
   - include:
       file: db/changelog/084-notes-de-version.sql
+  - include:
+      file: db/changelog/086-planification-des-interventions.sql

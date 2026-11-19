@@ -1,0 +1,217 @@
+package ca.vinaitsolution.telesoin.application.planification;
+
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueChoix;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConflit;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueParticipant;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueUsager;
+import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
+import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
+import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.planification.Conflit;
+import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
+import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
+import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
+import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
+import ca.vinaitsolution.telesoin.domain.planification.RegleDeRecurrence;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
+import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * La mise en forme de l'agenda pour une requête (ADR-0040) : interventions, référentiels, usagers et
+ * équipes lus une fois, puis chaque occurrence dite au fuseau de l'établissement, statut en toutes lettres.
+ */
+final class LectureDeLAgenda {
+
+    static final Locale FRANCAIS = Locale.CANADA_FRENCH;
+    private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", FRANCAIS);
+
+    private final ZoneId fuseau;
+    private final Map<UUID, InterventionPlanifiee> interventions;
+    private final Map<String, Referentiel> referentiels;
+    private final Map<IdentifiantUsager, String> usagers;
+    private final Map<IdentifiantEquipe, String> equipes;
+
+    private LectureDeLAgenda(ZoneId fuseau, Map<UUID, InterventionPlanifiee> interventions,
+                             Map<String, Referentiel> referentiels, Map<IdentifiantUsager, String> usagers,
+                             Map<IdentifiantEquipe, String> equipes) {
+        this.fuseau = fuseau;
+        this.interventions = interventions;
+        this.referentiels = referentiels;
+        this.usagers = usagers;
+        this.equipes = equipes;
+    }
+
+    /** Ce qu'il faut pour dire ces occurrences, lu en une fois. */
+    static LectureDeLAgenda pour(AccesALaPlanification acces, ContexteAutorisation contexte,
+                                 List<OccurrenceDIntervention> occurrences) {
+        SourcesDeLaPlanification sources = acces.sources();
+        Map<UUID, InterventionPlanifiee> interventions = sources.interventions().interventions(contexte,
+                occurrences.stream().map(OccurrenceDIntervention::intervention).collect(Collectors.toSet()));
+        Set<IdentifiantUsager> designes = occurrences.stream().flatMap(occurrence -> occurrence.usager().stream())
+                .collect(Collectors.toSet());
+        Map<IdentifiantUsager, String> usagers = designes.isEmpty() ? Map.of()
+                : sources.dossiers().usagers().parIdentifiants(contexte, designes).stream()
+                        .collect(Collectors.toMap(Usager::identifiant, Usager::nomAffichage));
+        Map<IdentifiantEquipe, String> equipes = sources.organisation().equipes(contexte, null).stream()
+                .collect(Collectors.toMap(Equipe::identifiant, Equipe::libelle));
+        Map<String, Referentiel> referentiels = Map.of(
+                ReferentielsDeLOrganisation.SERVICE_OFFERT, referentiel(acces, contexte, ReferentielsDeLOrganisation.SERVICE_OFFERT),
+                ReferentielsDeLaPlanification.MODE, referentiel(acces, contexte, ReferentielsDeLaPlanification.MODE),
+                ReferentielsDeLaPlanification.PRIORITE, referentiel(acces, contexte, ReferentielsDeLaPlanification.PRIORITE),
+                ReferentielsDeLaPlanification.COMPETENCE, referentiel(acces, contexte, ReferentielsDeLaPlanification.COMPETENCE));
+        return new LectureDeLAgenda(acces.fuseau(contexte), interventions, referentiels, usagers, equipes);
+    }
+
+    private static Referentiel referentiel(AccesALaPlanification acces, ContexteAutorisation contexte, String type) {
+        return acces.sources().referentiels().referentiel(contexte.etablissement(), type);
+    }
+
+    ZoneId fuseau() {
+        return fuseau;
+    }
+
+    /** Les occurrences par début, puis par rang de priorité. */
+    List<VueOccurrence> vues(List<OccurrenceDIntervention> occurrences) {
+        return occurrences.stream().filter(occurrence -> interventions.containsKey(occurrence.intervention()))
+                .sorted(Comparator.comparing((OccurrenceDIntervention occurrence) -> occurrence.periode().debut())
+                        .thenComparing(occurrence -> rang(interventions.get(occurrence.intervention()))))
+                .map(this::vue).toList();
+    }
+
+    VueOccurrence vue(OccurrenceDIntervention occurrence) {
+        InterventionPlanifiee intervention = interventions.get(occurrence.intervention());
+        LocalDateTime debut = LocalDateTime.ofInstant(occurrence.periode().debut(), fuseau);
+        LocalDateTime fin = LocalDateTime.ofInstant(occurrence.periode().fin(), fuseau);
+        var caracteristiques = intervention.caracteristiques();
+        return new VueOccurrence(occurrence.identifiant().toString(), intervention.identifiant().toString(),
+                occurrence.jour().toString(), HEURE.format(debut), HEURE.format(fin), debut.toString(),
+                (int) occurrence.periode().duree().toMinutes(),
+                choix(ReferentielsDeLaPlanification.MODE, caracteristiques.mode()),
+                choix(ReferentielsDeLOrganisation.SERVICE_OFFERT, caracteristiques.service()),
+                choix(ReferentielsDeLaPlanification.PRIORITE, caracteristiques.priorite()), caracteristiques.lieu(),
+                occurrence.usager().map(usager -> new VueUsager(usager.toString(),
+                        usagers.getOrDefault(usager, "Usager"))).orElse(null),
+                new VueChoix(occurrence.equipe().toString(), null, equipes.getOrDefault(occurrence.equipe(), "Équipe")),
+                occurrence.participants().stream().map(participant -> new VueParticipant(participant.intervenant(),
+                        participant.motifDAcceptation(), participant.avertissementsAcceptes().stream()
+                        .map(conflit -> libelle(conflit)).toList())).toList(),
+                caracteristiques.competencesRequises().stream()
+                        .map(competence -> libelle(ReferentielsDeLaPlanification.COMPETENCE, competence)).sorted().toList(),
+                statut(occurrence), libelleStatut(occurrence),
+                occurrence.annulationEventuelle().map(annulation -> annulation.motif()).orElse(null),
+                intervention.recurrence().map(regle -> recurrenceEnClair(regle)).orElse("Intervention unique"));
+    }
+
+    private int rang(InterventionPlanifiee intervention) {
+        return valeur(ReferentielsDeLaPlanification.PRIORITE, intervention.caracteristiques().priorite())
+                .attribut(ReferentielsDeLaPlanification.ATTRIBUT_RANG).map(Integer::parseInt).orElse(Integer.MAX_VALUE);
+    }
+
+    private VueChoix choix(String type, IdentifiantValeur id) {
+        ValeurDeReferentiel valeur = valeur(type, id);
+        return new VueChoix(id.valeur().toString(), valeur.code(), valeur.libelles().francais());
+    }
+
+    String libelle(String type, IdentifiantValeur id) {
+        return valeur(type, id).libelles().francais();
+    }
+
+    /** La valeur, active ou non : une valeur désactivée depuis garde son libellé à l'agenda. */
+    private ValeurDeReferentiel valeur(String type, IdentifiantValeur id) {
+        return referentiels.get(type).valeur(id);
+    }
+
+    private static String statut(OccurrenceDIntervention occurrence) {
+        if (!occurrence.estActive()) {
+            return "ANNULEE";
+        }
+        return occurrence.deplacee() ? "DEPLACEE" : "PREVUE";
+    }
+
+    private static String libelleStatut(OccurrenceDIntervention occurrence) {
+        if (!occurrence.estActive()) {
+            return "Annulée";
+        }
+        return occurrence.deplacee() ? "Déplacée" : "Prévue";
+    }
+
+    /** « Le lundi 24 novembre 2026 ». */
+    String jourEnClair(java.time.LocalDate jour) {
+        String texte = JOUR.format(jour);
+        return Character.toUpperCase(texte.charAt(0)) + texte.substring(1);
+    }
+
+    /** « Chaque semaine (lundi, jeudi), 10 occurrences ». */
+    static String recurrenceEnClair(RegleDeRecurrence regle) {
+        String rythme = switch (regle.frequence()) {
+            case QUOTIDIENNE -> regle.intervalle() == 1 ? "Chaque jour" : "Tous les %d jours".formatted(regle.intervalle());
+            case HEBDOMADAIRE -> (regle.intervalle() == 1 ? "Chaque semaine"
+                    : "Toutes les %d semaines".formatted(regle.intervalle())) + " ("
+                    + regle.jours().stream().sorted().map(LectureDeLAgenda::nomDuJour).collect(Collectors.joining(", "))
+                    + ")";
+        };
+        String fin = regle.jusquAu() != null ? "jusqu'au " + regle.jusquAu() : regle.nombre() + " occurrence(s)";
+        return rythme + ", " + fin;
+    }
+
+    private static String nomDuJour(DayOfWeek jour) {
+        return jour.getDisplayName(TextStyle.FULL, FRANCAIS);
+    }
+
+    /** Un conflit en toutes lettres : sa nature, sa gravité, et ce qui le prouve. */
+    VueConflit vueConflit(Conflit conflit) {
+        return new VueConflit(conflit.intervenant(), conflit.nature().name(), conflit.gravite().name(),
+                libelleDeNature(conflit), detail(conflit));
+    }
+
+    String libelle(Conflit conflit) {
+        return libelleDeNature(conflit) + " : " + detail(conflit);
+    }
+
+    private static String libelleDeNature(Conflit conflit) {
+        String nature = switch (conflit.nature()) {
+            case CHEVAUCHEMENT -> "Chevauchement avec une autre intervention";
+            case INDISPONIBILITE -> "Hors de sa disponibilité (horaire, pause ou absence)";
+            case COMPETENCE_MANQUANTE -> "Compétence ou qualification manquante";
+            case PERMISSION_MANQUANTE -> "Permission de réaliser une intervention planifiée manquante";
+        };
+        return (conflit.gravite() == GraviteDeConflit.BLOCAGE ? "Bloquant — " : "Avertissement — ") + nature;
+    }
+
+    private String detail(Conflit conflit) {
+        if (!conflit.competences().isEmpty()) {
+            return conflit.competences().stream()
+                    .map(competence -> libelle(ReferentielsDeLaPlanification.COMPETENCE, competence)).sorted()
+                    .collect(Collectors.joining(", "));
+        }
+        if (!conflit.periodes().isEmpty()) {
+            return conflit.periodes().stream().map(this::periodeEnClair).collect(Collectors.joining(", "));
+        }
+        return "aucun de ses rôles connus ne le permet";
+    }
+
+    private String periodeEnClair(Intervalle periode) {
+        LocalDateTime debut = LocalDateTime.ofInstant(periode.debut(), fuseau);
+        LocalDateTime fin = LocalDateTime.ofInstant(periode.fin(), fuseau);
+        return debut.toLocalDate() + " " + HEURE.format(debut) + "–" + HEURE.format(fin);
+    }
+}

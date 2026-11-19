@@ -114,6 +114,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         HorairesDEssai.peupler(jdbc, etablissement, marque);
         RapportsEtDictionnaireDEssai.peupler(jdbc, etablissement, compte, marque);
         FormulairesEnrichisDEssai.peupler(jdbc, etablissement, usager, marque);
+        PlanificationDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -215,6 +216,15 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
                 .isEqualTo(2);
         assertThat(texte(paquet, "donnees/demande_service.csv").lines().count()).as("une ligne d'en-tête, une demande")
                 .isEqualTo(2);
+        // Lot E2 (086) : interventions planifiées, occurrences, participants, avertissements acceptés et
+        // compétences des intervenants partent avec l'établissement, et seulement les siennes.
+        assertThat(texte(paquet, "donnees/intervention_planifiee.csv")).contains("lieu-" + marqueIci)
+                .doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "donnees/intervention_competence_requise.csv").lines().count()).isEqualTo(2);
+        assertThat(texte(paquet, "donnees/occurrence_intervention.csv").lines().count()).isEqualTo(2);
+        assertThat(texte(paquet, "donnees/participant_occurrence.csv")).contains("acceptation-" + marqueIci);
+        assertThat(texte(paquet, "donnees/avertissement_accepte.csv")).contains("INDISPONIBILITE");
+        assertThat(texte(paquet, "donnees/competence_intervenant.csv")).contains("planificateur-" + marqueIci);
         // Lot K1 (081) : vues de rapport, filtres, fiches du dictionnaire et correspondances partent avec l'établissement.
         assertThat(texte(paquet, "donnees/vue_de_rapport.csv")).contains("vue-" + marqueIci).doesNotContain(marqueVoisin);
         assertThat(texte(paquet, "donnees/vue_de_rapport_filtre.csv")).contains("filtre-" + marqueIci);

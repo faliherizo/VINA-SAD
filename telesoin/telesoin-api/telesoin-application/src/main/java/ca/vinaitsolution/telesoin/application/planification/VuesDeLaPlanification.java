@@ -1,0 +1,72 @@
+package ca.vinaitsolution.telesoin.application.planification;
+
+import java.util.List;
+
+/**
+ * Ce que l'agenda et la planification montrent (critères 5.2, 5.3 et 5.8, ADR-0040). Heures et jours sont
+ * déjà mis en forme au fuseau de l'établissement, et chaque statut est écrit en toutes lettres : l'écran
+ * n'a ni fuseau à connaître ni couleur pour seul signal.
+ */
+public final class VuesDeLaPlanification {
+
+    private VuesDeLaPlanification() {
+    }
+
+    /** Une valeur de référentiel telle que l'écran la montre. */
+    public record VueChoix(String id, String code, String libelle) {
+    }
+
+    public record VueUsager(String identifiant, String nom) {
+    }
+
+    /** Un participant et, s'il en a, les avertissements acceptés pour l'assigner, avec leur motif. */
+    public record VueParticipant(String intervenant, String motifDAcceptation, List<String> avertissementsAcceptes) {
+    }
+
+    /**
+     * Une occurrence à l'agenda.
+     *
+     * @param debutLocal début en heure locale ISO (« 2026-11-24T09:00 »), pour qu'un formulaire la reprenne
+     * @param statut     {@code PREVUE}, {@code DEPLACEE} ou {@code ANNULEE}, toujours avec son libellé
+     */
+    public record VueOccurrence(String identifiant, String intervention, String jour, String debut, String fin,
+                                String debutLocal, int dureeMinutes, VueChoix mode, VueChoix service,
+                                VueChoix priorite, String lieu, VueUsager usager, VueChoix equipe,
+                                List<VueParticipant> participants, List<String> competencesRequises, String statut,
+                                String libelleStatut, String motifAnnulation, String recurrence) {
+    }
+
+    public record VueJour(String date, String libelle, List<VueOccurrence> occurrences) {
+    }
+
+    /**
+     * Un agenda sur un jour ou une semaine.
+     *
+     * @param portee  ce qu'il montre : « Mon agenda », un intervenant ou une équipe
+     */
+    public record VueAgenda(String portee, String vue, String du, String au, String fuseau, List<VueJour> jours) {
+    }
+
+    /** Une intervention planifiée, et ses occurrences. */
+    public record VueIntervention(String identifiant, String recurrence, String regleRfc5545,
+                                  List<VueOccurrence> occurrences) {
+    }
+
+    /** Un conflit relevé à l'assignation, dit en toutes lettres. */
+    public record VueConflit(String intervenant, String nature, String gravite, String libelle, String detail) {
+    }
+
+    /** Les occurrences assignées, et les avertissements acceptés pour le faire. */
+    public record VueAssignation(List<VueOccurrence> occurrences, List<VueConflit> avertissementsAcceptes) {
+    }
+
+    /** Une équipe que l'on peut consulter ou planifier, et ses membres. */
+    public record VueEquipe(String identifiant, String libelle, List<String> membres) {
+    }
+
+    public record VueCompetence(String id, String code, String libelle, String attribueePar, String attribueeA) {
+    }
+
+    public record VueCompetences(String intervenant, List<VueCompetence> competences) {
+    }
+}

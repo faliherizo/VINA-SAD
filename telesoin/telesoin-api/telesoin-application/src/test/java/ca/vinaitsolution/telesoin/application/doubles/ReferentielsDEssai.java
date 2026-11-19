@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.consentement.FinaliteDeConsentement;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
+import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
@@ -149,6 +150,26 @@ public final class ReferentielsDEssai implements DepotReferentiels {
             .valeurs(SemenceDeValeur.de("VACANCES", "Vacances"), SemenceDeValeur.de("MALADIE", "Maladie"),
                     SemenceDeValeur.de("FORMATION", "Formation"), SemenceDeValeur.de("AUTRE", "Autre"));
 
+    /* Planification (ADR-0040) : mêmes codes et mêmes attributs que la semence de production. */
+    private static final List<TypeDeReferentiel> PLANIFICATION = List.of(
+            TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MODE, "planification")
+                    .valeurs(SemenceDeValeur.de("VISITE_A_DOMICILE", "Visite à domicile"),
+                            SemenceDeValeur.de("APPEL", "Appel"),
+                            SemenceDeValeur.de("TELECONSULTATION", "Téléconsultation"),
+                            SemenceDeValeur.de("RENCONTRE_INTERPROFESSIONNELLE", "Rencontre interprofessionnelle"),
+                            SemenceDeValeur.de("INTERVENTION_CONJOINTE", "Intervention conjointe"),
+                            SemenceDeValeur.de("COORDINATION", "Activité de coordination")),
+            TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.PRIORITE, "planification")
+                    .attribut(ChampDeConfiguration.entier(ReferentielsDeLaPlanification.ATTRIBUT_RANG, 1, 99, 50))
+                    .valeurs(SemenceDeValeur.de("URGENTE", "Urgente").avec(ReferentielsDeLaPlanification.ATTRIBUT_RANG, "1"),
+                            SemenceDeValeur.de("PRIORITAIRE", "Prioritaire")
+                                    .avec(ReferentielsDeLaPlanification.ATTRIBUT_RANG, "2"),
+                            SemenceDeValeur.de("REGULIERE", "Régulière")
+                                    .avec(ReferentielsDeLaPlanification.ATTRIBUT_RANG, "3")),
+            TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.COMPETENCE, "planification")
+                    .valeurs(SemenceDeValeur.de("PERMIS_DE_CONDUIRE", "Permis de conduire valide"),
+                            SemenceDeValeur.de("INTERVENTION_EN_ANGLAIS", "Intervention en anglais")));
+
     /* Dictionnaire des interventions et des services (ADR-0034) : mêmes codes que la semence de production. */
     private static final List<TypeDeReferentiel> DICTIONNAIRE = List.of(
             TypeDeReferentiel.declarer(EntreeDuDictionnaire.REFERENTIEL_DES_UNITES, "referentiel")
@@ -189,6 +210,9 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         .avecReferentiels(ReferentielsDesDemandes.PRIORITE, ReferentielsDesDemandes.PROVENANCE),
                 DescripteurDeModule.declarer("horaires", "1", Set.of(), Set.of("horaire"), false)
                         .avecReferentiels(ReferentielsDesHoraires.TYPE_D_ABSENCE),
+                DescripteurDeModule.declarer("planification", "1", Set.of(), Set.of("planification"), false)
+                        .avecReferentiels(ReferentielsDeLaPlanification.MODE, ReferentielsDeLaPlanification.PRIORITE,
+                                ReferentielsDeLaPlanification.COMPETENCE),
                 DescripteurDeModule.declarer("referentiel", "1", Set.of(), Set.of("referentiel", "dictionnaire"), true)
                         .avecReferentiels(EntreeDuDictionnaire.REFERENTIEL_DES_UNITES,
                                 EntreeDuDictionnaire.REFERENTIEL_DES_NOMENCLATURES),
@@ -227,6 +251,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         declares.addAll(DEMANDES);
         declares.add(TYPES_DE_PLAN);
         declares.add(TYPES_D_ABSENCE);
+        declares.addAll(PLANIFICATION);
         declares.addAll(DICTIONNAIRE);
         // Lot A3 (ADR-0032) : mêmes codes que la semence de production (ConfigurationFormulairesEnrichis).
         declares.add(TypeDeReferentiel.declarer(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION, "questionnaires")

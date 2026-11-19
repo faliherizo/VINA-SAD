@@ -57,7 +57,7 @@
 | US-402 | Identifier l'usager, rapprocher les doublons, gérer proches et milieu de vie | `usager` | P1 | R3 | US-203 | — | SAD-02 |
 | US-403 | Réaliser une évaluation standardisée signée | `sad-evaluation` | P1 | R3 | US-207 | 0010 | SAD-03 |
 | US-404 | Élaborer et réviser le PI / PII / PSI | `sad-plan` | P1 | R4 | US-403 | — | SAD-04 |
-| US-405 | Planifier et affecter les visites (agenda, récurrence, conflits) | `sad-planification` | P1 | R4 | US-206 | — | SAD-05 |
+| US-405 | Planifier et affecter les visites (agenda, récurrence, conflits; Devis 5.2, 5.3, 5.8) | `sad-planification` | P1 | R4 | US-206, US-425 | 0040 | SAD-05 |
 | US-406 | Consulter sa tournée sur mobile, y compris hors ligne | `sad-terrain` | P1 | R4 | US-405 | 0012 | SAD-06 |
 | US-407 | Documenter une visite hors ligne et synchroniser sans perte | `sad-terrain` | P1 | R4 | US-406, US-207 | 0012 | SAD-06 |
 | US-408 | Signer, cosigner, corriger et verrouiller une note | `sad-notes` | P1 | R4 | US-207, US-205 | — | SAD-07 |

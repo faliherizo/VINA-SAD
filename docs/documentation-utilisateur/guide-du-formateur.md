@@ -278,6 +278,20 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Ajuster ponctuellement** — Un échange de quart ou une journée de formation : « Prévoir une exception » pour ce jour, avec le motif. Une absence : déclarez-la avec son type.
 - **Lire la semaine de l'équipe** — Écran Disponibilités de l'équipe : qui est disponible chaque jour, et à quelles heures.
 
+## Planification des interventions et agenda (module `planification`)
+
+### Écran « Agenda et planification des interventions » — web, `/agenda`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique
+- **À quoi sert l'écran** — Un seul agenda pour toutes les activités : visites à domicile, appels, téléconsultations, rencontres interprofessionnelles, interventions conjointes et activités de coordination. Chaque intervention affiche son mode, son heure, l'usager, le service, la priorité, le lieu, ses participants et son statut écrit en toutes lettres (« Prévue », « Déplacée », « Annulée »). Les heures sont celles du fuseau de votre établissement.
+- **Choisir ce que l'on regarde** — « Jour » ou « Semaine », puis « Mon agenda », l'agenda d'un intervenant ou celui d'une équipe (ces deux derniers sont réservés au pilotage, dans la portée de vos équipes). « Précédent », « Aujourd'hui » et « Suivant » parcourent les jours ou les semaines. L'agenda d'une équipe montre aussi les interventions qui attendent encore leurs participants.
+- **Planifier une intervention** — « Planifier une intervention » : l'équipe qui en répond, l'usager (facultatif pour une rencontre ou une coordination), le mode, le service, la priorité, le lieu, la durée en minutes et la fenêtre horaire où elle doit avoir lieu. Cochez les compétences requises. Pour une intervention récurrente, choisissez « Chaque jour » ou « Chaque semaine » (avec ses jours), l'intervalle, puis la date de fin ou le nombre d'occurrences : une série ne dépasse pas un an. Chaque occurrence est prévue au début de la fenêtre.
+- **Assigner des intervenants** — « Assigner » sous une intervention : cochez un ou plusieurs intervenants (plusieurs pour une intervention conjointe), et au besoin « Cette occurrence et les suivantes de la série ». Avant d'assigner, la plateforme contrôle le chevauchement avec une autre intervention, la disponibilité (horaire, pause, absence), les compétences requises et la permission de réaliser l'intervention.
+- **Conflits : avertissement ou blocage** — Les conflits s'affichent en toutes lettres. Un avertissement s'accepte en écrivant le motif, puis « Accepter et assigner » : le motif est conservé avec l'assignation. Un conflit bloquant empêche l'assignation : reconnaissez d'abord la compétence manquante, ou choisissez quelqu'un d'autre. Ce qui avertit et ce qui bloque se règle dans les paramètres du module « Planification ».
+- **Déplacer ou annuler une occurrence** — « Déplacer » donne un nouveau début à une seule occurrence; ses participants sont recontrôlés. « Annuler » demande un motif; l'occurrence annulée reste visible à l'agenda. Les autres occurrences de la série ne changent pas.
+- **Compétences d'un intervenant** — En consultant l'agenda d'un intervenant, la section « Compétences reconnues » permet au pilotage de reconnaître ou de retirer une compétence. La liste des compétences, des modes et des priorités se règle à l'écran Référentiels.
+- **En cas de difficulté** — « La durée de l'intervention dépasse sa fenêtre horaire » : élargissez la fenêtre ou raccourcissez la durée. « Une intervention se planifie à compter d'aujourd'hui » : choisissez un premier jour à venir. « Cet intervenant n'est membre d'aucune de vos équipes » : votre rôle limite la planification à vos équipes.
+
 ## Organisation : territoires, points de service, équipes (module `organisation`)
 
 ### Écran « Organisation du réseau » — web, `/organisation`

@@ -77,6 +77,10 @@ public class ConfigurationNavigation {
                 web("/disponibilites-de-l-equipe", "horaires", ROLE_TS_PILOTAGE)
                         .ouvertPar("horaires.equipe.consulter"),
                 web("/horaires", "horaires", ROLE_TS_PILOTAGE).ouvertPar("horaires.horaires.gerer"),
+                // Lot E2 (critères 5.2, 5.3 et 5.8, ADR-0040) : l'agenda unifié — le sien, ou celui de ses
+                // équipes — d'où l'on planifie et assigne.
+                web("/agenda", "planification", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
+                        .ouvertPar("planification.agenda.consulter"),
                 web("/horaire-des-rappels", "communication", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
                         ROLE_TS_INSCRIPTION).ouvertPar("communication.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,

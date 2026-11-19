@@ -1,0 +1,257 @@
+import { Page, Route } from '@playwright/test';
+
+import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
+import { identiteDuScenario } from './connexion';
+
+/**
+ * Doublure de la planification et de l'agenda (lot E2, critères 5.2, 5.3 et 5.8, ADR-0040), avec un état
+ * propre à la page que les écritures modifient et que les lectures relisent — comme le serveur.
+ *
+ * <p>Reprend les règles du serveur qui se voient à l'écran : une compétence requise et non reconnue
+ * bloque l'assignation (422); un intervenant sans horaire saisi (« inf.gagnon ») lève un avertissement
+ * d'indisponibilité qu'un motif accepte (409, puis 200); motif d'annulation exigé.
+ */
+
+export const EQUIPE_DE_PLANIFICATION = 'e2000000-0000-4000-8000-000000000001';
+export const SANS_HORAIRE = 'inf.gagnon';
+const LUNDI = '2026-11-23';
+const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre',
+  'novembre', 'décembre'];
+
+type Statut = 'PREVUE' | 'DEPLACEE' | 'ANNULEE';
+
+interface Participant {
+  intervenant: string;
+  motifDAcceptation: string | null;
+  avertissementsAcceptes: string[];
+}
+
+interface OccurrenceSimulee {
+  identifiant: string;
+  intervention: string;
+  jour: string;
+  debut: string;
+  fin: string;
+  dureeMinutes: number;
+  mode: { id: string; code: string; libelle: string };
+  service: { id: string; code: string; libelle: string };
+  priorite: { id: string; code: string; libelle: string };
+  lieu: string;
+  usager: { identifiant: string; nom: string } | null;
+  participants: Participant[];
+  competencesRequises: string[];
+  statut: Statut;
+  motifAnnulation: string | null;
+  recurrence: string;
+}
+
+type Valeur = { id: string; code: string; libelleFrancais: string };
+const valeurs = donneesReferentiels.valeurs as unknown as Record<string, Valeur[]>;
+
+function choix(type: string, cle: string) {
+  const valeur = valeurs[type].find((candidate) => candidate.id === cle || candidate.code === cle);
+  return valeur ? { id: valeur.id, code: valeur.code, libelle: valeur.libelleFrancais } : null;
+}
+
+const refus = (route: Route, statut: number, detail: string, extra: object = {}) =>
+  route.fulfill({ status: statut, contentType: 'application/problem+json', json: { status: statut, detail, ...extra } });
+const corps = (route: Route) => (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+
+function plus(jour: string, jours: number): string {
+  const date = new Date(`${jour}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + jours);
+  return date.toISOString().slice(0, 10);
+}
+
+function lundiDe(jour: string): string {
+  const rang = (new Date(`${jour}T12:00:00Z`).getUTCDay() + 6) % 7;
+  return plus(jour, -rang);
+}
+
+function enClair(jour: string): string {
+  const date = new Date(`${jour}T12:00:00Z`);
+  return `${JOURS[(date.getUTCDay() + 6) % 7]} ${date.getUTCDate()} ${MOIS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+function heurePlus(heure: string, minutes: number): string {
+  const [h, m] = heure.split(':').map(Number);
+  const total = h * 60 + m + minutes;
+  return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function vue(occurrence: OccurrenceSimulee) {
+  const libelles: Record<Statut, string> = { PREVUE: 'Prévue', DEPLACEE: 'Déplacée', ANNULEE: 'Annulée' };
+  return {
+    ...occurrence, debutLocal: `${occurrence.jour}T${occurrence.debut}`,
+    equipe: { id: EQUIPE_DE_PLANIFICATION, code: null, libelle: 'Soutien à domicile Est' },
+    libelleStatut: libelles[occurrence.statut],
+  };
+}
+
+export async function simulerLaPlanification(page: Page): Promise<void> {
+  let compteur = 0;
+  const nouvelId = () => `e3000000-0000-4000-8000-${String(++compteur).padStart(12, '0')}`;
+  const competences = new Map<string, { id: string; code: string; libelle: string; attribueePar: string;
+    attribueeA: string }[]>();
+  const occurrences: OccurrenceSimulee[] = [
+    {
+      identifiant: 'e3100000-0000-4000-8000-000000000001', intervention: 'e3200000-0000-4000-8000-000000000001',
+      jour: '2026-11-24', debut: '09:00', fin: '09:45', dureeMinutes: 45,
+      mode: choix('mode-d-intervention', 'VISITE_A_DOMICILE')!, service: choix('service-offert', 'SOINS_INFIRMIERS')!,
+      priorite: choix('priorite-d-intervention', 'REGULIERE')!, lieu: '1200, rue des Érables, Québec',
+      usager: { identifiant: '9629ae7d-c43e-47d5-bb40-74b3af9d01a8', nom: 'Boucher, Sophie' },
+      participants: [{ intervenant: 'inf.tremblay', motifDAcceptation: null, avertissementsAcceptes: [] }],
+      competencesRequises: [], statut: 'PREVUE', motifAnnulation: null,
+      recurrence: 'Chaque semaine (mardi), 4 occurrence(s)',
+    },
+    {
+      identifiant: 'e3100000-0000-4000-8000-000000000002', intervention: 'e3200000-0000-4000-8000-000000000002',
+      jour: '2026-11-24', debut: '13:00', fin: '14:00', dureeMinutes: 60,
+      mode: choix('mode-d-intervention', 'RENCONTRE_INTERPROFESSIONNELLE')!,
+      service: choix('service-offert', 'SOINS_INFIRMIERS')!, priorite: choix('priorite-d-intervention', 'PRIORITAIRE')!,
+      lieu: 'CLSC de Charlesbourg, salle 2', usager: null, participants: [],
+      competencesRequises: ['Permis de conduire valide'], statut: 'PREVUE', motifAnnulation: null,
+      recurrence: 'Intervention unique',
+    },
+  ];
+
+  const agenda = (portee: string, etendue: string, jour: string, filtre: (o: OccurrenceSimulee) => boolean) => {
+    const du = etendue === 'JOUR' ? jour : lundiDe(jour);
+    const nombre = etendue === 'JOUR' ? 1 : 7;
+    const jours = Array.from({ length: nombre }, (_, rang) => plus(du, rang)).map((date) => ({
+      date, libelle: enClair(date),
+      occurrences: occurrences.filter((o) => o.jour === date && filtre(o))
+        .sort((a, b) => a.debut.localeCompare(b.debut)).map(vue),
+    }));
+    return { portee, vue: etendue, du, au: plus(du, nombre - 1), fuseau: 'America/Toronto', jours };
+  };
+
+  const assigner = async (route: Route, occurrence: OccurrenceSimulee) => {
+    const saisie = corps(route);
+    const intervenants = (saisie['intervenants'] ?? []) as string[];
+    const motif = saisie['motifDAcceptation'] ? String(saisie['motifDAcceptation']) : null;
+    if (intervenants.length === 0) return refus(route, 422, 'Choisissez au moins un intervenant à assigner.');
+    const conflits: { intervenant: string; nature: string; gravite: string; libelle: string; detail: string }[] = [];
+    for (const intervenant of intervenants) {
+      const detenues = (competences.get(intervenant) ?? []).map((c) => c.libelle);
+      const manquantes = occurrence.competencesRequises.filter((c) => !detenues.includes(c));
+      if (manquantes.length) {
+        conflits.push({ intervenant, nature: 'COMPETENCE_MANQUANTE', gravite: 'BLOCAGE',
+          libelle: 'Bloquant — Compétence ou qualification manquante', detail: manquantes.join(', ') });
+      }
+      if (intervenant === SANS_HORAIRE) {
+        conflits.push({ intervenant, nature: 'INDISPONIBILITE', gravite: 'AVERTISSEMENT',
+          libelle: 'Avertissement — Hors de sa disponibilité (horaire, pause ou absence)',
+          detail: `${occurrence.jour} ${occurrence.debut}–${occurrence.fin}` });
+      }
+    }
+    if (conflits.some((c) => c.gravite === 'BLOCAGE')) {
+      return refus(route, 422, 'Assignation refusée : un conflit la bloque selon la règle de l\'établissement.',
+        { title: 'Assignation bloquée', conflits });
+    }
+    if (conflits.length && !motif) {
+      return refus(route, 409, 'Assignation en attente : acceptez les avertissements en donnant un motif.',
+        { title: 'Avertissements à accepter', conflits });
+    }
+    for (const intervenant of intervenants) {
+      const siens = conflits.filter((c) => c.intervenant === intervenant);
+      occurrence.participants.push({ intervenant, motifDAcceptation: siens.length ? motif : null,
+        avertissementsAcceptes: siens.map((c) => `${c.libelle} : ${c.detail}`) });
+    }
+    return route.fulfill({ json: { occurrences: [vue(occurrence)], avertissementsAcceptes: conflits } });
+  };
+
+  const planifier = async (route: Route) => {
+    const saisie = corps(route);
+    const mode = choix('mode-d-intervention', String(saisie['mode'] ?? ''));
+    const premier = String(saisie['premierJour'] ?? '');
+    if (!premier || premier < LUNDI) {
+      return refus(route, 422, 'Une intervention se planifie à compter d\'aujourd\'hui, au calendrier de l\'établissement.');
+    }
+    const recurrence = saisie['recurrence'] as { frequence: string; intervalle: number; nombre: number | null } | null;
+    const nombre = recurrence ? Number(recurrence.nombre ?? 1) : 1;
+    const pas = recurrence ? (recurrence.frequence === 'HEBDOMADAIRE' ? 7 : 1) * Number(recurrence.intervalle || 1) : 0;
+    const intervention = nouvelId();
+    const debut = String(saisie['fenetreDebut']);
+    const duree = Number(saisie['dureeMinutes']);
+    const creees = Array.from({ length: nombre }, (_, rang): OccurrenceSimulee => ({
+      identifiant: nouvelId(), intervention, jour: plus(premier, rang * pas), debut, fin: heurePlus(debut, duree),
+      dureeMinutes: duree, mode: mode!, service: choix('service-offert', String(saisie['service']))!,
+      priorite: choix('priorite-d-intervention', String(saisie['priorite']))!, lieu: String(saisie['lieu'] ?? ''),
+      usager: saisie['usager'] ? { identifiant: String(saisie['usager']), nom: 'Boucher, Sophie' } : null,
+      participants: [], competencesRequises: ((saisie['competences'] ?? []) as string[])
+        .map((id) => choix('competence', id)!.libelle), statut: 'PREVUE', motifAnnulation: null,
+      recurrence: recurrence ? `${recurrence.frequence === 'HEBDOMADAIRE' ? 'Chaque semaine' : 'Chaque jour'}, `
+        + `${nombre} occurrence(s)` : 'Intervention unique',
+    }));
+    occurrences.push(...creees);
+    return route.fulfill({ status: 201, json: { identifiant: intervention, recurrence: creees[0].recurrence,
+      regleRfc5545: null, occurrences: creees.map(vue) } });
+  };
+
+  await page.route('**/api/planification/**', async (route) => {
+    const requete = route.request();
+    const url = new URL(requete.url());
+    const chemin = decodeURIComponent(url.pathname.replace(/^.*\/api\/planification/, ''));
+    const methode = requete.method();
+    const etendue = url.searchParams.get('vue') ?? 'SEMAINE';
+    const jour = url.searchParams.get('jour') ?? LUNDI;
+    const moi = identiteDuScenario()?.identifiant ?? 'inf.tremblay';
+
+    if (chemin === '/agenda' && methode === 'GET') {
+      const intervenant = url.searchParams.get('intervenant');
+      const qui = intervenant ?? moi;
+      return route.fulfill({ json: agenda(intervenant ? `Agenda de ${qui}` : 'Mon agenda', etendue, jour,
+        (o) => o.participants.some((p) => p.intervenant === qui)) });
+    }
+    if (chemin === '/equipes' && methode === 'GET') {
+      return route.fulfill({ json: [{ identifiant: EQUIPE_DE_PLANIFICATION, libelle: 'Soutien à domicile Est',
+        membres: ['inf.gagnon', 'inf.tremblay', 'pilote.clinique'] }] });
+    }
+    if (chemin === `/equipes/${EQUIPE_DE_PLANIFICATION}/agenda` && methode === 'GET') {
+      return route.fulfill({ json: agenda('Agenda de l\'équipe Soutien à domicile Est', etendue, jour, () => true) });
+    }
+    if (chemin === '/interventions' && methode === 'POST') {
+      return planifier(route);
+    }
+    const occurrence = /^\/occurrences\/([^/]+)\/(assignation|deplacement|annulation)$/.exec(chemin);
+    if (occurrence && methode === 'POST') {
+      const trouvee = occurrences.find((o) => o.identifiant === occurrence[1]);
+      if (!trouvee) return refus(route, 404, 'Occurrence introuvable.');
+      if (occurrence[2] === 'assignation') return assigner(route, trouvee);
+      if (occurrence[2] === 'annulation') {
+        const motif = String(corps(route)['motif'] ?? '').trim();
+        if (!motif) return refus(route, 422, 'Une annulation dit pourquoi : le motif est obligatoire.');
+        trouvee.statut = 'ANNULEE';
+        trouvee.motifAnnulation = motif;
+        return route.fulfill({ json: vue(trouvee) });
+      }
+      const debut = String(corps(route)['debut'] ?? '');
+      trouvee.jour = debut.slice(0, 10);
+      trouvee.debut = debut.slice(11, 16);
+      trouvee.fin = heurePlus(trouvee.debut, trouvee.dureeMinutes);
+      trouvee.statut = 'DEPLACEE';
+      return route.fulfill({ json: vue(trouvee) });
+    }
+    const competence = /^\/intervenants\/([^/]+)\/competences(?:\/([^/]+))?$/.exec(chemin);
+    if (competence) {
+      const intervenant = competence[1];
+      const siennes = competences.get(intervenant) ?? [];
+      competences.set(intervenant, siennes);
+      if (methode === 'POST') {
+        const valeur = choix('competence', String(corps(route)['competence'] ?? ''));
+        if (!valeur) return refus(route, 400, 'Compétence illisible.');
+        if (!siennes.some((c) => c.id === valeur.id)) {
+          siennes.push({ ...valeur, attribueePar: moi, attribueeA: '2026-11-23T15:00:00Z' });
+        }
+        return route.fulfill({ status: 201, json: { intervenant, competences: siennes } });
+      }
+      if (methode === 'DELETE') {
+        competences.set(intervenant, siennes.filter((c) => c.id !== competence[2]));
+      }
+      return route.fulfill({ json: { intervenant, competences: competences.get(intervenant) } });
+    }
+    return refus(route, 404, 'Adresse de planification inconnue de la doublure.');
+  });
+}

@@ -297,6 +297,9 @@ public class ConfigurationSecurite {
                                 // Lot E1 (ADR-0033) : horaires, absences et disponibilités décident par
                                 // permission et portée d'équipe dans leurs cas d'utilisation.
                                 "/api/horaires/**",
+                                // Lot E2 (ADR-0040) : planification, assignation et agenda décident par
+                                // permission et portée d'équipe dans leurs cas d'utilisation.
+                                "/api/planification/**",
                                 // Lot K1 (ADR-0034) : le dictionnaire des interventions et des services décide
                                 // par permission dans son cas d'utilisation.
                                 "/api/dictionnaire-des-interventions/**")

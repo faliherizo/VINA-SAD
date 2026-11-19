@@ -110,6 +110,15 @@ public class ConfigurationRoles {
             "horaires.absences.declarer");
     private static final List<String> HORAIRES_DES_EQUIPES = List.of("horaires.equipe.consulter",
             "horaires.horaires.gerer");
+    /*
+     * Planification et agenda (critères 5.2, 5.3 et 5.8, ADR-0040) : l'intervenant lit son agenda et peut
+     * recevoir une intervention planifiée; le pilotage clinique planifie, assigne, voit l'agenda de ses
+     * équipes et reconnaît les compétences des intervenants.
+     */
+    private static final List<String> MON_AGENDA = List.of("planification.agenda.consulter",
+            "planification.interventions.realiser");
+    private static final List<String> PLANIFICATION_DES_EQUIPES = List.of("planification.equipe.consulter",
+            "planification.interventions.planifier", "planification.competences.gerer");
     private static final String APPAIRER = "objets-connectes.appareils.appairer";
     private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
@@ -153,7 +162,7 @@ public class ConfigurationRoles {
     public static List<ModeleDeRole> modeles() {
         return List.of(
                 de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(Stream.of(ACTES_DE_SOIN, DEMANDES,
-                                MON_HORAIRE).flatMap(List::stream).toList(), PROFIL, MESSAGES,
+                                MON_HORAIRE, MON_AGENDA).flatMap(List::stream).toList(), PROFIL, MESSAGES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
@@ -176,7 +185,7 @@ public class ConfigurationRoles {
                         ALLERGIES, CONSENTEMENT_AIDE, ORGANISATION_CONSULTER, POINTS_DE_SERVICE, RAPPELS_CONSULTER,
                         APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer", CATALOGUE)),
                 de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, avec(Stream.of(DEMANDES, MON_HORAIRE,
-                        HORAIRES_DES_EQUIPES).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
+                        HORAIRES_DES_EQUIPES, MON_AGENDA, PLANIFICATION_DES_EQUIPES).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,
