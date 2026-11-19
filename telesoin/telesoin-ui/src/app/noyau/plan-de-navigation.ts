@@ -103,6 +103,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Aide à l’interprétation en attente de revue',
       },
       {
+        libelle: 'Plans d’intervention',
+        chemin: '/plans-d-intervention',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'PTI, plans de soins, PI, PII, PSI : versions et comparaison',
+      },
+      {
         libelle: 'Tâches',
         chemin: '/taches',
         roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_PARC'],

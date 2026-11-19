@@ -121,7 +121,14 @@ class ListesMetierArchitectureTest {
             Map.entry("demande/CategorieDeFile", "vues de la file de travail (critère 2.1), chacune une règle "
                     + "calculée par le code (DemandeDeService.relevDe) et traduite en clause par le dépôt"),
             Map.entry("demande/EvenementDeDemande.Nature", "nature d'une ligne d'historique, posée par le geste qui "
-                    + "la produit; les jalons du critère 2.3 se lisent par elle"));
+                    + "la produit; les jalons du critère 2.3 se lisent par elle"),
+            // ADR-0030 : les types de plan sont un référentiel (type-de-plan); restent codées la sorte de
+            // responsable, que le code vérifie chacune à sa façon, et la nature d'un changement, calculée.
+            Map.entry("plan/Responsable.Nature", "chaque nature dit comment le code vérifie la référence : un compte"
+                    + " actif, une équipe active, ou rien pour un partenaire nommé (SaisieDesPlans); une nature ajoutée"
+                    + " ne serait vérifiée par aucun code"),
+            Map.entry("plan/ComparaisonDeVersions.Nature", "nature d'un changement calculée par la comparaison de"
+                    + " deux versions, jamais saisie"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("alerte/EtatAlerte", "US-208"),
@@ -145,7 +152,12 @@ class ListesMetierArchitectureTest {
             Map.entry("communication/EtatAppel", "US-208"),
             Map.entry("interpretation/RevueProfessionnelle.Statut", "US-208"),
             Map.entry("consentement/EtatDuConsentement", "état calculé par la dernière déclaration de l'historique"
-                    + " d'un consentement par finalité (ADR-0028), jamais saisi"));
+                    + " d'un consentement par finalité (ADR-0028), jamais saisi"),
+            Map.entry("plan/EtatDeLElement", "US-208 — actif, atteint, cessé : le code exige le résultat atteint de"
+                    + " l'un et le motif de l'autre (ElementDuPlan.Suivi), et la comparaison en tire « atteint » et"
+                    + " « cessé » (ADR-0030)"),
+            Map.entry("plan/SituationDeLaVersion", "situation calculée par les dates d'entrée en vigueur des"
+                    + " versions d'un plan (ADR-0030), jamais saisie"));
 
     /** Ne fait que raccourcir : migrer une liste, c'est la retirer d'ici et baisser le plafond. */
     private static final Map<String, String> A_MIGRER = Map.ofEntries(

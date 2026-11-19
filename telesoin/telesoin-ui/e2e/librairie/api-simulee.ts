@@ -6,6 +6,7 @@ import { modeDEmploiLivre } from './mode-d-emploi-livre';
 import { simulerLesDemandes } from './demandes-simulees';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
+import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
@@ -693,7 +694,7 @@ const ECRANS_WEB: readonly string[] = [
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
-  '/consentements', '/demandes', '/listes-d-attente',
+  '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2608,6 +2609,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot 10 (critère 16.18) : déclarées en dernier, elles l'emportent sur le registre et les référentiels.
   await simulerLesConsentementsParFinalite(page);
+
+  // Lot D1 (critères 4.2 et 4.11) : plans d'intervention, versions et comparaison.
+  await simulerLesPlansDIntervention(page);
 }
 
 async function repondreALEcriture(

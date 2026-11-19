@@ -1,0 +1,950 @@
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { Notifications } from '../../noyau/notifications';
+import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
+import {
+  Comparaison,
+  ContenuSaisi,
+  ElementSaisi,
+  EtatDeLElement,
+  NatureDuResponsable,
+  PlanLu,
+  ProblemeDuDossier,
+  ResponsablesPossibles,
+  ResumeDuPlan,
+  ServicePlansDIntervention,
+  TypeDePlan,
+  UsagerTrouve,
+  VersionLue,
+  bilanEnClair,
+  elementVierge,
+  elementsAReviser,
+  etatEnClair,
+  natureEnClair,
+  valeurEnClair,
+} from './service-plans-d-intervention';
+
+/** Le responsable en cours d'ajout sous un élément. */
+interface AjoutDeResponsable {
+  nature: NatureDuResponsable;
+  reference: string;
+  libelle: string;
+}
+
+const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
+
+/**
+ * Plans d'intervention (critères 4.2 et 4.11 du Devis, ADR-0030) : pour un usager, ses plans — PTI,
+ * plans de soins, PI, PII, PSI —, leur version en vigueur, leur chronologie, la lecture d'une version et
+ * la comparaison de deux versions; l'intervenante en ouvre et les révise.
+ *
+ * <p>Réviser ajoute une version : rien ne s'efface. Un élément ne se retire pas, il cesse avec son motif
+ * ou il est atteint. La comparaison dit « ajouté », « modifié », « atteint », « cessé » en mots, jamais
+ * par la couleur seule. Les formulaires s'ouvrent dans le flux de la page, sans rien recouvrir.
+ */
+@Component({
+  selector: 'ts-plans-d-intervention',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, FormsModule, NgTemplateOutlet],
+  styles: `
+    .ts-carte + .ts-carte {
+      margin-top: var(--ts-espace-5);
+    }
+
+    .liste,
+    .chronologie,
+    .changements,
+    .responsables {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-2);
+    }
+
+    .ligne {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2) var(--ts-espace-4);
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: var(--ts-espace-4);
+      border: 1px solid var(--ts-bordure);
+      border-radius: var(--ts-rayon-m);
+      background: var(--ts-surface);
+      min-width: 0;
+    }
+
+    .ligne__principal {
+      flex: 1 1 16rem;
+      min-width: 0;
+    }
+
+    .ligne__titre {
+      margin: 0 0 var(--ts-espace-1);
+      font-size: var(--ts-taille-m);
+      font-weight: var(--ts-graisse-forte);
+      overflow-wrap: anywhere;
+    }
+
+    .meta,
+    .vide,
+    .aide {
+      margin: 0;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+      overflow-wrap: anywhere;
+    }
+
+    .recherche,
+    .actions,
+    .comparer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2);
+      align-items: flex-end;
+    }
+
+    .recherche {
+      margin-bottom: var(--ts-espace-4);
+    }
+
+    .actions {
+      margin-top: var(--ts-espace-3);
+    }
+
+    .champ {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-1);
+      flex: 1 1 14rem;
+      min-width: 0;
+    }
+
+    .champ > label {
+      font-size: var(--ts-taille-s);
+      font-weight: var(--ts-graisse-moyenne);
+    }
+
+    .grille {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      gap: var(--ts-espace-3);
+      min-width: 0;
+    }
+
+    .formulaire {
+      display: grid;
+      gap: var(--ts-espace-4);
+      margin-top: var(--ts-espace-4);
+      padding: var(--ts-espace-4);
+      border: 1px dashed var(--ts-bordure-forte);
+      border-radius: var(--ts-rayon-m);
+      background: var(--ts-surface-attenuee);
+      min-width: 0;
+    }
+
+    .element {
+      display: grid;
+      gap: var(--ts-espace-3);
+      margin: 0;
+      padding: var(--ts-espace-3);
+      border: 1px solid var(--ts-bordure-forte);
+      border-radius: var(--ts-rayon-m);
+      background: var(--ts-surface);
+      min-width: 0;
+    }
+
+    .element legend {
+      padding: 0 var(--ts-espace-1);
+      font-weight: var(--ts-graisse-forte);
+    }
+
+    .responsables > li {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2);
+      align-items: center;
+      justify-content: space-between;
+      overflow-wrap: anywhere;
+    }
+
+    .contenu {
+      display: grid;
+      gap: var(--ts-espace-3);
+      margin-top: var(--ts-espace-3);
+    }
+
+    .objectif {
+      padding: var(--ts-espace-3);
+      border: 1px solid var(--ts-bordure);
+      border-radius: var(--ts-rayon-m);
+      background: var(--ts-surface);
+      min-width: 0;
+    }
+
+    .objectif h4 {
+      margin: 0 0 var(--ts-espace-2);
+      overflow-wrap: anywhere;
+    }
+
+    .proprietes {
+      display: grid;
+      grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+      gap: var(--ts-espace-1) var(--ts-espace-3);
+      margin: 0;
+      font-size: var(--ts-taille-s);
+    }
+
+    .proprietes dt {
+      font-weight: var(--ts-graisse-moyenne);
+    }
+
+    .proprietes dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+
+    .chronologie > li,
+    .changements > li {
+      padding: var(--ts-espace-3);
+      border-top: 1px solid var(--ts-bordure);
+      overflow-wrap: anywhere;
+    }
+
+    .ecarts {
+      margin: var(--ts-espace-2) 0 0;
+      padding-left: var(--ts-espace-4);
+      font-size: var(--ts-taille-s);
+    }
+
+    .ecarts li + li {
+      margin-top: var(--ts-espace-1);
+    }
+
+    .nature {
+      font-weight: var(--ts-graisse-forte);
+    }
+
+    h3 {
+      margin: var(--ts-espace-4) 0 var(--ts-espace-2);
+      font-size: var(--ts-taille-m);
+    }
+  `,
+  template: `
+    <header class="ts-entete-page">
+      <div class="ts-entete-page__titre">
+        <h1>Plans d'intervention</h1>
+        <p class="ts-entete-page__precision">
+          PTI, plans de soins, PI, PII, PSI : problématiques, objectifs, moyens, responsables, échéances et
+          résultats. Réviser un plan ajoute une version; rien ne s'efface.
+        </p>
+      </div>
+    </header>
+
+    <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
+
+    <section class="ts-carte" aria-labelledby="titre-usager">
+      <div class="ts-carte__entete">
+        <h2 id="titre-usager">Usager</h2>
+      </div>
+      <div class="ts-carte__corps">
+        <form class="recherche" role="search" (ngSubmit)="rechercher()">
+          <div class="champ">
+            <label for="plans-terme">Nom, prénom ou numéro d'assurance maladie</label>
+            <input id="plans-terme" class="ts-champ__controle" name="terme" [(ngModel)]="terme" />
+          </div>
+          <button type="submit" class="ts-bouton">Rechercher</button>
+        </form>
+        <ul class="liste">
+          @for (usager of usagers(); track usager.identifiant) {
+            <li class="ligne">
+              <div class="ligne__principal">
+                <p class="ligne__titre">{{ usager.nomAffichage }}</p>
+                @if (usager.namFormate) {
+                  <p class="meta">{{ usager.namFormate }}</p>
+                }
+              </div>
+              <button
+                type="button"
+                class="ts-bouton"
+                [attr.aria-pressed]="choisi()?.identifiant === usager.identifiant"
+                [attr.aria-label]="'Voir les plans de ' + usager.nomAffichage"
+                (click)="choisir(usager)"
+              >
+                Voir ses plans
+              </button>
+            </li>
+          } @empty {
+            <li class="vide">Aucun usager ne correspond.</li>
+          }
+        </ul>
+        @if (reste()) {
+          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">Afficher plus d'usagers</button>
+        }
+      </div>
+    </section>
+
+    @if (choisi(); as usager) {
+      <section class="ts-carte" aria-labelledby="titre-plans">
+        <div class="ts-carte__entete">
+          <h2 id="titre-plans" tabindex="-1">Plans de {{ usager.nomAffichage }}</h2>
+        </div>
+        <div class="ts-carte__corps">
+          <ul class="liste">
+            @for (resume of plans(); track resume.identifiant) {
+              <li class="ligne">
+                <div class="ligne__principal">
+                  <p class="ligne__titre">{{ resume.titre }}</p>
+                  <p class="meta">{{ resume.type }}</p>
+                  <p class="meta">
+                    @if (resume.versionEnVigueur) {
+                      Version {{ resume.versionEnVigueur }} en vigueur
+                    } @else {
+                      Aucune version en vigueur
+                    }
+                    · {{ resume.derniereVersion }} version(s) · {{ resume.elementsActifs }} élément(s) actif(s)
+                    · révisé le {{ resume.reviseA | date: 'mediumDate' }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="ts-bouton"
+                  [attr.aria-label]="'Lire le plan ' + resume.titre"
+                  (click)="lire(resume.identifiant)"
+                >
+                  Lire le plan
+                </button>
+              </li>
+            } @empty {
+              <li class="vide">Aucun plan pour cet usager.</li>
+            }
+          </ul>
+          @if (peutRediger()) {
+            <div class="actions">
+              <button
+                type="button"
+                class="ts-bouton"
+                [attr.aria-expanded]="mode() === 'ouverture'"
+                (click)="preparerLOuverture()"
+              >
+                Ouvrir un plan
+              </button>
+            </div>
+          }
+          @if (mode() === 'ouverture') {
+            <form class="formulaire" aria-labelledby="titre-ouverture" (ngSubmit)="enregistrerLOuverture()">
+              <h3 id="titre-ouverture">Nouveau plan</h3>
+              <div class="grille">
+                <div class="champ">
+                  <label for="plan-type">Type de plan</label>
+                  <select id="plan-type" class="ts-champ__controle" name="type" [(ngModel)]="typeChoisi" required
+                          aria-describedby="plan-type-aide">
+                    <option value="">—</option>
+                    @for (type of types(); track type.identifiant) {
+                      <option [value]="type.identifiant">{{ type.libelle }}</option>
+                    }
+                  </select>
+                  <p class="aide" id="plan-type-aide">{{ caracteresDuType() }}</p>
+                </div>
+                <div class="champ">
+                  <label for="plan-titre">Titre du plan</label>
+                  <input id="plan-titre" class="ts-champ__controle" name="titre" maxlength="200" required
+                         [(ngModel)]="titre" />
+                </div>
+              </div>
+              <ng-container *ngTemplateOutlet="editeur" />
+            </form>
+          }
+        </div>
+      </section>
+    }
+
+    @if (plan(); as lu) {
+      <section class="ts-carte" aria-labelledby="titre-plan">
+        <div class="ts-carte__entete">
+          <h2 id="titre-plan" tabindex="-1">{{ lu.titre }}</h2>
+        </div>
+        <div class="ts-carte__corps">
+          <dl class="proprietes">
+            <dt>Type</dt>
+            <dd>{{ lu.type.libelle }}</dd>
+            @if (lu.type.professionResponsable) {
+              <dt>Profession responsable</dt>
+              <dd>{{ lu.type.professionResponsable }}</dd>
+            }
+            <dt>Version en vigueur</dt>
+            <dd>{{ lu.versionEnVigueur ? 'Version ' + lu.versionEnVigueur : 'Aucune : la première version est à venir' }}</dd>
+          </dl>
+          @if (peutRediger()) {
+            <div class="actions">
+              <button
+                type="button"
+                class="ts-bouton"
+                [attr.aria-expanded]="mode() === 'revision'"
+                (click)="preparerLaRevision(lu)"
+              >
+                Réviser le plan
+              </button>
+            </div>
+          }
+          @if (mode() === 'revision') {
+            <form class="formulaire" aria-labelledby="titre-revision" (ngSubmit)="enregistrerLaRevision(lu)">
+              <h3 id="titre-revision">Version {{ lu.chronologie[0].numero + 1 }} du plan</h3>
+              <div class="champ">
+                <label for="plan-motif">Motif de la révision</label>
+                <textarea id="plan-motif" class="ts-champ__controle" name="motif" rows="2" maxlength="500" required
+                          [(ngModel)]="contenu.motif"></textarea>
+              </div>
+              <ng-container *ngTemplateOutlet="editeur" />
+            </form>
+          }
+
+          @if (versionLue(); as version) {
+            <h3 id="titre-version" tabindex="-1">
+              Version {{ version.resume.numero }} — {{ version.resume.situationEnClair }}, en vigueur le
+              {{ version.resume.enVigueurLe | date: 'mediumDate' }}
+            </h3>
+            <div class="contenu">
+              @for (element of version.elements; track element.cle) {
+                <article class="objectif">
+                  <h4>{{ element.intention.objectif }}</h4>
+                  <dl class="proprietes">
+                    <dt>État</dt>
+                    <dd>{{ element.suivi.etatEnClair }}</dd>
+                    @if (element.suivi.motifDeCessation) {
+                      <dt>Motif de cessation</dt>
+                      <dd>{{ element.suivi.motifDeCessation }}</dd>
+                    }
+                    <dt>Problématique</dt>
+                    <dd>{{ element.intention.problematique }}</dd>
+                    @if (element.intention.problemeDeSanteLibelle) {
+                      <dt>Problème du dossier</dt>
+                      <dd>{{ element.intention.problemeDeSanteLibelle }}</dd>
+                    }
+                    <dt>Moyens</dt>
+                    <dd>{{ element.intention.moyens }}</dd>
+                    <dt>Responsables</dt>
+                    <dd>{{ responsablesEnClair(element.responsables) }}</dd>
+                    <dt>Échéance</dt>
+                    <dd>{{ element.suivi.echeance ? (element.suivi.echeance | date: 'mediumDate') : 'Aucune' }}</dd>
+                    <dt>Résultat attendu</dt>
+                    <dd>{{ valeur(element.suivi.resultatAttendu) }}</dd>
+                    <dt>Résultat atteint</dt>
+                    <dd>{{ valeur(element.suivi.resultatAtteint) }}</dd>
+                  </dl>
+                </article>
+              }
+            </div>
+          }
+
+          <h3 id="titre-chronologie">Chronologie</h3>
+          <ol class="chronologie" aria-labelledby="titre-chronologie">
+            @for (version of lu.chronologie; track version.numero) {
+              <li>
+                <p class="ligne__titre">Version {{ version.numero }} — {{ version.situationEnClair }}</p>
+                <p class="meta">
+                  En vigueur le {{ version.enVigueurLe | date: 'mediumDate' }} · enregistrée par {{ version.auteur }} le
+                  {{ version.enregistreeA | date: 'medium' }} · {{ bilan(version.bilan) }}
+                </p>
+                @if (version.motif) {
+                  <p class="meta">Motif : {{ version.motif }}</p>
+                }
+                <button
+                  type="button"
+                  class="ts-bouton ts-bouton--discret"
+                  [attr.aria-label]="'Lire la version ' + version.numero"
+                  (click)="lireLaVersion(lu, version.numero)"
+                >
+                  Lire cette version
+                </button>
+              </li>
+            }
+          </ol>
+
+          @if (lu.chronologie.length > 1) {
+            <h3 id="titre-comparer">Comparer deux versions</h3>
+            <form class="comparer" aria-labelledby="titre-comparer" (ngSubmit)="comparer(lu)">
+              <div class="champ">
+                <label for="comparer-de">Version la plus ancienne</label>
+                <select id="comparer-de" class="ts-champ__controle" name="de" [(ngModel)]="de">
+                  @for (version of lu.chronologie; track version.numero) {
+                    <option [ngValue]="version.numero">Version {{ version.numero }}</option>
+                  }
+                </select>
+              </div>
+              <div class="champ">
+                <label for="comparer-a">Version la plus récente</label>
+                <select id="comparer-a" class="ts-champ__controle" name="a" [(ngModel)]="a">
+                  @for (version of lu.chronologie; track version.numero) {
+                    <option [ngValue]="version.numero">Version {{ version.numero }}</option>
+                  }
+                </select>
+              </div>
+              <button type="submit" class="ts-bouton">Comparer</button>
+            </form>
+          }
+
+          @if (comparaison(); as resultat) {
+            <h3 id="titre-comparaison" tabindex="-1">
+              De la version {{ resultat.de.numero }} à la version {{ resultat.a.numero }}
+            </h3>
+            @if (resultat.dateDEntreeEnVigueurChangee) {
+              <p class="meta">
+                Date d'entrée en vigueur : {{ resultat.de.enVigueurLe | date: 'mediumDate' }} →
+                {{ resultat.a.enVigueurLe | date: 'mediumDate' }}
+              </p>
+            }
+            <ul class="changements">
+              @for (changement of resultat.changements; track changement.element) {
+                <li>
+                  <span class="nature">{{ changement.natureEnClair }}</span> : {{ changement.objectif }}
+                  @if (changement.ecarts.length > 0) {
+                    <ul class="ecarts">
+                      @for (ecart of changement.ecarts; track ecart.champ) {
+                        <li>{{ ecart.libelle }} — avant : {{ valeur(ecart.avant) }}; après : {{ valeur(ecart.apres) }}</li>
+                      }
+                    </ul>
+                  }
+                </li>
+              } @empty {
+                <li class="vide">Aucun élément n'a changé entre ces deux versions.</li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    }
+
+    <ng-template #editeur>
+      <div class="grille">
+        <div class="champ">
+          <label for="plan-en-vigueur">Date d'entrée en vigueur</label>
+          <input id="plan-en-vigueur" type="date" class="ts-champ__controle" name="enVigueurLe" required
+                 [(ngModel)]="contenu.enVigueurLe" />
+        </div>
+      </div>
+      @for (element of contenu.elements; track $index; let i = $index) {
+        <fieldset class="element">
+          <legend>Élément {{ i + 1 }}{{ element.cle ? '' : ' (nouveau)' }}</legend>
+          <div class="grille">
+            <div class="champ">
+              <label [for]="'problematique-' + i">Problématique</label>
+              <textarea [id]="'problematique-' + i" class="ts-champ__controle" [name]="'problematique-' + i" rows="2"
+                        maxlength="1000" required [(ngModel)]="element.problematique"></textarea>
+            </div>
+            <div class="champ">
+              <label [for]="'probleme-' + i">Problème du dossier visé (facultatif)</label>
+              <select [id]="'probleme-' + i" class="ts-champ__controle" [name]="'probleme-' + i"
+                      [(ngModel)]="element.problemeDeSante">
+                <option value="">Aucun</option>
+                @for (probleme of problemes(); track probleme.identifiant) {
+                  <option [value]="probleme.identifiant">{{ probleme.libelle }}</option>
+                }
+              </select>
+            </div>
+            <div class="champ">
+              <label [for]="'objectif-' + i">Objectif</label>
+              <textarea [id]="'objectif-' + i" class="ts-champ__controle" [name]="'objectif-' + i" rows="2"
+                        maxlength="1000" required [(ngModel)]="element.objectif"></textarea>
+            </div>
+            <div class="champ">
+              <label [for]="'moyens-' + i">Moyens et interventions</label>
+              <textarea [id]="'moyens-' + i" class="ts-champ__controle" [name]="'moyens-' + i" rows="2"
+                        maxlength="2000" required [(ngModel)]="element.moyens"></textarea>
+            </div>
+            <div class="champ">
+              <label [for]="'echeance-' + i">Échéance (facultative)</label>
+              <input [id]="'echeance-' + i" type="date" class="ts-champ__controle" [name]="'echeance-' + i"
+                     [(ngModel)]="element.echeance" />
+            </div>
+            <div class="champ">
+              <label [for]="'attendu-' + i">Résultat attendu (facultatif)</label>
+              <textarea [id]="'attendu-' + i" class="ts-champ__controle" [name]="'attendu-' + i" rows="2"
+                        maxlength="1000" [(ngModel)]="element.resultatAttendu"></textarea>
+            </div>
+            <div class="champ">
+              <label [for]="'etat-' + i">État</label>
+              <select [id]="'etat-' + i" class="ts-champ__controle" [name]="'etat-' + i" [(ngModel)]="element.etat">
+                @for (etat of etats; track etat) {
+                  <option [value]="etat">{{ libelleEtat(etat) }}</option>
+                }
+              </select>
+            </div>
+            <div class="champ">
+              <label [for]="'atteint-' + i">Résultat atteint{{ element.etat === 'ATTEINT' ? '' : ' (facultatif)' }}</label>
+              <textarea [id]="'atteint-' + i" class="ts-champ__controle" [name]="'atteint-' + i" rows="2"
+                        maxlength="1000" [required]="element.etat === 'ATTEINT'"
+                        [(ngModel)]="element.resultatAtteint"></textarea>
+            </div>
+            @if (element.etat === 'CESSE') {
+              <div class="champ">
+                <label [for]="'motif-cessation-' + i">Motif de cessation</label>
+                <textarea [id]="'motif-cessation-' + i" class="ts-champ__controle" [name]="'motif-cessation-' + i"
+                          rows="2" maxlength="500" required [(ngModel)]="element.motifDeCessation"></textarea>
+              </div>
+            }
+          </div>
+          <div>
+            <p class="champ"><strong>Responsables</strong></p>
+            <ul class="responsables">
+              @for (responsable of element.responsables; track $index; let r = $index) {
+                <li>
+                  <span>{{ libelleNature(responsable.nature) }} : {{ responsable.libelle }}</span>
+                  <button type="button" class="ts-bouton ts-bouton--discret"
+                          [attr.aria-label]="'Retirer ' + responsable.libelle + ' de l’élément ' + (i + 1)"
+                          (click)="retirerLeResponsable(element, r)">
+                    Retirer
+                  </button>
+                </li>
+              } @empty {
+                <li class="vide">Aucun responsable nommé.</li>
+              }
+            </ul>
+            <div class="grille">
+              <div class="champ">
+                <label [for]="'nature-' + i">Ajouter : sorte de responsable</label>
+                <select [id]="'nature-' + i" class="ts-champ__controle" [name]="'nature-' + i"
+                        [(ngModel)]="ajout(i).nature">
+                  <option value="INTERVENANT">Intervenant</option>
+                  <option value="EQUIPE">Équipe</option>
+                  <option value="PARTENAIRE">Partenaire (hors établissement)</option>
+                </select>
+              </div>
+              @if (ajout(i).nature === 'PARTENAIRE') {
+                <div class="champ">
+                  <label [for]="'partenaire-' + i">Nom du partenaire</label>
+                  <input [id]="'partenaire-' + i" class="ts-champ__controle" [name]="'partenaire-' + i" maxlength="200"
+                         [(ngModel)]="ajout(i).libelle" />
+                </div>
+              } @else {
+                <div class="champ">
+                  <label [for]="'responsable-' + i">{{ ajout(i).nature === 'EQUIPE' ? 'Équipe' : 'Intervenant' }}</label>
+                  <select [id]="'responsable-' + i" class="ts-champ__controle" [name]="'responsable-' + i"
+                          [(ngModel)]="ajout(i).reference">
+                    <option value="">—</option>
+                    @for (option of options(ajout(i).nature); track option.reference) {
+                      <option [value]="option.reference">{{ option.libelle }}</option>
+                    }
+                  </select>
+                </div>
+              }
+            </div>
+            <div class="actions">
+              <button type="button" class="ts-bouton ts-bouton--discret"
+                      [attr.aria-label]="'Ajouter le responsable à l’élément ' + (i + 1)"
+                      (click)="ajouterLeResponsable(element, i)">
+                Ajouter le responsable
+              </button>
+              @if (!element.cle) {
+                <button type="button" class="ts-bouton ts-bouton--discret"
+                        [attr.aria-label]="'Retirer l’élément ' + (i + 1) + ' du formulaire'"
+                        (click)="retirerLElement(i)">
+                  Retirer cet élément
+                </button>
+              }
+            </div>
+          </div>
+        </fieldset>
+      }
+      <div class="actions">
+        <button type="button" class="ts-bouton ts-bouton--discret" (click)="ajouterUnElement()">Ajouter un élément</button>
+      </div>
+      <div class="actions">
+        <button type="submit" class="ts-bouton">Enregistrer</button>
+        <button type="button" class="ts-bouton ts-bouton--discret" (click)="mode.set(null)">Annuler</button>
+      </div>
+    </ng-template>
+  `,
+})
+export class PlansDIntervention {
+  private readonly service = inject(ServicePlansDIntervention);
+  private readonly notifications = inject(Notifications);
+  private readonly contexte = inject(ContexteUtilisateur);
+
+  protected readonly usagers = signal<readonly UsagerTrouve[]>([]);
+  protected readonly choisi = signal<UsagerTrouve | null>(null);
+  protected readonly plans = signal<readonly ResumeDuPlan[]>([]);
+  protected readonly plan = signal<PlanLu | null>(null);
+  protected readonly versionLue = signal<VersionLue | null>(null);
+  protected readonly comparaison = signal<Comparaison | null>(null);
+  protected readonly types = signal<readonly TypeDePlan[]>([]);
+  protected readonly problemes = signal<readonly ProblemeDuDossier[]>([]);
+  protected readonly possibles = signal<ResponsablesPossibles>({ equipes: [], intervenants: [] });
+  protected readonly mode = signal<'ouverture' | 'revision' | null>(null);
+  protected readonly annonce = signal('');
+  protected readonly reste = signal(false);
+  protected readonly peutRediger = computed(() =>
+    this.contexte.possedeLaPermission('dossier-sante.plans.rediger', 'ROLE_TS_INTERVENANT'),
+  );
+  protected readonly etats = ETATS;
+  private page = 0;
+  private ajouts: AjoutDeResponsable[] = [];
+
+  protected terme = '';
+  protected typeChoisi = '';
+  protected titre = '';
+  protected contenu: ContenuSaisi = { enVigueurLe: '', motif: '', elements: [] };
+  protected de = 1;
+  protected a = 1;
+
+  constructor() {
+    void this.chargerLesUsagers();
+  }
+
+  protected bilan = bilanEnClair;
+  protected valeur = valeurEnClair;
+  protected libelleEtat = etatEnClair;
+  protected libelleNature = natureEnClair;
+
+  protected responsablesEnClair(responsables: readonly { natureEnClair: string; libelle: string }[]): string {
+    return responsables.length === 0
+      ? 'Aucun'
+      : responsables.map((responsable) => `${responsable.natureEnClair} : ${responsable.libelle}`).join('; ');
+  }
+
+  protected caracteresDuType(): string {
+    const type = this.types().find((candidat) => candidat.identifiant === this.typeChoisi);
+    if (!type) {
+      return 'Le type dit qui répond du plan et qui peut y être nommé.';
+    }
+    const regles = [
+      type.interdisciplinaire ? 'chaque élément actif nomme un responsable' : null,
+      type.intersectoriel ? 'peut engager des partenaires hors de l’établissement' : null,
+      type.professionResponsable ? `profession responsable : ${type.professionResponsable}` : null,
+    ].filter((regle): regle is string => regle !== null);
+    return regles.length > 0 ? `Ce type : ${regles.join('; ')}.` : 'Ce type n’impose pas de règle particulière.';
+  }
+
+  protected ajout(index: number): AjoutDeResponsable {
+    this.ajouts[index] ??= { nature: 'INTERVENANT', reference: '', libelle: '' };
+    return this.ajouts[index];
+  }
+
+  protected options(nature: NatureDuResponsable): readonly { reference: string; libelle: string }[] {
+    return nature === 'EQUIPE' ? this.possibles().equipes : this.possibles().intervenants;
+  }
+
+  protected async rechercher(): Promise<void> {
+    this.page = 0;
+    this.usagers.set([]);
+    await this.chargerLesUsagers();
+  }
+
+  protected async pageSuivante(): Promise<void> {
+    this.page += 1;
+    await this.chargerLesUsagers();
+  }
+
+  protected async choisir(usager: UsagerTrouve): Promise<void> {
+    this.choisi.set(usager);
+    this.fermer();
+    await this.chargerLesPlans(usager);
+    this.annonce.set(`Plans de ${usager.nomAffichage} affichés.`);
+  }
+
+  protected async lire(identifiant: string): Promise<void> {
+    const usager = this.choisi();
+    if (!usager) {
+      return;
+    }
+    this.fermer();
+    try {
+      const lu = await this.service.plan(usager.identifiant, identifiant);
+      this.ouvrirLePlan(lu);
+      this.annonce.set(`Plan « ${lu.titre} » affiché.`);
+      this.focaliser('titre-plan');
+    } catch {
+      // L'intercepteur a présenté le refus; la liste reste affichée.
+    }
+  }
+
+  protected async lireLaVersion(lu: PlanLu, numero: number): Promise<void> {
+    const usager = this.choisi();
+    if (!usager) {
+      return;
+    }
+    try {
+      this.versionLue.set(await this.service.version(usager.identifiant, lu.identifiant, numero));
+      this.annonce.set(`Version ${numero} affichée.`);
+      this.focaliser('titre-version');
+    } catch {
+      // L'intercepteur a présenté la panne.
+    }
+  }
+
+  protected async comparer(lu: PlanLu): Promise<void> {
+    const usager = this.choisi();
+    if (!usager) {
+      return;
+    }
+    const [de, a] = this.de < this.a ? [this.de, this.a] : [this.a, this.de];
+    try {
+      const resultat = await this.service.comparer(usager.identifiant, lu.identifiant, de, a);
+      this.comparaison.set(resultat);
+      this.annonce.set(`Comparaison de la version ${de} à la version ${a} : ${resultat.changements.length} changement(s).`);
+      this.focaliser('titre-comparaison');
+    } catch {
+      // Deux fois la même version : le serveur l'a refusé, l'intercepteur l'a dit.
+    }
+  }
+
+  protected async preparerLOuverture(): Promise<void> {
+    if (this.mode() === 'ouverture') {
+      this.mode.set(null);
+      return;
+    }
+    this.typeChoisi = '';
+    this.titre = '';
+    this.contenu = { enVigueurLe: aujourdhui(), motif: '', elements: [elementVierge()] };
+    this.ajouts = [];
+    this.mode.set('ouverture');
+    await this.chargerLesListes();
+  }
+
+  protected async preparerLaRevision(lu: PlanLu): Promise<void> {
+    if (this.mode() === 'revision') {
+      this.mode.set(null);
+      return;
+    }
+    const usager = this.choisi();
+    if (!usager) {
+      return;
+    }
+    try {
+      const derniere = await this.service.version(usager.identifiant, lu.identifiant, lu.chronologie[0].numero);
+      this.contenu = { enVigueurLe: aujourdhui(), motif: '', elements: elementsAReviser(derniere) };
+    } catch {
+      return;
+    }
+    this.ajouts = [];
+    this.mode.set('revision');
+    await this.chargerLesListes();
+  }
+
+  protected ajouterUnElement(): void {
+    this.contenu.elements.push(elementVierge());
+  }
+
+  protected retirerLElement(index: number): void {
+    this.contenu.elements.splice(index, 1);
+    this.ajouts.splice(index, 1);
+  }
+
+  protected ajouterLeResponsable(element: ElementSaisi, index: number): void {
+    const ajout = this.ajout(index);
+    const libelle = ajout.nature === 'PARTENAIRE'
+      ? ajout.libelle.trim()
+      : this.options(ajout.nature).find((option) => option.reference === ajout.reference)?.libelle;
+    if (!libelle) {
+      this.annonce.set('Choisissez ou nommez le responsable avant de l’ajouter.');
+      return;
+    }
+    element.responsables.push({ nature: ajout.nature, reference: ajout.reference, libelle });
+    this.ajouts[index] = { nature: ajout.nature, reference: '', libelle: '' };
+    this.annonce.set(`${libelle} ajouté à l’élément ${index + 1}.`);
+  }
+
+  protected retirerLeResponsable(element: ElementSaisi, index: number): void {
+    element.responsables.splice(index, 1);
+  }
+
+  protected async enregistrerLOuverture(): Promise<void> {
+    const usager = this.choisi();
+    if (!usager) {
+      return;
+    }
+    try {
+      const identifiant = await this.service.ouvrir(usager.identifiant, this.typeChoisi, this.titre, this.contenu);
+      this.succes('Plan ouvert, version 1 enregistrée.');
+      await this.chargerLesPlans(usager);
+      await this.lire(identifiant);
+    } catch {
+      // Le refus du serveur — type désactivé, partenaire hors d'un PSI — est affiché par l'intercepteur.
+    }
+  }
+
+  protected async enregistrerLaRevision(lu: PlanLu): Promise<void> {
+    const usager = this.choisi();
+    if (!usager) {
+      return;
+    }
+    try {
+      const numero = await this.service.reviser(usager.identifiant, lu.identifiant, lu.chronologie[0].numero,
+        this.contenu);
+      this.succes(`Version ${numero} enregistrée.`);
+      await this.chargerLesPlans(usager);
+      await this.lire(lu.identifiant);
+    } catch {
+      // Version dépassée, élément retiré, rien de changé : l'intercepteur dit quoi corriger.
+    }
+  }
+
+  private succes(message: string): void {
+    this.mode.set(null);
+    this.notifications.succes(message);
+    this.annonce.set(message);
+  }
+
+  private ouvrirLePlan(lu: PlanLu): void {
+    this.plan.set(lu);
+    this.versionLue.set(lu.courante);
+    const numeros = lu.chronologie.map((version) => version.numero);
+    this.a = numeros[0] ?? 1;
+    this.de = numeros[1] ?? this.a;
+  }
+
+  private fermer(): void {
+    this.mode.set(null);
+    this.plan.set(null);
+    this.versionLue.set(null);
+    this.comparaison.set(null);
+  }
+
+  private focaliser(identifiant: string): void {
+    setTimeout(() => document.getElementById(identifiant)?.focus());
+  }
+
+  private async chargerLesListes(): Promise<void> {
+    const usager = this.choisi();
+    const [types, possibles, problemes] = await Promise.allSettled([
+      this.service.types(),
+      this.service.responsables(),
+      usager ? this.service.problemes(usager.identifiant) : Promise.resolve([]),
+    ]);
+    this.types.set(types.status === 'fulfilled' ? types.value : []);
+    this.possibles.set(possibles.status === 'fulfilled' ? possibles.value : { equipes: [], intervenants: [] });
+    this.problemes.set(problemes.status === 'fulfilled' ? problemes.value.filter((probleme) => probleme.actif) : []);
+  }
+
+  private async chargerLesUsagers(): Promise<void> {
+    try {
+      const page = await this.service.usagers(this.terme, this.page);
+      this.usagers.set(accumuler(this.usagers(), page));
+      this.reste.set(aUnePageSuivante(page));
+    } catch {
+      this.reste.set(false);
+    }
+  }
+
+  private async chargerLesPlans(usager: UsagerTrouve): Promise<void> {
+    try {
+      this.plans.set(await this.service.plans(usager.identifiant));
+    } catch {
+      this.plans.set([]);
+    }
+  }
+}
+
+/** Aujourd'hui, au format des champs de date, à l'heure du poste. */
+function aujourdhui(): string {
+  const maintenant = new Date();
+  const mois = String(maintenant.getMonth() + 1).padStart(2, '0');
+  const jour = String(maintenant.getDate()).padStart(2, '0');
+  return `${maintenant.getFullYear()}-${mois}-${jour}`;
+}

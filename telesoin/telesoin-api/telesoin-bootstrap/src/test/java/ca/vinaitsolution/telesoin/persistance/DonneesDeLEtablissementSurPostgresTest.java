@@ -110,6 +110,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         MoteursIaDEssai.peupler(jdbc, etablissement, marque);
         ConsentementsParFinaliteDEssai.peupler(jdbc, etablissement, usager, marque);
         DemandesDEssai.peupler(jdbc, etablissement, usager, marque);
+        PlansDInterventionDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -175,6 +176,12 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/consentement_finalite.csv")).contains("texte-" + marqueIci)
                 .contains("REVOCATION");
         assertThat(texte(paquet, "donnees/consentement_finalite.csv").lines().count()).isEqualTo(3);
+        // Lot D1 (077) : les plans d'intervention et leurs versions partent avec l'établissement, rien d'un autre.
+        assertThat(texte(paquet, "donnees/plan_intervention.csv")).contains("plan-" + marqueIci);
+        assertThat(texte(paquet, "donnees/plan_intervention_version.csv")).contains("auteur-" + marqueIci);
+        assertThat(texte(paquet, "donnees/plan_intervention_element.csv")).contains("objectif-" + marqueIci);
+        assertThat(texte(paquet, "donnees/plan_intervention_responsable.csv")).contains("partenaire-" + marqueIci);
+        assertThat(texte(paquet, "donnees/plan_intervention.csv").lines().count()).as("en-tête et un plan").isEqualTo(2);
         assertThat(texte(paquet, "donnees/parametre_localise.csv")).contains("auteur-" + marqueIci, territoire);
         // Lot B1 (073) : la fiche SAD, son historique et les consignes partent avec l'établissement, rien d'un autre.
         assertThat(texte(paquet, "donnees/fiche_usager.csv")).contains("preferences-" + marqueIci);

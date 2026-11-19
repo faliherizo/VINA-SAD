@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.consentement.FinaliteDeConsentement;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
+import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
@@ -124,6 +125,22 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     .valeurs(SemenceDeValeur.de("USAGER_OU_PROCHE", "Usager ou proche"),
                             SemenceDeValeur.de("CENTRE_HOSPITALIER", "Centre hospitalier")));
 
+    /* Plans d'intervention (ADR-0030) : mêmes codes et mêmes attributs que la semence de production. */
+    private static final TypeDeReferentiel TYPES_DE_PLAN = TypeDeReferentiel
+            .declarer(TypeDePlan.REFERENTIEL, "dossier-sante")
+            .attribut(ChampDeConfiguration.booleen(TypeDePlan.ATTRIBUT_INTERDISCIPLINAIRE, false))
+            .attribut(ChampDeConfiguration.booleen(TypeDePlan.ATTRIBUT_INTERSECTORIEL, false))
+            .attribut(ChampDeConfiguration.texteFacultatif(TypeDePlan.ATTRIBUT_PROFESSION_RESPONSABLE))
+            .valeurs(SemenceDeValeur.de("PTI", "Plan thérapeutique infirmier (PTI)")
+                            .avec(TypeDePlan.ATTRIBUT_PROFESSION_RESPONSABLE, "INFIRMIERE"),
+                    SemenceDeValeur.de("PLAN_DE_SOINS", "Plan de soins"),
+                    SemenceDeValeur.de("PI", "Plan d'intervention (PI)"),
+                    SemenceDeValeur.de("PII", "Plan d'intervention interdisciplinaire (PII)")
+                            .avec(TypeDePlan.ATTRIBUT_INTERDISCIPLINAIRE, "true"),
+                    SemenceDeValeur.de("PSI", "Plan de services individualisé (PSI)")
+                            .avec(TypeDePlan.ATTRIBUT_INTERDISCIPLINAIRE, "true")
+                            .avec(TypeDePlan.ATTRIBUT_INTERSECTORIEL, "true"));
+
     private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
     private final ChargementDesReferentiels chargement;
     private final ConsulterLesReferentiels consultation;
@@ -135,7 +152,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                                 Consultation.REFERENTIEL_DU_TYPE, SignesVitaux.REFERENTIEL_DE_LA_VOIE,
                                 LigneDeMedication.REFERENTIEL_DE_LA_SOURCE, AllergieOuIntolerance.REFERENTIEL_DE_LA_CATEGORIE,
                                 AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE,
-                                Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE),
+                                Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE, TypeDePlan.REFERENTIEL),
                 DescripteurDeModule.declarer("communication", "1", Set.of(), Set.of("communication"), false)
                         .avecReferentiels(SessionAppel.REFERENTIEL_DE_LA_NATURE),
                 DescripteurDeModule.declarer("identite", "1", Set.of(), Set.of("profil"), true)
@@ -184,6 +201,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 motifsDeFermeture(), TYPES_DE_BENEFICIAIRE, PROGRAMMES, SERVICES, TYPES_D_UNITE, FINALITES, MOYENS_DE_RECUEIL));
         declares.addAll(FICHE_USAGER);
         declares.addAll(DEMANDES);
+        declares.add(TYPES_DE_PLAN);
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules, declares),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {
