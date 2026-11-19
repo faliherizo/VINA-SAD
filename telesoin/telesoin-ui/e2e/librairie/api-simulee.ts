@@ -6,6 +6,7 @@ import { modeDEmploiLivre } from './mode-d-emploi-livre';
 import { simulerLesDemandes } from './demandes-simulees';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
+import { simulerLaConservation } from './conservation-simulee';
 import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
 
@@ -676,7 +677,7 @@ interface Options {
 const MODULES_DECLARES: readonly string[] = [
   'plateforme', 'referentiel', 'identite', 'modele', 'organisation', 'usager', 'questionnaires',
   'telesurveillance', 'dossier-sante', 'education', 'espace-usager', 'objets-connectes',
-  'communication', 'rapports', 'ia-assistance', 'demandes',
+  'communication', 'rapports', 'ia-assistance', 'demandes', 'conservation',
 ];
 
 /**
@@ -694,7 +695,7 @@ const ECRANS_WEB: readonly string[] = [
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
-  '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention',
+  '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2612,6 +2613,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot D1 (critères 4.2 et 4.11) : plans d'intervention, versions et comparaison.
   await simulerLesPlansDIntervention(page);
+
+  // Lot TI 9 (critère 16.19) : calendrier de conservation, gels et épurations.
+  await simulerLaConservation(page);
 }
 
 async function repondreALEcriture(

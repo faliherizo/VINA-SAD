@@ -186,7 +186,12 @@ public class ConfigurationRoles {
                         "plateforme.evenements-securite.observer", "plateforme.donnees.exporter",
                         "plateforme.cycles-de-vie.administrer", "plateforme.destructions.consulter", CATALOGUE,
                         CONSOLE, RATTACHEMENTS_INTERVENANTS, RATTACHEMENTS_USAGERS, CHARGE_DES_TERRITOIRES,
-                        "organisation.parametres-locaux.administrer"),
+                        "organisation.parametres-locaux.administrer",
+                        // ADR-0036 : l'approbation revient à l'administration, jamais à la personne qui a
+                        // proposé (vérifié par le domaine, non par la permission).
+                        "conservation.calendrier.consulter", "conservation.calendrier.administrer",
+                        "conservation.gels.gerer", "conservation.epurations.proposer",
+                        "conservation.epurations.approuver"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

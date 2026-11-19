@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferenti
 import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
+import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
@@ -87,6 +88,20 @@ public class ConfigurationModules {
                         // DYN-05 — calendrier de l'établissement : dates d'effet des paramètres et
                         // bornes du journal. Le défaut est celui de la plateforme (telesoin.fuseau-horaire).
                         ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto"));
+    }
+
+    /**
+     * Conservation, gel et épuration (critère 16.19 du Devis, ADR-0036) : socle, parce que tout
+     * établissement applique son calendrier de conservation. Au-dessus des référentiels, où vivent ses
+     * catégories, et, par eux, du socle de la plateforme, dont il réutilise le moteur de destruction et
+     * la chaîne du journal.
+     */
+    @Bean
+    public DescripteurDeModule moduleConservation() {
+        return DescripteurDeModule.declarer("conservation", VERSION, Set.of("referentiel"), Set.of("conservation"), true)
+                .avecPermissions("calendrier.consulter", "calendrier.administrer", "gels.gerer", "epurations.proposer",
+                        "epurations.approuver")
+                .avecReferentiels(CategorieDeConservation.REFERENTIEL);
     }
 
     /**

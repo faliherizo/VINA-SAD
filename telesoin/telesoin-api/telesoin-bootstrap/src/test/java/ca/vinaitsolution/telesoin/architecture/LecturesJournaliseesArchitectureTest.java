@@ -74,6 +74,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("cohorte", "usagers suivis et leur état"),
             Map.entry("communication", "messages, appels et rappels échangés avec un usager"),
             Map.entry("consentement", "consentements d'un usager"),
+            Map.entry("conservation", "calendrier de conservation, gels désignant un usager, épuration et "
+                    + "destruction des dossiers échus (ADR-0036)"),
             Map.entry("demande", "demandes de services : motif, besoins, usager visé"),
             Map.entry("donnees", "export et destruction de toutes les données de l'établissement"),
             Map.entry("dossier", "dossier de télésurveillance : mesures, alertes, suivi"),
@@ -131,6 +133,10 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("EchangerDesMessages.marquerLu", "accusé de lecture : écrit une date, ne rend aucun contenu; "
                     + "la lecture du fil est journalisée (CONSULTER_LES_MESSAGES)"),
             Map.entry("HoraireDesRappels.enVigueur", CONFIGURATION),
+            // Contexte « plan » classé santé après coup (e077302) : ces deux lectures ne désignent aucun usager.
+            Map.entry("ConsulterLesPlansDIntervention.types", CONFIGURATION),
+            Map.entry("RedigerLesPlansDIntervention.responsables", "équipes actives et intervenants de "
+                    + "l'établissement qu'un plan peut nommer : annuaire, sans usager ni contenu du dossier"),
             Map.entry("ReglerLesRappels.consulter", CONFIGURATION),
             Map.entry("PasserUnAppel.quitter", "départ d'un participant : ne lit ni n'écrit rien du dossier; "
                     + "l'entrée et la fin de l'appel sont journalisées"),
@@ -165,9 +171,6 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("ConnecterUnAppareil.appairagesDe", "appareils appairés : modèle, numéro de série, état, sans "
                     + "mesure; l'appairage est journalisé (APPAIRER_APPAREIL), les trames le sont à la lecture"),
             Map.entry("ConnecterUnAppareil.lister", "appareils appairés : modèle, numéro de série, état, sans mesure"),
-            Map.entry("ConsulterLesPlansDIntervention.types", CONFIGURATION),
-            Map.entry("RedigerLesPlansDIntervention.responsables", "équipes et intervenants actifs qu'on peut "
-                    + "nommer responsables d'un plan : annuaire de l'établissement, sans usager"),
             Map.entry("ConsulterLeCatalogueDesAppareils.modeles", CONFIGURATION),
             Map.entry("ConsulterLeCatalogueDesAppareils.modele", CONFIGURATION),
             Map.entry("ConsulterLeCatalogueDesAppareils.exigerLaConsultation", GARDE),

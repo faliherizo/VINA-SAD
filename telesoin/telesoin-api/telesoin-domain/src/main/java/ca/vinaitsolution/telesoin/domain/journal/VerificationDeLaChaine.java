@@ -12,11 +12,22 @@ import java.util.Optional;
 public final class VerificationDeLaChaine {
 
     private final FonctionDEmpreinte fonction;
-    private TeteDeChaine derniere = TeteDeChaine.origine();
+    private final TeteDeChaine depart;
+    private TeteDeChaine derniere;
     private Rupture rupture;
 
     public VerificationDeLaChaine(FonctionDEmpreinte fonction) {
+        this(fonction, TeteDeChaine.origine());
+    }
+
+    /**
+     * Vérification qui repart d'une ancre (ADR-0036) : après l'épuration du début du journal, la
+     * première entrée restante doit suivre exactement la dernière entrée retirée.
+     */
+    public VerificationDeLaChaine(FonctionDEmpreinte fonction, TeteDeChaine depart) {
         this.fonction = fonction;
+        this.depart = depart;
+        this.derniere = depart;
     }
 
     /** Examine le maillon suivant; faux dès que la chaîne est rompue, à ce maillon ou avant. */
@@ -44,8 +55,9 @@ public final class VerificationDeLaChaine {
         }
     }
 
+    /** Entrées vérifiées depuis le point de départ : l'origine, ou l'ancre d'une épuration. */
     public long entreesVerifiees() {
-        return derniere.rang();
+        return derniere.rang() - depart.rang();
     }
 
     /** Dernier maillon reconnu intègre : l'empreinte à conserver hors de la base pour l'ancrer. */

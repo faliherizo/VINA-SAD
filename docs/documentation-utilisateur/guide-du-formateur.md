@@ -528,6 +528,18 @@ Après une période sans activité fixée par votre établissement, la session s
 - **Règles** — Une valeur ne se supprime pas : désactivée, elle n'est plus proposée, et les données qui la portent restent lisibles. « Réactiver » la propose de nouveau. Le code — majuscules, chiffres, tiret ou soulignement — ne changera plus : il sert aux imports, exports et correspondances.
 - **En cas de difficulté** — « Aucun référentiel pour vos modules » : aucun module actif de l'établissement ne déclare de liste de valeurs.
 
+## Conservation, gel et épuration des données (module `conservation`)
+
+### Écran « Conservation et épuration » — web, `/conservation`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Appliquer le calendrier de conservation approuvé par votre organisme (Devis 16.19) : combien de temps chaque catégorie de données est conservée, les gels qui suspendent toute épuration, et les épurations qui détruisent ce qui est échu, après approbation, avec leur rapport d'exécution.
+- **Fixer une durée de conservation** — Dans « Calendrier de conservation », « Nouvelle version » sous la catégorie : choisissez « À fixer », une durée en mois ou « Conservation permanente », le point de départ (inscription, dernière activité, fin du dernier épisode, ou date de l'entrée pour le journal), la date d'entrée en vigueur et la référence de l'approbation du calendrier, puis « Consigner la version ». Les versions précédentes restent lisibles sous « Versions de… ». Tant qu'une durée est à fixer, rien n'est détruit. Le journal d'utilisation se conserve au moins 12 mois.
+- **Poser ou lever un gel** — Dans « Gels », « Poser un gel » : visez un usager (son identifiant, tel qu'à sa fiche) ou une catégorie, indiquez le motif et l'autorité qui l'ordonne, puis « Poser le gel ». Tant qu'il est actif, rien de ce qu'il vise n'est épuré, et le journal d'utilisation ne l'est pas non plus. « Lever » le retire, avec son propre motif et son autorité; le gel levé reste à l'historique.
+- **Proposer, approuver ou refuser une épuration** — L'ordonnanceur propose chaque jour ce qui est échu et n'est pas gelé; « Proposer une épuration » le fait sur-le-champ. « Voir le détail » liste chaque élément, son échéance et la règle qui le fonde. Une autre personne que celle qui a proposé coche « Je comprends que cette destruction est irréversible » puis « Approuver et détruire », ou indique un motif et « Refuser l'épuration ».
+- **Lire le rapport d'exécution** — Après l'approbation, « Rapport d'exécution » dit, élément par élément, ce qui a été détruit (avec l'instruction de destruction, visible aussi à l'écran Destruction des renseignements), épargné — gelé ou plus échu au moment d'agir — ou en échec. Le rapport est conservé.
+- **En cas de difficulté** — « Rien n'est échu » : aucune donnée n'a dépassé sa durée, ou les durées sont à fixer. « Une proposition attend déjà » : décidez d'abord celle qui attend. « Celui qui propose ne l'approuve pas » : demandez à une autre personne de l'administration.
+
 ## Modèles de paramétrage (module `modele`)
 
 ### Écran « Modèles de paramétrage » — web, `/exploitation/modeles-de-parametrage`

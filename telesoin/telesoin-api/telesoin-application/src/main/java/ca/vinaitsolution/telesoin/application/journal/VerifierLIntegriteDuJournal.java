@@ -3,7 +3,9 @@ package ca.vinaitsolution.telesoin.application.journal;
 import ca.vinaitsolution.telesoin.domain.journal.ChaineDuJournal;
 import ca.vinaitsolution.telesoin.domain.journal.FonctionDEmpreinte;
 import ca.vinaitsolution.telesoin.domain.journal.MaillonDuJournal;
+import ca.vinaitsolution.telesoin.domain.journal.RegistreDesAncres;
 import ca.vinaitsolution.telesoin.domain.journal.Rupture;
+import ca.vinaitsolution.telesoin.domain.journal.TeteDeChaine;
 import ca.vinaitsolution.telesoin.domain.journal.VerificationDeLaChaine;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -28,19 +30,24 @@ public class VerifierLIntegriteDuJournal {
 
     private final ChaineDuJournal chaine;
     private final FonctionDEmpreinte fonction;
+    private final RegistreDesAncres ancres;
 
-    public VerifierLIntegriteDuJournal(ChaineDuJournal chaine, FonctionDEmpreinte fonction) {
+    public VerifierLIntegriteDuJournal(ChaineDuJournal chaine, FonctionDEmpreinte fonction, RegistreDesAncres ancres) {
         this.chaine = chaine;
         this.fonction = fonction;
+        this.ancres = ancres;
     }
 
     /**
      * @param entreesAnterieures entrées consignées avant la mise en place du scellement : présentes,
      *                           mais que rien ne permet de vérifier
      * @param rupture            premier endroit où la chaîne ne se vérifie plus; absent si intègre
+     * @param entreesEpurees     rang de l'ancre : entrées retirées du début de la chaîne par l'épuration
+     *                           selon le calendrier de conservation (ADR-0036), la vérification repartant
+     *                           de l'empreinte de la dernière retirée
      */
     public record VueIntegrite(boolean integre, long entreesVerifiees, long entreesAnterieures,
-                               String empreinteDeTete, VueRupture rupture) {
+                               String empreinteDeTete, VueRupture rupture, long entreesEpurees) {
     }
 
     public record VueRupture(long rang, String motif, String libelleMotif, Instant survenuA) {
@@ -50,17 +57,18 @@ public class VerifierLIntegriteDuJournal {
         contexte.exigerPermission("plateforme.journal.consulter", Role.ROLE_TS_ADMINISTRATION,
                 Role.ROLE_TS_PILOTAGE);
         IdentifiantEtablissement etablissement = contexte.etablissement();
-        VerificationDeLaChaine verification = new VerificationDeLaChaine(fonction);
-        parcourir(etablissement, verification);
+        TeteDeChaine ancre = ancres.ancre(etablissement);
+        VerificationDeLaChaine verification = new VerificationDeLaChaine(fonction, ancre);
+        parcourir(etablissement, verification, ancre.rang());
         verification.conclure(chaine.tete(etablissement));
         VueRupture rupture = verification.rupture().map(VerifierLIntegriteDuJournal::versVue).orElse(null);
         return new VueIntegrite(rupture == null, verification.entreesVerifiees(),
                 chaine.entreesAnterieuresAuScellement(etablissement),
-                verification.derniereVerifiee().empreinte().valeur(), rupture);
+                verification.derniereVerifiee().empreinte().valeur(), rupture, ancre.rang());
     }
 
-    private void parcourir(IdentifiantEtablissement etablissement, VerificationDeLaChaine verification) {
-        long apres = 0;
+    private void parcourir(IdentifiantEtablissement etablissement, VerificationDeLaChaine verification, long depuis) {
+        long apres = depuis;
         List<MaillonDuJournal> lot;
         do {
             lot = chaine.maillons(etablissement, apres, TAILLE_DU_LOT);

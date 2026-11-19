@@ -36,6 +36,11 @@ public class PerimetreDeLaDestruction {
             + "la destruction, conservés au moins 3 ans (annexe 10.23.06 A); ils ne contiennent que des noms de "
             + "tables, des nombres de lignes, des empreintes et l'identité des intervenants.";
 
+    static final String CONSERVATION_DE_L_EPURATION = "Gels et propositions d'épuration du calendrier de "
+            + "conservation (Devis 16.19, ADR-0036) : preuves de la décision de conserver ou de détruire, en ajout "
+            + "seul; ils ne portent que l'identifiant technique de l'usager, des dates et des motifs. Ils sont "
+            + "effacés avec l'établissement au terme du contrat.";
+
     private static final Map<String, String> CONSERVEES_A_LA_FIN_DU_CONTRAT = Map.of(
             "etablissement", "Registre des établissements : code, nom et état (clôturé), sans renseignement personnel; "
                     + "ancre du journal d'effacement et de l'attestation.",
@@ -75,7 +80,9 @@ public class PerimetreDeLaDestruction {
                     + "journal est effacé avec l'établissement au terme du contrat.",
             "appareil", "Inventaire du parc de l'établissement : l'appareil n'est pas un renseignement de l'usager. "
                     + "Seul l'identifiant technique de son dernier porteur y demeure, sans plus rien à quoi le relier.",
-            "instruction_destruction", CONSERVATION_DES_PREUVES);
+            "instruction_destruction", CONSERVATION_DES_PREUVES,
+            "gel_de_conservation", CONSERVATION_DE_L_EPURATION,
+            "element_d_epuration", CONSERVATION_DE_L_EPURATION);
 
     /** Rattachements sans clé étrangère déclarée en base, mais qui suivent un compte. */
     static final List<Relation> RATTACHEMENTS_AUX_COMPTES = List.of(

@@ -1,0 +1,62 @@
+package ca.vinaitsolution.telesoin.domain.conservation;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Rapport d'exécution d'une épuration approuvée (Devis 16.19 : « avec rapports d'exécution »),
+ * conservé en ajout seul : élément par élément, ce qui a été détruit, épargné ou a échoué, et pourquoi.
+ *
+ * <p>La destruction d'un dossier y renvoie à son instruction, dont le journal d'effacement (conservé
+ * 3 ans, annexe 10.23.06 A) détaille les tables, les lignes et les empreintes.
+ */
+public record RapportDEpuration(UUID proposition, IdentifiantEtablissement etablissement, String executeePar,
+                                Instant debut, Instant fin, List<Resultat> resultats) {
+
+    /**
+     * @param rang        rang de l'élément de la proposition
+     * @param instruction instruction de destruction inscrite au registre, pour un dossier détruit
+     * @param volume      lignes ou entrées effacées, quand l'élément a été détruit
+     */
+    public record Resultat(int rang, IssueDeLEpuration issue, String detail, Optional<UUID> instruction,
+                           Optional<Long> volume) {
+
+        public Resultat {
+            if (issue == null || detail == null || detail.isBlank() || instruction == null || volume == null) {
+                throw new RegleMetierViolee("Chaque résultat d'épuration dit son issue et pourquoi.");
+            }
+        }
+
+        public static Resultat detruit(int rang, String detail, Optional<UUID> instruction, long volume) {
+            return new Resultat(rang, IssueDeLEpuration.DETRUIT, detail, instruction, Optional.of(volume));
+        }
+
+        public static Resultat epargne(int rang, String detail) {
+            return new Resultat(rang, IssueDeLEpuration.EPARGNE, detail, Optional.empty(), Optional.empty());
+        }
+
+        public static Resultat echec(int rang, String detail) {
+            return new Resultat(rang, IssueDeLEpuration.ECHEC, detail, Optional.empty(), Optional.empty());
+        }
+    }
+
+    public RapportDEpuration {
+        if (proposition == null || etablissement == null || executeePar == null || debut == null || fin == null
+                || resultats == null) {
+            throw new RegleMetierViolee("Un rapport d'épuration dit quelle proposition, par qui, quand et avec quels "
+                    + "résultats.");
+        }
+        if (fin.isBefore(debut)) {
+            throw new RegleMetierViolee("Une épuration ne finit pas avant d'avoir commencé.");
+        }
+        resultats = List.copyOf(resultats);
+    }
+
+    public long compter(IssueDeLEpuration issue) {
+        return resultats.stream().filter(resultat -> resultat.issue() == issue).count();
+    }
+}

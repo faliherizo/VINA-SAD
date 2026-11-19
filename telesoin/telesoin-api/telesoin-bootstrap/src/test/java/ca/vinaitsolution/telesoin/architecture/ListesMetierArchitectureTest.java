@@ -128,7 +128,16 @@ class ListesMetierArchitectureTest {
                     + " actif, une équipe active, ou rien pour un partenaire nommé (SaisieDesPlans); une nature ajoutée"
                     + " ne serait vérifiée par aucun code"),
             Map.entry("plan/ComparaisonDeVersions.Nature", "nature d'un changement calculée par la comparaison de"
-                    + " deux versions, jamais saisie"));
+                    + " deux versions, jamais saisie"),
+            // ADR-0036 : les catégories du calendrier sont un référentiel (categorie-de-conservation); restent
+            // codés ce que la plateforme sait épurer et les faits qu'elle sait dater.
+            Map.entry("conservation/ObjetConserve", "chaque objet désigne un traitement codé (destruction du dossier"
+                    + " par le moteur de destruction, épuration du journal sous ancre); une catégorie s'y rattache par"
+                    + " son attribut objetConserve, et un objet ajouté ne serait épuré par aucun code"),
+            Map.entry("conservation/PointDeDepart", "chaque point de départ est une date que le code sait lire"
+                    + " (FaitsDeConservation); une valeur ajoutée ne serait datée par rien"),
+            Map.entry("conservation/IssueDeLEpuration", "issue constatée par l'exécution d'une épuration, jamais"
+                    + " saisie"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("alerte/EtatAlerte", "US-208"),
@@ -156,6 +165,8 @@ class ListesMetierArchitectureTest {
             Map.entry("plan/EtatDeLElement", "US-208 — actif, atteint, cessé : le code exige le résultat atteint de"
                     + " l'un et le motif de l'autre (ElementDuPlan.Suivi), et la comparaison en tire « atteint » et"
                     + " « cessé » (ADR-0030)"),
+            Map.entry("conservation/SituationDeLEpuration", "position d'une proposition d'épuration calculée de"
+                    + " sa décision (ADR-0036), jamais saisie"),
             Map.entry("plan/SituationDeLaVersion", "situation calculée par les dates d'entrée en vigueur des"
                     + " versions d'un plan (ADR-0030), jamais saisie"));
 

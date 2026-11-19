@@ -56,6 +56,7 @@ class JournauxTechniquesArchitectureTest {
     private static final Map<String, String> CLASSES_QUI_JOURNALISENT = Map.of(
             "ConfigurationModules", "clé et date de retrait d'un module absent de la version déployée",
             "OrdonnanceurEcheances", "nombres d'éléments traités par les tâches planifiées",
+            "OrdonnanceurDesEpurations", "nombre de propositions d'épuration faites (ADR-0036)",
             "AspectJournalisation", "acte dont la trace n'a pu s'écrire, et l'exception de la base; aucun "
                     + "argument de l'acte",
             "JournalDesAuthentificationsAuJournal", "journal de sécurité : établissement, compte de connexion, "

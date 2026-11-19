@@ -333,7 +333,19 @@ public enum ActeJournalise {
      * partagé cherche quand la session s'est fermée, et une attaque par essais se lit au verrouillage.
      */
     FERMER_SESSION("Fermeture d'une session (déconnexion, inactivité ou compte retiré)", false),
-    VERROUILLER_UN_COMPTE("Compte ou second facteur verrouillé après des échecs répétés", false);
+    VERROUILLER_UN_COMPTE("Compte ou second facteur verrouillé après des échecs répétés", false),
+
+    /*
+     * Conservation, gel et épuration (devis 16.19, ADR-0036) : chaque geste qui décide du sort d'une
+     * donnée — règle du calendrier, gel, proposition, approbation, refus — et leur consultation.
+     */
+    CONSULTER_LA_CONSERVATION("Consultation du calendrier de conservation, des gels ou des épurations", false),
+    ADMINISTRER_LA_CONSERVATION("Version d'une règle du calendrier de conservation consignée", false),
+    POSER_UN_GEL("Gel de conservation posé sur un usager ou une catégorie", false),
+    LEVER_UN_GEL("Gel de conservation levé", false),
+    PROPOSER_UNE_EPURATION("Épuration selon le calendrier de conservation proposée", false),
+    APPROUVER_UNE_EPURATION("Épuration approuvée et exécutée", false),
+    REFUSER_UNE_EPURATION("Épuration refusée", false);
 
     private final String libelle;
     private final boolean clinique;
