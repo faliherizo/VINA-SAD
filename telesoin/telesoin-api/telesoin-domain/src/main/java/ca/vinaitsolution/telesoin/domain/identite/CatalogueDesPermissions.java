@@ -10,12 +10,12 @@ import java.util.TreeSet;
 /**
  * Permissions qu'un rôle d'établissement peut contenir : celles que déclarent les modules, moins
  * celles de l'exploitation de la plateforme (ADR-0007) — aucun rôle d'établissement ne peut
- * inscrire un établissement ni activer un module.
+ * inscrire un établissement, activer un module ni publier une note de version (ADR-0038).
  */
 public final class CatalogueDesPermissions {
 
     private static final Set<String> RESERVEES_A_L_EXPLOITATION =
-            Set.of("plateforme.etablissements.gerer", "plateforme.modules.gerer");
+            Set.of("plateforme.etablissements.gerer", "plateforme.modules.gerer", "plateforme.notes-de-version.rediger");
 
     private final SortedSet<String> composables;
 

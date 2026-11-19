@@ -82,7 +82,9 @@ public class ConfigurationModules {
                         "donnees.exporter", "cycles-de-vie.administrer",
                         "destructions.consulter", "utilisation.consulter",
                         // Devis 16.7 (ADR-0037) : l'établissement voit et décide des accès de soutien.
-                        "soutien.consulter", "soutien.decider")
+                        "soutien.consulter", "soutien.decider",
+                        // Devis 15.3 (ADR-0038) : réservée à l'exploitation, comme l'activation des modules.
+                        "notes-de-version.rediger")
                 .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
                         // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une

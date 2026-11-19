@@ -76,6 +76,70 @@ describe('Nouveautés', () => {
     expect(page.querySelector('[role="status"]')!.textContent).toContain('1 note de livraison.');
   });
 
+  it('Devis 15.3 — présente chaque note de version par rubrique et par public, avec sa date d’effet', async () => {
+    http.expectOne(urlApi('/api/nouveautes')).flush({
+      ...NOUVEAUTES,
+      notesDeVersion: [
+        {
+          numeroDeVersion: '2.4.0',
+          titre: 'Mise à jour de décembre',
+          publieeLe: '2026-12-01',
+          dateDEffet: '2026-12-08',
+          enVigueur: false,
+          elements: [
+            { rubrique: 'NOUVEAUTE', publicVise: 'UTILISATEURS', texte: 'Export JSON Lines' },
+            { rubrique: 'ACTION_ATTENDUE', publicVise: 'ADMINISTRATEURS', texte: 'Relire le dictionnaire' },
+            { rubrique: 'ACTION_ATTENDUE', publicVise: 'UTILISATEURS', texte: 'Se reconnecter' },
+          ],
+        },
+        {
+          numeroDeVersion: '2.3.0',
+          titre: 'Mise à jour de novembre',
+          publieeLe: '2026-11-01',
+          dateDEffet: '2026-11-08',
+          enVigueur: true,
+          elements: [{ rubrique: 'MODIFICATION', publicVise: 'UTILISATEURS', texte: 'Menu réorganisé' }],
+        },
+      ],
+    });
+    await stabiliser(fixture);
+
+    const annonces = page.querySelectorAll('.annonce');
+    expect(annonces.length).toBe(2);
+    expect(annonces[0]!.querySelector('h3')!.textContent).toContain('Version 2.4.0 — Mise à jour de décembre');
+    expect(annonces[0]!.querySelector('.ts-badge')!.textContent).toContain('À venir');
+    expect(annonces[0]!.querySelector('time[datetime="2026-12-08"]')).not.toBeNull();
+    const rubriques = Array.from(annonces[0]!.querySelectorAll('h4')).map((titre) => titre.textContent?.trim());
+    expect(rubriques).toEqual(['Nouveautés', 'Actions attendues']);
+    const publics = Array.from(annonces[0]!.querySelectorAll('.annonce__public')).map((p) => p.textContent?.trim());
+    expect(publics).toEqual(['Pour les utilisateurs', 'Pour les utilisateurs', 'Pour les administrateurs']);
+    expect(annonces[1]!.querySelector('.ts-badge')!.textContent).toContain('En vigueur');
+    expect(page.querySelector('[role="status"]')!.textContent)
+      .toContain('Version 0.1.0-SNAPSHOT, 2 notes de livraison, 2 notes de version.');
+  });
+
+  it('dit qu’aucune note de version n’est publiée, même d’un serveur qui n’en connaît pas', async () => {
+    http.expectOne(urlApi('/api/nouveautes')).flush({
+      ...NOUVEAUTES,
+      notesDeVersion: [
+        {
+          numeroDeVersion: '2.4.0', titre: 'Unique', publieeLe: '2026-12-01', dateDEffet: '2026-12-08',
+          enVigueur: false, elements: [],
+        },
+      ],
+    });
+    await stabiliser(fixture);
+    expect(page.querySelector('[role="status"]')!.textContent).toContain('1 note de version.');
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(Nouveautes);
+    page = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    http.expectOne(urlApi('/api/nouveautes')).flush(NOUVEAUTES);
+    await stabiliser(fixture);
+    expect(page.textContent).toContain('Aucune note de version publiée pour le moment.');
+  });
+
   it('dit les nouveautés indisponibles quand le serveur ne répond pas', async () => {
     http.expectOne(urlApi('/api/nouveautes')).flush('panne', { status: 503, statusText: 'Panne' });
     await stabiliser(fixture);

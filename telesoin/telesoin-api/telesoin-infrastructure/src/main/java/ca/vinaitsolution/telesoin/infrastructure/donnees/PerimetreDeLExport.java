@@ -63,7 +63,10 @@ public class PerimetreDeLExport {
                     + " and code_questionnaire" + QUESTIONNAIRE_SANS_AUTRE_PROPRIETAIRE, PUBLIEE_OU_COMMUNE),
             "module_catalogue", new Selection("true", COMMUNE),
             "module_dependance", new Selection("true", COMMUNE),
-            "sante_produit", new Selection("true", COMMUNE));
+            "sante_produit", new Selection("true", COMMUNE),
+            // Devis 15.3 (ADR-0038) : les notes de version publiées sont la documentation remise à tous;
+            // les brouillons sont des documents de travail de l'exploitation.
+            "note_de_version", new Selection("etat = 'PUBLIEE'", COMMUNE));
 
     /** Tables sans colonne d'établissement, qui suivent leur ligne parente. */
     private static final Map<String, Parent> PARENTS = Map.ofEntries(
@@ -78,6 +81,7 @@ public class PerimetreDeLExport {
             Map.entry("equipe_membre", new Parent("equipe_id", "equipe", "identifiant")),
             Map.entry("jeu_seuils", new Parent("usager_id", "usager", "identifiant")),
             Map.entry("jeu_seuils_ligne", new Parent("jeu_seuils_id", "jeu_seuils", "id")),
+            Map.entry("note_de_version_element", new Parent("note", "note_de_version", "identifiant")),
             Map.entry("paquet_de_donnees_fichier", new Parent("paquet_id", "paquet_de_donnees", "id")),
             Map.entry("protocole_brouillon_parametre", new Parent("code_protocole", "protocole_brouillon", "code")),
             Map.entry("protocole_brouillon_questionnaire",
@@ -120,6 +124,11 @@ public class PerimetreDeLExport {
 
         public String fichier() {
             return "donnees/" + table.nom() + ".csv";
+        }
+
+        /** La même table en JSON Lines (Devis 22.2, ADR-0038). */
+        public String fichierJsonLignes() {
+            return "donnees-jsonl/" + table.nom() + ".jsonl";
         }
 
         public List<String> nomsDesColonnes() {

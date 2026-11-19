@@ -356,6 +356,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Ce que la version déployée sait offrir',
       },
       {
+        libelle: 'Notes de version',
+        chemin: '/exploitation/notes-de-version',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Annoncer chaque mise à jour avant son déploiement',
+      },
+      {
         libelle: 'Événements de sécurité',
         chemin: '/exploitation/evenements-de-securite',
         roles: ['ROLE_TS_SUPER_ADMIN'],

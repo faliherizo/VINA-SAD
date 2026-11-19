@@ -44,7 +44,7 @@ test.describe('FONC-S12 — nouveautés', () => {
     await expect(version.getByText(nouveautes.version.numero)).toBeVisible();
     await expect(version.getByText(nouveautes.version.commit)).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'Version' }))
-      .toHaveText(`Version ${nouveautes.version.numero}, ${nouveautes.notes.length} notes de livraison.`);
+      .toHaveText(`Version ${nouveautes.version.numero}, ${nouveautes.notes.length} notes de livraison, 1 note de version.`);
 
     const notes = page.getByRole('region', { name: 'Notes de livraison' }).locator('li.note');
     await expect(notes).toHaveCount(nouveautes.notes.length);

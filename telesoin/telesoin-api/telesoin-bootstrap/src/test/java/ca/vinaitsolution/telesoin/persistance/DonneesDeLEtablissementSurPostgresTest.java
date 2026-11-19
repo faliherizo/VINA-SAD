@@ -288,6 +288,49 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("Devis 22.2 — chaque table est aussi en JSON Lines, typée, et le paquet se réimporte à l'identique")
+    void reimportDesJsonLignes() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+        String marque = UUID.randomUUID().toString().substring(0, 8);
+        peupler(ici, marque);
+        peupler(voisin, UUID.randomUUID().toString().substring(0, 8));
+        // Seule colonne binaire du schéma : la photo du profil, en Base64 dans le paquet.
+        jdbc.update("insert into profil_utilisateur (identifiant_utilisateur, etablissement, nom_affichage, photo, "
+                        + "photo_type, photo_deposee_a) values (?, ?, 'Compte', ?, 'image/png', ?)",
+                "compte-" + marque, ici.code(), new byte[] {0, 1, 2, (byte) 0xff}, Timestamp.from(Instant.now()));
+
+        byte[] archive = exporter(ici, null);
+        Map<String, byte[]> paquet = decompresser(archive);
+
+        String usagers = texte(paquet, "donnees-jsonl/usager.jsonl");
+        JsonNode usager = JSON.readTree(usagers.lines().filter(ligne -> ligne.contains("NAM" + marque)).findFirst()
+                .orElseThrow());
+        assertThat(usager.get("date_naissance").asText()).isEqualTo("1950-01-02");
+        assertThat(usager.get("prenom").asText()).isEqualTo("Prenom, \"" + marque + "\"");
+        JsonNode compte = JSON.readTree(texte(paquet, "donnees-jsonl/compte_utilisateur.jsonl").lines()
+                .filter(ligne -> ligne.contains("compte-" + marque)).findFirst().orElseThrow());
+        assertThat(compte.get("actif").isBoolean()).isTrue();
+        assertThat(compte.get("echecs_consecutifs").isNumber()).isTrue();
+        assertThat(compte.has("empreinte_mot_de_passe")).isFalse();
+        JsonNode dictionnaire = JSON.readTree(paquet.get("dictionnaire.json"));
+        assertThat(dictionnaire.get("format").asText()).isEqualTo("telesoin-paquet-de-donnees/2");
+        assertThat(dictionnaire.get("tables").get(0).get("fichierJsonLignes").asText()).startsWith("donnees-jsonl/");
+        assertThat(paquet.keySet().stream().filter(nom -> nom.startsWith("donnees-jsonl/")).count())
+                .isEqualTo(paquet.keySet().stream().filter(nom -> nom.startsWith("donnees/")).count());
+
+        List<ReimportDuPaquet.Rapprochement> rapprochements = new ReimportDuPaquet(jdbc, schema).rapprocher(archive, ici);
+
+        assertThat(rapprochements).hasSizeGreaterThan(70);
+        assertThat(rapprochements).filteredOn(rapprochement -> !rapprochement.concorde())
+                .as("tables dont le réimport ne concorde pas avec la base").isEmpty();
+        assertThat(rapprochements).filteredOn(rapprochement -> rapprochement.table().equals("profil_utilisateur"))
+                .singleElement().satisfies(profil -> assertThat(profil.lignesReimportees()).isPositive());
+        assertThat(rapprochements).filteredOn(rapprochement -> rapprochement.table().equals("usager"))
+                .singleElement().satisfies(lu -> assertThat(lu.lignesEnBase()).isEqualTo(1));
+    }
+
+    @Test
     @DisplayName("chaque table du schéma est classée, et chaque table et colonne exportée a sa signification")
     void dictionnaireComplet() {
         List<TableDuSchema> tables = schema.tables();

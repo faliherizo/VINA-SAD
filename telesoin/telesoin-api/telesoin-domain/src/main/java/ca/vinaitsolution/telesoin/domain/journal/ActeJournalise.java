@@ -392,7 +392,14 @@ public enum ActeJournalise {
     REVOQUER_UN_ACCES_DE_SOUTIEN("Accès de soutien révoqué par l'établissement", false),
     CONSULTER_LES_ACCES_DE_SOUTIEN("Consultation des accès de soutien et des actes faits sous eux", false),
     LIRE_LA_CONFIGURATION_SOUS_SOUTIEN("Paramètres de l'établissement lus sous un accès de soutien", false),
-    LIRE_LE_JOURNAL_SOUS_SOUTIEN("Journal de l'établissement lu sous un accès de soutien", false);
+    LIRE_LE_JOURNAL_SOUS_SOUTIEN("Journal de l'établissement lu sous un accès de soutien", false),
+
+    /*
+     * Notes de version publiées avant la mise à jour (devis 15.3, ADR-0038) : la rédaction d'un
+     * brouillon et sa publication, qui le fige.
+     */
+    REDIGER_UNE_NOTE_DE_VERSION("Note de version rédigée ou modifiée en brouillon", false),
+    PUBLIER_UNE_NOTE_DE_VERSION("Note de version publiée avant sa date d'effet", false);
 
     private final String libelle;
     private final boolean clinique;

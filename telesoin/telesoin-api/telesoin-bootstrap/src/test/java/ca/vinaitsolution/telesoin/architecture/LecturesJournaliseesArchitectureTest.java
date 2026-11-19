@@ -113,7 +113,7 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("organisation", "territoires, points de service, équipes et paramètres locaux"),
             Map.entry("parc", "inventaire des appareils; leur attribution à un usager tombe sous la règle de "
                     + "l'identifiant d'usager"),
-            Map.entry("plateforme", "modules, paramètres et gouvernance de l'IA"),
+            Map.entry("plateforme", "modules, paramètres, gouvernance de l'IA et notes de version"),
             Map.entry("profil", "profil professionnel de la personne connectée"),
             Map.entry("protocole", "définition des protocoles, sans usager"),
             Map.entry("referentiel", "valeurs des référentiels"),

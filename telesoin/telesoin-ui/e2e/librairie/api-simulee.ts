@@ -9,6 +9,7 @@ import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
 import { simulerLeSoutien } from './soutien-simule';
+import { simulerLesNotesDeVersion } from './notes-de-version-simulees';
 import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
 import { simulerLesRapportsEtLesVues } from './rapports-et-vues-simules';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
@@ -703,6 +704,7 @@ const ECRANS_WEB: readonly string[] = [
   '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
+  '/exploitation/notes-de-version',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2634,6 +2636,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot TI 12 (critère 16.7) : accès de soutien demandés, décidés, signalés et journalisés.
   await simulerLeSoutien(page);
+  // Lot TI 16 (critère 15.3) : notes de version; reprend « Nouveautés », qu'elles complètent.
+  await simulerLesNotesDeVersion(page);
 }
 
 async function repondreALEcriture(

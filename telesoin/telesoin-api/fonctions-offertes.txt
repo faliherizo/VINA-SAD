@@ -33,6 +33,7 @@ ecran WEB /exploitation/destructions
 ecran WEB /exploitation/evenements-de-securite
 ecran WEB /exploitation/modeles-de-parametrage
 ecran WEB /exploitation/modules
+ecran WEB /exploitation/notes-de-version
 ecran WEB /exploitation/soutien
 ecran WEB /extraction
 ecran WEB /gouvernance-ia
@@ -145,6 +146,7 @@ http GET /api/exploitation/etablissements/{code}/soutien/{acces}/journal
 http GET /api/exploitation/evenements-de-securite
 http GET /api/exploitation/modeles-de-parametrage
 http GET /api/exploitation/modules
+http GET /api/exploitation/notes-de-version
 http GET /api/exploitation/soutien
 http GET /api/extraction/dictionnaire
 http GET /api/extraction/{nomDuJeu}.csv
@@ -345,6 +347,8 @@ http POST /api/exploitation/etablissements/{code}/soutien
 http POST /api/exploitation/etablissements/{code}/suspension
 http POST /api/exploitation/modeles-de-parametrage
 http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions
+http POST /api/exploitation/notes-de-version
+http POST /api/exploitation/notes-de-version/{note}/publication
 http POST /api/fin-de-contrat/accuse-de-reception
 http POST /api/formulaires/usagers/{usager}/saisies/{saisie}/finalisation
 http POST /api/formulaires/{code}/usagers/{usager}
@@ -435,6 +439,7 @@ http PUT /api/dictionnaire-des-interventions/{type}/{valeur}
 http PUT /api/exploitation/etablissements/{code}/contrat
 http PUT /api/exploitation/etablissements/{code}/federation
 http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration
+http PUT /api/exploitation/notes-de-version/{note}
 http PUT /api/formulaires/usagers/{usager}/saisies/{saisie}
 http PUT /api/organisation/parametres-locaux/{module}/{cle}
 http PUT /api/organisation/points-de-service/{code}

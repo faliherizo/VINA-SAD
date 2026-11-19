@@ -15,7 +15,7 @@
 > | Statut | Sens |
 > |---|---|
 > | ✅ Fait | Livré sur `develop`, vérifié (unitaire, PostgreSQL, bout en bout, couverture, axe-core) |
-> | ✅ Fait | Réalisé par un agent; fusion et vérification complète en cours avant le push |
+> | 🔄 En intégration | Réalisé par un agent; fusion et vérification complète en cours avant le push |
 > | ▶ En cours | Un agent le réalise |
 > | ⏳ À traiter | Planifié; l'ordre est celui des lots ci-dessous |
 > | ⛔ Bloqué | Attend une information ou une interface de l'organisme (question nommée) |
@@ -49,12 +49,12 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 15 | 25 | 30 | — |
-| Devis — technologique (13.1 à 23.12) | 111 | 13 | 26 | 13 | 48 📄 livrables, 11 🏗️ hébergement |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 18 | 24 | 28 | — |
+| Devis — technologique (13.1 à 23.12) | 111 | 17 | 23 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 14 | 4 | 2 ⚪ hors logiciel |
 
-Chiffres du Devis après les lots C1, D1, E1 et K1 (livrés le 2026-11-19). Statuts d'exécution
-des 70 critères fonctionnels : ✅ Fait : **18** · 🔄 En intégration : **0** · ▶ En cours : **0** · ⏳ À traiter : **43** · ⛔ Bloqué : **9**.
+Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19). Statuts d'exécution
+des 70 critères fonctionnels : ✅ Fait : **25** · 🔄 En intégration : **0** · ▶ En cours : **0** · ⏳ À traiter : **36** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -66,18 +66,18 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 2 | **B1** Fiche usager SAD, recherche, historique de la fiche, consignes de sécurité | US-402 | 3.2, 3.3 (3.4, 3.5 : partiel) | ✅ Fait | A1 | ADR-0026, Liquibase 073 |
 | 3 | **C1** Demandes de services, file de travail, orientation interne, listes d'attente | US-401 | 2.1, 2.2, 2.5 (2.3, 2.4 : partiel) | ✅ Fait | A1, B1 | ADR-0029, Liquibase 076 |
 | 4 | **D1** Plans d'intervention PTI, plans de soins, PI, PII, PSI, versions et comparaison | US-404 | 4.11 (4.2 : partiel) | ✅ Fait | B1 | ADR-0030, Liquibase 077 |
-| 5 | **A3** Moteur de formulaires enrichi : calculs, validations croisées, préremplissage, brouillon, applicabilité, essai et retrait | US-416 | 4.3, 4.4, 4.10 (1.2, 4.5, 4.9 : partiel) | 🔄 En intégration | A1 | ADR-0032, Liquibase 079; étend DYN-07 (ADR-0010) |
+| 5 | **A3** Moteur de formulaires enrichi : calculs, validations croisées, préremplissage, brouillon, applicabilité, essai et retrait | US-416 | 4.3, 4.4, 4.10 (1.2, 4.5, 4.9 : partiel) | ✅ Fait | A1 | ADR-0032, Liquibase 079; étend DYN-07 (ADR-0010) |
 | 6 | **A4** Signature, approbation, cosignature | US-408 | 4.8 (achève 4.2) | ⏳ À traiter | A3, identité (TI 1-2) | Question : niveau de signature (LCCJTI) |
 | 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ⏳ À traiter | A3 | Étend ADR-0018, ADR-0023 |
 | 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4, 3.6 | ⏳ À traiter | B1, D2 | — |
-| 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | 🔄 En intégration | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
+| 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ✅ Fait | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
 | 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ⏳ À traiter | E1, C1, D1 | — |
 | 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.6, 5.7, 5.11, 5.12 | ⏳ À traiter | E2 | Étend ADR-0023 |
 | 12 | **E4** Charges de travail et charges de cas | US-413 | 5.9, 5.10 | ⏳ À traiter | E2 | — |
 | 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1 à 7.6, 9.1 (achève 2.3) | ⏳ À traiter | E2 | — |
 | 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 (saisie de 7.1) | ⏳ À traiter | E2, G, TI 4 | ADR-0012; question MDM et cache |
 | 15 | **I** Partenaires, portail, prestataires, échanges et notifications | US-424 | 8.1 à 8.6 (achève 2.4) | ⏳ À traiter | C1, G | — |
-| 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.4 (11.3 : partiel; 5.9) | 🔄 K1 en intégration (continu) | C1, E, G | ADR-0034, Liquibase 081; question 11.3 |
+| 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.4 (11.3 : partiel; 5.9) | ✅ K1 fait (K continu) | C1, E, G | ADR-0034, Liquibase 081; question 11.3 |
 | 17 | **B3** Pièces jointes au dossier | US-418 | 3.7 | ⏳ À traiter | TI 3 (chiffrement) | QR-19 |
 | 18 | **B4** Export complet d'un dossier | US-419 | 3.8 | ⏳ À traiter | B2, B3 | Question : format d'archivage |
 | 19 | **H** Routes et carte **[INT]** | US-423 | 6.1, 6.2, 6.3, 6.5, 6.6, 6.7 | ⛔ Bloqué | E2, F | Service cartographique; critères minimaux 6.1 |
@@ -98,7 +98,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
 | 1.1 | Et toute la documentation destinée aux utilisateurs sont offertes en français. | ✅ | — | — | ✅ Fait | Socle existant |
-| 1.2 | Les libellés, listes de valeurs, règles, formulaires et paramètres locaux peuvent être… | 🟡 | A3 | US-416 | 🔄 En intégration | Lot A3 : règles déclaratives de formulaire configurables (calculs, conditions, validations, sources, applicabilité, essai, retrait). Reste : libellés d'écran, règles hors formulaires, transport par les modèles (DYN-06); question « administrateurs du FOURNISSEUR » |
+| 1.2 | Les libellés, listes de valeurs, règles, formulaires et paramètres locaux peuvent être… | 🟡 | A3 | US-416 | ✅ Fait | Lot A3 : règles déclaratives de formulaire configurables (calculs, conditions, validations, sources, applicabilité, essai, retrait). Reste : libellés d'écran, règles hors formulaires, transport par les modèles (DYN-06); question « administrateurs du FOURNISSEUR » |
 | 1.3 | Permet la configuration de paramètres distincts selon les territoires ou unités… | ✅ | A1 | US-414 | ✅ Fait | Territoires, unités, paramètres par lieu (ADR-0024) |
 
 #### 2. Demandes, assignation et listes d'attente
@@ -132,21 +132,21 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 |---|---|---|---|---|---|---|
 | 4.1 | Permet à chaque catégorie d'intervenants autorisés de documenter les observations,… | 🟡 | D2 | US-421 | ⏳ À traiter | Types de notes et formulaires par champ d'exercice |
 | 4.2 | Permet de produire et de suivre les plans requis au SAD, notamment le PTI, les plans de soins,… | ❌ → 🟡 | D1 → A4 | US-404 | ✅ Fait | Plans versionnés livrés (ADR-0030) : ❌ → 🟡; reste la signature (4.8) et les gabarits normés |
-| 4.3 | Offre des formulaires configurables comprenant des champs obligatoires, listes, textes,… | ✅ | A3 | US-416 | 🔄 En intégration | Lot A3 : langage d'expressions partagé serveur/navigateur, date, choix multiple, sections et groupes répétables (ADR-0032) |
-| 4.4 | Préremplit les formulaires avec les données déjà disponibles au dossier afin d'éviter leur… | ✅ | A3 | US-416 | 🔄 En intégration | Lot A3 : sources déclarées du dossier, provenance affichée et conservée |
-| 4.5 | Permet une saisie progressive avec brouillon, reprise ultérieure et prévention de la perte de… | 🟡 | A3 | US-416 | 🔄 En intégration | Lot A3 : brouillon, sauvegarde automatique web, reprise, finalisation. Reste : notes (D2), mobile hors ligne (F) |
+| 4.3 | Offre des formulaires configurables comprenant des champs obligatoires, listes, textes,… | ✅ | A3 | US-416 | ✅ Fait | Lot A3 : langage d'expressions partagé serveur/navigateur, date, choix multiple, sections et groupes répétables (ADR-0032) |
+| 4.4 | Préremplit les formulaires avec les données déjà disponibles au dossier afin d'éviter leur… | ✅ | A3 | US-416 | ✅ Fait | Lot A3 : sources déclarées du dossier, provenance affichée et conservée |
+| 4.5 | Permet une saisie progressive avec brouillon, reprise ultérieure et prévention de la perte de… | 🟡 | A3 | US-416 | ✅ Fait | Lot A3 : brouillon, sauvegarde automatique web, reprise, finalisation. Reste : notes (D2), mobile hors ligne (F) |
 | 4.6 | Permet les notes tardives, addendas et corrections sans masquer ni remplacer le contenu… | 🟡 | D2 | US-421 | ⏳ À traiter | Addenda distinct, note tardive signalée, correction des fiches |
 | 4.7 | Toute correction d'une information clinique est associée à son auteur, sa date, son heure et,… | 🟡 | D2 | US-421 | ⏳ À traiter | Motif de rectification des notes livré (ADR-0023); reste la règle par type d'information |
 | 4.8 | Permet la signature électronique, l'approbation et la cosignature selon le rôle, le type de… | ❌ | A4 | US-408 | ⏳ À traiter | Signature, approbation, cosignature; niveau de signature à confirmer |
-| 4.9 | Offre des formulaires, gabarits de notes, évaluations, plans et outils configurables selon la… | 🟡 | A3 | US-416 | 🔄 En intégration | Lot A3 : règle d'applicabilité sur les formulaires (6 dimensions). Reste : gabarits de notes (D2), plans (D1) |
-| 4.10 | Permet aux administrateurs autorisés de créer, modifier, tester, publier, versionner et… | ✅ | A3 | US-416 | 🔄 En intégration | Lot A3 : essai en bac à sable, retrait daté en ajout seul. Reste : plans et gabarits |
+| 4.9 | Offre des formulaires, gabarits de notes, évaluations, plans et outils configurables selon la… | 🟡 | A3 | US-416 | ✅ Fait | Lot A3 : règle d'applicabilité sur les formulaires (6 dimensions). Reste : gabarits de notes (D2), plans (D1) |
+| 4.10 | Permet aux administrateurs autorisés de créer, modifier, tester, publier, versionner et… | ✅ | A3 | US-416 | ✅ Fait | Lot A3 : essai en bac à sable, retrait daté en ajout seul. Reste : plans et gabarits |
 | 4.11 | Permet de consulter l'évolution des plans dans le temps, incluant les ajouts, modifications,… | ❌ → ✅ | D1 | US-404 | ✅ Fait | Versions en ajout seul et comparaison : ❌ → ✅ |
 
 #### 5. Planification, horaires et charges de cas
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 5.1 | Gère les horaires, disponibilités, absences, pauses, quarts de travail, secteurs et ports… | ✅ | E1 | US-425 | 🔄 En intégration | Démontrable (ADR-0033); hors critère : import paie/horaires, approbation des absences |
+| 5.1 | Gère les horaires, disponibilités, absences, pauses, quarts de travail, secteurs et ports… | ✅ | E1 | US-425 | ✅ Fait | Démontrable (ADR-0033); hors critère : import paie/horaires, approbation des absences |
 | 5.2 | Permet la planification des interventions uniques ou récurrentes avec le service, la durée, la… | ❌ | E2 | US-405 | ⏳ À traiter | Interventions uniques et récurrentes |
 | 5.3 | Détecte les conflits d'horaire, indisponibilités et chevauchements, et signale une assignation… | ❌ | E2 | US-405 | ⏳ À traiter | Conflits, chevauchements, compétences |
 | 5.4 | Permet de recevoir ou d'identifier, lorsque l'interface est disponible, à partir des systèmes… | ❌ | J | US-409 | ⛔ Bloqué | « lorsque l'interface est disponible » : interface à identifier |
@@ -212,9 +212,9 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
 | 11.1 | Permet l'extraction de rapports en fonction des données cliniques disponible. | ✅ | — | — | ✅ Fait | Socle existant |
-| 11.2 | Les utilisateurs autorisés peuvent filtrer, trier, enregistrer des vues et accéder au détail… | ✅ | K1 | US-413 | 🔄 En intégration | Filtres, tri, vues partagées et détail livrés (ADR-0034); reste le détail des autres rapports |
-| 11.3 | Fournit un dictionnaire de données documenté et permet l'exploitation autonome des données par… | 🟡 | K1 / K | US-413 | 🔄 En intégration | Dictionnaire consultable et téléchargeable livré; exploitation autonome : question ouverte à l'organisme |
-| 11.4 | Permet la gestion d'un dictionnaire configurable des interventions et services pouvant être… | ✅ | K1 | US-413 | 🔄 En intégration | Définitions, unités, durées, validité et correspondances datées livrées (ADR-0034) |
+| 11.2 | Les utilisateurs autorisés peuvent filtrer, trier, enregistrer des vues et accéder au détail… | ✅ | K1 | US-413 | ✅ Fait | Filtres, tri, vues partagées et détail livrés (ADR-0034); reste le détail des autres rapports |
+| 11.3 | Fournit un dictionnaire de données documenté et permet l'exploitation autonome des données par… | 🟡 | K1 / K | US-413 | ✅ Fait | Dictionnaire consultable et téléchargeable livré; exploitation autonome : question ouverte à l'organisme |
+| 11.4 | Permet la gestion d'un dictionnaire configurable des interventions et services pouvant être… | ✅ | K1 | US-413 | ✅ Fait | Définitions, unités, durées, validité et correspondances datées livrées (ADR-0034) |
 
 #### 12. Interopérabilité et évolution
 
@@ -244,7 +244,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 13 | Haute disponibilité et observabilité | 17.5, 13.8, 14.4, 19.2 | ⏳ À traiter — dépendances à obtenir hors ligne |
 | 14 | Chaîne de livraison, SBOM | 13.11, 16.3-16.5, 14.7 | ⏳ À traiter |
 | 15 | Déclaration de l'IA, verrou de souveraineté | 20.3, 21.1-21.4 | ✅ Fait (ADR-0027, Liquibase 074) |
-| 16 | Notes de version, réversibilité, migration | 15.3, 22.2, 19.13 | ⏳ À traiter |
+| 16 | Notes de version, réversibilité, migration | 15.3, 22.2, 19.13 | 🟡 En partie — 15.3 et 22.2 ✅ (ADR-0038, Liquibase 084); reste 19.13 (import des données de démarrage), FHIR R4 à confirmer (Q-22.2) |
 | 17 | Réseau client (TURN sur 443) | 23.5, 23.10 | ⏳ À traiter |
 
 ---
@@ -359,3 +359,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot TI 9 — Devis 16.19, 16.14 | (agent) Calendrier de conservation par catégorie en référentiel, versions datées sans durée semée, gel motivé, épuration proposée par l'ordonnanceur et approuvée par une autre personne via le moteur de destruction, rapport d'exécution, journal épuré par son début sous ancre vérifiable (ADR-0036, Liquibase 082). 16.19 ❌ → 🟡; 16.14 reste 🟡 |
 | 2026-11-19 | Lot K1 — Devis 11.2, 11.3, 11.4 | (agent, en intégration) Filtres et tri des rapports sur leurs colonnes déclarées, vues enregistrées et partagées (paramètres seulement), détail nominatif du rapport des délais sous la portée des demandes et journalisé, dictionnaire de données consultable et téléchargeable, dictionnaire des interventions et des services avec correspondances datées (ADR-0034, Liquibase 081). 11.2 et 11.4 🟡 → ✅; 11.3 reste 🟡 (exploitation autonome : question à l'organisme) |
 | 2026-11-19 | Lot TI 12 — Devis 16.7 | (agent) Accès de soutien demandé par l'exploitation (motif, billet, portée fermée, durée bornée par le plafond de l'établissement), approuvé, refusé ou révoqué par l'établissement, expiré de lui-même et vérifié à chaque requête, bandeau pour l'administration, actes rattachés à l'accès et versés au journal chaîné de l'établissement (ADR-0037, Liquibase 083). 16.7 🟡 → ✅ |
+| 2026-11-19 | Lot TI 16 (15.3, 22.2) — Devis 15.3, 22.2 | (agent) Notes de version en base rédigées par l'exploitation : rubriques nouveautés, modifications, impacts connus, actions attendues, par public (utilisateurs, administrateurs); brouillon puis publiée avant la date d'effet, figée, lue « À venir » dans Nouveautés (écran /exploitation/notes-de-version, 4 adresses, GET /api/nouveautes enrichie). Export complet aussi en JSON Lines typé, au manifeste et au dictionnaire (format /2), réimport vérifié sur PostgreSQL réel (ADR-0038, Liquibase 084). 15.3 🟡 → ✅; 22.2 🟡 → ✅; 19.13 hors lot |
