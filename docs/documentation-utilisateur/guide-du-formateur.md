@@ -536,8 +536,19 @@ Après une période sans activité fixée par votre établissement, la session s
 
 - **Ouvert à** : Pilotage clinique, Extraction des données
 - **À quoi sert l'écran** — Des agrégations des mêmes faits que l'extraction d'évaluation : les chiffres ne peuvent pas diverger.
-- **Produire un rapport** — Choisissez la période (de 7 jours à 1 an), puis le rapport. « Exporter en CSV » l'enregistre ; « Que compte chaque colonne ? » explique chaque colonne.
-- **En cas de difficulté** — « Aucune donnée sur cette période » n'est pas un résultat nul : c'est l'absence de résultat.
+- **Produire un rapport** — Choisissez la période (de 7 jours à 1 an), puis le rapport. « Exporter en CSV » enregistre le rapport tel qu'il est affiché, filtres et tri compris; « Que compte chaque colonne ? » explique chaque colonne.
+- **Filtrer et trier** — « Ajouter le filtre » : une colonne, une comparaison (contient, égal, au moins, au plus — ces deux dernières sur les colonnes de nombres) et une valeur; les filtres se cumulent. Un clic sur le nom d'une colonne trie le tableau, un second clic inverse le sens.
+- **Vues enregistrées** — « Enregistrer cette vue » garde le rapport, la période, les filtres et le tri sous un nom. Le pilotage peut la partager à l'une de ses équipes ou à l'établissement. Une vue ne garde aucun chiffre : l'ouvrir recalcule le rapport sous vos propres droits. Seule la personne qui l'a enregistrée la supprime.
+- **Voir le détail** — Sur les rapports qui l'offrent (délais des demandes), « Détail » d'une ligne liste les demandes qu'elle compte, avec l'usager, l'équipe et le délai, et ouvre chaque demande. La liste ne montre que les demandes que vous verriez dans la file des demandes, et sa consultation est inscrite au journal.
+- **En cas de difficulté** — « Aucune donnée sur cette période » n'est pas un résultat nul : c'est l'absence de résultat. « Aucune ligne ne correspond aux filtres » : retirez un filtre.
+
+### Écran « Dictionnaire de données » — web, `/dictionnaire-de-donnees`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données, Administration des comptes
+- **À quoi sert l'écran** — Décrire chaque table et chaque colonne des données de l'établissement : son type, si elle est obligatoire et ce qu'elle signifie. C'est le même dictionnaire que celui remis dans l'export complet des données.
+- **Chercher** — Tapez un nom de table, de colonne ou un mot de leur signification : seules les tables qui correspondent restent affichées. Ouvrez une table pour lire ses colonnes.
+- **Télécharger** — « Télécharger le dictionnaire (CSV) » enregistre une ligne par colonne, pour un tableur ou un outil d'analyse de l'établissement.
+- **Règle** — Le dictionnaire ne contient aucune donnée : seulement des noms et des significations. « Ce que l'export laisse » dit quelles tables ou colonnes ne sortent pas, et pourquoi.
 
 ### Écran « Extraction des données d'évaluation » — web, `/extraction`
 
@@ -545,6 +556,26 @@ Après une période sans activité fixée par votre établissement, la session s
 - **À quoi sert l'écran** — Télécharger les jeux de données d'évaluation, en format ouvert, colonnes documentées, identifiants pseudonymisés de façon stable d'une extraction à l'autre.
 - **Extraire** — « Début » et « Fin » de la période, le format de chaque jeu — CSV, classeur, JSON ou PDF —, puis « Extraire ».
 - **Règle** — La période doit être renseignée, ordonnée, et ne pas dépasser quinze mois.
+
+## Référentiels (listes de valeurs de l'établissement) (module `referentiel`)
+
+### Écran « Référentiels » — web, `/referentiels`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Administrer les listes de valeurs proposées dans les écrans de l'établissement. Choisissez une liste à gauche : le nombre de valeurs actives y est indiqué.
+- **Ajouter ou modifier** — « Ajouter une valeur » : libellé français (obligatoire), libellé anglais (facultatif), code, et au besoin un code externe. « Modifier », « Monter » et « Descendre » ajustent une valeur existante et son ordre.
+- **Échanger avec un tableur** — « Exporter (CSV) » télécharge les valeurs du type affiché : code, libellés, actif (oui ou non), parent, code externe et attributs. Corrigez le fichier, puis « Importer un fichier CSV… » : l'écran montre d'abord un aperçu, ligne par ligne (créée, modifiée, inchangée, refusée et pourquoi). Une seule ligne refusée et rien n'est enregistré; sans refus, « Appliquer l'import » enregistre tout. Une valeur absente du fichier reste en place, et « actif » à « non » la désactive : l'import ne supprime jamais.
+- **Règles** — Une valeur ne se supprime pas : désactivée, elle n'est plus proposée, et les données qui la portent restent lisibles. « Réactiver » la propose de nouveau. Le code — majuscules, chiffres, tiret ou soulignement — ne changera plus : il sert aux imports, exports et correspondances.
+- **En cas de difficulté** — « Aucun référentiel pour vos modules » : aucun module actif de l'établissement ne déclare de liste de valeurs.
+
+### Écran « Dictionnaire des interventions et des services » — web, `/dictionnaire-des-interventions`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données, Administration des comptes
+- **À quoi sert l'écran** — Documenter chaque type d'intervention et chaque service offert : ce qu'il recouvre, dans quelle unité on le compte, sa durée normée s'il y en a une, depuis quand la définition vaut, et ses codes dans les nomenclatures de l'établissement (I-CLSC, nomenclature locale…).
+- **Définir** — Choisissez une valeur, puis « Définir » : définition (obligatoire), unité de mesure, durée normée en minutes, valide du et au. Le code, le libellé et l'activation restent à l'écran des référentiels.
+- **Correspondances** — « Ajouter la correspondance » : la nomenclature, le code, un libellé facultatif et la date de début. Une nomenclature n'a qu'un code à la fois pour une valeur : « Fermer » met fin à l'ancien, puis ajoutez le nouveau. Une correspondance fermée reste lisible pour le passé.
+- **Télécharger** — « Télécharger le dictionnaire (CSV) » enregistre une ligne par correspondance, pour rapprocher les rapports des nomenclatures de l'établissement.
+- **Règle** — Seule l'administration de l'établissement modifie le dictionnaire, et chaque modification est inscrite au journal. Aucune unité, durée ni code n'est fourni d'office : ils viennent de l'établissement.
 
 ## Identité et accès (module `identite`)
 
@@ -585,17 +616,6 @@ Après une période sans activité fixée par votre établissement, la session s
 - **Pour** : Personnel de l'établissement
 - **Connexion institutionnelle** — À l'écran de connexion, « Se connecter avec » suivi du nom du service de votre établissement vous conduit chez lui : vous y saisissez le mot de passe de votre établissement, jamais ici. Vous revenez connecté.
 - **Compte local autorisé** — Si votre établissement exige la connexion institutionnelle, le mot de passe de la plateforme est refusé au personnel, sauf aux comptes autorisés par l'exploitation (accès d'urgence, exploitation). Le message vous indique alors le bouton à utiliser.
-
-## Référentiels (listes de valeurs de l'établissement) (module `referentiel`)
-
-### Écran « Référentiels » — web, `/referentiels`
-
-- **Ouvert à** : Administration des comptes
-- **À quoi sert l'écran** — Administrer les listes de valeurs proposées dans les écrans de l'établissement. Choisissez une liste à gauche : le nombre de valeurs actives y est indiqué.
-- **Ajouter ou modifier** — « Ajouter une valeur » : libellé français (obligatoire), libellé anglais (facultatif), code, et au besoin un code externe. « Modifier », « Monter » et « Descendre » ajustent une valeur existante et son ordre.
-- **Échanger avec un tableur** — « Exporter (CSV) » télécharge les valeurs du type affiché : code, libellés, actif (oui ou non), parent, code externe et attributs. Corrigez le fichier, puis « Importer un fichier CSV… » : l'écran montre d'abord un aperçu, ligne par ligne (créée, modifiée, inchangée, refusée et pourquoi). Une seule ligne refusée et rien n'est enregistré; sans refus, « Appliquer l'import » enregistre tout. Une valeur absente du fichier reste en place, et « actif » à « non » la désactive : l'import ne supprime jamais.
-- **Règles** — Une valeur ne se supprime pas : désactivée, elle n'est plus proposée, et les données qui la portent restent lisibles. « Réactiver » la propose de nouveau. Le code — majuscules, chiffres, tiret ou soulignement — ne changera plus : il sert aux imports, exports et correspondances.
-- **En cas de difficulté** — « Aucun référentiel pour vos modules » : aucun module actif de l'établissement ne déclare de liste de valeurs.
 
 ## Conservation, gel et épuration des données (module `conservation`)
 
