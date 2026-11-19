@@ -108,6 +108,18 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_PARC'],
         precision: 'File de travail de l’équipe',
       },
+      {
+        libelle: 'Demandes',
+        chemin: '/demandes',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION'],
+        precision: 'Demandes de services : réception, file, orientation',
+      },
+      {
+        libelle: 'Listes d’attente',
+        chemin: '/listes-d-attente',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION'],
+        precision: 'Attente par service, par priorité puis par ancienneté',
+      },
     ],
   },
   {

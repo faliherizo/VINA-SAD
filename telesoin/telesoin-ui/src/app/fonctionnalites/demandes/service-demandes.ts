@@ -1,0 +1,394 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../../noyau/configuration';
+import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
+import { Choix, Equipe } from '../organisation/service-organisation';
+
+/** Référentiels des demandes (ADR-0029), administrés à l'écran Référentiels. */
+export const PRIORITE = 'priorite-de-demande';
+export const PROVENANCE = 'provenance-de-demande';
+
+/** Les vues de la file (critère 2.1), dans l'ordre où l'écran les propose. */
+export const CATEGORIES = [
+  { code: 'OUVERTES', libelle: 'Toutes' },
+  { code: 'NOUVELLES', libelle: 'Nouvelles' },
+  { code: 'URGENTES', libelle: 'Urgentes' },
+  { code: 'INCOMPLETES', libelle: 'Incomplètes' },
+  { code: 'ASSIGNEES', libelle: 'Assignées' },
+  { code: 'EN_ATTENTE', libelle: 'En attente' },
+  { code: 'ECHUES', libelle: 'Échues' },
+] as const;
+
+export type CategorieDeFile = (typeof CATEGORIES)[number]['code'];
+
+export interface EquipeCitee {
+  readonly identifiant: string;
+  readonly libelle: string;
+}
+
+/** Une action offerte par le cycle de vie de l'établissement, calculée par le serveur. */
+export interface TransitionOfferte {
+  readonly code: string;
+  readonly libelle: string;
+  readonly motifExige: boolean;
+}
+
+export interface Demande {
+  readonly identifiant: string;
+  readonly usager: string;
+  readonly nomUsager: string;
+  readonly service: Choix;
+  readonly programme: Choix | null;
+  readonly territoire: string | null;
+  readonly provenance: Choix;
+  readonly priorite: Choix;
+  readonly urgente: boolean;
+  readonly objet: string;
+  readonly elementsManquants: string | null;
+  readonly recueA: string;
+  readonly echeance: string | null;
+  readonly echue: boolean;
+  readonly equipe: EquipeCitee;
+  readonly intervenant: string | null;
+  readonly etat: string;
+  readonly libelleEtat: string;
+  readonly nature: string;
+  readonly transitions: readonly TransitionOfferte[];
+  readonly premiereInterventionA: string | null;
+}
+
+/** Jalons du critère 2.3 et délais depuis la réception, en minutes; absents tant que non atteints. */
+export interface Jalons {
+  readonly reception: string;
+  readonly assignation: string | null;
+  readonly premiereIntervention: string | null;
+  readonly priseEnCharge: string | null;
+  readonly minutesAvantAssignation: number | null;
+  readonly minutesAvantPremiereIntervention: number | null;
+  readonly minutesAvantPriseEnCharge: number | null;
+}
+
+export interface EvenementDeDemande {
+  readonly nature: string;
+  readonly etat: string;
+  readonly libelleEtat: string;
+  readonly transition: string | null;
+  readonly libelleTransition: string | null;
+  readonly avant: string | null;
+  readonly apres: string | null;
+  readonly motif: string | null;
+  readonly auteur: string;
+  readonly survenueA: string;
+  readonly consigneA: string;
+}
+
+export interface DetailDeDemande {
+  readonly demande: Demande;
+  readonly jalons: Jalons;
+  readonly historique: readonly EvenementDeDemande[];
+}
+
+export interface Commentaire {
+  readonly auteur: string;
+  readonly ecritA: string;
+  readonly texte: string;
+}
+
+export interface Orientation {
+  readonly identifiant: string;
+  readonly demande: string;
+  readonly nomUsager: string;
+  readonly emettrice: EquipeCitee;
+  readonly typeDeDestinataire: string;
+  readonly destinataire: EquipeCitee;
+  readonly motif: string;
+  readonly statut: 'PROPOSEE' | 'ACCEPTEE' | 'REFUSEE' | 'RETIREE';
+  readonly libelleStatut: string;
+  readonly proposeePar: string;
+  readonly proposeeA: string;
+  readonly reponduePar: string | null;
+  readonly reponduA: string | null;
+  readonly motifDeReponse: string | null;
+  readonly peutRepondre: boolean;
+  readonly peutRetirer: boolean;
+  readonly commentaires: readonly Commentaire[];
+}
+
+export interface Inscription {
+  readonly identifiant: string;
+  readonly demande: string;
+  readonly usager: string;
+  readonly nomUsager: string;
+  readonly service: Choix;
+  readonly priorite: Choix;
+  readonly urgente: boolean;
+  readonly equipe: EquipeCitee;
+  readonly inscriteA: string;
+  readonly inscritePar: string;
+  readonly joursDAttente: number;
+  readonly active: boolean;
+  readonly sortiePar: string | null;
+  readonly sortieA: string | null;
+  readonly motifDeSortie: string | null;
+}
+
+export interface ChangementDePriorite {
+  readonly avant: Choix | null;
+  readonly apres: Choix;
+  readonly auteur: string;
+  readonly survenuA: string;
+  readonly motif: string | null;
+}
+
+/** Un usager trouvé au registre, pour recevoir une demande à son nom. */
+export interface UsagerTrouve {
+  readonly identifiant: string;
+  readonly nomAffichage: string;
+  readonly namFormate: string;
+}
+
+export interface CommandeReception {
+  readonly usager: string;
+  readonly service: string;
+  readonly programme: string | null;
+  readonly territoire: string | null;
+  readonly provenance: string;
+  readonly priorite: string;
+  readonly echeance: string | null;
+  readonly objet: string;
+  readonly elementsManquants: string | null;
+  readonly equipe: string;
+  readonly recueA: string | null;
+}
+
+/**
+ * Demandes de services, orientations et listes d'attente (critères 2.1 à 2.5 du Devis, ADR-0029).
+ *
+ * <p>Le serveur décide de tout — droits, portée d'équipe, motifs exigés, gestes offerts — et l'écran
+ * suit : il ne montre que les transitions que le serveur offre, et c'est le serveur qui refuse ce qui
+ * manque. Chaque adresse est écrite en entier au point d'appel.
+ */
+@Injectable({ providedIn: 'root' })
+export class ServiceDemandes {
+  private readonly http = inject(HttpClient);
+
+  file(categorie: CategorieDeFile, service: string, page = 0): Promise<Page<Demande>> {
+    let parametres = new HttpParams().set('categorie', categorie).set('page', page).set('taille', TAILLE_PAGE_PAR_DEFAUT);
+    if (service) {
+      parametres = parametres.set('service', service);
+    }
+    return firstValueFrom(this.http.get<Page<Demande>>(urlApi('/api/demandes'), { params: parametres }));
+  }
+
+  compteurs(): Promise<Record<CategorieDeFile, number>> {
+    return firstValueFrom(this.http.get<Record<CategorieDeFile, number>>(urlApi('/api/demandes/compteurs')));
+  }
+
+  recevoir(commande: CommandeReception): Promise<Demande> {
+    return firstValueFrom(this.http.post<Demande>(urlApi('/api/demandes'), commande));
+  }
+
+  consulter(demande: string): Promise<DetailDeDemande> {
+    return firstValueFrom(this.http.get<DetailDeDemande>(urlApi(`/api/demandes/${encodeURIComponent(demande)}`)));
+  }
+
+  transiter(demande: string, transition: string, motif: string): Promise<Demande> {
+    return firstValueFrom(
+      this.http.post<Demande>(urlApi(`/api/demandes/${encodeURIComponent(demande)}/transitions`), {
+        transition,
+        motif: texteOuRien(motif),
+      }),
+    );
+  }
+
+  /** Sans intervenant, la demande revient à son équipe. */
+  assigner(demande: string, intervenant: string, motif: string): Promise<Demande> {
+    return firstValueFrom(
+      this.http.post<Demande>(urlApi(`/api/demandes/${encodeURIComponent(demande)}/assignation`), {
+        intervenant: texteOuRien(intervenant),
+        motif: texteOuRien(motif),
+      }),
+    );
+  }
+
+  prioriser(demande: string, priorite: string, motif: string): Promise<Demande> {
+    return firstValueFrom(
+      this.http.post<Demande>(urlApi(`/api/demandes/${encodeURIComponent(demande)}/priorite`), {
+        priorite,
+        motif: texteOuRien(motif),
+      }),
+    );
+  }
+
+  /** Une échéance vide la retire. */
+  reporter(demande: string, echeance: string, motif: string): Promise<Demande> {
+    return firstValueFrom(
+      this.http.post<Demande>(urlApi(`/api/demandes/${encodeURIComponent(demande)}/echeance`), {
+        echeance: instantOuRien(echeance),
+        motif: texteOuRien(motif),
+      }),
+    );
+  }
+
+  /** Un texte vide déclare la demande complète. */
+  completer(demande: string, elementsManquants: string): Promise<Demande> {
+    return firstValueFrom(
+      this.http.post<Demande>(urlApi(`/api/demandes/${encodeURIComponent(demande)}/completude`), {
+        elementsManquants: texteOuRien(elementsManquants),
+      }),
+    );
+  }
+
+  declarerPremiereIntervention(demande: string, le: string): Promise<Demande> {
+    return firstValueFrom(
+      this.http.post<Demande>(urlApi(`/api/demandes/${encodeURIComponent(demande)}/premiere-intervention`), {
+        le: instantOuRien(le),
+      }),
+    );
+  }
+
+  orientations(demande: string): Promise<Orientation[]> {
+    return firstValueFrom(
+      this.http.get<Orientation[]>(urlApi(`/api/demandes/${encodeURIComponent(demande)}/orientations`)),
+    );
+  }
+
+  orienter(demande: string, equipe: string, motif: string): Promise<Orientation> {
+    return firstValueFrom(
+      this.http.post<Orientation>(urlApi(`/api/demandes/${encodeURIComponent(demande)}/orientations`), {
+        equipe,
+        motif: texteOuRien(motif),
+      }),
+    );
+  }
+
+  aRepondre(): Promise<Orientation[]> {
+    return firstValueFrom(this.http.get<Orientation[]>(urlApi('/api/demandes/orientations/a-repondre')));
+  }
+
+  repondre(orientation: string, statut: 'ACCEPTEE' | 'REFUSEE' | 'RETIREE', motif: string): Promise<Orientation> {
+    return firstValueFrom(
+      this.http.post<Orientation>(
+        urlApi(`/api/demandes/orientations/${encodeURIComponent(orientation)}/reponse`),
+        { statut, motif: texteOuRien(motif) },
+      ),
+    );
+  }
+
+  commenter(orientation: string, texte: string): Promise<Orientation> {
+    return firstValueFrom(
+      this.http.post<Orientation>(
+        urlApi(`/api/demandes/orientations/${encodeURIComponent(orientation)}/commentaires`),
+        { texte },
+      ),
+    );
+  }
+
+  inscrire(demande: string): Promise<Inscription> {
+    return firstValueFrom(
+      this.http.post<Inscription>(urlApi(`/api/demandes/${encodeURIComponent(demande)}/liste-d-attente`), {}),
+    );
+  }
+
+  liste(service: string, page = 0): Promise<Page<Inscription>> {
+    const parametres = new HttpParams().set('service', service).set('page', page).set('taille', TAILLE_PAGE_PAR_DEFAUT);
+    return firstValueFrom(
+      this.http.get<Page<Inscription>>(urlApi('/api/demandes/listes-d-attente'), { params: parametres }),
+    );
+  }
+
+  changerDePriorite(inscription: string, priorite: string, motif: string): Promise<Inscription> {
+    return firstValueFrom(
+      this.http.post<Inscription>(
+        urlApi(`/api/demandes/listes-d-attente/${encodeURIComponent(inscription)}/priorite`),
+        { priorite, motif: texteOuRien(motif) },
+      ),
+    );
+  }
+
+  sortir(inscription: string, motif: string): Promise<Inscription> {
+    return firstValueFrom(
+      this.http.post<Inscription>(
+        urlApi(`/api/demandes/listes-d-attente/${encodeURIComponent(inscription)}/sortie`),
+        { motif: texteOuRien(motif) },
+      ),
+    );
+  }
+
+  historique(inscription: string): Promise<ChangementDePriorite[]> {
+    return firstValueFrom(
+      this.http.get<ChangementDePriorite[]>(
+        urlApi(`/api/demandes/listes-d-attente/${encodeURIComponent(inscription)}/historique`),
+      ),
+    );
+  }
+
+  /** Les valeurs actives d'un référentiel, pour un choix nouveau. */
+  options(type: string): Promise<Choix[]> {
+    return firstValueFrom(this.http.get<Choix[]>(urlApi(`/api/referentiels/${encodeURIComponent(type)}`)));
+  }
+
+  /** Les équipes de l'établissement : à qui confier, ou orienter, une demande. */
+  equipes(): Promise<Equipe[]> {
+    return firstValueFrom(this.http.get<Equipe[]>(urlApi('/api/organisation/equipes')));
+  }
+
+  /** Les usagers du registre dont le nom commence ainsi. */
+  async rechercherDesUsagers(nom: string): Promise<UsagerTrouve[]> {
+    const page = await firstValueFrom(
+      this.http.get<Page<UsagerTrouve>>(urlApi('/api/registre-usagers/recherche'), {
+        params: new HttpParams().set('nom', nom.trim()).set('page', 0).set('taille', 10),
+      }),
+    );
+    return [...page.elements];
+  }
+}
+
+/** Un texte vide n'est pas un motif : il part comme « aucun », et le serveur dit s'il en fallait un. */
+export function texteOuRien(texte: string | null | undefined): string | null {
+  return texte && texte.trim() ? texte.trim() : null;
+}
+
+/** Une date et heure saisies (heure locale) en instant; vide, aucun. */
+export function instantOuRien(saisie: string | null | undefined): string | null {
+  return saisie ? new Date(saisie).toISOString() : null;
+}
+
+/** Un délai en minutes, tel qu'on le lit : jours et heures au-delà d'une journée. */
+export function delaiEnClair(minutes: number | null): string {
+  if (minutes === null) {
+    return 'non atteint';
+  }
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+  const heures = Math.floor(minutes / 60);
+  if (heures < 24) {
+    return `${heures} h ${minutes % 60} min`;
+  }
+  return `${Math.floor(heures / 24)} j ${heures % 24} h`;
+}
+
+/** Ce que consigne une ligne d'historique, en clair. */
+export function natureEnClair(evenement: EvenementDeDemande): string {
+  switch (evenement.nature) {
+    case 'RECEPTION':
+      return 'Réception';
+    case 'TRANSITION':
+      return evenement.libelleTransition ?? 'Transition';
+    case 'ASSIGNATION':
+      return 'Assignation';
+    case 'PRIORISATION':
+      return 'Changement de priorité';
+    case 'ECHEANCE':
+      return 'Échéance';
+    case 'COMPLETUDE':
+      return 'Éléments manquants';
+    case 'PREMIERE_INTERVENTION':
+      return 'Première intervention';
+    default:
+      return 'Orientation acceptée';
+  }
+}

@@ -19,6 +19,7 @@ ecran WEB /administration
 ecran WEB /cohorte
 ecran WEB /console-objets
 ecran WEB /cycles-de-vie
+ecran WEB /demandes
 ecran WEB /destructions
 ecran WEB /donnees
 ecran WEB /evenements-de-securite
@@ -33,6 +34,7 @@ ecran WEB /horaire-des-rappels
 ecran WEB /integration
 ecran WEB /interpretations
 ecran WEB /journal
+ecran WEB /listes-d-attente
 ecran WEB /mes-acces
 ecran WEB /messagerie
 ecran WEB /mon-suivi
@@ -86,6 +88,13 @@ http GET /api/communication/mes-conversations
 http GET /api/communication/reglage-des-rappels
 http GET /api/communication/usagers/{identifiantUsager}/messages
 http GET /api/communication/usagers/{identifiantUsager}/rappels
+http GET /api/demandes
+http GET /api/demandes/compteurs
+http GET /api/demandes/listes-d-attente
+http GET /api/demandes/listes-d-attente/{inscription}/historique
+http GET /api/demandes/orientations/a-repondre
+http GET /api/demandes/{identifiant}
+http GET /api/demandes/{identifiant}/orientations
 http GET /api/destructions
 http GET /api/destructions/{instruction}/attestation
 http GET /api/education/fiches
@@ -226,6 +235,19 @@ http POST /api/appels/{identifiant}/sortie
 http POST /api/assistant/usagers/{identifiantUsager}/questions
 http POST /api/communication/messages/{identifiantMessage}/lecture
 http POST /api/communication/usagers/{identifiantUsager}/messages
+http POST /api/demandes
+http POST /api/demandes/listes-d-attente/{inscription}/priorite
+http POST /api/demandes/listes-d-attente/{inscription}/sortie
+http POST /api/demandes/orientations/{orientation}/commentaires
+http POST /api/demandes/orientations/{orientation}/reponse
+http POST /api/demandes/{identifiant}/assignation
+http POST /api/demandes/{identifiant}/completude
+http POST /api/demandes/{identifiant}/echeance
+http POST /api/demandes/{identifiant}/liste-d-attente
+http POST /api/demandes/{identifiant}/orientations
+http POST /api/demandes/{identifiant}/premiere-intervention
+http POST /api/demandes/{identifiant}/priorite
+http POST /api/demandes/{identifiant}/transitions
 http POST /api/education/fiches
 http POST /api/education/remises/{identifiant}/lecture
 http POST /api/education/usagers/{identifiantUsager}/remises
@@ -351,6 +373,7 @@ http PUT /api/registre-usagers/{identifiant}/fiche
 http PUT /api/registre-usagers/{identifiant}/rattachement
 
 module communication
+module demandes
 module dossier-sante
 module education
 module espace-usager

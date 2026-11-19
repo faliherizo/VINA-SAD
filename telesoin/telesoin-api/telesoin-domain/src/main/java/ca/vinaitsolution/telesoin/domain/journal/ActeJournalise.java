@@ -144,6 +144,26 @@ public enum ActeJournalise {
     CONSIGNER_UNE_CONSIGNE_DE_SECURITE("Consigne de sécurité ajoutée au dossier", true),
     RETIRER_UNE_CONSIGNE_DE_SECURITE("Consigne de sécurité retirée, avec son motif", true),
 
+    /*
+     * Demandes de services, orientations et listes d'attente (critères 2.1 à 2.5 du Devis, ADR-0029).
+     * Le motif, l'avant et l'après sont à l'historique de la demande; le journal dit qui a agi. Aucun de
+     * ces gestes ne fait d'une personne un « intervenant actif » : trier, assigner ou inscrire une
+     * demande est un travail de coordination, que l'agente administrative fait aussi.
+     */
+    RECEVOIR_UNE_DEMANDE("Demande de services reçue", false),
+    CONSULTER_UNE_DEMANDE("Consultation d'une demande de services", false),
+    FAIRE_AVANCER_UNE_DEMANDE("Demande de services passée d'un état à un autre", false),
+    ASSIGNER_UNE_DEMANDE("Demande de services assignée ou réassignée", false),
+    PRIORISER_UNE_DEMANDE("Priorité ou échéance d'une demande changée", false),
+    COMPLETER_UNE_DEMANDE("Éléments manquants d'une demande notés ou levés", false),
+    DECLARER_LA_PREMIERE_INTERVENTION("Première intervention d'une demande déclarée", false),
+    ORIENTER_UNE_DEMANDE("Demande orientée vers une équipe", false),
+    REPONDRE_A_UNE_ORIENTATION("Orientation acceptée, refusée ou retirée", false),
+    COMMENTER_UNE_ORIENTATION("Commentaire sur une orientation", false),
+    INSCRIRE_EN_LISTE_D_ATTENTE("Demande inscrite en liste d'attente", false),
+    CHANGER_LA_PRIORITE_EN_ATTENTE("Priorité d'une inscription en liste d'attente changée", false),
+    SORTIR_DE_LA_LISTE_D_ATTENTE("Inscription sortie de la liste d'attente", false),
+
     /** Publication d'une version du cycle de vie d'un objet (DYN-08). */
     PUBLIER_UN_CYCLE_DE_VIE("Publication d'un cycle de vie", false),
 

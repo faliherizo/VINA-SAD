@@ -152,6 +152,33 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critère 2.1 — file de travail des demandes de services, par catégorie (ADR-0029).
+    nom: 'Demandes de services',
+    compte: 'intervenant' as const,
+    chemin: '/demandes',
+    pret: '.ligne',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critères 2.2 à 2.4 — une demande, ses jalons, ses orientations et son historique.
+    nom: 'Demande de services',
+    compte: 'intervenant' as const,
+    chemin: '/demandes/d0000001-0000-4000-8000-000000000002',
+    pret: '.ts-tableau',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critère 2.5 — listes d'attente par service.
+    nom: "Listes d'attente",
+    compte: 'pilote' as const,
+    chemin: '/listes-d-attente',
+    pret: '.barre',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     // Critère 3.4 — historique de la fiche, champ par champ.
     nom: 'Historique de la fiche',
     compte: 'pilote' as const,

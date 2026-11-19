@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.cyclevie.GererLesCyclesDeVie;
 import ca.vinaitsolution.telesoin.domain.cyclevie.DepotCyclesDeVie;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.demande.CycleDeVieDesDemandes;
 import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import java.time.Clock;
 import java.util.List;
@@ -21,7 +22,8 @@ public class ConfigurationCyclesDeVie {
 
     @Bean
     public CyclesDeVie cyclesDeVie(DepotCyclesDeVie depot, CatalogueDesModules modules, Clock horloge) {
-        return new CyclesDeVie(List.of(CycleDeVieDesTaches.DECLARATION), depot, modules, horloge);
+        return new CyclesDeVie(List.of(CycleDeVieDesTaches.DECLARATION, CycleDeVieDesDemandes.DECLARATION), depot,
+                modules, horloge);
     }
 
     @Bean

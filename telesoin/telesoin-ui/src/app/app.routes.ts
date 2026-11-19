@@ -165,6 +165,28 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/taches/taches').then((module) => module.Taches),
   },
   {
+    // Critères 2.1 à 2.4 (ADR-0029) : la file des demandes de services, puis une demande et son traitement.
+    path: 'demandes',
+    title: 'Demandes de services — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/demandes/demandes').then((module) => module.Demandes),
+  },
+  {
+    path: 'demandes/:identifiant',
+    title: 'Demande de services — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/demandes/demande').then((module) => module.DemandeDeServices),
+  },
+  {
+    // Critère 2.5 : les listes d'attente par service.
+    path: 'listes-d-attente',
+    title: 'Listes d’attente — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/demandes/listes-d-attente').then((module) => module.ListesDAttente),
+  },
+  {
     path: 'rapports',
     title: 'Rapports — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],

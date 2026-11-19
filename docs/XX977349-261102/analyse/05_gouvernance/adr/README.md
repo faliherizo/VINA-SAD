@@ -31,6 +31,7 @@ d'architecture avant le début de la release concernée.
 | [0024](ADR-0024-structure-organisationnelle-et-parametres-par-lieu.md) | Structure SAD : entités pour les lieux, référentiels pour les listes, paramètres surchargés par lieu | Devis 1.3, 12.1 | Lot A1 | R1 |
 | [0025](ADR-0025-federation-oidc-par-etablissement.md) | Fédération OpenID Connect par établissement (PKCE, jeton validé), comptes locaux limités, second facteur imposé, sessions encadrées | Devis 18.1 à 18.14 | — | R1 |
 | [0026](ADR-0026-fiche-usager-sad-historique-et-consignes.md) | Fiche usager SAD : complément de l'identité, historique champ par champ en ajout seul, consignes de sécurité retirées sans suppression | Devis 3.2, 3.3, 3.4, 3.5 | Lot B1 | R1 |
+| [0029](ADR-0029-demandes-de-services-cycle-de-vie-et-listes-d-attente.md) | Demandes de services : cycle de vie configurable, historique en ajout seul, orientation interne, listes d'attente par service | Devis 2.1, 2.2, 2.3, 2.4, 2.5 | Lot C1 | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

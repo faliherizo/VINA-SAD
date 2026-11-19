@@ -194,6 +194,36 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Aide automatisée** — « J'accepte qu'une aide automatisée relise mon dossier », puis, si vous le souhaitez, que vos données sans nom ni numéro d'assurance maladie soient relues hors de votre établissement. C'est vous qui décidez, et vous pouvez changer d'avis quand vous voulez.
 - **Sans réseau** — Vos informations de santé ne sont pas accessibles hors connexion ; elles réapparaissent dès que la connexion est rétablie.
 
+## Demandes de services, orientations et listes d'attente (module `demandes`)
+
+### Écran « Demandes de services » — web, `/demandes`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — La file de travail des demandes adressées au soutien à domicile : nouvelles, urgentes, incomplètes, assignées, en attente et échues, avec un compteur par catégorie. Vous n'y voyez que les demandes de vos équipes quand votre rôle est limité à vos équipes.
+- **Recevoir une demande** — « Recevoir une demande » : cherchez l'usager par son nom, puis choisissez le service demandé, la provenance, la priorité et l'équipe qui la prend. Le programme, le territoire, l'échéance et les éléments manquants sont facultatifs; sans territoire, celui de l'usager est repris. Datez la réception du jour où la demande est parvenue.
+- **Traiter une demande** — Ouvrez une demande pour la prendre en charge, la suspendre, la refuser, la fermer ou la rouvrir. Les gestes offerts sont ceux du cycle de vie de votre établissement; suspendre, refuser, fermer, annuler et rouvrir exigent un motif.
+- **Assigner, prioriser, compléter** — Confiez la demande à un membre de son équipe, ou rendez-la à l'équipe. Une réassignation, un changement de priorité ou d'échéance exige un motif. Notez ce qui manque pour la traiter : elle paraît alors parmi les incomplètes jusqu'à ce que vous leviez la note.
+- **Délais** — La demande affiche ses jalons : réception, première assignation, première intervention et prise en charge, et le délai écoulé depuis la réception. Déclarez la date de la première intervention auprès de l'usager. Le rapport « Délais des demandes de services » en fait la moyenne, la médiane et les percentiles par service et par territoire.
+- **Orienter vers une autre équipe** — « Orienter » propose la demande à une autre équipe, avec la raison. L'équipe destinataire la voit sous « Orientations à traiter », peut commenter, puis accepte — la demande lui est alors confiée — ou refuse avec un motif. Tant qu'aucune réponse n'est venue, votre équipe peut retirer l'orientation.
+- **Historique** — Tout geste laisse une ligne : qui, quand, ce qui a changé et pourquoi. L'historique ne se modifie ni ne s'efface.
+- **En cas de difficulté** — « … exige un motif » : écrivez la raison du geste. « n'est pas membre de l'équipe » : seule une personne de l'équipe qui porte la demande peut la recevoir. « Demande introuvable » : elle relève d'une équipe dont vous n'êtes pas membre.
+
+### Écran « Listes d'attente par service » — web, `/listes-d-attente`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — La liste d'attente d'un service : les demandes inscrites, rangées par priorité puis par date d'inscription, avec le nombre de jours d'attente de chacune.
+- **Inscrire une demande** — Depuis une demande, « Inscrire en liste d'attente » la place sur la liste de son service, à sa priorité du moment. Une demande n'est inscrite qu'une fois à la fois.
+- **Changer une priorité** — « Changer la priorité » exige un motif. Chaque changement est conservé : « Historique » montre la priorité d'origine et chaque changement, avec son auteur, sa date et son motif.
+- **Sortir de la liste** — « Sortir de la liste » quand la personne est prise en charge, refuse le service ou déménage, avec le motif. L'inscription reste lisible dans l'historique de la demande.
+- **En cas de difficulté** — Liste vide : vérifiez le service choisi; vous ne voyez que les inscriptions de vos équipes quand votre rôle est limité à vos équipes.
+
+### Parcours : Recevoir et orienter une demande de services
+
+- **Pour** : Agent d'inscription, intervenante
+- **Recevoir** — Écran Demandes, « Recevoir une demande » : l'usager, le service, la provenance, la priorité et l'équipe. Notez ce qui manque, s'il manque quelque chose.
+- **Prendre en charge ou orienter** — L'intervenante de l'équipe prend la demande en charge, ou l'oriente vers l'équipe du secteur de l'usager, qui l'accepte ou la refuse avec un motif.
+- **Faute de place, inscrire en liste d'attente** — Inscrivez la demande sur la liste de son service; ajustez sa priorité avec un motif à mesure que la situation évolue, et sortez-la de la liste à la prise en charge.
+
 ## Organisation : territoires, points de service, équipes (module `organisation`)
 
 ### Écran « Organisation du réseau » — web, `/organisation`
