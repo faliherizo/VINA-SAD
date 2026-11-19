@@ -3,6 +3,7 @@ import { Page } from '@playwright/test';
 import { PLAN_DE_NAVIGATION } from '../../src/app/noyau/plan-de-navigation';
 import { identiteDuScenario } from './connexion';
 import { modeDEmploiLivre } from './mode-d-emploi-livre';
+import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
 import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
@@ -688,7 +689,7 @@ const ECRANS_WEB: readonly string[] = [
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
-  '/nouveautes', '/destructions', '/exploitation/destructions',
+  '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2366,13 +2367,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // ------------------------------------------------------------ Organisation et conduite du suivi
 
-  await page.route('**/api/organisation/territoires', async (route) => {
-    await route.fulfill({ json: ORGANISATION_SIMULEE.territoires as object });
-  });
-
-  await page.route('**/api/organisation/points-de-service**', async (route) => {
-    await route.fulfill({ json: ORGANISATION_SIMULEE.pointsDeService as object });
-  });
+  // Lot A1 (critère 1.3) : structure modifiable, rattachements, paramètres par lieu et charge.
+  await simulerLeSocleOrganisationnel(page, ORGANISATION_SIMULEE);
 
   await page.route('**/api/organisation/mes-equipes', async (route) => {
     await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });

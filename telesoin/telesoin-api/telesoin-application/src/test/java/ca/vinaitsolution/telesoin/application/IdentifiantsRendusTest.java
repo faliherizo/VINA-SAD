@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application;
 
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
@@ -50,7 +51,7 @@ class IdentifiantsRendusTest {
     @DisplayName("un territoire se relit sous le code rendu")
     void territoire() {
         DepotsEnMemoire.Organisation depot = new DepotsEnMemoire.Organisation();
-        GererLOrganisation gerer = new GererLOrganisation(depot);
+        GererLOrganisation gerer = new GererLOrganisation(depot, new ReferentielsDEssai().consultation());
 
         String code = gerer.creerUnTerritoire(pilote(),
                 new GererLOrganisation.CommandeTerritoire("cn-nord", "Capitale-Nationale Nord"));
@@ -65,7 +66,7 @@ class IdentifiantsRendusTest {
     @DisplayName("un point de service se relit sous le code rendu")
     void pointDeService() {
         DepotsEnMemoire.Organisation depot = new DepotsEnMemoire.Organisation();
-        GererLOrganisation gerer = new GererLOrganisation(depot);
+        GererLOrganisation gerer = new GererLOrganisation(depot, new ReferentielsDEssai().consultation());
         String territoire = gerer.creerUnTerritoire(pilote(),
                 new GererLOrganisation.CommandeTerritoire("cn-nord", "Capitale-Nationale Nord"));
 

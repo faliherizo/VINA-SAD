@@ -8,11 +8,19 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Territoires, points de service et équipes. C'est l'équipe responsable d'un épisode qui reçoit ses tâches ; sans elle, elles retombent sur la personne qui a inscrit l'usager."
+          "texte": "La structure de l'établissement : territoires (réseaux locaux de services), unités administratives (CLSC, points de service, ports d'attache) et équipes. C'est l'équipe responsable d'un épisode qui reçoit ses tâches ; sans elle, elles retombent sur la personne qui a inscrit l'usager."
         },
         {
           "titre": "Constituer le réseau",
-          "texte": "Réservé au pilotage clinique : « Ajouter » un territoire ou un point de service, puis « Constituer une équipe » — point de service, nom et membres (identifiants de connexion séparés par des virgules)."
+          "texte": "Réservé au pilotage clinique : « Ajouter » un territoire, puis une unité dans ce territoire, puis « Constituer une équipe » — unité, nom et membres (identifiants de connexion séparés par des virgules)."
+        },
+        {
+          "titre": "Décrire une unité",
+          "texte": "« Modifier » une unité : son nom, son adresse, son type (CLSC, point de service, port d'attache) et les services qu'elle offre. Types, services et programmes sont des listes de l'établissement : on les complète à l'écran Référentiels, sans développement."
+        },
+        {
+          "titre": "Désactiver sans supprimer",
+          "texte": "« Désactiver » un territoire ou une unité le retire des choix : rien de neuf ne s'y rattache plus. Les usagers, intervenants, équipes et paramètres qui le nomment le gardent, et il reste lisible. « Réactiver » le rend de nouveau disponible."
         },
         {
           "titre": "Tenir les équipes à jour",
@@ -20,7 +28,35 @@
         },
         {
           "titre": "En cas de difficulté",
-          "texte": "Une équipe sans membre ne reçoit rien. « Vous n'appartenez à aucune équipe » : demandez au pilotage clinique de vous y ajouter."
+          "texte": "« Le territoire est désactivé » : réactivez-le avant d'y ajouter une unité. Une équipe sans membre ne reçoit rien. « Vous n'appartenez à aucune équipe » : demandez au pilotage clinique de vous y ajouter."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/parametres-locaux",
+      "titre": "Paramètres par territoire",
+      "pourQui": "Administration de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Fixer, pour un territoire ou une unité administrative, une valeur différente de celle de l'établissement — par exemple une charge de cas cible plus basse dans un CLSC aux longues distances. Seuls les paramètres que la plateforme lit par lieu y figurent."
+        },
+        {
+          "titre": "Lire d'où vient une valeur",
+          "texte": "Chaque valeur montre sa provenance : « unité », « territoire », « établissement » ou « défaut ». La plus précise l'emporte : unité, puis territoire, puis établissement, puis défaut du module."
+        },
+        {
+          "titre": "Fixer une valeur",
+          "texte": "Choisissez le lieu, saisissez la valeur et sa date d'effet, puis « Enregistrer ». Une valeur ne s'applique jamais avant sa date : aujourd'hui au plus tôt."
+        },
+        {
+          "titre": "Revenir à la valeur héritée",
+          "texte": "« Revenir à la valeur héritée » rend le lieu à la valeur du niveau supérieur à partir de la date choisie. Rien ne s'efface : l'historique garde chaque valeur, son auteur et sa date."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« … est désactivé » : un lieu désactivé ne reçoit plus de valeur; réactivez-le à l'écran Organisation. « vaut pour tout l'établissement » : ce paramètre se règle à l'écran Paramètres."
         }
       ]
     }

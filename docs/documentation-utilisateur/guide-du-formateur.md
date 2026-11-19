@@ -154,6 +154,15 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Importer un fichier** — Fichier .csv, .txt ou .tsv. Le numéro d'assurance maladie sert de clé : relancer le même fichier ne crée pas de doublon. Le compte rendu énumère chaque ligne refusée avec son motif.
 - **Règle** — L'inscription et l'import sont réservés aux agents d'inscription ; les autres métiers consultent le registre et y recherchent une personne.
 
+### Écran « Rattachements » — web, `/rattachements`
+
+- **Ouvert à** : Pilotage clinique, Administration des comptes
+- **À quoi sert l'écran** — Rattacher chaque usager à son territoire de résidence et à ses programmes (SAPA, DP-DI-TSA, santé physique…), chaque intervenant à son port d'attache, et voir la charge de cas qui en découle par territoire.
+- **Rattacher un usager** — Section « Usagers » : recherchez la personne, « Modifier », choisissez son territoire et cochez ses programmes, puis « Enregistrer ». Un usager peut rester sans territoire : on ne lui en invente pas.
+- **Fixer un port d'attache** — Section « Intervenants » : « Modifier », choisissez l'unité d'attache de l'intervenant, ou « Aucun ». Ses équipes se règlent à l'écran Organisation.
+- **Lire la charge des territoires** — Section « Charge des territoires » : usagers rattachés, intervenants attachés et capacité, unité par unité, selon la charge de cas cible qui y vaut (et sa provenance). Une cible à zéro signifie qu'aucune cible n'est fixée : fixez-la à l'écran Paramètres, ou par lieu à l'écran Paramètres par territoire.
+- **En cas de difficulté** — « … est désactivé » : un territoire, une unité ou un programme désactivé ne se choisit plus; ce qui le porte déjà le garde. Le rattachement n'ouvre ni ne ferme l'accès au dossier.
+
 ### Parcours : Inscrire une personne au suivi
 
 - **Pour** : Agent d'inscription
@@ -185,10 +194,21 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 ### Écran « Organisation du réseau » — web, `/organisation`
 
 - **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
-- **À quoi sert l'écran** — Territoires, points de service et équipes. C'est l'équipe responsable d'un épisode qui reçoit ses tâches ; sans elle, elles retombent sur la personne qui a inscrit l'usager.
-- **Constituer le réseau** — Réservé au pilotage clinique : « Ajouter » un territoire ou un point de service, puis « Constituer une équipe » — point de service, nom et membres (identifiants de connexion séparés par des virgules).
+- **À quoi sert l'écran** — La structure de l'établissement : territoires (réseaux locaux de services), unités administratives (CLSC, points de service, ports d'attache) et équipes. C'est l'équipe responsable d'un épisode qui reçoit ses tâches ; sans elle, elles retombent sur la personne qui a inscrit l'usager.
+- **Constituer le réseau** — Réservé au pilotage clinique : « Ajouter » un territoire, puis une unité dans ce territoire, puis « Constituer une équipe » — unité, nom et membres (identifiants de connexion séparés par des virgules).
+- **Décrire une unité** — « Modifier » une unité : son nom, son adresse, son type (CLSC, point de service, port d'attache) et les services qu'elle offre. Types, services et programmes sont des listes de l'établissement : on les complète à l'écran Référentiels, sans développement.
+- **Désactiver sans supprimer** — « Désactiver » un territoire ou une unité le retire des choix : rien de neuf ne s'y rattache plus. Les usagers, intervenants, équipes et paramètres qui le nomment le gardent, et il reste lisible. « Réactiver » le rend de nouveau disponible.
 - **Tenir les équipes à jour** — « Ajouter un membre », « Retirer » un membre, « Désactiver » une équipe : elle cesse de recevoir des tâches, et les épisodes qu'elle a suivis la mentionnent toujours.
-- **En cas de difficulté** — Une équipe sans membre ne reçoit rien. « Vous n'appartenez à aucune équipe » : demandez au pilotage clinique de vous y ajouter.
+- **En cas de difficulté** — « Le territoire est désactivé » : réactivez-le avant d'y ajouter une unité. Une équipe sans membre ne reçoit rien. « Vous n'appartenez à aucune équipe » : demandez au pilotage clinique de vous y ajouter.
+
+### Écran « Paramètres par territoire » — web, `/parametres-locaux`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Fixer, pour un territoire ou une unité administrative, une valeur différente de celle de l'établissement — par exemple une charge de cas cible plus basse dans un CLSC aux longues distances. Seuls les paramètres que la plateforme lit par lieu y figurent.
+- **Lire d'où vient une valeur** — Chaque valeur montre sa provenance : « unité », « territoire », « établissement » ou « défaut ». La plus précise l'emporte : unité, puis territoire, puis établissement, puis défaut du module.
+- **Fixer une valeur** — Choisissez le lieu, saisissez la valeur et sa date d'effet, puis « Enregistrer ». Une valeur ne s'applique jamais avant sa date : aujourd'hui au plus tôt.
+- **Revenir à la valeur héritée** — « Revenir à la valeur héritée » rend le lieu à la valeur du niveau supérieur à partir de la date choisie. Rien ne s'efface : l'historique garde chaque valeur, son auteur et sa date.
+- **En cas de difficulté** — « … est désactivé » : un lieu désactivé ne reçoit plus de valeur; réactivez-le à l'écran Organisation. « vaut pour tout l'établissement » : ce paramètre se règle à l'écran Paramètres.
 
 ## Questionnaires (module `questionnaires`)
 

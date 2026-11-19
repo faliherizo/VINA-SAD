@@ -147,6 +147,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         jdbc.update("insert into journal_utilisation (id, etablissement, auteur, acte, usager_id, survenu_a, duree_ms, "
                 + "reussi) values (?, ?, 'essai', 'CONSULTER_DOSSIER', ?, ?, 1, true)", UUID.randomUUID(),
                 etablissement.code(), usager, maintenant);
+        // Lot A1 (071) : structure, port d'attache, rattachement et paramètre local de l'établissement.
+        StructureSadDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -260,6 +262,12 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(lignes("compte_role", "compte", "compte-vise-" + ici.code())).isZero();
         assertThat(lignes("journal_utilisation", "usager_id", vise)).as("journal scellé conservé").isOne();
         assertThat(lignes("tache_transition", "usager_id", vise)).isZero();
+        assertThat(lignes("rattachement_usager", "usager_id", vise)).as("rattachement de l'usager détruit").isZero();
+        assertThat(lignes("usager_programme", "usager_id", vise)).isZero();
+        assertThat(lignes("rattachement_usager", "usager_id", garde)).as("celui d'un autre usager reste").isOne();
+        assertThat(lignes("usager_programme", "usager_id", garde)).isOne();
+        assertThat(lignes("territoire", "etablissement", ici.code()))
+                .as("la structure n'est pas une donnée de l'usager").isEqualTo(2);
         assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
         assertThat(lignes("usager", "identifiant", garde)).isOne();
         assertThat(jdbc.queryForObject("select count(*) from synthese_piste_element where element = ?", Long.class,

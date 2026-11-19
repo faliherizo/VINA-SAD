@@ -1122,8 +1122,9 @@ public final class DepotsEnMemoire {
             return Optional.ofNullable(points.get(cle(contexte.etablissement(), code)));
         }
 
+        /* Le code se normalise comme dans l'adaptateur JPA : la casse ne crée pas de doublon. */
         private static String cle(IdentifiantEtablissement etablissement, String code) {
-            return etablissement.code() + "/" + code;
+            return etablissement.code() + "/" + (code == null ? null : code.trim().toUpperCase());
         }
     }
 

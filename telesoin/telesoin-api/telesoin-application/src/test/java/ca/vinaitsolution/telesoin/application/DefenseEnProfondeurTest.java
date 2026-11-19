@@ -195,7 +195,7 @@ class DefenseEnProfondeurTest {
                 return Optional.of(etrangere);
             }
         };
-        GererLOrganisation gerer = new GererLOrganisation(quiFuit);
+        GererLOrganisation gerer = new GererLOrganisation(quiFuit, new ReferentielsDEssai().consultation());
 
         assertThatThrownBy(() -> gerer.ajouterUnMembre(capitale(),
                 etrangere.identifiant().valeur().toString(), "inf.tremblay"))

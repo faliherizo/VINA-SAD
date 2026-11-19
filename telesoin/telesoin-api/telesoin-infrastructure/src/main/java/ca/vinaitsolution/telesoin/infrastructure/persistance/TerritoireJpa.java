@@ -25,6 +25,11 @@ public class TerritoireJpa {
     @Column(name = "libelle", nullable = false, length = 256)
     private String libelle;
 
+    @Column(name = "actif", nullable = false)
+    private boolean actif = true;
+
+    public boolean isActif() { return actif; }
+    public void setActif(boolean actif) { this.actif = actif; }
     public String getCode() { return code; }
     public void setCode(String code) { this.code = code; }
     public String getEtablissement() { return etablissement; }

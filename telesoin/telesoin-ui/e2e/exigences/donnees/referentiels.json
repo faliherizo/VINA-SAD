@@ -7,6 +7,27 @@
       "module": "dossier-sante",
       "parent": null,
       "attributs": []
+    },
+    {
+      "cle": "programme",
+      "libelle": "Programmes",
+      "module": "organisation",
+      "parent": null,
+      "attributs": []
+    },
+    {
+      "cle": "service-offert",
+      "libelle": "Services offerts",
+      "module": "organisation",
+      "parent": null,
+      "attributs": []
+    },
+    {
+      "cle": "type-d-unite-administrative",
+      "libelle": "Types d'unité administrative",
+      "module": "organisation",
+      "parent": null,
+      "attributs": []
     }
   ],
   "valeurs": {
@@ -697,6 +718,100 @@
         "attributs": {
           "titreDuCorrespondant": "MILIEU_DE_VIE"
         },
+        "codeExterne": null
+      }
+    ],
+    "programme": [
+      {
+        "id": "0000000b-0000-4000-8000-000000000001",
+        "code": "SAPA",
+        "libelleFrancais": "Soutien à l’autonomie des personnes âgées (SAPA)",
+        "libelleAnglais": null,
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000b-0000-4000-8000-000000000002",
+        "code": "DP_DI_TSA",
+        "libelleFrancais": "Déficience physique, déficience intellectuelle et trouble du spectre de l’autisme",
+        "libelleAnglais": null,
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000b-0000-4000-8000-000000000003",
+        "code": "SANTE_PHYSIQUE",
+        "libelleFrancais": "Santé physique",
+        "libelleAnglais": null,
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "service-offert": [
+      {
+        "id": "0000000c-0000-4000-8000-000000000001",
+        "code": "SOINS_INFIRMIERS",
+        "libelleFrancais": "Soins infirmiers",
+        "libelleAnglais": null,
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000002",
+        "code": "AIDE_A_DOMICILE",
+        "libelleFrancais": "Aide à domicile",
+        "libelleAnglais": null,
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "type-d-unite-administrative": [
+      {
+        "id": "0000000d-0000-4000-8000-000000000001",
+        "code": "CLSC",
+        "libelleFrancais": "CLSC",
+        "libelleAnglais": null,
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000002",
+        "code": "POINT_DE_SERVICE",
+        "libelleFrancais": "Point de service",
+        "libelleAnglais": null,
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000003",
+        "code": "PORT_D_ATTACHE",
+        "libelleFrancais": "Port d'attache",
+        "libelleAnglais": null,
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
         "codeExterne": null
       }
     ]

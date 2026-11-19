@@ -7,6 +7,8 @@ import ca.vinaitsolution.telesoin.application.modele.InscrireSelonUnModele;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
+import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
+import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.plateforme.CycleDeModele;
@@ -130,20 +132,34 @@ public class ConfigurationModules {
         return new InscrireSelonUnModele(etablissements, gererLesModeles, modeles);
     }
 
+    /**
+     * Structure organisationnelle SAD (critères 1.3 et 12.1 du Devis, ADR-0024) : territoires, unités
+     * administratives et équipes en entités; programmes, services et types d'unité en référentiels.
+     */
     @Bean
     public DescripteurDeModule moduleOrganisation() {
         return DescripteurDeModule.declarer("organisation", VERSION, Set.of("identite"),
                 Set.of("organisation"), false)
-                .avecPermissions("organisation.consulter", "organisation.gerer", "points-de-service.consulter");
+                .avecPermissions("organisation.consulter", "organisation.gerer", "points-de-service.consulter",
+                        "rattachements.gerer", "parametres-locaux.administrer")
+                .avecReferentiels(ReferentielsDeLOrganisation.PROGRAMME, ReferentielsDeLOrganisation.SERVICE_OFFERT,
+                        ReferentielsDeLOrganisation.TYPE_D_UNITE);
     }
 
+    /*
+     * La charge de cas cible par intervenant (critères 1.3 et 5.10) se fixe pour l'établissement, puis
+     * se surcharge par territoire ou par unité. Zéro, le défaut, signifie « aucune cible fixée » : la
+     * plateforme n'a pas à inventer une norme clinique que l'établissement n'a pas décidée.
+     */
     @Bean
     public DescripteurDeModule moduleUsager() {
         return DescripteurDeModule.declarer("usager", VERSION, Set.of("organisation"),
                 Set.of("usager", "consentement", "compte"), false)
                 .avecPermissions("usagers.consulter", "usagers.inscrire", "consentements.gerer",
-                        "consentements.consulter")
-                .avecReferentiels("type-de-beneficiaire");
+                        "consentements.consulter", "rattachements.gerer", "charge-des-territoires.consulter")
+                .avecReferentiels("type-de-beneficiaire")
+                .avecParametres(ChampDeConfiguration.entier(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE, 0, 500, 0))
+                .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
     }
 
     @Bean

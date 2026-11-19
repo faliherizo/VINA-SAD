@@ -19,6 +19,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.EchangerLesReferentiel
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.referentiel.CatalogueDesReferentiels;
 import ca.vinaitsolution.telesoin.domain.referentiel.DepotReferentiels;
@@ -264,6 +265,46 @@ public class ConfigurationReferentiels {
                         de("PERSONNEL_MILIEU_VIE", "Personnel d'une RI ou d'une RPA")
                                 .enAnglais("Staff of an intermediate resource or private seniors' residence")
                                 .avec(titre, Consentement.TITRE_MILIEU_DE_VIE));
+    }
+
+    /**
+     * Programmes clientèles (critère 12.1 du Devis, ADR-0024), dont relèvent les usagers. Le code n'en
+     * lit aucun attribut : il les compte et les montre. Les trois de départ sont ceux que nomme le
+     * Devis; l'établissement en ajoute d'autres sans livraison.
+     */
+    @Bean
+    public TypeDeReferentiel programme() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLOrganisation.PROGRAMME, "organisation").valeurs(
+                de("SAPA", "Soutien à l'autonomie des personnes âgées (SAPA)")
+                        .enAnglais("Support for the autonomy of seniors"),
+                de("DP_DI_TSA", "Déficience physique, déficience intellectuelle et trouble du spectre de l'autisme")
+                        .enAnglais("Physical disability, intellectual disability and autism spectrum disorder"),
+                de("SANTE_PHYSIQUE", "Santé physique").enAnglais("Physical health"));
+    }
+
+    /**
+     * Services qu'offre une unité administrative (critères 1.3 et 8.1 du Devis). Liste plate et non
+     * dépendante des programmes : les soins infirmiers servent la SAPA comme la santé physique, et les
+     * rattacher à un programme obligerait à les dédoubler.
+     */
+    @Bean
+    public TypeDeReferentiel serviceOffert() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLOrganisation.SERVICE_OFFERT, "organisation").valeurs(
+                de("SOINS_INFIRMIERS", "Soins infirmiers").enAnglais("Nursing care"),
+                de("AIDE_A_DOMICILE", "Aide à domicile").enAnglais("Home help"),
+                de("READAPTATION", "Réadaptation").enAnglais("Rehabilitation"),
+                de("SERVICES_PSYCHOSOCIAUX", "Services psychosociaux").enAnglais("Psychosocial services"),
+                de("NUTRITION", "Nutrition").enAnglais("Nutrition"),
+                de("INHALOTHERAPIE", "Inhalothérapie").enAnglais("Respiratory therapy"));
+    }
+
+    /** Types d'unité administrative (critère 1.3 du Devis) : ceux que nomme la mise en contexte. */
+    @Bean
+    public TypeDeReferentiel typeDUniteAdministrative() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLOrganisation.TYPE_D_UNITE, "organisation").valeurs(
+                de("CLSC", "CLSC").enAnglais("Local community service centre (CLSC)"),
+                de("POINT_DE_SERVICE", "Point de service").enAnglais("Service point"),
+                de("PORT_D_ATTACHE", "Port d'attache").enAnglais("Home base"));
     }
 
     private static SemenceDeValeur soignante(SemenceDeValeur semence) {

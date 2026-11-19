@@ -27,6 +27,34 @@
           "texte": "L'inscription et l'import sont réservés aux agents d'inscription ; les autres métiers consultent le registre et y recherchent une personne."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/rattachements",
+      "titre": "Rattachements",
+      "pourQui": "Pilote clinique, administration de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Rattacher chaque usager à son territoire de résidence et à ses programmes (SAPA, DP-DI-TSA, santé physique…), chaque intervenant à son port d'attache, et voir la charge de cas qui en découle par territoire."
+        },
+        {
+          "titre": "Rattacher un usager",
+          "texte": "Section « Usagers » : recherchez la personne, « Modifier », choisissez son territoire et cochez ses programmes, puis « Enregistrer ». Un usager peut rester sans territoire : on ne lui en invente pas."
+        },
+        {
+          "titre": "Fixer un port d'attache",
+          "texte": "Section « Intervenants » : « Modifier », choisissez l'unité d'attache de l'intervenant, ou « Aucun ». Ses équipes se règlent à l'écran Organisation."
+        },
+        {
+          "titre": "Lire la charge des territoires",
+          "texte": "Section « Charge des territoires » : usagers rattachés, intervenants attachés et capacité, unité par unité, selon la charge de cas cible qui y vaut (et sa provenance). Une cible à zéro signifie qu'aucune cible n'est fixée : fixez-la à l'écran Paramètres, ou par lieu à l'écran Paramètres par territoire."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« … est désactivé » : un territoire, une unité ou un programme désactivé ne se choisit plus; ce qui le porte déjà le garde. Le rattachement n'ouvre ni ne ferme l'accès au dossier."
+        }
+      ]
     }
   ],
   "parcours": [

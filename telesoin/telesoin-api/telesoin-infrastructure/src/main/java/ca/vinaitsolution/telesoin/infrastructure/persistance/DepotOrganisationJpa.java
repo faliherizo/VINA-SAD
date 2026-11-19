@@ -7,6 +7,8 @@ import ca.vinaitsolution.telesoin.domain.organisation.Territoire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import java.util.stream.Collectors;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
@@ -37,6 +39,7 @@ public class DepotOrganisationJpa implements DepotOrganisation {
         entite.setCode(territoire.code());
         entite.setEtablissement(territoire.etablissement().code());
         entite.setLibelle(territoire.libelle());
+        entite.setActif(territoire.actif());
         territoires.save(entite);
     }
 
@@ -52,6 +55,10 @@ public class DepotOrganisationJpa implements DepotOrganisation {
         entite.setCodeTerritoire(pointDeService.codeTerritoire());
         entite.setLibelle(pointDeService.libelle());
         entite.setAdresse(pointDeService.adresse());
+        entite.setActif(pointDeService.actif());
+        entite.setType(pointDeService.type().map(IdentifiantValeur::valeur).orElse(null));
+        entite.getServices().clear();
+        pointDeService.services().forEach(service -> entite.getServices().add(service.valeur()));
         points.save(entite);
     }
 
@@ -132,13 +139,16 @@ public class DepotOrganisationJpa implements DepotOrganisation {
 
     private static Territoire versTerritoire(TerritoireJpa entite) {
         return new Territoire(entite.getCode(),
-                new IdentifiantEtablissement(entite.getEtablissement()), entite.getLibelle());
+                new IdentifiantEtablissement(entite.getEtablissement()), entite.getLibelle(), entite.isActif());
     }
 
     private static PointDeService versPoint(PointDeServiceJpa entite) {
         return new PointDeService(entite.getCode(),
                 new IdentifiantEtablissement(entite.getEtablissement()), entite.getCodeTerritoire(),
-                entite.getLibelle(), entite.getAdresse());
+                entite.getLibelle(), entite.getAdresse(),
+                Optional.ofNullable(entite.getType()).map(IdentifiantValeur::new),
+                entite.getServices().stream().map(IdentifiantValeur::new).collect(Collectors.toSet()),
+                entite.isActif());
     }
 
     private static Equipe versEquipe(EquipeJpa entite) {

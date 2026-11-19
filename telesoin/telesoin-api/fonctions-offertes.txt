@@ -40,10 +40,12 @@ ecran WEB /nouveautes
 ecran WEB /objets-connectes
 ecran WEB /organisation
 ecran WEB /parametres
+ecran WEB /parametres-locaux
 ecran WEB /parc
 ecran WEB /protocoles
 ecran WEB /questionnaires
 ecran WEB /rapports
+ecran WEB /rattachements
 ecran WEB /referentiels
 ecran WEB /registre-usagers
 ecran WEB /roles
@@ -132,7 +134,9 @@ http GET /api/objets-connectes/trames
 http GET /api/objets-connectes/usagers/{identifiantUsager}/appairages
 http GET /api/organisation/equipes
 http GET /api/organisation/mes-equipes
+http GET /api/organisation/parametres-locaux
 http GET /api/organisation/points-de-service
+http GET /api/organisation/rattachements/intervenants
 http GET /api/organisation/territoires
 http GET /api/parc
 http GET /api/parc/compteurs
@@ -158,9 +162,11 @@ http GET /api/rapports/{code}
 http GET /api/rapports/{code}/csv
 http GET /api/referentiels/{type}
 http GET /api/registre-usagers
+http GET /api/registre-usagers/charge-des-territoires
 http GET /api/registre-usagers/dossier-clinique
 http GET /api/registre-usagers/dossier-clinique/{nam}/comparaison
 http GET /api/registre-usagers/import/format
+http GET /api/registre-usagers/rattachements
 http GET /api/registre-usagers/{identifiant}
 http GET /api/second-facteur
 http GET /api/session
@@ -319,12 +325,17 @@ http PUT /api/administration/roles/{id}/portee
 http PUT /api/communication/reglage-des-rappels
 http PUT /api/exploitation/etablissements/{code}/contrat
 http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration
+http PUT /api/organisation/parametres-locaux/{module}/{cle}
+http PUT /api/organisation/points-de-service/{code}
+http PUT /api/organisation/rattachements/intervenants/{intervenant}/port-d-attache
+http PUT /api/organisation/territoires/{code}
 http PUT /api/profils/moi
 http PUT /api/protocoles/{code}
 http PUT /api/questionnaires/{code}
 http PUT /api/questionnaires/{code}/destination
 http PUT /api/questionnaires/{code}/provenance
 http PUT /api/questions-de-recuperation
+http PUT /api/registre-usagers/{identifiant}/rattachement
 
 module communication
 module dossier-sante
@@ -344,7 +355,7 @@ module usager
 
 # Retraits décidés : « retrait <entrée> | décision : <référence de la décision> ».
 retrait http GET /api/profils/professions | décision : FONC-T03, ADR-0004, ADR-0006 — la liste des métiers devient le référentiel « profession », servie par GET /api/referentiels/{type} (Liquibase 061)
+retrait http POST /api/appels/{identifiant}/sans-reponse | décision : ADR-0021 — aucune interface ne l'appelait; l'appel sans réponse est marqué « manqué » par le balayage du serveur (OrdonnanceurEcheances, PasserUnAppel.cloreLesAppelsSansReponse), sans dépendre d'un navigateur resté ouvert
 retrait http POST /api/taches/{identifiant}/achevement | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
 retrait http POST /api/taches/{identifiant}/annulation | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
 retrait http POST /api/taches/{identifiant}/demarrage | décision : DYN-08, ADR-0011 — remplacée par POST /api/taches/{identifiant}/transitions/{transition} (élément 9, commit 7d6eb35)
-retrait http POST /api/appels/{identifiant}/sans-reponse | décision : ADR-0021 — aucune interface ne l'appelait; l'appel sans réponse est marqué « manqué » par le balayage du serveur (OrdonnanceurEcheances, PasserUnAppel.cloreLesAppelsSansReponse), sans dépendre d'un navigateur resté ouvert

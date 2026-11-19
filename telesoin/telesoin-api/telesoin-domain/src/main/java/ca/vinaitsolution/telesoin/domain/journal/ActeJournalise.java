@@ -124,6 +124,16 @@ public enum ActeJournalise {
     /** Valeur d'un paramètre de l'établissement fixée, avec sa date d'effet (DYN-05). */
     FIXER_UN_PARAMETRE("Paramètre de l'établissement fixé", false),
 
+    /** Valeur d'un paramètre fixée pour un territoire ou une unité, ou rendue à l'héritage (ADR-0024). */
+    SURCHARGER_UN_PARAMETRE("Paramètre d'un territoire ou d'une unité fixé", false),
+
+    /*
+     * Rattachements (critère 1.3 du Devis). Non cliniques : ils répartissent la charge sans rien écrire
+     * au dossier; la trace dit qui a déplacé un usager ou un intervenant d'un territoire à un autre.
+     */
+    RATTACHER_UN_INTERVENANT("Port d'attache d'un intervenant fixé ou retiré", false),
+    RATTACHER_UN_USAGER("Territoire ou programmes d'un usager fixés", false),
+
     /** Publication d'une version du cycle de vie d'un objet (DYN-08). */
     PUBLIER_UN_CYCLE_DE_VIE("Publication d'un cycle de vie", false),
 

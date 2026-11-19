@@ -9,11 +9,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -53,6 +55,15 @@ public class OrganisationController {
     public record DemandeMembre(@NotBlank String membre) {
     }
 
+    /** Critère 1.2 : on renomme, on désactive, on réactive — on ne supprime pas. */
+    public record DemandeModificationTerritoire(@NotBlank String libelle, boolean actif) {
+    }
+
+    /** Type et services : identifiants de valeurs des référentiels de l'organisation. */
+    public record DemandeModificationPointDeService(@NotBlank String libelle, String adresse, UUID type,
+                                                    Set<UUID> services, boolean actif) {
+    }
+
     @GetMapping("/territoires")
     public List<GererLOrganisation.VueTerritoire> territoires(HttpServletRequest requete) {
         return gererLOrganisation.territoires(contexte(requete));
@@ -66,6 +77,23 @@ public class OrganisationController {
         String code = gererLOrganisation.creerUnTerritoire(contexte(requete),
                 new GererLOrganisation.CommandeTerritoire(demande.code(), demande.libelle()));
         return new EspaceUsagerController.Accuse(code, "Territoire créé.");
+    }
+
+    @PutMapping("/territoires/{code}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void modifierUnTerritoire(HttpServletRequest requete, @PathVariable String code,
+                                     @Valid @RequestBody DemandeModificationTerritoire demande) {
+        gererLOrganisation.modifierUnTerritoire(contexte(requete), code,
+                new GererLOrganisation.CommandeModificationTerritoire(demande.libelle(), demande.actif()));
+    }
+
+    @PutMapping("/points-de-service/{code}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void modifierUnPointDeService(HttpServletRequest requete, @PathVariable String code,
+                                         @Valid @RequestBody DemandeModificationPointDeService demande) {
+        gererLOrganisation.modifierUnPointDeService(contexte(requete), code,
+                new GererLOrganisation.CommandeModificationPointDeService(demande.libelle(), demande.adresse(),
+                        demande.type(), demande.services(), demande.actif()));
     }
 
     @GetMapping("/points-de-service")

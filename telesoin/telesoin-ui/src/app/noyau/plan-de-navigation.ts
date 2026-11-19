@@ -129,7 +129,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         libelle: 'Organisation',
         chemin: '/organisation',
         roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'],
-        precision: 'Territoires, points de service et équipes',
+        precision: 'Territoires, unités administratives et équipes',
+      },
+      {
+        libelle: 'Rattachements',
+        chemin: '/rattachements',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'],
+        precision: 'Territoire et programmes des usagers, port d’attache, charge',
       },
       {
         libelle: 'Questionnaires',
@@ -216,6 +222,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         chemin: '/parametres',
         roles: ['ROLE_TS_ADMINISTRATION'],
         precision: 'Délais, seuils et politiques de l’établissement',
+      },
+      {
+        libelle: 'Paramètres par territoire',
+        chemin: '/parametres-locaux',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Valeurs distinctes par territoire ou unité administrative',
       },
       {
         libelle: 'Cycles de vie',
