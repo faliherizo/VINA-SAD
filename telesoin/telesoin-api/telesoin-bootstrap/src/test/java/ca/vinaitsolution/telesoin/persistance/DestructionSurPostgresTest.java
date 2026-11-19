@@ -554,7 +554,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "horaire_type", "horaire_type_quart", "horaire_type_pause", "horaire_type_secteur",
                         "horaire_exception", "horaire_exception_plage", "absence_intervenant",
                         // Lot A3 (079) : retraits de versions en ajout seul, saisies closes figées.
-                        "questionnaire_retrait", "formulaire_saisie");
+                        "questionnaire_retrait", "formulaire_saisie",
+                        // Lot TI 12 (083) : accès de soutien, décisions et actes, effacés avec l'établissement seulement.
+                        "acces_de_soutien", "acces_de_soutien_portee", "decision_sur_acces_de_soutien",
+                        "acte_sous_acces_de_soutien");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -563,8 +566,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'historique_des_demandes_en_ajout_seul', 'orientation_repondue_une_fois', "
                 + "'plans_d_intervention_en_ajout_seul', 'conservation_en_ajout_seul', "
                 + "'horaire_en_ajout_seul', 'annulation_inscrite_une_fois', "
-                + "'retraits_de_versions_en_ajout_seul', 'saisie_close_sans_reecriture')", String.class);
-        assertThat(fonctions).hasSize(17).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'retraits_de_versions_en_ajout_seul', 'saisie_close_sans_reecriture', "
+                + "'soutien_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(18).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

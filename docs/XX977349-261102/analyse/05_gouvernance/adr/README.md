@@ -41,6 +41,7 @@ d'architecture avant le début de la release concernée.
 | [0034](ADR-0034-rapports-vues-enregistrees-et-dictionnaires.md) | Rapports : filtres et tri sur colonnes déclarées, vues enregistrées sans résultat, détail sous la portée de la donnée, dictionnaires des données et des interventions | Devis 11.2, 11.3, 11.4 | Lot K1 | R1 |
 | [0035](ADR-0035-scenarios-bdd-par-module.md) | Scénarios BDD par module (Cucumber, Gherkin en français, `src/bdd`), cas d'essai écrits d'abord | Définition de « terminé » | toutes | R1 |
 | [0036](ADR-0036-conservation-gel-et-epuration.md) | Conservation, gel et épuration : calendrier versionné par catégorie (référentiel), gel motivé, épuration proposée puis approuvée par une autre personne via le moteur de destruction, rapport d'exécution, journal épuré par son début sous ancre | Devis 16.19, 16.14 | Lot TI 9 | R1 |
+| [0037](ADR-0037-acces-de-soutien-encadre.md) | Accès de soutien encadré : demandé par la plateforme, autorisé, refusé ou révoqué par l'établissement, borné dans le temps et à une portée fermée, vérifié à chaque requête, signalé par un bandeau, rattaché à l'accès et versé au journal de l'établissement | Devis 16.7 | Lot TI 12 | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

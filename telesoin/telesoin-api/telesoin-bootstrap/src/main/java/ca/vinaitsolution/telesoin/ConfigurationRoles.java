@@ -213,7 +213,9 @@ public class ConfigurationRoles {
                         // proposé (vérifié par le domaine, non par la permission).
                         "conservation.calendrier.consulter", "conservation.calendrier.administrer",
                         "conservation.gels.gerer", "conservation.epurations.proposer",
-                        "conservation.epurations.approuver"),
+                        "conservation.epurations.approuver",
+                        // ADR-0037 : l'établissement autorise, refuse et révoque l'accès de soutien.
+                        "plateforme.soutien.consulter", "plateforme.soutien.decider"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

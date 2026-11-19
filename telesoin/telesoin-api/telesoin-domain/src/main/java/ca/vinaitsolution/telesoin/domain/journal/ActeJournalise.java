@@ -380,7 +380,19 @@ public enum ActeJournalise {
     /** Lecture des formulaires applicables, des saisies et des provenances d'un usager. */
     CONSULTER_LES_SAISIES_DE_FORMULAIRE("Consultation des formulaires et des saisies d'un usager", true),
     /** Lecture des outils de conception : sources, dimensions, retraits, essai en bac à sable. */
-    CONSULTER_LA_CONCEPTION_D_UN_FORMULAIRE("Consultation de la conception d'un formulaire", false);
+    CONSULTER_LA_CONCEPTION_D_UN_FORMULAIRE("Consultation de la conception d'un formulaire", false),
+
+    /*
+     * Accès de soutien encadré (devis 16.7, ADR-0037) : la demande du soutien, la décision de
+     * l'établissement, et chaque lecture faite sous l'accès — versées au journal de l'établissement visé.
+     */
+    DEMANDER_UN_ACCES_DE_SOUTIEN("Accès de soutien demandé par le soutien de la plateforme", false),
+    APPROUVER_UN_ACCES_DE_SOUTIEN("Accès de soutien approuvé par l'établissement", false),
+    REFUSER_UN_ACCES_DE_SOUTIEN("Accès de soutien refusé par l'établissement", false),
+    REVOQUER_UN_ACCES_DE_SOUTIEN("Accès de soutien révoqué par l'établissement", false),
+    CONSULTER_LES_ACCES_DE_SOUTIEN("Consultation des accès de soutien et des actes faits sous eux", false),
+    LIRE_LA_CONFIGURATION_SOUS_SOUTIEN("Paramètres de l'établissement lus sous un accès de soutien", false),
+    LIRE_LE_JOURNAL_SOUS_SOUTIEN("Journal de l'établissement lu sous un accès de soutien", false);
 
     private final String libelle;
     private final boolean clinique;

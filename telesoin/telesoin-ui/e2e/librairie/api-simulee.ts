@@ -8,6 +8,7 @@ import { simulerLesHoraires } from './horaires-simules';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
+import { simulerLeSoutien } from './soutien-simule';
 import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
 import { simulerLesRapportsEtLesVues } from './rapports-et-vues-simules';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
@@ -701,6 +702,7 @@ const ECRANS_WEB: readonly string[] = [
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
   '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
+  '/soutien', '/exploitation/soutien',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2629,6 +2631,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot TI 9 (critère 16.19) : calendrier de conservation, gels et épurations.
   await simulerLaConservation(page);
+
+  // Lot TI 12 (critère 16.7) : accès de soutien demandés, décidés, signalés et journalisés.
+  await simulerLeSoutien(page);
 }
 
 async function repondreALEcriture(

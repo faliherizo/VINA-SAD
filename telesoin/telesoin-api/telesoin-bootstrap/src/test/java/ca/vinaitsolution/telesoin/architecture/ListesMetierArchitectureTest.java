@@ -143,7 +143,12 @@ class ListesMetierArchitectureTest {
                     + " (FiltreDeColonne); une comparaison ajoutée ne serait appliquée par aucun code"),
             Map.entry("rapport/SensDuTri", "les deux sens d'un tri"),
             Map.entry("rapport/PorteeDuPartage", "règles de visibilité d'une vue enregistrée que le code vérifie"
-                    + " (VueEnregistree.estVisiblePar), comme la portée d'un rôle"));
+                    + " (VueEnregistree.estVisiblePar), comme la portée d'un rôle"),
+            // ADR-0037 : liste fermée et courte, chaque portée désignant une lecture codée.
+            Map.entry("soutien/PorteeDuSoutien", "chaque portée désigne une lecture codée (AgirSousAccesDeSoutien);"
+                    + " une portée ajoutée n'ouvrirait rien, et en ouvrir une est une décision de sécurité (Devis 16.7)"),
+            Map.entry("soutien/NatureDeLaDecision", "approbation, refus, révocation : les trois actes dont le code"
+                    + " tire la situation d'un accès et l'ordre admis (AccesDeSoutien)"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("alerte/EtatAlerte", "US-208"),
@@ -175,6 +180,8 @@ class ListesMetierArchitectureTest {
                     + " « cessé » (ADR-0030)"),
             Map.entry("conservation/SituationDeLEpuration", "position d'une proposition d'épuration calculée de"
                     + " sa décision (ADR-0036), jamais saisie"),
+            Map.entry("soutien/SituationDeLAcces", "situation d'un accès de soutien calculée de ses décisions et de"
+                    + " l'horloge (ADR-0037), jamais saisie : l'expiration n'est le geste de personne"),
             Map.entry("plan/SituationDeLaVersion", "situation calculée par les dates d'entrée en vigueur des"
                     + " versions d'un plan (ADR-0030), jamais saisie"));
 

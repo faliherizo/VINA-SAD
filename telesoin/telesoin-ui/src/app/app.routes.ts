@@ -385,6 +385,13 @@ const declarees: Routes = [
       import('./fonctionnalites/destructions/destructions').then((module) => module.Destructions),
   },
   {
+    // Critère 16.7 — accès de soutien de la plateforme : approuver, refuser, révoquer, voir les actes (ADR-0037).
+    path: 'soutien',
+    title: 'Accès de soutien — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/soutien/soutien').then((module) => module.Soutien),
+  },
+  {
     // Critère 16.19 — calendrier de conservation, gels et épurations approuvées avec rapport (ADR-0036).
     path: 'conservation',
     title: 'Conservation et épuration — VINA TÉLÉSOIN',
@@ -441,6 +448,14 @@ const declarees: Routes = [
       import('./fonctionnalites/evenements-de-securite/exploitation-securite').then(
         (module) => module.ExploitationSecurite,
       ),
+  },
+  {
+    // Critère 16.7 — demander un accès de soutien et lire sous un accès approuvé (ADR-0037).
+    path: 'exploitation/soutien',
+    title: 'Accès de soutien (exploitation) — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/soutien/soutien-exploitation').then((module) => module.SoutienExploitation),
   },
   {
     // FONC-S06, FONC-S07 — consigner, exécuter et attester la destruction des renseignements (Contrat 10.23.06).

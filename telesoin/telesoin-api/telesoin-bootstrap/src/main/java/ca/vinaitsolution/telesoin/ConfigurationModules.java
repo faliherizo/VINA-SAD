@@ -74,12 +74,15 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
-                Set.of("tenant", "journal", "plateforme", "securite", "donnees", "cyclevie", "documentation"), true)
+                Set.of("tenant", "journal", "plateforme", "securite", "donnees", "cyclevie", "documentation",
+                        "soutien"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "gouvernance-ia.choisir-moteur", "evenements-securite.consulter",
                         "evenements-securite.observer",
                         "donnees.exporter", "cycles-de-vie.administrer",
-                        "destructions.consulter", "utilisation.consulter")
+                        "destructions.consulter", "utilisation.consulter",
+                        // Devis 16.7 (ADR-0037) : l'établissement voit et décide des accès de soutien.
+                        "soutien.consulter", "soutien.decider")
                 .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
                         // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une
@@ -88,6 +91,10 @@ public class ConfigurationModules {
                         ChampDeConfiguration.entier("securiteSeuilRefusRepetes", 2, 1000, 5),
                         ChampDeConfiguration.entier("securiteSeuilVerrouillages", 1, 100, 1),
                         ChampDeConfiguration.entier("securiteSeuilTramesInconnues", 1, 1000, 3),
+                        // Devis 16.7 (ADR-0037) — plafond de durée d'un accès de soutien, fixé par
+                        // l'établissement. Valeur de produit, non une durée prescrite : à valider avec
+                        // l'organisme; la borne haute (72 h) évite un accès « permanent » par mégarde.
+                        ChampDeConfiguration.entier("soutienDureeMaximaleHeures", 1, 72, 8),
                         // DYN-05 — calendrier de l'établissement : dates d'effet des paramètres et
                         // bornes du journal. Le défaut est celui de la plateforme (telesoin.fuseau-horaire).
                         ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto"));

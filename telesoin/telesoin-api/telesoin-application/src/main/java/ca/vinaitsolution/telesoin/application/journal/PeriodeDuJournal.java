@@ -11,7 +11,7 @@ import java.time.Instant;
  * Bornes d'une lecture du journal, communes à la consultation et à l'export : ce qu'on voit à
  * l'écran est exactement ce qu'on emporte.
  */
-final class PeriodeDuJournal {
+public final class PeriodeDuJournal {
 
     /** Au-delà, la lecture devient une extraction, qui a son propre chemin. */
     static final Duration PERIODE_MAXIMALE = Duration.ofDays(400);
@@ -19,15 +19,15 @@ final class PeriodeDuJournal {
     private final ParametresDEtablissement parametres;
     private final Clock horloge;
 
-    PeriodeDuJournal(ParametresDEtablissement parametres, Clock horloge) {
+    public PeriodeDuJournal(ParametresDEtablissement parametres, Clock horloge) {
         this.parametres = parametres;
         this.horloge = horloge;
     }
 
-    record Bornes(Instant debut, Instant fin) {
+    public record Bornes(Instant debut, Instant fin) {
     }
 
-    Bornes resoudre(ContexteAutorisation contexte, Instant depuis, Instant jusqua) {
+    public Bornes resoudre(ContexteAutorisation contexte, Instant depuis, Instant jusqua) {
         Instant fin = jusqua == null ? horloge.instant() : jusqua;
         // DYN-05 : la période proposée par défaut est un paramètre de l'établissement.
         Instant debut = depuis == null

@@ -243,7 +243,9 @@ public class ConfigurationSecurite {
                         // un rôle personnalisé qui la porte doit pouvoir y entrer sans le rôle codé.
                         .requestMatchers("/api/administration/roles/**", "/api/administration/referentiels/**",
                                 "/api/administration/parametres/**", "/api/administration/donnees/**",
-                                "/api/administration/cycles-de-vie/**", "/api/administration/comptes/**")
+                                "/api/administration/cycles-de-vie/**", "/api/administration/comptes/**",
+                                // Devis 16.7 (ADR-0037) : accès de soutien, par permission.
+                                "/api/administration/soutien/**")
                             .authenticated()
                         .requestMatchers("/api/administration/**")
                             .hasAuthority("ROLE_TS_ADMINISTRATION")
