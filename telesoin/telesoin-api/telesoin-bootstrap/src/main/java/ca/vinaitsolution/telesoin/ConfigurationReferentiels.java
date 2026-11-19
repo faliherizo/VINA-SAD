@@ -24,6 +24,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
+import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
@@ -412,6 +413,31 @@ public class ConfigurationReferentiels {
                 de("SERVICES_PSYCHOSOCIAUX", "Services psychosociaux").enAnglais("Psychosocial services"),
                 de("NUTRITION", "Nutrition").enAnglais("Nutrition"),
                 de("INHALOTHERAPIE", "Inhalothérapie").enAnglais("Respiratory therapy"));
+    }
+
+    /**
+     * Unités de mesure du dictionnaire des interventions et des services (critère 11.4 du Devis, ADR-0034) :
+     * ce dans quoi une intervention ou un service se compte. Trois unités génériques au départ; l'établissement
+     * les renomme, en désactive ou en ajoute sans livraison. Aucune n'est associée d'office à une valeur.
+     */
+    @Bean
+    public TypeDeReferentiel uniteDeMesure() {
+        return TypeDeReferentiel.declarer(EntreeDuDictionnaire.REFERENTIEL_DES_UNITES, "referentiel").valeurs(
+                de("INTERVENTION", "Intervention (à l'acte)").enAnglais("Intervention (per act)"),
+                de("VISITE", "Visite").enAnglais("Visit"),
+                de("HEURE", "Heure de service").enAnglais("Service hour"));
+    }
+
+    /**
+     * Nomenclatures externes avec lesquelles l'établissement harmonise ses interventions et ses services
+     * (critère 11.4 du Devis, ADR-0034). I-CLSC est celle que nomme le Devis; la nomenclature locale tient les
+     * codes propres à l'établissement. Aucun code n'est semé : ils viennent de l'établissement.
+     */
+    @Bean
+    public TypeDeReferentiel nomenclatureExterne() {
+        return TypeDeReferentiel.declarer(EntreeDuDictionnaire.REFERENTIEL_DES_NOMENCLATURES, "referentiel").valeurs(
+                de("I_CLSC", "I-CLSC").enAnglais("I-CLSC"),
+                de("LOCALE", "Nomenclature locale de l'établissement").enAnglais("Local nomenclature"));
     }
 
     /** Types d'unité administrative (critère 1.3 du Devis) : ceux que nomme la mise en contexte. */

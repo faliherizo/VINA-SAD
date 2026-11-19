@@ -112,6 +112,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         DemandesDEssai.peupler(jdbc, etablissement, usager, marque);
         PlansDInterventionDEssai.peupler(jdbc, etablissement, usager, marque);
         HorairesDEssai.peupler(jdbc, etablissement, marque);
+        RapportsEtDictionnaireDEssai.peupler(jdbc, etablissement, compte, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -213,6 +214,13 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
                 .isEqualTo(2);
         assertThat(texte(paquet, "donnees/demande_service.csv").lines().count()).as("une ligne d'en-tête, une demande")
                 .isEqualTo(2);
+        // Lot K1 (081) : vues de rapport, filtres, fiches du dictionnaire et correspondances partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/vue_de_rapport.csv")).contains("vue-" + marqueIci).doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "donnees/vue_de_rapport_filtre.csv")).contains("filtre-" + marqueIci);
+        assertThat(texte(paquet, "donnees/dictionnaire_entree.csv")).contains("definition-" + marqueIci);
+        assertThat(texte(paquet, "donnees/dictionnaire_correspondance.csv")).contains("code-" + marqueIci)
+                .doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "dictionnaire.csv")).contains("vue_de_rapport", "dictionnaire_correspondance");
         assertThat(texte(paquet, "donnees/questionnaire_version.csv")).contains("MPOC-SYMPTOMES");
         assertThat(texte(paquet, "donnees/compte_utilisateur.csv"))
                 .startsWith("identifiant,identifiant_metier,etablissement,nom_affichage,actif,")

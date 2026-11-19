@@ -137,7 +137,13 @@ class ListesMetierArchitectureTest {
             Map.entry("conservation/PointDeDepart", "chaque point de départ est une date que le code sait lire"
                     + " (FaitsDeConservation); une valeur ajoutée ne serait datée par rien"),
             Map.entry("conservation/IssueDeLEpuration", "issue constatée par l'exécution d'une épuration, jamais"
-                    + " saisie"));
+                    + " saisie"),
+            // ADR-0034 : ce qu'un écran de rapport sait faire d'une colonne, et à qui une vue se montre.
+            Map.entry("rapport/OperateurDeFiltre", "comparaisons que le code applique à une cellule"
+                    + " (FiltreDeColonne); une comparaison ajoutée ne serait appliquée par aucun code"),
+            Map.entry("rapport/SensDuTri", "les deux sens d'un tri"),
+            Map.entry("rapport/PorteeDuPartage", "règles de visibilité d'une vue enregistrée que le code vérifie"
+                    + " (VueEnregistree.estVisiblePar), comme la portée d'un rôle"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("alerte/EtatAlerte", "US-208"),

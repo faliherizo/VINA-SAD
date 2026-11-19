@@ -27,6 +27,34 @@
           "texte": "« Aucun référentiel pour vos modules » : aucun module actif de l'établissement ne déclare de liste de valeurs."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/dictionnaire-des-interventions",
+      "titre": "Dictionnaire des interventions et des services",
+      "pourQui": "Administration, pilotage, évaluation",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Documenter chaque type d'intervention et chaque service offert : ce qu'il recouvre, dans quelle unité on le compte, sa durée normée s'il y en a une, depuis quand la définition vaut, et ses codes dans les nomenclatures de l'établissement (I-CLSC, nomenclature locale…)."
+        },
+        {
+          "titre": "Définir",
+          "texte": "Choisissez une valeur, puis « Définir » : définition (obligatoire), unité de mesure, durée normée en minutes, valide du et au. Le code, le libellé et l'activation restent à l'écran des référentiels."
+        },
+        {
+          "titre": "Correspondances",
+          "texte": "« Ajouter la correspondance » : la nomenclature, le code, un libellé facultatif et la date de début. Une nomenclature n'a qu'un code à la fois pour une valeur : « Fermer » met fin à l'ancien, puis ajoutez le nouveau. Une correspondance fermée reste lisible pour le passé."
+        },
+        {
+          "titre": "Télécharger",
+          "texte": "« Télécharger le dictionnaire (CSV) » enregistre une ligne par correspondance, pour rapprocher les rapports des nomenclatures de l'établissement."
+        },
+        {
+          "titre": "Règle",
+          "texte": "Seule l'administration de l'établissement modifie le dictionnaire, et chaque modification est inscrite au journal. Aucune unité, durée ni code n'est fourni d'office : ils viennent de l'établissement."
+        }
+      ]
     }
   ]
 }

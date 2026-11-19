@@ -112,6 +112,11 @@ public class ConfigurationNavigation {
                         .ouvertPar("rapports.rapports.consulter"),
                 web("/extraction", RAPPORTS, ROLE_TS_EXTRACTION, ROLE_TS_PILOTAGE)
                         .ouvertPar("rapports.donnees.extraire"),
+                // Lot K1 (critères 11.3 et 11.4, ADR-0034) : les deux dictionnaires, consultables à l'écran.
+                web("/dictionnaire-de-donnees", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("rapports.dictionnaire.consulter"),
+                web("/dictionnaire-des-interventions", "referentiel", ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION,
+                        ROLE_TS_ADMINISTRATION).ouvertPar("referentiel.dictionnaire.consulter"),
                 web("/administration", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.comptes.gerer"),
                 web("/journal", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE)
                         .ouvertPar("plateforme.journal.consulter"),

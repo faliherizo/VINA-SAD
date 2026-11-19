@@ -9,6 +9,7 @@ import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
 import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
+import { simulerLesRapportsEtLesVues } from './rapports-et-vues-simules';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
@@ -698,6 +699,7 @@ const ECRANS_WEB: readonly string[] = [
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
   '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires',
+  '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2480,6 +2482,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot E1 (critère 5.1) : horaires, exceptions, absences et disponibilités des intervenants.
   await simulerLesHoraires(page);
+  // Lot K1 (critères 11.2 à 11.4) : rapports filtrés et triés, vues enregistrées, détail, dictionnaires.
+  // Après la route générale du catalogue et celle des référentiels, qu'elles précisent.
+  await simulerLesRapportsEtLesVues(page);
 
   await page.route('**/api/organisation/mes-equipes', async (route) => {
     await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });

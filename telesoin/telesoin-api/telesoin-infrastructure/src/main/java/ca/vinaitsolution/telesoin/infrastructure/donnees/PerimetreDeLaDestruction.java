@@ -88,7 +88,10 @@ public class PerimetreDeLaDestruction {
     static final List<Relation> RATTACHEMENTS_AUX_COMPTES = List.of(
             new Relation("compte_role", "compte", "compte_utilisateur", "identifiant"),
             new Relation("attribution_role", "compte", "compte_utilisateur", "identifiant"),
-            new Relation("profil_utilisateur", "identifiant_utilisateur", "compte_utilisateur", "identifiant"));
+            new Relation("profil_utilisateur", "identifiant_utilisateur", "compte_utilisateur", "identifiant"),
+            // ADR-0034 : une vue de rapport appartient au compte de son auteur, et part avec lui — partagée
+            // ou non, elle n'est que des paramètres, que personne d'autre ne peut modifier.
+            new Relation("vue_de_rapport", "proprietaire", "compte_utilisateur", "identifiant"));
 
     private static final Pattern COLONNE_D_USAGER = Pattern.compile("usager(_id|_courant)?");
     private static final Pattern TABLE_CITEE = Pattern.compile("\"([a-z0-9_]+)\"");

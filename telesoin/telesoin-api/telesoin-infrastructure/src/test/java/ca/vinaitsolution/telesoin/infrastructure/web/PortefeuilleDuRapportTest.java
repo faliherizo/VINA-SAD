@@ -22,7 +22,7 @@ class PortefeuilleDuRapportTest {
     private static final Instant FIGE = Instant.parse("2020-02-29T04:30:00Z");
 
     private final RapportController controleur =
-            new RapportController(null, null, Clock.fixed(FIGE, ZoneOffset.UTC));
+            new RapportController(null, null, null, Clock.fixed(FIGE, ZoneOffset.UTC));
 
     @Test
     @DisplayName("sans bornes, trente jours jusqu'à l'instant de l'horloge injectée")

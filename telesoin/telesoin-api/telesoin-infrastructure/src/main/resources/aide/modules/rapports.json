@@ -12,11 +12,47 @@
         },
         {
           "titre": "Produire un rapport",
-          "texte": "Choisissez la période (de 7 jours à 1 an), puis le rapport. « Exporter en CSV » l'enregistre ; « Que compte chaque colonne ? » explique chaque colonne."
+          "texte": "Choisissez la période (de 7 jours à 1 an), puis le rapport. « Exporter en CSV » enregistre le rapport tel qu'il est affiché, filtres et tri compris; « Que compte chaque colonne ? » explique chaque colonne."
+        },
+        {
+          "titre": "Filtrer et trier",
+          "texte": "« Ajouter le filtre » : une colonne, une comparaison (contient, égal, au moins, au plus — ces deux dernières sur les colonnes de nombres) et une valeur; les filtres se cumulent. Un clic sur le nom d'une colonne trie le tableau, un second clic inverse le sens."
+        },
+        {
+          "titre": "Vues enregistrées",
+          "texte": "« Enregistrer cette vue » garde le rapport, la période, les filtres et le tri sous un nom. Le pilotage peut la partager à l'une de ses équipes ou à l'établissement. Une vue ne garde aucun chiffre : l'ouvrir recalcule le rapport sous vos propres droits. Seule la personne qui l'a enregistrée la supprime."
+        },
+        {
+          "titre": "Voir le détail",
+          "texte": "Sur les rapports qui l'offrent (délais des demandes), « Détail » d'une ligne liste les demandes qu'elle compte, avec l'usager, l'équipe et le délai, et ouvre chaque demande. La liste ne montre que les demandes que vous verriez dans la file des demandes, et sa consultation est inscrite au journal."
         },
         {
           "titre": "En cas de difficulté",
-          "texte": "« Aucune donnée sur cette période » n'est pas un résultat nul : c'est l'absence de résultat."
+          "texte": "« Aucune donnée sur cette période » n'est pas un résultat nul : c'est l'absence de résultat. « Aucune ligne ne correspond aux filtres » : retirez un filtre."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/dictionnaire-de-donnees",
+      "titre": "Dictionnaire de données",
+      "pourQui": "Pilotage, évaluation, administration",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Décrire chaque table et chaque colonne des données de l'établissement : son type, si elle est obligatoire et ce qu'elle signifie. C'est le même dictionnaire que celui remis dans l'export complet des données."
+        },
+        {
+          "titre": "Chercher",
+          "texte": "Tapez un nom de table, de colonne ou un mot de leur signification : seules les tables qui correspondent restent affichées. Ouvrez une table pour lire ses colonnes."
+        },
+        {
+          "titre": "Télécharger",
+          "texte": "« Télécharger le dictionnaire (CSV) » enregistre une ligne par colonne, pour un tableur ou un outil d'analyse de l'établissement."
+        },
+        {
+          "titre": "Règle",
+          "texte": "Le dictionnaire ne contient aucune donnée : seulement des noms et des significations. « Ce que l'export laisse » dit quelles tables ou colonnes ne sortent pas, et pourquoi."
         }
       ]
     },

@@ -1,10 +1,16 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.application.rapport.ForerUnIndicateur;
 import ca.vinaitsolution.telesoin.application.rapport.ProduireUnRapport;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.rapport.AffichageDuRapport;
+import ca.vinaitsolution.telesoin.domain.rapport.FiltreDeColonne;
+import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.Rapport;
+import ca.vinaitsolution.telesoin.domain.rapport.SensDuTri;
+import ca.vinaitsolution.telesoin.domain.rapport.TriDeColonne;
 import ca.vinaitsolution.telesoin.domain.rapport.TypeRapport;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,7 +19,10 @@ import java.io.Writer;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,18 +36,27 @@ import jakarta.servlet.http.HttpServletResponse;
  *
  * <p>Le même résultat est servi en JSON pour l'écran et en CSV pour le tableur, depuis une seule
  * structure tabulaire : deux représentations d'un même rapport ne peuvent donc pas se contredire.
+ *
+ * <p>Critère 11.2 du Devis (ADR-0034) : le rapport se filtre ({@code filtre=colonne:OPERATEUR:valeur},
+ * répétable) et se trie ({@code tri=colonne}, {@code sens=CROISSANT|DECROISSANT}) sur ses colonnes
+ * déclarées, et une ligne s'ouvre sur son détail ({@code …/detail?ligne.<colonne>=valeur}). Ces paramètres
+ * sont lus et vérifiés par le domaine contre la liste des colonnes du rapport; aucun n'atteint la requête.
  */
 @RestController
 @RequestMapping("/api/rapports")
 public class RapportController {
 
+    private static final String PREFIXE_DE_LIGNE = "ligne.";
+
     private final ProduireUnRapport produireUnRapport;
+    private final ForerUnIndicateur forerUnIndicateur;
     private final FournisseurContexte fournisseurContexte;
     private final Clock horloge;
 
-    public RapportController(ProduireUnRapport produireUnRapport,
+    public RapportController(ProduireUnRapport produireUnRapport, ForerUnIndicateur forerUnIndicateur,
                              FournisseurContexte fournisseurContexte, Clock horloge) {
         this.produireUnRapport = produireUnRapport;
+        this.forerUnIndicateur = forerUnIndicateur;
         this.fournisseurContexte = fournisseurContexte;
         this.horloge = horloge;
     }
@@ -53,14 +71,16 @@ public class RapportController {
         return produireUnRapport.catalogue(contexte(requete));
     }
 
+    /** Période, territoire, filtres et tri d'une demande de rapport, tels que l'adresse les porte. */
+    public record Demande(Instant debut, Instant fin, Integer jours, String territoire, List<String> filtre,
+                          String tri, String sens) {
+    }
+
     @GetMapping("/{code}")
-    public VueRapport produire(HttpServletRequest requete, @PathVariable String code,
-                               @RequestParam(required = false) Instant debut,
-                               @RequestParam(required = false) Instant fin,
-                               @RequestParam(required = false) Integer jours) {
+    public VueRapport produire(HttpServletRequest requete, @PathVariable String code, Demande demande) {
         TypeRapport type = typeDepuis(code);
-        Rapport rapport = produireUnRapport.executer(contexte(requete), type,
-                portefeuille(debut, fin, jours));
+        Rapport rapport = produireUnRapport.executer(contexte(requete), type, portefeuille(demande),
+                affichage(demande));
 
         return new VueRapport(type.code(), type.titre(), type.description(),
                 type.colonnes().stream().map(TypeRapport.ColonneRapport::nom).toList(),
@@ -69,16 +89,30 @@ public class RapportController {
                 rapport.produitA(), rapport.estVide());
     }
 
+    /**
+     * Le détail nominatif d'une ligne (critère 11.2) : la ligne se désigne par ses colonnes de dimension,
+     * chacune passée en {@code ligne.<colonne>}. Le cas d'utilisation vérifie qu'elles sont exactement celles
+     * que le rapport déclare.
+     */
+    @GetMapping("/{code}/detail")
+    public ForerUnIndicateur.VueDuDetail detail(HttpServletRequest requete, @PathVariable String code,
+                                                Demande demande, @RequestParam Map<String, String> parametres) {
+        Map<String, String> ligne = new LinkedHashMap<>();
+        parametres.forEach((nom, valeur) -> {
+            if (nom.startsWith(PREFIXE_DE_LIGNE)) {
+                ligne.put(nom.substring(PREFIXE_DE_LIGNE.length()), valeur);
+            }
+        });
+        return forerUnIndicateur.detail(contexte(requete), typeDepuis(code), portefeuille(demande), ligne);
+    }
+
     @GetMapping(value = "/{code}/csv", produces = "text/csv;charset=UTF-8")
     public void csv(HttpServletRequest requete, HttpServletResponse reponse,
-                    @PathVariable String code,
-                    @RequestParam(required = false) Instant debut,
-                    @RequestParam(required = false) Instant fin,
-                    @RequestParam(required = false) Integer jours) throws IOException {
+                    @PathVariable String code, Demande demande) throws IOException {
 
         TypeRapport type = typeDepuis(code);
-        Rapport rapport = produireUnRapport.executer(contexte(requete), type,
-                portefeuille(debut, fin, jours));
+        Rapport rapport = produireUnRapport.executer(contexte(requete), type, portefeuille(demande),
+                affichage(demande));
 
         reponse.setContentType("text/csv;charset=UTF-8");
         reponse.setCharacterEncoding("UTF-8");
@@ -111,10 +145,48 @@ public class RapportController {
      * que celle du cas d'utilisation qui date le rapport, et un test peut la fixer.
      */
     PortefeuilleRapport portefeuille(Instant debut, Instant fin, Integer jours) {
-        if (debut != null && fin != null) {
-            return new PortefeuilleRapport(debut, fin, null, null);
+        return portefeuille(new Demande(debut, fin, jours, null, null, null, null));
+    }
+
+    PortefeuilleRapport portefeuille(Demande demande) {
+        if (demande.debut() != null && demande.fin() != null) {
+            return new PortefeuilleRapport(demande.debut(), demande.fin(), demande.territoire(), null);
         }
-        return PortefeuilleRapport.derniersJours(jours == null ? 30 : jours, horloge.instant());
+        PortefeuilleRapport glissant = PortefeuilleRapport.derniersJours(
+                demande.jours() == null ? 30 : demande.jours(), horloge.instant());
+        return new PortefeuilleRapport(glissant.debut(), glissant.fin(), demande.territoire(), null);
+    }
+
+    /**
+     * Les filtres arrivent en {@code colonne:OPERATEUR:valeur}; la valeur peut contenir des deux-points.
+     * Une comparaison inconnue est refusée en clair, sans valeur par défaut qui changerait le sens du filtre.
+     */
+    static AffichageDuRapport affichage(Demande demande) {
+        List<FiltreDeColonne> filtres = Optional.ofNullable(demande.filtre()).orElse(List.of()).stream()
+                .map(RapportController::filtre).toList();
+        Optional<TriDeColonne> tri = Optional.ofNullable(demande.tri()).filter(colonne -> !colonne.isBlank())
+                .map(colonne -> new TriDeColonne(colonne, sens(demande.sens())));
+        return new AffichageDuRapport(filtres, tri);
+    }
+
+    private static FiltreDeColonne filtre(String saisi) {
+        String[] parties = saisi.split(":", 3);
+        if (parties.length < 3) {
+            throw new RegleMetierViolee("Un filtre s'écrit colonne:OPERATEUR:valeur, non « %s ».".formatted(saisi));
+        }
+        OperateurDeFiltre operateur = Arrays.stream(OperateurDeFiltre.values())
+                .filter(candidat -> candidat.name().equals(parties[1])).findFirst()
+                .orElseThrow(() -> new RegleMetierViolee("Comparaison inconnue : « %s »; attendue : %s."
+                        .formatted(parties[1], Arrays.toString(OperateurDeFiltre.values()))));
+        return new FiltreDeColonne(parties[0], operateur, parties[2]);
+    }
+
+    private static SensDuTri sens(String saisi) {
+        if (saisi == null || saisi.isBlank()) {
+            return SensDuTri.CROISSANT;
+        }
+        return Arrays.stream(SensDuTri.values()).filter(candidat -> candidat.name().equals(saisi)).findFirst()
+                .orElseThrow(() -> new RegleMetierViolee("Sens de tri inconnu : « %s ».".formatted(saisi)));
     }
 
     /** Échappement RFC 4180 : guillemets doublés, champ encadré dès qu'il porte un séparateur. */

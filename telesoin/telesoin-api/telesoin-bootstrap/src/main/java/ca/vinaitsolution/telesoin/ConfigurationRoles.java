@@ -122,6 +122,14 @@ public class ConfigurationRoles {
     private static final String RAPPORTS_CONSULTER = "rapports.rapports.consulter";
     private static final String EXTRAIRE = "rapports.donnees.extraire";
     private static final String VOLUMETRIE = "rapports.volumetrie.consulter";
+    /*
+     * Lot K1 (critères 11.2 à 11.4, ADR-0034). Les deux dictionnaires se lisent par qui produit ou exploite
+     * des rapports et par l'administration; seul le pilotage ouvre le détail nominatif d'un indicateur et
+     * partage des vues — l'extraction travaille sur des données pseudonymisées; seule l'administration
+     * modifie le dictionnaire des interventions et des services, comme les référentiels qu'il complète.
+     */
+    private static final String DICTIONNAIRE_DE_DONNEES = "rapports.dictionnaire.consulter";
+    private static final String DICTIONNAIRE_DES_INTERVENTIONS = "referentiel.dictionnaire.consulter";
     /* Console d'essai des objets (DYN-09) : exactement les rôles qui ouvraient l'écran. */
     private static final String CONSOLE = "objets-connectes.console.utiliser";
     /*
@@ -179,7 +187,8 @@ public class ConfigurationRoles {
                         CONSENTEMENTS_CONSULTER, "communication.rappels.regler", RAPPELS_CONSULTER, APPELS_COMPTER,
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE, FICHES_CONSULTER, CONSIGNES_CONSULTER,
-                        CONSIGNES_GERER, PLANS_CONSULTER)),
+                        CONSIGNES_GERER, PLANS_CONSULTER, "rapports.detail.consulter", "rapports.vues.partager",
+                        DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS)),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,
@@ -187,7 +196,8 @@ public class ConfigurationRoles {
                 // Ni les compteurs de tâches ni la charge d'intervention (DYN-09) : la porte du
                 // transport les refusait à l'extraction; la permission reprend ce qui s'appliquait.
                 de(ROLE_TS_EXTRACTION, "Extraction", true, PROFIL, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER, EXTRAIRE,
-                        VOLUMETRIE, UTILISATION, LICENCES, PARC_COMPTER, APPELS_COMPTER),
+                        VOLUMETRIE, UTILISATION, LICENCES, PARC_COMPTER, APPELS_COMPTER, DICTIONNAIRE_DE_DONNEES,
+                        DICTIONNAIRE_DES_INTERVENTIONS),
                 de(ROLE_TS_ADMINISTRATION, "Administration de l'établissement", true, PROFIL, LICENCES,
                         "identite.comptes.gerer", "identite.roles.administrer", "referentiel.referentiels.administrer",
                         "plateforme.journal.consulter", "plateforme.parametres.administrer",
@@ -196,7 +206,8 @@ public class ConfigurationRoles {
                         "plateforme.evenements-securite.observer", "plateforme.donnees.exporter",
                         "plateforme.cycles-de-vie.administrer", "plateforme.destructions.consulter", CATALOGUE,
                         CONSOLE, RATTACHEMENTS_INTERVENANTS, RATTACHEMENTS_USAGERS, CHARGE_DES_TERRITOIRES,
-                        "organisation.parametres-locaux.administrer",
+                        "organisation.parametres-locaux.administrer", DICTIONNAIRE_DE_DONNEES,
+                        DICTIONNAIRE_DES_INTERVENTIONS, "referentiel.dictionnaire.administrer",
                         // ADR-0036 : l'approbation revient à l'administration, jamais à la personne qui a
                         // proposé (vérifié par le domaine, non par la permission).
                         "conservation.calendrier.consulter", "conservation.calendrier.administrer",

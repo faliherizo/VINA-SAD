@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.consentement.FinaliteDeConsentement;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
+import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
@@ -147,6 +148,15 @@ public final class ReferentielsDEssai implements DepotReferentiels {
             .valeurs(SemenceDeValeur.de("VACANCES", "Vacances"), SemenceDeValeur.de("MALADIE", "Maladie"),
                     SemenceDeValeur.de("FORMATION", "Formation"), SemenceDeValeur.de("AUTRE", "Autre"));
 
+    /* Dictionnaire des interventions et des services (ADR-0034) : mêmes codes que la semence de production. */
+    private static final List<TypeDeReferentiel> DICTIONNAIRE = List.of(
+            TypeDeReferentiel.declarer(EntreeDuDictionnaire.REFERENTIEL_DES_UNITES, "referentiel")
+                    .valeurs(SemenceDeValeur.de("INTERVENTION", "Intervention (à l'acte)"),
+                            SemenceDeValeur.de("VISITE", "Visite"), SemenceDeValeur.de("HEURE", "Heure de service")),
+            TypeDeReferentiel.declarer(EntreeDuDictionnaire.REFERENTIEL_DES_NOMENCLATURES, "referentiel")
+                    .valeurs(SemenceDeValeur.de("I_CLSC", "I-CLSC"),
+                            SemenceDeValeur.de("LOCALE", "Nomenclature locale de l'établissement")));
+
     private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
     private final ChargementDesReferentiels chargement;
     private final ConsulterLesReferentiels consultation;
@@ -177,7 +187,10 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 DescripteurDeModule.declarer("demandes", "1", Set.of(), Set.of("demande"), false)
                         .avecReferentiels(ReferentielsDesDemandes.PRIORITE, ReferentielsDesDemandes.PROVENANCE),
                 DescripteurDeModule.declarer("horaires", "1", Set.of(), Set.of("horaire"), false)
-                        .avecReferentiels(ReferentielsDesHoraires.TYPE_D_ABSENCE)));
+                        .avecReferentiels(ReferentielsDesHoraires.TYPE_D_ABSENCE),
+                DescripteurDeModule.declarer("referentiel", "1", Set.of(), Set.of("referentiel", "dictionnaire"), true)
+                        .avecReferentiels(EntreeDuDictionnaire.REFERENTIEL_DES_UNITES,
+                                EntreeDuDictionnaire.REFERENTIEL_DES_NOMENCLATURES)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -211,6 +224,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         declares.addAll(DEMANDES);
         declares.add(TYPES_DE_PLAN);
         declares.add(TYPES_D_ABSENCE);
+        declares.addAll(DICTIONNAIRE);
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules, declares),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {

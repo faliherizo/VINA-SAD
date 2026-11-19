@@ -161,6 +161,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         PlansDInterventionDEssai.peupler(jdbc, etablissement, usager, marque);
         // Lot E1 (080) : horaire, exception et absence d'un intervenant, effacés avec l'établissement seul.
         HorairesDEssai.peupler(jdbc, etablissement, marque);
+        // Lot K1 (081) : une vue de rapport du compte et son filtre, une fiche du dictionnaire et sa correspondance.
+        RapportsEtDictionnaireDEssai.peupler(jdbc, etablissement, compte, marque);
         return usager;
     }
 
@@ -297,6 +299,13 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celles d'un autre usager restent : " + table).isOne();
         }
+        // Lot K1 (081) : la vue suit le compte détruit, filtre compris; celle d'un autre compte reste, et le
+        // dictionnaire, qui ne nomme personne, n'est pas touché.
+        assertThat(lignes("vue_de_rapport", "proprietaire", "compte-vise-" + ici.code())).isZero();
+        assertThat(lignes("vue_de_rapport", "proprietaire", "compte-garde-" + ici.code())).isOne();
+        assertThat(lignes("vue_de_rapport_filtre", "etablissement", ici.code())).isOne();
+        assertThat(lignes("dictionnaire_entree", "etablissement", ici.code())).isEqualTo(2);
+        assertThat(lignes("dictionnaire_correspondance", "etablissement", ici.code())).isEqualTo(2);
         for (String table : java.util.List.of("plan_intervention", "plan_intervention_version",
                 "plan_intervention_element", "plan_intervention_responsable")) {
             assertThat(lignes(table, "usager_id", vise)).as("plan détruit, verrous en ajout seul compris : " + table)
