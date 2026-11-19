@@ -27,6 +27,7 @@ d'architecture avant le début de la release concernée.
 | [0020](ADR-0020-qualification-aide-interpretation-ia.md) | Aide à l'interprétation : soumise à l'autorisation d'IA quand un modèle la rédige, déclarée non-IA quand des règles la rédigent | FONC-S13 | US-310 | R1 |
 | [0021](ADR-0021-appel-sans-reponse-constate-par-le-serveur.md) | Un appel sans réponse est constaté par le serveur, non par un navigateur | FONC-S12 | — | R1 |
 | [0022](ADR-0022-identite-de-la-voie-temps-reel.md) | Identité de la voie temps réel : la session HTTP de la poignée de main, jamais la trame CONNECT | FONC-S06, FONC-S07 (sécurité) | US-101, US-204 | R1 |
+| [0024](ADR-0024-structure-organisationnelle-et-parametres-par-lieu.md) | Structure SAD : entités pour les lieux, référentiels pour les listes, paramètres surchargés par lieu | Devis 1.3, 12.1 | Lot A1 | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

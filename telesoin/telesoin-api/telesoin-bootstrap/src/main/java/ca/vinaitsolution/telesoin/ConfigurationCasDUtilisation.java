@@ -569,8 +569,9 @@ public class ConfigurationCasDUtilisation {
     // --- Lot G : les six manques relevés à la section 8 de l'avis.
 
     @Bean
-    public GererLOrganisation gererLOrganisation(DepotOrganisation depotOrganisation) {
-        return new GererLOrganisation(depotOrganisation);
+    public GererLOrganisation gererLOrganisation(DepotOrganisation depotOrganisation,
+                                                 ConsulterLesReferentiels referentiels) {
+        return new GererLOrganisation(depotOrganisation, referentiels);
     }
 
     @Bean

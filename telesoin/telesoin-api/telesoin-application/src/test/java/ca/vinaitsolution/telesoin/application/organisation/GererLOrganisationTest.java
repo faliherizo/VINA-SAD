@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.organisation;
 
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -44,7 +45,7 @@ class GererLOrganisationTest {
     @BeforeEach
     void preparer() {
         depot = new DepotsEnMemoire.Organisation();
-        gerer = new GererLOrganisation(depot);
+        gerer = new GererLOrganisation(depot, new ReferentielsDEssai().consultation());
     }
 
     private ContexteAutorisation contexte(IdentifiantEtablissement etablissement, Role... roles) {

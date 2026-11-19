@@ -26,13 +26,18 @@ import java.util.TreeSet;
  * @param parametres    schéma de ses paramètres, fixés par l'établissement lui-même, datés (DYN-05)
  * @param requiertAutorisationIa module d'intelligence artificielle : ne s'active, ni ne sert, sans
  *                     autorisation écrite de l'organisme en vigueur (Contrat 10.26, ADR-0016)
+ * @param parametresLocalisables paramètres qu'un territoire ou une unité administrative peut fixer
+ *                     autrement que l'établissement (critère 1.3 du Devis, ADR-0024) : seulement ceux
+ *                     que le code lit pour un territoire ou une unité — les autres valent pour tout
+ *                     l'établissement, et les surcharger ne changerait rien
  */
 public record DescripteurDeModule(CleDeModule cle, String version, String cleLibelle,
                                   SortedSet<CleDeModule> dependances, SortedSet<String> contextes,
                                   boolean socle, SortedSet<String> permissions,
                                   SortedSet<String> referentiels,
                                   SchemaDeConfiguration configuration,
-                                  SchemaDeConfiguration parametres, boolean requiertAutorisationIa) {
+                                  SchemaDeConfiguration parametres, boolean requiertAutorisationIa,
+                                  SortedSet<String> parametresLocalisables) {
 
     public DescripteurDeModule {
         if (cle == null) {
@@ -55,6 +60,11 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
                         .formatted(permission, cle.valeur()));
             }
         }
+        parametresLocalisables = parametresLocalisables == null ? new TreeSet<>()
+                : new TreeSet<>(parametresLocalisables);
+        for (String localisable : parametresLocalisables) {
+            exigerLocalisable(cle, parametres, localisable);
+        }
         if (contextes.isEmpty()) {
             throw new RegleMetierViolee(
                     "Le module « %s » ne déclare aucun contexte métier : il ne posséderait rien."
@@ -66,7 +76,7 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
     public DescripteurDeModule(CleDeModule cle, String version, String cleLibelle,
                                SortedSet<CleDeModule> dependances, SortedSet<String> contextes,
                                boolean socle) {
-        this(cle, version, cleLibelle, dependances, contextes, socle, null, null, null, null, false);
+        this(cle, version, cleLibelle, dependances, contextes, socle, null, null, null, null, false, null);
     }
 
     /** Ajoute des permissions, nommées sans le préfixe du module : « alertes.traiter ». */
@@ -76,33 +86,44 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
             toutes.add(cle.valeur() + "." + action);
         }
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle, toutes,
-                referentiels, configuration, parametres, requiertAutorisationIa);
+                referentiels, configuration, parametres, requiertAutorisationIa, parametresLocalisables);
     }
 
     public DescripteurDeModule avecReferentiels(String... types) {
         TreeSet<String> tous = new TreeSet<>(referentiels);
         tous.addAll(java.util.List.of(types));
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
-                permissions, tous, configuration, parametres, requiertAutorisationIa);
+                permissions, tous, configuration, parametres, requiertAutorisationIa, parametresLocalisables);
     }
 
     public DescripteurDeModule avecConfiguration(ChampDeConfiguration... champs) {
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
                 permissions, referentiels, new SchemaDeConfiguration(java.util.List.of(champs)), parametres,
-                requiertAutorisationIa);
+                requiertAutorisationIa, parametresLocalisables);
     }
 
     /** Paramètres que l'établissement fixe lui-même, avec une date d'effet (DYN-05). */
     public DescripteurDeModule avecParametres(ChampDeConfiguration... champs) {
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
                 permissions, referentiels, configuration, new SchemaDeConfiguration(java.util.List.of(champs)),
-                requiertAutorisationIa);
+                requiertAutorisationIa, parametresLocalisables);
     }
 
     /** Module d'intelligence artificielle, soumis à l'autorisation écrite de l'organisme (10.26). */
     public DescripteurDeModule soumisALAutorisationIa() {
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
-                permissions, referentiels, configuration, parametres, true);
+                permissions, referentiels, configuration, parametres, true, parametresLocalisables);
+    }
+
+    /**
+     * Rend surchargeables, par territoire ou par unité administrative, des paramètres déjà déclarés
+     * par {@link #avecParametres} (ADR-0024).
+     */
+    public DescripteurDeModule localisables(String... cles) {
+        TreeSet<String> toutes = new TreeSet<>(parametresLocalisables);
+        toutes.addAll(java.util.List.of(cles));
+        return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
+                permissions, referentiels, configuration, parametres, requiertAutorisationIa, toutes);
     }
 
     /** Construction lisible pour les déclarations de modules. */
@@ -132,6 +153,23 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
     @Override
     public SortedSet<String> referentiels() {
         return java.util.Collections.unmodifiableSortedSet(referentiels);
+    }
+
+    @Override
+    public SortedSet<String> parametresLocalisables() {
+        return java.util.Collections.unmodifiableSortedSet(parametresLocalisables);
+    }
+
+    /*
+     * Un paramètre surchargeable a toujours une valeur par défaut : un territoire qui revient à la
+     * valeur héritée doit en retrouver une, quel que soit ce que l'établissement a fixé.
+     */
+    private static void exigerLocalisable(CleDeModule cle, SchemaDeConfiguration parametres, String localisable) {
+        boolean avecDefaut = parametres.champ(localisable).map(champ -> champ.defaut() != null).orElse(false);
+        if (!avecDefaut) {
+            throw new RegleMetierViolee(("Le module « %s » rend surchargeable « %s », qu'il ne déclare pas "
+                    + "comme paramètre avec une valeur par défaut.").formatted(cle, localisable));
+        }
     }
 
     private static void exigerTexte(String valeur, String quoi, CleDeModule cle) {

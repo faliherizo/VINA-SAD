@@ -68,6 +68,13 @@ public class ConfigurationRoles {
     private static final String RAPPELS_CONSULTER = "communication.rappels.consulter";
     private static final String ORGANISATION_CONSULTER = "organisation.organisation.consulter";
     private static final String POINTS_DE_SERVICE = "organisation.points-de-service.consulter";
+    /*
+     * Rattachements et charge des territoires (critère 1.3) : l'administration qui tient la structure,
+     * et le pilotage clinique qui répartit la charge entre les équipes.
+     */
+    private static final String RATTACHEMENTS_INTERVENANTS = "organisation.rattachements.gerer";
+    private static final String RATTACHEMENTS_USAGERS = "usager.rattachements.gerer";
+    private static final String CHARGE_DES_TERRITOIRES = "usager.charge-des-territoires.consulter";
     private static final String APPAIRER = "objets-connectes.appareils.appairer";
     private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
@@ -124,6 +131,7 @@ public class ConfigurationRoles {
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,
                         ORGANISATION_CONSULTER, "organisation.organisation.gerer", POINTS_DE_SERVICE,
+                        RATTACHEMENTS_INTERVENANTS, RATTACHEMENTS_USAGERS, CHARGE_DES_TERRITOIRES,
                         "education.fiches.publier", "education.fiches.consulter", FICHES_REMETTRE, DOSSIER_CONSULTER,
                         "dossier-sante.interpretations.consulter", INTERVENTIONS_COMPTER, USAGERS_CONSULTER,
                         CONSENTEMENTS_CONSULTER, "communication.rappels.regler", RAPPELS_CONSULTER, APPELS_COMPTER,
@@ -143,7 +151,8 @@ public class ConfigurationRoles {
                         "plateforme.gouvernance-ia.consulter", "plateforme.evenements-securite.consulter",
                         "plateforme.evenements-securite.observer", "plateforme.donnees.exporter",
                         "plateforme.cycles-de-vie.administrer", "plateforme.destructions.consulter", CATALOGUE,
-                        CONSOLE),
+                        CONSOLE, RATTACHEMENTS_INTERVENANTS, RATTACHEMENTS_USAGERS, CHARGE_DES_TERRITOIRES,
+                        "organisation.parametres-locaux.administrer"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

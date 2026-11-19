@@ -66,6 +66,12 @@ public class ConfigurationNavigation {
                         ROLE_TS_INSCRIPTION).ouvertPar("communication.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
                         ROLE_TS_INSCRIPTION).ouvertPar("organisation.organisation.consulter"),
+                // Critère 1.3 : territoire et programmes des usagers, port d'attache des intervenants,
+                // et la charge des territoires qui en découle — toutes ses adresses décident par permission.
+                web("/rattachements", "usager", ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("usager.rattachements.gerer"),
+                web("/parametres-locaux", "organisation", ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("organisation.parametres-locaux.administrer"),
                 web("/questionnaires", "questionnaires", ROLE_TS_PILOTAGE)
                         .ouvertPar("questionnaires.questionnaires.configurer"),
                 web("/parc", OBJETS_CONNECTES, ROLE_TS_PARC, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)

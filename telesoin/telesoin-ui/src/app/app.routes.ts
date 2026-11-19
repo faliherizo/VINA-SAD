@@ -225,6 +225,24 @@ const declarees: Routes = [
       import('./fonctionnalites/parametres/parametres').then((module) => module.Parametres),
   },
   {
+    // Critère 1.3 — paramètres distincts par territoire ou unité administrative (ADR-0024).
+    path: 'parametres-locaux',
+    title: 'Paramètres par territoire — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/parametres-locaux/parametres-locaux').then(
+        (module) => module.ParametresLocaux,
+      ),
+  },
+  {
+    // Critère 1.3 — territoire et programmes des usagers, port d'attache, charge des territoires.
+    path: 'rattachements',
+    title: 'Rattachements — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/rattachements/rattachements').then((module) => module.Rattachements),
+  },
+  {
     // DYN-08 — cycles de vie configurables, versionnés.
     path: 'cycles-de-vie',
     title: 'Cycles de vie — VINA TÉLÉSOIN',

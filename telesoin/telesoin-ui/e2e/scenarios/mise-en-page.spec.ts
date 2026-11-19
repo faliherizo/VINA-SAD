@@ -119,6 +119,22 @@ const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.membres', enfants: '.membre' }],
   },
   {
+    // Critère 1.3 — rattachements et charge des territoires.
+    nom: 'Rattachements',
+    compte: 'pilote' as const,
+    chemin: '/rattachements',
+    pret: '.ligne',
+    rangees: [{ conteneur: '.recherche', enfants: '.champ' }],
+  },
+  {
+    // Critère 1.3 — paramètres par territoire et par unité (ADR-0024).
+    nom: 'Paramètres par territoire',
+    compte: 'administration' as const,
+    chemin: '/parametres-locaux',
+    pret: '.ligne',
+    rangees: [],
+  },
+  {
     nom: "Mode d'emploi",
     compte: 'intervenant' as const,
     chemin: '/aide',

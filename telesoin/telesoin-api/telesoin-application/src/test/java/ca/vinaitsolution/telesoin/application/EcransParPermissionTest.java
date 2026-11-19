@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application;
 
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -75,7 +76,7 @@ class EcransParPermissionTest {
     @Test
     @DisplayName("organisation : ses propres équipes se lisent sous la consultation des points de service, parc compris")
     void mesEquipes() {
-        GererLOrganisation organisation = new GererLOrganisation(new DepotsEnMemoire.Organisation());
+        GererLOrganisation organisation = new GererLOrganisation(new DepotsEnMemoire.Organisation(), new ReferentielsDEssai().consultation());
 
         assertThat(organisation.mesEquipes(en(Role.ROLE_TS_PARC))).isEmpty();
         assertThat(organisation.mesEquipes(personnalise("organisation.points-de-service.consulter"))).isEmpty();

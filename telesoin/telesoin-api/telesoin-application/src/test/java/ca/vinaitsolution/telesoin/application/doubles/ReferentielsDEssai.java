@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
@@ -56,6 +57,19 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     SemenceDeValeur.de("PERSONNEL_MILIEU_VIE", "Personnel d'une RI ou d'une RPA")
                             .avec(Consentement.TITRE_DU_CORRESPONDANT, Consentement.TITRE_MILIEU_DE_VIE));
 
+    /* Structure SAD (ADR-0024) : mêmes codes que la semence de production (ConfigurationReferentiels). */
+    private static final TypeDeReferentiel PROGRAMMES = TypeDeReferentiel
+            .declarer(ReferentielsDeLOrganisation.PROGRAMME, "organisation")
+            .valeurs(SemenceDeValeur.de("SAPA", "Soutien à l'autonomie des personnes âgées (SAPA)"),
+                    SemenceDeValeur.de("DP_DI_TSA", "DP-DI-TSA"), SemenceDeValeur.de("SANTE_PHYSIQUE", "Santé physique"));
+    private static final TypeDeReferentiel SERVICES = TypeDeReferentiel
+            .declarer(ReferentielsDeLOrganisation.SERVICE_OFFERT, "organisation")
+            .valeurs(SemenceDeValeur.de("SOINS_INFIRMIERS", "Soins infirmiers"),
+                    SemenceDeValeur.de("AIDE_A_DOMICILE", "Aide à domicile"));
+    private static final TypeDeReferentiel TYPES_D_UNITE = TypeDeReferentiel
+            .declarer(ReferentielsDeLOrganisation.TYPE_D_UNITE, "organisation")
+            .valeurs(SemenceDeValeur.de("CLSC", "CLSC"), SemenceDeValeur.de("PORT_D_ATTACHE", "Port d'attache"));
+
     private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
     private final ChargementDesReferentiels chargement;
     private final ConsulterLesReferentiels consultation;
@@ -75,7 +89,10 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 DescripteurDeModule.declarer("telesurveillance", "1", Set.of(), Set.of("alerte"), false)
                         .avecReferentiels(Alerte.REFERENTIEL_DU_MOTIF_DE_FERMETURE),
                 DescripteurDeModule.declarer("usager", "1", Set.of(), Set.of("consentement"), false)
-                        .avecReferentiels(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE)));
+                        .avecReferentiels(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE),
+                DescripteurDeModule.declarer("organisation", "1", Set.of(), Set.of("organisation"), false)
+                        .avecReferentiels(ReferentielsDeLOrganisation.PROGRAMME,
+                                ReferentielsDeLOrganisation.SERVICE_OFFERT, ReferentielsDeLOrganisation.TYPE_D_UNITE)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -104,7 +121,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         SemenceDeValeur.de("AUTRE", "Autre").avec(ProfilUtilisateur.ATTRIBUT_GENERIQUE, "true"));
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules,
                 List.of(types, voies, consultations, temperatures, natures, sources(), categories(), criticites(),
-                        niveaux(), professions, motifsDeFermeture(), TYPES_DE_BENEFICIAIRE)),
+                        niveaux(), professions, motifsDeFermeture(), TYPES_DE_BENEFICIAIRE, PROGRAMMES, SERVICES,
+                        TYPES_D_UNITE)),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {
             @Override

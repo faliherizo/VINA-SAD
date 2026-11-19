@@ -28,6 +28,10 @@ public final class ParametresDuModule {
                 .toList();
     }
 
+    public CleDeModule module() {
+        return module;
+    }
+
     public SchemaDeConfiguration schema() {
         return schema;
     }
