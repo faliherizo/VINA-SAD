@@ -85,21 +85,29 @@ public final class DepotsEspaceUsagerJpa {
         private final Repositories.QuestionnaireRepository questionnaires;
         private final Repositories.QuestionnaireProtocoleRepository rattachements;
         private final Repositories.ReponseQuestionnaireRepository reponses;
+        private final DepotRetraitsDeVersionsJdbc retraits;
 
         public Questionnaires(Repositories.QuestionnaireRepository questionnaires,
                               Repositories.QuestionnaireProtocoleRepository rattachements,
-                              Repositories.ReponseQuestionnaireRepository reponses) {
+                              Repositories.ReponseQuestionnaireRepository reponses,
+                              DepotRetraitsDeVersionsJdbc retraits) {
             this.questionnaires = questionnaires;
             this.rattachements = rattachements;
             this.reponses = reponses;
+            this.retraits = retraits;
         }
 
         @Override
         @Transactional(readOnly = true)
         public Optional<VersionQuestionnaire> versionEnVigueur(IdentifiantEtablissement etablissement,
                                                                String codeQuestionnaire, Instant aLaDate) {
+            // Critère 4.10 : la version en vigueur retirée retire l'outil, sans faire revivre une version
+            // antérieure; une version plus récente, publiée depuis, le rend de nouveau disponible.
             return questionnaires.versionsAvant(etablissement.code(), codeQuestionnaire, aLaDate, Limit.of(1))
-                    .stream().findFirst().map(DepotsEspaceUsagerJpa::versDomaine);
+                    .stream().findFirst()
+                    .filter(version -> !retraits.estRetiree(etablissement, version.getCode(),
+                            version.getNumeroVersion(), aLaDate))
+                    .map(DepotsEspaceUsagerJpa::versDomaine);
         }
 
         @Override
@@ -135,6 +143,8 @@ public final class DepotsEspaceUsagerJpa {
                     .forEach(version -> enVigueur.putIfAbsent(version.getCode(), version));
             return enVigueur.values().stream()
                     .filter(version -> version.getDestination() == destination)
+                    .filter(version -> !retraits.estRetiree(etablissement, version.getCode(),
+                            version.getNumeroVersion(), aLaDate))
                     .map(DepotsEspaceUsagerJpa::versDomaine)
                     .toList();
         }
@@ -188,6 +198,8 @@ public final class DepotsEspaceUsagerJpa {
     }
 
     static VersionQuestionnaire versDomaine(QuestionnaireJpa entite) {
+        // Lot A3 : une version du moteur d'origine n'a pas de définition enrichie et se relit à l'identique.
+        DefinitionEnrichieJson.Lue enrichie = DefinitionEnrichieJson.lire(entite.getEnrichissement());
         List<Question> questions = entite.getQuestions().stream()
                 .map(question -> new Question(question.getCode(), question.getLibelle(),
                         question.getAide(), question.getType(),
@@ -195,7 +207,7 @@ public final class DepotsEspaceUsagerJpa {
                                 .map(choix -> new Choix(choix.getCode(), choix.getLibelle()))
                                 .toList(),
                         question.isObligatoire(),
-                        conditionDe(question)))
+                        conditionDe(question), enrichie.proprietesDe(question.getCode())))
                 .toList();
 
         List<RegleReponse> regles = entite.getRegles().stream()
@@ -205,7 +217,8 @@ public final class DepotsEspaceUsagerJpa {
                 .toList();
 
         return new VersionQuestionnaire(entite.getCode(), entite.getNumeroVersion(), entite.getTitre(),
-                questions, regles, entite.getEntreeEnVigueur(), entite.getDestination());
+                questions, regles, entite.getEntreeEnVigueur(), entite.getDestination(),
+                enrichie.sections(), enrichie.validations(), enrichie.applicabilite());
     }
 
     private static ConditionAffichage conditionDe(QuestionnaireJpa.QuestionJpa question) {

@@ -113,6 +113,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         PlansDInterventionDEssai.peupler(jdbc, etablissement, usager, marque);
         HorairesDEssai.peupler(jdbc, etablissement, marque);
         RapportsEtDictionnaireDEssai.peupler(jdbc, etablissement, compte, marque);
+        FormulairesEnrichisDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -222,6 +223,9 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
                 .doesNotContain(marqueVoisin);
         assertThat(texte(paquet, "dictionnaire.csv")).contains("vue_de_rapport", "dictionnaire_correspondance");
         assertThat(texte(paquet, "donnees/questionnaire_version.csv")).contains("MPOC-SYMPTOMES");
+        // Lot A3 (079) : retraits de versions et saisies progressives partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/questionnaire_retrait.csv")).contains("retrait-" + marqueIci);
+        assertThat(texte(paquet, "donnees/formulaire_saisie.csv")).contains("saisie-" + marqueIci);
         assertThat(texte(paquet, "donnees/compte_utilisateur.csv"))
                 .startsWith("identifiant,identifiant_metier,etablissement,nom_affichage,actif,")
                 .contains("compte-" + marqueIci)

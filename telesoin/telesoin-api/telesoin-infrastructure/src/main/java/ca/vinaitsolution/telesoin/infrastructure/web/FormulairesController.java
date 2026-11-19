@@ -36,7 +36,9 @@ public class FormulairesController {
 
     /** Le formulaire tel qu'un rendu générique le présente : questions, options et conditions. */
     public record VueFormulaire(String code, int numeroVersion, String titre,
-                                List<QuestionnaireController.QuestionSaisie> questions) {
+                                List<QuestionnaireController.QuestionSaisie> questions,
+                                List<QuestionnaireController.SectionSaisie> sections,
+                                List<QuestionnaireController.ValidationSaisie> validations) {
     }
 
     public record DemandeSaisie(Map<String, String> reponses) {
@@ -63,8 +65,10 @@ public class FormulairesController {
         return remplirUnFormulaire.fiches(fournisseurContexte.depuis(requete), new IdentifiantUsager(usager));
     }
 
-    private static VueFormulaire versVue(VersionQuestionnaire version) {
+    static VueFormulaire versVue(VersionQuestionnaire version) {
         return new VueFormulaire(version.code(), version.numeroVersion(), version.titre(),
-                version.questions().stream().map(QuestionnaireController::versSaisie).toList());
+                version.questions().stream().map(QuestionnaireController::versSaisie).toList(),
+                version.sections().stream().map(QuestionnaireController::versSaisie).toList(),
+                version.validations().stream().map(QuestionnaireController::versSaisie).toList());
     }
 }

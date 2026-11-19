@@ -5,6 +5,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -59,6 +61,37 @@ public record ReponseQuestionnaire(
      *                           une valeur n'est pas recevable pour le type de sa question
      */
     public static ReponseQuestionnaire soumettre(VersionQuestionnaire version, Soumission soumission) {
+        return soumettre(version, soumission, UUID.randomUUID());
+    }
+
+    /**
+     * Même validation, avec l'identifiant de la fiche fourni par l'appelant.
+     *
+     * <p>Une version enrichie (lot A3) est évaluée par {@link EvaluateurDeFormulaire} : conditions et
+     * calculs déclaratifs, groupes répétables, validations croisées. Les valeurs calculées sont
+     * <strong>recalculées ici</strong> et remplacent ce que le client aurait envoyé : c'est le serveur
+     * qui fait foi.
+     */
+    public static ReponseQuestionnaire soumettre(VersionQuestionnaire version, Soumission soumission,
+                                                 UUID identifiant) {
+        if (!version.estEnrichie()) {
+            validerSelonLeMoteurDOrigine(version, soumission);
+            return nouvelle(identifiant, version, soumission, soumission.reponses());
+        }
+        EvaluationDuFormulaire evaluation = EvaluateurDeFormulaire.evaluer(version, soumission.reponses(),
+                soumission.jour());
+        evaluation.exigerValide();
+        return nouvelle(identifiant, version, soumission, evaluation.retenues());
+    }
+
+    private static ReponseQuestionnaire nouvelle(UUID identifiant, VersionQuestionnaire version, Soumission soumission,
+                                                 Map<String, String> reponses) {
+        return new ReponseQuestionnaire(identifiant, soumission.usager(), soumission.etablissement(), version.code(),
+                version.numeroVersion(), soumission.repondueA(), soumission.auteur(), soumission.modeCollecte(),
+                reponses);
+    }
+
+    private static void validerSelonLeMoteurDOrigine(VersionQuestionnaire version, Soumission soumission) {
         // Le parcours est recalculé à partir des réponses reçues, jamais tenu pour acquis : le
         // client décide de ce qu'il affiche, le serveur de ce qu'il exige et de ce qu'il accepte.
         List<Question> posees = version.questionsPosees(soumission.reponses());
@@ -98,20 +131,29 @@ public record ReponseQuestionnaire(
                                                 .orElse("elle ne devait pas être présentée")));
             }
         }
-
-        return new ReponseQuestionnaire(UUID.randomUUID(), soumission.usager(),
-                soumission.etablissement(), version.code(), version.numeroVersion(),
-                soumission.repondueA(), soumission.auteur(), soumission.modeCollecte(),
-                soumission.reponses());
     }
 
-    /** Données d'une soumission, regroupées pour ne pas étaler sept paramètres. */
+    /**
+     * Données d'une soumission, regroupées pour ne pas étaler sept paramètres.
+     *
+     * @param jour date du jour au calendrier de l'établissement, lue par {@code aujourdhui()} dans les
+     *             expressions d'un formulaire enrichi
+     */
     public record Soumission(IdentifiantUsager usager, IdentifiantEtablissement etablissement,
                              Instant repondueA, String auteur, ModeCollecte modeCollecte,
-                             Map<String, String> reponses) {
+                             Map<String, String> reponses, LocalDate jour) {
 
         public Soumission {
             reponses = reponses == null ? Map.of() : Map.copyOf(reponses);
+            if (jour == null && repondueA != null) {
+                jour = LocalDate.ofInstant(repondueA, ZoneOffset.UTC);
+            }
+        }
+
+        /** Soumission d'un questionnaire du moteur d'origine, qui ne lit pas la date du jour. */
+        public Soumission(IdentifiantUsager usager, IdentifiantEtablissement etablissement, Instant repondueA,
+                          String auteur, ModeCollecte modeCollecte, Map<String, String> reponses) {
+            this(usager, etablissement, repondueA, auteur, modeCollecte, reponses, null);
         }
     }
 

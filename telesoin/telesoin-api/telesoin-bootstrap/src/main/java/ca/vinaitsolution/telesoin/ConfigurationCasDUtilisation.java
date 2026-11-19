@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.questionnaire.CatalogueDesSourcesDuDossier;
+import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.questionnaire.RemplirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.identite.PlafondDesLicences;
@@ -605,8 +607,11 @@ public class ConfigurationCasDUtilisation {
     public RedigerQuestionnaire redigerQuestionnaire(DepotRedactionQuestionnaires depot,
                                                      DepotProvenanceQuestionnaires depotProvenance,
                                                      ConsulterLesReferentiels referentiels,
+                                                     CatalogueDesSourcesDuDossier sources,
                                                      Clock horloge) {
-        return new RedigerQuestionnaire(depot, depotProvenance, referentiels, horloge);
+        // Lot A3 (critère 4.4) : la publication refuse une source de préremplissage inconnue du catalogue.
+        return new RedigerQuestionnaire(new RedigerQuestionnaire.Depots(depot, depotProvenance), referentiels,
+                sources, horloge);
     }
 
     /** Volet des modèles de paramétrage (DYN-06) : les formulaires publiés se capturent en brouillons. */
@@ -619,8 +624,9 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public RemplirUnFormulaire remplirUnFormulaire(DepotQuestionnaires depot, DepotUsagers usagers,
-                                                   Clock horloge) {
-        return new RemplirUnFormulaire(depot, usagers, horloge);
+                                                   SituationsDeSaisie situations, Clock horloge) {
+        // Lot A3 (critère 4.9) : la règle d'applicabilité est revérifiée à la saisie directe aussi.
+        return new RemplirUnFormulaire(depot, usagers, situations, horloge);
     }
 
     @Bean

@@ -267,16 +267,18 @@ test.describe('Exigences MANDAT', () => {
     const section = page.getByRole('region', { name: 'Formulaires cliniques' });
     await expect(section.getByText('Aucune fiche remplie pour cette personne.')).toBeVisible();
     await section.getByLabel('Formulaire à remplir').selectOption(grille.code);
+    // Lot A3 : la saisie s'ouvre en brouillon, enregistré au fil de la frappe, puis se finalise.
+    await section.getByRole('button', { name: 'Ouvrir la saisie' }).click();
     await expect(section.getByRole('group', { name: /Blessure constatée/ })).toHaveCount(0);
     await section.getByRole('radio', { name: 'Oui' }).check();
     await expect(section.getByRole('group', { name: /Blessure constatée/ })).toBeVisible();
-    await section.getByRole('button', { name: 'Enregistrer la fiche' }).click();
+    await section.getByRole('button', { name: 'Finaliser la fiche' }).click();
     await expect(section.getByRole('alert')).toContainText('Blessure constatée');
     await verifierLAccessibilite(page, 'DYN-07 — formulaire clinique, réponse manquante');
 
     await section.getByRole('radio', { name: 'Légère' }).check();
-    await section.getByRole('button', { name: 'Enregistrer la fiche' }).click();
-    await expect(section.getByRole('status')).toContainText(grille.titre);
+    await section.getByRole('button', { name: 'Finaliser la fiche' }).click();
+    await expect(section.getByRole('status').first()).toContainText(grille.titre);
     const fiche = section.getByRole('listitem').filter({ hasText: grille.titre });
     await expect(fiche).toContainText(`version ${grille.numeroVersion}`);
     await expect(fiche).toContainText('Légère');

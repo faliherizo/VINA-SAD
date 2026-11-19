@@ -180,6 +180,7 @@ public class ConfigurationRoles {
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,
+                        "questionnaires.versions.retirer",
                         ORGANISATION_CONSULTER, "organisation.organisation.gerer", POINTS_DE_SERVICE,
                         RATTACHEMENTS_INTERVENANTS, RATTACHEMENTS_USAGERS, CHARGE_DES_TERRITOIRES,
                         "education.fiches.publier", "education.fiches.consulter", FICHES_REMETTRE, DOSSIER_CONSULTER,

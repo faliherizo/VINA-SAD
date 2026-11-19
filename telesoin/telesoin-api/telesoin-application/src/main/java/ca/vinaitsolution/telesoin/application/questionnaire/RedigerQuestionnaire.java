@@ -40,15 +40,27 @@ public class RedigerQuestionnaire {
     private final DepotRedactionQuestionnaires depot;
     private final DepotProvenanceQuestionnaires depotProvenance;
     private final ConsulterLesReferentiels referentiels;
+    private final CatalogueDesSourcesDuDossier sources;
     private final Clock horloge;
 
+    /** Sans catalogue de sources : aucune question ne peut se préremplir (critère 4.4). */
     public RedigerQuestionnaire(DepotRedactionQuestionnaires depot,
                                 DepotProvenanceQuestionnaires depotProvenance,
                                 ConsulterLesReferentiels referentiels, Clock horloge) {
-        this.depot = depot;
-        this.depotProvenance = depotProvenance;
+        this(new Depots(depot, depotProvenance), referentiels, CatalogueDesSourcesDuDossier.vide(), horloge);
+    }
+
+    public RedigerQuestionnaire(Depots depots, ConsulterLesReferentiels referentiels,
+                                CatalogueDesSourcesDuDossier sources, Clock horloge) {
+        this.depot = depots.redaction();
+        this.depotProvenance = depots.provenances();
         this.referentiels = referentiels;
+        this.sources = sources;
         this.horloge = horloge;
+    }
+
+    /** Les deux dépôts de la rédaction, regroupés pour garder une signature courte. */
+    public record Depots(DepotRedactionQuestionnaires redaction, DepotProvenanceQuestionnaires provenances) {
     }
 
     /** Question à choix unique dont les options sont tirées d'un référentiel de l'établissement. */
@@ -115,6 +127,8 @@ public class RedigerQuestionnaire {
                 .ifPresent(ProvenanceQuestionnaire::exigerPubliable);
 
         BrouillonQuestionnaire brouillon = charger(contexte, code);
+        // Critère 4.4 : une source inconnue du catalogue laisserait le champ vide à chaque ouverture.
+        sources.exigerConnues(brouillon.questions());
         int numero = depot.prochainNumeroDeVersion(contexte, code);
         VersionQuestionnaire version = brouillon.publier(numero, horloge.instant());
 

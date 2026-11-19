@@ -40,6 +40,11 @@ const DEROGATIONS = new Map([
   ['GET /actuator/health', 'sonde de Docker, appelée par l’orchestrateur'],
   ['POST /api/ingestion/mesures', 'ingestion machine : passerelles et simulateur, jamais un écran'],
   [
+    'POST /api/formulaires/{code}/usagers/{usager}',
+    'saisie d’une fiche en une fois (DYN-07), conservée pour les clients d’API : depuis le lot A3 '
+      + '(ADR-0032), l’écran passe par la saisie progressive et sa finalisation, qui revalident de même',
+  ],
+  [
     'GET /api/session/federation/retour',
     'atteinte par redirection du fournisseur d’identité, jamais appelée par un écran : c’est le '
       + 'navigateur que le fournisseur y envoie, et l’application n’en apprend l’issue qu’au '

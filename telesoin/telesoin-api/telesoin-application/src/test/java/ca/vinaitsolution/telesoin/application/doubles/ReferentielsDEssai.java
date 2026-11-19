@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.doubles;
 
+import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
@@ -190,7 +191,9 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         .avecReferentiels(ReferentielsDesHoraires.TYPE_D_ABSENCE),
                 DescripteurDeModule.declarer("referentiel", "1", Set.of(), Set.of("referentiel", "dictionnaire"), true)
                         .avecReferentiels(EntreeDuDictionnaire.REFERENTIEL_DES_UNITES,
-                                EntreeDuDictionnaire.REFERENTIEL_DES_NOMENCLATURES)));
+                                EntreeDuDictionnaire.REFERENTIEL_DES_NOMENCLATURES),
+                DescripteurDeModule.declarer("questionnaires", "1", Set.of(), Set.of("questionnaire"), false)
+                        .avecReferentiels(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -225,6 +228,10 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         declares.add(TYPES_DE_PLAN);
         declares.add(TYPES_D_ABSENCE);
         declares.addAll(DICTIONNAIRE);
+        // Lot A3 (ADR-0032) : mêmes codes que la semence de production (ConfigurationFormulairesEnrichis).
+        declares.add(TypeDeReferentiel.declarer(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION, "questionnaires")
+                .valeurs(SemenceDeValeur.de("DOMICILE", "Visite à domicile"),
+                        SemenceDeValeur.de("TELECONSULTATION", "Téléconsultation")));
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules, declares),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {

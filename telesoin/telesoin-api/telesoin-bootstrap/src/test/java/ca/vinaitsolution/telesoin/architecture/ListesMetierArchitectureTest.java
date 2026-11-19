@@ -152,6 +152,8 @@ class ListesMetierArchitectureTest {
             Map.entry("demande/StatutDOrientation", "proposée puis une réponse unique, dont l'acceptation seule "
                     + "change l'équipe de la demande (ADR-0029)"),
             Map.entry("tenant/EtatDuTenant", "US-208 — cycle de vie plateforme (DYN-SA-02)"),
+            Map.entry("questionnaire/StatutDeSaisie", "en cours, puis finalisée en fiche ou abandonnée, une fois : "
+                    + "transitions codées de la saisie progressive (critère 4.5, ADR-0032), verrouillées en base (079)"),
             Map.entry("donnees/SituationDeLaDemande", "position d'une demande par rapport au délai de l'organisme, calculée"),
             Map.entry("donnees/SituationDeLExtraction", "position de l'extraction de fin de contrat par rapport au délai de 30 jours (Contrat 10.06), calculée"),
             Map.entry("donnees/SituationDeLInstruction", "position d'une instruction de destruction par rapport à son échéance, calculée"),

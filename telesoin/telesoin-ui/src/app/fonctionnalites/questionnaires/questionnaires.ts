@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
+import { ConceptionEnrichie } from './conception-enrichie';
+import { ServiceFormulairesEnrichis } from './service-formulaires-enrichis';
 import {
   ChampReferentiel,
   Destination,
@@ -33,6 +35,11 @@ interface QuestionEditable {
   conditionQuestion: string;
   /** Codes de réponse qui l'appellent, séparés par des virgules. */
   conditionValeurs: string;
+  /** Lot A3 (ADR-0032) : code de section, condition et calcul exprimés, source de préremplissage. */
+  section: string;
+  afficherSi: string;
+  calcul: string;
+  source: string;
 }
 
 /**
@@ -49,7 +56,7 @@ interface QuestionEditable {
 @Component({
   selector: 'ts-questionnaires',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChargeurProgressif, DatePipe],
+  imports: [ChargeurProgressif, ConceptionEnrichie, DatePipe],
   template: `
     <section class="entete">
       <div>
@@ -515,6 +522,79 @@ interface QuestionEditable {
                       <span>Réponse obligatoire</span>
                     </label>
 
+                    <!-- Lot A3 (ADR-0032) : section, condition et calcul déclaratifs, préremplissage. -->
+                    <div class="enrichi" role="group" [attr.aria-label]="'Propriétés enrichies de la question ' + (index + 1)">
+                      <div class="ts-champ">
+                        <label class="ts-champ__intitule" [for]="'question-section-' + index">Section (code)</label>
+                        <input
+                          type="text"
+                          class="ts-champ__controle"
+                          [id]="'question-section-' + index"
+                          [value]="question.section"
+                          (input)="majQuestion(index, 'section', $event)"
+                          [attr.aria-describedby]="'aide-section-' + index"
+                        />
+                        <span [id]="'aide-section-' + index" class="ts-champ__aide">
+                          Code d'une section déclarée plus bas; les questions d'une section se suivent.
+                        </span>
+                      </div>
+                      <div class="ts-champ large">
+                        <label class="ts-champ__intitule" [for]="'question-afficher-si-' + index">
+                          N'afficher que si (expression)
+                        </label>
+                        <input
+                          type="text"
+                          class="ts-champ__controle"
+                          [id]="'question-afficher-si-' + index"
+                          [value]="question.afficherSi"
+                          (input)="majQuestion(index, 'afficherSi', $event)"
+                          [attr.aria-describedby]="'aide-afficher-si-' + index"
+                        />
+                        <span [id]="'aide-afficher-si-' + index" class="ts-champ__aide">
+                          Facultatif, par exemple « POIDS &gt; 100 et CHUTE ». Ne lit que des questions
+                          antérieures; à la place de la condition simple, pas en plus.
+                        </span>
+                      </div>
+                      @if (question.type === 'CALCUL') {
+                        <div class="ts-champ large">
+                          <label class="ts-champ__intitule" [for]="'question-calcul-' + index">
+                            Calcul (expression)
+                          </label>
+                          <input
+                            type="text"
+                            class="ts-champ__controle"
+                            [id]="'question-calcul-' + index"
+                            [value]="question.calcul"
+                            (input)="majQuestion(index, 'calcul', $event)"
+                            [attr.aria-describedby]="'aide-calcul-' + index"
+                          />
+                          <span [id]="'aide-calcul-' + index" class="ts-champ__aide">
+                            Par exemple « arrondi(POIDS / (TAILLE * TAILLE), 1) ». La valeur est
+                            recalculée par le serveur à l'enregistrement de la fiche.
+                          </span>
+                        </div>
+                      } @else {
+                        <div class="ts-champ">
+                          <label class="ts-champ__intitule" [for]="'question-source-' + index">
+                            Préremplir depuis le dossier
+                          </label>
+                          <select
+                            class="ts-champ__controle"
+                            [id]="'question-source-' + index"
+                            [value]="question.source"
+                            (change)="majQuestion(index, 'source', $event)"
+                          >
+                            <option value="">Aucune</option>
+                            @for (source of enrichi.sources(); track source.code) {
+                              <option [value]="source.code" [selected]="source.code === question.source">
+                                {{ source.libelle }}
+                              </option>
+                            }
+                          </select>
+                        </div>
+                      }
+                    </div>
+
                     <!-- Parcours adaptatif (section 10.3). Offert à partir de la deuxième
                          question seulement : une condition ne peut porter que sur une réponse
                          déjà donnée, et proposer l'inverse ferait saisir une règle que le
@@ -610,6 +690,10 @@ interface QuestionEditable {
                     </div>
                   } @else if (vue.type === 'NUMERIQUE') {
                     <div class="apercu__champ">Une valeur chiffrée</div>
+                  } @else if (vue.type === 'DATE') {
+                    <div class="apercu__champ">Une date</div>
+                  } @else if (vue.type === 'CALCUL') {
+                    <div class="apercu__champ">Une valeur calculée : {{ vue.calcul || '(expression à saisir)' }}</div>
                   } @else {
                     <div class="apercu__champ">Une réponse écrite</div>
                   }
@@ -640,6 +724,8 @@ interface QuestionEditable {
               }
             }
 
+            <ts-conception-enrichie [brouillon]="brouillon" [versions]="service.versions()" />
+
             @if (service.versions().length > 0) {
               <h3>Versions publiées</h3>
               <ul class="versions">
@@ -658,6 +744,11 @@ interface QuestionEditable {
     </div>
   `,
   styles: `
+    /* WCAG 2.2 (2.5.8) : une case à cocher atteint 24 px, sans compter son libellé. */
+    input[type='checkbox'] {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+    }
     :host {
       display: flex;
       flex-direction: column;
@@ -977,10 +1068,24 @@ interface QuestionEditable {
       color: var(--ts-texte-attenue);
       max-width: 60ch;
     }
+
+    .enrichi {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-3);
+      min-width: 0;
+      flex-basis: 100%;
+    }
+
+    .enrichi .ts-champ {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
   `,
 })
 export class Questionnaires implements OnInit {
   protected readonly service = inject(ServiceQuestionnaires);
+  protected readonly enrichi = inject(ServiceFormulairesEnrichis);
 
   private readonly formulaire = signal(false);
 
@@ -1047,6 +1152,7 @@ export class Questionnaires implements OnInit {
 
   ngOnInit(): void {
     void this.service.rafraichir();
+    void this.enrichi.chargerLesSources();
   }
 
   protected basculerLeFormulaire(): void {
@@ -1110,6 +1216,10 @@ export class Questionnaires implements OnInit {
         obligatoire: true,
         conditionQuestion: '',
         conditionValeurs: '',
+        section: '',
+        afficherSi: '',
+        calcul: '',
+        source: '',
       },
     ]);
   }
@@ -1235,7 +1345,17 @@ export class Questionnaires implements OnInit {
 
   protected majQuestion(
     index: number,
-    champ: 'code' | 'libelle' | 'aide' | 'choix' | 'conditionQuestion' | 'conditionValeurs',
+    champ:
+      | 'code'
+      | 'libelle'
+      | 'aide'
+      | 'choix'
+      | 'conditionQuestion'
+      | 'conditionValeurs'
+      | 'section'
+      | 'afficherSi'
+      | 'calcul'
+      | 'source',
     evenement: Event,
   ): void {
     const valeur = (evenement.target as HTMLInputElement).value;
@@ -1282,6 +1402,10 @@ export class Questionnaires implements OnInit {
               .filter((valeur) => valeur.length > 0),
           }
         : null,
+      section: question.section.trim().toUpperCase() || null,
+      afficherSi: question.afficherSi.trim() || null,
+      calcul: question.type === 'CALCUL' ? question.calcul.trim() || null : null,
+      source: question.type === 'CALCUL' ? null : question.source || null,
     }));
 
     if (await this.service.enregistrer(brouillon.code, this.titre().trim(), questions)) {
@@ -1351,6 +1475,10 @@ export class Questionnaires implements OnInit {
         obligatoire: question.obligatoire,
         conditionQuestion: question.condition?.codeQuestion ?? '',
         conditionValeurs: (question.condition?.valeursAttendues ?? []).join(', '),
+        section: question.section ?? '',
+        afficherSi: question.afficherSi ?? '',
+        calcul: question.calcul ?? '',
+        source: question.source ?? '',
       })),
     );
   }

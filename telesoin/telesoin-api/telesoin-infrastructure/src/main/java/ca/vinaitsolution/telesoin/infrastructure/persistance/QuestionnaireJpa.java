@@ -73,6 +73,13 @@ public class QuestionnaireJpa {
     @OrderColumn(name = "rang")
     private List<RegleReponseJpa> regles = new ArrayList<>();
 
+    /** Définition enrichie (lot A3, ADR-0032), en JSON écrit par le code; NULL pour le moteur d'origine. */
+    @Column(name = "enrichissement", columnDefinition = "text")
+    private String enrichissement;
+
+    public String getEnrichissement() { return enrichissement; }
+    public void setEnrichissement(String enrichissement) { this.enrichissement = enrichissement; }
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
     public String getCode() { return code; }

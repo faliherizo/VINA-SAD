@@ -29,6 +29,9 @@ public final class BrouillonQuestionnaire {
     private String titre;
     private Destination destination = Destination.USAGER;
     private final List<Question> questions = new ArrayList<>();
+    private List<Section> sections = List.of();
+    private List<ValidationCroisee> validations = List.of();
+    private Applicabilite applicabilite = Applicabilite.UNIVERSELLE;
     private String modifiePar;
     private Instant modifieA;
 
@@ -83,6 +86,33 @@ public final class BrouillonQuestionnaire {
         return this;
     }
 
+    /**
+     * Fixe les sections et les validations croisées (lot A3). Leur cohérence avec les questions est
+     * vérifiée à l'essai et à la publication, quand la version se construit : le brouillon, lui, reste
+     * librement modifiable dans l'ordre que l'auteur choisit.
+     */
+    public void structurer(List<Section> nouvellesSections, List<ValidationCroisee> nouvellesValidations,
+                           String auteur, Instant maintenant) {
+        this.sections = nouvellesSections == null ? List.of() : List.copyOf(nouvellesSections);
+        this.validations = nouvellesValidations == null ? List.of() : List.copyOf(nouvellesValidations);
+        marquerModifie(auteur, maintenant);
+    }
+
+    /** Fixe la règle d'applicabilité (critère 4.9); la prochaine publication en hérite. */
+    public void rendreApplicable(Applicabilite nouvelle, String auteur, Instant maintenant) {
+        this.applicabilite = nouvelle == null ? Applicabilite.UNIVERSELLE : nouvelle;
+        marquerModifie(auteur, maintenant);
+    }
+
+    /** Reconstitution des ajouts du lot A3 — réservée aux adaptateurs, comme {@link #reconstituer}. */
+    public BrouillonQuestionnaire enrichiDe(List<Section> conservees, List<ValidationCroisee> validationsConservees,
+                                            Applicabilite applicabiliteConservee) {
+        this.sections = conservees == null ? List.of() : List.copyOf(conservees);
+        this.validations = validationsConservees == null ? List.of() : List.copyOf(validationsConservees);
+        this.applicabilite = applicabiliteConservee == null ? Applicabilite.UNIVERSELLE : applicabiliteConservee;
+        return this;
+    }
+
     public void renommer(String nouveauTitre) {
         if (nouveauTitre == null || nouveauTitre.isBlank()) {
             throw new RegleMetierViolee("Le titre du questionnaire est obligatoire.");
@@ -118,7 +148,7 @@ public final class BrouillonQuestionnaire {
                     "Un questionnaire publiable comporte au moins une question.");
         }
         return new VersionQuestionnaire(code, numeroVersion, titre, List.copyOf(questions), List.of(),
-                maintenant, destination);
+                maintenant, destination, sections, validations, applicabilite);
     }
 
     private void marquerModifie(String auteur, Instant maintenant) {
@@ -147,6 +177,18 @@ public final class BrouillonQuestionnaire {
 
     public List<Question> questions() {
         return Collections.unmodifiableList(questions);
+    }
+
+    public List<Section> sections() {
+        return sections;
+    }
+
+    public List<ValidationCroisee> validations() {
+        return validations;
+    }
+
+    public Applicabilite applicabilite() {
+        return applicabilite;
     }
 
     public String modifiePar() {

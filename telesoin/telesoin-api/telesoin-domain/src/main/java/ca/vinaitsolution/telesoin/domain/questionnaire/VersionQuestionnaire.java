@@ -15,10 +15,17 @@ import java.util.Optional;
  * questionnaire <strong>effectivement présentée à l'usager</strong>. Reformuler une question en
  * cours de projet ne doit pas rendre incomparables les réponses antérieures — il doit au contraire
  * rester visible qu'elles portaient sur une autre formulation.
+ *
+ * <p>Le lot A3 (ADR-0032) y ajoute les {@link Section sections}, les {@link ValidationCroisee
+ * validations croisées} et la règle d'{@link Applicabilite applicabilité}, versionnées avec les
+ * questions qu'elles référencent. Une version qui n'en use pas — toutes celles publiées avant — se
+ * relit et se remplit comme avant.
  */
 public record VersionQuestionnaire(String code, int numeroVersion, String titre,
                                    List<Question> questions, List<RegleReponse> regles,
-                                   Instant entreeEnVigueur, Destination destination) {
+                                   Instant entreeEnVigueur, Destination destination,
+                                   List<Section> sections, List<ValidationCroisee> validations,
+                                   Applicabilite applicabilite) {
 
     public VersionQuestionnaire {
         if (code == null || code.isBlank()) {
@@ -48,6 +55,56 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
         if (destination == null) {
             throw new RegleMetierViolee("La destination d'un questionnaire est obligatoire.");
         }
+        sections = sections == null ? List.of() : List.copyOf(sections);
+        validations = validations == null ? List.of() : List.copyOf(validations);
+        applicabilite = applicabilite == null ? Applicabilite.UNIVERSELLE : applicabilite;
+        StructureDuFormulaire.valider(questions, sections, validations);
+        exigerUnRenduMobile(titre, destination, questions, sections, validations, applicabilite);
+    }
+
+    /** Version sans section, validation ni applicabilité — toutes celles publiées avant le lot A3. */
+    public VersionQuestionnaire(String code, int numeroVersion, String titre,
+                                List<Question> questions, List<RegleReponse> regles,
+                                Instant entreeEnVigueur, Destination destination) {
+        this(code, numeroVersion, titre, questions, regles, entreeEnVigueur, destination, List.of(), List.of(),
+                Applicabilite.UNIVERSELLE);
+    }
+
+    /**
+     * Un questionnaire de l'usager est rendu par l'application mobile, qui ne connaît que le moteur
+     * d'origine. Le publier avec une nouveauté qu'elle ignore lui ferait présenter un formulaire
+     * incomplet — une question calculée vide, une section répétable sans bouton d'ajout — ou refuser
+     * au serveur ce qu'elle aurait affiché. Le refus a donc lieu ici, à la publication.
+     */
+    private static void exigerUnRenduMobile(String titre, Destination destination, List<Question> questions,
+                                            List<Section> sections, List<ValidationCroisee> validations,
+                                            Applicabilite applicabilite) {
+        if (destination != Destination.USAGER
+                || estRenduMobile(questions, sections, validations, applicabilite)) {
+            return;
+        }
+        throw new RegleMetierViolee(("« %s » est destiné à l'usager, dont l'application mobile ne rend ni date, ni "
+                + "choix multiple, ni valeur calculée, ni section, ni expression, ni préremplissage, ni "
+                + "validation croisée, ni règle d'applicabilité : retirez-les, ou destinez-le à "
+                + "l'intervenant.").formatted(titre));
+    }
+
+    private static boolean estRenduMobile(List<Question> questions, List<Section> sections,
+                                          List<ValidationCroisee> validations, Applicabilite applicabilite) {
+        return sections.isEmpty() && validations.isEmpty() && applicabilite.estUniverselle()
+                && questions.stream().allMatch(Question::estRendueParLeMobile);
+    }
+
+    /**
+     * La version use-t-elle du moteur enrichi (lot A3) ? Faux pour toute version que l'application
+     * mobile sait rendre — en particulier pour toutes celles publiées avant le lot.
+     */
+    public boolean estEnrichie() {
+        return !estRenduMobile(questions, sections, validations, applicabilite);
+    }
+
+    public Optional<Section> section(String codeSection) {
+        return sections.stream().filter(section -> section.code().equals(codeSection)).findFirst();
     }
 
     /** Version destinée à l'usager — le cas de tous les questionnaires antérieurs à DYN-07. */

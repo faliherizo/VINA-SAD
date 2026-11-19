@@ -157,6 +157,8 @@ databaseChangeLog:
   - include:
       file: db/changelog/077-plans-d-intervention.sql
   - include:
+      file: db/changelog/079-formulaires-enrichis.sql
+  - include:
       file: db/changelog/080-horaires-et-absences.sql
   - include:
       file: db/changelog/081-rapports-vues-et-dictionnaire.sql

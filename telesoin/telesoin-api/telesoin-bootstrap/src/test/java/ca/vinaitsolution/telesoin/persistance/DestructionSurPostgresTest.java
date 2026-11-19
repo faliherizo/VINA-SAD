@@ -163,6 +163,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         HorairesDEssai.peupler(jdbc, etablissement, marque);
         // Lot K1 (081) : une vue de rapport du compte et son filtre, une fiche du dictionnaire et sa correspondance.
         RapportsEtDictionnaireDEssai.peupler(jdbc, etablissement, compte, marque);
+        FormulairesEnrichisDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -318,6 +319,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                     .as("l'horaire d'un intervenant ne nomme aucun usager : la destruction ciblée le laisse : " + table)
                     .isPositive();
         }
+        // Lot A3 (079) : la saisie close, verrouillée par déclencheur, part avec son usager.
+        assertThat(lignes("formulaire_saisie", "usager_id", vise)).as("saisie de l'usager détruite").isZero();
+        assertThat(lignes("formulaire_saisie", "usager_id", garde)).as("celle d'un autre usager reste").isOne();
         assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
         assertThat(lignes("usager", "identifiant", garde)).isOne();
         assertThat(jdbc.queryForObject("select count(*) from synthese_piste_element where element = ?", Long.class,
@@ -548,7 +552,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot E1 (080) : horaires en ajout seul, absences et exceptions annulées une fois; effacés
                         // avec l'établissement seul — aucune ligne n'y nomme un usager.
                         "horaire_type", "horaire_type_quart", "horaire_type_pause", "horaire_type_secteur",
-                        "horaire_exception", "horaire_exception_plage", "absence_intervenant");
+                        "horaire_exception", "horaire_exception_plage", "absence_intervenant",
+                        // Lot A3 (079) : retraits de versions en ajout seul, saisies closes figées.
+                        "questionnaire_retrait", "formulaire_saisie");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -556,8 +562,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'consigne_retiree_sans_reecriture', 'consentements_par_finalite_en_ajout_seul', "
                 + "'historique_des_demandes_en_ajout_seul', 'orientation_repondue_une_fois', "
                 + "'plans_d_intervention_en_ajout_seul', 'conservation_en_ajout_seul', "
-                + "'horaire_en_ajout_seul', 'annulation_inscrite_une_fois')", String.class);
-        assertThat(fonctions).hasSize(15).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'horaire_en_ajout_seul', 'annulation_inscrite_une_fois', "
+                + "'retraits_de_versions_en_ajout_seul', 'saisie_close_sans_reecriture')", String.class);
+        assertThat(fonctions).hasSize(17).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

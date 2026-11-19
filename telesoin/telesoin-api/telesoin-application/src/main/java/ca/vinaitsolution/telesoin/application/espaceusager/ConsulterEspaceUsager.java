@@ -175,6 +175,10 @@ public class ConsulterEspaceUsager {
                 // Un protocole peut rattacher une grille d'évaluation de l'intervenant : elle n'est
                 // pas une tâche du jour de l'usager.
                 .filter(version -> version.destination() == Destination.USAGER)
+                // Lot A3 (ADR-0032) : la publication refuse déjà de destiner à l'usager un formulaire
+                // enrichi; ce filtre garantit, en défense, que l'application mobile ne reçoit jamais
+                // ce qu'elle ne sait pas rendre.
+                .filter(version -> !version.estEnrichie())
                 .map(this::versQuestionnaire)
                 .toList();
     }

@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
@@ -32,11 +33,19 @@ public class RemplirUnFormulaire {
 
     private final DepotQuestionnaires depot;
     private final DepotUsagers usagers;
+    private final SituationsDeSaisie situations;
     private final Clock horloge;
 
+    /** Sans lecture de la situation : seuls les formulaires sans règle d'applicabilité se remplissent. */
     public RemplirUnFormulaire(DepotQuestionnaires depot, DepotUsagers usagers, Clock horloge) {
+        this(depot, usagers, SituationsDeSaisie.INCONNUE, horloge);
+    }
+
+    public RemplirUnFormulaire(DepotQuestionnaires depot, DepotUsagers usagers, SituationsDeSaisie situations,
+                               Clock horloge) {
         this.depot = depot;
         this.usagers = usagers;
+        this.situations = situations;
         this.horloge = horloge;
     }
 
@@ -64,6 +73,11 @@ public class RemplirUnFormulaire {
                 .versionEnVigueur(contexte.etablissement(), commande.codeFormulaire(), maintenant)
                 .orElseThrow(() -> new RessourceIntrouvable("Formulaire introuvable : " + commande.codeFormulaire()));
         version.exigerDestination(Destination.INTERVENANT);
+        // Critère 4.9 : la règle d'applicabilité est revérifiée ici aussi, pour qu'un formulaire hors
+        // de son champ ne se remplisse pas en appelant directement cette adresse.
+        if (!version.applicabilite().estApplicableA(situations.situation(contexte, commande.usager(), null))) {
+            throw new RegleMetierViolee("« %s » ne s'applique pas à cette situation.".formatted(version.titre()));
+        }
 
         // Les règles du moteur valent ici comme pour l'usager : parcours recalculé au serveur,
         // obligatoires exigées, réponses hors parcours refusées.

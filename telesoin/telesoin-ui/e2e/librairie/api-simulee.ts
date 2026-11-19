@@ -23,6 +23,7 @@ import configurationVersionnee from '../exigences/donnees/configuration-versionn
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
 import donneesCyclesDeVie from '../exigences/donnees/cycles-de-vie.json' with { type: 'json' };
+import { simulerLesFormulairesEnrichis } from './formulaires-enrichis-simules';
 import donneesFormulaires from '../exigences/donnees/formulaires.json' with { type: 'json' };
 import donneesGouvernanceIa from '../exigences/donnees/gouvernance-ia.json' with { type: 'json' };
 import donneesEvenementsDeSecurite from '../exigences/donnees/evenements-de-securite.json' with { type: 'json' };
@@ -1495,6 +1496,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     fichesFormulaires.unshift({ identifiant: `fiche-${fichesFormulaires.length + 1}`, codeFormulaire: offert.code, numeroVersion: offert.numeroVersion, titre: offert.titre, rempliA: new Date().toISOString(), auteur: 'inf.tremblay', reponses });
     await route.fulfill({ status: 201, json: { identifiant: 'fiche', message: 'Fiche enregistrée.' } });
   });
+  // Lot A3 (ADR-0032) : saisie progressive, préremplissage, applicabilité, essai et retrait.
+  await simulerLesFormulairesEnrichis(page, donneesFormulaires.offerts as never, fichesFormulaires);
 
   // ------------------------------------------------ Exploitation et administration
 

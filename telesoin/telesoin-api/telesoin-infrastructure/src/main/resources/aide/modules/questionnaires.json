@@ -23,8 +23,28 @@
           "texte": "« Publier une version » fige une version : les réponses déjà recueillies restent attachées à la leur. Un questionnaire sans question ne peut pas être publié ; pour un instrument sous licence, la publication est refusée tant que le droit d'usage n'est pas confirmé."
         },
         {
+          "titre": "Champs enrichis",
+          "texte": "Pour un formulaire de l'intervenant : types « Date », « Choix multiple » et « Valeur calculée ». Sous chaque question : « Section » (code d'une section), « N'afficher que si » (une condition, par exemple « contient(SIGNES, 'ECOULEMENT') »), « Calcul » pour une valeur calculée (par exemple « arrondi(POIDS / (TAILLE * TAILLE), 1) »), et « Source » pour préremplir la question depuis le dossier (fiche de l'usager, dossier de santé, dernière mesure). Une condition ou un calcul ne lit que les questions placées avant."
+        },
+        {
+          "titre": "Sections et validations croisées",
+          "texte": "« Sections et validations croisées » : une section regroupe des questions qui se suivent; « Répétable » permet d'en remplir plusieurs lignes (une par plaie, par médicament), jusqu'au maximum indiqué. Une validation croisée dit ce qui doit être vrai (par exemple « FIN >= DEBUT ») et quoi corriger sinon; son message s'affiche sous la question choisie. « Enregistrer la structure »."
+        },
+        {
+          "titre": "Applicabilité",
+          "texte": "Cochez, par dimension — professions, rôles, services, programmes, territoires, contextes d'intervention —, à qui l'outil s'adresse. Une dimension sans case cochée ne restreint rien. « Enregistrer l'applicabilité »; la prochaine version publiée en hérite."
+        },
+        {
+          "titre": "Essayer avant de publier",
+          "texte": "« Essayer le brouillon » affiche le formulaire tel qu'il serait publié; remplissez-le, puis « Faire évaluer la saisie par le serveur » : le verdict montre les questions posées, les valeurs calculées et les validations déclenchées. Rien n'est enregistré, ni version, ni fiche."
+        },
+        {
+          "titre": "Retirer une version",
+          "texte": "« Retrait daté d'une version » : choisissez la version, dites pourquoi, et, au besoin, à partir de quand (sinon maintenant). Retirer la version en vigueur retire l'outil sans faire revenir l'ancienne; les fiches déjà remplies restent lisibles avec leur version. Publier une nouvelle version le rend de nouveau disponible."
+        },
+        {
           "titre": "En cas de difficulté",
-          "texte": "« Ce code est déjà pris par un brouillon existant » : ouvrez ce brouillon, ou choisissez un autre code."
+          "texte": "« Ce code est déjà pris par un brouillon existant » : ouvrez ce brouillon, ou choisissez un autre code. Une expression refusée indique la position du caractère à corriger. Un formulaire destiné à l'usager ne peut pas utiliser les nouveautés : l'application mobile ne sait pas les afficher."
         }
       ]
     },

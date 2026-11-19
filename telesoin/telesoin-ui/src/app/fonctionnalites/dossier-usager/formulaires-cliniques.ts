@@ -1,8 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { DatePipe, KeyValuePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
@@ -14,7 +15,12 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { FormulaireDynamique, FormulairePublie } from '../../partage/formulaire-dynamique';
+import {
+  FormulaireDynamique,
+  FormulairePublie,
+  OrigineAffichee,
+} from '../../partage/formulaire-dynamique';
+import { ValeurDeReferentiel } from '../../partage/selection-referentiel';
 
 /** Fiche remplie, relue avec la version qui l'a recueillie. */
 export interface VueFiche {
@@ -27,9 +33,39 @@ export interface VueFiche {
   readonly reponses: Readonly<Record<string, string>>;
 }
 
+/** Une saisie progressive (critère 4.5) : brouillon enregistré, repris, puis finalisé en fiche. */
+export interface VueSaisie {
+  readonly identifiant: string;
+  readonly formulaire: FormulairePublie;
+  readonly statut: string;
+  readonly reponses: Readonly<Record<string, string>>;
+  readonly origines: Readonly<Record<string, OrigineAffichee>>;
+  readonly contexte: string | null;
+  readonly ouverteA: string;
+  readonly modifieeA: string;
+  readonly aujourdhui: string;
+}
+
+export interface VueResumeSaisie {
+  readonly identifiant: string;
+  readonly codeFormulaire: string;
+  readonly numeroVersion: number;
+  readonly ouverteA: string;
+  readonly modifieeA: string;
+  readonly nombreDeReponses: number;
+}
+
+/** Délai d'inactivité avant la sauvegarde automatique : assez court pour ne rien perdre. */
+export const DELAI_DE_SAUVEGARDE_MS = 1500;
+
 /**
- * Formulaires de l'intervenant au dossier de l'usager (DYN-07) : évaluations et grilles conçues dans
- * l'éditeur de questionnaires, remplies ici, et relues avec leur version.
+ * Formulaires de l'intervenant au dossier de l'usager (DYN-07, lot A3) : les formulaires applicables
+ * à la situation (critère 4.9), l'ouverture préremplie depuis le dossier avec la provenance (4.4), la
+ * sauvegarde automatique et la reprise d'un brouillon (4.5), puis la finalisation en fiche, relue avec
+ * sa version.
+ *
+ * <p>La sauvegarde automatique s'annonce dans une région polie : elle ne déplace jamais le focus et
+ * n'interrompt pas la frappe.
  */
 @Component({
   selector: 'ts-formulaires-cliniques',
@@ -42,26 +78,103 @@ export interface VueFiche {
       </div>
       <div class="ts-carte__corps">
         <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
-        @if (offerts().length === 0) {
-          <p class="vide">
-            Aucun formulaire de l'intervenant n'est publié. Le pilotage clinique en conçoit dans
-            l'éditeur de questionnaires, destination « intervenant ».
-          </p>
-        } @else {
-          <div class="ts-champ">
-            <label class="ts-champ__intitule" for="formulaire-choisi">Formulaire à remplir</label>
-            <select id="formulaire-choisi" class="ts-champ__controle" (change)="choisir($event)">
-              <option value="">Choisir…</option>
-              @for (formulaire of offerts(); track formulaire.code) {
-                <option [value]="formulaire.code" [selected]="formulaire.code === choisi()?.code">
-                  {{ formulaire.titre }} (version {{ formulaire.numeroVersion }})
-                </option>
-              }
-            </select>
+
+        @if (enCours().length > 0) {
+          <h3>Saisies en cours</h3>
+          <ul class="brouillons">
+            @for (brouillon of enCours(); track brouillon.identifiant) {
+              <li>
+                <span>
+                  {{ titreDe(brouillon.codeFormulaire) }} (version {{ brouillon.numeroVersion }}) —
+                  enregistrée le {{ brouillon.modifieeA | date: 'd MMM y, HH:mm' }},
+                  {{ brouillon.nombreDeReponses }} réponse(s)
+                </span>
+                <button
+                  type="button"
+                  class="ts-bouton ts-bouton--secondaire"
+                  [attr.aria-label]="'Reprendre la saisie ' + titreDe(brouillon.codeFormulaire)"
+                  (click)="reprendre(brouillon.identifiant)"
+                >
+                  Reprendre
+                </button>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (saisie(); as courante) {
+          <div class="saisie">
+            <h3>{{ courante.formulaire.titre }} (version {{ courante.formulaire.numeroVersion }})</h3>
+            <p class="sauvegarde" role="status" aria-live="polite">{{ etatDeSauvegarde() }}</p>
+            <ts-formulaire-dynamique
+              [formulaire]="courante.formulaire"
+              [reponsesInitiales]="courante.reponses"
+              [origines]="courante.origines"
+              [aujourdhui]="courante.aujourdhui"
+              libelleEnvoi="Finaliser la fiche"
+              (modifie)="programmerLaSauvegarde(courante, $event)"
+              (soumis)="finaliser(courante, $event)"
+            />
+            <div class="actions">
+              <button
+                id="enregistrer-brouillon"
+                type="button"
+                class="ts-bouton ts-bouton--secondaire"
+                (click)="enregistrerMaintenant(courante)"
+              >
+                Enregistrer le brouillon
+              </button>
+              <button
+                id="abandonner-saisie"
+                type="button"
+                class="ts-bouton ts-bouton--secondaire"
+                (click)="abandonner(courante)"
+              >
+                Abandonner la saisie
+              </button>
+            </div>
           </div>
-          @if (choisi(); as formulaire) {
-            <ts-formulaire-dynamique [formulaire]="formulaire" (soumis)="remplir(formulaire, $event)" />
-          }
+        } @else {
+          <div class="choix">
+            <div class="ts-champ">
+              <label class="ts-champ__intitule" for="contexte-intervention">Contexte d'intervention</label>
+              <select id="contexte-intervention" class="ts-champ__controle" (change)="choisirLeContexte($event)">
+                <option value="">Non précisé</option>
+                @for (contexte of contextes(); track contexte.code) {
+                  <option [value]="contexte.code" [selected]="contexte.code === contexteChoisi()">
+                    {{ contexte.libelle }}
+                  </option>
+                }
+              </select>
+            </div>
+            @if (applicables().length === 0) {
+              <p class="vide">
+                Aucun formulaire de l'intervenant ne s'applique à cette situation. Le pilotage clinique en
+                conçoit dans l'éditeur de questionnaires, destination « intervenant ».
+              </p>
+            } @else {
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="formulaire-choisi">Formulaire à remplir</label>
+                <select id="formulaire-choisi" class="ts-champ__controle" (change)="choisir($event)">
+                  <option value="">Choisir…</option>
+                  @for (formulaire of applicables(); track formulaire.code) {
+                    <option [value]="formulaire.code" [selected]="formulaire.code === codeChoisi()">
+                      {{ formulaire.titre }} (version {{ formulaire.numeroVersion }})
+                    </option>
+                  }
+                </select>
+              </div>
+              <button
+                id="ouvrir-saisie"
+                type="button"
+                class="ts-bouton ts-bouton--principal"
+                [disabled]="!codeChoisi()"
+                (click)="ouvrir()"
+              >
+                Ouvrir la saisie
+              </button>
+            }
+          </div>
         }
 
         <h3>Fiches remplies</h3>
@@ -80,7 +193,12 @@ export interface VueFiche {
                   @for (reponse of fiche.reponses | keyvalue; track reponse.key) {
                     <div>
                       <dt>{{ libelle(fiche, reponse.key) }}</dt>
-                      <dd>{{ valeur(fiche, reponse.key, reponse.value) }}</dd>
+                      <dd>
+                        {{ valeur(fiche, reponse.key, reponse.value) }}
+                        @if (provenanceDe(fiche, reponse.key); as origine) {
+                          <span class="meta">(prérempli depuis : {{ origine.libelle }})</span>
+                        }
+                      </dd>
                     </div>
                   }
                 </dl>
@@ -96,6 +214,38 @@ export interface VueFiche {
       margin: 0;
       color: var(--ts-texte-attenue);
     }
+    .choix,
+    .saisie {
+      display: grid;
+      gap: var(--ts-espace-3);
+      min-width: 0;
+    }
+    /* Un titre de formulaire long élargirait la liste au-delà d'un petit téléphone. */
+    .choix .ts-champ {
+      min-width: 0;
+    }
+    .choix select {
+      inline-size: 100%;
+      max-inline-size: 100%;
+      min-inline-size: 0;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2);
+    }
+    button {
+      min-height: 2.75rem;
+      justify-self: start;
+      max-width: 100%;
+      white-space: normal;
+    }
+    .sauvegarde {
+      margin: 0;
+      color: var(--ts-texte-attenue);
+      min-height: 1.5rem;
+    }
+    .brouillons,
     .fiches {
       list-style: none;
       margin: 0;
@@ -103,9 +253,18 @@ export interface VueFiche {
       display: grid;
       gap: var(--ts-espace-3);
     }
+    .brouillons li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ts-espace-2);
+      justify-content: space-between;
+      overflow-wrap: anywhere;
+    }
     .fiches li {
       border-top: 1px solid var(--ts-bordure);
       padding-top: var(--ts-espace-2);
+      overflow-wrap: anywhere;
     }
     .meta {
       display: block;
@@ -136,41 +295,137 @@ export class FormulairesCliniques implements OnInit {
   private readonly notifications = inject(Notifications);
   private readonly rendu = viewChild(FormulaireDynamique);
 
+  /** Versions en vigueur : servent à relire les fiches avec leurs libellés. */
   protected readonly offerts = signal<readonly FormulairePublie[]>([]);
+  protected readonly applicables = signal<readonly FormulairePublie[]>([]);
+  protected readonly contextes = signal<readonly ValeurDeReferentiel[]>([]);
+  protected readonly enCours = signal<readonly VueResumeSaisie[]>([]);
   protected readonly fiches = signal<readonly VueFiche[]>([]);
+  protected readonly provenances = signal<Readonly<Record<string, Readonly<Record<string, OrigineAffichee>>>>>({});
+  protected readonly saisie = signal<VueSaisie | null>(null);
   protected readonly codeChoisi = signal('');
+  protected readonly contexteChoisi = signal('');
   protected readonly annonce = signal('');
-  protected readonly choisi = computed(
-    () => this.offerts().find((formulaire) => formulaire.code === this.codeChoisi()) ?? null,
-  );
+  protected readonly etatDeSauvegarde = signal('');
+  private readonly enAttente = signal<Record<string, string> | null>(null);
+  private minuterie: ReturnType<typeof setTimeout> | null = null;
+
+  protected readonly titres = computed(() => {
+    const titres = new Map<string, string>();
+    for (const formulaire of [...this.offerts(), ...this.applicables()]) {
+      titres.set(formulaire.code, formulaire.titre);
+    }
+    return titres;
+  });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.annulerLaMinuterie());
+  }
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.chargerLesOfferts(), this.chargerLesFiches()]);
+    await Promise.all([
+      this.chargerLesOfferts(),
+      this.chargerLesApplicables(),
+      this.chargerLesContextes(),
+      this.chargerLesFiches(),
+      this.chargerLesSaisiesEnCours(),
+      this.chargerLesProvenances(),
+    ]);
+  }
+
+  protected titreDe(code: string): string {
+    return this.titres().get(code) ?? code;
   }
 
   protected choisir(evenement: Event): void {
     this.codeChoisi.set((evenement.target as HTMLSelectElement).value);
   }
 
-  protected async remplir(formulaire: FormulairePublie, reponses: Record<string, string>): Promise<void> {
+  protected async choisirLeContexte(evenement: Event): Promise<void> {
+    this.contexteChoisi.set((evenement.target as HTMLSelectElement).value);
+    this.codeChoisi.set('');
+    await this.chargerLesApplicables();
+  }
+
+  /** Ouvre une saisie préremplie depuis le dossier (critère 4.4). */
+  protected async ouvrir(): Promise<void> {
+    const code = this.codeChoisi();
+    if (!code) {
+      return;
+    }
+    try {
+      const ouverte = await firstValueFrom(
+        this.http.post<VueSaisie>(
+          urlApi(`/api/formulaires/${encodeURIComponent(code)}/usagers/${this.usager()}/saisies`),
+          { contexte: this.contexteChoisi() || null },
+        ),
+      );
+      this.saisie.set(ouverte);
+      this.etatDeSauvegarde.set('Brouillon ouvert. Il s’enregistre au fil de la saisie.');
+      this.annonce.set(`Saisie « ${ouverte.formulaire.titre} » ouverte.`);
+      await this.chargerLesSaisiesEnCours();
+    } catch {
+      // Le refus (formulaire non applicable, retiré) est expliqué par l'intercepteur.
+    }
+  }
+
+  protected async reprendre(identifiant: string): Promise<void> {
+    try {
+      const reprise = await firstValueFrom(
+        this.http.get<VueSaisie>(urlApi(`/api/formulaires/usagers/${this.usager()}/saisies/${identifiant}`)),
+      );
+      this.saisie.set(reprise);
+      this.etatDeSauvegarde.set('Brouillon repris. Il s’enregistre au fil de la saisie.');
+      this.annonce.set(`Saisie « ${reprise.formulaire.titre} » reprise.`);
+    } catch {
+      // L'intercepteur explique le refus.
+    }
+  }
+
+  /** Sauvegarde automatique : après un court silence de frappe, sans jamais déplacer le focus. */
+  protected programmerLaSauvegarde(saisie: VueSaisie, reponses: Record<string, string>): void {
+    this.enAttente.set(reponses);
+    this.etatDeSauvegarde.set('Modifications non enregistrées…');
+    this.annulerLaMinuterie();
+    this.minuterie = setTimeout(() => void this.sauvegarder(saisie), DELAI_DE_SAUVEGARDE_MS);
+  }
+
+  protected async enregistrerMaintenant(saisie: VueSaisie): Promise<void> {
+    this.annulerLaMinuterie();
+    await this.sauvegarder(saisie);
+  }
+
+  protected async finaliser(saisie: VueSaisie, reponses: Record<string, string>): Promise<void> {
+    this.annulerLaMinuterie();
     try {
       await firstValueFrom(
         this.http.post(
-          urlApi(
-            `/api/formulaires/${encodeURIComponent(formulaire.code)}/usagers/${encodeURIComponent(this.identifiantUsager())}`,
-          ),
+          urlApi(`/api/formulaires/usagers/${this.usager()}/saisies/${saisie.identifiant}/finalisation`),
           { reponses },
         ),
       );
     } catch {
-      // Le refus est expliqué par l'intercepteur; la saisie reste à l'écran pour être corrigée.
+      // Refusée, la saisie reste en cours et à l'écran : rien n'est perdu.
       return;
     }
-    this.notifications.succes(`Fiche « ${formulaire.titre} » enregistrée.`);
-    this.annonce.set(`Fiche « ${formulaire.titre} » enregistrée.`);
-    this.rendu()?.reinitialiser();
-    this.codeChoisi.set('');
-    await this.chargerLesFiches();
+    this.notifications.succes(`Fiche « ${saisie.formulaire.titre} » enregistrée.`);
+    this.annonce.set(`Fiche « ${saisie.formulaire.titre} » enregistrée.`);
+    this.fermer();
+    await Promise.all([this.chargerLesFiches(), this.chargerLesSaisiesEnCours(), this.chargerLesProvenances()]);
+  }
+
+  protected async abandonner(saisie: VueSaisie): Promise<void> {
+    this.annulerLaMinuterie();
+    try {
+      await firstValueFrom(
+        this.http.delete(urlApi(`/api/formulaires/usagers/${this.usager()}/saisies/${saisie.identifiant}`)),
+      );
+    } catch {
+      return;
+    }
+    this.annonce.set(`Saisie « ${saisie.formulaire.titre} » abandonnée.`);
+    this.fermer();
+    await this.chargerLesSaisiesEnCours();
   }
 
   /** Libellé tel que la version remplie le présentait, s'il s'agit de la version encore offerte. */
@@ -186,6 +441,55 @@ export class FormulairesCliniques implements OnInit {
     return question?.choix.find((option) => option.code === valeur)?.libelle ?? valeur;
   }
 
+  protected provenanceDe(fiche: VueFiche, code: string): OrigineAffichee | null {
+    return this.provenances()[fiche.identifiant]?.[code] ?? null;
+  }
+
+  private async sauvegarder(saisie: VueSaisie): Promise<void> {
+    const reponses = this.enAttente();
+    if (reponses === null) {
+      this.etatDeSauvegarde.set('Aucune modification à enregistrer.');
+      return;
+    }
+    try {
+      const retenu = await firstValueFrom(
+        this.http.put<{ modifieeA: string }>(
+          urlApi(`/api/formulaires/usagers/${this.usager()}/saisies/${saisie.identifiant}`),
+          { reponses },
+        ),
+      );
+      this.enAttente.set(null);
+      const heure = new Date(retenu.modifieeA).toLocaleTimeString('fr-CA', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      this.etatDeSauvegarde.set(`Brouillon enregistré à ${heure}.`);
+    } catch {
+      this.etatDeSauvegarde.set(
+        'Le brouillon n’a pas pu être enregistré. Vos réponses restent à l’écran; réessayez.',
+      );
+    }
+  }
+
+  private fermer(): void {
+    this.saisie.set(null);
+    this.enAttente.set(null);
+    this.codeChoisi.set('');
+    this.etatDeSauvegarde.set('');
+    this.rendu()?.reinitialiser();
+  }
+
+  private annulerLaMinuterie(): void {
+    if (this.minuterie !== null) {
+      clearTimeout(this.minuterie);
+      this.minuterie = null;
+    }
+  }
+
+  private usager(): string {
+    return encodeURIComponent(this.identifiantUsager());
+  }
+
   private questionDe(fiche: VueFiche, code: string) {
     const formulaire = this.offerts().find(
       (offert) => offert.code === fiche.codeFormulaire && offert.numeroVersion === fiche.numeroVersion,
@@ -194,26 +498,56 @@ export class FormulairesCliniques implements OnInit {
   }
 
   private async chargerLesOfferts(): Promise<void> {
-    try {
-      this.offerts.set(
-        await firstValueFrom(this.http.get<FormulairePublie[]>(urlApi('/api/formulaires'))),
-      );
-    } catch {
-      this.offerts.set([]);
-    }
+    this.offerts.set(await this.lire<FormulairePublie[]>(urlApi('/api/formulaires'), []));
   }
 
-  private async chargerLesFiches(): Promise<void> {
+  private async chargerLesApplicables(): Promise<void> {
+    const contexte = this.contexteChoisi();
     try {
-      this.fiches.set(
+      this.applicables.set(
         await firstValueFrom(
-          this.http.get<VueFiche[]>(
-            urlApi(`/api/formulaires/usagers/${encodeURIComponent(this.identifiantUsager())}/fiches`),
-          ),
+          this.http.get<FormulairePublie[]>(urlApi(`/api/formulaires/usagers/${this.usager()}/applicables`), {
+            params: contexte ? new HttpParams().set('contexte', contexte) : undefined,
+          }),
         ),
       );
     } catch {
-      this.fiches.set([]);
+      this.applicables.set([]);
+    }
+  }
+
+  private async chargerLesContextes(): Promise<void> {
+    const valeurs = await this.lire<ValeurDeReferentiel[]>(
+      urlApi('/api/referentiels/contexte-d-intervention'),
+      [],
+    );
+    this.contextes.set(valeurs.filter((valeur) => valeur.active));
+  }
+
+  private async chargerLesFiches(): Promise<void> {
+    this.fiches.set(await this.lire<VueFiche[]>(urlApi(`/api/formulaires/usagers/${this.usager()}/fiches`), []));
+  }
+
+  private async chargerLesSaisiesEnCours(): Promise<void> {
+    this.enCours.set(
+      await this.lire<VueResumeSaisie[]>(urlApi(`/api/formulaires/usagers/${this.usager()}/saisies`), []),
+    );
+  }
+
+  private async chargerLesProvenances(): Promise<void> {
+    this.provenances.set(
+      await this.lire<Record<string, Record<string, OrigineAffichee>>>(
+        urlApi(`/api/formulaires/usagers/${this.usager()}/provenances`),
+        {},
+      ),
+    );
+  }
+
+  private async lire<T>(adresse: string, defaut: T): Promise<T> {
+    try {
+      return await firstValueFrom(this.http.get<T>(adresse));
+    } catch {
+      return defaut;
     }
   }
 }
