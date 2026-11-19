@@ -449,7 +449,7 @@ test.describe('Éditeur de questionnaires', () => {
     // La question est de type « oui ou non » : aucun champ de choix ne doit apparaître.
     await expect(page.getByText('Une option par point-virgule')).toHaveCount(0);
 
-    await page.getByRole('combobox').last().selectOption('ECHELLE');
+    await page.getByRole('combobox', { name: 'Type', exact: true }).last().selectOption('ECHELLE');
     await expect(page.getByText('Une option par point-virgule')).toBeVisible();
   });
 
@@ -498,7 +498,7 @@ test.describe('Éditeur de questionnaires', () => {
     await page.goto('/questionnaires');
     await page.getByRole('button', { name: /Essoufflement quotidien/ }).first().click();
 
-    await page.getByRole('combobox').last().selectOption('ECHELLE');
+    await page.getByRole('combobox', { name: 'Type', exact: true }).last().selectOption('ECHELLE');
 
     const champ = page.getByRole('textbox', { name: 'Choix' });
     await champ.fill('HABITUEL = Comme d’habitude ; UN_PEU_PLUS = Un peu plus');
