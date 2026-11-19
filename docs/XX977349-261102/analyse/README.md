@@ -22,7 +22,7 @@ obligations contractuelles sont, eux, engageables.
 | [04_maquettes/](04_maquettes/) | [Maquettes des pages (Markdown)](04_maquettes/maquettes_pages.md) · 6 écrans SVG/PNG conceptuels |
 | [05_gouvernance/](05_gouvernance/) | [Hypothèses, décisions, risques, traçabilité](05_gouvernance/01_hypotheses_decisions_risques.md) · [ADR (MADR)](05_gouvernance/adr/README.md) |
 | [06_ecarts/](06_ecarts/) | [Écarts entre la solution actuelle `telesoin` et la cible](06_ecarts/01_analyse_ecarts_solution_actuelle.md) |
-| [questions/](questions/) | Inventaire exhaustif des questions d'atelier, avec réponses déjà présentes aux documents |
+| [questions/](questions/) | Inventaire exhaustif des questions d'atelier, avec réponses déjà présentes aux documents · **[Questions issues de la réalisation](questions/questions_issues_de_la_realisation.md)** (décisions à valider, reliées aux exigences) |
 
 ## Lecture rapide
 
