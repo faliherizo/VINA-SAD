@@ -43,6 +43,7 @@ ecran WEB /organisation
 ecran WEB /parametres
 ecran WEB /parametres-locaux
 ecran WEB /parc
+ecran WEB /plans-d-intervention
 ecran WEB /protocoles
 ecran WEB /questionnaires
 ecran WEB /rapports
@@ -146,6 +147,12 @@ http GET /api/organisation/territoires
 http GET /api/parc
 http GET /api/parc/compteurs
 http GET /api/parc/usagers/{identifiantUsager}
+http GET /api/plans-d-intervention/responsables
+http GET /api/plans-d-intervention/types
+http GET /api/plans-d-intervention/usagers/{usager}
+http GET /api/plans-d-intervention/usagers/{usager}/{plan}
+http GET /api/plans-d-intervention/usagers/{usager}/{plan}/comparaison
+http GET /api/plans-d-intervention/usagers/{usager}/{plan}/versions/{numero}
 http GET /api/profils/moi
 http GET /api/profils/{identifiant}
 http GET /api/profils/{identifiant}/photo
@@ -291,6 +298,8 @@ http POST /api/parc/{numeroDeSerie}/defaut
 http POST /api/parc/{numeroDeSerie}/desinfection
 http POST /api/parc/{numeroDeSerie}/recuperation
 http POST /api/parc/{numeroDeSerie}/remise-en-stock
+http POST /api/plans-d-intervention/usagers/{usager}
+http POST /api/plans-d-intervention/usagers/{usager}/{plan}/versions
 http POST /api/profils/moi/photo
 http POST /api/protocoles
 http POST /api/protocoles/{code}/publication

@@ -24,9 +24,9 @@
 |---|---:|---:|---:|---:|---:|
 | SOURCE (FONC-S) | 16 | 12 | 2 | 0 | 2 |
 | MANDAT (DYN) | 9 | 6 | 3 | 0 | 0 |
-| PROPOSITION SAD (FONC-P) | 14 | 3 | 5 | 6 | 0 |
+| PROPOSITION SAD (FONC-P) | 14 | 4 | 5 | 5 | 0 |
 | Transversales (FONC-T) | 7 | 4 | 3 | 0 | 0 |
-| **Total** | **46** | **25** | **13** | **6** | **2** |
+| **Total** | **46** | **26** | **13** | **5** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -77,7 +77,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-P01 | Demande de services, triage | ❌ | — | Tout | fixme | US-401 |
 | FONC-P02 | Identification de l'usager, proches, milieu de vie | 🟡 | Registre des usagers (NAM validé, recherche); espaces proche et milieu de vie; **lot B1 (2026-11-19, ADR-0026)** : fiche SAD (adresses et lieu de prestation, langue, préférences, personnes-ressources sans compte, identifiants sources, numéro de dossier), recherche multicritère, historique de la fiche, consignes de sécurité | Rapprochement de doublons, index patient (IPM), connecteur I-CLSC | `sad.spec.ts` › P02; `scenarios/fiche-usager.spec.ts` | US-402 |
 | FONC-P03 | Évaluations standardisées | ❌ | — | OEMC / ISO-SMAF | fixme | US-403 |
-| FONC-P04 | Plan d'intervention / PSI | ❌ | — | Tout | fixme | US-404 |
+| FONC-P04 | Plan d'intervention / PSI | ✅ | **Lot D1 (2026-11-19, ADR-0030, Liquibase 077)** : plans typés par le référentiel `type-de-plan` (PTI, plan de soins, PI, PII, PSI semés); éléments (problématique liée ou non à la liste des problèmes, objectif, moyens, responsables — intervenant, équipe ou partenaire nommé —, échéance, résultats attendu et atteint, état actif/atteint/cessé avec motif); révisions en versions complètes en ajout seul (déclencheurs), date d'entrée en vigueur, auteur, chronologie et comparaison de deux versions; écran `/plans-d-intervention` | Signature et cosignature (4.8); lecture mobile (lot F); gabarits normés (point ambigu 4.2); lien effectif à la demande de services (lot C) | `sad.spec.ts` › P04; `scenarios/plans-d-intervention.spec.ts`; `PlansDInterventionSurPostgresTest` | US-404 |
 | FONC-P05 | Planification des visites | ❌ | — | Tout | fixme | US-405 |
 | FONC-P06 | Terrain hors ligne | ❌ | — (l'application mobile est celle de l'usager) | Tout | fixme | US-406, US-407 |
 | FONC-P07 | Notes évolutives, correction tracée | 🟡 | `DocumenterUneIntervention` : note non modifiable, correction ajoutée et liée (AD-24) | Signature, cosignature, verrouillage | `sad.spec.ts` › P07 | US-408 |

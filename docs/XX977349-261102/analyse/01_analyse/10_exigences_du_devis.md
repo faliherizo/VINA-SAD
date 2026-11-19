@@ -31,18 +31,19 @@
 
 | Grille | Critères | ✅ | 🟡 | ❌ | 📄 | 🏗️ |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonctionnelle (1 à 12) | 70 | 8 | 24 | 38 | 0 | 0 |
+| Fonctionnelle (1 à 12) | 70 | 9 | 25 | 36 | 0 | 0 |
 | Technologique (13 à 23) | 111 | 13 | 26 | 13 | 48 | 11 |
-| **Total** | **181** | **21** | **50** | **51** | **48** | **11** |
+| **Total** | **181** | **22** | **51** | **49** | **48** | **11** |
 
 **Lecture.** La solution actuelle est née comme plateforme de télésoins et de télésurveillance; elle
 apporte un socle réutilisable (référentiels et règles configurables, formulaires versionnés, cycles
 de vie configurables, rôles par permissions et portée d'équipe, journal inaltérable, export,
 destruction, gouvernance de l'IA). Le **cœur du soutien à domicile** décrit par le Devis — demandes et
-listes d'attente, plans PTI/PI/PII/PSI, agenda et charges de cas, routes, mobilité de l'intervenant hors
+listes d'attente, agenda et charges de cas, routes, mobilité de l'intervenant hors
 ligne, services rendus, partenaires, I-CLSC — est **à réaliser**, comme les exigences TI de
 chiffrement au repos et d'interfaces HL7. L'identité institutionnelle (section 18) est réalisée
-par ADR-0025, sous réserve de l'essai contre le fournisseur réel de l'organisme (QR-29).
+par ADR-0025, sous réserve de l'essai contre le fournisseur réel de l'organisme (QR-29); les plans
+PTI/PI/PII/PSI et leur évolution (4.2, 4.11) le sont par ADR-0030, hors signature (4.8).
 
 **Question déterminante (QR-27)** : la conformité est-elle jugée **au dépôt** (fonction démontrable)
 ou à l'**implantation** (engagement de réalisation au 31 mars 2027)? Au dépôt, la grande majorité des
@@ -99,7 +100,7 @@ Abréviations de chemins : `D/` = `telesoin-api/telesoin-domain/src/main/java/ca
 | No | Critère (texte intégral de la grille) | Preuve attendue (grille) | État | Ce qui existe (preuve vérifiée) | Écart à combler |
 |---|---|---|---|---|---|
 | 4.1 | La SOLUTION permet à chaque catégorie d'intervenants autorisés de documenter les observations, évaluations, interventions, notes et suivis relevant de son rôle et de son champ d'exercice. | Démonstration par profils | 🟡 Partiel | Notes d'intervention (`A/intervention/DocumenterUneIntervention.java`, permission `dossier-sante.dossier.consigner`, `POST /api/interventions/usagers/{id}`); évaluations par formulaires destinés à l'intervenant (`POST /api/formulaires/{code}/usagers/{usager}`, `RemplirUnFormulaire`); rôles personnalisés par permission (`/roles`); profession en référentiel (`estSoignante`). | Les permissions ne distinguent pas les champs d'exercice (infirmière, TS, ergothérapeute, ASSS…) : une permission de consignation unique. Associer types de notes et formulaires à des professions/permissions et le vérifier au serveur. |
-| 4.2 | La SOLUTION permet de produire et de suivre les plans requis au SAD, notamment le PTI, les plans de soins, PI, PII, PSI et autres plans propres aux professions. Les informations à suivre sont les problématiques, moyens, échéanciers, les résultats, les mises à jour tout en conservant l'historique. | Démonstration de plans | ❌ Absent | Aucun plan (FONC-P04 ❌, test `fixme`). Réutilisable : liste des problèmes de santé, moteur de formulaires, historique en ajout seul. | Agrégat `Plan` typé (PTI, PI, PII, PSI, plan de soins; type en référentiel) : problématiques, objectifs, moyens, responsables, échéances, résultats, révisions versionnées; écrans web et lecture mobile. |
+| 4.2 | La SOLUTION permet de produire et de suivre les plans requis au SAD, notamment le PTI, les plans de soins, PI, PII, PSI et autres plans propres aux professions. Les informations à suivre sont les problématiques, moyens, échéanciers, les résultats, les mises à jour tout en conservant l'historique. | Démonstration de plans | 🟡 Partiel | **Lot D1 (2026-11-19, ADR-0030, Liquibase 077)** : agrégat `D/plan/PlanDIntervention` typé par le référentiel `type-de-plan` (PTI, plan de soins, PI, PII, PSI semés; l'établissement en ajoute — « plans propres aux professions »; attributs `interdisciplinaire`, `intersectoriel`, `professionResponsable`). Chaque élément : problématique (lien facultatif à la liste des problèmes du dossier), objectif, moyens, responsables (intervenant, équipe ou partenaire nommé en texte libre pour le PSI), échéance, résultats attendu et atteint, état actif/atteint/cessé avec motif. Mises à jour en **versions complètes en ajout seul** (déclencheur `plans_d_intervention_en_ajout_seul`), date d'entrée en vigueur, auteur, motif; un élément ne se retire pas. Adresses `GET/POST /api/plans-d-intervention/usagers/{usager}`, `POST …/{plan}/versions` (`A/plan/RedigerLesPlansDIntervention`, permission `dossier-sante.plans.rediger`), lectures journalisées (`dossier-sante.plans.consulter`, portée d'équipe); écran `UI/plans-d-intervention`. Tests : `PlanDInterventionTest`, `PlansDInterventionApplicationTest`, `PlansDInterventionSurPostgresTest`, `scenarios/plans-d-intervention.spec.ts`, `E2E/sad.spec.ts` › P04. | Aucune signature (4.8) : un PTI « en vigueur » n'est pas signé par l'infirmière, ce que la norme du PTI attend; gabarits normés non confirmés (point ambigu 4.2 : constats et directives infirmières du PTI, PII/PSI ministériels); lecture mobile absente (lot F); applicabilité des types par profession, service ou territoire (4.9); lien plan → demande seulement par identifiant opaque (lot C). |
 | 4.3 | La SOLUTION offre des formulaires configurables comprenant des champs obligatoires, listes, textes, calculs, règles conditionnelles et validations croisées. | Démonstration de création et utilisation | 🟡 Partiel | Moteur de formulaires (`D/questionnaire/`) : champs obligatoires, choix unique (dont options copiées d'un référentiel), texte, nombre, échelle, oui/non (`TypeQuestion`), conditions d'affichage (`ConditionAffichage`), règles déclenchant une tâche (`RegleReponse`); écran `/questionnaires`, rendu `ts-formulaire-dynamique`. Tests : `FormulairesSurPostgresTest`, `E2E/mandat.spec.ts` › DYN-07. | Ni calculs (scores, champs dérivés), ni validations croisées, ni date, ni choix multiple, ni grilles/tableaux répétables, ni sections. Étendre le moteur (expressions déclaratives évaluées identiquement serveur/web/mobile). |
 | 4.4 | La SOLUTION préremplit les formulaires avec les données déjà disponibles au dossier afin d'éviter leur ressaisie, tout en indiquant leur provenance. | Démonstration | ❌ Absent | Aucun préremplissage (recherche sans résultat dans le code). | Déclarer dans la définition d'un champ une source au dossier (fiche, allergies, dernière mesure…), préremplir à l'ouverture et afficher la provenance (source, date). |
 | 4.5 | La SOLUTION permet une saisie progressive avec brouillon, reprise ultérieure et prévention de la perte de données. | Démonstration | ❌ Absent | Les brouillons existent pour **concevoir** un questionnaire ou un protocole (`BrouillonQuestionnaire`, `BrouillonProtocole`), pas pour **remplir** un formulaire ou une note : `RemplirUnFormulaire.remplir` enregistre une fiche complète en une fois. | Fiche en état « brouillon » enregistrée au fil de la saisie (serveur + local), reprise, finalisation; sauvegarde automatique côté web et mobile. |
@@ -108,7 +109,7 @@ Abréviations de chemins : `D/` = `telesoin-api/telesoin-domain/src/main/java/ca
 | 4.8 | La SOLUTION permet la signature électronique, l'approbation et la cosignature selon le rôle, le type de document et les règles configurées. | Démonstration par rôles | ❌ Absent | Aucune signature clinique (les « signatures » du code sont des empreintes de versions de configuration, `D/partage/SignatureDeVersion.java`). | Signature (attestation authentifiée liée au contenu par empreinte), approbation et cosignature (p. ex. stagiaire/superviseur) configurées par type de document et rôle; verrouillage après signature. |
 | 4.9 | La SOLUTION offre des formulaires, gabarits de notes, évaluations, plans et outils configurables selon la profession, le rôle, le service, le programme, le territoire et le contexte d'intervention. | Démonstration de configuration | 🟡 Partiel | Formulaires configurables, destinés à l'usager **ou** à l'intervenant (`PUT /api/questionnaires/{code}/destination`); droit de remplir par permission (`questionnaires.formulaires.remplir`). **Lot A1 (2026-11-18, ADR-0024, Liquibase 071)** : les dimensions de ciblage existent désormais — programme, service offert, territoire et unité (entités et référentiels administrables), profession (référentiel). | Ajouter des règles d'applicabilité déclaratives sur chaque outil (formulaire, gabarit, plan) qui s'appuient sur ces dimensions; gabarits de notes et plans à créer (4.2). |
 | 4.10 | La SOLUTION permet aux administrateurs autorisés de créer, modifier, tester, publier, versionner et retirer les outils cliniques sans altérer les documents déjà complétés. | Démonstration du cycle de publication | 🟡 Partiel | Création, modification en brouillon, publication de versions immuables (`POST /api/questionnaires`, `PUT …/{code}`, `POST …/{code}/publication`, `GET …/{code}/versions`); une fiche se relit avec **sa** version; versions cloisonnées par établissement (Liquibase 044). Simulation offerte pour les **protocoles** (`GET /api/protocoles/{code}/simulation`). Tests : `FormulairesSurPostgresTest`, `E2E/configuration-versionnee.spec.ts`. | Pas d'aperçu/essai d'un formulaire avant publication; pas de retrait explicite d'une version (seul le retrait du droit d'usage de provenance existe). Ajouter « tester » (bac à sable) et « retirer » (fin de disponibilité datée). |
-| 4.11 | La SOLUTION permet de consulter l'évolution des plans dans le temps, incluant les ajouts, modifications, cessations, dates d'entrée en vigueur et auteurs. | Démonstration | ❌ Absent | Aucun plan. | Historique versionné des plans (cf. 4.2) avec vue comparée entre versions et dates d'entrée en vigueur. |
+| 4.11 | La SOLUTION permet de consulter l'évolution des plans dans le temps, incluant les ajouts, modifications, cessations, dates d'entrée en vigueur et auteurs. | Démonstration | ✅ Conforme | **Lot D1 (ADR-0030)** : chronologie des versions de chaque plan (date d'entrée en vigueur, auteur, instant, motif, situation calculée au calendrier de l'établissement — en vigueur, à venir, remplacée — et bilan « n ajoutés, n modifiés, n atteints, n cessés »); lecture de n'importe quelle version (`GET /api/plans-d-intervention/usagers/{usager}/{plan}/versions/{numero}`); **comparaison de deux versions quelconques** (`GET …/{plan}/comparaison?de=&a=`, `D/plan/ComparaisonDeVersions`) élément par élément — « ajouté », « modifié », « atteint », « cessé » écrits en toutes lettres — avec chaque champ avant et après; historique imposé par la base. Tests : `PlanDInterventionTest` › Évolution, `PlansDInterventionSurPostgresTest` › ouvrirReviserComparer, `scenarios/plans-d-intervention.spec.ts`. | « En vigueur » n'est pas « approuvé » : l'approbation relève de 4.8. |
 
 ### 5. Planification, horaires et charges de cas
 
@@ -200,7 +201,7 @@ Abréviations de chemins : `D/` = `telesoin-api/telesoin-domain/src/main/java/ca
 | 1. Généralité et expérience utilisateur | 3 | 2 | 1 | 0 | 0 |
 | 2. Demandes, assignation, listes d'attente | 7 | 0 | 1 | 6 | 0 |
 | 3. Dossier usager SAD | 8 | 2 | 5 | 1 | 0 |
-| 4. Documentation et collaboration cliniques | 11 | 0 | 6 | 5 | 0 |
+| 4. Documentation et collaboration cliniques | 11 | 1 | 7 | 3 | 0 |
 | 5. Planification, horaires, charges de cas | 12 | 0 | 6 | 6 | 0 |
 | 6. Routes, mobilité, hors ligne | 9 | 0 | 0 | 9 | 0 |
 | 7. Services rendus | 6 | 0 | 0 | 6 | 0 |
@@ -209,12 +210,12 @@ Abréviations de chemins : `D/` = `telesoin-api/telesoin-domain/src/main/java/ca
 | 10. Communications et notifications | 1 | 1 | 0 | 0 | 0 |
 | 11. Rapports et données | 4 | 1 | 3 | 0 | 0 |
 | 12. Interopérabilité et adaptation | 2 | 2 | 0 | 0 | 0 |
-| **Total** | **70** | **8** | **24** | **38** | **0** |
+| **Total** | **70** | **9** | **25** | **36** | **0** |
 
-**Lecture** : 8 critères sur 70 sont démontrables aujourd'hui (1.1, 1.3, 3.2, 3.3, 10.1, 11.1, 12.1, 12.2 — 1.3 et 12.1 depuis le lot A1 du 2026-11-18, 3.2 et 3.3 depuis le lot B1 du 2026-11-19). Les 24 partiels
+**Lecture** : 9 critères sur 70 sont démontrables aujourd'hui (1.1, 1.3, 3.2, 3.3, 4.11, 10.1, 11.1, 12.1, 12.2 — 1.3 et 12.1 depuis le lot A1 du 2026-11-18, 3.2 et 3.3 depuis le lot B1 et 4.11 depuis le lot D1 du 2026-11-19). Les 25 partiels
 reposent surtout sur le **socle de plateforme** (référentiels, formulaires versionnés, cycles de vie,
-permissions et portée, journal, export), qui est solide et réutilisable. Les 38 absents forment le
-cœur SAD : demandes et listes d'attente, plans, agenda et horaires, routes et carte, application
+permissions et portée, journal, export), qui est solide et réutilisable. Les 36 absents forment le
+cœur SAD : demandes et listes d'attente, agenda et horaires, routes et carte, application
 intervenant hors ligne, services rendus, partenaires, conciliation, I-CLSC. Au sens de la grille
 (oui/non, rejet automatique), la solution **n'est pas conforme aujourd'hui** ; 2.6 seul admet un
 engagement d'intégration documenté comme preuve.
@@ -249,6 +250,7 @@ L'ordre suit les dépendances. Les lots marqués **[INT]** exigent une intégrat
 
 ### Lot D — Documentation clinique et plans d'intervention
 - **Critères** : 4.1, 4.2, 4.6, 4.7, 4.11.
+- **Réalisé — D1, plans d'intervention (2026-11-19, ADR-0030, Liquibase 077)** : plans typés par référentiel (PTI, plan de soins, PI, PII, PSI semés), éléments avec problématique, objectif, moyens, responsables (intervenant, équipe, partenaire nommé), échéance, résultats, état actif/atteint/cessé motivé; versions complètes en ajout seul, chronologie et comparaison de deux versions. Critère 4.11 ✅; 4.2 🟡 (signature 4.8, gabarits normés, mobile). Reste du lot D : notes par champ d'exercice (4.1), addenda et notes tardives (4.6), motif configurable (4.7).
 - **Contenu** : notes par profession et champ d'exercice, addenda et notes tardives signalées, motif de correction configurable, plans PTI/PI/PII/PSI/plans de soins versionnés avec historique et comparaison.
 - **Réutilise** : `NoteIntervention` (correction par ajout), formulaires, signature (lot A), historique en ajout seul (ADR-0018), liste des problèmes.
 - **Dépendances** : A, B (C pour lier plan et demande). **Ordre** : 4 (parallélisable avec C).

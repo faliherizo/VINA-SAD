@@ -1,0 +1,351 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { urlApi } from '../../noyau/configuration';
+import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { Notifications } from '../../noyau/notifications';
+import { PlansDIntervention } from './plans-d-intervention';
+import { ContenuSaisi, ElementSaisi, PlanLu, UsagerTrouve } from './service-plans-d-intervention';
+
+/** Écran des plans d'intervention (critères 4.2 et 4.11, ADR-0030). */
+describe('Plans d’intervention', () => {
+  let fixture: ComponentFixture<PlansDIntervention>;
+  let serveur: HttpTestingController;
+  let notifications: Notifications;
+  let peutRediger: boolean;
+  let ecran: {
+    terme: string;
+    typeChoisi: string;
+    titre: string;
+    contenu: ContenuSaisi;
+    de: number;
+    a: number;
+    mode: { (): string | null };
+    rechercher(): Promise<void>;
+    pageSuivante(): Promise<void>;
+    choisir(usager: UsagerTrouve): Promise<void>;
+    lire(identifiant: string): Promise<void>;
+    lireLaVersion(plan: PlanLu, numero: number): Promise<void>;
+    comparer(plan: PlanLu): Promise<void>;
+    preparerLOuverture(): Promise<void>;
+    preparerLaRevision(plan: PlanLu): Promise<void>;
+    ajouterUnElement(): void;
+    retirerLElement(index: number): void;
+    ajout(index: number): { nature: string; reference: string; libelle: string };
+    ajouterLeResponsable(element: ElementSaisi, index: number): void;
+    retirerLeResponsable(element: ElementSaisi, index: number): void;
+    caracteresDuType(): string;
+    enregistrerLOuverture(): Promise<void>;
+    enregistrerLaRevision(plan: PlanLu): Promise<void>;
+  };
+
+  const registre = urlApi('/api/registre-usagers');
+  const plans = urlApi('/api/plans-d-intervention/usagers/u1');
+  const usager: UsagerTrouve = { identifiant: 'u1', nomAffichage: 'Gagnon, Paul', namFormate: 'GAGP 4001 0112' };
+  const resume = {
+    numero: 2, enVigueurLe: '2027-03-20', auteur: 'inf.tremblay', enregistreeA: '2027-03-20T15:00:00Z',
+    motif: 'Bilan', situation: 'EN_VIGUEUR' as const, situationEnClair: 'En vigueur',
+    bilan: { ajouts: 1, modifications: 0, atteints: 1, cessations: 0 },
+  };
+  const plan: PlanLu = {
+    identifiant: 'p1',
+    type: { identifiant: 't1', libelle: 'Plan thérapeutique infirmier (PTI)', interdisciplinaire: false,
+      intersectoriel: false, professionResponsable: 'Infirmière ou infirmier' },
+    titre: 'PTI de M. Gagnon',
+    versionEnVigueur: 2,
+    chronologie: [resume, { ...resume, numero: 1, situation: 'REMPLACEE', situationEnClair: 'Remplacée', motif: null,
+      bilan: { ajouts: 1, modifications: 0, atteints: 0, cessations: 0 } }],
+    courante: {
+      resume,
+      elements: [{
+        cle: 'e1',
+        intention: { problematique: 'Plaie au talon', problemeDeSante: 'pb1', problemeDeSanteLibelle: 'Plaie de pression',
+          objectif: 'Cicatrisation', moyens: 'Pansement' },
+        responsables: [{ nature: 'EQUIPE', natureEnClair: 'Équipe', reference: 'q1', libelle: 'Soins infirmiers SAD' }],
+        suivi: { echeance: '2027-04-01', resultatAttendu: 'Refermée', resultatAtteint: 'Refermée le 18 mars',
+          etat: 'ATTEINT', etatEnClair: 'Atteint', motifDeCessation: null },
+      }, {
+        cle: 'e2',
+        intention: { problematique: 'Chutes', objectif: 'Prévenir les chutes', moyens: 'Évaluation' },
+        responsables: [],
+        suivi: { etat: 'CESSE', etatEnClair: 'Cessé', motifDeCessation: 'Hébergement' },
+      }],
+    },
+  };
+
+  async function stabiliser(): Promise<void> {
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    fixture.detectChanges();
+  }
+
+  function texte(): string {
+    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+  }
+
+  function creer(): void {
+    TestBed.configureTestingModule({
+      imports: [PlansDIntervention],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    serveur = TestBed.inject(HttpTestingController);
+    notifications = TestBed.inject(Notifications);
+    spyOn(notifications, 'succes');
+    spyOn(TestBed.inject(ContexteUtilisateur), 'possedeLaPermission').and.callFake(() => peutRediger);
+    fixture = TestBed.createComponent(PlansDIntervention);
+    ecran = fixture.componentInstance as never;
+    fixture.detectChanges();
+  }
+
+  async function choisirLUsager(): Promise<void> {
+    const choix = ecran.choisir(usager);
+    serveur.expectOne(plans).flush([{
+      identifiant: 'p1', type: 'Plan thérapeutique infirmier (PTI)', titre: 'PTI de M. Gagnon', ouvertPar: 'inf.tremblay',
+      ouvertA: '2027-03-01T15:00:00Z', versionEnVigueur: null, derniereVersion: 2, reviseA: '2027-03-20T15:00:00Z',
+      elementsActifs: 0,
+    }]);
+    await choix;
+    await stabiliser();
+  }
+
+  async function lireLePlan(): Promise<void> {
+    const lecture = ecran.lire('p1');
+    serveur.expectOne(`${plans}/p1`).flush(plan);
+    await lecture;
+    await stabiliser();
+  }
+
+  async function listes(): Promise<void> {
+    serveur.expectOne(urlApi('/api/plans-d-intervention/types')).flush([plan.type,
+      { identifiant: 't2', libelle: 'PSI', interdisciplinaire: true, intersectoriel: true }]);
+    serveur.expectOne(urlApi('/api/plans-d-intervention/responsables')).flush({
+      equipes: [{ reference: 'q1', libelle: 'Soins infirmiers SAD' }],
+      intervenants: [{ reference: 'inf.tremblay', libelle: 'Julie Tremblay' }],
+    });
+    serveur.expectOne(urlApi('/api/usagers/u1/sante')).flush({ problemes: [
+      { identifiant: 'pb1', libelle: 'Plaie de pression', actif: true },
+      { identifiant: 'pb2', libelle: 'Résolu', actif: false }] });
+    await stabiliser();
+  }
+
+  beforeEach(async () => {
+    peutRediger = true;
+    creer();
+    serveur.expectOne((r) => r.url === registre).flush({ elements: [usager], numeroPage: 0, taillePage: 25, total: 30 });
+    await stabiliser();
+  });
+
+  afterEach(() => serveur.verify());
+
+  it('liste les usagers, en charge la suite, et relance la recherche', async () => {
+    expect(texte()).toContain('Gagnon, Paul');
+    const suite = ecran.pageSuivante();
+    serveur.expectOne((r) => r.url === registre && r.params.get('page') === '1')
+      .flush({ elements: [], numeroPage: 1, taillePage: 25, total: 30 });
+    await suite;
+
+    ecran.terme = 'Roy';
+    const recherche = ecran.rechercher();
+    serveur.expectOne((r) => r.url === registre && r.params.get('terme') === 'Roy').error(new ProgressEvent('panne'));
+    await recherche;
+    await stabiliser();
+    expect(texte()).toContain('Aucun usager ne correspond.');
+  });
+
+  it('montre les plans de l’usager, puis le plan, sa version courante et sa chronologie, en mots', async () => {
+    await choisirLUsager();
+    expect(texte()).toContain('Plans de Gagnon, Paul');
+    expect(texte()).toContain('Aucune version en vigueur');
+
+    await lireLePlan();
+    expect(texte()).toContain('Profession responsable');
+    expect(texte()).toContain('Version 2 — En vigueur');
+    expect(texte()).toContain('Plaie de pression');
+    expect(texte()).toContain('Refermée le 18 mars');
+    expect(texte()).toContain('Hébergement');
+    expect(texte()).toContain('1 ajouté, 1 atteint');
+    expect(texte()).toContain('Version 1 — Remplacée');
+    expect(ecran.de).toBe(1);
+    expect(ecran.a).toBe(2);
+  });
+
+  it('lit une version antérieure et compare deux versions, dans n’importe quel ordre de choix', async () => {
+    await choisirLUsager();
+    await lireLePlan();
+
+    const ancienne = ecran.lireLaVersion(plan, 1);
+    serveur.expectOne(`${plans}/p1/versions/1`).flush({ ...plan.courante, resume: plan.chronologie[1] });
+    await ancienne;
+    await stabiliser();
+    expect(texte()).toContain('Version 1 — Remplacée, en vigueur');
+
+    ecran.de = 2;
+    ecran.a = 1;
+    const comparaison = ecran.comparer(plan);
+    const requete = serveur.expectOne((r) => r.url === `${plans}/p1/comparaison`);
+    expect(requete.request.params.get('de')).toBe('1');
+    expect(requete.request.params.get('a')).toBe('2');
+    requete.flush({
+      de: plan.chronologie[1], a: { ...resume, enVigueurLe: '2027-03-21' }, dateDEntreeEnVigueurChangee: true,
+      changements: [{ element: 'e1', nature: 'ATTEINT', natureEnClair: 'Atteint', objectif: 'Cicatrisation',
+        ecarts: [{ champ: 'resultatAtteint', libelle: 'Résultat atteint', avant: null, apres: 'Refermée' }] },
+      { element: 'e3', nature: 'AJOUTE', natureEnClair: 'Ajouté', objectif: 'Nutrition', ecarts: [] }],
+    });
+    await comparaison;
+    await stabiliser();
+    expect(texte()).toContain('De la version 1 à la version 2');
+    expect(texte()).toContain('Atteint : Cicatrisation');
+    expect(texte()).toContain('Résultat atteint — avant : (vide); après : Refermée');
+    expect(texte()).toContain('Ajouté : Nutrition');
+    expect(texte()).toContain('Date d\'entrée en vigueur');
+
+    const vide = ecran.comparer(plan);
+    serveur.expectOne((r) => r.url === `${plans}/p1/comparaison`).flush({
+      de: plan.chronologie[1], a: resume, dateDEntreeEnVigueurChangee: false, changements: [] });
+    await vide;
+    await stabiliser();
+    expect(texte()).toContain('Aucun élément n\'a changé');
+  });
+
+  it('ouvre un plan : type, titre, éléments, responsables nommés ou partenaires, puis l’enregistre', async () => {
+    await choisirLUsager();
+    const ouverture = ecran.preparerLOuverture();
+    await listes();
+    await ouverture;
+    await stabiliser();
+    expect(ecran.mode()).toBe('ouverture');
+    expect(ecran.caracteresDuType()).toContain('Le type dit');
+    ecran.typeChoisi = 't2';
+    expect(ecran.caracteresDuType()).toContain('partenaires');
+    ecran.typeChoisi = 't1';
+    expect(ecran.caracteresDuType()).toContain('profession responsable : Infirmière');
+
+    const element = ecran.contenu.elements[0];
+    Object.assign(element, { problematique: 'Plaie', objectif: 'Cicatrisation', moyens: 'Pansement' });
+    ecran.ajouterLeResponsable(element, 0);
+    expect(element.responsables).toEqual([]);
+    ecran.ajout(0).reference = 'inf.tremblay';
+    ecran.ajouterLeResponsable(element, 0);
+    ecran.ajout(0).nature = 'EQUIPE';
+    ecran.ajout(0).reference = 'q1';
+    ecran.ajouterLeResponsable(element, 0);
+    ecran.ajout(0).nature = 'PARTENAIRE';
+    ecran.ajout(0).libelle = ' Coopérative ';
+    ecran.ajouterLeResponsable(element, 0);
+    expect(element.responsables.map((responsable) => responsable.libelle))
+      .toEqual(['Julie Tremblay', 'Soins infirmiers SAD', 'Coopérative']);
+    ecran.retirerLeResponsable(element, 2);
+    ecran.ajouterUnElement();
+    await stabiliser();
+    expect(texte()).toContain('Élément 2 (nouveau)');
+    ecran.retirerLElement(1);
+    ecran.titre = 'PTI';
+
+    const enregistrement = ecran.enregistrerLOuverture();
+    const envoi = serveur.expectOne((r) => r.url === plans && r.method === 'POST');
+    expect(envoi.request.body.type).toBe('t1');
+    expect(envoi.request.body.contenu.elements[0].responsables).toEqual([
+      { nature: 'INTERVENANT', reference: 'inf.tremblay' }, { nature: 'EQUIPE', reference: 'q1' }]);
+    envoi.flush({ identifiant: 'p1' });
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne((r) => r.url === plans && r.method === 'GET').flush([]);
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne(`${plans}/p1`).flush(plan);
+    await enregistrement;
+    await stabiliser();
+    expect(notifications.succes).toHaveBeenCalledWith('Plan ouvert, version 1 enregistrée.');
+    expect(ecran.mode()).toBeNull();
+  });
+
+  it('un refus du serveur garde le formulaire ouvert; un second clic le referme', async () => {
+    await choisirLUsager();
+    const ouverture = ecran.preparerLOuverture();
+    serveur.expectOne(urlApi('/api/plans-d-intervention/types')).error(new ProgressEvent('panne'));
+    serveur.expectOne(urlApi('/api/plans-d-intervention/responsables')).error(new ProgressEvent('panne'));
+    serveur.expectOne(urlApi('/api/usagers/u1/sante')).error(new ProgressEvent('panne'));
+    await ouverture;
+    const enregistrement = ecran.enregistrerLOuverture();
+    serveur.expectOne((r) => r.url === plans && r.method === 'POST')
+      .flush({ detail: 'refusé' }, { status: 422, statusText: 'Unprocessable' });
+    await enregistrement;
+    expect(ecran.mode()).toBe('ouverture');
+    expect(notifications.succes).not.toHaveBeenCalled();
+    await ecran.preparerLOuverture();
+    expect(ecran.mode()).toBeNull();
+  });
+
+  it('révise : la version la plus récente est reprise, puis la nouvelle s’enregistre', async () => {
+    await choisirLUsager();
+    await lireLePlan();
+    const revision = ecran.preparerLaRevision(plan);
+    serveur.expectOne(`${plans}/p1/versions/2`).flush(plan.courante);
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    await listes();
+    await revision;
+    await stabiliser();
+    expect(ecran.mode()).toBe('revision');
+    expect(ecran.contenu.elements.map((element) => element.cle)).toEqual(['e1', 'e2']);
+    expect(texte()).toContain('Version 3 du plan');
+    expect(texte()).toContain('Motif de cessation');
+    ecran.contenu.motif = 'Bilan';
+
+    const enregistrement = ecran.enregistrerLaRevision(plan);
+    const envoi = serveur.expectOne(`${plans}/p1/versions`);
+    expect(envoi.request.body.versionLue).toBe(2);
+    envoi.flush({ numero: 3 });
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne((r) => r.url === plans && r.method === 'GET').flush([]);
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne(`${plans}/p1`).flush(plan);
+    await enregistrement;
+    expect(notifications.succes).toHaveBeenCalledWith('Version 3 enregistrée.');
+
+    const rouverte = ecran.preparerLaRevision(plan);
+    serveur.expectOne(`${plans}/p1/versions/2`).error(new ProgressEvent('panne'));
+    await rouverte;
+    expect(ecran.mode()).toBeNull();
+  });
+
+  it('les pannes laissent l’écran lisible; sans usager choisi, rien ne part', async () => {
+    const choix = ecran.choisir(usager);
+    serveur.expectOne(plans).error(new ProgressEvent('panne'));
+    await choix;
+    await stabiliser();
+    expect(texte()).toContain('Aucun plan pour cet usager.');
+
+    const lecture = ecran.lire('p1');
+    serveur.expectOne(`${plans}/p1`).error(new ProgressEvent('panne'));
+    await lecture;
+    const version = ecran.lireLaVersion(plan, 1);
+    serveur.expectOne(`${plans}/p1/versions/1`).error(new ProgressEvent('panne'));
+    await version;
+    const comparaison = ecran.comparer(plan);
+    serveur.expectOne((r) => r.url === `${plans}/p1/comparaison`).error(new ProgressEvent('panne'));
+    await comparaison;
+    const revision = ecran.enregistrerLaRevision(plan);
+    serveur.expectOne(`${plans}/p1/versions`).error(new ProgressEvent('panne'));
+    await revision;
+
+    (ecran as unknown as { choisi: { set(valeur: null): void } }).choisi.set(null);
+    await ecran.lire('p1');
+    await ecran.lireLaVersion(plan, 1);
+    await ecran.comparer(plan);
+    await ecran.preparerLaRevision(plan);
+    await ecran.enregistrerLOuverture();
+    await ecran.enregistrerLaRevision(plan);
+  });
+
+  it('sans la permission de rédiger, l’écran se lit sans bouton pour ouvrir ni réviser', async () => {
+    serveur.verify();
+    TestBed.resetTestingModule();
+    peutRediger = false;
+    creer();
+    serveur.expectOne((r) => r.url === registre).flush({ elements: [usager], numeroPage: 0, taillePage: 25, total: 1 });
+    await stabiliser();
+    await choisirLUsager();
+    await lireLePlan();
+    expect(texte()).toContain('PTI de M. Gagnon');
+    expect(texte()).not.toContain('Ouvrir un plan');
+    expect(texte()).not.toContain('Réviser le plan');
+  });
+});

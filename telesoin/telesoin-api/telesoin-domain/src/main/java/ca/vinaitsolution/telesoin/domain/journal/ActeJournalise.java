@@ -220,6 +220,14 @@ public enum ActeJournalise {
     CONSULTER_DOSSIER_DE_SANTE("Consultation du dossier de santé", true),
 
     /*
+     * Devis 4.2 et 4.11 (ADR-0030) — plans d'intervention. Les versions disent ce que le plan est
+     * devenu; le journal dit qui l'a ouvert, révisé ou lu, comme pour la fiche de l'usager.
+     */
+    CONSULTER_LES_PLANS_D_INTERVENTION("Consultation des plans d'intervention d'un usager", true),
+    OUVRIR_UN_PLAN_D_INTERVENTION("Plan d'intervention ouvert, avec sa première version", true),
+    REVISER_UN_PLAN_D_INTERVENTION("Nouvelle version d'un plan d'intervention", true),
+
+    /*
      * Poser une question à l'assistant est un acte clinique, et il faut le justifier : la question
      * elle-même porte souvent le symptôme — « je suis essoufflée depuis hier » —, et une série de
      * questions dit quelque chose de l'état d'une personne que rien d'autre ne dit. C'est aussi ce

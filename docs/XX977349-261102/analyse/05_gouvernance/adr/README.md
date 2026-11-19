@@ -33,6 +33,7 @@ d'architecture avant le début de la release concernée.
 | [0026](ADR-0026-fiche-usager-sad-historique-et-consignes.md) | Fiche usager SAD : complément de l'identité, historique champ par champ en ajout seul, consignes de sécurité retirées sans suppression | Devis 3.2, 3.3, 3.4, 3.5 | Lot B1 | R1 |
 | [0027](ADR-0027-moteur-ia-par-etablissement-et-verrou-de-souverainete.md) | Moteur d'IA retenu par l'établissement, verrou de souveraineté au démarrage et à l'usage, inventaire exporté | Devis 20.3, 21.1-21.4 | Lot TI 15 | R1 |
 | [0028](ADR-0028-consentements-par-finalite.md) | Consentements par finalité : référentiel de finalités, historique de preuve en ajout seul, vérification par chaque traitement concerné | Devis 16.18 | Lot TI 10 | R1 |
+| [0030](ADR-0030-plans-d-intervention-versions-en-ajout-seul.md) | Plans d'intervention SAD : agrégat typé par référentiel, versions complètes en ajout seul, comparaison calculée | Devis 4.2, 4.11 | Lot D1 | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

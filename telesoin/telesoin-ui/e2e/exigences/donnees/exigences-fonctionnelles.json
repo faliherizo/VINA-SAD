@@ -457,9 +457,27 @@
     {
       "id": "FONC-P04",
       "titre": "Plan d'intervention",
-      "statut": "manquante",
+      "statut": "implementee",
       "story": "US-404",
-      "critere": "Un PI/PSI porte objectifs, moyens, responsables et révisions."
+      "critere": "Un PI/PSI porte objectifs, moyens, responsables et révisions.",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/plans-d-intervention",
+          "titre": "Plans d'intervention"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/plans-d-intervention",
+          "titre": "Plans d'intervention"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "magasinier",
+          "chemin": "/plans-d-intervention"
+        }
+      ]
     },
     {
       "id": "FONC-P05",

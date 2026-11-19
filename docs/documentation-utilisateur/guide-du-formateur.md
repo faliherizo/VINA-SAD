@@ -195,6 +195,15 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Règle** — Le pilotage clinique lit la file, mais ne statue pas.
 - **En cas de difficulté** — « Aucune lecture en attente » : tout a été relu. « Lecture introuvable » : elle n'existe pas, ou elle appartient au dossier d'un autre établissement.
 
+### Écran « Plans d'intervention » — web, `/plans-d-intervention`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique
+- **À quoi sert l'écran** — Produire et suivre les plans d'un usager — PTI, plan de soins, PI, PII, PSI ou autre type que l'établissement a ajouté — et lire leur évolution : chaque problématique avec son objectif, ses moyens, ses responsables, son échéance, le résultat attendu et le résultat atteint, et son état (actif, atteint ou cessé).
+- **Ouvrir un plan** — Recherchez l'usager, « Voir ses plans », puis « Ouvrir un plan ». Choisissez le type, donnez un titre et la date d'entrée en vigueur, puis décrivez au moins un élément. Une problématique peut être liée à un problème de la liste des problèmes du dossier. Les responsables se choisissent parmi les intervenants et les équipes de l'établissement; un PSI peut aussi nommer un partenaire (organisme, ressource) en texte libre.
+- **Réviser** — « Réviser le plan » reprend la version la plus récente dans un formulaire. Modifiez ce qui change, ajoutez des éléments, et indiquez le motif de la révision et sa date d'entrée en vigueur. Un élément ne se retire pas : passez-le à « Cessé » avec son motif, ou à « Atteint » avec le résultat atteint. Chaque révision ajoute une version; aucune n'est jamais réécrite.
+- **Lire l'évolution** — La chronologie liste les versions, de la plus récente à la plus ancienne, avec leur date d'entrée en vigueur, leur auteur, leur situation (en vigueur, à venir, remplacée) et ce qu'elles ont changé. « Comparer » deux versions dit, élément par élément, ce qui a été ajouté, modifié, atteint ou cessé, et chaque champ avant et après. « En vigueur » ne veut pas dire signé : la signature n'est pas offerte.
+- **En cas de difficulté** — « Une autre version a été enregistrée » : quelqu'un a révisé le plan pendant votre saisie; rouvrez-le avant de recommencer. « … n'engage pas de partenaire » : seul un type intersectoriel (PSI) admet un partenaire. « … est interdisciplinaire » : chaque élément actif d'un PII ou d'un PSI nomme un responsable. Les types et leurs attributs se règlent à l'écran Référentiels (« type-de-plan »).
+
 ### Écran « Ma santé » — mobile, onglet `sante`
 
 - **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie

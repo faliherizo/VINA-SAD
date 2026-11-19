@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
+import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
@@ -206,13 +207,16 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule moduleDossierSante() {
         return DescripteurDeModule.declarer("dossier-sante", VERSION, Set.of("telesurveillance"),
-                Set.of("sante", "dossier", "intervention", "interpretation"), false)
+                // Plans d'intervention (critères 4.2 et 4.11, ADR-0030) : ils relient la liste des
+                // problèmes du dossier aux interventions, et se lisent sous les mêmes portées.
+                Set.of("sante", "dossier", "intervention", "interpretation", "plan"), false)
                 .avecPermissions("dossier.consulter", "dossier.consigner", "allergies.consigner",
                         "interpretations.consulter", "interpretations.statuer", "interpretations.demander",
-                        "interventions.compter", "consentement-aide.gerer", "domicile.consulter")
+                        "interventions.compter", "consentement-aide.gerer", "domicile.consulter",
+                        "plans.consulter", "plans.rediger")
                 .avecReferentiels("type-d-intervention", "voie-d-administration", "type-de-consultation",
                         "voie-de-temperature", "source-de-la-medication", "categorie-d-allergie",
-                        "criticite-d-allergie", "niveau-d-urgence");
+                        "criticite-d-allergie", "niveau-d-urgence", TypeDePlan.REFERENTIEL);
     }
 
     @Bean

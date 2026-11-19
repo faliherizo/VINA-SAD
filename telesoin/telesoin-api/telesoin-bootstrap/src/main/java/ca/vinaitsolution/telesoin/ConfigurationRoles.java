@@ -84,6 +84,12 @@ public class ConfigurationRoles {
     private static final String FICHES_MODIFIER = "usager.fiches.modifier";
     private static final String CONSIGNES_CONSULTER = "usager.consignes.consulter";
     private static final String CONSIGNES_GERER = "usager.consignes.gerer";
+    /*
+     * Plans d'intervention (critères 4.2 et 4.11, ADR-0030) : les lisent ceux qui lisent le dossier de
+     * santé — l'intervenant et le pilotage clinique —; les rédige l'intervenant, qui consigne au dossier.
+     */
+    private static final String PLANS_CONSULTER = "dossier-sante.plans.consulter";
+    private static final String PLANS_REDIGER = "dossier-sante.plans.rediger";
     private static final String APPAIRER = "objets-connectes.appareils.appairer";
     private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
@@ -130,7 +136,8 @@ public class ConfigurationRoles {
                         POINTS_DE_SERVICE, APPAIRER, APPAREILS_CONSULTER, PARC_CONSULTER, PARC_SUIVRE,
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE,
-                        FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER)),
+                        FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER, PLANS_CONSULTER,
+                        PLANS_REDIGER)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, PROFIL, USAGERS_CONSULTER, "usager.usagers.inscrire",
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER,
                         CONSENTEMENTS_GERER, CONSENTEMENTS_CONSULTER, "telesurveillance.cohorte.consulter",
@@ -148,7 +155,7 @@ public class ConfigurationRoles {
                         CONSENTEMENTS_CONSULTER, "communication.rappels.regler", RAPPELS_CONSULTER, APPELS_COMPTER,
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE, FICHES_CONSULTER, CONSIGNES_CONSULTER,
-                        CONSIGNES_GERER),
+                        CONSIGNES_GERER, PLANS_CONSULTER),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,

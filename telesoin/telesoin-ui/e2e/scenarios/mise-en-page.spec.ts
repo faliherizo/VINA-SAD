@@ -143,6 +143,15 @@ const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.recherche', enfants: '.champ' }],
   },
   {
+    // Critères 4.2 et 4.11 — plans d'intervention, versions et comparaison (ADR-0030).
+    nom: 'Plans d’intervention',
+    compte: 'intervenant' as const,
+    chemin: '/plans-d-intervention',
+    pret: '.ligne',
+    rangees: [{ conteneur: '.recherche', enfants: '.champ' }],
+    cibleMinimale: 44,
+  },
+  {
     // Critère 1.3 — paramètres par territoire et par unité (ADR-0024).
     nom: 'Paramètres par territoire',
     compte: 'administration' as const,

@@ -288,6 +288,16 @@ const declarees: Routes = [
       import('./fonctionnalites/consentements/consentements').then((module) => module.Consentements),
   },
   {
+    // Critères 4.2 et 4.11 — plans d'intervention, leurs versions et leur comparaison (ADR-0030).
+    path: 'plans-d-intervention',
+    title: 'Plans d’intervention — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/plans-d-intervention/plans-d-intervention').then(
+        (module) => module.PlansDIntervention,
+      ),
+  },
+  {
     // DYN-08 — cycles de vie configurables, versionnés.
     path: 'cycles-de-vie',
     title: 'Cycles de vie — VINA TÉLÉSOIN',

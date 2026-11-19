@@ -59,6 +59,9 @@ public class ConfigurationNavigation {
                         ROLE_TS_PILOTAGE).ouvertPar("usager.usagers.consulter"),
                 web("/interpretations", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("dossier-sante.interpretations.consulter"),
+                // Critères 4.2 et 4.11 (ADR-0030) : plans d'intervention, versions et comparaison.
+                web("/plans-d-intervention", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
+                        .ouvertPar("dossier-sante.plans.consulter"),
                 web("/taches", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
                         ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("telesurveillance.taches.consulter"),
                 web("/protocoles", TELESURVEILLANCE, ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.protocoles.configurer"),

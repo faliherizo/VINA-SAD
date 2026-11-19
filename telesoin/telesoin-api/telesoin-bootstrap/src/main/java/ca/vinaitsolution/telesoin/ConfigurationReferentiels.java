@@ -21,6 +21,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferenti
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
+import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.referentiel.CatalogueDesReferentiels;
@@ -216,6 +217,38 @@ public class ConfigurationReferentiels {
                 de("COORDINATION", "Coordination avec un autre service"),
                 de("SOUTIEN_TECHNIQUE", "Soutien technique sur un appareil"),
                 de("AUTRE", "Autre").enAnglais("Other"));
+    }
+
+    /**
+     * Types de plan d'intervention (critère 4.2 du Devis, ADR-0030) : les cinq que nomme le Devis.
+     * L'établissement en ajoute d'autres — plans propres à une profession — sans livraison.
+     *
+     * <p>Trois attributs portent ce que le code en décide (ADR-0004). <em>Interdisciplinaire</em> : chaque
+     * élément actif nomme un responsable. <em>Intersectoriel</em> : le plan peut engager un partenaire hors
+     * de l'établissement. <em>Profession responsable</em> : code d'une profession, montré avec le plan,
+     * sans effet sur les droits. Les valeurs semées reprennent le sens courant de ces sigles au réseau de la
+     * santé et des services sociaux — le PTI relève de l'infirmière, le PII réunit plusieurs disciplines, le
+     * PSI coordonne des établissements et des partenaires —; elles ne reproduisent aucun gabarit officiel
+     * (question QR-4.2 à l'organisme) et l'établissement les ajuste.
+     */
+    @Bean
+    public TypeDeReferentiel typeDePlan() {
+        String interdisciplinaire = TypeDePlan.ATTRIBUT_INTERDISCIPLINAIRE;
+        String intersectoriel = TypeDePlan.ATTRIBUT_INTERSECTORIEL;
+        String profession = TypeDePlan.ATTRIBUT_PROFESSION_RESPONSABLE;
+        return TypeDeReferentiel.declarer(TypeDePlan.REFERENTIEL, "dossier-sante")
+                .attribut(ChampDeConfiguration.booleen(interdisciplinaire, false))
+                .attribut(ChampDeConfiguration.booleen(intersectoriel, false))
+                .attribut(ChampDeConfiguration.texteFacultatif(profession))
+                .valeurs(
+                        de("PTI", "Plan thérapeutique infirmier (PTI)").enAnglais("Nursing therapeutic plan")
+                                .avec(profession, "INFIRMIERE"),
+                        de("PLAN_DE_SOINS", "Plan de soins").enAnglais("Care plan"),
+                        de("PI", "Plan d'intervention (PI)").enAnglais("Intervention plan"),
+                        de("PII", "Plan d'intervention interdisciplinaire (PII)")
+                                .enAnglais("Interdisciplinary intervention plan").avec(interdisciplinaire, "true"),
+                        de("PSI", "Plan de services individualisé (PSI)").enAnglais("Individualized service plan")
+                                .avec(interdisciplinaire, "true").avec(intersectoriel, "true"));
     }
 
     /**
