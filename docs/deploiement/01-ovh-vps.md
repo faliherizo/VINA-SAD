@@ -448,6 +448,12 @@ TELESOIN_PORT_MEDIA=7982                  # 7980/7981 sont pris par le projet de
 TELESOIN_PORT_MEDIA_TCP=7981
 TELESOIN_PORT_MEDIA_UDP=30300
 
+# ── Fédération d'identité (ADR-0025) ──
+# Adresse de retour déclarée chez chaque fournisseur d'identités (Entra ID…). Les secrets de
+# client, un par établissement, s'ajoutent ici (OIDC_<ETABLISSEMENT>=…) et dans la section
+# « environment » de l'API; l'écran d'exploitation ne les désigne que par « env:OIDC_<ETABLISSEMENT> ».
+TELESOIN_FEDERATION_RETOUR=https://telesoin.vinaitsolution.com/api/session/federation/retour
+
 # ── Aide à l'interprétation (facultative) ──
 # VIDE = rédacteur LOCAL : aucun renseignement de santé ne quitte le parc.
 # C'est le réglage par défaut, et le bon (§1.3, §17).

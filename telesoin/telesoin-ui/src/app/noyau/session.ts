@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -8,11 +8,22 @@ import { ContexteUtilisateur, Role, Utilisateur } from './contexte-utilisateur';
 
 const CLE_SESSION = 'telesoin.session';
 
-/** Ce que le serveur dit du fournisseur d'identité de l'établissement, s'il y en a un. */
+/**
+ * Un fournisseur d'identités offert à l'écran de connexion : un par établissement qui l'a activé
+ * (ADR-0025).
+ */
 export interface OffreDeFederation {
-  readonly disponible: boolean;
+  readonly etablissement: string;
   readonly libelle: string;
 }
+
+/**
+ * En-tête des requêtes que l'interface émet d'elle-même (sonde de session, relevé de messagerie).
+ *
+ * <p>Elles ne comptent pas comme activité pour le délai d'inactivité (devis 18.14) : sans cela, une
+ * page laissée ouverte sur un poste partagé ne serait jamais inactive.
+ */
+export const ARRIERE_PLAN = new HttpHeaders({ 'X-Telesoin-Arriere-Plan': '1' });
 
 /**
  * Verdict d'une vérification de session.
@@ -34,6 +45,10 @@ interface VueSession {
   readonly motDePasseAChanger: boolean;
   /** Vrai quand le mot de passe ne suffit pas : la session n'est pas encore ouverte. */
   readonly secondFacteurExige?: boolean;
+  /** Le second facteur est imposé au compte et n'est pas encore actif (devis 18.5). */
+  readonly secondFacteurAEnroler?: boolean;
+  /** Établissement dont le fournisseur a ouvert la session; absent pour un mot de passe. */
+  readonly etablissementFederation?: string | null;
 }
 
 /**
@@ -105,30 +120,48 @@ export class Session {
   }
 
   /**
-   * Le fournisseur d'identité configuré, s'il y en a un.
+   * Les fournisseurs d'identités offerts, un par établissement qui l'a activé.
    *
-   * <p>Interrogé plutôt que déduit d'une configuration de l'interface : c'est le serveur qui
+   * <p>Interrogés plutôt que déduits d'une configuration de l'interface : c'est le serveur qui
    * décide, et une interface qui afficherait un bouton d'après sa propre configuration finirait
    * par en montrer un que le serveur refuse — ou par en cacher un qu'il offre.
    */
-  async offreDeFederation(): Promise<OffreDeFederation> {
+  async offresDeFederation(): Promise<readonly OffreDeFederation[]> {
     return firstValueFrom(
-      this.http.get<OffreDeFederation>(urlApi('/api/session/federation')),
-    ).catch(() => ({ disponible: false, libelle: '' }));
+      this.http.get<readonly OffreDeFederation[]>(urlApi('/api/session/federation')),
+    ).catch(() => []);
   }
 
   /**
-   * Où envoyer la personne pour qu'elle s'authentifie chez son fournisseur.
+   * Où envoyer la personne pour qu'elle s'authentifie chez le fournisseur de son établissement.
    *
-   * <p>L'adresse est calculée par le serveur, qui y place un état imprévisible retenu dans la
-   * session. La page ne fabrique rien : un état choisi ici ne prouverait rien au retour, puisqu'il
-   * serait comparé à lui-même.
+   * <p>L'adresse est calculée par le serveur, qui y place l'état, le nonce et le défi PKCE, et
+   * retient la demande dans la session. La page ne fabrique rien : un état choisi ici ne prouverait
+   * rien au retour, puisqu'il serait comparé à lui-même.
+   *
+   * @param reauthentification confirmer l'identité de la session en cours avant une action sensible
    */
-  async adresseDeFederation(): Promise<string> {
+  async adresseDeFederation(etablissement: string, reauthentification = false): Promise<string> {
+    const parametres: Record<string, string> = reauthentification
+      ? { etablissement, invite: 'reauthentification' }
+      : { etablissement };
     const depart = await firstValueFrom(
-      this.http.get<{ adresse: string }>(urlApi('/api/session/federation/depart')),
+      this.http.get<{ adresse: string }>(urlApi('/api/session/federation/depart'), { params: parametres }),
     );
     return depart.adresse;
+  }
+
+  /**
+   * Confirme l'identité par mot de passe — et code, si un second facteur est actif — avant une
+   * action sensible (devis 18.9).
+   */
+  async reauthentifier(motDePasse: string, code: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(urlApi('/api/session/reauthentification'), {
+        motDePasse,
+        ...(code.trim() ? { code: code.trim() } : {}),
+      }),
+    );
   }
 
   private async reprendreLaSessionDuServeur(): Promise<void> {
@@ -139,8 +172,8 @@ export class Session {
       const utilisateur = versUtilisateur(session);
       sessionStorage.setItem(CLE_SESSION, JSON.stringify(utilisateur));
       this.contexte.definir(utilisateur);
-    } catch {
-      this.constaterLaFinDeSession();
+    } catch (erreur) {
+      this.constaterLaFinDeSession(erreur);
     }
   }
 
@@ -154,18 +187,20 @@ export class Session {
    */
   async verifierLaSession(): Promise<EtatDeSession> {
     try {
-      await firstValueFrom(this.http.get<VueSession>(urlApi('/api/session')));
+      await firstValueFrom(
+        this.http.get<VueSession>(urlApi('/api/session'), { headers: ARRIERE_PLAN }),
+      );
       return 'ouverte';
     } catch (erreur) {
       if (erreur instanceof HttpErrorResponse && erreur.status === 401) {
-        this.constaterLaFinDeSession();
+        this.constaterLaFinDeSession(erreur);
         return 'close';
       }
       return 'injoignable';
     }
   }
 
-  private constaterLaFinDeSession(): void {
+  private constaterLaFinDeSession(erreur?: unknown): void {
     /*
      * Pas de session côté serveur : on efface l'identité locale.
      *
@@ -195,7 +230,10 @@ export class Session {
      * Seulement si une identité venait d'être invalidée : un visiteur qui n'était pas connecté
      * lit la page publique du produit, et le renvoyer à la connexion serait un rapt.
      */
-    if (avaitUneIdentite) {
+    // Un refus motivé (inactivité, revalidation) a déjà conduit à la connexion avec son motif :
+    // naviguer encore ici l'effacerait.
+    const motive = erreur instanceof HttpErrorResponse && !!erreur.headers?.get('X-Telesoin-Session');
+    if (avaitUneIdentite && !motive) {
       void this.routeur.navigate(['/connexion']);
     }
   }
@@ -287,6 +325,9 @@ function versUtilisateur(session: VueSession): Utilisateur {
     nomEtablissement: session.nomEtablissement,
     roles: session.roles as readonly Role[],
     ...(session.permissions ? { permissions: session.permissions } : {}),
+    ...(session.etablissementFederation
+      ? { etablissementFederation: session.etablissementFederation }
+      : {}),
   };
 }
 

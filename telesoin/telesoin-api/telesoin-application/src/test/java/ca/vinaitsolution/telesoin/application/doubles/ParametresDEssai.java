@@ -27,7 +27,10 @@ public final class ParametresDEssai implements DepotParametres {
                     .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                             ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto")),
             DescripteurDeModule.declarer("identite", "1", Set.of("plateforme"), Set.of("identite"), true)
-                    .avecParametres(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12))));
+                    .avecParametres(java.util.stream.Stream.concat(
+                            java.util.stream.Stream.of(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12)),
+                            ca.vinaitsolution.telesoin.application.identite.PolitiquesParParametres.champs().stream())
+                            .toArray(ChampDeConfiguration[]::new))));
 
     private final List<String> etablissements = new ArrayList<>();
     private final List<ValeurDeParametre> valeurs = new ArrayList<>();

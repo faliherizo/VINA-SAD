@@ -1,0 +1,120 @@
+package ca.vinaitsolution.telesoin.domain.identite;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import java.net.URI;
+import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Fournisseur d'identités d'un établissement, au sens d'OpenID Connect (devis 18.1, 18.2, 18.12;
+ * ADR-0025).
+ *
+ * <p>Un par établissement : chaque organisme public contrôle l'authentification de ses propres
+ * utilisateurs, et un fournisseur ne peut attester que des comptes de l'établissement qui l'a
+ * déclaré.
+ *
+ * <p><strong>Minimisation (18.2).</strong> Seule la portée {@code openid} est demandée par défaut :
+ * elle suffit à obtenir l'identifiant. Toute portée de plus (nom, courriel, groupes) fait entrer des
+ * attributs que la plateforme n'utilise pas pour autoriser; elle n'est admise qu'accompagnée de la
+ * référence de l'approbation de l'organisme.
+ *
+ * @param revendicationDIdentifiant nom de la revendication du jeton qui porte l'identifiant
+ *                                  institutionnel, rapproché de l'identifiant de connexion du compte
+ * @param portees                   portées demandées en plus d'{@code openid}
+ * @param approbationDesAttributs   référence de la décision de l'organisme qui approuve ces portées
+ * @param mfaExigeeDuFournisseur    refuse tout jeton qui n'atteste pas une authentification
+ *                                  multifacteur ({@code amr} contient {@code mfa})
+ */
+public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, String libelle, URI emetteur,
+                                        String identifiantClient, ReferenceDeSecret secret,
+                                        String revendicationDIdentifiant, List<String> portees,
+                                        String approbationDesAttributs, boolean mfaExigeeDuFournisseur,
+                                        boolean active, String modifieePar, Instant modifieeA) {
+
+    public static final String PORTEE_MINIMALE = "openid";
+
+    private static final Pattern PORTEE = Pattern.compile("[A-Za-z0-9_.:/-]{1,64}");
+    private static final Pattern REVENDICATION = Pattern.compile("[A-Za-z_][A-Za-z0-9_:.-]{0,63}");
+    private static final int LONGUEUR_LIBELLE = 80;
+
+    public ConfigurationDeFederation {
+        if (etablissement == null || secret == null || estVide(modifieePar) || modifieeA == null) {
+            throw new RegleMetierViolee("Un fournisseur d'identités appartient à un établissement, désigne son "
+                    + "secret et porte son auteur.");
+        }
+        libelle = exigerLibelle(libelle);
+        exigerEmetteur(emetteur);
+        if (estVide(identifiantClient) || identifiantClient.strip().length() > 255) {
+            throw new RegleMetierViolee("L'identifiant de client attribué par le fournisseur est obligatoire.");
+        }
+        identifiantClient = identifiantClient.strip();
+        if (revendicationDIdentifiant == null || !REVENDICATION.matcher(revendicationDIdentifiant.strip()).matches()) {
+            throw new RegleMetierViolee("La revendication portant l'identifiant institutionnel est un nom simple "
+                    + "(par exemple « preferred_username » ou « oid »).");
+        }
+        revendicationDIdentifiant = revendicationDIdentifiant.strip();
+        portees = supplementaires(portees);
+        approbationDesAttributs = estVide(approbationDesAttributs) ? null : approbationDesAttributs.strip();
+        if (!portees.isEmpty() && approbationDesAttributs == null) {
+            throw new RegleMetierViolee("Une portée au-delà d'« openid » fait transmettre des attributs que "
+                    + "l'autorisation n'utilise pas : elle exige la référence de l'approbation de l'organisme.");
+        }
+    }
+
+    /** Les portées envoyées au fournisseur, {@code openid} en tête. */
+    public String porteesDemandees() {
+        StringBuilder demandees = new StringBuilder(PORTEE_MINIMALE);
+        portees.forEach(portee -> demandees.append(' ').append(portee));
+        return demandees.toString();
+    }
+
+    private static String exigerLibelle(String libelle) {
+        if (estVide(libelle) || libelle.strip().length() > LONGUEUR_LIBELLE) {
+            throw new RegleMetierViolee("Le libellé, affiché sur le bouton de connexion, compte de 1 à 80 caractères.");
+        }
+        return libelle.strip();
+    }
+
+    /**
+     * HTTPS seulement, sauf sur la machine elle-même.
+     *
+     * <p>Le jeton est validé par signature, mais la découverte et les clefs publiques arrivent par ce
+     * canal : en clair, qui s'intercale fournit ses propres clefs. L'exception locale sert aux essais
+     * et au développement, où le fournisseur simulé tourne sur le même hôte.
+     */
+    private static void exigerEmetteur(URI emetteur) {
+        if (emetteur == null || !emetteur.isAbsolute() || emetteur.getHost() == null
+                || emetteur.getQuery() != null || emetteur.getFragment() != null) {
+            throw new RegleMetierViolee("L'émetteur est l'adresse absolue publiée par le fournisseur.");
+        }
+        String schema = emetteur.getScheme().toLowerCase(Locale.ROOT);
+        boolean local = "localhost".equals(emetteur.getHost()) || "127.0.0.1".equals(emetteur.getHost());
+        if (!"https".equals(schema) && !("http".equals(schema) && local)) {
+            throw new RegleMetierViolee("L'émetteur se joint en HTTPS : la découverte et les clefs de signature "
+                    + "transitent par ce canal.");
+        }
+    }
+
+    private static List<String> supplementaires(List<String> portees) {
+        Set<String> retenues = new LinkedHashSet<>();
+        for (String portee : portees == null ? List.<String>of() : portees) {
+            String nette = portee == null ? "" : portee.strip();
+            if (!PORTEE.matcher(nette).matches()) {
+                throw new RegleMetierViolee("Portée invalide : « %s ».".formatted(portee));
+            }
+            if (!PORTEE_MINIMALE.equals(nette)) {
+                retenues.add(nette);
+            }
+        }
+        return List.copyOf(retenues);
+    }
+
+    private static boolean estVide(String valeur) {
+        return valeur == null || valeur.isBlank();
+    }
+}

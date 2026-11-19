@@ -75,7 +75,8 @@ class ParametresApplicationTest {
                 .containsExactly("identite", "plateforme");
         GererLesParametres.VueModule identite = identite();
         assertThat(identite.enVigueur()).containsEntry("motDePasseLongueurMinimale", "12");
-        assertThat(identite.champs()).extracting(VueChamp::minimum).containsExactly(12L);
+        // Le plancher du mot de passe, puis les règles d'authentification (ADR-0025).
+        assertThat(identite.champs()).extracting(VueChamp::minimum).startsWith(12L);
         assertThat(identite.historique()).isEmpty();
     }
 

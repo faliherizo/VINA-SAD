@@ -65,6 +65,7 @@ class IdentiteTest {
     private ComptesEnMemoire comptes;
     private EtablissementsEnMemoire etablissements;
     private OuvrirUneSession ouvrirUneSession;
+    private AuthentificationEnMemoire authentification;
     private GererLesComptes gererLesComptes;
 
     /** Empreinte d'essai : lisible, déterministe, et sans rapport avec BCrypt — inutile ici. */
@@ -115,8 +116,9 @@ class IdentiteTest {
         etablissements.enregistrer(Etablissement.inscrire(SQ_CN, "Capitale-Nationale", "essai", MAINTENANT));
         etablissements.enregistrer(Etablissement.inscrire(SQ_AT, "Abitibi-Témiscamingue", "essai", MAINTENANT));
 
+        authentification = new AuthentificationEnMemoire();
         ouvrirUneSession = new OuvrirUneSession(facteurs, CALCUL, comptes, etablissements,
-                EMPREINTES, horloge);
+                EMPREINTES, authentification.encadrement(horloge));
         gererLesComptes = new GererLesComptes(comptes, EMPREINTES,
                 new ReglesDesComptes(new PolitiqueDesMotsDePasse(new ParametresDEssai().lecture(), EMPREINTES),
                         new PlafondDesLicences(new ContratsEnMemoire(), new ContratsEnMemoire())), horloge);

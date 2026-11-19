@@ -1,9 +1,14 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { Router } from '@angular/router';
+import { catchError, from, switchMap, throwError } from 'rxjs';
 
 import { ContexteUtilisateur } from './contexte-utilisateur';
 import { Notifications } from './notifications';
+import { Reauthentification } from './reauthentification';
+
+/** En-tête par lequel le serveur dit pourquoi il refuse une session (ADR-0025). */
+export const ENTETE_SESSION = 'X-Telesoin-Session';
 
 /**
  * Transmet l'identité et l'établissement de l'utilisateur au serveur.
@@ -45,7 +50,10 @@ export const intercepteurErreurs: HttpInterceptorFn = (requete, suivant) => {
       // La sonde de session est muette : au démarrage, l'absence de session est le cas normal
       // d'un visiteur non connecté, et l'annoncer comme une erreur ferait s'ouvrir un bandeau
       // rouge sur l'écran de connexion lui-même.
-      if (!estUneSondeDeSession(requete.url, requete.method)) {
+      // Un refus d'encadrement de session (inactivité, revalidation, réauthentification, second
+      // facteur à enrôler) n'est pas une erreur à annoncer : il est traité par
+      // l'intercepteur de session, qui conduit à l'écran qui convient.
+      if (!estUneSondeDeSession(requete.url, requete.method) && !erreur.headers?.get(ENTETE_SESSION)) {
         notifications.erreur(titrePour(erreur), erreur.error?.detail ?? undefined);
       }
       return throwError(() => erreur);
@@ -80,3 +88,43 @@ function titrePour(erreur: HttpErrorResponse): string {
       return 'Une erreur est survenue';
   }
 }
+
+/**
+ * Encadrement de la session (devis 18.5, 18.7, 18.9, 18.14; ADR-0025).
+ *
+ * <p>Le serveur dit, par un code stable, pourquoi il refuse une requête d'une session ouverte :
+ *
+ * <ul>
+ *   <li><strong>réauthentification exigée</strong> — la boîte de confirmation s'ouvre, et l'action
+ *       est rejouée une fois l'identité confirmée : la personne n'a pas à la refaire;</li>
+ *   <li><strong>second facteur à enrôler</strong> — conduite à son inscription, seule chose que la
+ *       session permet;</li>
+ *   <li><strong>inactivité</strong> ou <strong>revalidation institutionnelle</strong> — retour à la
+ *       connexion, avec le motif, et, pour la revalidation, l'établissement dont le fournisseur
+ *       doit être revisité.</li>
+ * </ul>
+ */
+export const intercepteurSession: HttpInterceptorFn = (requete, suivant) => {
+  const reauthentification = inject(Reauthentification);
+  const routeur = inject(Router);
+
+  return suivant(requete).pipe(
+    catchError((erreur: unknown) => {
+      const code = erreur instanceof HttpErrorResponse ? erreur.headers?.get(ENTETE_SESSION) : null;
+      if (code === 'reauthentification-exigee') {
+        return from(reauthentification.demander()).pipe(
+          switchMap((aboutie) => (aboutie ? suivant(requete) : throwError(() => erreur))),
+        );
+      }
+      if (code === 'second-facteur-a-enroler') {
+        void routeur.navigate(['/second-facteur-requis']);
+      } else if (code === 'inactivite') {
+        void routeur.navigate(['/connexion'], { queryParams: { motif: 'inactivite' } });
+      } else if (code === 'revalidation' && erreur instanceof HttpErrorResponse) {
+        const etablissement = erreur.headers.get('X-Telesoin-Etablissement-Federation') ?? '';
+        void routeur.navigate(['/connexion'], { queryParams: { revalidation: etablissement } });
+      }
+      return throwError(() => erreur);
+    }),
+  );
+};

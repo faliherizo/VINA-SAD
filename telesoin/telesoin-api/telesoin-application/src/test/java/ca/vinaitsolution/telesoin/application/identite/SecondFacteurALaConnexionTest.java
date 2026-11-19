@@ -141,7 +141,8 @@ class SecondFacteurALaConnexionTest {
         facteurs.put("inf.tremblay", facteur);
 
         ouvrirUneSession = new OuvrirUneSession(depotFacteurs, CALCUL, depotComptes,
-                depotEtablissements, EMPREINTES, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+                depotEtablissements, EMPREINTES,
+                new AuthentificationEnMemoire().encadrement(Clock.fixed(MAINTENANT, ZoneOffset.UTC)));
     }
 
     private OuvrirUneSession.PremiereEtape premiereEtape() {

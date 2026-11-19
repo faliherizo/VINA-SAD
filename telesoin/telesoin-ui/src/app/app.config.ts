@@ -4,7 +4,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, LOCALE_ID, provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 
-import { intercepteurContexte, intercepteurErreurs } from './noyau/intercepteurs';
+import { intercepteurContexte, intercepteurErreurs, intercepteurSession } from './noyau/intercepteurs';
 import { routes } from './app.routes';
 
 // Dates, nombres et pluriels en français canadien. Le socle `angular-tra` procède de même
@@ -39,6 +39,8 @@ export const configurationApplication: ApplicationConfig = {
         anchorScrolling: 'enabled',
       }),
     ),
-    provideHttpClient(withInterceptors([intercepteurContexte, intercepteurErreurs])),
+    // L'intercepteur de session est le plus proche du réseau : une action rejouée après
+    // réauthentification aboutit avant que celui des erreurs ne la voie (ADR-0025).
+    provideHttpClient(withInterceptors([intercepteurContexte, intercepteurErreurs, intercepteurSession])),
   ],
 };

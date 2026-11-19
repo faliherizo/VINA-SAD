@@ -51,6 +51,10 @@ class ListesMetierArchitectureTest {
             Map.entry("rapport/TypeRapport", "chaque rapport est une requête codée"),
             Map.entry("evaluation/JeuDeDonnees", "chaque jeu d'extraction est une requête codée"),
             Map.entry("identite/SecondFacteur.Etat", "sécurité de l'authentification"),
+            // ADR-0025 : décisions de sécurité, non des listes de l'établissement.
+            Map.entry("identite/AttestationRefusee.Motif", "contrôles du jeton d'identité, codés"),
+            Map.entry("identite/DemandeDeFederation.Invite", "invites du protocole OpenID Connect"),
+            Map.entry("identite/MotifDAccesLocal", "motifs fermés d'exception à la connexion institutionnelle"),
             Map.entry("identite/PorteeDuRole", "portée que le code d'autorisation sait vérifier (FONC-T01)"),
             Map.entry("partage/ModeCollecte", "provenance d'une mesure, lue par le code"),
             Map.entry("tache/OrigineTache", "provenance d'une tâche, posée par le code qui la fait naître"

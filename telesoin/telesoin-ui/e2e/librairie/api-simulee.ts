@@ -634,13 +634,13 @@ interface Options {
   /** Refuse l'ouverture de session, pour éprouver le chemin du mot de passe incorrect. */
   readonly sessionRefusee?: boolean;
   /**
-   * Fournisseur d'identité offert par le serveur.
+   * Fournisseurs d'identités offerts par le serveur, un par établissement qui l'a activé (ADR-0025).
    *
-   * <p>Absent par défaut, comme en production : sans configuration, l'écran de connexion n'affiche
-   * aucun bouton. Un double qui l'offrirait d'office ferait passer pour éprouvé un chemin que
-   * presque aucun établissement n'aura activé.
+   * <p>Aucun par défaut, comme en production : sans configuration, l'écran de connexion n'affiche
+   * aucun bouton. Un double qui en offrirait d'office ferait passer pour éprouvé un chemin que
+   * l'établissement n'aurait pas activé.
    */
-  readonly federation?: { readonly disponible: boolean; readonly libelle: string };
+  readonly federation?: readonly { readonly etablissement: string; readonly libelle: string }[];
   /**
    * Écrans que le serveur déclare fermés — module inactif pour l'établissement (US-105).
    *
@@ -898,11 +898,11 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // ------------------------------------------------------------------ Fédération
   await page.route('**/api/session/federation', async (route) => {
     await route.fulfill({
-      json: options.federation ?? { disponible: false, libelle: '' },
+      json: (options.federation ?? []) as object,
     });
   });
 
-  await page.route('**/api/session/federation/depart', async (route) => {
+  await page.route('**/api/session/federation/depart**', async (route) => {
     // L'adresse rendue reste dans le domaine du double : un scénario qui partirait pour de bon
     // quitterait l'application, et il n'y aurait plus rien à observer.
     await route.fulfill({
@@ -1743,6 +1743,39 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     ['education', { cle: 'education', socle: false, actif: false, du: null, au: null, dependances: ['usager'] }],
     ['ia-assistance', { cle: 'ia-assistance', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['usager'] }],
   ]);
+  // Devis 18.1, 18.3, 18.12 (ADR-0025) — fournisseur d'identités et accès locaux d'un établissement.
+  let federationSimulee: Record<string, unknown> = {
+    etablissement: 'SQ-CN', configure: false, libelle: null, emetteur: null, identifiantClient: null,
+    referenceDuSecret: null, secretDisponible: false, revendicationDIdentifiant: 'preferred_username', portees: [],
+    approbationDesAttributs: null, mfaExigeeDuFournisseur: false, active: false, modifieePar: null, modifieeA: null,
+  };
+  const accesLocauxSimules: Record<string, unknown>[] = [];
+  await page.route('**/api/exploitation/etablissements/*/federation', async (route) => {
+    if (route.request().method() === 'PUT') {
+      const reglage = route.request().postDataJSON() as Record<string, unknown>;
+      federationSimulee = { ...federationSimulee, ...reglage, configure: true, secretDisponible: true,
+        modifieePar: 'exploitation', modifieeA: '2026-11-18T14:00:00Z' };
+    }
+    await route.fulfill({ json: federationSimulee });
+  });
+  await page.route('**/api/exploitation/etablissements/*/acces-locaux**', async (route) => {
+    const methode = route.request().method();
+    if (methode === 'POST') {
+      const demande = route.request().postDataJSON() as Record<string, unknown>;
+      const acces = { ...demande, autorisePar: 'exploitation', autoriseLe: '2026-11-18T14:00:00Z',
+        revoirAvant: `${String(demande['revoirAvant'])}T00:00:00Z`, enVigueur: true };
+      accesLocauxSimules.push(acces);
+      await route.fulfill({ status: 201, json: acces });
+      return;
+    }
+    if (methode === 'DELETE') {
+      accesLocauxSimules.splice(0, accesLocauxSimules.length);
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
+    await route.fulfill({ json: accesLocauxSimules as object });
+  });
+
   await page.route('**/api/exploitation/etablissements/*/modules', async (route) => {
     await route.fulfill({ json: [...modules.values()] as object });
   });

@@ -67,6 +67,16 @@ const declarees: Routes = [
       import('./fonctionnalites/mon-compte/mon-compte').then((module) => module.MonCompteEcran),
   },
   {
+    // Devis 18.5 (ADR-0025) — le second facteur imposé, à activer avant toute autre chose.
+    path: 'second-facteur-requis',
+    title: 'Second facteur requis — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/mon-compte/second-facteur-requis').then(
+        (module) => module.SecondFacteurRequis,
+      ),
+  },
+  {
     path: 'accueil',
     title: 'Accueil — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],

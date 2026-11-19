@@ -70,6 +70,14 @@ const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.actions', enfants: '.ts-bouton' }],
   },
   {
+    // Devis 18.5 (ADR-0025) : l'écran d'enrôlement du second facteur imposé.
+    nom: 'Second facteur requis',
+    compte: 'intervenant' as const,
+    chemin: '/second-facteur-requis',
+    pret: '.continuer',
+    rangees: [],
+  },
+  {
     nom: 'Registre des établissements',
     compte: 'exploitation' as const,
     chemin: '/exploitation',

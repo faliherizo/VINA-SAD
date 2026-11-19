@@ -22,6 +22,14 @@
       <groupId>ca.vinaitsolution.telesoin</groupId>
       <artifactId>telesoin-infrastructure</artifactId>
     </dependency>
+    <!-- Fournisseur OpenID Connect simulé, pour l'essai de bout en bout de la fédération (ADR-0025). -->
+    <dependency>
+      <groupId>ca.vinaitsolution.telesoin</groupId>
+      <artifactId>telesoin-infrastructure</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>

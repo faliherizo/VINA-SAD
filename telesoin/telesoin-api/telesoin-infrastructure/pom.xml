@@ -130,6 +130,22 @@
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
       </plugin>
+      <!--
+        Le fournisseur OpenID Connect simulé (FournisseurOidcSimule) sert aux essais de cet adaptateur
+        et à l'essai de bout en bout du serveur (bootstrap) : publié en archive d'essai plutôt que
+        recopié, pour qu'un seul simulateur fasse foi (ADR-0025).
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>test-jar</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

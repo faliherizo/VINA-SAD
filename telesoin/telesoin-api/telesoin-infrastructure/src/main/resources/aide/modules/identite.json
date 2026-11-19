@@ -21,6 +21,10 @@
         {
           "titre": "En cas de difficulté",
           "texte": "« Les réponses ne concordent pas » : n'ouvrez pas l'accès sur cette base. Une personne qui n'a pas rédigé de questions de récupération doit être identifiée autrement."
+        },
+        {
+          "titre": "Second facteur imposé",
+          "texte": "Le second facteur est obligatoire pour les comptes d'administration et pour les accès locaux autorisés. À sa connexion, un tel compte sans second facteur est conduit à « Activez votre second facteur » et ne peut rien faire d'autre avant de l'avoir activé. « Désarmer le second facteur » sert au téléphone perdu : la personne devra en activer un nouveau à sa connexion suivante."
         }
       ]
     },
@@ -92,6 +96,28 @@
         {
           "titre": "Désactiver plutôt que supprimer",
           "texte": "Un compte supprimé rendrait illisible le journal d'utilisation, qui désigne ses actes. Il se désactive, et ses actes restent attribuables."
+        }
+      ]
+    },
+    {
+      "titre": "Se connecter par le service d'identités de l'établissement",
+      "pourQui": "Personnel de l'établissement",
+      "roles": [
+        "ROLE_TS_INTERVENANT",
+        "ROLE_TS_INSCRIPTION",
+        "ROLE_TS_PILOTAGE",
+        "ROLE_TS_PARC",
+        "ROLE_TS_EXTRACTION",
+        "ROLE_TS_ADMINISTRATION"
+      ],
+      "etapes": [
+        {
+          "titre": "Connexion institutionnelle",
+          "texte": "À l'écran de connexion, « Se connecter avec » suivi du nom du service de votre établissement vous conduit chez lui : vous y saisissez le mot de passe de votre établissement, jamais ici. Vous revenez connecté."
+        },
+        {
+          "titre": "Compte local autorisé",
+          "texte": "Si votre établissement exige la connexion institutionnelle, le mot de passe de la plateforme est refusé au personnel, sauf aux comptes autorisés par l'exploitation (accès d'urgence, exploitation). Le message vous indique alors le bouton à utiliser."
         }
       ]
     }

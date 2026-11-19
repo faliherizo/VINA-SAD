@@ -64,7 +64,7 @@
         },
         {
           "titre": "Règles",
-          "texte": "Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir ». « fuseauHoraire » (module plateforme) est le fuseau de l'établissement, par exemple America/Toronto : il fixe le jour où une date d'effet commence et les bornes du journal des accès."
+          "texte": "Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir ». « fuseauHoraire » (module plateforme) est le fuseau de l'établissement, par exemple America/Toronto : il fixe le jour où une date d'effet commence et les bornes du journal des accès. Module identite : « connexionInstitutionnelleObligatoire » refuse le mot de passe local au personnel, sauf accès locaux autorisés par l'exploitation ; « verrouillageApresEchecs » et « verrouillageDureeMinutes » règlent le verrouillage ; « sessionInactiviteMinutes » ferme une session inactive ; « reauthentificationApresMinutes » fixe l'ancienneté au-delà de laquelle une action sensible redemande votre identité ; « revalidationInstitutionnelleMinutes » borne la durée d'une session ouverte par le service d'identités. Ces valeurs s'appliquent aux sessions ouvertes après leur date d'effet."
         },
         {
           "titre": "En cas de difficulté",
@@ -156,11 +156,11 @@
         },
         {
           "titre": "Pour chaque établissement",
-          "texte": "« Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options. Dans « Modules », « Régler » ouvre les réglages d'un module ; « Historique des réglages » y liste chaque version enregistrée, signée et datée, qui ne se modifie plus."
+          "texte": "« Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options. Dans « Modules », « Régler » ouvre les réglages d'un module ; « Historique des réglages » y liste chaque version enregistrée, signée et datée, qui ne se modifie plus. « Identités » déclare le fournisseur d'identités de l'établissement (OpenID Connect) : libellé du bouton, émetteur, identifiant du client, référence du secret sous la forme env:NOM_DE_VARIABLE — jamais le secret lui-même —, revendication de l'identifiant, puis « Enregistrer le fournisseur » ; l'écran dit si le secret est fourni au serveur. Le même panneau tient l'inventaire des accès locaux autorisés : compte, motif, justification et date de revue, au plus un an plus tard."
         },
         {
           "titre": "Règles",
-          "texte": "Suspendre n'efface rien. « Engager la clôture » et « Clôturer » demandent une confirmation : la clôture est définitive. Désactiver un module ne supprime aucune donnée : elles reviennent à l'identique s'il est réactivé."
+          "texte": "Suspendre n'efface rien. « Engager la clôture » et « Clôturer » demandent une confirmation : la clôture est définitive. Désactiver un module ne supprime aucune donnée : elles reviennent à l'identique s'il est réactivé. N'ajoutez une portée au-delà d'« openid » (nom, courriel) qu'avec la référence de l'approbation de l'organisme : seul l'identifiant est nécessaire pour retrouver le compte."
         },
         {
           "titre": "En cas de difficulté",
@@ -317,6 +317,14 @@
     {
       "question": "Pourquoi un écran m'est-il refusé ?",
       "reponse": "Deux messages, deux causes. « Écran non accessible » : votre habilitation ne l'ouvre pas. « Fonction non offerte à votre établissement » : le module de cet écran n'est pas activé pour votre établissement. Dans les deux cas, adressez-vous à la personne qui gère les accès de votre établissement. Un écran absent de votre barre de navigation ne vous est pas caché par erreur, et son mode d'emploi n'est pas affiché non plus."
+    },
+    {
+      "question": "Pourquoi me demande-t-on de confirmer mon identité ?",
+      "reponse": "Certaines actions sont protégées : modifier un réglage ou un compte dans la console d'administration, exporter ou détruire des données. Si votre dernière preuve d'identité est trop ancienne, une boîte « Confirmez votre identité » s'ouvre : votre mot de passe, et le code de votre second facteur s'il est activé, ou un passage par le service d'identités de votre établissement. L'action est ensuite refaite pour vous — ou, après le service d'identités, à refaire."
+    },
+    {
+      "question": "Pourquoi ma session s'est-elle fermée ?",
+      "reponse": "Après une période sans activité fixée par votre établissement, la session se ferme : un poste partagé ne reste pas ouvert à qui passe. Une session ouverte par le service d'identités de l'établissement doit aussi y être revalidée périodiquement : l'écran de connexion vous y renvoie de lui-même, et si votre compte a été désactivé dans l'annuaire de l'établissement, l'accès est refusé."
     }
   ]
 }

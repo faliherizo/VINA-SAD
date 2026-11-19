@@ -30,6 +30,13 @@ export interface Utilisateur {
    * magasinier le geste que le serveur lui accorde.
    */
   readonly permissions?: readonly string[];
+  /**
+   * Établissement dont le fournisseur d'identités a ouvert la session (ADR-0025).
+   *
+   * <p>Présent, il dit où se fait la réauthentification : chez ce fournisseur, et non par un mot
+   * de passe local que la personne n'est pas censée gérer (devis 18.1).
+   */
+  readonly etablissementFederation?: string;
 }
 
 /**

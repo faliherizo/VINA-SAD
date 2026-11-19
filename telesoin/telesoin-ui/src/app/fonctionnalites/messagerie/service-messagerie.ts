@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { ARRIERE_PLAN } from '../../noyau/session';
 
 export interface Conversation {
   readonly usager: string;
@@ -109,7 +110,10 @@ export class ServiceMessagerie {
     this.chargementEnCours.set(true);
     try {
       const releve = await firstValueFrom(
-        this.http.get<ResumeDeMessagerie>(urlApi('/api/communication/mes-conversations')),
+        // Relevé de fond : il ne compte pas comme activité pour le délai d'inactivité (18.14).
+        this.http.get<ResumeDeMessagerie>(urlApi('/api/communication/mes-conversations'), {
+          headers: ARRIERE_PLAN,
+        }),
       );
       this.annoncerLesArrivees(releve);
       this.resume.set(releve);

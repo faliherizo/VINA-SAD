@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.FormulaireDeModele;
 import ca.vinaitsolution.telesoin.domain.plateforme.VoletDeModele;
 
 import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
+import ca.vinaitsolution.telesoin.application.identite.PolitiquesParParametres;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesParametres;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
@@ -102,7 +103,11 @@ public class ConfigurationModules {
                 .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier", "licences.consulter",
                         "domicile.consulter")
                 // Plancher de la plateforme : 12. Un établissement peut exiger plus, jamais moins.
-                .avecParametres(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12))
+                // Devis 18.1, 18.14 (ADR-0025) : connexion institutionnelle obligatoire, seuils de
+                // verrouillage, inactivité, réauthentification et revalidation institutionnelle.
+                .avecParametres(java.util.stream.Stream.concat(
+                        java.util.stream.Stream.of(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12)),
+                        PolitiquesParParametres.champs().stream()).toArray(ChampDeConfiguration[]::new))
                 .avecReferentiels("profession");
     }
 

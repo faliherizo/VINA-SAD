@@ -114,11 +114,11 @@ class CompteUtilisateurTest {
             CompteUtilisateur compte = compte();
 
             for (int essai = 1; essai < CompteUtilisateur.ECHECS_AVANT_VERROUILLAGE; essai++) {
-                compte.constaterUnEchec(MAINTENANT);
+                compte.constaterUnEchec(MAINTENANT, SeuilsDeVerrouillage.PAR_DEFAUT);
                 assertThat(compte.peutSeConnecterA(MAINTENANT)).as("essai %d", essai).isTrue();
             }
 
-            compte.constaterUnEchec(MAINTENANT);
+            compte.constaterUnEchec(MAINTENANT, SeuilsDeVerrouillage.PAR_DEFAUT);
             assertThat(compte.peutSeConnecterA(MAINTENANT)).isFalse();
         }
 
@@ -127,7 +127,7 @@ class CompteUtilisateurTest {
         void verrouTemporaire() {
             CompteUtilisateur compte = compte();
             for (int essai = 0; essai < CompteUtilisateur.ECHECS_AVANT_VERROUILLAGE; essai++) {
-                compte.constaterUnEchec(MAINTENANT);
+                compte.constaterUnEchec(MAINTENANT, SeuilsDeVerrouillage.PAR_DEFAUT);
             }
 
             assertThat(compte.estVerrouilleA(MAINTENANT)).isTrue();
@@ -139,8 +139,8 @@ class CompteUtilisateurTest {
         @DisplayName("une connexion réussie oublie les échecs")
         void connexionReussieOublieLesEchecs() {
             CompteUtilisateur compte = compte();
-            compte.constaterUnEchec(MAINTENANT);
-            compte.constaterUnEchec(MAINTENANT);
+            compte.constaterUnEchec(MAINTENANT, SeuilsDeVerrouillage.PAR_DEFAUT);
+            compte.constaterUnEchec(MAINTENANT, SeuilsDeVerrouillage.PAR_DEFAUT);
 
             compte.constaterUneConnexion(MAINTENANT.plusSeconds(10));
 
@@ -173,7 +173,7 @@ class CompteUtilisateurTest {
                     "agent", null, SQ_CN, "Agent", EnumSet.of(Role.ROLE_TS_INSCRIPTION),
                     EMPREINTE, true), MAINTENANT);
             for (int essai = 0; essai < CompteUtilisateur.ECHECS_AVANT_VERROUILLAGE; essai++) {
-                compte.constaterUnEchec(MAINTENANT);
+                compte.constaterUnEchec(MAINTENANT, SeuilsDeVerrouillage.PAR_DEFAUT);
             }
 
             compte.changerLeMotDePasse("$2a$12$nouvelle", MAINTENANT.plus(Duration.ofMinutes(1)));

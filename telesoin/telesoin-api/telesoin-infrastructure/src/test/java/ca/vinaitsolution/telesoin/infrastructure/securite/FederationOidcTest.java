@@ -1,184 +1,331 @@
 package ca.vinaitsolution.telesoin.infrastructure.securite;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.domain.identite.AttestationRefusee;
+import ca.vinaitsolution.telesoin.domain.identite.AttestationRefusee.Motif;
+import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation.Invite;
+import ca.vinaitsolution.telesoin.domain.identite.IdentiteAttestee;
+import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import java.net.URI;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 /**
- * Adaptateur OpenID Connect — ce que l'on accepte d'un fournisseur.
+ * OpenID Connect contre un fournisseur simulé réel : découverte, clefs publiées, jetons RS256
+ * signés, PKCE vérifié à l'échange (devis 18.12; ADR-0025).
  *
- * <p><strong>Ce que ces essais ne prouvent pas.</strong> Ils n'établissent pas que la fédération
- * fonctionne : cela demande Entra ID ou le Service d'authentification gouvernemental, et ni la
- * découverte, ni la validation de signature, ni la propagation de déconnexion ne peuvent être
- * éprouvées ici. Ce sont des essais de forme, et l'adaptateur reste non vérifié tant qu'un
- * fournisseur réel n'a pas été branché.
- *
- * <p><strong>Ce qu'ils prouvent.</strong> Que rien de ce qu'un fournisseur peut rendre — panne,
- * réponse vide, jeton absent, jeton mal formé, revendication manquante — n'aboutit à une identité
- * attestée. C'est la seule chose qui compte ici : une attestation de complaisance ouvrirait une
- * session au nom de quelqu'un d'autre.
+ * <p>Chaque refus attendu par le devis est éprouvé : signature d'une clef étrangère, émetteur ou
+ * audience erronés, jeton expiré ou prématuré, nonce d'une autre demande (rejeu), code rejoué,
+ * vérificateur PKCE absent ou faux. Une attestation de complaisance ouvrirait une session au nom
+ * de quelqu'un d'autre : c'est elle que ces essais traquent.
  */
+@DisplayName("Fédération OpenID Connect contre un fournisseur simulé réel (devis 18.12)")
 class FederationOidcTest {
 
-    private static final String AUTORISATION = "https://idp.exemple.quebec/oauth2/authorize";
-    private static final String JETON = "https://idp.exemple.quebec/oauth2/token";
+    private static final IdentifiantEtablissement ETABLISSEMENT = new IdentifiantEtablissement("SQ-CN");
     private static final String RETOUR = "https://telesoin.exemple.quebec/api/session/federation/retour";
+    private static final String VARIABLE = "OIDC_SQ_CN";
 
-    private RestClient.Builder constructeur;
-    private MockRestServiceServer serveur;
-    private final ObjectMapper lecteur = new ObjectMapper();
+    private final HorlogeReglable horloge = new HorlogeReglable(Instant.parse("2026-11-18T14:00:00Z"));
+    private FournisseurOidcSimule fournisseur;
+    private FederationOidc federation;
+    private Map<String, String> environnement;
+    private int rang;
 
     @BeforeEach
-    void preparer() {
-        constructeur = RestClient.builder();
-        serveur = MockRestServiceServer.bindTo(constructeur).build();
+    void demarrer() {
+        fournisseur = new FournisseurOidcSimule(horloge);
+        environnement = new java.util.HashMap<>(Map.of(VARIABLE, FournisseurOidcSimule.SECRET));
+        RestClient client = RestClient.create();
+        ObjectMapper lecteur = new ObjectMapper();
+        MetadonneesOidc metadonnees = new MetadonneesOidc(client, lecteur, horloge);
+        federation = new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees,
+                new ValidationDuJetonDIdentite(metadonnees, horloge), new CoffreParVariablesDEnvironnement(
+                environnement::get)), RETOUR);
     }
 
-    private FederationOidc federation() {
-        return new FederationOidc(constructeur.build(), lecteur, AUTORISATION, JETON,
-                "telesoin", "secret-du-client", RETOUR, "preferred_username",
-                "Annuaire de l'établissement");
+    @AfterEach
+    void arreter() {
+        fournisseur.close();
     }
 
-    /** Jeton d'identité factice : trois parties, dont seule la charge utile est lue. */
-    private static String jetonPortant(String chargeUtile) {
-        String encode = Base64.getUrlEncoder().withoutPadding()
-                .encodeToString(chargeUtile.getBytes(StandardCharsets.UTF_8));
-        return "entete." + encode + ".signature";
+    private ConfigurationDeFederation configuration(String emetteur, List<String> portees) {
+        return new ConfigurationDeFederation(ETABLISSEMENT, "Fournisseur simulé", URI.create(emetteur),
+                FournisseurOidcSimule.CLIENT, new ReferenceDeSecret("env:" + VARIABLE), "preferred_username",
+                portees, portees.isEmpty() ? null : "Approbation DSI 2026-14", false, true, "exploitant",
+                horloge.instant());
     }
 
-    @Test
-    void elle_se_declare_configuree_et_se_nomme() {
-        assertThat(federation().estConfigure()).isTrue();
-        assertThat(federation().libelle()).isEqualTo("Annuaire de l'établissement");
+    private ConfigurationDeFederation configuration() {
+        return configuration(fournisseur.emetteur(), List.of());
     }
 
-    @Test
-    void l_adresse_d_autorisation_porte_l_etat_et_l_adresse_de_retour() {
-        String adresse = federation().adresseDAutorisation("etat-imprevisible+/=");
-
-        assertThat(adresse).startsWith(AUTORISATION + "?");
-        assertThat(adresse).contains("response_type=code");
-        assertThat(adresse).contains("client_id=telesoin");
-        // Encodés : un état contenant « + » ou « / » serait autrement tronqué ou déformé, et la
-        // comparaison au retour échouerait sur une connexion pourtant légitime.
-        assertThat(adresse).contains("state=etat-imprevisible%2B%2F%3D");
-        assertThat(adresse).contains("redirect_uri=https%3A%2F%2Ftelesoin.exemple.quebec");
-        // Le secret du client n'a rien à faire dans une adresse que le navigateur affiche, met en
-        // favori et transmet dans l'en-tête de provenance.
-        assertThat(adresse).doesNotContain("secret-du-client");
+    private String alea(String prefixe) {
+        return prefixe + "-" + (rang++) + "-" + "x".repeat(40);
     }
 
-    @Test
-    void une_attestation_complete_rend_l_identifiant_en_minuscules() {
-        // L'identifiant sert de clef de recherche du compte : « INF.Tremblay » et « inf.tremblay »
-        // désignent la même personne, et l'annuaire ne garantit pas la casse.
-        serveur.expect(requestTo(JETON)).andRespond(withSuccess(
-                "{\"id_token\":\"" + jetonPortant("{\"preferred_username\":\"INF.Tremblay\"}")
-                        + "\"}", MediaType.APPLICATION_JSON));
-
-        assertThat(federation().identifiantAtteste("un-code", "un-etat")).contains("inf.tremblay");
-        serveur.verify();
+    private DemandeDeFederation demande(Invite invite) {
+        return new DemandeDeFederation(ETABLISSEMENT, alea("etat"), alea("nonce"), alea("verif"), invite,
+                horloge.instant(), invite == Invite.CONNEXION ? null : "inf.tremblay");
     }
 
-    @Test
-    void le_champ_lu_est_celui_que_l_etablissement_a_designe() {
-        // Les fournisseurs ne s'accordent pas : « preferred_username » chez l'un, « upn » ou
-        // « email » chez l'autre. Imposer un champ obligerait à renommer les comptes.
-        serveur.expect(requestTo(JETON)).andRespond(withSuccess(
-                "{\"id_token\":\"" + jetonPortant("{\"upn\":\"inf.tremblay@exemple.quebec\"}")
-                        + "\"}", MediaType.APPLICATION_JSON));
-
-        FederationOidc surUpn = new FederationOidc(constructeur.build(), lecteur, AUTORISATION,
-                JETON, "telesoin", "secret", RETOUR, "upn", "Annuaire");
-
-        assertThat(surUpn.identifiantAtteste("un-code", "un-etat"))
-                .contains("inf.tremblay@exemple.quebec");
+    /** Aller chez le fournisseur avec cette demande, et revenir avec un code. */
+    private String code(DemandeDeFederation demande) {
+        URI retour = fournisseur.suivre(federation.adresseDAutorisation(configuration(), demande));
+        assertThat(retour.toString()).startsWith(RETOUR + "?code=").endsWith("&state=" + demande.etat());
+        return retour.getQuery().split("&")[0].substring("code=".length());
     }
 
-    @Test
-    void un_fournisseur_en_panne_n_atteste_rien() {
-        // L'absence vaut refus. Un adaptateur qui laisserait remonter l'exception ferait apparaître
-        // une erreur de serveur là où il faut une redirection vers l'écran de connexion.
-        serveur.expect(requestTo(JETON)).andRespond(withServerError());
-
-        assertThat(federation().identifiantAtteste("un-code", "un-etat")).isEmpty();
+    private void refuse(Motif motif, Runnable action) {
+        assertThatThrownBy(action::run).isInstanceOf(AttestationRefusee.class)
+                .extracting(erreur -> ((AttestationRefusee) erreur).motif()).isEqualTo(motif);
     }
 
-    @Test
-    void une_reponse_sans_jeton_d_identite_n_atteste_rien() {
-        // Un jeton d'accès seul n'atteste d'aucune identité : il autorise à appeler une interface,
-        // ce qui n'est pas la même chose que dire qui l'on est.
-        serveur.expect(requestTo(JETON)).andRespond(withSuccess(
-                "{\"access_token\":\"jeton-d-acces\"}", MediaType.APPLICATION_JSON));
-
-        assertThat(federation().identifiantAtteste("un-code", "un-etat")).isEmpty();
+    private IdentiteAttestee attester(DemandeDeFederation demande) {
+        return federation.attester(configuration(), demande, code(demande));
     }
 
-    @Test
-    void un_jeton_vide_n_atteste_rien() {
-        serveur.expect(requestTo(JETON)).andRespond(withSuccess(
-                "{\"id_token\":\"\"}", MediaType.APPLICATION_JSON));
+    @Nested
+    @DisplayName("demande d'autorisation")
+    class Autorisation {
 
-        assertThat(federation().identifiantAtteste("un-code", "un-etat")).isEmpty();
+        @Test
+        @DisplayName("code d'autorisation, openid seul, état, nonce et défi PKCE S256")
+        void parametres() {
+            DemandeDeFederation demande = demande(Invite.CONNEXION);
+            code(demande);
+            Map<String, String> recue = fournisseur.derniereAutorisation();
+            assertThat(recue).containsEntry("response_type", "code").containsEntry("client_id", "telesoin")
+                    .containsEntry("redirect_uri", RETOUR).containsEntry("scope", "openid")
+                    .containsEntry("state", demande.etat()).containsEntry("nonce", demande.nonce())
+                    .containsEntry("code_challenge", FournisseurOidcSimule.defi(demande.verificateur()))
+                    .containsEntry("code_challenge_method", "S256").doesNotContainKey("prompt")
+                    .doesNotContainValue(demande.verificateur());
+        }
+
+        @Test
+        @DisplayName("réauthentification : preuve fraîche exigée; portées approuvées ajoutées")
+        void reauthentification() {
+            DemandeDeFederation demande = demande(Invite.REAUTHENTIFICATION);
+            fournisseur.suivre(federation.adresseDAutorisation(configuration(fournisseur.emetteur(),
+                    List.of("email")), demande));
+            assertThat(fournisseur.derniereAutorisation()).containsEntry("prompt", "login")
+                    .containsEntry("max_age", "0").containsEntry("scope", "openid email");
+        }
     }
 
-    @Test
-    void un_jeton_mal_forme_n_atteste_rien() {
-        // Deux points séparent trois parties. Un jeton d'une seule partie n'est pas un jeton, et
-        // tenter d'en lire la charge utile ferait remonter une exception jusqu'au navigateur.
-        serveur.expect(requestTo(JETON)).andRespond(withSuccess(
-                "{\"id_token\":\"pas-un-jeton\"}", MediaType.APPLICATION_JSON));
+    @Nested
+    @DisplayName("jeton recevable")
+    class Recevable {
 
-        assertThat(federation().identifiantAtteste("un-code", "un-etat")).isEmpty();
+        @Test
+        @DisplayName("l'identifiant de la revendication configurée, l'instant d'authentification, sans MFA")
+        void attestation() {
+            IdentiteAttestee identite = attester(demande(Invite.CONNEXION));
+            assertThat(identite.identifiant()).isEqualTo("inf.tremblay");
+            assertThat(identite.instantDAuthentification()).contains(horloge.instant());
+            assertThat(identite.mfaAttestee()).isFalse();
+        }
+
+        @Test
+        @DisplayName("amr contenant « mfa » : authentification multifacteur attestée")
+        void mfa() {
+            fournisseur.connecter("adm.roy", "pwd", "mfa");
+            IdentiteAttestee identite = attester(demande(Invite.CONNEXION));
+            assertThat(identite.identifiant()).isEqualTo("adm.roy");
+            assertThat(identite.mfaAttestee()).isTrue();
+        }
+
+        @Test
+        @DisplayName("plusieurs audiences : admis si la plateforme est la partie autorisée (azp)")
+        void azp() {
+            fournisseur.alterer(jeton -> jeton.audience(List.of("telesoin", "autre")).claim("azp", "telesoin"));
+            assertThat(attester(demande(Invite.CONNEXION)).identifiant()).isEqualTo("inf.tremblay");
+        }
+
+        @Test
+        @DisplayName("écart d'horloge toléré d'une minute, pas davantage")
+        void tolerance() {
+            fournisseur.alterer(jeton -> jeton.issueTime(Date.from(horloge.instant().plusSeconds(50))));
+            assertThat(attester(demande(Invite.CONNEXION)).identifiant()).isEqualTo("inf.tremblay");
+        }
+
+        @Test
+        @DisplayName("revendications mal typées : ni MFA, ni instant d'authentification")
+        void malTypees() {
+            fournisseur.alterer(jeton -> jeton.claim("amr", "mfa").claim("auth_time", "hier"));
+            IdentiteAttestee identite = attester(demande(Invite.CONNEXION));
+            assertThat(identite.mfaAttestee()).isFalse();
+            assertThat(identite.instantDAuthentification()).isEmpty();
+        }
     }
 
-    @Test
-    void une_charge_utile_illisible_n_atteste_rien() {
-        serveur.expect(requestTo(JETON)).andRespond(withSuccess(
-                "{\"id_token\":\"" + jetonPortant("ceci n'est pas du JSON") + "\"}",
-                MediaType.APPLICATION_JSON));
+    @Nested
+    @DisplayName("jeton refusé")
+    class Refuse {
 
-        assertThat(federation().identifiantAtteste("un-code", "un-etat")).isEmpty();
+        @Test
+        @DisplayName("signature d'une clef que le fournisseur ne publie pas")
+        void signature() {
+            fournisseur.signerAvecUneClefEtrangere();
+            refuse(Motif.SIGNATURE_INVALIDE, () -> attester(demande(Invite.CONNEXION)));
+        }
+
+        @Test
+        @DisplayName("émetteur erroné")
+        void emetteur() {
+            fournisseur.alterer(jeton -> jeton.issuer("https://imposteur.exemple"));
+            refuse(Motif.EMETTEUR_ERRONE, () -> attester(demande(Invite.CONNEXION)));
+        }
+
+        @Test
+        @DisplayName("audience erronée, ou partagée sans que la plateforme soit la partie autorisée")
+        void audience() {
+            fournisseur.alterer(jeton -> jeton.audience("autre-application"));
+            refuse(Motif.AUDIENCE_ERRONEE, () -> attester(demande(Invite.CONNEXION)));
+            fournisseur.alterer(jeton -> jeton.audience(List.of("telesoin", "autre")));
+            refuse(Motif.AUDIENCE_ERRONEE, () -> attester(demande(Invite.CONNEXION)));
+            fournisseur.alterer(jeton -> jeton.claim("azp", "autre"));
+            refuse(Motif.AUDIENCE_ERRONEE, () -> attester(demande(Invite.CONNEXION)));
+        }
+
+        @Test
+        @DisplayName("expiré, sans échéance, émis dans le futur ou pas encore valable")
+        void dates() {
+            fournisseur.alterer(jeton -> jeton.expirationTime(Date.from(horloge.instant().minusSeconds(61))));
+            refuse(Motif.JETON_EXPIRE, () -> attester(demande(Invite.CONNEXION)));
+            fournisseur.alterer(jeton -> jeton.expirationTime(null));
+            refuse(Motif.JETON_EXPIRE, () -> attester(demande(Invite.CONNEXION)));
+            fournisseur.alterer(jeton -> jeton.issueTime(Date.from(horloge.instant().plusSeconds(120))));
+            refuse(Motif.JETON_PREMATURE, () -> attester(demande(Invite.CONNEXION)));
+            fournisseur.alterer(jeton -> jeton.issueTime(null));
+            refuse(Motif.JETON_PREMATURE, () -> attester(demande(Invite.CONNEXION)));
+            fournisseur.alterer(jeton -> jeton.notBeforeTime(Date.from(horloge.instant().plusSeconds(120))));
+            refuse(Motif.JETON_PREMATURE, () -> attester(demande(Invite.CONNEXION)));
+        }
+
+        @Test
+        @DisplayName("nonce d'une autre demande : le jeton rejoué est refusé")
+        void nonceRejoue() {
+            DemandeDeFederation premiere = demande(Invite.CONNEXION);
+            String code = code(premiere);
+            DemandeDeFederation autre = new DemandeDeFederation(ETABLISSEMENT, premiere.etat(), alea("nonce"),
+                    premiere.verificateur(), Invite.CONNEXION, horloge.instant(), null);
+            refuse(Motif.NONCE_ERRONE, () -> federation.attester(configuration(), autre, code));
+        }
+
+        @Test
+        @DisplayName("revendication d'identifiant absente")
+        void identifiantAbsent() {
+            fournisseur.alterer(jeton -> jeton.claim("preferred_username", null));
+            refuse(Motif.IDENTIFIANT_ABSENT, () -> attester(demande(Invite.CONNEXION)));
+            fournisseur.alterer(jeton -> jeton.claim("preferred_username", " "));
+            refuse(Motif.IDENTIFIANT_ABSENT, () -> attester(demande(Invite.CONNEXION)));
+        }
     }
 
-    @Test
-    void une_revendication_absente_ou_vide_n_atteste_rien() {
-        /*
-         * Le contrôle le plus important de la série.
-         *
-         * Un jeton parfaitement valide dont le champ attendu manque doit refuser, jamais rendre
-         * une chaîne vide : cette chaîne servirait ensuite de clef de recherche du compte, et le
-         * jour où un compte porterait un identifiant vide, n'importe quelle attestation ouvrirait
-         * sa session.
-         */
-        serveur.expect(requestTo(JETON)).andRespond(withSuccess(
-                "{\"id_token\":\"" + jetonPortant("{\"sub\":\"abc-123\"}") + "\"}",
-                MediaType.APPLICATION_JSON));
-        assertThat(federation().identifiantAtteste("un-code", "un-etat")).isEmpty();
+    @Nested
+    @DisplayName("échange du code")
+    class Echange {
 
-        serveur.reset();
-        serveur.expect(requestTo(JETON)).andRespond(withSuccess(
-                "{\"id_token\":\"" + jetonPortant("{\"preferred_username\":\"   \"}") + "\"}",
-                MediaType.APPLICATION_JSON));
-        assertThat(federation().identifiantAtteste("un-code", "un-etat")).isEmpty();
+        @Test
+        @DisplayName("PKCE obligatoire : un code intercepté ne s'échange pas sans le bon vérificateur")
+        void pkce() {
+            DemandeDeFederation legitime = demande(Invite.CONNEXION);
+            String code = code(legitime);
+            DemandeDeFederation intercepteur = new DemandeDeFederation(ETABLISSEMENT, legitime.etat(),
+                    legitime.nonce(), alea("autre-verif"), Invite.CONNEXION, horloge.instant(), null);
+            refuse(Motif.ECHANGE_REFUSE, () -> federation.attester(configuration(), intercepteur, code));
+            assertThat(fournisseur.echangesRefuses()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("un code ne s'échange qu'une fois")
+        void codeRejoue() {
+            DemandeDeFederation demande = demande(Invite.CONNEXION);
+            String code = code(demande);
+            federation.attester(configuration(), demande, code);
+            refuse(Motif.ECHANGE_REFUSE, () -> federation.attester(configuration(), demande, code));
+        }
+
+        @Test
+        @DisplayName("secret du client non fourni au processus : aucun échange")
+        void secretAbsent() {
+            DemandeDeFederation demande = demande(Invite.CONNEXION);
+            String code = code(demande);
+            environnement.clear();
+            refuse(Motif.SECRET_INDISPONIBLE, () -> federation.attester(configuration(), demande, code));
+        }
     }
 
-    @Test
-    void une_reponse_illisible_du_fournisseur_n_atteste_rien() {
-        serveur.expect(requestTo(JETON)).andRespond(withSuccess(
-                "ce n'est pas du JSON", MediaType.APPLICATION_JSON));
+    @Nested
+    @DisplayName("découverte et clefs")
+    class Clefs {
 
-        assertThat(federation().identifiantAtteste("un-code", "un-etat")).isEmpty();
+        @Test
+        @DisplayName("rotation : une clef nouvelle est relue chez le fournisseur, le cache sert sinon")
+        void rotation() {
+            attester(demande(Invite.CONNEXION));
+            attester(demande(Invite.CONNEXION));
+            assertThat(fournisseur.lecturesDesClefs()).isEqualTo(1);
+            horloge.avancer(Duration.ofMinutes(1));
+            fournisseur.fairePivoterLaClef("clef-2");
+            assertThat(attester(demande(Invite.CONNEXION)).identifiant()).isEqualTo("inf.tremblay");
+            assertThat(fournisseur.lecturesDesClefs()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("une clef inconnue ne fait relire qu'une fois toutes les trente secondes")
+        void relectureBornee() {
+            attester(demande(Invite.CONNEXION));
+            fournisseur.fairePivoterLaClef("clef-2");
+            refuse(Motif.CLEF_INCONNUE, () -> attester(demande(Invite.CONNEXION)));
+            assertThat(fournisseur.lecturesDesClefs()).isEqualTo(1);
+            horloge.avancer(Duration.ofSeconds(31));
+            assertThat(attester(demande(Invite.CONNEXION)).identifiant()).isEqualTo("inf.tremblay");
+        }
+
+        @Test
+        @DisplayName("cache échu au bout d'une heure : découverte et clefs relues")
+        void cacheEchu() {
+            attester(demande(Invite.CONNEXION));
+            horloge.avancer(Duration.ofMinutes(61));
+            attester(demande(Invite.CONNEXION));
+            assertThat(fournisseur.lecturesDesClefs()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("un document de découverte qui ne déclare pas l'émetteur configuré est refusé")
+        void emetteurNonDeclare() {
+            String autreNom = fournisseur.emetteur().replace("127.0.0.1", "localhost");
+            refuse(Motif.DECOUVERTE_INVALIDE, () -> federation.adresseDAutorisation(
+                    configuration(autreNom, List.of()), demande(Invite.CONNEXION)));
+        }
+
+        @Test
+        @DisplayName("fournisseur injoignable ou adresse inconnue")
+        void injoignable() {
+            refuse(Motif.FOURNISSEUR_INJOIGNABLE, () -> federation.adresseDAutorisation(
+                    configuration(fournisseur.emetteur() + "/inconnu", List.of()), demande(Invite.CONNEXION)));
+            String emetteur = fournisseur.emetteur();
+            fournisseur.close();
+            refuse(Motif.FOURNISSEUR_INJOIGNABLE, () -> federation.adresseDAutorisation(
+                    configuration(emetteur + "/ailleurs", List.of()), demande(Invite.CONNEXION)));
+        }
     }
 }

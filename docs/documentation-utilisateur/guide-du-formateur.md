@@ -311,7 +311,7 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Ouvert à** : Administration des comptes
 - **À quoi sert l'écran** — Les réglages datés de l'établissement, présentés par module.
 - **Fixer une valeur** — Saisissez la valeur, la date « À partir du », puis « Fixer ». La valeur en vigueur est rappelée à côté du champ, et « Historique » déplie les valeurs passées.
-- **Règles** — Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir ». « fuseauHoraire » (module plateforme) est le fuseau de l'établissement, par exemple America/Toronto : il fixe le jour où une date d'effet commence et les bornes du journal des accès.
+- **Règles** — Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir ». « fuseauHoraire » (module plateforme) est le fuseau de l'établissement, par exemple America/Toronto : il fixe le jour où une date d'effet commence et les bornes du journal des accès. Module identite : « connexionInstitutionnelleObligatoire » refuse le mot de passe local au personnel, sauf accès locaux autorisés par l'exploitation ; « verrouillageApresEchecs » et « verrouillageDureeMinutes » règlent le verrouillage ; « sessionInactiviteMinutes » ferme une session inactive ; « reauthentificationApresMinutes » fixe l'ancienneté au-delà de laquelle une action sensible redemande votre identité ; « revalidationInstitutionnelleMinutes » borne la durée d'une session ouverte par le service d'identités. Ces valeurs s'appliquent aux sessions ouvertes après leur date d'effet.
 - **En cas de difficulté** — « Aucun paramètre pour vos modules » : aucun module actif de l'établissement ne déclare de paramètre.
 
 ### Écran « Gouvernance de l'IA » — web, `/gouvernance-ia`
@@ -342,8 +342,8 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Ouvert à** : Exploitation de la plateforme
 - **À quoi sert l'écran** — Inscrire, mettre en service, suspendre, réactiver et clôturer les établissements. Ce registre ouvre et ferme des locataires ; il n'entre dans aucun.
 - **Inscrire** — « Code » (définitif) et « Nom », éventuellement « Inscrire en préparation » — fermé aux sessions jusqu'à la mise en service — et un « Modèle de paramétrage », puis « Inscrire ». Le modèle choisi s'applique à l'établissement neuf dans le même geste ; le résumé de son rapport s'affiche sous le formulaire, et le rapport complet se relit dans « Modèles de paramétrage ».
-- **Pour chaque établissement** — « Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options. Dans « Modules », « Régler » ouvre les réglages d'un module ; « Historique des réglages » y liste chaque version enregistrée, signée et datée, qui ne se modifie plus.
-- **Règles** — Suspendre n'efface rien. « Engager la clôture » et « Clôturer » demandent une confirmation : la clôture est définitive. Désactiver un module ne supprime aucune donnée : elles reviennent à l'identique s'il est réactivé.
+- **Pour chaque établissement** — « Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options. Dans « Modules », « Régler » ouvre les réglages d'un module ; « Historique des réglages » y liste chaque version enregistrée, signée et datée, qui ne se modifie plus. « Identités » déclare le fournisseur d'identités de l'établissement (OpenID Connect) : libellé du bouton, émetteur, identifiant du client, référence du secret sous la forme env:NOM_DE_VARIABLE — jamais le secret lui-même —, revendication de l'identifiant, puis « Enregistrer le fournisseur » ; l'écran dit si le secret est fourni au serveur. Le même panneau tient l'inventaire des accès locaux autorisés : compte, motif, justification et date de revue, au plus un an plus tard.
+- **Règles** — Suspendre n'efface rien. « Engager la clôture » et « Clôturer » demandent une confirmation : la clôture est définitive. Désactiver un module ne supprime aucune donnée : elles reviennent à l'identique s'il est réactivé. N'ajoutez une portée au-delà d'« openid » (nom, courriel) qu'avec la référence de l'approbation de l'organisme : seul l'identifiant est nécessaire pour retrouver le compte.
 - **En cas de difficulté** — « Établissement suspendu : réactivez-le avant d'y ouvrir un compte d'administration. » Un module d'IA activé reste non offert tant qu'aucune autorisation d'IA n'est en vigueur.
 
 ### Écran « Catalogue des modules » — web, `/exploitation/modules`
@@ -398,6 +398,14 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 
 Deux messages, deux causes. « Écran non accessible » : votre habilitation ne l'ouvre pas. « Fonction non offerte à votre établissement » : le module de cet écran n'est pas activé pour votre établissement. Dans les deux cas, adressez-vous à la personne qui gère les accès de votre établissement. Un écran absent de votre barre de navigation ne vous est pas caché par erreur, et son mode d'emploi n'est pas affiché non plus.
 
+### Dépannage : Pourquoi me demande-t-on de confirmer mon identité ?
+
+Certaines actions sont protégées : modifier un réglage ou un compte dans la console d'administration, exporter ou détruire des données. Si votre dernière preuve d'identité est trop ancienne, une boîte « Confirmez votre identité » s'ouvre : votre mot de passe, et le code de votre second facteur s'il est activé, ou un passage par le service d'identités de votre établissement. L'action est ensuite refaite pour vous — ou, après le service d'identités, à refaire.
+
+### Dépannage : Pourquoi ma session s'est-elle fermée ?
+
+Après une période sans activité fixée par votre établissement, la session se ferme : un poste partagé ne reste pas ouvert à qui passe. Une session ouverte par le service d'identités de l'établissement doit aussi y être revalidée périodiquement : l'écran de connexion vous y renvoie de lui-même, et si votre compte a été désactivé dans l'annuaire de l'établissement, l'accès est refusé.
+
 ## Rapports, volumétrie et évaluation (module `rapports`)
 
 ### Écran « Rapports » — web, `/rapports`
@@ -423,6 +431,7 @@ Deux messages, deux causes. « Écran non accessible » : votre habilitation ne 
 - **Ouvrir un compte** — « Identifiant de connexion », « Nom affiché », « Mot de passe initial » (12 caractères au moins) et au moins une habilitation, puis « Ouvrir le compte ». Le mot de passe initial est connu de deux personnes : la plateforme exige qu'il soit changé à la première connexion.
 - **Dépanner** — « Fermer » et « Rouvrir » un compte. « Réinitialiser… » attribue un mot de passe provisoire que la personne devra changer à sa prochaine connexion. « Vérifier l'identité… » compare ses réponses aux questions de récupération ; la vérification est consignée au journal. « Désarmer le second facteur » le retire.
 - **En cas de difficulté** — « Les réponses ne concordent pas » : n'ouvrez pas l'accès sur cette base. Une personne qui n'a pas rédigé de questions de récupération doit être identifiée autrement.
+- **Second facteur imposé** — Le second facteur est obligatoire pour les comptes d'administration et pour les accès locaux autorisés. À sa connexion, un tel compte sans second facteur est conduit à « Activez votre second facteur » et ne peut rien faire d'autre avant de l'avoir activé. « Désarmer le second facteur » sert au téléphone perdu : la personne devra en activer un nouveau à sa connexion suivante.
 
 ### Écran « Rôles » — web, `/roles`
 
@@ -446,6 +455,12 @@ Deux messages, deux causes. « Écran non accessible » : votre habilitation ne 
 - **Pour** : Administration des comptes
 - **Créer un compte** — L'établissement est le vôtre, il ne se choisit pas. Le mot de passe initial est provisoire : la personne devra le changer à sa première connexion.
 - **Désactiver plutôt que supprimer** — Un compte supprimé rendrait illisible le journal d'utilisation, qui désigne ses actes. Il se désactive, et ses actes restent attribuables.
+
+### Parcours : Se connecter par le service d'identités de l'établissement
+
+- **Pour** : Personnel de l'établissement
+- **Connexion institutionnelle** — À l'écran de connexion, « Se connecter avec » suivi du nom du service de votre établissement vous conduit chez lui : vous y saisissez le mot de passe de votre établissement, jamais ici. Vous revenez connecté.
+- **Compte local autorisé** — Si votre établissement exige la connexion institutionnelle, le mot de passe de la plateforme est refusé au personnel, sauf aux comptes autorisés par l'exploitation (accès d'urgence, exploitation). Le message vous indique alors le bouton à utiliser.
 
 ## Référentiels (listes de valeurs de l'établissement) (module `referentiel`)
 

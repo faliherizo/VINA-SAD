@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
 import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
 import ca.vinaitsolution.telesoin.domain.identite.GenerateurDeSecret;
+import ca.vinaitsolution.telesoin.domain.identite.PolitiqueDAuthentification;
 import ca.vinaitsolution.telesoin.domain.identite.SecondFacteur;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
@@ -99,6 +100,12 @@ public class GererLeSecondFacteur {
     /** Retrait par la personne elle-même. */
     @Journalise(ActeJournalise.RETIRER_LE_SECOND_FACTEUR)
     public void retirer(ContexteAutorisation contexte) {
+        // Devis 18.5 : imposé au compte privilégié, le facteur ne se retire pas de soi-même. Seule
+        // l'administration peut le réinitialiser (appareil perdu), et le compte devra alors en
+        // enrôler un nouveau à sa connexion suivante.
+        if (PolitiqueDAuthentification.imposeLeSecondFacteur(contexte.roles(), false)) {
+            throw new AccesRefuse("Le second facteur est imposé à votre compte : il ne peut pas être retiré.");
+        }
         exigerLeFacteur(contexte.identifiantUtilisateur());
         depotFacteurs.retirer(contexte.identifiantUtilisateur());
     }
