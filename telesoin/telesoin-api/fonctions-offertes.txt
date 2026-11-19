@@ -22,6 +22,7 @@ ecran WEB /console-objets
 ecran WEB /cycles-de-vie
 ecran WEB /demandes
 ecran WEB /destructions
+ecran WEB /disponibilites-de-l-equipe
 ecran WEB /donnees
 ecran WEB /evenements-de-securite
 ecran WEB /exploitation
@@ -32,12 +33,14 @@ ecran WEB /exploitation/modules
 ecran WEB /extraction
 ecran WEB /gouvernance-ia
 ecran WEB /horaire-des-rappels
+ecran WEB /horaires
 ecran WEB /integration
 ecran WEB /interpretations
 ecran WEB /journal
 ecran WEB /listes-d-attente
 ecran WEB /mes-acces
 ecran WEB /messagerie
+ecran WEB /mon-horaire
 ecran WEB /mon-suivi
 ecran WEB /nouveautes
 ecran WEB /objets-connectes
@@ -132,6 +135,11 @@ http GET /api/formulaires
 http GET /api/formulaires/usagers/{usager}/fiches
 http GET /api/gouvernance-ia
 http GET /api/gouvernance-ia/inventaire
+http GET /api/horaires/equipes
+http GET /api/horaires/equipes/{equipe}/semaine
+http GET /api/horaires/intervenants
+http GET /api/horaires/intervenants/{intervenant}
+http GET /api/horaires/mon-horaire
 http GET /api/interpretations/en-attente
 http GET /api/interpretations/{identifiant}
 http GET /api/interventions/charge
@@ -291,6 +299,12 @@ http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions
 http POST /api/fin-de-contrat/accuse-de-reception
 http POST /api/formulaires/{code}/usagers/{usager}
 http POST /api/gouvernance-ia/systemes/{systeme}/moteur
+http POST /api/horaires/absences/{identifiant}/annulation
+http POST /api/horaires/exceptions/{identifiant}/annulation
+http POST /api/horaires/intervenants/{intervenant}/absences
+http POST /api/horaires/intervenants/{intervenant}/exceptions
+http POST /api/horaires/intervenants/{intervenant}/versions
+http POST /api/horaires/mon-horaire/absences
 http POST /api/ingestion/mesures
 http POST /api/interpretations/{identifiant}/recommandations/{rang}/retenir
 http POST /api/interpretations/{identifiant}/revue
@@ -382,6 +396,7 @@ module demandes
 module dossier-sante
 module education
 module espace-usager
+module horaires
 module ia-assistance
 module identite
 module modele

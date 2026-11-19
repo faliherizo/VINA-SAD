@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.FinaliteDeConsentement;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
+import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
@@ -124,6 +125,12 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     .valeurs(SemenceDeValeur.de("USAGER_OU_PROCHE", "Usager ou proche"),
                             SemenceDeValeur.de("CENTRE_HOSPITALIER", "Centre hospitalier")));
 
+    /* Horaires (ADR-0033) : mêmes codes que la semence de production. */
+    private static final TypeDeReferentiel TYPES_D_ABSENCE = TypeDeReferentiel
+            .declarer(ReferentielsDesHoraires.TYPE_D_ABSENCE, "horaires")
+            .valeurs(SemenceDeValeur.de("VACANCES", "Vacances"), SemenceDeValeur.de("MALADIE", "Maladie"),
+                    SemenceDeValeur.de("FORMATION", "Formation"), SemenceDeValeur.de("AUTRE", "Autre"));
+
     private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
     private final ChargementDesReferentiels chargement;
     private final ConsulterLesReferentiels consultation;
@@ -152,7 +159,9 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         .avecReferentiels(ReferentielsDeLOrganisation.PROGRAMME,
                                 ReferentielsDeLOrganisation.SERVICE_OFFERT, ReferentielsDeLOrganisation.TYPE_D_UNITE),
                 DescripteurDeModule.declarer("demandes", "1", Set.of(), Set.of("demande"), false)
-                        .avecReferentiels(ReferentielsDesDemandes.PRIORITE, ReferentielsDesDemandes.PROVENANCE)));
+                        .avecReferentiels(ReferentielsDesDemandes.PRIORITE, ReferentielsDesDemandes.PROVENANCE),
+                DescripteurDeModule.declarer("horaires", "1", Set.of(), Set.of("horaire"), false)
+                        .avecReferentiels(ReferentielsDesHoraires.TYPE_D_ABSENCE)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -184,6 +193,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 motifsDeFermeture(), TYPES_DE_BENEFICIAIRE, PROGRAMMES, SERVICES, TYPES_D_UNITE, FINALITES, MOYENS_DE_RECUEIL));
         declares.addAll(FICHE_USAGER);
         declares.addAll(DEMANDES);
+        declares.add(TYPES_D_ABSENCE);
         chargement = new ChargementDesReferentiels(CatalogueDesReferentiels.constituer(modules, declares),
                 this, () -> new UUID(0xA, compteur.incrementAndGet()));
         DepotModulesDuTenant aucunModule = new DepotModulesDuTenant() {

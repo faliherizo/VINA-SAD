@@ -157,6 +157,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         ConsentementsParFinaliteDEssai.peupler(jdbc, etablissement, usager, marque);
         // Lot C1 (076) : demande, historique, orientation répondue et commentée, liste d'attente.
         DemandesDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot E1 (080) : horaire, exception et absence d'un intervenant, effacés avec l'établissement seul.
+        HorairesDEssai.peupler(jdbc, etablissement, marque);
         return usager;
     }
 
@@ -291,6 +293,12 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             assertThat(lignes(table, "usager_id", vise)).as("demandes détruites, verrous en ajout seul compris : " + table)
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celles d'un autre usager restent : " + table).isOne();
+        }
+        for (String table : java.util.List.of("horaire_type", "horaire_type_quart", "horaire_type_pause",
+                "horaire_type_secteur", "horaire_exception", "horaire_exception_plage", "absence_intervenant")) {
+            assertThat(lignes(table, "etablissement", ici.code()))
+                    .as("l'horaire d'un intervenant ne nomme aucun usager : la destruction ciblée le laisse : " + table)
+                    .isPositive();
         }
         assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
         assertThat(lignes("usager", "identifiant", garde)).isOne();
@@ -509,14 +517,19 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "consentement_finalite",
                         // Lot C1 (076) : historiques des demandes et orientations, effacés avec l'usager ou l'établissement.
                         "demande_evenement", "demande_orientation", "demande_orientation_commentaire",
-                        "liste_attente_priorite");
+                        "liste_attente_priorite",
+                        // Lot E1 (080) : horaires en ajout seul, absences et exceptions annulées une fois; effacés
+                        // avec l'établissement seul — aucune ligne n'y nomme un usager.
+                        "horaire_type", "horaire_type_quart", "horaire_type_pause", "horaire_type_secteur",
+                        "horaire_exception", "horaire_exception_plage", "absence_intervenant");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
                 + "'historique_des_taches_en_ajout_seul', 'historique_de_la_fiche_en_ajout_seul', "
                 + "'consigne_retiree_sans_reecriture', 'consentements_par_finalite_en_ajout_seul', "
-                + "'historique_des_demandes_en_ajout_seul', 'orientation_repondue_une_fois')", String.class);
-        assertThat(fonctions).hasSize(11).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'historique_des_demandes_en_ajout_seul', 'orientation_repondue_une_fois', "
+                + "'horaire_en_ajout_seul', 'annulation_inscrite_une_fois')", String.class);
+        assertThat(fonctions).hasSize(13).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

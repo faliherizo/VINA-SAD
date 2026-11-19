@@ -95,6 +95,14 @@ public class ConfigurationRoles {
     private static final List<String> DEMANDES = List.of(DEMANDES_CONSULTER, DEMANDES_RECEVOIR,
             "demandes.demandes.traiter", "demandes.orientations.gerer", LISTES_CONSULTER,
             "demandes.listes-d-attente.gerer");
+    /*
+     * Horaires et absences (critère 5.1, ADR-0033) : chacun lit son horaire et déclare ses absences; le
+     * pilotage clinique voit la semaine de ses équipes et gère leurs horaires, exceptions et absences.
+     */
+    private static final List<String> MON_HORAIRE = List.of("horaires.mon-horaire.consulter",
+            "horaires.absences.declarer");
+    private static final List<String> HORAIRES_DES_EQUIPES = List.of("horaires.equipe.consulter",
+            "horaires.horaires.gerer");
     private static final String APPAIRER = "objets-connectes.appareils.appairer";
     private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
@@ -129,8 +137,8 @@ public class ConfigurationRoles {
 
     public static List<ModeleDeRole> modeles() {
         return List.of(
-                de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(Stream.concat(ACTES_DE_SOIN.stream(),
-                                DEMANDES.stream()).toList(), PROFIL, MESSAGES,
+                de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(Stream.of(ACTES_DE_SOIN, DEMANDES,
+                                MON_HORAIRE).flatMap(List::stream).toList(), PROFIL, MESSAGES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
@@ -143,14 +151,16 @@ public class ConfigurationRoles {
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER)),
-                de(ROLE_TS_INSCRIPTION, "Inscription", true, PROFIL, USAGERS_CONSULTER, "usager.usagers.inscrire",
+                de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, USAGERS_CONSULTER,
+                        "usager.usagers.inscrire",
                         DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER,
                         CONSENTEMENTS_GERER, CONSENTEMENTS_CONSULTER, "telesurveillance.cohorte.consulter",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, SUIVIS_GERER, "telesurveillance.suivis.inscrire",
                         ALLERGIES, CONSENTEMENT_AIDE, ORGANISATION_CONSULTER, POINTS_DE_SERVICE, RAPPELS_CONSULTER,
-                        APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer", CATALOGUE),
-                de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, avec(DEMANDES, PROFIL, MESSAGES, JOURNAL,
+                        APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer", CATALOGUE)),
+                de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, avec(Stream.of(DEMANDES, MON_HORAIRE,
+                        HORAIRES_DES_EQUIPES).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,

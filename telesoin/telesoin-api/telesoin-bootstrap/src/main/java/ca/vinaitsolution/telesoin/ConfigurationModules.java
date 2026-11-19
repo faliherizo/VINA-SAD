@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
+import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
@@ -186,6 +187,18 @@ public class ConfigurationModules {
                 .avecPermissions("demandes.consulter", "demandes.recevoir", "demandes.traiter", "orientations.gerer",
                         "listes-d-attente.consulter", "listes-d-attente.gerer")
                 .avecReferentiels(ReferentielsDesDemandes.PRIORITE, ReferentielsDesDemandes.PROVENANCE);
+    }
+
+    /**
+     * Horaires, exceptions, absences et disponibilités des intervenants (critère 5.1 du Devis, ADR-0033).
+     * Au-dessus de l'organisation : les secteurs desservis sont ses territoires, la portée est celle de ses
+     * équipes, et le port d'attache d'un intervenant y est déjà rattaché (ADR-0024).
+     */
+    @Bean
+    public DescripteurDeModule moduleHoraires() {
+        return DescripteurDeModule.declarer("horaires", VERSION, Set.of("organisation"), Set.of("horaire"), false)
+                .avecPermissions("mon-horaire.consulter", "absences.declarer", "equipe.consulter", "horaires.gerer")
+                .avecReferentiels(ReferentielsDesHoraires.TYPE_D_ABSENCE);
     }
 
     @Bean
