@@ -36,6 +36,7 @@
     <jacoco.version>0.8.12</jacoco.version>
     <pitest.version>1.17.4</pitest.version>
     <pitest.junit5.version>1.2.3</pitest.junit5.version>
+    <cucumber.version>7.22.2</cucumber.version>
   </properties>
 
   <dependencyManagement>
@@ -62,6 +63,13 @@
         <scope>test</scope>
       </dependency>
       <dependency>
+        <groupId>io.cucumber</groupId>
+        <artifactId>cucumber-bom</artifactId>
+        <version>${cucumber.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
         <groupId>org.testcontainers</groupId>
         <artifactId>testcontainers-bom</artifactId>
         <version>${testcontainers.version}</version>
@@ -71,7 +79,55 @@
     </dependencies>
   </dependencyManagement>
 
+  <!--
+    Scénarios BDD (Gherkin, en français) : chaque module range les siens dans src/bdd, à côté de
+    src/main — les cas d'essai d'abord (src/bdd/cas-d-essai/*.md), puis les fonctionnalités
+    (src/bdd/resources/bdd/<module>/**/*.feature) et leurs étapes (src/bdd/java). Ils s'exécutent
+    avec les autres essais, et JaCoCo compte ce qu'ils couvrent.
+  -->
+  <dependencies>
+    <dependency>
+      <groupId>io.cucumber</groupId>
+      <artifactId>cucumber-java</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.cucumber</groupId>
+      <artifactId>cucumber-junit-platform-engine</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.platform</groupId>
+      <artifactId>junit-platform-suite</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
   <build>
+    <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>sources-bdd</id>
+            <phase>generate-test-sources</phase>
+            <goals><goal>add-test-source</goal></goals>
+            <configuration>
+              <sources><source>src/bdd/java</source></sources>
+            </configuration>
+          </execution>
+          <execution>
+            <id>ressources-bdd</id>
+            <phase>generate-test-resources</phase>
+            <goals><goal>add-test-resource</goal></goals>
+            <configuration>
+              <resources><resource><directory>src/bdd/resources</directory></resource></resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
     <pluginManagement>
       <plugins>
         <plugin>
