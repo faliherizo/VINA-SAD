@@ -165,6 +165,9 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("ConnecterUnAppareil.appairagesDe", "appareils appairés : modèle, numéro de série, état, sans "
                     + "mesure; l'appairage est journalisé (APPAIRER_APPAREIL), les trames le sont à la lecture"),
             Map.entry("ConnecterUnAppareil.lister", "appareils appairés : modèle, numéro de série, état, sans mesure"),
+            Map.entry("ConsulterLesPlansDIntervention.types", CONFIGURATION),
+            Map.entry("RedigerLesPlansDIntervention.responsables", "équipes et intervenants actifs qu'on peut "
+                    + "nommer responsables d'un plan : annuaire de l'établissement, sans usager"),
             Map.entry("ConsulterLeCatalogueDesAppareils.modeles", CONFIGURATION),
             Map.entry("ConsulterLeCatalogueDesAppareils.modele", CONFIGURATION),
             Map.entry("ConsulterLeCatalogueDesAppareils.exigerLaConsultation", GARDE),
