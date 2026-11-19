@@ -295,7 +295,45 @@ public enum ActeJournalise {
      * en garde la preuve; le journal dit qui l'a consigné, et quand, au même titre que l'octroi d'un
      * accès à un tiers.
      */
-    DECLARER_CONSENTEMENT_A_UNE_FINALITE("Consentement à une finalité consigné (accord, refus ou révocation)", true);
+    DECLARER_CONSENTEMENT_A_UNE_FINALITE("Consentement à une finalité consigné (accord, refus ou révocation)", true),
+
+    /*
+     * Devis 16.13 et 18.13 (lot 11, ADR-0031) — chaque lecture d'un renseignement de santé laisse une
+     * trace. Un acte par matière, et non une « consultation » unique : une enquête cherche qui a lu
+     * les notes d'une personne, non qui a ouvert un écran. Les lectures faites par l'équipe au sujet
+     * d'une personne sont cliniques, comme CONSULTER_DOSSIER; les files de travail, le registre et
+     * ce que la personne lit d'elle-même ne le sont pas : ils ne font pas un intervenant actif.
+     */
+    CONSULTER_LES_NOTES_D_INTERVENTION("Consultation des notes d'intervention d'un usager", true),
+    CONSULTER_LES_SYNTHESES("Consultation des synthèses d'aide à l'interprétation", true),
+    CONSULTER_LES_FORMULAIRES_REMPLIS("Consultation des formulaires remplis au sujet d'un usager", true),
+    CONSULTER_LES_CONSIGNES_DE_SECURITE("Consultation des consignes de sécurité d'un usager", true),
+    CONSULTER_LES_TRAMES("Consultation des trames reçues d'un objet connecté", true),
+    CONSULTER_LES_MESSAGES("Consultation des messages échangés avec un usager", true),
+    CONSULTER_LES_CONSENTEMENTS("Consultation des consentements d'un usager", false),
+    CONSULTER_LE_REGISTRE_DES_USAGERS("Recherche ou consultation au registre des usagers", false),
+    CONSULTER_LA_FILE_DES_DEMANDES("Consultation d'une file de demandes, d'orientations ou d'attente", false),
+    CONSULTER_LES_TACHES("Consultation de la file ou de l'historique des tâches", false),
+    CONSULTER_L_ESPACE_USAGER("Consultation de son espace par l'usager ou son proche", false),
+
+    /* Transmissions (devis 16.13) : ce qui quitte la plateforme ou parvient à une autre personne. */
+    ENVOYER_UN_MESSAGE("Message transmis à un usager ou à son équipe", true),
+    TRANSMETTRE_LES_DONNEES("Remise du paquet de données à l'organisme consignée", false),
+
+    /* Actions administratives (devis 16.13) restées sans trace jusqu'au lot 11. */
+    ADMINISTRER_UN_ETABLISSEMENT("Établissement ou contrat administré par l'exploitation", false),
+    APPLIQUER_UN_MODELE("Modèle de paramétrage capturé ou appliqué", false),
+    ADMINISTRER_LE_PARC("Appareil du parc entré, attribué ou changé d'état", false),
+    CHANGER_SON_MOT_DE_PASSE("Changement de son propre mot de passe", false),
+    MODIFIER_SON_PROFIL("Modification de son profil professionnel", false),
+
+    /*
+     * Authentifications (devis 18.13, 18.14). L'ouverture et ses refus sont OUVRIR_SESSION; la fin
+     * d'une session et le verrouillage d'un compte ont leur acte propre : une enquête sur un poste
+     * partagé cherche quand la session s'est fermée, et une attaque par essais se lit au verrouillage.
+     */
+    FERMER_SESSION("Fermeture d'une session (déconnexion, inactivité ou compte retiré)", false),
+    VERROUILLER_UN_COMPTE("Compte ou second facteur verrouillé après des échecs répétés", false);
 
     private final String libelle;
     private final boolean clinique;

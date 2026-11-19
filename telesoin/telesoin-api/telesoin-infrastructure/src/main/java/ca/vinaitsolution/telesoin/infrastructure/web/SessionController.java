@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.infrastructure.securite.EtablirLaSessionHttp;
+import ca.vinaitsolution.telesoin.infrastructure.securite.FermetureDeSession;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import ca.vinaitsolution.telesoin.infrastructure.securite.UtilisateurTelesoin;
 import jakarta.servlet.http.HttpServletRequest;
@@ -60,14 +61,18 @@ public class SessionController {
     /** Limitation de débit des tentatives (devis 18.14). */
     private final FreinDesTentatives frein;
 
+    /** La déconnexion se consigne comme les autres fermetures de session (devis 18.13). */
+    private final FermetureDeSession fermeture;
+
     public SessionController(OuvrirUneSession ouvrirUneSession, GererLesComptes gererLesComptes,
                              FournisseurContexte fournisseurContexte,
-                             EtablirLaSessionHttp etablir, FreinDesTentatives frein) {
+                             EtablirLaSessionHttp etablir, FreinDesTentatives frein, FermetureDeSession fermeture) {
         this.ouvrirUneSession = ouvrirUneSession;
         this.gererLesComptes = gererLesComptes;
         this.fournisseurContexte = fournisseurContexte;
         this.etablir = etablir;
         this.frein = frein;
+        this.fermeture = fermeture;
     }
 
     public record DemandeConnexion(@NotBlank String identifiant, @NotBlank String motDePasse) {
@@ -265,11 +270,7 @@ public class SessionController {
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void fermer(HttpServletRequest requete) {
-        HttpSession session = requete.getSession(false);
-        if (session != null) {
-            session.invalidate();
-        }
-        SecurityContextHolder.clearContext();
+        fermeture.fermer(requete.getSession(false), FermetureDeSession.DECONNEXION);
     }
 
     /**

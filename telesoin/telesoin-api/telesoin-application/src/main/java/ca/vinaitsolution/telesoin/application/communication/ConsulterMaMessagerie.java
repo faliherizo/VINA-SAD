@@ -1,10 +1,12 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.communication.Conversation;
 import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -70,6 +72,7 @@ public class ConsulterMaMessagerie {
                          List<VueConversation> conversations) {
     }
 
+    @Journalise(ActeJournalise.CONSULTER_LES_MESSAGES)
     public Resume executer(ContexteAutorisation contexte) {
         // Le magasinier, l'administration des comptes et l'extraction n'ont pas de correspondance :
         // leur ouvrir une messagerie vide poserait la question de savoir pourquoi elle l'est.

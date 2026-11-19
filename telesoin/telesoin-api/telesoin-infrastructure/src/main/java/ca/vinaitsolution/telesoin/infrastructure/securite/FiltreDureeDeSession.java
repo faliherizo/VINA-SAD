@@ -10,7 +10,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import org.springframework.lang.NonNull;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -39,9 +38,11 @@ public class FiltreDureeDeSession extends OncePerRequestFilter {
     static final String ETABLISSEMENT_A_REVALIDER = "X-Telesoin-Etablissement-Federation";
 
     private final Clock horloge;
+    private final FermetureDeSession fermeture;
 
-    public FiltreDureeDeSession(Clock horloge) {
+    public FiltreDureeDeSession(Clock horloge, FermetureDeSession fermeture) {
         this.horloge = horloge;
+        this.fermeture = fermeture;
     }
 
     @Override
@@ -55,14 +56,14 @@ public class FiltreDureeDeSession extends OncePerRequestFilter {
         Instant maintenant = horloge.instant();
         if (aRevalider(session, maintenant)) {
             String etablissement = EtablirLaSessionHttp.etablissementFederation(session).orElse("");
-            fermer(session);
+            fermeture.fermer(session, FermetureDeSession.REVALIDATION);
             reponse.setHeader(ETABLISSEMENT_A_REVALIDER, etablissement);
             RefusDeSession.ecrire(reponse, HttpServletResponse.SC_UNAUTHORIZED, "revalidation",
                     "Votre session doit être revalidée auprès du service d'identités de votre établissement.");
             return;
         }
         if (inactive(session, maintenant)) {
-            fermer(session);
+            fermeture.fermer(session, FermetureDeSession.INACTIVITE);
             RefusDeSession.ecrire(reponse, HttpServletResponse.SC_UNAUTHORIZED, "inactivite",
                     "Votre session a été fermée après une période d'inactivité. Reconnectez-vous.");
             return;
@@ -82,10 +83,5 @@ public class FiltreDureeDeSession extends OncePerRequestFilter {
         return session.getAttribute(EtablirLaSessionHttp.DERNIERE_ACTIVITE) instanceof Instant derniere
                 && session.getAttribute(EtablirLaSessionHttp.INACTIVITE) instanceof Long secondes
                 && !maintenant.isBefore(derniere.plus(Duration.ofSeconds(secondes)));
-    }
-
-    private static void fermer(HttpSession session) {
-        session.invalidate();
-        SecurityContextHolder.clearContext();
     }
 }

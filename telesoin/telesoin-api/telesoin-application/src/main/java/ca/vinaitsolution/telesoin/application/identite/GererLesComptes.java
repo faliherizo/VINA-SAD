@@ -103,6 +103,7 @@ public class GererLesComptes {
     }
 
     /** Chacun change le sien : l'ancien mot de passe est exigé, l'administration n'y sert à rien. */
+    @Journalise(ActeJournalise.CHANGER_SON_MOT_DE_PASSE)
     public void changerSonMotDePasse(ContexteAutorisation contexte, String ancien,
                                      String nouveau) {
         CompteUtilisateur compte = charger(contexte.identifiantUtilisateur());

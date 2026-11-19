@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.donnees;
 
+import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.donnees.ContenuDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotFinsDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotPaquetsDeDonnees;
@@ -7,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.FinDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.PaquetDeDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -62,7 +65,8 @@ public class ConduireLaFinDeContrat {
     }
 
     /** Écrit le paquet de l'établissement en clôture vers la destination et en garde la preuve. */
-    public VuePaquet produire(ContexteAutorisation contexte, String code, OutputStream destination) {
+    @Journalise(ActeJournalise.EXPORTER_LES_DONNEES)
+    public VuePaquet produire(ContexteAutorisation contexte, @EtablissementVise String code, OutputStream destination) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         FinDeContrat fin = engagee(code);
         fin.exigerQueLaRemiseResteAFaire();
@@ -75,7 +79,8 @@ public class ConduireLaFinDeContrat {
         return VuePaquet.de(paquet);
     }
 
-    public VueFinDeContrat remettre(ContexteAutorisation contexte, String code, RemiseDemandee demande) {
+    @Journalise(ActeJournalise.TRANSMETTRE_LES_DONNEES)
+    public VueFinDeContrat remettre(ContexteAutorisation contexte, @EtablissementVise String code, RemiseDemandee demande) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         FinDeContrat fin = engagee(code);
         PaquetDeDonnees paquet = paquets.lister(fin.etablissement()).stream()

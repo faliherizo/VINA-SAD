@@ -27,7 +27,9 @@ class EncadrementDeSessionTest {
     private static final Instant T0 = Instant.parse("2026-11-18T14:00:00Z");
 
     private final HorlogeReglable horloge = new HorlogeReglable(T0);
-    private final FiltreDureeDeSession duree = new FiltreDureeDeSession(horloge);
+    private final FiltreDureeDeSession duree = new FiltreDureeDeSession(horloge,
+            new FermetureDeSession(org.mockito.Mockito.mock(
+                    ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications.class)));
     private final FiltreProtectionDesActions protection = new FiltreProtectionDesActions(horloge);
     private MockHttpSession session;
 

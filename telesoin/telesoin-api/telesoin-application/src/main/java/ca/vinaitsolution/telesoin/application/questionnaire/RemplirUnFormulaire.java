@@ -80,6 +80,7 @@ public class RemplirUnFormulaire {
      * <p>Une réponse de l'usager saisie par l'intervenant au téléphone porte le même mode de collecte;
      * c'est donc la destination de la version répondue, non le mode, qui distingue une fiche.
      */
+    @Journalise(ActeJournalise.CONSULTER_LES_FORMULAIRES_REMPLIS)
     public List<VueFiche> fiches(ContexteAutorisation contexte, IdentifiantUsager usager) {
         contexte.exigerPermission("questionnaires.formulaires.remplir", Role.ROLE_TS_INTERVENANT);
         exigerUsager(contexte, usager);

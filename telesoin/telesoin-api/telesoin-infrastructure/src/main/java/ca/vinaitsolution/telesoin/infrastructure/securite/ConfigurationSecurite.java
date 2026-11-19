@@ -55,13 +55,18 @@ public class ConfigurationSecurite {
     /** Horloge des durées de session : inactivité, revalidation, fraîcheur de la preuve d'identité. */
     private final java.time.Clock horloge;
 
+    /** Toute fermeture de session passe par elle, et laisse sa trace au journal (ADR-0031). */
+    private final FermetureDeSession fermeture;
+
     public ConfigurationSecurite(
             @org.springframework.beans.factory.annotation.Value(
                     "${telesoin.securite.entetes-de-developpement:false}")
-            boolean entetesDeDeveloppement, ComptesEnVigueur comptesEnVigueur, java.time.Clock horloge) {
+            boolean entetesDeDeveloppement, ComptesEnVigueur comptesEnVigueur, java.time.Clock horloge,
+            FermetureDeSession fermeture) {
         this.entetesDeDeveloppement = entetesDeDeveloppement;
         this.comptesEnVigueur = comptesEnVigueur;
         this.horloge = horloge;
+        this.fermeture = fermeture;
     }
 
     @Bean
@@ -410,11 +415,11 @@ public class ConfigurationSecurite {
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 // Dès le contexte chargé de la session, avant toute autre décision : la session d'un
                 // compte détruit n'a plus rien à demander.
-                .addFilterAfter(new FiltreSessionEnVigueur(comptesEnVigueur), SecurityContextHolderFilter.class)
+                .addFilterAfter(new FiltreSessionEnVigueur(comptesEnVigueur, fermeture), SecurityContextHolderFilter.class)
                 // Puis ses bornes (inactivité, revalidation institutionnelle), puis ses contrôles
                 // renforcés (second facteur à enrôler, réauthentification) : une session échue n'a
                 // pas à apprendre qu'elle devrait se réauthentifier (ADR-0025).
-                .addFilterAfter(new FiltreDureeDeSession(horloge), FiltreSessionEnVigueur.class)
+                .addFilterAfter(new FiltreDureeDeSession(horloge, fermeture), FiltreSessionEnVigueur.class)
                 .addFilterAfter(new FiltreProtectionDesActions(horloge), FiltreDureeDeSession.class)
                 .addFilterBefore(new FiltreIdentite(entetesDeDeveloppement),
                         UsernamePasswordAuthenticationFilter.class)

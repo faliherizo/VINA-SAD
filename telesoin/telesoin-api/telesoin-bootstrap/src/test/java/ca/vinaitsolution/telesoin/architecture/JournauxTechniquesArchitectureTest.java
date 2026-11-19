@@ -1,0 +1,230 @@
+package ca.vinaitsolution.telesoin.architecture;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Devis 16.15 (lot 11, ADR-0031) — les journaux techniques ne reçoivent aucun renseignement de santé.
+ *
+ * <p>Le journal d'utilisation dit qui a lu quoi, par références; le journal technique (la sortie
+ * des {@code Logger}) sert au diagnostic, il est lu par l'exploitation, copié, conservé par
+ * l'hébergeur : un NAM ou une valeur clinique qui y tomberait sortirait du périmètre protégé. Le
+ * contrôle est fait <strong>au texte des sources</strong>, parce que c'est là qu'une fuite
+ * s'introduit :
+ *
+ * <ul>
+ *   <li>seules les classes inventoriées ({@link #CLASSES_QUI_JOURNALISENT}) écrivent au journal
+ *       technique, chacune avec ce qu'elle y écrit — une nouvelle venue doit être revue;</li>
+ *   <li>aucun appel de journalisation ne reçoit un argument dont le nom désigne une identité, une
+ *       valeur clinique, un corps de requête ou de message, ni le message d'une exception — celui
+ *       d'un client HTTP ou d'un serveur de courriel cite l'adresse demandée ou le destinataire;</li>
+ *   <li>aucune configuration ne monte au niveau DEBUG ou TRACE, ni n'imprime les requêtes SQL et
+ *       leurs valeurs, ni ne trace les corps de requête HTTP.</li>
+ * </ul>
+ *
+ * <p>Le contrôle dynamique est {@code JournalTechniqueSansRenseignementDeSanteTest} (adaptateurs) et
+ * {@code JournauxTechniquesSurPostgresTest} (parcours HTTP sur la vraie base).
+ */
+@DisplayName("Aucun renseignement de santé dans les journaux techniques (devis 16.15, ADR-0031)")
+class JournauxTechniquesArchitectureTest {
+
+    private static final List<Path> SOURCES = List.of(
+            Path.of("..", "telesoin-domain", "src", "main", "java"),
+            Path.of("..", "telesoin-application", "src", "main", "java"),
+            Path.of("..", "telesoin-infrastructure", "src", "main", "java"),
+            Path.of("src", "main", "java"));
+
+    private static final List<Path> CONFIGURATIONS = List.of(
+            Path.of("src", "main", "resources"),
+            Path.of("..", "telesoin-infrastructure", "src", "main", "resources"));
+
+    /** Classe qui écrit au journal technique → ce qu'elle y écrit, et seulement cela. */
+    private static final Map<String, String> CLASSES_QUI_JOURNALISENT = Map.of(
+            "ConfigurationModules", "clé et date de retrait d'un module absent de la version déployée",
+            "OrdonnanceurEcheances", "nombres d'éléments traités par les tâches planifiées",
+            "AspectJournalisation", "acte dont la trace n'a pu s'écrire, et l'exception de la base; aucun "
+                    + "argument de l'acte",
+            "JournalDesAuthentificationsAuJournal", "journal de sécurité : établissement, compte de connexion, "
+                    + "motif technique; ni mot de passe ni jeton",
+            "AnnuaireFhirDossierClinique", "adresse du serveur, nom du paramètre et nature de l'échec; jamais le "
+                    + "critère cherché",
+            "PasserelleJournalSeul", "canal et identifiant interne de l'usager; jamais le corps du message",
+            "PasserelleCourrielSmtp", "identifiant interne de l'usager et nature de l'échec; jamais l'adresse",
+            "RevalidationDesDiffusions", "identifiant de la connexion temps réel et motif du refus d'accès");
+
+    /**
+     * Argument d'appel admis malgré la liste des noms interdits (classe : argument) → motif. Les
+     * messages d'un refus d'accès du domaine sont rédigés par le code, sans donnée.
+     */
+    private static final Map<String, String> ARGUMENTS_ADMIS = Map.of(
+            "RevalidationDesDiffusions:refus.getMessage()", "message d'un AccesRefuse du domaine, rédigé par le "
+                    + "code : « Connexion temps réel inconnue. », « Abonnement refusé. »");
+
+    private static final Pattern ECRITURE_AU_JOURNAL = Pattern.compile(
+            "LoggerFactory|System\\.getLogger|java\\.util\\.logging|System\\.(out|err)\\b|printStackTrace\\(");
+
+    private static final Pattern APPEL = Pattern.compile("\\b[A-Z][A-Z_]*\\.(trace|debug|info|warn|error)\\(");
+
+    /** Noms d'arguments qui désignent une identité, une valeur clinique ou un contenu. */
+    private static final Pattern ARGUMENT_INTERDIT = Pattern.compile("(?i)(\\b(nam|nom|prenom|nomAffichage"
+            + "|dateDeNaissance|naissance|telephone|courriel|destinataire|valeur|valeurs|contenu|corps|body|texte"
+            + "|note|notes|resume|mesure|mesures|diagnostic|terme|recherche|requete|request|payload|identite)\\b"
+            + "|\\.getMessage\\(\\)|\\.message\\(\\)|\\.getBody|toString\\(\\))");
+
+    private static final Pattern CHAINE = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"");
+
+    private static final Pattern CONFIGURATION_BAVARDE = Pattern.compile(
+            "(?im)^\\s*[\\w.\\-]+\\s*:\\s*(DEBUG|TRACE|ALL)\\s*$|show[-_]sql\\s*[:=]\\s*true"
+                    + "|org\\.hibernate\\.(SQL|orm\\.jdbc\\.bind|type)|log-request-details\\s*:\\s*true");
+
+    private static final Pattern TRACE_DES_REQUETES = Pattern.compile(
+            "CommonsRequestLoggingFilter|AbstractRequestLoggingFilter|ContentCachingRequestWrapper");
+
+    private record Source(String classe, String texte) {
+    }
+
+    private static List<Source> sources() {
+        List<Source> sources = new ArrayList<>();
+        for (Path racine : SOURCES) {
+            try (Stream<Path> fichiers = Files.walk(racine)) {
+                fichiers.filter(fichier -> fichier.toString().endsWith(".java")).forEach(fichier -> {
+                    String nom = fichier.getFileName().toString();
+                    sources.add(new Source(nom.substring(0, nom.length() - ".java".length()), lire(fichier)));
+                });
+            } catch (IOException illisible) {
+                throw new UncheckedIOException(illisible);
+            }
+        }
+        return sources;
+    }
+
+    private static String lire(Path fichier) {
+        try {
+            return Files.readString(fichier);
+        } catch (IOException illisible) {
+            throw new UncheckedIOException(illisible);
+        }
+    }
+
+    /** Le texte de l'appel jusqu'à sa parenthèse fermante, chaînes comprises. */
+    static String appelComplet(String texte, int ouverture) {
+        int profondeur = 0;
+        boolean dansUneChaine = false;
+        for (int rang = ouverture; rang < texte.length(); rang++) {
+            char caractere = texte.charAt(rang);
+            if (dansUneChaine) {
+                if (caractere == '\\') {
+                    rang++;
+                } else if (caractere == '"') {
+                    dansUneChaine = false;
+                }
+            } else if (caractere == '"') {
+                dansUneChaine = true;
+            } else if (caractere == '(') {
+                profondeur++;
+            } else if (caractere == ')' && --profondeur == 0) {
+                return texte.substring(ouverture + 1, rang);
+            }
+        }
+        throw new IllegalStateException("appel non refermé");
+    }
+
+    /** Les arguments interdits d'un appel, une fois ses chaînes littérales retirées. */
+    static SortedSet<String> argumentsInterdits(String classe, String appel) {
+        SortedSet<String> interdits = new TreeSet<>();
+        Matcher argument = ARGUMENT_INTERDIT.matcher(CHAINE.matcher(appel).replaceAll("\"\""));
+        while (argument.find()) {
+            interdits.add(argument.group());
+        }
+        interdits.removeIf(interdit -> ARGUMENTS_ADMIS.keySet().stream()
+                .anyMatch(admis -> admis.startsWith(classe + ":") && admis.endsWith(interdit)));
+        return interdits;
+    }
+
+    @Test
+    @DisplayName("seules les classes inventoriées écrivent au journal technique, et aucune du domaine ou de "
+            + "l'application")
+    void classesInventoriees() {
+        SortedSet<String> ecrivent = new TreeSet<>();
+        for (Source source : sources()) {
+            if (ECRITURE_AU_JOURNAL.matcher(source.texte()).find()) {
+                ecrivent.add(source.classe());
+            }
+        }
+
+        assertThat(ecrivent).as("classes qui écrivent au journal technique")
+                .containsExactlyInAnyOrderElementsOf(CLASSES_QUI_JOURNALISENT.keySet());
+    }
+
+    @Test
+    @DisplayName("aucun appel de journalisation ne reçoit un NAM, un nom, une valeur clinique, un corps ou "
+            + "le message d'une exception")
+    void argumentsSansRenseignement() {
+        SortedSet<String> fautes = new TreeSet<>();
+        int appels = 0;
+        for (Source source : sources()) {
+            Matcher appel = APPEL.matcher(source.texte());
+            while (appel.find()) {
+                appels++;
+                String texte = appelComplet(source.texte(), appel.end() - 1);
+                argumentsInterdits(source.classe(), texte)
+                        .forEach(interdit -> fautes.add(source.classe() + " : " + interdit));
+            }
+        }
+
+        assertThat(appels).as("appels de journalisation trouvés").isGreaterThanOrEqualTo(15);
+        assertThat(fautes).as("arguments qui exposeraient un renseignement").isEmpty();
+    }
+
+    @Test
+    @DisplayName("le contrôle reconnaît une fuite, et ne prend pas une chaîne littérale pour un argument")
+    void controleEprouve() {
+        assertThat(argumentsInterdits("X", "\"Recherche {} ({}={})\", adresse, parametre, valeur"))
+                .containsExactly("valeur");
+        assertThat(argumentsInterdits("X", "\"Courriel non remis : {}\", echec.getMessage()"))
+                .containsExactly(".getMessage()");
+        assertThat(argumentsInterdits("X", "\"message « {} » du nom {}\", envoi.usager()")).isEmpty();
+        assertThat(argumentsInterdits("RevalidationDesDiffusions", "\"refus : {}\", refus.getMessage()")).isEmpty();
+        assertThat(appelComplet("JOURNAL.info(\"a (b\", f(x)) + 1", "JOURNAL.info".length()))
+                .isEqualTo("\"a (b\", f(x)");
+    }
+
+    @Test
+    @DisplayName("aucune configuration ne monte au niveau DEBUG, n'imprime le SQL et ses valeurs, ni ne trace "
+            + "les corps de requête")
+    void configurationSobre() throws IOException {
+        SortedSet<String> bavardes = new TreeSet<>();
+        for (Path racine : CONFIGURATIONS) {
+            if (!Files.isDirectory(racine)) {
+                continue;
+            }
+            try (Stream<Path> fichiers = Files.walk(racine)) {
+                for (Path fichier : fichiers.filter(chemin -> chemin.toString().matches(".*\\.(ya?ml|properties|xml)"))
+                        .toList()) {
+                    Matcher bavard = CONFIGURATION_BAVARDE.matcher(lire(fichier));
+                    while (bavard.find()) {
+                        bavardes.add(fichier.getFileName() + " : " + bavard.group().strip());
+                    }
+                }
+            }
+        }
+        sources().stream().filter(source -> TRACE_DES_REQUETES.matcher(source.texte()).find())
+                .forEach(source -> bavardes.add(source.classe() + " : trace des requêtes HTTP"));
+
+        assertThat(bavardes).as("configurations qui écriraient des renseignements au journal technique").isEmpty();
+    }
+}

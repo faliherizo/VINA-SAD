@@ -148,6 +148,7 @@ public class PasserUnAppel {
         depot.enregistrer(session);
     }
 
+    @Journalise(ActeJournalise.TERMINER_APPEL)
     public void annuler(ContexteAutorisation contexte, String identifiantAppel) {
         SessionAppel session = charger(contexte, identifiantAppel);
         session.annuler(horloge.instant());

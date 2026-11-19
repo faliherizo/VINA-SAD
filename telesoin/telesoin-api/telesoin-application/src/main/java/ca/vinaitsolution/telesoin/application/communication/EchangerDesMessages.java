@@ -1,9 +1,11 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
 import ca.vinaitsolution.telesoin.domain.communication.Message;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
@@ -49,6 +51,7 @@ public class EchangerDesMessages {
                              String libelleRoleAuteur, String contenu, Instant envoyeA, boolean lu) {
     }
 
+    @Journalise(ActeJournalise.ENVOYER_UN_MESSAGE)
     public UUID envoyer(ContexteAutorisation contexte, IdentifiantUsager usager, String contenu) {
         Instant maintenant = horloge.instant();
 
@@ -68,6 +71,7 @@ public class EchangerDesMessages {
         return message.identifiant();
     }
 
+    @Journalise(ActeJournalise.CONSULTER_LES_MESSAGES)
     public Page<VueMessage> fil(ContexteAutorisation contexte, IdentifiantUsager usager,
                                 Pagination pagination) {
         portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);

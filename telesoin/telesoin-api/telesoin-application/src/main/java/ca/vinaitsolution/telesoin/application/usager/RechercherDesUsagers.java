@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.usager;
 
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
@@ -47,6 +49,7 @@ public class RechercherDesUsagers {
                               String numeroDeDossier, String adresse) {
     }
 
+    @Journalise(ActeJournalise.CONSULTER_LE_REGISTRE_DES_USAGERS)
     public Page<VueResultat> rechercher(ContexteAutorisation contexte, CommandeRecherche commande,
                                         Pagination pagination) {
         contexte.exigerPermission("usager.usagers.consulter",

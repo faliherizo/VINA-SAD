@@ -88,6 +88,7 @@ public class GererLesUsagers {
 
     // ------------------------------------------------------------------ Registre local
 
+    @Journalise(ActeJournalise.CONSULTER_LE_REGISTRE_DES_USAGERS)
     public Page<VueUsager> rechercher(ContexteAutorisation contexte, String terme,
                                       Pagination pagination) {
         contexte.exigerPermission("usager.usagers.consulter",
@@ -96,6 +97,7 @@ public class GererLesUsagers {
         return depot.rechercher(contexte, terme, pagination).transformer(GererLesUsagers::versVue);
     }
 
+    @Journalise(ActeJournalise.CONSULTER_LE_REGISTRE_DES_USAGERS)
     public VueUsager consulter(ContexteAutorisation contexte, IdentifiantUsager identifiant) {
         contexte.exigerPermission("usager.usagers.consulter",
                 Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT,
@@ -126,6 +128,7 @@ public class GererLesUsagers {
      * <p>Le drapeau « déjà inscrit » évite le geste le plus coûteux : rapatrier une seconde fois une
      * personne qu'on suit déjà, et scinder son historique clinique en deux fiches.
      */
+    @Journalise(ActeJournalise.CONSULTER_LE_REGISTRE_DES_USAGERS)
     public VueAnnuaire chercherAuDossierClinique(ContexteAutorisation contexte, String terme) {
         contexte.exigerPermission("usager.usagers.inscrire", Role.ROLE_TS_INSCRIPTION);
 
@@ -141,6 +144,7 @@ public class GererLesUsagers {
     }
 
     /** Compare l'identité du dossier clinique et la fiche locale, sans rien modifier. */
+    @Journalise(ActeJournalise.CONSULTER_LE_REGISTRE_DES_USAGERS)
     public RapprochementUsager comparer(ContexteAutorisation contexte, String nam) {
         contexte.exigerPermission("usager.usagers.inscrire", Role.ROLE_TS_INSCRIPTION);
 

@@ -130,6 +130,7 @@ public class DocumenterUneIntervention {
         return rectification.identifiant().toString();
     }
 
+    @Journalise(ActeJournalise.CONSULTER_LES_NOTES_D_INTERVENTION)
     public Page<VueNote> notesDe(ContexteAutorisation contexte, IdentifiantUsager usager,
                                  Pagination pagination) {
         contexte.exigerPermission("dossier-sante.dossier.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);

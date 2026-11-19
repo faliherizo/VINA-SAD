@@ -1,7 +1,9 @@
 package ca.vinaitsolution.telesoin.application.espaceusager;
 
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.mesure.DepotMesures;
 import ca.vinaitsolution.telesoin.domain.mesure.DepotMesuresAttendues;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
@@ -109,6 +111,7 @@ public class ConsulterEspaceUsager {
                          List<QuestionnaireAremplir> questionnaires, boolean toutEstFait) {
     }
 
+    @Journalise(ActeJournalise.CONSULTER_L_ESPACE_USAGER)
     public Espace executer(ContexteAutorisation contexte, IdentifiantUsager usager) {
         Instant maintenant = horloge.instant();
 

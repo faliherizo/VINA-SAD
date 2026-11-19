@@ -1,9 +1,11 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.communication.Rappel;
 import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.mesure.DepotMesuresAttendues;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
 import ca.vinaitsolution.telesoin.domain.mesure.StatutMesureAttendue;
@@ -50,6 +52,7 @@ public class ConsulterMesRappels {
                             boolean enRetard, String message) {
     }
 
+    @Journalise(ActeJournalise.CONSULTER_L_ESPACE_USAGER)
     public List<VueRappel> executer(ContexteAutorisation contexte, IdentifiantUsager usager) {
         Instant maintenant = horloge.instant();
 

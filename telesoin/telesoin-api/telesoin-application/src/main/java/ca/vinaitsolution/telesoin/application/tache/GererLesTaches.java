@@ -203,6 +203,7 @@ public class GererLesTaches {
      * <p>Mêmes habilitations et même portée que la file : une adresse saisie à la main ne doit pas
      * ouvrir l'historique d'une tâche que la file a cachée.
      */
+    @Journalise(ActeJournalise.CONSULTER_LES_TACHES)
     public VueHistorique historique(ContexteAutorisation contexte, String identifiant) {
         contexte.exigerPermission(CONSULTER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
                 Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
@@ -252,6 +253,7 @@ public class GererLesTaches {
         depot.enregistrer(tache);
     }
 
+    @Journalise(ActeJournalise.CONSULTER_LES_TACHES)
     public Page<VueTache> file(ContexteAutorisation contexte, DepotTaches.CritereTaches critere,
                                Pagination pagination) {
         contexte.exigerPermission(CONSULTER,

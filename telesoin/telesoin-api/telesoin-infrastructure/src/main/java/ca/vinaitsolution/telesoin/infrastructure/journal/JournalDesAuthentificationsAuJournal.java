@@ -50,9 +50,26 @@ public class JournalDesAuthentificationsAuJournal implements JournalDesAuthentif
         consigner(etablissement, compte, true);
     }
 
+    @Override
+    public void verrouillage(IdentifiantEtablissement etablissement, String compte, String motif) {
+        SECURITE.warn("Verrouillage — établissement {}, compte {}, motif : {}", etablissement, compte, motif);
+        consigner(etablissement, compte, ActeJournalise.VERROUILLER_UN_COMPTE, true);
+    }
+
+    @Override
+    public void fermeture(IdentifiantEtablissement etablissement, String compte, String cause) {
+        SECURITE.info("Session fermée — établissement {}, compte {}, cause : {}", etablissement, compte, cause);
+        consigner(etablissement, compte, ActeJournalise.FERMER_SESSION, true);
+    }
+
     private void consigner(IdentifiantEtablissement etablissement, String compte, boolean reussie) {
+        consigner(etablissement, compte, ActeJournalise.OUVRIR_SESSION, reussie);
+    }
+
+    private void consigner(IdentifiantEtablissement etablissement, String compte, ActeJournalise acte,
+                           boolean reussie) {
         try {
-            depot.consigner(EntreeJournal.de(etablissement, compte, Set.of(), ActeJournalise.OUVRIR_SESSION, null,
+            depot.consigner(EntreeJournal.de(etablissement, compte, Set.of(), acte, null,
                     horloge.instant(), 0, reussie));
         } catch (RuntimeException indisponible) {
             SECURITE.error("Journal d'utilisation indisponible pour une authentification de l'établissement {}.",

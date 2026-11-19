@@ -186,6 +186,16 @@ final class AuthentificationEnMemoire {
             lignes.add("REUSSITE|" + etablissement.code() + "|" + compte + "|" + voie);
         }
 
+        @Override
+        public void verrouillage(IdentifiantEtablissement etablissement, String compte, String motif) {
+            lignes.add("VERROUILLAGE|" + etablissement.code() + "|" + compte + "|" + motif);
+        }
+
+        @Override
+        public void fermeture(IdentifiantEtablissement etablissement, String compte, String cause) {
+            lignes.add("FERMETURE|" + etablissement.code() + "|" + compte + "|" + cause);
+        }
+
         boolean contient(String fragment) {
             return lignes.stream().anyMatch(ligne -> ligne.contains(fragment));
         }
