@@ -356,6 +356,12 @@ type Theme = 'clair' | 'sombre' | 'systeme';
       gap: 2px;
       width: max-content;
       max-width: min(22rem, calc(100vw - 2rem));
+      /* L'en-tête est collé en haut : faire défiler la page ne rapproche jamais le bas d'un menu
+         plus haut que la fenêtre. Le menu défile donc lui-même, sinon ses dernières entrées
+         restent inatteignables (« Administration » dépassait 720 px de haut). */
+      max-height: 65dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
       padding: var(--ts-espace-2);
       background: var(--ts-surface);
       border: 1px solid var(--ts-bordure);
