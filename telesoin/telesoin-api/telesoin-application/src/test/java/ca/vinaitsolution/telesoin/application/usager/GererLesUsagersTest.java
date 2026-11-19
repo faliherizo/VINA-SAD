@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.usager;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.doubles.FicheUsagerEnMemoire;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -14,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.usager.AnnuaireDossierClinique;
+import ca.vinaitsolution.telesoin.domain.usager.ChangementDeChamp;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.RapprochementUsager;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
@@ -49,13 +51,15 @@ class GererLesUsagersTest {
 
     private UsagersEnMemoire depot;
     private AnnuaireSimule annuaire;
+    private FicheUsagerEnMemoire.Historique historique;
     private GererLesUsagers cas;
 
     @BeforeEach
     void preparer() {
         depot = new UsagersEnMemoire();
         annuaire = new AnnuaireSimule();
-        cas = new GererLesUsagers(depot, annuaire, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        historique = new FicheUsagerEnMemoire.Historique();
+        cas = new GererLesUsagers(depot, annuaire, Clock.fixed(MAINTENANT, ZoneOffset.UTC), historique);
     }
 
     private ContexteAutorisation inscription() {
@@ -102,6 +106,22 @@ class GererLesUsagersTest {
                     .as("le lien avec les mesures déjà reçues ne doit pas se rompre")
                     .isEqualTo(premiere.identifiant());
             assertThat(seconde.nom()).isEqualTo("Tremblay-Côté");
+            assertThat(historique.modifications).as("critère 3.4 : le nom réécrit entre à l'historique")
+                    .singleElement().satisfies(modification -> {
+                        assertThat(modification.auteur()).isEqualTo("agent.inscription");
+                        assertThat(modification.survenueA()).isEqualTo(MAINTENANT);
+                        assertThat(modification.changements()).containsExactly(new ChangementDeChamp(
+                                ChangementDeChamp.NOM, "Tremblay", "Tremblay-Côté"));
+                    });
+        }
+
+        @Test
+        @DisplayName("une saisie identique ne laisse aucune version vide à l'historique")
+        void saisieIdentique() {
+            cas.creer(inscription(), saisieLouise());
+            cas.creer(inscription(), saisieLouise());
+
+            assertThat(historique.modifications).isEmpty();
         }
 
         @Test

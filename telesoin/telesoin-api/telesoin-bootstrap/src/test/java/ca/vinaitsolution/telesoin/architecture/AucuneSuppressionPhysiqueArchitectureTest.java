@@ -78,6 +78,9 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "première vérification",
             "DepotPortsDAttacheJdbc", "port d'attache d'un intervenant retiré : rattachement administratif, non "
                     + "clinique; l'acte est journalisé (RATTACHER_UN_INTERVENANT)",
+            "DepotFichesUsagerJdbc", "adresses, personnes-ressources et identifiants sources d'une fiche remplacés "
+                    + "en bloc : coordonnées, non clinique; l'état précédent reste en clair à l'historique de la fiche, "
+                    + "en ajout seul (Liquibase 073), et l'acte est journalisé (MODIFIER_LA_FICHE_USAGER)",
             "DepotRattachementsDesUsagersJdbc", "programmes d'un usager remplacés en bloc : rattachement "
                     + "administratif, non clinique, sans rien d'écrit au dossier; l'acte est journalisé "
                     + "(RATTACHER_UN_USAGER)",

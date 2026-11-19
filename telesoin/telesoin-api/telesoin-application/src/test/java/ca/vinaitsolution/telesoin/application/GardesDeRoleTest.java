@@ -98,7 +98,8 @@ class GardesDeRoleTest {
          * est exactement ce qu'on veut d'une barrière tombée.
          */
         GererLesEtablissements etablissements = new GererLesEtablissements(null, null, null, vise -> HORLOGE);
-        GererLesUsagers usagers = new GererLesUsagers(new DepotsEnMemoire.Usagers(), null, HORLOGE);
+        GererLesUsagers usagers = new GererLesUsagers(new DepotsEnMemoire.Usagers(), null, HORLOGE,
+                new ca.vinaitsolution.telesoin.application.doubles.FicheUsagerEnMemoire.Historique());
         RedigerQuestionnaire questionnaires = new RedigerQuestionnaire(
                 new DepotsEnMemoire.RedactionQuestionnaires(),
                 new DepotsEnMemoire.Provenances(), null, HORLOGE);

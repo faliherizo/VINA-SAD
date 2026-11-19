@@ -11,6 +11,14 @@ const gardeConsultationDuDossier = gardePermission(
   'ROLE_TS_PILOTAGE',
 );
 
+/** Recopie l'appel {@code exigerPermission} de la consultation de la fiche (GererLaFicheUsager). */
+const gardeConsultationDeLaFiche = gardePermission(
+  'usager.fiches.consulter',
+  'ROLE_TS_INTERVENANT',
+  'ROLE_TS_INSCRIPTION',
+  'ROLE_TS_PILOTAGE',
+);
+
 /**
  * Routage de l'application.
  *
@@ -195,6 +203,25 @@ const declarees: Routes = [
     loadComponent: () =>
       import('./fonctionnalites/dossier-sante/page-dossier-sante').then(
         (module) => module.PageDossierSante,
+      ),
+  },
+  {
+    // Critères 3.2 à 3.5 (ADR-0026) : la fiche synthèse de l'usager, ouverte par la permission de la
+    // fiche — l'inscription la lit et la tient sans lire le dossier de télésuivi.
+    path: 'usagers/:identifiant/fiche',
+    title: "Fiche de l'usager — VINA TÉLÉSOIN",
+    canActivate: [gardeAuthentification, gardeConsultationDeLaFiche],
+    loadComponent: () =>
+      import('./fonctionnalites/fiche-usager/fiche-usager').then((module) => module.FicheUsager),
+  },
+  {
+    // Critère 3.4 : l'historique de la fiche, sous la même permission que la fiche.
+    path: 'usagers/:identifiant/fiche/historique',
+    title: 'Historique de la fiche — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeConsultationDeLaFiche],
+    loadComponent: () =>
+      import('./fonctionnalites/fiche-usager/historique-de-la-fiche').then(
+        (module) => module.HistoriqueDeLaFiche,
       ),
   },
   {

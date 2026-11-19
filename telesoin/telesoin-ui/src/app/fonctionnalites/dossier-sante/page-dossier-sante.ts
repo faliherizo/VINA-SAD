@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 
 import { peutAccomplirLActe } from '../../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { BandeauConsignes } from '../../partage/bandeau-consignes';
 import { PanneauInterpretation } from '../interpretation/panneau-interpretation';
 import { DossierSante } from './dossier-sante';
 
@@ -20,8 +21,11 @@ import { DossierSante } from './dossier-sante';
 @Component({
   selector: 'ts-page-dossier-sante',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DossierSante, PanneauInterpretation],
+  imports: [DossierSante, PanneauInterpretation, BandeauConsignes],
   template: `
+    <!-- Critère 3.5 : les consignes de sécurité en vigueur, avant le dossier. -->
+    <ts-bandeau-consignes [usager]="identifiant()" />
+
     <ts-dossier-sante [identifiant]="identifiant()" [peutEcrire]="peutConsigner()" />
 
     @if (peutLireLesInterpretations()) {

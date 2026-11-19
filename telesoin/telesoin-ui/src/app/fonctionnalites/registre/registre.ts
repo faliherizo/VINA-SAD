@@ -1,11 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { MasqueNam, NamPipe, namEstValide, normaliserNam } from '../../partage/nam';
+import { RechercheDetaillee } from '../fiche-usager/recherche-detaillee';
 import { ServiceRegistre, VueIdentite } from './service-registre';
 
 type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
@@ -30,7 +32,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
 @Component({
   selector: 'ts-registre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ChargeurProgressif, TuileIndicateur, DatePipe, NamPipe, MasqueNam],
+  imports: [FormsModule, RouterLink, ChargeurProgressif, TuileIndicateur, DatePipe, NamPipe, MasqueNam, RechercheDetaillee],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -111,6 +113,9 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
               </button>
             }
           </div>
+
+          <!-- Critère 3.3 : les critères distincts, repliés sous la recherche rapide qu'ils complètent. -->
+          <ts-recherche-detaillee />
 
           @if (creationOuverte()) {
             <form class="formulaire" (ngSubmit)="creer()">
@@ -208,7 +213,13 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
                 <tbody>
                   @for (fiche of service.elements(); track fiche.identifiant) {
                     <tr>
-                      <th scope="row">{{ fiche.nomAffichage }}</th>
+                      <th scope="row">
+                        @if (peutLireLaFiche()) {
+                          <a [routerLink]="['/usagers', fiche.identifiant, 'fiche']">{{ fiche.nomAffichage }}</a>
+                        } @else {
+                          {{ fiche.nomAffichage }}
+                        }
+                      </th>
                       <td class="chiffres">{{ fiche.nam | nam }}</td>
                       <td>{{ fiche.dateDeNaissance | date: 'longDate' }}</td>
                       <td>
@@ -670,6 +681,16 @@ export class Registre implements OnInit {
   protected readonly peutImporter = computed(() =>
     // Même permission que la création et les imports de GererLesUsagers (DYN-09).
     this.contexte.possedeLaPermission('usager.usagers.inscrire', 'ROLE_TS_INSCRIPTION'),
+  );
+
+  /** La fiche SAD de chaque personne (critère 3.2), sous sa propre permission (GererLaFicheUsager). */
+  protected readonly peutLireLaFiche = computed(() =>
+    this.contexte.possedeLaPermission(
+      'usager.fiches.consulter',
+      'ROLE_TS_INTERVENANT',
+      'ROLE_TS_INSCRIPTION',
+      'ROLE_TS_PILOTAGE',
+    ),
   );
 
   protected nam = '';

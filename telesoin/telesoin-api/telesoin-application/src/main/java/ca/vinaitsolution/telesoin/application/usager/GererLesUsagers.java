@@ -11,7 +11,10 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.usager.AnnuaireDossierClinique;
+import ca.vinaitsolution.telesoin.domain.usager.ChangementDeChamp;
+import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.ModificationDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.usager.LectureDeFichierDUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.RapprochementUsager;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
@@ -51,11 +54,18 @@ public class GererLesUsagers {
     private final DepotUsagers depot;
     private final AnnuaireDossierClinique annuaire;
     private final Clock horloge;
+    private final DepotHistoriqueDeLaFiche historique;
 
-    public GererLesUsagers(DepotUsagers depot, AnnuaireDossierClinique annuaire, Clock horloge) {
+    /**
+     * @param historique historique de la fiche (critère 3.4) : une identité réécrite par une saisie, un
+     *                   rapatriement ou un import y laisse sa valeur avant et après
+     */
+    public GererLesUsagers(DepotUsagers depot, AnnuaireDossierClinique annuaire, Clock horloge,
+                           DepotHistoriqueDeLaFiche historique) {
         this.depot = depot;
         this.annuaire = annuaire;
         this.horloge = horloge;
+        this.historique = historique;
     }
 
     public record VueUsager(String identifiant, String nam, String namFormate, String nom,
@@ -236,16 +246,25 @@ public class GererLesUsagers {
     private Usager enregistrer(ContexteAutorisation contexte, Usager.Identite identite,
                                SourceUsager source) {
         Instant maintenant = horloge.instant();
+        List<ChangementDeChamp> changements = new ArrayList<>();
 
         Usager usager = depot.parNam(contexte, identite.nam())
                 .map(existant -> {
+                    Usager.Identite avant = existant.identite();
                     existant.decrire(identite, source, maintenant);
+                    changements.addAll(ChangementDeChamp.deLIdentite(avant, existant.identite()));
                     return existant;
                 })
                 .orElseGet(() -> Usager.inscrire(contexte.etablissement(), identite, source,
                         maintenant, contexte.identifiantUtilisateur()));
 
         depot.enregistrer(usager);
+        // Après la fiche, non avant : une version d'historique ne doit jamais décrire un changement
+        // que le registre aurait refusé d'enregistrer.
+        if (!changements.isEmpty()) {
+            historique.ajouter(new ModificationDeLaFiche(usager.identifiant(), usager.etablissement(),
+                    contexte.identifiantUtilisateur(), maintenant, changements));
+        }
         return usager;
     }
 

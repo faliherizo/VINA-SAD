@@ -28,6 +28,48 @@
       "module": "organisation",
       "parent": null,
       "attributs": []
+    },
+    {
+      "cle": "langue",
+      "libelle": "Langues de communication",
+      "module": "usager",
+      "parent": null,
+      "attributs": []
+    },
+    {
+      "cle": "type-d-adresse",
+      "libelle": "Types d'adresse",
+      "module": "usager",
+      "parent": null,
+      "attributs": []
+    },
+    {
+      "cle": "lien-avec-l-usager",
+      "libelle": "Liens avec l'usager",
+      "module": "usager",
+      "parent": null,
+      "attributs": []
+    },
+    {
+      "cle": "role-de-personne-ressource",
+      "libelle": "Rôles des personnes-ressources",
+      "module": "usager",
+      "parent": null,
+      "attributs": []
+    },
+    {
+      "cle": "systeme-source",
+      "libelle": "Systèmes sources d'identifiants",
+      "module": "usager",
+      "parent": null,
+      "attributs": []
+    },
+    {
+      "cle": "categorie-de-consigne-de-securite",
+      "libelle": "Catégories de consigne de sécurité",
+      "module": "usager",
+      "parent": null,
+      "attributs": []
     }
   ],
   "valeurs": {
@@ -808,6 +850,227 @@
         "code": "PORT_D_ATTACHE",
         "libelleFrancais": "Port d'attache",
         "libelleAnglais": null,
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "langue": [
+      {
+        "id": "00000010-0000-4000-8000-000000000001",
+        "code": "FR",
+        "libelleFrancais": "Français",
+        "libelleAnglais": "French",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000010-0000-4000-8000-000000000002",
+        "code": "EN",
+        "libelleFrancais": "Anglais",
+        "libelleAnglais": "English",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "type-d-adresse": [
+      {
+        "id": "00000011-0000-4000-8000-000000000001",
+        "code": "DOMICILE",
+        "libelleFrancais": "Domicile",
+        "libelleAnglais": "Home",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000011-0000-4000-8000-000000000002",
+        "code": "POSTALE",
+        "libelleFrancais": "Adresse postale",
+        "libelleAnglais": "Mailing address",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000011-0000-4000-8000-000000000003",
+        "code": "TEMPORAIRE",
+        "libelleFrancais": "Adresse temporaire",
+        "libelleAnglais": "Temporary address",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "lien-avec-l-usager": [
+      {
+        "id": "00000012-0000-4000-8000-000000000001",
+        "code": "CONJOINT",
+        "libelleFrancais": "Conjoint ou conjointe",
+        "libelleAnglais": "Spouse or partner",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000012-0000-4000-8000-000000000002",
+        "code": "ENFANT",
+        "libelleFrancais": "Enfant",
+        "libelleAnglais": "Child",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000012-0000-4000-8000-000000000003",
+        "code": "PARENT",
+        "libelleFrancais": "Parent",
+        "libelleAnglais": "Parent",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000012-0000-4000-8000-000000000004",
+        "code": "FRATRIE",
+        "libelleFrancais": "Frère ou sœur",
+        "libelleAnglais": "Sibling",
+        "ordre": 3,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000012-0000-4000-8000-000000000005",
+        "code": "AMI_OU_VOISIN",
+        "libelleFrancais": "Ami ou voisin",
+        "libelleAnglais": "Friend or neighbour",
+        "ordre": 4,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000012-0000-4000-8000-000000000006",
+        "code": "AUTRE",
+        "libelleFrancais": "Autre",
+        "libelleAnglais": "Other",
+        "ordre": 5,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "role-de-personne-ressource": [
+      {
+        "id": "00000013-0000-4000-8000-000000000001",
+        "code": "PERSONNE_A_JOINDRE",
+        "libelleFrancais": "Personne à joindre en cas d'urgence",
+        "libelleAnglais": "Emergency contact",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000002",
+        "code": "PROCHE_AIDANT",
+        "libelleFrancais": "Proche aidant",
+        "libelleAnglais": "Caregiver",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000003",
+        "code": "REPRESENTANT_LEGAL",
+        "libelleFrancais": "Représentant légal (mandataire, tuteur, curateur)",
+        "libelleAnglais": "Legal representative",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "systeme-source": [
+      {
+        "id": "00000014-0000-4000-8000-000000000001",
+        "code": "ICLSC",
+        "libelleFrancais": "I-CLSC",
+        "libelleAnglais": "I-CLSC",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000014-0000-4000-8000-000000000002",
+        "code": "IPM",
+        "libelleFrancais": "Index patient maître (IPM)",
+        "libelleAnglais": "Master patient index (MPI)",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "categorie-de-consigne-de-securite": [
+      {
+        "id": "00000015-0000-4000-8000-000000000001",
+        "code": "RISQUE_AU_DOMICILE",
+        "libelleFrancais": "Risque au domicile",
+        "libelleAnglais": "Home hazard",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000002",
+        "code": "CONSIGNE_DE_DEPLACEMENT",
+        "libelleFrancais": "Consigne de déplacement",
+        "libelleAnglais": "Travel instruction",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000003",
+        "code": "INTERVENTION_A_DEUX",
+        "libelleFrancais": "Intervention à deux",
+        "libelleAnglais": "Two-person visit",
         "ordre": 2,
         "active": true,
         "parent": null,

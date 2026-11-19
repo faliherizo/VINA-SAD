@@ -23,8 +23,28 @@
           "texte": "Fichier .csv, .txt ou .tsv. Le numéro d'assurance maladie sert de clé : relancer le même fichier ne crée pas de doublon. Le compte rendu énumère chaque ligne refusée avec son motif."
         },
         {
+          "titre": "Recherche détaillée",
+          "texte": "« Recherche détaillée » : nom, prénom, date de naissance, numéro d'assurance maladie, numéro de dossier, adresse (début de la rue, municipalité ou code postal) et identifiant source (I-CLSC, index patient maître), chacun dans son champ. Les critères donnés se cumulent; au moins un est requis. Chaque personne trouvée mène à sa fiche."
+        },
+        {
+          "titre": "Ouvrir la fiche de l'usager",
+          "texte": "Le nom d'une personne au registre, ou « Ouvrir la fiche de l'usager » depuis son dossier, ouvre sa fiche synthèse : identité et coordonnées, numéro de dossier, langue, préférences, adresses (dont le lieu de prestation), personnes-ressources, identifiants sources, allergies et problèmes de santé actifs, et consignes de sécurité."
+        },
+        {
+          "titre": "Modifier la fiche",
+          "texte": "« Modifier la fiche » ouvre le formulaire à la place de la fiche. Une seule adresse est le lieu de prestation; une personne-ressource a un lien, un rôle et au moins un téléphone ou un courriel; le code postal a la forme A1A 1A1. « Enregistrer la fiche » : si quelqu'un l'a modifiée entre-temps, l'enregistrement est refusé — rechargez la page pour repartir de sa version. L'identité (nom, NAM, naissance) se corrige au registre."
+        },
+        {
+          "titre": "Historique de la fiche",
+          "texte": "« Historique de la fiche » : chaque modification, la plus récente d'abord, avec son auteur, sa date et son heure, et chaque champ avant et après — identité comprise. L'historique ne se corrige pas."
+        },
+        {
+          "titre": "Consignes de sécurité",
+          "texte": "« Ajouter une consigne » : catégorie, texte, date de début et, si on la connaît, date de fin. Une consigne en vigueur s'affiche en bandeau « Attention » en tête de la fiche, du dossier de télésuivi et du dossier de santé. Elle ne se supprime pas : « Retirer », avec un motif; elle reste lisible parmi les consignes de l'usager."
+        },
+        {
           "titre": "Règle",
-          "texte": "L'inscription et l'import sont réservés aux agents d'inscription ; les autres métiers consultent le registre et y recherchent une personne."
+          "texte": "L'inscription et l'import sont réservés aux agents d'inscription ; les autres métiers consultent le registre et y recherchent une personne. La fiche se lit par ceux qui consultent le registre; elle se modifie par l'inscription et l'intervenante; les consignes de sécurité se donnent et se retirent par l'intervenante et le pilotage clinique."
         }
       ]
     },

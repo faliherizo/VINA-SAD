@@ -31,6 +31,7 @@ import ca.vinaitsolution.telesoin.domain.rapport.DepotRapports;
 import ca.vinaitsolution.telesoin.domain.communication.RegistreDePresence;
 import ca.vinaitsolution.telesoin.domain.profil.DepotProfils;
 import ca.vinaitsolution.telesoin.domain.usager.AnnuaireDossierClinique;
+import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
 import ca.vinaitsolution.telesoin.application.objetconnecte.ConnecterUnAppareil;
@@ -389,8 +390,9 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public GererLesUsagers gererLesUsagers(DepotUsagers depotUsagers,
-                                           AnnuaireDossierClinique annuaire, Clock horloge) {
-        return new GererLesUsagers(depotUsagers, annuaire, horloge);
+                                           AnnuaireDossierClinique annuaire, Clock horloge,
+                                           DepotHistoriqueDeLaFiche historiqueDeLaFiche) {
+        return new GererLesUsagers(depotUsagers, annuaire, horloge, historiqueDeLaFiche);
     }
 
     @Bean

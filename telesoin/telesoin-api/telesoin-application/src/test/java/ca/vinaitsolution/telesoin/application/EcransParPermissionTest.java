@@ -53,7 +53,8 @@ class EcransParPermissionTest {
     @Test
     @DisplayName("registre : le format d'import se lit sous la consultation du registre")
     void formatDImport() {
-        GererLesUsagers registre = new GererLesUsagers(new DepotsEnMemoire.Usagers(), null, HORLOGE);
+        GererLesUsagers registre = new GererLesUsagers(new DepotsEnMemoire.Usagers(), null, HORLOGE,
+                new ca.vinaitsolution.telesoin.application.doubles.FicheUsagerEnMemoire.Historique());
 
         assertThat(registre.colonnesDImport(en(Role.ROLE_TS_INSCRIPTION)))
                 .isEqualTo(LectureDeFichierDUsagers.colonnesAttendues());

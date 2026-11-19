@@ -3,6 +3,7 @@ import { Page } from '@playwright/test';
 import { PLAN_DE_NAVIGATION } from '../../src/app/noyau/plan-de-navigation';
 import { identiteDuScenario } from './connexion';
 import { modeDEmploiLivre } from './mode-d-emploi-livre';
+import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
@@ -2369,6 +2370,10 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot A1 (critère 1.3) : structure modifiable, rattachements, paramètres par lieu et charge.
   await simulerLeSocleOrganisationnel(page, ORGANISATION_SIMULEE);
+
+  // Lot B1 (critères 3.2 à 3.5) : fiche synthèse, historique, recherche détaillée, consignes. Après le
+  // registre, dont la route générale couvrirait sinon ces adresses.
+  await simulerLaFicheUsager(page);
 
   await page.route('**/api/organisation/mes-equipes', async (route) => {
     await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });
