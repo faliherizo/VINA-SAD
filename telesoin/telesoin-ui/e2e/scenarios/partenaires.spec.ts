@@ -96,7 +96,7 @@ test.describe('Répertoire des partenaires (critères 8.1, 8.3)', () => {
 
     await page.getByLabel('Type de partenaire').selectOption({ label: 'Résidence privée pour aînés (RPA)' });
     await page.getByLabel('Téléphone', { exact: true }).fill('418-555-0120');
-    await page.getByRole('checkbox', { name: 'RLS de La Côte-de-Gaspé' }).check();
+    await page.getByRole('group', { name: 'Territoires desservis' }).getByRole('checkbox').first().check();
     await page.getByRole('checkbox', { name: 'Soins infirmiers' }).check();
     await page.getByLabel('Nom du responsable').fill('Anne Roy');
     await page.getByLabel('Téléphone du responsable').fill('418-555-0121');
@@ -148,7 +148,7 @@ test.describe('Orientation et mandats (critères 2.4, 8.4, 8.5)', () => {
     await expect(mandats).toContainText('pris en charge par inf.tremblay : Appel à la fille');
 
     await page.getByRole('button', { name: 'Écrire à EÉSAD de la Côte' }).click();
-    await page.getByLabel('Message').fill('Pouvez-vous passer jeudi?');
+    await page.getByRole('textbox', { name: 'Message' }).fill('Pouvez-vous passer jeudi?');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(mandats).toContainText('Pouvez-vous passer jeudi?');
 
@@ -193,14 +193,15 @@ test.describe('Portail du partenaire (critères 8.2, 8.4 à 8.6)', () => {
     await expect(page.getByRole('list', { name: 'Mes mandats' })).toContainText('Chute sans blessure apparente');
 
     await page.getByRole('button', { name: 'Écrire à l’établissement au sujet de Tremblay, Louise' }).click();
-    await page.getByLabel('Message').fill('Visite reportée à mardi.');
+    await page.getByRole('textbox', { name: 'Message' }).fill('Visite reportée à mardi.');
     await page.getByRole('button', { name: 'Envoyer' }).click();
     await expect(page.getByRole('list', { name: 'Mes mandats' })).toContainText('Visite reportée à mardi.');
   });
 
-  test('le portail reste fermé à qui n’est pas partenaire', async ({ page }) => {
+  test('le portail reste fermé à qui n’est pas partenaire : l’écran n’est pas offert', async ({ page }) => {
     await ouvrir(page, 'intervenant', '/portail-partenaire');
-    await expect(page.getByRole('alert')).toContainText('Permission requise absente');
-    await verifierLEtat(page, 'Portail — refusé');
+    await expect(page.getByRole('heading', { name: 'Bonjour' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Portail partenaire/ })).toHaveCount(0);
+    await verifierLEtat(page, 'Portail — non offert');
   });
 });
