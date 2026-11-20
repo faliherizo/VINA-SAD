@@ -50,7 +50,7 @@
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
 | Devis — fonctionnel (1.1 à 12.2) | 70 | 27 | 25 | 18 | — |
-| Devis — technologique (13.1 à 23.12) | 111 | 14 | 26 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
+| Devis — technologique (13.1 à 23.12) | 111 | 14 | 32 | 12 | 42 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 15 | 3 | 2 ⚪ hors logiciel |
 
 Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2, A4 et G
@@ -242,7 +242,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 10 | Consentements par finalité | 16.18 | ✅ Fait (ADR-0028, Liquibase 075) — reste portail, recherche, saisie par l'usager |
 | 11 | Journalisation complète | 16.13, 18.13, 16.15 | ✅ Fait — develop `859cdd8` (16.15 ✅ ; politique de journalisation à rédiger par l’organisme) |
 | 12 | Accès de soutien encadré | 16.7 | ✅ Fait (ADR-0037, Liquibase 083) — reste processus documentaire et accès bastion; 16.7 reste 🟡 tant que la preuve n'est pas produite |
-| 13 | Haute disponibilité et observabilité | 17.5, 13.8, 14.4, 19.2 | ⏳ À traiter — dépendances à obtenir hors ligne |
+| 13 | Haute disponibilité et observabilité | 17.5, 13.8, 14.4, 19.2 | 🟡 En partie (ADR-0049, Liquibase 093) — sessions HTTP partagées en base, verrou ShedLock sur chaque tâche planifiée, quotas par client et freins d'authentification partagés, version par en-tête `Api-Version`, métriques Prometheus par point d'entrée sous jeton, `readiness` avec la base, règles SLI et alertes, sonde synthétique, sources du rapport mensuel; démonstration à deux instances sur PostgreSQL. 14.4 📄 → 🟡; 13.8 et 19.2 restent 🟡, 17.5 reste 🏗️. Reste : diffusion temps réel entre instances, authentification système à système (QR-29, lot 5), registre d'incidents (ITSM), infrastructure de l'hébergeur |
 | 14 | Chaîne de livraison, SBOM | 13.11, 16.3-16.5, 14.7 | 🟡 En partie (ADR-0046) — nomenclature CycloneDX en une commande, Dependency-Check, `npm audit`, Dependabot, workflow de sécurité, politique, registre, processus de changement; les cinq critères 📄 → 🟡; reste : CI à activer (images Trivy, analyse hebdomadaire), triages du registre à valider, Q-16.5, Q-14.7 |
 | 15 | Déclaration de l'IA, verrou de souveraineté | 20.3, 21.1-21.4 | ✅ Fait (ADR-0027, Liquibase 074) |
 | 16 | Notes de version, réversibilité, migration | 15.3, 22.2, 19.13 | 🟡 En partie — 15.3 et 22.2 réalisés mais 🟡 jusqu'aux preuves (exemple de fiche, exemple d'export) (ADR-0038, Liquibase 084); reste 19.13 (import des données de démarrage), FHIR R4 à confirmer (Q-22.2) |
