@@ -173,6 +173,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         SignaturesDEssai.peupler(jdbc, etablissement, usager, marque);
         // Lot G (089) : un service rendu, sa tâche, une correction refusée et sa décision, en ajout seul.
         ServicesRendusDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot E4 (091) : une attribution de cas et sa fin, en ajout seul.
+        ChargesDeCasDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -342,6 +344,12 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             assertThat(lignes(table, "usager_id", vise)).as("service rendu détruit, verrous compris : " + table)
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isPositive();
+        }
+        // Lot E4 (091) : l'attribution de cas part avec son usager, sa fin comprise.
+        for (String table : java.util.List.of("attribution_de_cas", "fin_attribution_de_cas")) {
+            assertThat(lignes(table, "usager_id", vise)).as("attribution détruite, verrous compris : " + table)
+                    .isZero();
+            assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
         }
         assertThat(lignes("competence_intervenant", "etablissement", ici.code()))
                 .as("la compétence d'un intervenant ne nomme aucun usager").isEqualTo(2);
@@ -614,7 +622,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // l'établissement, les règles avec l'établissement seulement.
                         "regle_de_signature", "document_signe", "acte_de_signature",
                         // Lot G (089) : services rendus, leurs versions, tâches et décisions, en ajout seul.
-                        "service_rendu", "service_rendu_version", "service_rendu_tache", "decision_correction_service");
+                        "service_rendu", "service_rendu_version", "service_rendu_tache", "decision_correction_service",
+                        // Lot E4 (091) : attributions de cas et leurs fins, en ajout seul.
+                        "attribution_de_cas", "fin_attribution_de_cas");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -627,8 +637,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'soutien_en_ajout_seul', 'consignation_en_ajout_seul', "
                 + "'complements_cliniques_en_ajout_seul', "
                 + "'planification_en_ajout_seul', 'signatures_en_ajout_seul', "
-                + "'services_rendus_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(23).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'services_rendus_en_ajout_seul', 'charges_de_cas_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(24).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

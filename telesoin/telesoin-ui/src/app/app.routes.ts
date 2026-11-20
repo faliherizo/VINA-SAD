@@ -231,6 +231,22 @@ const declarees: Routes = [
       import('./fonctionnalites/services-rendus/services-rendus').then((module) => module.ServicesRendus),
   },
   {
+    // Critère 5.9 (ADR-0045) : charge de travail planifiée et réalisée d'une équipe et de ses intervenants.
+    path: 'charge-de-travail',
+    title: 'Charge de travail — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/charges/charge-de-travail').then((module) => module.ChargeDeTravailEcran),
+  },
+  {
+    // Critère 5.10 (ADR-0045) : charges de cas, attribution des usagers aux intervenants et historique.
+    path: 'charges-de-cas',
+    title: 'Charges de cas — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/charges/charges-de-cas').then((module) => module.ChargesDeCasEcran),
+  },
+  {
     // Critères 7.1 à 7.6 (ADR-0043) : le service rendu d'une occurrence, ouvert depuis l'agenda.
     path: 'agenda/occurrences/:occurrence/service-rendu',
     title: 'Service rendu — VINA TÉLÉSOIN',

@@ -156,6 +156,18 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_PILOTAGE'],
         precision: 'Écarts autorisé, planifié, rendu; corrections à approuver',
       },
+      {
+        libelle: 'Charge de travail',
+        chemin: '/charge-de-travail',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Heures planifiées et réalisées par équipe et par intervenant',
+      },
+      {
+        libelle: 'Charges de cas',
+        chemin: '/charges-de-cas',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Usagers attribués à chaque intervenant, comparés à la cible',
+      },
     ],
   },
   {

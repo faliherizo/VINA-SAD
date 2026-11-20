@@ -1,0 +1,60 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/charge-de-travail",
+      "titre": "Charge de travail d'une équipe et de ses intervenants",
+      "pourQui": "Pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Il compare, sur une période, les heures planifiées (les interventions de l'agenda) aux heures réalisées (la durée des services rendus confirmés), pour l'équipe et pour chacun de ses intervenants, puis par type d'activité (visite à domicile, appel, téléconsultation, rencontre, coordination…)."
+        },
+        {
+          "titre": "Choisir l'équipe, la période et les filtres",
+          "texte": "Choisissez l'équipe (celles de votre portée), la période — 92 jours au plus; par défaut, le mois en cours —, puis, au besoin, le territoire de résidence de l'usager et le type d'activité, et « Afficher ». Une activité sans usager (rencontre, coordination) ne réside dans aucun territoire : un filtre de territoire l'écarte."
+        },
+        {
+          "titre": "Lire les heures",
+          "texte": "L'équipe compte chacune de ses activités une fois, assignées ou non; les activités sans intervenant assigné sont comptées à part. Chaque intervenant compte toutes les activités où il est assigné, celles d'une autre équipe à laquelle il prête main-forte comprises : une intervention conjointe compte pour chacun. Une occurrence annulée ne compte plus au planifié. Le réalisé est la durée de la version en vigueur du service rendu; une correction en attente n'y compte pas encore."
+        },
+        {
+          "titre": "Heures directes et indirectes",
+          "texte": "Elles ne sont pas encore distinguées : aucune donnée de la plateforme ne qualifie un type d'activité de direct ou d'indirect auprès de l'usager. L'écran le dit plutôt que de le supposer."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/charges-de-cas",
+      "titre": "Charges de cas et attribution des usagers",
+      "pourQui": "Pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Il montre, aujourd'hui, combien d'usagers chaque intervenant suit, comparé à la charge de cas cible de son port d'attache, puis la répartition par territoire de résidence et par programme : usagers rattachés, usagers qui ont un intervenant, capacité des intervenants attachés au territoire. On y attribue un usager à un intervenant et on termine une attribution."
+        },
+        {
+          "titre": "La cible",
+          "texte": "La cible est le paramètre « charge de cas cible par intervenant » du module Usagers : fixé pour l'établissement, il se surcharge par territoire ou par unité à l'écran « Paramètres par territoire ». Il vaut au port d'attache de l'intervenant; sans port d'attache, c'est la valeur de l'établissement. Zéro veut dire qu'aucune cible n'est fixée : l'écran ne dit alors ni dépassement ni place libre."
+        },
+        {
+          "titre": "Filtrer par territoire ou par programme",
+          "texte": "Les filtres portent sur l'usager. Avec un filtre, chaque intervenant montre ses usagers retenus sur l'ensemble de ses usagers, et seuls paraissent ceux qui en ont, ou qui ont leur port d'attache dans le territoire choisi."
+        },
+        {
+          "titre": "Attribuer un usager",
+          "texte": "Cherchez l'usager par son nom ou son NAM, ouvrez ses attributions, choisissez l'intervenant, son rôle auprès de l'usager et, au besoin, le jour à compter duquel l'attribution vaut (aujourd'hui par défaut, jamais à venir), puis « Attribuer ». Un rôle exclusif, comme l'intervenant pivot, n'a qu'un titulaire à la fois : terminez d'abord l'attribution en cours. Les rôles se règlent à l'écran Référentiels (« Rôles auprès de l'usager »)."
+        },
+        {
+          "titre": "Terminer une attribution",
+          "texte": "Une attribution ne se modifie pas : elle se termine, à compter d'un jour, avec un motif (départ, réorientation, erreur d'attribution). Elle reste à l'historique de l'usager, avec qui l'a attribuée et qui l'a terminée. Changer d'intervenant, c'est terminer l'une et en ajouter une autre."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Ce rôle n'a qu'un titulaire à la fois » : terminez l'attribution de son titulaire. « Cet usager est déjà attribué à… » : il l'est déjà à cet intervenant. « Choisissez un intervenant membre d'une équipe active de votre portée » : l'intervenant n'est membre d'aucune de vos équipes. « Dites pourquoi l'attribution prend fin » : le motif est obligatoire."
+        }
+      ]
+    }
+  ]
+}
