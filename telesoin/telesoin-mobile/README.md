@@ -107,6 +107,7 @@ téléphone au domicile. La notification poussée (lot 7.3) le remplacera.
 ```bash
 npm install
 npm run verifier     # types, et aucune fonction de service orpheline
+npm test             # essais de la tournée hors ligne et leur couverture
 npm start            # Expo ; « a » pour Android, « i » pour iOS
 ```
 
@@ -134,6 +135,62 @@ Vingt-huit scénarios : écran de connexion, barre d'onglets, étape du second f
 à cinq largeurs de téléphone et de tablette. Le rendu web n'est pas le rendu natif, mais la
 **boîte** de chaque élément est calculée par le même moteur de disposition (Yoga) : ce qui se croise
 là se croise sur l'appareil.
+
+## Application de l'intervenant (lot F, ADR-0050)
+
+La même application ouvre, à un compte qui porte `ROLE_TS_INTERVENANT`, deux onglets seulement :
+**Ma tournée** et **Mon compte** (l'onglet `tournee` est ouvert par le serveur à la permission
+`terrain.tournee.consulter`). Le code de la tournée vit sous `src/intervenant/`, sans React Native ni
+Expo, à l'exception de `appareil.ts` qui l'assemble; l'écran est `src/ecrans/MaTournee.tsx`.
+
+**Ce que fait l'écran.** L'horaire du jour (et des jours suivants que l'établissement a réglés), la fiche
+de chaque visite — consignes de sécurité en tête et encadrées, adresse du lieu de prestation, plan en
+vigueur résumé —, la saisie hors ligne de la confirmation du service et de la note d'intervention, l'état
+de chaque saisie en toutes lettres (en attente d'envoi, envoyée, en conflit avec une tâche de
+réconciliation ouverte, refusée), un bouton « Synchroniser maintenant ». La synchronisation part aussi à
+l'ouverture de l'écran et toutes les trente secondes tant qu'il est ouvert. La route (cartographie)
+relève du lot H et n'est pas ici.
+
+**Ce qui est stocké, où, et combien.**
+
+| Emplacement | Contenu | Plafond | Protection | Effacement |
+|---|---|---|---|---|
+| AsyncStorage, `telesoin.tournee.paquet` | Paquet de tournée : visites, nom de l'usager, adresse, consignes, plans résumés — ni NAM, ni date de naissance, ni dossier | Celui du serveur (une journée, deux de plus au plus) | AES-GCM 256, IV aléatoire de 12 octets par écriture | À `expireA` (24 h par défaut, 72 h au plus, réglé par l'établissement), à la première lecture, réseau ou non; à la déconnexion |
+| AsyncStorage, `telesoin.tournee.file` | Saisies en attente; puis une trace sans contenu (nature, occurrence, état, motif) | 500 saisies en attente (au-delà, l'appareil refuse d'en prendre); 200 traces; envoi par lots de 100 | Idem | Chaque saisie dès l'accusé du serveur (appliquée, en conflit — le serveur la garde alors —, refusée); tout à la déconnexion |
+| Trousseau du système (Keychain / Keystore), `telesoin.tournee.cle` | La clé de chiffrement, tirée au premier usage | 32 octets | Celle du système | À la déconnexion : une copie du stockage ne se relit plus |
+
+La file n'expire pas avec le paquet : une saisie non transmise n'est jamais perdue en silence. La
+déconnexion tente un dernier envoi avant d'effacer.
+
+**Refus par défaut.** Le coffre n'écrit sur l'appareil que s'il a **à la fois** un trousseau sécurisé et
+un chiffrement. Aujourd'hui, il n'a ni l'un ni l'autre sur un téléphone, et l'écran le dit : la tournée et
+les saisies restent en mémoire, le temps que l'application reste ouverte.
+
+- `expo-secure-store` **n'est pas installé** (pas de réseau lors du lot F; l'archive 57.0.4 est dans le
+  cache npm). À installer par `npx expo install expo-secure-store`, puis l'adaptateur tient en une
+  déclaration, déjà écrite en commentaire dans `src/intervenant/appareil.ts`.
+- Hermes n'offre pas WebCrypto (`crypto.subtle`). `expo-crypto` ne chiffre pas (il hache et tire de
+  l'aléa); il faut un module qui expose `subtle` — `react-native-quick-crypto`, par exemple — ou un
+  chiffrement natif équivalent. À décider et à installer.
+
+**Listes de saisie.** Le paquet transporte les statuts de réalisation, les motifs de non-réalisation et
+les types de note que la personne peut consigner; l'écran les propose en boutons radio (cibles de
+56 points, état choisi annoncé et écrit). La période n'est demandée que pour un service réalisé en tout
+ou en partie; un statut autre que « réalisé » exige un motif, et un motif marqué comme tel, sa précision
+(`src/intervenant/saisie.ts`). Le serveur rejoue chaque saisie avec ses propres règles et reste juge. Un
+paquet sans ces listes — serveur plus ancien — bloque la saisie et le dit : l'appareil n'invente aucun code.
+
+**Ce qui reste externe.** La distribution et la configuration par MDM (Intune, AppConfig, configurations
+gérées Android) et l'**effacement à distance** par l'organisation (question 23.8); la **durée maximale**
+de conservation hors ligne (question 6.8) — 24 h par défaut et 72 h au plus en attendant.
+
+**Essais.** `npm test` compile `src/intervenant` (hors `appareil.ts`) vers `.essais/` et lance
+`node --test` : file d'envoi, chiffrement avec doublure du trousseau et inspection automatisée du
+stockage (aucun texte en clair), expiration, effacement à la déconnexion et après accusé, synchronisation
+en « mode avion », 409, lots de cent, règles de saisie (statut non réalisé et son motif, précision exigée,
+paquet sans listes). Seuils : 96 % de lignes par fichier
+(`outils/verifier-couverture-par-fichier.mjs`), 90 % de branches au total. L'essai utilise `tsc` et les
+types de Node du projet (`npm install` d'abord).
 
 ---
 
@@ -209,10 +266,11 @@ soient pas découverts la veille du dépôt.
 
 ## Ce qui n'est pas encore là
 
-- **Aucun essai unitaire.** La mise en page et les parcours sont éprouvés de bout en bout par
-  `e2e:mobile-natif` (28 scénarios), mais aucune fonction n'est testée isolément. C'est l'écart le
-  plus visible avec le reste de la plateforme, où le seuil de couverture est tenu à plus de 90 %,
-  et il est annoncé ici plutôt que dissimulé.
+- **Essais unitaires partiels.** Seule la tournée hors ligne de l'intervenant (`src/intervenant`) a ses
+  essais (`npm test`, 96 % de lignes par fichier). Les écrans de l'usager, la file des mesures et les
+  services restent éprouvés de bout en bout seulement, par `e2e:mobile-natif` (28 scénarios); l'écran
+  « Ma tournée » n'y figure pas encore. C'est l'écart le plus visible avec le reste de la plateforme, et
+  il est annoncé ici plutôt que dissimulé.
 - **Appairage Bluetooth des appareils.** Ni le code, ni les autorisations : celles-ci ont été
   retirées du manifeste, parce qu'une permission déclarée sans usage est refusée par les magasins et
   incompréhensible pour la personne à qui on la demande. Les objets connectés transmettent

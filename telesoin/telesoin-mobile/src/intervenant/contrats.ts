@@ -1,0 +1,103 @@
+/**
+ * Contrat de l'API de la tournée (lot F, ADR-0050) : `GET /api/terrain/tournee` et
+ * `POST /api/terrain/synchronisations`. Les noms de champs sont ceux du serveur.
+ */
+
+export interface VisiteDeTournee {
+  readonly occurrence: string;
+  /** Jour local de l'établissement, « 2026-11-20 ». */
+  readonly jour: string;
+  /** Heure locale, « 09:00 ». */
+  readonly debut: string;
+  readonly fin: string;
+  readonly mode: string | null;
+  readonly service: string | null;
+  readonly lieu: string | null;
+  readonly usager: string | null;
+  readonly annulee: boolean;
+  /** Version du service rendu au téléchargement; la confirmation la renvoie telle quelle. */
+  readonly versionDuService: number;
+}
+
+export interface DossierDeTournee {
+  readonly usager: string;
+  readonly nom: string;
+  readonly adresse: string | null;
+  readonly consignes: readonly string[];
+  readonly plans: readonly string[];
+}
+
+export interface PaquetDeTournee {
+  readonly intervenant: string;
+  readonly du: string;
+  readonly au: string;
+  readonly telechargeA: string;
+  /** Instant où l'appareil doit avoir effacé le paquet, réseau ou non. */
+  readonly expireA: string;
+  readonly visites: readonly VisiteDeTournee[];
+  readonly dossiers: readonly DossierDeTournee[];
+  /** Listes de la saisie; absentes d'un serveur antérieur au lot F complet. */
+  readonly listes?: ListesDeSaisie | null;
+}
+
+/** Une valeur de référentiel proposée à la saisie. */
+export interface Choix {
+  readonly id: string;
+  readonly libelle: string;
+  /** Nature d'un statut de réalisation (REALISE, NON_REALISE…); `null` pour les autres listes. */
+  readonly nature: string | null;
+  /** Vrai pour un motif qui exige une précision écrite. */
+  readonly precisionExigee: boolean;
+}
+
+/** Statuts de réalisation, motifs de non-réalisation et types de note que la personne peut consigner. */
+export interface ListesDeSaisie {
+  readonly statuts: readonly Choix[];
+  readonly motifs: readonly Choix[];
+  readonly typesDeNote: readonly Choix[];
+}
+
+export type NatureDeSaisie = 'CONFIRMATION_DE_SERVICE' | 'NOTE_D_INTERVENTION';
+
+export interface ContenuDeConfirmation {
+  readonly statut: string;
+  /** Heure locale de l'établissement, « 2026-11-20T09:00 ». */
+  readonly debut: string | null;
+  readonly fin: string | null;
+  readonly dureeMinutes: number | null;
+  readonly motif: string | null;
+  readonly precision: string | null;
+}
+
+export interface ContenuDeNote {
+  readonly type: string;
+  readonly resume: string;
+  readonly dureeMinutes: number;
+  /** Instant de l'intervention, ISO 8601. */
+  readonly realiseeA: string;
+}
+
+/** Une saisie telle que le serveur la reçoit. */
+export interface SaisieDeTerrain {
+  readonly identifiantClient: string;
+  readonly nature: NatureDeSaisie;
+  readonly occurrence: string;
+  readonly versionAttendue: number;
+  readonly saisieA: string;
+  readonly confirmation?: ContenuDeConfirmation;
+  readonly note?: ContenuDeNote;
+}
+
+export type IssueDeSaisie = 'APPLIQUEE' | 'EN_CONFLIT' | 'REFUSEE';
+
+export interface ResultatDeSaisie {
+  readonly identifiantClient: string;
+  readonly issue: IssueDeSaisie;
+  readonly dejaRecue: boolean;
+  readonly motif: string | null;
+  readonly tache: string | null;
+}
+
+export interface ReponseDeSynchronisation {
+  readonly resultats: readonly ResultatDeSaisie[];
+}

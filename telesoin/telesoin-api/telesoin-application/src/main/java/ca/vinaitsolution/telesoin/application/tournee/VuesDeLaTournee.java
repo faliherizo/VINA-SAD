@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.tournee;
 
 import ca.vinaitsolution.telesoin.domain.tournee.IssueDeLOperation;
+import ca.vinaitsolution.telesoin.domain.tournee.ListesDeSaisie;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,9 +19,10 @@ public final class VuesDeLaTournee {
      * Le paquet de tournée.
      *
      * @param expireA instant où l'appareil doit l'avoir effacé, réseau ou non (critère 16.11)
+     * @param listes  statuts, motifs et types de note que la saisie hors ligne propose
      */
     public record VuePaquet(String intervenant, LocalDate du, LocalDate au, Instant telechargeA, Instant expireA,
-                            List<VueVisite> visites, List<VueDossier> dossiers) {
+                            List<VueVisite> visites, List<VueDossier> dossiers, ListesDeSaisie listes) {
     }
 
     /**

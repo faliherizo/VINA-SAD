@@ -23,6 +23,9 @@ import { MesFiches } from './ecrans/MesFiches';
 import { MesQuestionnaires } from './ecrans/MesQuestionnaires';
 import { MaSanteEcran } from './ecrans/MaSante';
 import { MesTaches } from './ecrans/MesTaches';
+import { MaTournee } from './ecrans/MaTournee';
+import { creerLaTourneeDeLAppareil } from './intervenant/appareil';
+import { libelles as libellesDeLaTournee } from './intervenant/libelles';
 import { Messagerie } from './ecrans/Messagerie';
 import { MonCompte } from './ecrans/MonCompte';
 import { BarreDOnglets, Onglet, moduleAMontrer, ongletsOfferts } from './navigation';
@@ -52,6 +55,9 @@ import { RACINE_PAR_DEFAUT } from './services/serveur';
  */
 
 const PERIODE_VEILLE_MS = 30_000;
+
+/** Rôle qui ouvre la tournée hors ligne (lot F, ADR-0050). */
+const ROLE_INTERVENANT = 'ROLE_TS_INTERVENANT';
 
 /**
  * Racine de l'application.
@@ -85,6 +91,11 @@ function Application() {
   const [ongletsOuverts, setOngletsOuverts] = useState<ReadonlySet<string> | null>(null);
   /** `undefined` tant que l'offre est en route; `null` si elle n'a pas pu être lue (FONC-T06). */
   const [modulesOfferts, setModulesOfferts] = useState<ReadonlySet<string> | null | undefined>(undefined);
+  /*
+   * La tournée de l'intervenant vit le temps de l'application : son coffre peut n'être qu'en mémoire
+   * (aucun trousseau sécurisé), et le recréer à chaque changement d'onglet perdrait la file.
+   */
+  const [tournee] = useState(creerLaTourneeDeLAppareil);
 
   /*
    * Les onglets suivent les modules de l'établissement (US-105) : relus à chaque session, oubliés à
@@ -231,6 +242,13 @@ function Application() {
   const deconnecter = useCallback(async () => {
     // Le serveur d'abord : fermer seulement côté appareil laisserait la session vivre jusqu'à son
     // expiration, et un témoin encore valide sur un téléphone prêté ouvrirait le dossier.
+    /*
+     * La tournée part avant la session : un dernier envoi de la file, tant que la session vit encore,
+     * puis l'effacement du coffre et de sa clé (critère 16.11). Un téléphone rendu ou prêté ne garde
+     * rien de la tournée de la personne précédente.
+     */
+    await tournee.synchroniseur.synchroniser().catch(() => undefined);
+    await tournee.coffre.effacerTout();
     await fermerLaSessionServeur();
     await fermerLaSession();
     setSession(null);
@@ -239,7 +257,7 @@ function Application() {
     setFichesNonLues(0);
     setMessageArrive(null);
     setAppelEntrant(null);
-  }, []);
+  }, [tournee]);
 
   if (enRestauration) {
     return (
@@ -291,7 +309,28 @@ function Application() {
 
   // Type non vide : la barre garde toujours un onglet affichable, ce qui évite un écran blanc
   // si `ongletActif` désignait une clé disparue.
-  const declares: readonly [Onglet, ...Onglet[]] = [
+  const compte: Onglet = {
+    cle: 'compte',
+    libelle: 'Compte',
+    libelleComplet: 'Mon compte',
+    icone: '👤',
+    rendu: () => <MonCompte session={session} onDeconnexion={() => void deconnecter()} />,
+  };
+  /*
+   * L'intervenant n'a que sa tournée et son compte : les onglets de l'usager ne le concernent pas, et un
+   * septième onglet ne tiendrait pas dans la barre (voir « BarreDOnglets »).
+   */
+  const declaresIntervenant: readonly [Onglet, ...Onglet[]] = [
+    {
+      cle: 'tournee',
+      libelle: libellesDeLaTournee.onglet,
+      libelleComplet: libellesDeLaTournee.titre,
+      icone: '🧭',
+      rendu: () => <MaTournee tournee={tournee} />,
+    },
+    compte,
+  ];
+  const declaresUsager: readonly [Onglet, ...Onglet[]] = [
     { cle: 'taches', libelle: 'Mesures', libelleComplet: 'Mes mesures', icone: '📋', rendu: () => <MesTaches /> },
     {
       cle: 'questionnaires',
@@ -321,14 +360,9 @@ function Application() {
       enAttente: fichesNonLues,
       rendu: () => <MesFiches />,
     },
-    {
-      cle: 'compte',
-      libelle: 'Compte',
-      libelleComplet: 'Mon compte',
-      icone: '👤',
-      rendu: () => <MonCompte session={session} onDeconnexion={() => void deconnecter()} />,
-    },
+    compte,
   ];
+  const declares = session.roles?.includes(ROLE_INTERVENANT) ? declaresIntervenant : declaresUsager;
 
   const onglets = ongletsOfferts(declares, ongletsOuverts, 'compte');
   const courant = onglets.find((onglet) => onglet.cle === ongletActif) ?? onglets[0];

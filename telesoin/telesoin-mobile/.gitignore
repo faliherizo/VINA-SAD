@@ -5,3 +5,6 @@ dist/
 
 # Export web, produit par « npm run export:web » pour les essais de mise en page.
 dist-web/
+
+# Essais compilés de la tournée hors ligne et leur rapport de couverture (npm test).
+.essais/

@@ -24,6 +24,7 @@ import {
 } from './contrats';
 import { lireLaFile, marquerUnEchec, mettreEnAttente, oublierLeDossier, retirer } from './file-envoi';
 import { RACINE_PAR_DEFAUT } from './serveur';
+import { PaquetDeTournee, ReponseDeSynchronisation, SaisieDeTerrain } from '../intervenant/contrats';
 
 /**
  * Accès à l'API de la plateforme.
@@ -794,4 +795,26 @@ export interface AppelOuvert {
 export function appelAAnnoncer(ouverts: readonly AppelOuvert[]): AppelOuvert | null {
   const moi = configuration.identifiantUtilisateur;
   return ouverts.filter((appel) => !appel.participants.includes(moi)).at(-1) ?? null;
+}
+
+/**
+ * Paquet de tournée de l'intervenant connecté (lot F, ADR-0050) : ses visites et, pour chaque usager
+ * visité, ce que la visite exige de savoir. Rangé chiffré par le coffre, effacé à son échéance.
+ */
+export async function chargerLaTournee(): Promise<PaquetDeTournee> {
+  return lire<PaquetDeTournee>('/api/terrain/tournee');
+}
+
+/**
+ * Envoie un lot de saisies faites hors ligne (au plus cent). L'erreur garde le code du serveur : le
+ * synchroniseur distingue ainsi un réseau absent, qui ne lève qu'une erreur de « fetch », d'un refus.
+ */
+export async function synchroniserLesSaisies(
+  saisies: readonly SaisieDeTerrain[],
+): Promise<ReponseDeSynchronisation> {
+  const reponse = await ecrire<ReponseDeSynchronisation>('/api/terrain/synchronisations', { saisies });
+  if (!reponse) {
+    throw new ErreurApi('Réponse de synchronisation vide', 502);
+  }
+  return reponse;
 }

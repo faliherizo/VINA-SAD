@@ -53,10 +53,12 @@ public class ConfigurationTournee {
                                                      DepotPlansDIntervention plans,
                                                      ConsulterLesReferentiels referentiels,
                                                      OccurrencesDeTerrain occurrencesDeTerrain,
+                                                     DocumenterUneIntervention documenter,
                                                      ParametresDEtablissement parametres) {
         return new TelechargerLaTournee(new TelechargerLaTournee.Lectures(AdaptateursDeLaTournee.visites(agenda),
                 AdaptateursDeLaTournee.dossiers(new AdaptateursDeLaTournee.Registres(usagers, fiches, consignes, plans),
-                        referentiels, parametres), occurrencesDeTerrain),
+                        referentiels, parametres), occurrencesDeTerrain,
+                AdaptateursDeLaTournee.listes(referentiels, documenter)),
                 parametres, ReglesDeLaTourneeDeLEtablissement.selon(parametres));
     }
 

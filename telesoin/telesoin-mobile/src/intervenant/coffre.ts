@@ -1,0 +1,114 @@
+import { Chiffrement, Horloge, StockageBrut, Trousseau } from './ports';
+
+/**
+ * Coffre de la tournée (critères 6.8, 16.11 et 23.9 du Devis, ADR-0050).
+ *
+ * <p>Ce qu'il garde est <strong>minimisé</strong> : deux entrées seulement, le paquet de tournée et la
+ * file des saisies; rien d'autre de l'intervenant ne touche l'appareil. Ce qu'il écrit est
+ * <strong>chiffré</strong> (AES-GCM) par une clé tirée au premier usage et gardée dans le trousseau du
+ * système — jamais à côté des données. Ce qui porte une échéance <strong>expire</strong> : passé
+ * `expireA`, l'entrée est effacée à la première lecture, réseau ou non, et ne se relit plus. La
+ * déconnexion <strong>efface</strong> tout, clé comprise : sans la clé, une copie du stockage ne se lit
+ * plus.
+ *
+ * <p>Sans trousseau sécurisé ou sans chiffrement, le coffre ne laisse rien sur l'appareil : il garde en
+ * mémoire, le temps que l'application reste ouverte, et {@link persistant} le dit à l'écran.
+ */
+
+export type EntreeDuCoffre = 'paquet' | 'file';
+
+const PREFIXE = 'telesoin.tournee.';
+const CLE_DE_CHIFFREMENT = 'telesoin.tournee.cle';
+const ENTREES: readonly EntreeDuCoffre[] = ['paquet', 'file'];
+
+interface Enveloppe {
+  readonly expireA: string | null;
+  readonly donnees: unknown;
+}
+
+export interface DependancesDuCoffre {
+  readonly trousseau: Trousseau;
+  readonly chiffrement: Chiffrement | null;
+  readonly stockage: StockageBrut;
+  readonly horloge: Horloge;
+}
+
+export class CoffreDeTournee {
+  private readonly memoire = new Map<EntreeDuCoffre, string>();
+
+  constructor(private readonly dependances: DependancesDuCoffre) {}
+
+  /** Vrai si le coffre écrit sur l'appareil, chiffré; faux s'il garde en mémoire seulement. */
+  get persistant(): boolean {
+    return this.dependances.trousseau.estSecurise && this.dependances.chiffrement !== null;
+  }
+
+  async ecrire(entree: EntreeDuCoffre, donnees: unknown, expireA: string | null = null): Promise<void> {
+    const clair = JSON.stringify({ expireA, donnees } satisfies Enveloppe);
+    if (!this.persistant) {
+      this.memoire.set(entree, clair);
+      return;
+    }
+    const chiffre = await this.chiffrement().chiffrer(await this.cle(), clair);
+    await this.dependances.stockage.setItem(PREFIXE + entree, chiffre);
+  }
+
+  /** L'entrée, ou `null` si elle manque, a expiré (elle est alors effacée) ou ne se déchiffre pas. */
+  async lire<T>(entree: EntreeDuCoffre): Promise<T | null> {
+    const clair = await this.clair(entree);
+    if (clair === null) {
+      return null;
+    }
+    const enveloppe = JSON.parse(clair) as Enveloppe;
+    if (enveloppe.expireA !== null && this.dependances.horloge().getTime() >= Date.parse(enveloppe.expireA)) {
+      await this.effacer(entree);
+      return null;
+    }
+    return enveloppe.donnees as T;
+  }
+
+  async effacer(entree: EntreeDuCoffre): Promise<void> {
+    this.memoire.delete(entree);
+    await this.dependances.stockage.removeItem(PREFIXE + entree);
+  }
+
+  /** À la déconnexion : les données, puis la clé qui les ouvrait. */
+  async effacerTout(): Promise<void> {
+    for (const entree of ENTREES) {
+      await this.effacer(entree);
+    }
+    await this.dependances.trousseau.effacer(CLE_DE_CHIFFREMENT);
+  }
+
+  private async clair(entree: EntreeDuCoffre): Promise<string | null> {
+    if (!this.persistant) {
+      return this.memoire.get(entree) ?? null;
+    }
+    const chiffre = await this.dependances.stockage.getItem(PREFIXE + entree);
+    const cle = await this.dependances.trousseau.lire(CLE_DE_CHIFFREMENT);
+    if (chiffre === null || cle === null) {
+      return null;
+    }
+    try {
+      return await this.chiffrement().dechiffrer(cle, chiffre);
+    } catch {
+      // Altéré, ou chiffré par une clé effacée depuis : illisible, donc retiré.
+      await this.effacer(entree);
+      return null;
+    }
+  }
+
+  private async cle(): Promise<string> {
+    const existante = await this.dependances.trousseau.lire(CLE_DE_CHIFFREMENT);
+    if (existante !== null) {
+      return existante;
+    }
+    const nouvelle = await this.chiffrement().genererCle();
+    await this.dependances.trousseau.ecrire(CLE_DE_CHIFFREMENT, nouvelle);
+    return nouvelle;
+  }
+
+  private chiffrement() {
+    return this.dependances.chiffrement as Chiffrement;
+  }
+}

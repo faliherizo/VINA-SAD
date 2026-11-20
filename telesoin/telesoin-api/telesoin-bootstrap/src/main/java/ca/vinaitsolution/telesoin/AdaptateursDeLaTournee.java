@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueChoix;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
@@ -17,8 +18,11 @@ import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencesPrevues;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.tournee.DossierDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.DossiersAVisiter;
+import ca.vinaitsolution.telesoin.domain.tournee.ListesDeSaisie;
+import ca.vinaitsolution.telesoin.domain.tournee.ListesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisitesDeLIntervenant;
@@ -140,6 +144,29 @@ final class AdaptateursDeLaTournee {
 
     private static String objectif(ElementDuPlan element) {
         return element.intention().objectif() + " (" + element.intention().moyens() + ")";
+    }
+
+    /** Statuts et motifs actifs des services rendus, et types de note que la personne peut consigner. */
+    static ListesDeTerrain listes(ConsulterLesReferentiels referentiels, DocumenterUneIntervention documenter) {
+        return contexte -> new ListesDeSaisie(
+                actives(referentiels, contexte, ReferentielsDesServicesRendus.STATUT).stream()
+                        .map(valeur -> new ListesDeSaisie.Choix(valeur.id().valeur().toString(),
+                                valeur.libelles().francais(),
+                                valeur.attribut(ReferentielsDesServicesRendus.ATTRIBUT_NATURE).orElse(null), false))
+                        .toList(),
+                actives(referentiels, contexte, ReferentielsDesServicesRendus.MOTIF).stream()
+                        .map(valeur -> new ListesDeSaisie.Choix(valeur.id().valeur().toString(),
+                                valeur.libelles().francais(), null,
+                                valeur.attributVrai(ReferentielsDesServicesRendus.ATTRIBUT_PRECISION_EXIGEE)))
+                        .toList(),
+                documenter.typesPermis(contexte).stream()
+                        .map(type -> new ListesDeSaisie.Choix(type.identifiant(), type.libelle(), null, false))
+                        .toList());
+    }
+
+    private static List<ValeurDeReferentiel> actives(ConsulterLesReferentiels referentiels,
+                                                     ContexteAutorisation contexte, String type) {
+        return referentiels.referentiel(contexte.etablissement(), type).proposees(Optional.empty());
     }
 
     /**

@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "rootDir": "src/intervenant",
+    "outDir": ".essais",
+    "types": ["node"]
+  },
+  "include": ["src/intervenant/**/*.ts"],
+  "exclude": ["src/intervenant/appareil.ts"]
+}

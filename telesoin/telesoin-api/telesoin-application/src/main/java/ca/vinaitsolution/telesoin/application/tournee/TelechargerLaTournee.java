@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.tournee.DossierDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.DossiersAVisiter;
+import ca.vinaitsolution.telesoin.domain.tournee.ListesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
@@ -43,7 +44,8 @@ public class TelechargerLaTournee {
     private final Function<IdentifiantEtablissement, ReglesDeLaTournee> regles;
 
     /** Ce que la tournée lit des autres modules, toujours par un port. */
-    public record Lectures(VisitesDeLIntervenant visites, DossiersAVisiter dossiers, OccurrencesDeTerrain occurrences) {
+    public record Lectures(VisitesDeLIntervenant visites, DossiersAVisiter dossiers, OccurrencesDeTerrain occurrences,
+                           ListesDeTerrain listes) {
     }
 
     public TelechargerLaTournee(Lectures lectures, CalendrierDesEtablissements calendrier,
@@ -70,7 +72,8 @@ public class TelechargerLaTournee {
         return new VuePaquet(contexte.identifiantUtilisateur(), aujourdHui, dernierJour, maintenant,
                 reglesDuJour.expiration(maintenant),
                 visites.stream().map(visite -> vue(contexte, visite)).toList(),
-                usagersVisites.stream().map(dossiers::get).filter(Objects::nonNull).map(TelechargerLaTournee::vue).toList());
+                usagersVisites.stream().map(dossiers::get).filter(Objects::nonNull).map(TelechargerLaTournee::vue)
+                        .toList(), lectures.listes().listes(contexte));
     }
 
     private VueVisite vue(ContexteAutorisation contexte, VisiteDeTournee visite) {
