@@ -17,6 +17,11 @@ import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLE
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
+import ca.vinaitsolution.telesoin.application.servicerendu.ReglesDesServicesRendusDeLEtablissement;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
@@ -262,6 +267,32 @@ public class ConfigurationModules {
                         .map(nature -> ChampDeConfiguration.choix(nature.parametre(), nature.parDefaut().name(),
                                 GraviteDeConflit.AVERTISSEMENT.name(), GraviteDeConflit.BLOCAGE.name()))
                         .toArray(ChampDeConfiguration[]::new));
+    }
+
+    /**
+     * Services rendus, corrections et rapprochement (critères 7.1 à 7.6, 2.3 et 9.1 du Devis, ADR-0043). Un
+     * module au-dessus de la planification : il confirme ce qu'il est advenu de ses occurrences, et le
+     * rapproche de ce qu'autorisent demandes et plans, lus par des ports. Les mécanismes de confirmation
+     * offerts, les natures qui exigent une justification et la tolérance d'écart de durée sont des
+     * paramètres de l'établissement.
+     */
+    @Bean
+    public DescripteurDeModule moduleServicesRendus() {
+        List<ChampDeConfiguration> parametres = new java.util.ArrayList<>();
+        java.util.Arrays.stream(ModeDeConfirmation.values())
+                .forEach(mode -> parametres.add(ChampDeConfiguration.booleen(mode.parametre(), true)));
+        java.util.Arrays.stream(NatureDeRealisation.values()).filter(nature -> !nature.estEntierementRealise())
+                .forEach(nature -> parametres.add(ChampDeConfiguration.booleen(nature.parametre(),
+                        nature.exigeUneJustificationParDefaut())));
+        parametres.add(ChampDeConfiguration.entier(ReglesDesServicesRendusDeLEtablissement.TOLERANCE, 0, 240,
+                ReglesDesServicesRendus.TOLERANCE_PAR_DEFAUT));
+        return DescripteurDeModule.declarer(ReglesDesServicesRendusDeLEtablissement.MODULE, VERSION,
+                        Set.of("organisation", "usager", "planification"), Set.of("servicerendu"), false)
+                .avecPermissions("services.consulter", "services.confirmer", "services.saisir",
+                        "corrections.proposer", "corrections.approuver", "ecarts.consulter")
+                .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
+                        ReferentielsDesServicesRendus.TACHE)
+                .avecParametres(parametres.toArray(ChampDeConfiguration[]::new));
     }
 
     @Bean

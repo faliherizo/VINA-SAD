@@ -31,9 +31,9 @@
 
 | Grille | Critères | ✅ | 🟡 | ❌ | 📄 | 🏗️ |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonctionnelle (1 à 12) | 70 | 23 | 23 | 24 | 0 | 0 |
+| Fonctionnelle (1 à 12) | 70 | 27 | 25 | 18 | 0 | 0 |
 | Technologique (13 à 23) | 111 | 14 | 26 | 12 | 48 | 11 |
-| **Total** | **181** | **37** | **49** | **36** | **48** | **11** |
+| **Total** | **181** | **41** | **51** | **30** | **48** | **11** |
 
 **Lecture.** La solution actuelle est née comme plateforme de télésoins et de télésurveillance; elle
 apporte un socle réutilisable (référentiels et règles configurables, formulaires versionnés, cycles
@@ -146,12 +146,12 @@ Abréviations de chemins : `D/` = `telesoin-api/telesoin-domain/src/main/java/ca
 
 | No | Critère (texte intégral de la grille) | Preuve attendue (grille) | État | Ce qui existe (preuve vérifiée) | Écart à combler |
 |---|---|---|---|---|---|
-| 7.1 | La SOLUTION permet de confirmer le début, la fin, la durée, le lieu, le service et les tâches réalisées. | Démonstration | ❌ Absent | Une note d'intervention porte une durée et une date de réalisation (`NoteIntervention`), sans début/fin, lieu, service ni lien à une intervention planifiée. | Objet `ServiceRendu` lié à l'intervention planifiée : début, fin, durée, lieu, service, tâches cochées; saisie mobile. |
-| 7.2 | La SOLUTION distingue les services réalisés, partiellement réalisés, non réalisés, refusés, annulés, reportés et remplacés. | Démonstration | ❌ Absent | — | Statut de réalisation (nature sémantique fixe, libellés en référentiel) porté par le cycle de vie configurable du service rendu. |
-| 7.3 | Une justification est requise lorsque le service n'est pas entièrement réalisé, selon des règles configurables. | Démonstration | ❌ Absent | Mécanisme réutilisable : « motif exigé » par transition dans le moteur de cycles de vie (ADR-0011). | Appliquer la règle « motif exigé » aux transitions de non-réalisation; motifs en référentiel. |
-| 7.4 | La SOLUTION compare le service autorisé, planifié, rendu et, lorsqu'applicable, facturé, et signale les écarts. | Démonstration de rapprochement | ❌ Absent | — | Rapprochement autorisé (plan/demande) ↔ planifié ↔ rendu ↔ facturé (import des factures partenaires), file d'écarts. |
-| 7.5 | Toute correction d'un service rendu est journalisée et soumise au flux d'approbation. | Démonstration et journal | ❌ Absent | Réutilisables : journal inaltérable (`@Journalise`), correction par ajout (AD-24). | Correction par ajout d'une version + transition « à approuver » réservée à une permission. |
-| 7.6 | La SOLUTION permet plusieurs mécanismes de confirmation du service selon les profils d'accès autorisés, sans imposer un mécanisme unique à tous les contextes. | Démonstration | ❌ Absent | — | Stratégies de confirmation enfichables (intervenant mobile, partenaire au portail, confirmation par l'usager, saisie administrative a posteriori), choisies par configuration selon le profil. |
+| 7.1 | La SOLUTION permet de confirmer le début, la fin, la durée, le lieu, le service et les tâches réalisées. | Démonstration | ✅ Conforme | **Lot G (2026-11-20, ADR-0043, Liquibase 089)** : `ServiceRendu` par occurrence planifiée — début, fin, durée (au plus la période), lieu (celui du planifié par défaut), service rendu (celui du planifié par défaut) et tâches réalisées (référentiel `tache-realisee`); écran `/agenda/occurrences/:occurrence/service-rendu`, `POST /api/services-rendus/occurrences/{occurrence}`. Tests : `ServiceRenduTest`, `ServicesRendusApplicationTest`, `ServicesRendusSurPostgresTest`, scénarios BDD US-422. | Saisie mobile hors ligne (lot F). |
+| 7.2 | La SOLUTION distingue les services réalisés, partiellement réalisés, non réalisés, refusés, annulés, reportés et remplacés. | Démonstration | ✅ Conforme | **Lot G (ADR-0043)** : statut de réalisation du référentiel `statut-de-realisation`, dont l'attribut `nature` déclare l'une des sept natures du critère (réalisé, partiellement réalisé, non réalisé, refusé, annulé, reporté, remplacé); libellés et statuts supplémentaires à la main de l'établissement. | Libellés semés génériques, à valider. |
+| 7.3 | Une justification est requise lorsque le service n'est pas entièrement réalisé, selon des règles configurables. | Démonstration | ✅ Conforme | **Lot G (ADR-0043)** : justification (motif du référentiel `motif-de-non-realisation`, précision exigée par l'attribut `precisionExigee`) obligatoire selon un paramètre booléen par nature du module `services-rendus`; par défaut, tout ce qui n'est pas entièrement réalisé se justifie. | Motifs semés génériques, à valider. |
+| 7.4 | La SOLUTION compare le service autorisé, planifié, rendu et, lorsqu'applicable, facturé, et signale les écarts. | Démonstration de rapprochement | 🟡 Partiel | **Lot G (ADR-0043)** : rapprochement autorisé (demande ni refusée ni annulée, plan en vigueur, lus par port) / planifié / rendu, six écarts dont l'écart de durée au-delà d'une tolérance paramétrable (15 min par défaut); file des écarts `/services-rendus`, `GET /api/services-rendus/ecarts` (31 jours au plus, portée d'équipe). | Le **facturé** n'est pas rapproché : aucune donnée de facturation ni modèle d'entente (9.1); « en cas de doute, 🟡 ». |
+| 7.5 | Toute correction d'un service rendu est journalisée et soumise au flux d'approbation. | Démonstration et journal | ✅ Conforme | **Lot G (ADR-0043)** : correction par ajout d'une version motivée, une seule en attente, approuvée ou refusée (refus motivé) par une autre personne ayant `services-rendus.corrections.approuver`; actes journalisés (`PROPOSER_UNE_CORRECTION_DE_SERVICE`, `DECIDER_D_UNE_CORRECTION_DE_SERVICE`); ajout seul imposé par la base. | — |
+| 7.6 | La SOLUTION permet plusieurs mécanismes de confirmation du service selon les profils d'accès autorisés, sans imposer un mécanisme unique à tous les contextes. | Démonstration | 🟡 Partiel | **Lot G (ADR-0043)** : mécanismes de confirmation enfichables (registre de stratégies), deux livrés — par l'intervenant assigné, et saisie administrative a posteriori avec provenance —, chacun offert par paramètre et autorisé par permission selon le profil. | La liste des mécanismes attendus (signature de l'usager, géolocalisation, appel, portail partenaire) reste une question ouverte (Q-7.6) : rien n'est inventé. |
 
 ### 8. Gestion des partenaires et des services achetés
 
@@ -204,17 +204,17 @@ Abréviations de chemins : `D/` = `telesoin-api/telesoin-domain/src/main/java/ca
 | 4. Documentation et collaboration cliniques | 11 | 6 | 5 | 0 | 0 |
 | 5. Planification, horaires, charges de cas | 12 | 3 | 7 | 2 | 0 |
 | 6. Routes, mobilité, hors ligne | 9 | 0 | 0 | 9 | 0 |
-| 7. Services rendus | 6 | 0 | 0 | 6 | 0 |
+| 7. Services rendus | 6 | 4 | 2 | 0 | 0 |
 | 8. Partenaires et services achetés | 6 | 0 | 2 | 4 | 0 |
 | 9. Ententes et conciliation financière | 1 | 0 | 0 | 1 | 0 |
 | 10. Communications et notifications | 1 | 1 | 0 | 0 | 0 |
 | 11. Rapports et données | 4 | 3 | 1 | 0 | 0 |
 | 12. Interopérabilité et adaptation | 2 | 2 | 0 | 0 | 0 |
-| **Total** | **70** | **23** | **23** | **24** | **0** |
+| **Total** | **70** | **27** | **25** | **18** | **0** |
 
-**Lecture** : 23 critères sur 70 sont démontrables aujourd'hui (1.1, 1.3, 2.1, 2.2, 2.5, 3.2, 3.3, 3.4, 4.3, 4.4, 4.6, 4.7, 4.10, 4.11, 5.1, 5.2, 5.3, 10.1, 11.1, 11.2, 11.4, 12.1, 12.2 — 1.3 et 12.1 depuis le lot A1 du 2026-11-18, 3.2 et 3.3 depuis le lot B1 du 2026-11-19, 3.4 depuis le lot B2 du 2026-11-20, 2.1, 2.2 et 2.5 depuis le lot C1, 4.3, 4.4 et 4.10 depuis le lot A3, 4.6 et 4.7 depuis le lot D2, 4.11 depuis le lot D1 du 2026-11-19, 5.1 depuis le lot E1, 5.2 et 5.3 depuis le lot E2, 11.2 et 11.4 depuis le lot K1 du 2026-11-19). Les 23 partiels
+**Lecture** : 27 critères sur 70 sont démontrables aujourd'hui (1.1, 1.3, 2.1, 2.2, 2.5, 3.2, 3.3, 3.4, 4.3, 4.4, 4.6, 4.7, 4.10, 4.11, 5.1, 5.2, 5.3, 7.1, 7.2, 7.3, 7.5, 10.1, 11.1, 11.2, 11.4, 12.1, 12.2 — 1.3 et 12.1 depuis le lot A1 du 2026-11-18, 3.2 et 3.3 depuis le lot B1 du 2026-11-19, 3.4 depuis le lot B2 du 2026-11-20, 2.1, 2.2 et 2.5 depuis le lot C1, 4.3, 4.4 et 4.10 depuis le lot A3, 4.6 et 4.7 depuis le lot D2, 4.11 depuis le lot D1 du 2026-11-19, 5.1 depuis le lot E1, 5.2 et 5.3 depuis le lot E2, 7.1, 7.2, 7.3 et 7.5 depuis le lot G du 2026-11-20, 11.2 et 11.4 depuis le lot K1 du 2026-11-19). Les 25 partiels
 reposent surtout sur le **socle de plateforme** (référentiels, formulaires versionnés, cycles de vie,
-permissions et portée, journal, export), qui est solide et réutilisable. Les 24 absents forment le
+permissions et portée, journal, export), qui est solide et réutilisable. Les 18 absents forment le
 cœur SAD : agenda, routes et carte, application
 intervenant hors ligne, services rendus, partenaires, conciliation, I-CLSC. Au sens de la grille
 (oui/non, rejet automatique), la solution **n'est pas conforme aujourd'hui** ; 2.6 seul admet un

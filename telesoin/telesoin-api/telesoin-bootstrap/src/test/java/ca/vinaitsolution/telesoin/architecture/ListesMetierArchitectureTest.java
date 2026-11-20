@@ -58,6 +58,13 @@ class ListesMetierArchitectureTest {
             Map.entry("identite/PorteeDuRole", "portée que le code d'autorisation sait vérifier (FONC-T01)"),
             // ADR-0040 : des calculs du domaine, non des listes de l'établissement — qui configure la gravité de
             // chaque conflit, et administre modes, priorités et compétences en référentiels.
+            // ADR-0043 : les sept natures du critère 7.2 décident de la réalisation, de la justification et des
+            // écarts; les libellés sont ceux du référentiel « statut-de-realisation ».
+            Map.entry("servicerendu/NatureDeRealisation", "les sept natures du critère 7.2, chacune lue par le code"
+                    + " (réalisation, justification, écarts); libellés et statuts au référentiel"),
+            Map.entry("servicerendu/ModeDeConfirmation", "stratégies de confirmation codées (critère 7.6); l'établissement"
+                    + " choisit celles qu'il offre"),
+            Map.entry("servicerendu/NatureDEcart", "écarts calculés par le rapprochement (critère 7.4)"),
             Map.entry("planification/FrequenceDeRecurrence", "fréquences FREQ de la RFC 5545 que le calcul des"
                     + " occurrences sait dérouler"),
             Map.entry("planification/NatureDeConflit", "contrôles codés à l'assignation (critère 5.3)"),
@@ -177,6 +184,8 @@ class ListesMetierArchitectureTest {
             Map.entry("signature/Issue", "accordée ou refusée : un refus clôt le circuit (DossierDeSignature)"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
+            Map.entry("servicerendu/ServiceRendu.Situation", "en vigueur, remplacée, en attente ou refusée : se"
+                    + " déduit des versions et des décisions (ADR-0043)"),
             Map.entry("plateforme/EtatDeLaNote", "brouillon, puis publiée et figée : la publication se décide par le"
                     + " code (NoteDeVersion.publier) avant la date d'effet (ADR-0038)"),
             Map.entry("alerte/EtatAlerte", "US-208"),

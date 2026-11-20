@@ -223,6 +223,22 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/planification/agenda').then((module) => module.Agenda),
   },
   {
+    // Critères 7.4, 7.5 et 9.1 (ADR-0043) : file des écarts et corrections à approuver.
+    path: 'services-rendus',
+    title: 'Services rendus — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/services-rendus/services-rendus').then((module) => module.ServicesRendus),
+  },
+  {
+    // Critères 7.1 à 7.6 (ADR-0043) : le service rendu d'une occurrence, ouvert depuis l'agenda.
+    path: 'agenda/occurrences/:occurrence/service-rendu',
+    title: 'Service rendu — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/services-rendus/occurrence-a-rendre').then((module) => module.OccurrenceARendreEcran),
+  },
+  {
     path: 'rapports',
     title: 'Rapports — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],

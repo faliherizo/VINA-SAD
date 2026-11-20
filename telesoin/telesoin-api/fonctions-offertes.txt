@@ -63,6 +63,7 @@ ecran WEB /referentiels
 ecran WEB /registre-usagers
 ecran WEB /regles-de-consignation
 ecran WEB /roles
+ecran WEB /services-rendus
 ecran WEB /signatures
 ecran WEB /signatures/regles
 ecran WEB /soutien
@@ -249,6 +250,9 @@ http GET /api/registre-usagers/{identifiant}/dossier/historique
 http GET /api/registre-usagers/{identifiant}/fiche
 http GET /api/registre-usagers/{identifiant}/fiche/historique
 http GET /api/second-facteur
+http GET /api/services-rendus/corrections
+http GET /api/services-rendus/ecarts
+http GET /api/services-rendus/occurrences/{occurrence}
 http GET /api/session
 http GET /api/session/federation
 http GET /api/session/federation/depart
@@ -431,6 +435,9 @@ http POST /api/registre-usagers/{identifiant}/consignes-de-securite/{consigne}/r
 http POST /api/second-facteur
 http POST /api/second-facteur/codes-de-secours
 http POST /api/second-facteur/confirmation
+http POST /api/services-rendus/occurrences/{occurrence}
+http POST /api/services-rendus/{service}/corrections
+http POST /api/services-rendus/{service}/corrections/{numero}/decision
 http POST /api/session
 http POST /api/session/mot-de-passe
 http POST /api/session/reauthentification
@@ -506,6 +513,7 @@ module plateforme
 module questionnaires
 module rapports
 module referentiel
+module services-rendus
 module telesurveillance
 module usager
 

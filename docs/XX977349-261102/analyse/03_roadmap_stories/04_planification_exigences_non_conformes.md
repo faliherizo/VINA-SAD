@@ -49,13 +49,13 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 23 | 23 | 24 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 27 | 25 | 18 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 26 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 15 | 3 | 2 ⚪ hors logiciel |
 
-Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2 et A4
-(intégrés les 19 et 20 novembre 2026). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **34** · 🔄 En intégration : **0** ·
-▶ En cours : **0** · ⏳ À traiter : **27** · ⛔ Bloqué : **9**.
+Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2, A4 et G
+(intégrés les 19 et 20 novembre 2026). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **40** · 🔄 En intégration : **0** ·
+▶ En cours : **0** · ⏳ À traiter : **21** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -75,7 +75,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ✅ Fait | E1, C1, D1 | ADR-0040, Liquibase 086; module `planification`, écran `/agenda`, BDD US-405 (domaine, application, 40 scénarios d'adresses) |
 | 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.6, 5.7, 5.11, 5.12 | ⏳ À traiter | E2 | Étend ADR-0023 |
 | 12 | **E4** Charges de travail et charges de cas | US-413 | 5.9, 5.10 | ⏳ À traiter | E2 | — |
-| 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1 à 7.6, 9.1 (achève 2.3) | ⏳ À traiter | E2 | — |
+| 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1, 7.2, 7.3, 7.5 (7.4, 7.6 : partiel; 9.1 : facturé à définir) | ✅ Fait | E2 | ADR-0043, Liquibase 089 |
 | 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 (saisie de 7.1) | ⏳ À traiter | E2, G, TI 4 | ADR-0012; question MDM et cache |
 | 15 | **I** Partenaires, portail, prestataires, échanges et notifications | US-424 | 8.1 à 8.6 (achève 2.4) | ⏳ À traiter | C1, G | — |
 | 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.4 (11.3 : partiel; 5.9) | ✅ K1 fait (K continu) | C1, E, G | ADR-0034, Liquibase 081; question 11.3 |
@@ -178,12 +178,12 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 7.1 | Permet de confirmer le début, la fin, la durée, le lieu, le service et les tâches réalisées. | ❌ | G | US-422 | ⏳ À traiter | Confirmation début, fin, durée, lieu, service |
-| 7.2 | Distingue les services réalisés, partiellement réalisés, non réalisés, refusés, annulés,… | ❌ | G | US-422 | ⏳ À traiter | Réalisé, partiel, non réalisé, refusé |
-| 7.3 | Une justification est requise lorsque le service n'est pas entièrement réalisé, selon des… | ❌ | G | US-422 | ⏳ À traiter | Justification paramétrée |
-| 7.4 | Compare le service autorisé, planifié, rendu et, lorsqu'applicable, facturé, et signale les… | ❌ | G | US-422 | ⏳ À traiter | Autorisé, planifié, rendu, facturé |
-| 7.5 | Toute correction d'un service rendu est journalisée et soumise au flux d'approbation. | ❌ | G | US-422 | ⏳ À traiter | Correction journalisée et approuvée |
-| 7.6 | Permet plusieurs mécanismes de confirmation du service selon les profils d'accès autorisés,… | ❌ | G / F | US-422 | ⏳ À traiter | Mécanismes de confirmation à préciser |
+| 7.1 | Permet de confirmer le début, la fin, la durée, le lieu, le service et les tâches réalisées. | ✅ | G | US-422 | ✅ Fait | Constat début, fin, durée, lieu, service, tâches (ADR-0043) |
+| 7.2 | Distingue les services réalisés, partiellement réalisés, non réalisés, refusés, annulés,… | ✅ | G | US-422 | ✅ Fait | Sept natures lues du référentiel des statuts (ADR-0043) |
+| 7.3 | Une justification est requise lorsque le service n'est pas entièrement réalisé, selon des… | ✅ | G | US-422 | ✅ Fait | Justification exigée par nature, paramétrable (ADR-0043) |
+| 7.4 | Compare le service autorisé, planifié, rendu et, lorsqu'applicable, facturé, et signale les… | 🟡 | G | US-422 | ✅ Fait | Autorisé / planifié / rendu rapprochés, file des écarts; reste le facturé (9.1) |
+| 7.5 | Toute correction d'un service rendu est journalisée et soumise au flux d'approbation. | ✅ | G | US-422 | ✅ Fait | Correction en version approuvée par une autre personne, journalisée (ADR-0043) |
+| 7.6 | Permet plusieurs mécanismes de confirmation du service selon les profils d'accès autorisés,… | 🟡 | G / F | US-422 | ✅ Fait | Deux mécanismes livrés (intervenant, saisie administrative); reste la liste attendue (Q-7.6) |
 
 #### 8. Partenaires et services achetés
 
@@ -200,7 +200,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 9.1 | Assure que les services facturés concordent avec les services autorisés et réalisés lorsque… | ❌ | G | US-422 | ⏳ À traiter | Concordance facturé / autorisé / réalisé |
+| 9.1 | Assure que les services facturés concordent avec les services autorisés et réalisés lorsque… | ❌ | G | US-422 | ⏳ À traiter | Facturé non tenu : modèle des ententes et import des factures à définir |
 
 #### 10. Communications
 
@@ -366,3 +366,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot D2 (US-421) — Devis 4.1, 4.6, 4.7 | (intégré) Champs d'exercice (référentiel « profession ») reconnus aux comptes par l'administration, registre en ajout seul; règle par type de note et par formulaire (champs autorisés, motif de correction exigé par défaut) vérifiée au serveur à la consignation, la rectification, l'addenda, la saisie et la correction de fiche; types et formulaires permis seuls proposés; addenda distinct; note tardive signalée au seuil `dossier-sante.noteTardiveApresMinutes` (défaut de produit 24 h); correction des fiches par une fiche nouvelle liée. Écran /regles-de-consignation, 8 adresses nouvelles, 6 modifiées, permission `identite.exercice.administrer` (ADR-0039, Liquibase 085, BDD US-421 domaine, application et points d'entrée). 4.6, 4.7 🟡 → ✅ (démonstration e2e et actes au journal); 4.1 reste 🟡 (plans et mesures sous leur seule permission) |
 | 2026-11-19 | Lot E2 — Devis 5.2, 5.3, 5.8 | (agent) Interventions planifiées uniques ou récurrentes (règle bornée RFC 5545 restreinte, horizon d'un an, occurrences matérialisées au fuseau de l'établissement), service, mode, priorité, lieu, durée, fenêtre, compétences requises (référentiels `mode-d-intervention`, `priorite-d-intervention`, `competence`), rattachement facultatif à une demande ou à un plan; contrôles à l'assignation (chevauchement, indisponibilité via le port E1, compétence, permission) avertissant ou bloquant selon les paramètres du module, avertissements acceptés consignés avec leur motif (ajout seul, déclencheur); déplacement et annulation par occurrence; agenda unifié jour/semaine par intervenant et par équipe, participants multiples. Module `planification`, ADR-0040, Liquibase 086, écran `/agenda`, BDD US-405 (domaine 12, application 8, points d'entrée 40). 5.2, 5.3, 5.8 ❌ → ✅; FONC-P05 ❌ → 🟡 (réaffectation : E3) |
 | 2026-11-20 | Lot B2 (US-417) — Devis 3.4, 3.6 | Chronologie unifiée et historique du dossier assemblés à la lecture par sources déclarées, chaque rubrique sous ses droits (ADR-0042, Liquibase 088 : index). 3.4 🟡 → ✅; 3.6 reste 🟡 (filtres service et acte réalisé) |
+| 2026-11-20 | Lot G (US-422) — Devis 7.1 à 7.6, 9.1, 2.3 | Service rendu par occurrence en versions en ajout seul, justification par nature, correction approuvée par une autre personne, deux mécanismes de confirmation, rapprochement autorisé / planifié / rendu, première intervention constatée (ADR-0043, Liquibase 089). 7.1, 7.2, 7.3, 7.5 ❌ → ✅; 7.4, 7.6 ❌ → 🟡; 9.1 reste ❌ |

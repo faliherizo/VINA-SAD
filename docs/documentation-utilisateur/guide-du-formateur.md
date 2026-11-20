@@ -311,6 +311,28 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Compétences d'un intervenant** — En consultant l'agenda d'un intervenant, la section « Compétences reconnues » permet au pilotage de reconnaître ou de retirer une compétence. La liste des compétences, des modes et des priorités se règle à l'écran Référentiels.
 - **En cas de difficulté** — « La durée de l'intervention dépasse sa fenêtre horaire » : élargissez la fenêtre ou raccourcissez la durée. « Une intervention se planifie à compter d'aujourd'hui » : choisissez un premier jour à venir. « Cet intervenant n'est membre d'aucune de vos équipes » : votre rôle limite la planification à vos équipes.
 
+## Services rendus, corrections et rapprochement (module `services-rendus`)
+
+### Écran « Services rendus : écarts et corrections à approuver » — web, `/services-rendus`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Il rapproche, pour chaque intervention planifiée de vos équipes, ce qui était autorisé (la demande de services ou le plan d'intervention d'où elle découle), ce qui était planifié et ce qui a été rendu, et liste les occurrences où les trois ne concordent pas. Il réunit aussi les corrections de services rendus qui attendent votre approbation.
+- **Lire la file des écarts** — Choisissez la période (31 jours au plus) et, au besoin, une équipe, puis « Afficher ». Chaque occurrence en écart dit lesquels, en toutes lettres : sans autorisation (aucune demande ni aucun plan en vigueur ne l'autorise), service hors de ce qu'autorise la demande, occurrence passée dont le service n'est pas confirmé, service qui n'a pas été entièrement réalisé, service rendu différent du service planifié, durée rendue différente de la durée planifiée au-delà de la tolérance de l'établissement. « Ouvrir l'occurrence » mène à son service rendu.
+- **Le service facturé** — La plateforme ne tient aucune donnée de facturation : le service facturé n'est pas rapproché. Il le sera quand le modèle des ententes avec les partenaires (tarifs, unités) aura été défini avec l'organisme.
+- **Approuver ou refuser une correction** — Chaque correction montre la version en vigueur et la version proposée, son auteur et son motif. « Approuver » fait valoir la correction; « Refuser » exige un motif, et la correction refusée reste au dossier. Vous ne tranchez jamais votre propre correction : une autre personne qui a la permission d'approuver en décide. Chaque décision est journalisée.
+- **Règles de l'établissement** — Les paramètres du module « Services rendus » fixent les mécanismes de confirmation offerts, les statuts qui exigent une justification et la tolérance d'écart de durée, en minutes. Les statuts de réalisation, les motifs de non-réalisation et les tâches réalisées se règlent à l'écran Référentiels.
+
+### Parcours : Confirmer et corriger un service rendu
+
+- **Pour** : Intervenante, pilote clinique
+- **Ouvrir une occurrence** — Dans l'agenda, « Service rendu » sous une intervention ouvre ce qui était prévu (heure, usager, équipe, service, lieu, durée, intervenants), le service rendu et toutes ses versions, et les écarts de l'occurrence.
+- **Choisir le mécanisme de confirmation** — L'intervenante assignée à l'occurrence confirme elle-même le service (« Confirmation par l'intervenant »). Le pilotage peut le saisir après coup (« Saisie administrative a posteriori ») en citant sa provenance : feuille de route, appel de l'intervenante. Seuls les mécanismes que l'établissement offre et que votre rôle permet sont proposés.
+- **Dire ce qui a été rendu** — Choisissez le statut : réalisé, partiellement réalisé, non réalisé, refusé, annulé, reporté ou remplacé. Un service réalisé, même en partie, dit son début, sa fin, sa durée effective (une pause s'en retranche), son lieu et les tâches réalisées. Un service qui n'a pas eu lieu ne porte ni période ni tâche. Le service rendu est par défaut celui qui était planifié.
+- **Justifier** — Quand le service n'a pas été entièrement réalisé, choisissez le motif qui le justifie; « Autre motif » demande une précision. Les statuts qui exigent un motif sont réglés par l'établissement.
+- **Corriger** — Un service confirmé ne se modifie pas : « Proposer une correction » ajoute une nouvelle version, avec le motif de la correction. Elle attend l'approbation d'une autre personne; d'ici là, la version précédente reste en vigueur. Une seule correction attend à la fois.
+- **Première intervention d'une demande** — Quand l'intervention découle d'une demande de services, le premier service rendu, même en partie, constate la première intervention de la demande : il n'est plus nécessaire de la déclarer à la main.
+- **En cas de difficulté** — « Ce service n'a pas été entièrement réalisé : choisissez le motif qui le justifie » : choisissez un motif. « Un service se confirme une fois rendu » : sa fin est encore à venir. « Ce service est déjà confirmé » : proposez plutôt une correction. « On n'approuve pas sa propre correction » : une autre personne en décide.
+
 ## Organisation : territoires, points de service, équipes (module `organisation`)
 
 ### Écran « Organisation du réseau » — web, `/organisation`

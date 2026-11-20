@@ -134,6 +134,15 @@ public class ConfigurationRoles {
             "planification.interventions.realiser");
     private static final List<String> PLANIFICATION_DES_EQUIPES = List.of("planification.equipe.consulter",
             "planification.interventions.planifier", "planification.competences.gerer");
+    /*
+     * Services rendus (critères 7.1 à 7.6, ADR-0043) : l'intervenant confirme ce qu'il a rendu et en propose
+     * la correction; le pilotage saisit a posteriori, approuve les corrections des autres et suit les écarts.
+     */
+    private static final List<String> MES_SERVICES_RENDUS = List.of("services-rendus.services.consulter",
+            "services-rendus.services.confirmer", "services-rendus.corrections.proposer");
+    private static final List<String> SERVICES_RENDUS_DES_EQUIPES = List.of("services-rendus.services.consulter",
+            "services-rendus.services.saisir", "services-rendus.corrections.proposer",
+            "services-rendus.corrections.approuver", "services-rendus.ecarts.consulter");
     private static final String APPAIRER = "objets-connectes.appareils.appairer";
     private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
@@ -177,7 +186,7 @@ public class ConfigurationRoles {
     public static List<ModeleDeRole> modeles() {
         return List.of(
                 de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(Stream.of(ACTES_DE_SOIN, DEMANDES,
-                                MON_HORAIRE, MON_AGENDA, SIGNATURES_DECIDER).flatMap(List::stream).toList(), PROFIL, MESSAGES,
+                                MON_HORAIRE, MON_AGENDA, SIGNATURES_DECIDER, MES_SERVICES_RENDUS).flatMap(List::stream).toList(), PROFIL, MESSAGES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
@@ -200,7 +209,8 @@ public class ConfigurationRoles {
                         ALLERGIES, CONSENTEMENT_AIDE, ORGANISATION_CONSULTER, POINTS_DE_SERVICE, RAPPELS_CONSULTER,
                         APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer", CATALOGUE)),
                 de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, avec(Stream.of(DEMANDES, MON_HORAIRE,
-                        HORAIRES_DES_EQUIPES, MON_AGENDA, PLANIFICATION_DES_EQUIPES, SIGNATURES_DECIDER).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
+                        HORAIRES_DES_EQUIPES, MON_AGENDA, PLANIFICATION_DES_EQUIPES, SIGNATURES_DECIDER,
+                        SERVICES_RENDUS_DES_EQUIPES).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,

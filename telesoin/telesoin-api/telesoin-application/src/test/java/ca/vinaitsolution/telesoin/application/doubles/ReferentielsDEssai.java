@@ -34,6 +34,8 @@ import ca.vinaitsolution.telesoin.domain.referentiel.CatalogueDesReferentiels;
 import ca.vinaitsolution.telesoin.domain.referentiel.DepotReferentiels;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
 import ca.vinaitsolution.telesoin.domain.referentiel.SemenceDeValeur;
+import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.referentiel.TypeDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.time.Clock;
@@ -179,6 +181,29 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     .valeurs(SemenceDeValeur.de("I_CLSC", "I-CLSC"),
                             SemenceDeValeur.de("LOCALE", "Nomenclature locale de l'établissement")));
 
+    /*
+     * Services rendus (ADR-0043) : statuts et motifs avec les codes et attributs de la semence de production;
+     * deux tâches propres aux essais, la production n'en semant aucune.
+     */
+    private static final List<TypeDeReferentiel> SERVICES_RENDUS = List.of(
+            TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.STATUT, "services-rendus")
+                    .attribut(ChampDeConfiguration.choix(ReferentielsDesServicesRendus.ATTRIBUT_NATURE,
+                            NatureDeRealisation.NON_REALISE.name(), java.util.Arrays.stream(NatureDeRealisation.values())
+                                    .map(Enum::name).toArray(String[]::new)))
+                    .valeurs(java.util.Arrays.stream(NatureDeRealisation.values()).map(nature -> SemenceDeValeur
+                            .de(nature.name(), nature.name().charAt(0) + nature.name().substring(1).toLowerCase()
+                                    .replace('_', ' ')).avec(ReferentielsDesServicesRendus.ATTRIBUT_NATURE, nature.name()))
+                            .toArray(SemenceDeValeur[]::new)),
+            TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.MOTIF, "services-rendus")
+                    .attribut(ChampDeConfiguration.booleen(ReferentielsDesServicesRendus.ATTRIBUT_PRECISION_EXIGEE, false))
+                    .valeurs(SemenceDeValeur.de("USAGER_ABSENT", "Usager absent")
+                                    .avec(ReferentielsDesServicesRendus.ATTRIBUT_PRECISION_EXIGEE, "false"),
+                            SemenceDeValeur.de("AUTRE", "Autre motif")
+                                    .avec(ReferentielsDesServicesRendus.ATTRIBUT_PRECISION_EXIGEE, "true")),
+            TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.TACHE, "services-rendus")
+                    .valeurs(SemenceDeValeur.de("PANSEMENT", "Pansement"),
+                            SemenceDeValeur.de("PRISE_DE_SIGNES_VITAUX", "Prise des signes vitaux")));
+
     private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
     private final ChargementDesReferentiels chargement;
     private final ConsulterLesReferentiels consultation;
@@ -217,7 +242,10 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         .avecReferentiels(EntreeDuDictionnaire.REFERENTIEL_DES_UNITES,
                                 EntreeDuDictionnaire.REFERENTIEL_DES_NOMENCLATURES),
                 DescripteurDeModule.declarer("questionnaires", "1", Set.of(), Set.of("questionnaire"), false)
-                        .avecReferentiels(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION)));
+                        .avecReferentiels(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION),
+                DescripteurDeModule.declarer("services-rendus", "1", Set.of(), Set.of("servicerendu"), false)
+                        .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
+                                ReferentielsDesServicesRendus.TACHE)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -254,6 +282,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         declares.add(TYPES_D_ABSENCE);
         declares.addAll(PLANIFICATION);
         declares.addAll(DICTIONNAIRE);
+        declares.addAll(SERVICES_RENDUS);
         // Lot A3 (ADR-0032) : mêmes codes que la semence de production (ConfigurationFormulairesEnrichis).
         declares.add(TypeDeReferentiel.declarer(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION, "questionnaires")
                 .valeurs(SemenceDeValeur.de("DOMICILE", "Visite à domicile"),

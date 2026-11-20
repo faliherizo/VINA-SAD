@@ -303,6 +303,24 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critères 7.1 à 7.3 et 7.6 — confirmation d'un service par l'intervenante assignée (ADR-0043).
+    nom: 'Service rendu d’une occurrence',
+    compte: 'intervenant' as const,
+    chemin: '/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu',
+    pret: '.formulaire',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critères 7.4, 7.5 et 9.1 — file des écarts et corrections à approuver (ADR-0043).
+    nom: 'Services rendus du pilotage',
+    compte: 'pilote' as const,
+    chemin: '/services-rendus',
+    pret: '.totaux',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     // Critère 5.1 — horaire type daté, exceptions et absences des intervenants.
     nom: 'Gestion des horaires',
     compte: 'pilote' as const,

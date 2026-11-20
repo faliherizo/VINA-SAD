@@ -117,6 +117,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         ConsignationDEssai.peupler(jdbc, etablissement, usager, marque);
         PlanificationDEssai.peupler(jdbc, etablissement, usager, marque);
         SignaturesDEssai.peupler(jdbc, etablissement, usager, marque);
+        ServicesRendusDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {

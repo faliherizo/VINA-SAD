@@ -86,6 +86,9 @@ public class ConfigurationNavigation {
                 // équipes — d'où l'on planifie et assigne.
                 web("/agenda", "planification", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("planification.agenda.consulter"),
+                // Lot G (critères 7.4, 7.5 et 9.1, ADR-0043) : la file des écarts et les corrections à approuver.
+                web("/services-rendus", "services-rendus", ROLE_TS_PILOTAGE)
+                        .ouvertPar("services-rendus.ecarts.consulter"),
                 web("/horaire-des-rappels", "communication", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
                         ROLE_TS_INSCRIPTION).ouvertPar("communication.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,

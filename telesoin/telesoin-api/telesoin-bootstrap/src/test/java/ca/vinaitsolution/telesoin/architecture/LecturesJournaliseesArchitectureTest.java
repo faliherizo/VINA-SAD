@@ -92,6 +92,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("planification", "interventions planifiées d'un usager : service, lieu, mode, participants "
                     + "(ADR-0040)"),
             Map.entry("questionnaire", "formulaires remplis au sujet d'un usager"),
+            Map.entry("servicerendu", "services rendus à un usager : statut, période, lieu, tâches, justification "
+                    + "(ADR-0043)"),
             Map.entry("rapport", "rapports produits sur les données de l'établissement"),
             Map.entry("sante", "dossier de santé : problèmes, allergies, médication, consultations"),
             Map.entry("signature", "signatures, cosignatures et approbations des plans et fiches d'un usager "

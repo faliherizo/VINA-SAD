@@ -1,0 +1,34 @@
+package ca.vinaitsolution.telesoin.domain.servicerendu;
+
+import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import java.time.Duration;
+import java.util.Set;
+
+/**
+ * Ce qui a été rendu (critère 7.1, ADR-0043) : le début et la fin, la durée effective — au plus l'écart
+ * entre les deux, car une pause s'en retranche —, le lieu et les tâches réalisées.
+ */
+public record Realisation(Intervalle periode, Duration duree, String lieu, Set<IdentifiantValeur> taches) {
+
+    static final int LIEU_MAXIMAL = 300;
+
+    public Realisation {
+        if (periode == null) {
+            throw new RegleMetierViolee("Un service rendu dit quand il a commencé et quand il a fini.");
+        }
+        if (duree == null || duree.toMinutes() < 1 || duree.compareTo(periode.duree()) > 0) {
+            throw new RegleMetierViolee("La durée du service compte au moins une minute, et au plus le temps entre "
+                    + "son début et sa fin.");
+        }
+        if (lieu == null || lieu.isBlank()) {
+            throw new RegleMetierViolee("Un service rendu dit où il l'a été.");
+        }
+        lieu = lieu.strip();
+        if (lieu.length() > LIEU_MAXIMAL) {
+            throw new RegleMetierViolee("Le lieu tient en %d caractères.".formatted(LIEU_MAXIMAL));
+        }
+        taches = taches == null ? Set.of() : Set.copyOf(taches);
+    }
+}
