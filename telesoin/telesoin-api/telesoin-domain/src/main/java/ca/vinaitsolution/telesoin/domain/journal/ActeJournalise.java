@@ -460,7 +460,19 @@ public enum ActeJournalise {
     DECIDER_D_UNE_CORRECTION_DE_SERVICE("Correction d'un service rendu approuvée ou refusée", false),
     CONSULTER_LES_CORRECTIONS_A_APPROUVER("Consultation des corrections de services rendus à approuver", false),
     CONSULTER_LES_ECARTS_DE_SERVICE("Consultation des écarts entre services autorisés, planifiés et rendus", false),
-    CONSTATER_LA_PREMIERE_INTERVENTION("Première intervention d'une demande constatée par un service rendu", false);
+    CONSTATER_LA_PREMIERE_INTERVENTION("Première intervention d'une demande constatée par un service rendu", false),
+
+    /*
+     * Charges de travail et charges de cas (critères 5.9 et 5.10 du Devis, ADR-0045). Attribuer un usager à un
+     * intervenant n'est pas un acte clinique; chaque attribution et chaque fin restent en plus dans leurs
+     * tables, en ajout seul.
+     */
+    CONSULTER_LA_CHARGE_DE_TRAVAIL("Consultation de la charge de travail planifiée et réalisée d'une équipe", false),
+    CONSULTER_LA_CHARGE_DE_CAS("Consultation de la charge de cas des intervenants, des territoires et des programmes",
+            false),
+    CONSULTER_LES_ATTRIBUTIONS_D_UN_USAGER("Consultation de l'historique des attributions de cas d'un usager", false),
+    ATTRIBUER_UN_USAGER_A_UN_INTERVENANT("Usager attribué à un intervenant, dans un rôle, à compter d'un jour", false),
+    TERMINER_UNE_ATTRIBUTION_DE_CAS("Attribution de cas terminée, avec sa date et son motif", false);
 
     private final String libelle;
     private final boolean clinique;
