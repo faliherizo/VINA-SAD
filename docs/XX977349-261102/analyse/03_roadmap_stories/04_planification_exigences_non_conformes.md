@@ -49,13 +49,13 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 27 | 25 | 18 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 28 | 24 | 18 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 26 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 15 | 3 | 2 ⚪ hors logiciel |
 
 Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2, A4 et G
-(intégrés les 19 et 20 novembre 2026). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **40** · 🔄 En intégration : **0** ·
-▶ En cours : **0** · ⏳ À traiter : **21** · ⛔ Bloqué : **9**.
+(intégrés les 19 et 20 novembre 2026), puis le lot E4 (2026-11-20). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **42** · 🔄 En intégration : **0** ·
+▶ En cours : **0** · ⏳ À traiter : **19** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -74,7 +74,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ✅ Fait | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
 | 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ✅ Fait | E1, C1, D1 | ADR-0040, Liquibase 086; module `planification`, écran `/agenda`, BDD US-405 (domaine, application, 40 scénarios d'adresses) |
 | 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.6, 5.7, 5.11, 5.12 | ⏳ À traiter | E2 | Étend ADR-0023 |
-| 12 | **E4** Charges de travail et charges de cas | US-413 | 5.9, 5.10 | ⏳ À traiter | E2 | — |
+| 12 | **E4** Charges de travail et charges de cas | US-413 | 5.10 (5.9 : partiel) | ✅ Fait | E2, G | ADR-0045, Liquibase 091; port `ActivitesDeTravail` sur la planification et les services rendus; à valider : heures directes, rôles semés, territoire de résidence |
 | 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1, 7.2, 7.3, 7.5 (7.4, 7.6 : partiel; 9.1 : facturé à définir) | ✅ Fait | E2 | ADR-0043, Liquibase 089 |
 | 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 (saisie de 7.1) | ⏳ À traiter | E2, G, TI 4 | ADR-0012; question MDM et cache |
 | 15 | **I** Partenaires, portail, prestataires, échanges et notifications | US-424 | 8.1 à 8.6 (achève 2.4) | ⏳ À traiter | C1, G | — |
@@ -155,8 +155,8 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | 5.6 | Permet de suivre les tâches planifiées, réalisées, partiellement réalisées, refusées,… | 🟡 | E3 | US-411 | ⏳ À traiter | États partiellement réalisé, reporté, refusé |
 | 5.7 | Permet d'ajouter une tâche ponctuelle, de préciser son échéance et d'en documenter la… | 🟡 | E3 | US-411 | ⏳ À traiter | Tâche ponctuelle documentée sur l'intervention |
 | 5.8 | Permet de planifier et suivre les visites à domicile, appels, téléconsultations, rencontres… | 🟡 | E2 | US-405 | ✅ Fait | Agenda unifié jour/semaine, intervenant et équipe, six modes en référentiel, participants multiples; suivi du réalisé : lot G |
-| 5.9 | Permet de visualiser la charge de travail d'une équipe et de chacun de ses intervenants selon… | 🟡 | E4 / K | US-413 | ⏳ À traiter | Charge planifiée vs réalisée par équipe et intervenant |
-| 5.10 |  permet la gestion des charges de cas selon le programme, le territoire et les paramètres… | 🟡 | E4 | US-413 | ⏳ À traiter | Charge des territoires livrée (A1); reste programme et charge pondérée |
+| 5.9 | Permet de visualiser la charge de travail d'une équipe et de chacun de ses intervenants selon… | 🟡 | E4 / K | US-413 | ✅ Fait | Planifié contre réalisé par équipe et par intervenant, période, territoire, type d'activité (ADR-0045); reste : heures directes et indirectes, qu'aucune donnée ne distingue (attribut du référentiel des modes à décider) |
+| 5.10 |  permet la gestion des charges de cas selon le programme, le territoire et les paramètres… | 🟡 → ✅ | E4 | US-413 | ✅ Fait | Attributions datées en ajout seul (pivot exclusif, professionnel), historique, charge par intervenant comparée à la cible du port d'attache, répartition par territoire et par programme (ADR-0045); pondération : non demandée |
 | 5.11 | Permet de suspendre, annuler, reporter ou reprendre les services concernés selon les règles… | 🟡 | E3 | US-420 | ⏳ À traiter | Suspendre, reporter, reprendre des services |
 | 5.12 | Permet de transférer en bloc une charge de cas sans perdre les tâches, rendez-vous, plans et… | ❌ | E3 | US-420 | ⏳ À traiter | Transfert en bloc d'une charge de cas |
 
@@ -367,3 +367,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot E2 — Devis 5.2, 5.3, 5.8 | (agent) Interventions planifiées uniques ou récurrentes (règle bornée RFC 5545 restreinte, horizon d'un an, occurrences matérialisées au fuseau de l'établissement), service, mode, priorité, lieu, durée, fenêtre, compétences requises (référentiels `mode-d-intervention`, `priorite-d-intervention`, `competence`), rattachement facultatif à une demande ou à un plan; contrôles à l'assignation (chevauchement, indisponibilité via le port E1, compétence, permission) avertissant ou bloquant selon les paramètres du module, avertissements acceptés consignés avec leur motif (ajout seul, déclencheur); déplacement et annulation par occurrence; agenda unifié jour/semaine par intervenant et par équipe, participants multiples. Module `planification`, ADR-0040, Liquibase 086, écran `/agenda`, BDD US-405 (domaine 12, application 8, points d'entrée 40). 5.2, 5.3, 5.8 ❌ → ✅; FONC-P05 ❌ → 🟡 (réaffectation : E3) |
 | 2026-11-20 | Lot B2 (US-417) — Devis 3.4, 3.6 | Chronologie unifiée et historique du dossier assemblés à la lecture par sources déclarées, chaque rubrique sous ses droits (ADR-0042, Liquibase 088 : index). 3.4 🟡 → ✅; 3.6 reste 🟡 (filtres service et acte réalisé) |
 | 2026-11-20 | Lot G (US-422) — Devis 7.1 à 7.6, 9.1, 2.3 | Service rendu par occurrence en versions en ajout seul, justification par nature, correction approuvée par une autre personne, deux mécanismes de confirmation, rapprochement autorisé / planifié / rendu, première intervention constatée (ADR-0043, Liquibase 089). 7.1, 7.2, 7.3, 7.5 ❌ → ✅; 7.4, 7.6 ❌ → 🟡; 9.1 reste ❌ |
+| 2026-11-20 | Lot E4 (US-413) — Devis 5.9, 5.10 | (agent) Charge de travail planifiée contre réalisée par équipe et par intervenant (période ≤ 92 jours, territoire de résidence, type d'activité), lue par un port sur la planification et les services rendus; attributions datées d'un usager à un intervenant en ajout seul (rôle `role-aupres-de-l-usager`, pivot exclusif), historique, charge par intervenant comparée à la cible du port d'attache, répartition par territoire et par programme (ADR-0045, Liquibase 091). 5.10 🟡 → ✅; 5.9 reste 🟡 (heures directes non distinguées : aucune donnée) |
