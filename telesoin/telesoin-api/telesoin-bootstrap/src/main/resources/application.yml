@@ -79,7 +79,7 @@ management:
       percentiles-histogram:
         http.server.requests: true
       slo:
-        http.server.requests: 200ms, 500ms, 1s, 2s
+        http.server.requests: 200ms, 500ms, 800ms, 1500ms, 2s
 
 telesoin:
   # Devis 19.2 (ADR-0049) : quota de requêtes par client, sur une fenêtre fixe. Un client connecté est
