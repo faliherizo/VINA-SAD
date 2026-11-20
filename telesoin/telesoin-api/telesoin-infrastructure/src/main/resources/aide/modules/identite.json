@@ -53,6 +53,34 @@
       ]
     },
     {
+      "surface": "WEB",
+      "chemin": "/regles-de-consignation",
+      "titre": "Règles de consignation",
+      "pourQui": "Administration des comptes",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Décider quels champs d'exercice peuvent consigner chaque type de note et chaque formulaire clinique, si leur correction exige un motif, et quels champs d'exercice l'établissement reconnaît à chaque compte. Le serveur le vérifie à chaque consignation, à chaque rectification, à chaque addenda et à chaque correction de fiche."
+        },
+        {
+          "titre": "Définir une règle",
+          "texte": "« Type d'information » : « Type de note » (choisi dans la liste) ou « Formulaire clinique » (son code, tel que l'éditeur de questionnaires l'affiche). Cochez les « Champs d'exercice autorisés » — aucun coché : tous les champs, la permission de consigner suffit. « Toute correction exige un motif » : coché par défaut. Puis « Enregistrer la règle ». Redéfinir une règle ajoute une définition plus récente, qui fait foi; les précédentes restent au registre."
+        },
+        {
+          "titre": "Champs d'exercice d'un compte",
+          "texte": "« Identifiant du compte », puis « Afficher » : les champs reconnus et leur registre. « Reconnaître ce champ » en ajoute un; « Retirer » l'ôte. Chaque geste est inscrit au registre avec qui l'a fait et quand, et versé au journal."
+        },
+        {
+          "titre": "Règle",
+          "texte": "Sans règle définie, un type reste ouvert à toute personne qui a la permission de consigner, et sa correction exige un motif. Les champs d'exercice sont les valeurs du référentiel « profession » : complétez-le à l'écran des référentiels. La profession que la personne déclare à son profil ne donne aucun droit."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Compte introuvable dans cet établissement » : vérifiez l'identifiant de connexion. « Aucune valeur … dans « profession » » : la valeur a été retirée du référentiel; rechargez l'écran."
+        }
+      ]
+    },
+    {
       "surface": "MOBILE",
       "chemin": "compte",
       "titre": "Mon compte",

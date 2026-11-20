@@ -219,6 +219,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 .valeurs(SemenceDeValeur.de("INFIRMIERE", "Infirmière ou infirmier")
                                 .avec(ProfilUtilisateur.ATTRIBUT_SOIGNANTE, "true"),
                         SemenceDeValeur.de("MEDECIN", "Médecin").avec(ProfilUtilisateur.ATTRIBUT_SOIGNANTE, "true"),
+                        SemenceDeValeur.de("TRAVAILLEUR_SOCIAL", "Travailleuse ou travailleur social"),
                         SemenceDeValeur.de("AUTRE", "Autre").avec(ProfilUtilisateur.ATTRIBUT_GENERIQUE, "true"));
         List<TypeDeReferentiel> declares = new java.util.ArrayList<>(List.of(types, voies, consultations,
                 temperatures, natures, sources(), categories(), criticites(), niveaux(), professions,

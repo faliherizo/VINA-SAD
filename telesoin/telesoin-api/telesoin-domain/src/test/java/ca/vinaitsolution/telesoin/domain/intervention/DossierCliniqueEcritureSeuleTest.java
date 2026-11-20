@@ -5,11 +5,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.education.FicheEducative;
 import ca.vinaitsolution.telesoin.domain.education.RemiseFiche;
+import ca.vinaitsolution.telesoin.domain.exercice.MotifDeCorrection;
+import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
+import ca.vinaitsolution.telesoin.domain.exercice.RegleDeConsignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -36,6 +41,12 @@ class DossierCliniqueEcritureSeuleTest {
     private static final IdentifiantEtablissement SQ_CN =
             IdentifiantEtablissement.capitaleNationale();
     private static final Instant MAINTENANT = Instant.parse("2026-08-18T12:00:00Z");
+
+    /** Motif passé par la règle par défaut, qui l'exige (Devis 4.7). */
+    private static MotifDeCorrection motif(String saisi) {
+        return RegleDeConsignation.parDefaut(SQ_CN, NatureDeConsignation.TYPE_DE_NOTE,
+                TYPE_D_INTERVENTION.valeur().toString()).motif(saisi);
+    }
 
     private static NoteIntervention note(String resume, int minutes) {
         return NoteIntervention.consigner(USAGER, SQ_CN, TYPE_D_INTERVENTION,
@@ -89,7 +100,7 @@ class DossierCliniqueEcritureSeuleTest {
 
             NoteIntervention rectification =
                     originale.rectifier("Correction : l'appel portait sur la dyspnée.",
-                            "  Erreur de saisie du sujet de l'appel ", "inf.lavoie", plusTard);
+                            motif("  Erreur de saisie du sujet de l'appel "), "inf.lavoie", plusTard);
 
             assertThat(rectification.motifRectification()).isEqualTo("Erreur de saisie du sujet de l'appel");
             assertThat(originale.motifRectification()).isNull();
@@ -106,17 +117,101 @@ class DossierCliniqueEcritureSeuleTest {
         }
 
         @Test
-        @DisplayName("refuse une rectification sans motif, et ne produit alors aucune note")
+        @DisplayName("refuse une rectification sans motif quand la règle l'exige, et ne produit alors aucune note")
         void rectificationSansMotif() {
             NoteIntervention originale = note("Appel portant sur la saturation.", 12);
             for (String motif : new String[] {null, "   "}) {
-                assertThatThrownBy(() -> originale.rectifier("Correction", motif, "inf.lavoie", MAINTENANT))
+                assertThatThrownBy(() -> originale.rectifier("Correction", motif(motif), "inf.lavoie", MAINTENANT))
                         .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("motif est obligatoire");
             }
-            assertThatThrownBy(() -> originale.rectifier("Correction", "m".repeat(513), "inf.lavoie", MAINTENANT))
-                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("512");
-            assertThat(originale.rectifier("Correction", "m".repeat(512), "inf.lavoie", MAINTENANT)
+            assertThatThrownBy(() -> originale.rectifier("Correction", motif("m".repeat(513)), "inf.lavoie",
+                    MAINTENANT)).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("512");
+            assertThat(originale.rectifier("Correction", motif("m".repeat(512)), "inf.lavoie", MAINTENANT)
                     .motifRectification()).hasSize(512);
+            assertThatThrownBy(() -> originale.rectifier("Correction", null, "inf.lavoie", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("règle de son type");
+        }
+
+        @Test
+        @DisplayName("se rectifie sans motif quand la règle de son type le rend facultatif (Devis 4.7)")
+        void rectificationAMotifFacultatif() {
+            NoteIntervention originale = note("Appel portant sur la saturation.", 12);
+            RegleDeConsignation facultatif = new RegleDeConsignation(SQ_CN, NatureDeConsignation.TYPE_DE_NOTE,
+                    TYPE_D_INTERVENTION.valeur().toString(), Set.of(), false, Optional.empty());
+
+            NoteIntervention rectification = originale.rectifier("Correction", facultatif.motif(" "), "inf.lavoie",
+                    MAINTENANT);
+
+            assertThat(rectification.motifRectification()).isNull();
+            assertThat(rectification.noteRectifiee()).isEqualTo(originale.identifiant());
+        }
+
+        @Test
+        @DisplayName("est tardive au-delà du seuil, jamais à son égal; une rectification ne l'est jamais (Devis 4.6)")
+        void noteTardive() {
+            Instant huitHeures = Instant.parse("2026-08-18T08:00:00Z");
+            Duration seuil = Duration.ofHours(24);
+            NoteIntervention tot = NoteIntervention.consigner(USAGER, SQ_CN, TYPE_D_INTERVENTION, "Appel",
+                    Duration.ofMinutes(5), null, "inf.tremblay", huitHeures, huitHeures.plus(Duration.ofHours(3)));
+            NoteIntervention pile = NoteIntervention.consigner(USAGER, SQ_CN, TYPE_D_INTERVENTION, "Appel",
+                    Duration.ofMinutes(5), null, "inf.tremblay", huitHeures, huitHeures.plus(seuil));
+            NoteIntervention tardive = NoteIntervention.consigner(USAGER, SQ_CN, TYPE_D_INTERVENTION, "Appel",
+                    Duration.ofMinutes(5), null, "inf.tremblay", huitHeures, huitHeures.plus(Duration.ofHours(26)));
+
+            assertThat(tot.estTardive(seuil)).isFalse();
+            assertThat(pile.estTardive(seuil)).isFalse();
+            assertThat(tardive.estTardive(seuil)).isTrue();
+            assertThat(tardive.delaiDeConsignation()).isEqualTo(Duration.ofMinutes(1560));
+            assertThat(tardive.rectifier("Correction", motif("Erreur"), "inf.lavoie",
+                    huitHeures.plus(Duration.ofDays(3))).estTardive(seuil)).isFalse();
+        }
+
+        @Test
+        @DisplayName("se complète d'un addenda qui s'y rattache sans la rectifier ni la modifier (Devis 4.6)")
+        void addenda() {
+            NoteIntervention originale = note("Appel portant sur la saturation.", 12);
+            Instant plusTard = MAINTENANT.plus(Duration.ofHours(1));
+
+            AddendaDeNote addenda = originale.completer("  Résultat de laboratoire reçu : normal. ", "inf.lavoie",
+                    plusTard);
+
+            assertThat(addenda.note()).isEqualTo(originale.identifiant());
+            assertThat(addenda.usager()).isEqualTo(USAGER);
+            assertThat(addenda.etablissement()).isEqualTo(SQ_CN);
+            assertThat(addenda.texte()).isEqualTo("Résultat de laboratoire reçu : normal.");
+            assertThat(addenda.auteur()).isEqualTo("inf.lavoie");
+            assertThat(addenda.consigneA()).isEqualTo(plusTard);
+            assertThat(originale.estRectification()).isFalse();
+            assertThat(originale.resume()).isEqualTo("Appel portant sur la saturation.");
+        }
+
+        @Test
+        @DisplayName("refuse un addenda vide, trop long, sans auteur, ou daté d'avant la note")
+        void addendaRefuse() {
+            NoteIntervention originale = note("Appel", 12);
+            assertThatThrownBy(() -> originale.completer("  ", "inf.lavoie", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("vide");
+            assertThatThrownBy(() -> originale.completer(null, "inf.lavoie", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> originale.completer("x".repeat(4001), "inf.lavoie", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("4000");
+            assertThatThrownBy(() -> originale.completer("Ajout", " ", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("imputable");
+            assertThatThrownBy(() -> originale.completer("Ajout", null, MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> originale.completer("Ajout", "inf.lavoie", MAINTENANT.minusSeconds(1)))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("suit la note");
+            assertThatThrownBy(() -> originale.completer("Ajout", "inf.lavoie", null))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("suit la note");
+            assertThatThrownBy(() -> new AddendaDeNote(UUID.randomUUID(), originale.identifiant(), USAGER, SQ_CN,
+                    "Ajout", "inf.lavoie", null)).isInstanceOf(RegleMetierViolee.class);
+            for (int manquant = 0; manquant < 4; manquant++) {
+                int indice = manquant;
+                assertThatThrownBy(() -> new AddendaDeNote(indice == 0 ? null : UUID.randomUUID(),
+                        indice == 1 ? null : UUID.randomUUID(), indice == 2 ? null : USAGER,
+                        indice == 3 ? null : SQ_CN, "Ajout", "a", MAINTENANT))
+                        .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("porte sa note");
+            }
         }
 
         @Test
@@ -131,6 +226,10 @@ class DossierCliniqueEcritureSeuleTest {
             assertThatThrownBy(() -> new NoteIntervention(UUID.randomUUID(), USAGER, SQ_CN, TYPE_D_INTERVENTION,
                     "Appel", Duration.ofMinutes(5), null, null, "Motif égaré", "inf.lavoie", MAINTENANT, MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("Seule une rectification");
+            // La relecture d'une ligne de la base refuse aussi un motif hors de la borne de la colonne.
+            assertThatThrownBy(() -> new NoteIntervention(UUID.randomUUID(), USAGER, SQ_CN, TYPE_D_INTERVENTION,
+                    "Correction", Duration.ofMinutes(5), null, originale, "m".repeat(513), "inf.lavoie", MAINTENANT,
+                    MAINTENANT)).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("512");
         }
 
         @Test

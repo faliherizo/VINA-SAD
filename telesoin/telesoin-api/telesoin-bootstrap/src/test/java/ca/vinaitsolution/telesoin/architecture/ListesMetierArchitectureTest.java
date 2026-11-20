@@ -85,6 +85,10 @@ class ListesMetierArchitectureTest {
             Map.entry("plateforme/SituationDeLIa", "situation calculée d'un établissement au regard de l'IA"),
             Map.entry("plateforme/AssujettissementALAutorisationIa",
                     "déduit du code en service (module ou moteur déclaré), jamais saisi (ADR-0020)"),
+            // ADR-0039 : dit à quel catalogue appartient la référence d'une règle; les champs d'exercice, eux,
+            // sont des valeurs du référentiel « profession ».
+            Map.entry("exercice/NatureDeConsignation", "type de note ou formulaire : les deux catalogues où vit la"
+                    + " référence d'une règle de consignation (4.1, 4.7), lus par le code"),
             // ADR-0038 : les rubriques et les publics sont ceux que nomme le critère 15.3 du Devis.
             Map.entry("plateforme/RubriqueDeNote", "nouveautés, modifications, impacts connus, actions attendues : les"
                     + " quatre rubriques exigées par le Devis (15.3); la publication en exige une des deux premières"),

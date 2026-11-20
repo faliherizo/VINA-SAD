@@ -31,6 +31,14 @@ export interface VueFiche {
   readonly rempliA: string;
   readonly auteur: string;
   readonly reponses: Readonly<Record<string, string>>;
+  /** La fiche que celle-ci corrige (Devis 4.6); absente d'une fiche originale. */
+  readonly ficheCorrigee?: string | null;
+  /** Pourquoi elle corrige (Devis 4.7); absent si la règle du formulaire le rendait facultatif. */
+  readonly motifCorrection?: string | null;
+  /** La fiche la plus récente qui corrige celle-ci; absente si aucune. */
+  readonly corrigeePar?: string | null;
+  /** La règle du formulaire exige-t-elle un motif de correction? */
+  readonly motifDeCorrectionExige?: boolean;
 }
 
 /** Une saisie progressive (critère 4.5) : brouillon enregistré, repris, puis finalisé en fiche. */
@@ -202,6 +210,60 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                     </div>
                   }
                 </dl>
+                <!-- Devis 4.6, 4.7 : une fiche se corrige par une fiche nouvelle; l'originale reste lisible. -->
+                @if (fiche.ficheCorrigee) {
+                  <p class="mention">
+                    Corrige une fiche antérieure, qui demeure lisible. Motif :
+                    {{ fiche.motifCorrection || 'non précisé (facultatif pour ce formulaire)' }}
+                  </p>
+                }
+                @if (fiche.corrigeePar) {
+                  <p class="mention">Corrigée par une fiche plus récente; elle demeure lisible telle quelle.</p>
+                }
+                @if (!fiche.corrigeePar && formulaireDe(fiche); as formulaire) {
+                  @if (ficheACorriger() === fiche.identifiant) {
+                    <div class="correction">
+                      <h4>Corriger « {{ fiche.titre }} »</h4>
+                      <div class="ts-champ">
+                        <label class="ts-champ__intitule" [for]="'motif-correction-' + fiche.identifiant">
+                          Motif de la correction ({{ motifExige(fiche) ? 'obligatoire' : 'facultatif' }})
+                        </label>
+                        <textarea
+                          [id]="'motif-correction-' + fiche.identifiant"
+                          class="ts-champ__controle"
+                          rows="2"
+                          maxlength="512"
+                          [required]="motifExige(fiche)"
+                          [attr.aria-describedby]="'aide-correction-' + fiche.identifiant"
+                          [value]="motifDeCorrection()"
+                          (input)="changerLeMotif($event)"
+                        ></textarea>
+                        <p class="meta" [id]="'aide-correction-' + fiche.identifiant">
+                          La correction est une fiche nouvelle, liée à celle-ci, avec votre nom, la date, l’heure
+                          et le motif. La fiche d’origine n’est pas modifiée.
+                        </p>
+                      </div>
+                      <ts-formulaire-dynamique
+                        [formulaire]="formulaire"
+                        [reponsesInitiales]="fiche.reponses"
+                        libelleEnvoi="Enregistrer la correction"
+                        (soumis)="corriger(fiche, $event)"
+                      />
+                      <button type="button" class="ts-bouton ts-bouton--secondaire" (click)="fermerLaCorrection()">
+                        Renoncer à la correction
+                      </button>
+                    </div>
+                  } @else {
+                    <button
+                      type="button"
+                      class="ts-bouton ts-bouton--secondaire"
+                      [attr.aria-label]="'Corriger la fiche ' + fiche.titre + ' du ' + (fiche.rempliA | date: 'd MMM y, HH:mm')"
+                      (click)="ouvrirLaCorrection(fiche)"
+                    >
+                      Corriger cette fiche
+                    </button>
+                  }
+                }
               </li>
             }
           </ul>
@@ -284,6 +346,20 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
       font-weight: 600;
     }
     dd {
+      margin: 0;
+    }
+    .mention {
+      margin: var(--ts-espace-2) 0 0;
+    }
+    .correction {
+      display: grid;
+      gap: var(--ts-espace-3);
+      margin-top: var(--ts-espace-3);
+      padding-left: var(--ts-espace-3);
+      border-left: 2px solid var(--ts-bordure);
+      min-width: 0;
+    }
+    .correction h4 {
       margin: 0;
     }
   `,
@@ -443,6 +519,58 @@ export class FormulairesCliniques implements OnInit {
 
   protected provenanceDe(fiche: VueFiche, code: string): OrigineAffichee | null {
     return this.provenances()[fiche.identifiant]?.[code] ?? null;
+  }
+
+  /** Fiche dont la correction est ouverte; une seule à la fois (Devis 4.6). */
+  protected readonly ficheACorriger = signal<string | null>(null);
+  protected readonly motifDeCorrection = signal('');
+
+  /** La version qui a recueilli la fiche, si elle est encore offerte : la correction s'y remplit. */
+  protected formulaireDe(fiche: VueFiche): FormulairePublie | null {
+    return this.offerts().find(
+      (offert) => offert.code === fiche.codeFormulaire && offert.numeroVersion === fiche.numeroVersion,
+    ) ?? null;
+  }
+
+  /** Le motif est exigé sauf si la règle du formulaire le rend facultatif (Devis 4.7). */
+  protected motifExige(fiche: VueFiche): boolean {
+    return fiche.motifDeCorrectionExige !== false;
+  }
+
+  protected ouvrirLaCorrection(fiche: VueFiche): void {
+    this.ficheACorriger.set(fiche.identifiant);
+    this.motifDeCorrection.set('');
+  }
+
+  protected fermerLaCorrection(): void {
+    this.ficheACorriger.set(null);
+  }
+
+  protected changerLeMotif(evenement: Event): void {
+    this.motifDeCorrection.set((evenement.target as HTMLTextAreaElement).value);
+  }
+
+  /** Corrige par une fiche nouvelle, liée; le serveur refuse un motif manquant quand la règle l'exige. */
+  protected async corriger(fiche: VueFiche, reponses: Record<string, string>): Promise<void> {
+    const motif = this.motifDeCorrection().trim();
+    if (!motif && this.motifExige(fiche)) {
+      this.annonce.set('Le motif de la correction est obligatoire pour ce formulaire.');
+      return;
+    }
+    try {
+      await firstValueFrom(
+        this.http.post(
+          urlApi(`/api/formulaires/usagers/${this.usager()}/fiches/${encodeURIComponent(fiche.identifiant)}/correction`),
+          { reponses, motif: motif || null },
+        ),
+      );
+    } catch {
+      return;
+    }
+    this.notifications.succes(`Fiche « ${fiche.titre} » corrigée. La fiche d’origine demeure lisible.`);
+    this.annonce.set(`Fiche « ${fiche.titre} » corrigée.`);
+    this.ficheACorriger.set(null);
+    await this.chargerLesFiches();
   }
 
   private async sauvegarder(saisie: VueSaisie): Promise<void> {

@@ -49,12 +49,13 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 18 | 24 | 28 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 20 | 22 | 28 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 26 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 14 | 4 | 2 ⚪ hors logiciel |
 
-Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19). Statuts d'exécution
-des 70 critères fonctionnels : ✅ Fait : **25** · 🔄 En intégration : **0** · ▶ En cours : **0** · ⏳ À traiter : **36** · ⛔ Bloqué : **9**.
+Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis le lot D2
+(agent, à intégrer). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **28** · 🔄 En intégration : **0** ·
+▶ En cours : **0** · ⏳ À traiter : **33** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -68,7 +69,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 4 | **D1** Plans d'intervention PTI, plans de soins, PI, PII, PSI, versions et comparaison | US-404 | 4.11 (4.2 : partiel) | ✅ Fait | B1 | ADR-0030, Liquibase 077 |
 | 5 | **A3** Moteur de formulaires enrichi : calculs, validations croisées, préremplissage, brouillon, applicabilité, essai et retrait | US-416 | 4.3, 4.4, 4.10 (1.2, 4.5, 4.9 : partiel) | ✅ Fait | A1 | ADR-0032, Liquibase 079; étend DYN-07 (ADR-0010) |
 | 6 | **A4** Signature, approbation, cosignature | US-408 | 4.8 (achève 4.2) | ⏳ À traiter | A3, identité (TI 1-2) | Question : niveau de signature (LCCJTI) |
-| 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ⏳ À traiter | A3 | Étend ADR-0018, ADR-0023 |
+| 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ✅ Fait (agent, à intégrer) | A3 | ADR-0039, Liquibase 085; étend ADR-0018, ADR-0023 |
 | 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4, 3.6 | ⏳ À traiter | B1, D2 | — |
 | 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ✅ Fait | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
 | 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ⏳ À traiter | E1, C1, D1 | — |
@@ -130,13 +131,13 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 4.1 | Permet à chaque catégorie d'intervenants autorisés de documenter les observations,… | 🟡 | D2 | US-421 | ⏳ À traiter | Types de notes et formulaires par champ d'exercice |
+| 4.1 | Permet à chaque catégorie d'intervenants autorisés de documenter les observations,… | 🟡 | D2 | US-421 | ✅ Fait | Champs d'exercice reconnus aux comptes, règle par type de note et par formulaire vérifiée au serveur, types et formulaires permis seuls proposés (ADR-0039). Reste 🟡 (en cas de doute) : plans d'intervention et mesures sous leur seule permission, à soumettre aux mêmes règles |
 | 4.2 | Permet de produire et de suivre les plans requis au SAD, notamment le PTI, les plans de soins,… | ❌ → 🟡 | D1 → A4 | US-404 | ✅ Fait | Plans versionnés livrés (ADR-0030) : ❌ → 🟡; reste la signature (4.8) et les gabarits normés |
 | 4.3 | Offre des formulaires configurables comprenant des champs obligatoires, listes, textes,… | ✅ | A3 | US-416 | ✅ Fait | Lot A3 : langage d'expressions partagé serveur/navigateur, date, choix multiple, sections et groupes répétables (ADR-0032) |
 | 4.4 | Préremplit les formulaires avec les données déjà disponibles au dossier afin d'éviter leur… | ✅ | A3 | US-416 | ✅ Fait | Lot A3 : sources déclarées du dossier, provenance affichée et conservée |
 | 4.5 | Permet une saisie progressive avec brouillon, reprise ultérieure et prévention de la perte de… | 🟡 | A3 | US-416 | ✅ Fait | Lot A3 : brouillon, sauvegarde automatique web, reprise, finalisation. Reste : notes (D2), mobile hors ligne (F) |
-| 4.6 | Permet les notes tardives, addendas et corrections sans masquer ni remplacer le contenu… | 🟡 | D2 | US-421 | ⏳ À traiter | Addenda distinct, note tardive signalée, correction des fiches |
-| 4.7 | Toute correction d'une information clinique est associée à son auteur, sa date, son heure et,… | 🟡 | D2 | US-421 | ⏳ À traiter | Motif de rectification des notes livré (ADR-0023); reste la règle par type d'information |
+| 4.6 | Permet les notes tardives, addendas et corrections sans masquer ni remplacer le contenu… | 🟡 → ✅ | D2 | US-421 | ✅ Fait | Addenda distinct, note tardive signalée (seuil paramétré, défaut de produit 24 h à confirmer), correction des fiches par ajout (ADR-0039) |
+| 4.7 | Toute correction d'une information clinique est associée à son auteur, sa date, son heure et,… | 🟡 → ✅ | D2 | US-421 | ✅ Fait | Règle « motif requis » par type de note et par formulaire, exigé par défaut; correction de fiche avec auteur, date-heure et motif (ADR-0039) |
 | 4.8 | Permet la signature électronique, l'approbation et la cosignature selon le rôle, le type de… | ❌ | A4 | US-408 | ⏳ À traiter | Signature, approbation, cosignature; niveau de signature à confirmer |
 | 4.9 | Offre des formulaires, gabarits de notes, évaluations, plans et outils configurables selon la… | 🟡 | A3 | US-416 | ✅ Fait | Lot A3 : règle d'applicabilité sur les formulaires (6 dimensions). Reste : gabarits de notes (D2), plans (D1) |
 | 4.10 | Permet aux administrateurs autorisés de créer, modifier, tester, publier, versionner et… | ✅ | A3 | US-416 | ✅ Fait | Lot A3 : essai en bac à sable, retrait daté en ajout seul. Reste : plans et gabarits |
@@ -361,3 +362,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot TI 12 — Devis 16.7 | (agent) Accès de soutien demandé par l'exploitation (motif, billet, portée fermée, durée bornée par le plafond de l'établissement), approuvé, refusé ou révoqué par l'établissement, expiré de lui-même et vérifié à chaque requête, bandeau pour l'administration, actes rattachés à l'accès et versés au journal chaîné de l'établissement (ADR-0037, Liquibase 083). 16.7 🟡 → ✅ |
 | 2026-11-19 | Lot TI 16 (15.3, 22.2) — Devis 15.3, 22.2 | (agent) Notes de version en base rédigées par l'exploitation : rubriques nouveautés, modifications, impacts connus, actions attendues, par public (utilisateurs, administrateurs); brouillon puis publiée avant la date d'effet, figée, lue « À venir » dans Nouveautés (écran /exploitation/notes-de-version, 4 adresses, GET /api/nouveautes enrichie). Export complet aussi en JSON Lines typé, au manifeste et au dictionnaire (format /2), réimport vérifié sur PostgreSQL réel (ADR-0038, Liquibase 084). 15.3 🟡 → ✅; 22.2 🟡 → ✅; 19.13 hors lot |
 | 2026-11-19 | Décision | 15.3, 16.7 et 22.2 laissés 🟡 tant que leur preuve documentaire n'est pas produite (exemple de fiche, processus d'accès de soutien et bastion, exemple d'export) |
+| 2026-11-19 | Lot D2 (US-421) — Devis 4.1, 4.6, 4.7 | (intégré) Champs d'exercice (référentiel « profession ») reconnus aux comptes par l'administration, registre en ajout seul; règle par type de note et par formulaire (champs autorisés, motif de correction exigé par défaut) vérifiée au serveur à la consignation, la rectification, l'addenda, la saisie et la correction de fiche; types et formulaires permis seuls proposés; addenda distinct; note tardive signalée au seuil `dossier-sante.noteTardiveApresMinutes` (défaut de produit 24 h); correction des fiches par une fiche nouvelle liée. Écran /regles-de-consignation, 8 adresses nouvelles, 6 modifiées, permission `identite.exercice.administrer` (ADR-0039, Liquibase 085, BDD US-421 domaine, application et points d'entrée). 4.6, 4.7 🟡 → ✅ (démonstration e2e et actes au journal); 4.1 reste 🟡 (plans et mesures sous leur seule permission) |

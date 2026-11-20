@@ -3,10 +3,9 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ModulesOfferts } from '../noyau/modules-offerts';
-import { SelectionReferentiel } from './selection-referentiel';
 import { ChargeurProgressif } from './chargeur-progressif';
 import { Dialogue } from './dialogue';
-import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
+import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossier-clinique';
 
 /**
  * Interventions documentées et contenu éducatif d'un usager — section 8 de l'avis (lot G).
@@ -22,7 +21,7 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
   selector: 'ts-suivi-clinique',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ServiceDossierClinique],
-  imports: [ChargeurProgressif, DatePipe, Dialogue, SelectionReferentiel],
+  imports: [ChargeurProgressif, DatePipe, Dialogue],
   template: `
     @if (vueProfessionnelle()) {
       <section class="ts-carte bloc" aria-label="Interventions réalisées">
@@ -48,12 +47,23 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
           </p>
         } @else {
         <div class="saisie">
-          <ts-selection-referentiel
-            class="ts-champ"
-            type="type-d-intervention"
-            libelle="Nature"
-            [(valeur)]="typeChoisi"
-          />
+          <!-- Devis 4.1 : seuls les types que les champs d'exercice de la personne permettent; le
+               serveur le revérifie à la consignation. -->
+          <label class="ts-champ">
+            <span class="ts-champ__intitule">Nature</span>
+            <select
+              id="type-de-note"
+              class="ts-champ__controle"
+              aria-describedby="aide-types-permis"
+              (change)="choisirLeType($event)"
+            >
+              @for (type of typesPermis(); track type.identifiant) {
+                <option [value]="type.identifiant" [selected]="type.identifiant === typeChoisi()">
+                  {{ type.libelle }}
+                </option>
+              }
+            </select>
+          </label>
 
           <label class="ts-champ large">
             <span class="ts-champ__intitule">Ce qui a été fait</span>
@@ -73,6 +83,14 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
             Consigner
           </button>
         </div>
+        <p id="aide-types-permis" class="precision">
+          @if (typesPermis().length === 0) {
+            Aucun type de note ne vous est permis : l’administration réserve chaque type à des champs
+            d’exercice.
+          } @else {
+            Seuls les types de note que votre champ d’exercice permet de consigner sont proposés.
+          }
+        </p>
         }
 
         @if (service.enChargement() && service.notes().length === 0) {
@@ -91,6 +109,14 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
                   </span>
                 </div>
                 <p class="note__resume">{{ note.resume }}</p>
+                @if (note.tardive) {
+                  <!-- Devis 4.6 : dite en mots, non par une couleur seule. -->
+                  <p class="note__mention note__tardive">
+                    <span class="ts-etiquette">Note tardive</span>
+                    Consignée le {{ note.consigneeA | date: 'medium' }}, soit {{ delai(note) }} après
+                    l’intervention.
+                  </p>
+                }
                 @if (note.noteRectifiee) {
                   <p class="note__mention">Rectifie une note antérieure, qui demeure lisible.</p>
                   <!-- Une rectification antérieure à l'exigence du motif n'en a pas : l'écran le
@@ -103,17 +129,41 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
                     }
                   </p>
                 }
+                @if (note.addenda.length > 0) {
+                  <!-- Devis 4.6 : l'addenda se lit sous la note, qu'il complète sans la masquer. -->
+                  <ul class="addenda" aria-label="Addenda de la note">
+                    @for (complement of note.addenda; track complement.identifiant) {
+                      <li>
+                        <span class="addenda__meta">
+                          Addenda du {{ complement.consigneA | date: 'medium' }} · {{ complement.auteur }}
+                        </span>
+                        <span class="addenda__texte">{{ complement.texte }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
                 @if (peutConsigner()) {
-                  <!-- Rectifier ajoute une note qui désigne la précédente : c'est un acte
-                       clinique de plus, soumis à la même habilitation que la consignation. -->
-                  <button
-                    type="button"
-                    class="ts-bouton ts-bouton--compact"
-                    aria-haspopup="dialog"
-                    (click)="ouvrirLaRectification(note)"
-                  >
-                    Rectifier<span class="ts-lecteur-ecran"> cette note</span>
-                  </button>
+                  <!-- Rectifier ajoute une note qui désigne la précédente; un addenda la complète
+                       sans la corriger. Deux actes cliniques de plus, soumis à la même habilitation
+                       que la consignation. -->
+                  <div class="note__actions">
+                    <button
+                      type="button"
+                      class="ts-bouton ts-bouton--compact"
+                      aria-haspopup="dialog"
+                      (click)="ouvrirLaRectification(note)"
+                    >
+                      Rectifier<span class="ts-lecteur-ecran"> cette note</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="ts-bouton ts-bouton--compact"
+                      aria-haspopup="dialog"
+                      (click)="ouvrirLAddenda(note)"
+                    >
+                      Ajouter un addenda<span class="ts-lecteur-ecran"> à cette note</span>
+                    </button>
+                  </div>
                 }
               </li>
             }
@@ -148,22 +198,25 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
                   ></textarea>
                 </label>
                 <label class="ts-champ">
-                  <span class="ts-champ__intitule">Motif de la rectification (obligatoire)</span>
+                  <span class="ts-champ__intitule">
+                    Motif de la rectification ({{ note.motifDeCorrectionExige ? 'obligatoire' : 'facultatif' }})
+                  </span>
                   <textarea
                     id="motif-rectification"
                     class="ts-champ__controle"
                     name="motif"
                     rows="2"
                     maxlength="512"
-                    required
+                    [required]="note.motifDeCorrectionExige"
                     aria-describedby="aide-motif-rectification"
                     [value]="motifRectification()"
                     (input)="changerLeMotif($event)"
                   ></textarea>
                 </label>
                 <p id="aide-motif-rectification" class="precision">
-                  Le motif est consigné avec la note rectificative, son auteur, sa date et son heure.
-                  Le texte doit différer de celui de la note d’origine.
+                  Le motif est consigné avec la note rectificative, son auteur, sa date et son heure;
+                  l’établissement décide, type par type, s’il est exigé. Le texte doit différer de celui
+                  de la note d’origine.
                 </p>
                 <button
                   type="submit"
@@ -171,6 +224,42 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
                   [disabled]="!rectificationPrete(note)"
                 >
                   Rectifier
+                </button>
+              </form>
+            }
+          </ts-dialogue>
+
+          <!-- Devis 4.6 : un addenda complète la note sans la rectifier; elle reste telle quelle. -->
+          <ts-dialogue
+            titre="Ajouter un addenda"
+            [ouvert]="noteACompleter() !== null"
+            (ferme)="fermerLAddenda()"
+          >
+            @if (noteACompleter(); as note) {
+              <p class="rectification__originale">
+                Note complétée, qui reste inchangée : « {{ note.resume }} »
+              </p>
+              <form class="rectification" (submit)="completer($event, note)">
+                <label class="ts-champ">
+                  <span class="ts-champ__intitule">Texte de l’addenda</span>
+                  <textarea
+                    id="texte-addenda"
+                    class="ts-champ__controle"
+                    name="texte"
+                    rows="3"
+                    maxlength="4000"
+                    required
+                    aria-describedby="aide-addenda"
+                    [value]="texteAddenda()"
+                    (input)="changerLAddenda($event)"
+                  ></textarea>
+                </label>
+                <p id="aide-addenda" class="precision">
+                  L’addenda s’affiche sous la note, avec son auteur, sa date et son heure. Pour corriger
+                  une erreur, rectifiez plutôt la note.
+                </p>
+                <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!addendaPret()">
+                  Ajouter l’addenda
                 </button>
               </form>
             }
@@ -391,6 +480,43 @@ import { ServiceDossierClinique, VueNote } from './service-dossier-clinique';
       align-self: flex-start;
     }
 
+    .note__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2);
+    }
+
+    .note__tardive .ts-etiquette {
+      margin-inline-end: var(--ts-espace-2);
+    }
+
+    .addenda {
+      list-style: none;
+      margin: 0;
+      padding: 0 0 0 var(--ts-espace-3);
+      border-left: 2px solid var(--ts-bordure);
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-2);
+    }
+
+    .addenda li {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-1);
+      overflow-wrap: anywhere;
+    }
+
+    .addenda__meta {
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
+
+    .addenda__texte {
+      white-space: pre-line;
+      max-width: 68ch;
+    }
+
     .rectification {
       display: flex;
       flex-direction: column;
@@ -473,6 +599,16 @@ export class SuiviClinique {
         void this.service.charger(usager, professionnelle, education);
       }
     });
+    effect(() => {
+      // Les types permis ne se demandent qu'à qui peut consigner : le serveur les refuserait aux autres.
+      if (this.vueProfessionnelle() && this.peutConsigner()) {
+        void this.service.typesPermis().then((types) => {
+          this.typesPermis.set(types);
+          // Comme la liste de référentiel qu'elle remplace : la première valeur est choisie d'emblée.
+          this.typeChoisi.set(types[0]?.identifiant ?? null);
+        });
+      }
+    });
   }
 
   /** Identifiant de la valeur choisie dans le référentiel des types d'intervention. */
@@ -520,10 +656,66 @@ export class SuiviClinique {
     this.motifSaisi.set((evenement.target as HTMLTextAreaElement).value);
   }
 
-  /** Un texte qui change quelque chose, et un motif : le serveur refuserait la rectification sinon. */
+  /**
+   * Un texte qui change quelque chose, et un motif si la règle du type l'exige (Devis 4.7) : le
+   * serveur refuserait la rectification sinon.
+   */
   protected rectificationPrete(note: VueNote): boolean {
     const texte = this.texteSaisi().trim();
-    return texte.length > 0 && texte !== note.resume && this.motifSaisi().trim().length > 0;
+    const motifPresent = this.motifSaisi().trim().length > 0;
+    return texte.length > 0 && texte !== note.resume && (motifPresent || !note.motifDeCorrectionExige);
+  }
+
+  /** Les types de note que la personne peut consigner (Devis 4.1). */
+  protected readonly typesPermis = signal<readonly VueTypePermis[]>([]);
+
+  protected choisirLeType(evenement: Event): void {
+    this.typeChoisi.set((evenement.target as HTMLSelectElement).value);
+  }
+
+  /** Le délai de consignation, en mots : heures au-delà d'une heure, jours au-delà de deux jours. */
+  protected delai(note: VueNote): string {
+    const minutes = note.delaiDeConsignationMinutes;
+    if (minutes >= 2 * 24 * 60) {
+      return `${Math.floor(minutes / (24 * 60))} jours`;
+    }
+    if (minutes >= 60) {
+      return `${Math.floor(minutes / 60)} h`;
+    }
+    return `${minutes} min`;
+  }
+
+  /** Note visée par le dialogue d'addenda; une seule à la fois. */
+  private readonly noteAComplementer = signal<VueNote | null>(null);
+  protected readonly noteACompleter = this.noteAComplementer.asReadonly();
+  private readonly addendaSaisi = signal('');
+  protected readonly texteAddenda = this.addendaSaisi.asReadonly();
+
+  protected ouvrirLAddenda(note: VueNote): void {
+    this.noteAComplementer.set(note);
+    this.addendaSaisi.set('');
+  }
+
+  protected fermerLAddenda(): void {
+    this.noteAComplementer.set(null);
+  }
+
+  protected changerLAddenda(evenement: Event): void {
+    this.addendaSaisi.set((evenement.target as HTMLTextAreaElement).value);
+  }
+
+  protected addendaPret(): boolean {
+    return this.addendaSaisi().trim().length > 0;
+  }
+
+  protected async completer(evenement: Event, note: VueNote): Promise<void> {
+    evenement.preventDefault();
+    if (!this.addendaPret()) {
+      return;
+    }
+    if (await this.service.completer(note.identifiant, this.addendaSaisi().trim())) {
+      this.noteAComplementer.set(null);
+    }
   }
 
   protected async rectifier(evenement: Event, note: VueNote): Promise<void> {

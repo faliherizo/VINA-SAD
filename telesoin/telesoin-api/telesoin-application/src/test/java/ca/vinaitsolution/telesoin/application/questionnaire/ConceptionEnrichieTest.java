@@ -177,10 +177,16 @@ class ConceptionEnrichieTest {
         RemplirUnFormulaire.Commande commande = new RemplirUnFormulaire.Commande(rita.identifiant(), "CIBLE",
                 Map.of("Q", "OUI"));
 
-        assertThatThrownBy(() -> new RemplirUnFormulaire(formulaires, usagers, HORLOGE).remplir(INTERVENANTE, commande))
+        RemplirUnFormulaire.Consignation consignation = new RemplirUnFormulaire.Consignation(
+                ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation.AUCUNE,
+                new ca.vinaitsolution.telesoin.application.doubles.ConsignationEnMemoire.Corrections());
+        assertThatThrownBy(() -> new RemplirUnFormulaire(new RemplirUnFormulaire.Sources(formulaires, usagers,
+                SituationsDeSaisie.INCONNUE, etablissement -> HORLOGE), consignation, HORLOGE)
+                .remplir(INTERVENANTE, commande))
                 .hasMessageContaining("ne s'applique pas");
-        RemplirUnFormulaire cible = new RemplirUnFormulaire(formulaires, usagers, (contexte, usager, lieu) ->
-                new SituationDeSaisie(Optional.of("INFIRMIERE"), null, null, null, null, null), HORLOGE);
+        RemplirUnFormulaire cible = new RemplirUnFormulaire(new RemplirUnFormulaire.Sources(formulaires, usagers,
+                (contexte, usager, lieu) -> new SituationDeSaisie(Optional.of("INFIRMIERE"), null, null, null, null,
+                        null), etablissement -> HORLOGE), consignation, HORLOGE);
         assertThat(cible.remplir(INTERVENANTE, commande)).isNotNull();
     }
 }

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.intervention;
 
+import ca.vinaitsolution.telesoin.domain.exercice.MotifDeCorrection;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -103,15 +104,44 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
 
     /**
      * Note rectificative : elle s'ajoute et désigne celle qu'elle corrige, laquelle demeure lisible
-     * et inchangée. Le motif est obligatoire (Devis 4.7).
+     * et inchangée. Le motif est celui que la règle du type a admis (Devis 4.7, ADR-0039) : exigé par
+     * défaut, facultatif si l'établissement l'a décidé pour ce type.
      */
-    public NoteIntervention rectifier(String nouveauResume, String motif, String auteurRectification,
+    public NoteIntervention rectifier(String nouveauResume, MotifDeCorrection motif, String auteurRectification,
                                       Instant maintenant) {
-        if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Une rectification dit pourquoi elle corrige : le motif est obligatoire.");
+        if (motif == null) {
+            throw new RegleMetierViolee(
+                    "Une rectification passe par la règle de son type, qui dit si le motif est requis.");
         }
         return new NoteIntervention(UUID.randomUUID(), usager, etablissement, type, nouveauResume,
-                duree, alerteLiee, identifiant, motif, auteurRectification, realiseeA, maintenant);
+                duree, alerteLiee, identifiant, motif.texte().orElse(null), auteurRectification, realiseeA,
+                maintenant);
+    }
+
+    /**
+     * Addenda : un complément rattaché à cette note, qui ne la corrige pas et ne la masque pas
+     * (Devis 4.6). La note reste telle quelle, non rectifiée; l'addenda se lit avec elle.
+     */
+    public AddendaDeNote completer(String texte, String auteurAddenda, Instant maintenant) {
+        if (maintenant == null || maintenant.isBefore(consigneeA)) {
+            throw new RegleMetierViolee("Un addenda suit la note qu'il complète.");
+        }
+        return new AddendaDeNote(UUID.randomUUID(), identifiant, usager, etablissement, texte, auteurAddenda,
+                maintenant);
+    }
+
+    /** Le temps écoulé entre l'intervention et sa consignation. */
+    public Duration delaiDeConsignation() {
+        return Duration.between(realiseeA, consigneeA);
+    }
+
+    /**
+     * Note tardive : consignée plus de {@code seuil} après l'intervention (Devis 4.6). Le seuil est un
+     * paramètre de l'établissement; une rectification n'est jamais tardive — elle reprend l'instant de
+     * l'intervention qu'elle corrige, et son retard dirait seulement quand l'erreur a été vue.
+     */
+    public boolean estTardive(Duration seuil) {
+        return !estRectification() && delaiDeConsignation().compareTo(seuil) > 0;
     }
 
     public boolean estRectification() {

@@ -215,7 +215,9 @@ public class ConfigurationRoles {
                         "conservation.gels.gerer", "conservation.epurations.proposer",
                         "conservation.epurations.approuver",
                         // ADR-0037 : l'établissement autorise, refuse et révoque l'accès de soutien.
-                        "plateforme.soutien.consulter", "plateforme.soutien.decider"),
+                        "plateforme.soutien.consulter", "plateforme.soutien.decider",
+                        // ADR-0039 : règles de consignation et champs d'exercice des comptes, comme les rôles.
+                        "identite.exercice.administrer"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

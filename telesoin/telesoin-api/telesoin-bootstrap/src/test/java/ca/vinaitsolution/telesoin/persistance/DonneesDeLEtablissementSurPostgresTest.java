@@ -114,6 +114,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         HorairesDEssai.peupler(jdbc, etablissement, marque);
         RapportsEtDictionnaireDEssai.peupler(jdbc, etablissement, compte, marque);
         FormulairesEnrichisDEssai.peupler(jdbc, etablissement, usager, marque);
+        ConsignationDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -226,6 +227,14 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         // Lot A3 (079) : retraits de versions et saisies progressives partent avec l'établissement.
         assertThat(texte(paquet, "donnees/questionnaire_retrait.csv")).contains("retrait-" + marqueIci);
         assertThat(texte(paquet, "donnees/formulaire_saisie.csv")).contains("saisie-" + marqueIci);
+        // Lot D2 (085) : règles, champs d'exercice, addenda et corrections de fiches partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/regle_de_consignation.csv")).contains("regle-" + marqueIci)
+                .doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "donnees/regle_de_consignation_champ.csv").lines().count()).isEqualTo(2);
+        assertThat(texte(paquet, "donnees/champ_d_exercice_mouvement.csv")).contains("admin-" + marqueIci);
+        assertThat(texte(paquet, "donnees/note_intervention_addenda.csv")).contains("addenda-" + marqueIci)
+                .doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "donnees/fiche_correction.csv")).contains("correction-" + marqueIci);
         assertThat(texte(paquet, "donnees/compte_utilisateur.csv"))
                 .startsWith("identifiant,identifiant_metier,etablissement,nom_affichage,actif,")
                 .contains("compte-" + marqueIci)

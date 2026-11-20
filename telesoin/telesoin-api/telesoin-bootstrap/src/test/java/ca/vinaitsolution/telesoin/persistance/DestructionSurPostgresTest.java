@@ -164,6 +164,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         // Lot K1 (081) : une vue de rapport du compte et son filtre, une fiche du dictionnaire et sa correspondance.
         RapportsEtDictionnaireDEssai.peupler(jdbc, etablissement, compte, marque);
         FormulairesEnrichisDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot D2 (085) : règle, champ d'exercice, addenda et correction de fiche, en ajout seul.
+        ConsignationDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -322,6 +324,14 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         // Lot A3 (079) : la saisie close, verrouillée par déclencheur, part avec son usager.
         assertThat(lignes("formulaire_saisie", "usager_id", vise)).as("saisie de l'usager détruite").isZero();
         assertThat(lignes("formulaire_saisie", "usager_id", garde)).as("celle d'un autre usager reste").isOne();
+        // Lot D2 (085) : addenda et correction de fiche, verrouillés par déclencheur, partent avec leur usager;
+        // les règles et les champs d'exercice ne nomment aucun usager et restent.
+        for (String table : java.util.List.of("note_intervention_addenda", "fiche_correction")) {
+            assertThat(lignes(table, "usager_id", vise)).as("complément de l'usager détruit : " + table).isZero();
+            assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isOne();
+        }
+        assertThat(lignes("regle_de_consignation", "etablissement", ici.code())).isEqualTo(2);
+        assertThat(lignes("champ_d_exercice_mouvement", "etablissement", ici.code())).isEqualTo(2);
         assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
         assertThat(lignes("usager", "identifiant", garde)).isOne();
         assertThat(jdbc.queryForObject("select count(*) from synthese_piste_element where element = ?", Long.class,
@@ -560,7 +570,11 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "acte_sous_acces_de_soutien",
                         // Lot TI 16 (084) : notes de version publiées, figées; communes à la plateforme, la
                         // destruction les conserve (portée commune) et n'a rien à y effacer.
-                        "note_de_version", "note_de_version_element");
+                        "note_de_version", "note_de_version_element",
+                        // Lot D2 (085) : règles de consignation et champs d'exercice, effacés avec l'établissement
+                        // seul; addenda et corrections de fiches, effacés aussi avec l'usager.
+                        "regle_de_consignation", "regle_de_consignation_champ", "champ_d_exercice_mouvement",
+                        "note_intervention_addenda", "fiche_correction");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -570,8 +584,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'plans_d_intervention_en_ajout_seul', 'conservation_en_ajout_seul', "
                 + "'horaire_en_ajout_seul', 'annulation_inscrite_une_fois', "
                 + "'retraits_de_versions_en_ajout_seul', 'saisie_close_sans_reecriture', "
-                + "'soutien_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(18).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'soutien_en_ajout_seul', 'consignation_en_ajout_seul', "
+                + "'complements_cliniques_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(20).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

@@ -6,6 +6,8 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -63,6 +65,26 @@ public class FormulairesController {
     @GetMapping("/usagers/{usager}/fiches")
     public List<RemplirUnFormulaire.VueFiche> fiches(HttpServletRequest requete, @PathVariable UUID usager) {
         return remplirUnFormulaire.fiches(fournisseurContexte.depuis(requete), new IdentifiantUsager(usager));
+    }
+
+    /**
+     * Les réponses qui corrigent une fiche, et pourquoi (Devis 4.6, 4.7) : la règle du formulaire dit si
+     * le motif est exigé.
+     */
+    public record DemandeCorrection(@NotNull Map<String, String> reponses, @Size(max = 512) String motif) {
+    }
+
+    /** Corrige une fiche par une fiche nouvelle, liée à l'originale qui reste lisible (Devis 4.6). */
+    @PostMapping("/usagers/{usager}/fiches/{fiche}/correction")
+    @ResponseStatus(HttpStatus.CREATED)
+    public EspaceUsagerController.Accuse corriger(HttpServletRequest requete, @PathVariable UUID usager,
+                                                  @PathVariable UUID fiche,
+                                                  @Valid @RequestBody DemandeCorrection demande) {
+        UUID corrective = remplirUnFormulaire.corriger(fournisseurContexte.depuis(requete),
+                new RemplirUnFormulaire.Correction(new IdentifiantUsager(usager), fiche, demande.reponses(),
+                        demande.motif()));
+        return new EspaceUsagerController.Accuse(corrective.toString(),
+                "Fiche corrigée. La fiche d'origine demeure lisible.");
     }
 
     static VueFormulaire versVue(VersionQuestionnaire version) {

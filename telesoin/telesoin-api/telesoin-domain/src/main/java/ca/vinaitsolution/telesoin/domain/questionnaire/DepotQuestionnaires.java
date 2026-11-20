@@ -43,4 +43,7 @@ public interface DepotQuestionnaires {
 
     List<ReponseQuestionnaire> reponsesDe(ContexteAutorisation contexte, IdentifiantUsager usager,
                                           int limite);
+
+    /** Une fiche ou une réponse de l'établissement du contexte, celle qu'une correction désigne (Devis 4.6). */
+    Optional<ReponseQuestionnaire> reponse(ContexteAutorisation contexte, java.util.UUID identifiant);
 }
