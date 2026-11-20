@@ -30,3 +30,8 @@ angular-tra/
 
 # Rapports HTML générés par JMeter (-e -o) : régénérables depuis resultats.jtl
 telesoin/performance/resultats/*/rapport/
+
+# Espaces de travail des agents et caches locaux — jamais versionnés
+.claude/worktrees/
+.claude/outils/journaux/
+__pycache__/
