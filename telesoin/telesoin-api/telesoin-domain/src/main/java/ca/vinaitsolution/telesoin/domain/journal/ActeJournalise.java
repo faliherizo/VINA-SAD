@@ -423,7 +423,16 @@ public enum ActeJournalise {
     ANNULER_UNE_OCCURRENCE("Occurrence d'une intervention planifiée annulée, avec son motif", false),
     CONSULTER_L_AGENDA("Consultation de l'agenda des interventions planifiées", false),
     CONSULTER_LES_COMPETENCES("Consultation des compétences reconnues à un intervenant", false),
-    GERER_LES_COMPETENCES("Compétence d'un intervenant reconnue ou retirée", false);
+    GERER_LES_COMPETENCES("Compétence d'un intervenant reconnue ou retirée", false),
+
+    /*
+     * Chronologie unifiée et historique du dossier (critères 3.4 et 3.6 du Devis, ADR-0042) : une seule
+     * trace par lecture, l'usager nommé, plutôt qu'une par rubrique lue — chaque rubrique applique ses
+     * droits, mais la personne n'a ouvert qu'une vue.
+     */
+    CONSULTER_LA_CHRONOLOGIE_DU_DOSSIER("Consultation de la chronologie unifiée du dossier d'un usager", true),
+    CONSULTER_L_HISTORIQUE_DU_DOSSIER("Consultation de l'historique des modifications du dossier d'un usager",
+            true);
 
     private final String libelle;
     private final boolean clinique;

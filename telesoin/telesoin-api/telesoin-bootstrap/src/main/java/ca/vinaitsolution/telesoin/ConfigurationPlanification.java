@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervenants;
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
 import ca.vinaitsolution.telesoin.application.planification.GererLesCompetences;
+import ca.vinaitsolution.telesoin.application.planification.InterventionsAuDossier;
 import ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDesComptes;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
@@ -66,6 +67,12 @@ public class ConfigurationPlanification {
     @Bean
     public ConsulterLAgenda consulterLAgenda() {
         return new ConsulterLAgenda(sources);
+    }
+
+    /** Les interventions planifiées de l'usager dans la chronologie et l'historique de son dossier (ADR-0042). */
+    @Bean
+    public InterventionsAuDossier interventionsAuDossier() {
+        return new InterventionsAuDossier(sources);
     }
 
     @Bean

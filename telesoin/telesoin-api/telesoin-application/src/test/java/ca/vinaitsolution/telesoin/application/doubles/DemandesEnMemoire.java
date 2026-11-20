@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.demande.EvenementDeDemande;
 import ca.vinaitsolution.telesoin.domain.demande.InscriptionEnListeDAttente;
 import ca.vinaitsolution.telesoin.domain.demande.OrientationDeDemande;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
@@ -69,6 +70,14 @@ public final class DemandesEnMemoire {
                     d.equipe(), d.recueA()), new DemandeDeService.EtatPersiste(priorisation, d.equipe(),
                     d.intervenant().orElse(null), d.elementsManquants().orElse(null), d.nature(), d.position(),
                     d.premiereInterventionA().orElse(null)));
+        }
+
+        @Override
+        public List<DemandeDeService> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
+            return contenu.values().stream()
+                    .filter(demande -> demande.etablissement().equals(contexte.etablissement()))
+                    .filter(demande -> demande.usager().equals(usager))
+                    .sorted(Comparator.comparing(DemandeDeService::recueA).reversed()).map(Demandes::copie).toList();
         }
 
         @Override

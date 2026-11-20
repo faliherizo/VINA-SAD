@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.demande.ConsulterLesDemandes;
+import ca.vinaitsolution.telesoin.application.demande.DemandesAuDossier;
 import ca.vinaitsolution.telesoin.application.demande.GererLesDemandes;
 import ca.vinaitsolution.telesoin.application.demande.GererLesListesDAttente;
 import ca.vinaitsolution.telesoin.application.demande.OrienterLesDemandes;
@@ -40,6 +41,12 @@ public class ConfigurationDemandes {
     @Bean
     public GererLesDemandes gererLesDemandes(DepotRattachementsDesUsagers rattachements) {
         return new GererLesDemandes(sources, rattachements);
+    }
+
+    /** Les demandes de l'usager dans la chronologie et l'historique de son dossier (ADR-0042). */
+    @Bean
+    public DemandesAuDossier demandesAuDossier() {
+        return new DemandesAuDossier(sources);
     }
 
     @Bean

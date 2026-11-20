@@ -85,6 +85,11 @@ public class ConfigurationRoles {
     private static final String CONSIGNES_CONSULTER = "usager.consignes.consulter";
     private static final String CONSIGNES_GERER = "usager.consignes.gerer";
     /*
+     * Chronologie et historique du dossier (critères 3.4 et 3.6, ADR-0042) : ceux qui lisent le dossier de
+     * santé — l'intervenant et le pilotage clinique. Chaque rubrique garde en plus sa propre permission.
+     */
+    private static final String CHRONOLOGIE = "usager.chronologie.consulter";
+    /*
      * Demandes de services (critères 2.1 à 2.5, ADR-0029) : l'inscription reçoit les demandes et lit la
      * file et les listes; l'intervenant et le pilotage clinique les traitent, les orientent et tiennent
      * les listes d'attente.
@@ -175,7 +180,7 @@ public class ConfigurationRoles {
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER, PLANS_CONSULTER,
-                        PLANS_REDIGER)),
+                        PLANS_REDIGER, CHRONOLOGIE)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, USAGERS_CONSULTER,
                         "usager.usagers.inscrire",
                         DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
@@ -198,7 +203,7 @@ public class ConfigurationRoles {
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE, FICHES_CONSULTER, CONSIGNES_CONSULTER,
                         CONSIGNES_GERER, PLANS_CONSULTER, "rapports.detail.consulter", "rapports.vues.partager",
-                        DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS)),
+                        DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS, CHRONOLOGIE)),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,

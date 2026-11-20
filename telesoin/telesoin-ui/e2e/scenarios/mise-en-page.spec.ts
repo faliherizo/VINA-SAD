@@ -167,6 +167,21 @@ const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Critères 3.4 et 3.6 — chronologie unifiée et historique du dossier (ADR-0042).
+    nom: 'Chronologie du dossier',
+    compte: 'intervenant' as const,
+    chemin: '/usagers/11111111-1111-4111-8111-111111111111/chronologie',
+    pret: '.element__entete',
+    rangees: [],
+  },
+  {
+    nom: 'Historique du dossier',
+    compte: 'intervenant' as const,
+    chemin: '/usagers/11111111-1111-4111-8111-111111111111/historique',
+    pret: '.element__titre',
+    rangees: [],
+  },
+  {
     // Critères 4.1 et 4.7 — règles de consignation et champs d'exercice des comptes (ADR-0039).
     nom: 'Règles de consignation',
     compte: 'administration' as const,

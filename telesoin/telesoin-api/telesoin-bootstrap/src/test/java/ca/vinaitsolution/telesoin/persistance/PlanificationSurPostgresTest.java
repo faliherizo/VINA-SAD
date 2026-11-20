@@ -176,7 +176,23 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
                         + "'ANNULER_UNE_OCCURRENCE', 'CONSULTER_L_AGENDA', 'GERER_LES_COMPETENCES')", Long.class,
                 ici.code())).as("chaque geste est journalisé, refus compris").isGreaterThanOrEqualTo(7);
 
+        // Lot B2 (ADR-0042) : les occurrences de l'usager, lues par usager dans leur table, entrent dans la
+        // chronologie de son dossier — déplacée et annulée comprises — et la série et l'annulation dans son
+        // historique.
+        JsonNode chronologie = lire(pilote(get("/api/registre-usagers/" + louise + "/dossier/chronologie")
+                .param("rubriques", "INTERVENTION_PLANIFIEE"), ici));
+        assertThat(chronologie.get("page").get("total").asInt()).isEqualTo(3);
+        assertThat(chronologie.get("page").get("elements").findValuesAsText("titre")).containsExactly(
+                "Soins infirmiers — Annulée", "Soins infirmiers — Déplacée", "Soins infirmiers — Prévue");
+        assertThat(chronologie.get("page").get("elements").get(0).get("equipe").asText()).isEqualTo(equipe.toString());
+        JsonNode historique = lire(pilote(get("/api/registre-usagers/" + louise + "/dossier/historique")
+                .param("rubriques", "INTERVENTION_PLANIFIEE"), ici));
+        assertThat(historique.get("page").get("total").asInt()).isEqualTo(2);
+        assertThat(historique.get("page").get("elements").findValuesAsText("auteur")).containsOnly(PILOTE);
+
         IdentifiantEtablissement ailleurs = nouvelEtablissement();
+        mvc.perform(pilote(get("/api/registre-usagers/" + louise + "/dossier/chronologie"), ailleurs))
+                .andExpect(status().isNotFound());
         mvc.perform(pilote(post("/api/planification/occurrences/" + premiere + "/annulation"), ailleurs)
                 .content("{\"motif\":\"x\"}")).andExpect(status().isNotFound());
         mvc.perform(pilote(get("/api/planification/equipes/" + equipe + "/agenda"), ailleurs))

@@ -142,6 +142,16 @@ public class DepotDemandesJdbc implements DepotDemandes {
 
     @Override
     @Transactional(readOnly = true)
+    public List<DemandeDeService> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return jdbc.query(COLONNES + "where d.etablissement = :etablissement and d.usager_id = :usager "
+                        + "order by d.recue_a desc, d.identifiant",
+                new MapSqlParameterSource("etablissement", contexte.etablissement().code())
+                        .addValue("usager", usager.valeur()),
+                (ligne, rang) -> lire(ligne, contexte.etablissement()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<DemandeDeService> file(ContexteAutorisation contexte, Critere critere, PorteeDeLecture portee,
                                        Pagination pagination) {
         MapSqlParameterSource parametres = parametres(contexte, critere.lecture(), portee)

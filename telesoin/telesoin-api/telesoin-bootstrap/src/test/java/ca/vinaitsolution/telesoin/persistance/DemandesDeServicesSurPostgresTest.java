@@ -179,6 +179,17 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
         assertThatThrownBy(() -> jdbc.update("delete from demande_evenement where demande_id = ?", UUID.fromString(id)))
                 .hasMessageContaining("ajout seul");
 
+        // Lot B2 (ADR-0042) : les demandes de l'usager, lues par usager, entrent dans la chronologie de son
+        // dossier avec leurs pas; chaque pas est une ligne de l'historique.
+        mvc.perform(intervenante(get("/api/registre-usagers/" + reseau.usager() + "/dossier/chronologie")
+                        .param("rubriques", "DEMANDE_DE_SERVICES"), reseau.ici())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.total").value(2))
+                .andExpect(jsonPath("$.page.elements[0].identifiant").value(urgente.get("identifiant").asText()))
+                .andExpect(jsonPath("$.page.elements[1].complements.length()").value(7));
+        mvc.perform(intervenante(get("/api/registre-usagers/" + reseau.usager() + "/dossier/historique")
+                        .param("rubriques", "DEMANDE_DE_SERVICES"), reseau.ici())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.total").value(8));
+
         IdentifiantEtablissement voisin = nouvelEtablissement();
         mvc.perform(intervenante(get("/api/demandes/" + id), voisin)).andExpect(status().isNotFound());
         mvc.perform(intervenante(get("/api/demandes"), voisin)).andExpect(jsonPath("$.total").value(0));
