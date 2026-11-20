@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -58,9 +59,21 @@ public class AppelController {
                                boolean avecVideo, UUID alerteLiee) {
     }
 
-    /** Ce que le client reçoit pour rejoindre : l'appel, et de quoi entrer dans la salle. */
+    /**
+     * Ce que le client reçoit pour rejoindre : l'appel, et de quoi entrer dans la salle.
+     *
+     * <p>{@code relais} porte les identifiants éphémères du relais TURN sur 443/TLS (ADR-0048) :
+     * cette réponse est la seule qui les contienne, et elle ne part qu'au participant dont le droit
+     * d'entrer vient d'être vérifié. La diffusion temps réel de l'appel n'en porte jamais.
+     */
     public record VueAcces(PasserUnAppel.VueAppel appel, String jeton, String nomDeSalle,
-                           String adresseServeur, Instant expireA, boolean peutPublier) {
+                           String adresseServeur, Instant expireA, boolean peutPublier,
+                           List<VueRelais> relais) {
+    }
+
+    /** Un relais média, aux noms des champs du client. */
+    public record VueRelais(List<String> adresses, String utilisateur, String motDePasse,
+                            Instant expireA) {
     }
 
     @PostMapping
@@ -147,7 +160,10 @@ public class AppelController {
     private static VueAcces versVue(PasserUnAppel.AccesAUnAppel acces) {
         return new VueAcces(acces.appel(), acces.jeton().jeton(), acces.jeton().nomDeSalle(),
                 acces.jeton().adresseServeur(), acces.jeton().expireA(),
-                acces.jeton().peutPublier());
+                acces.jeton().peutPublier(), acces.jeton().relais().stream()
+                        .map(r -> new VueRelais(r.adresses(), r.utilisateur(), r.motDePasse(),
+                                r.expireA()))
+                        .toList());
     }
 
     private ContexteAutorisation contexte(HttpServletRequest requete) {
