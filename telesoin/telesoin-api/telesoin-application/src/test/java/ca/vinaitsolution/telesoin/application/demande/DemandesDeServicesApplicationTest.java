@@ -1,5 +1,10 @@
 package ca.vinaitsolution.telesoin.application.demande;
 
+import ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
+import java.util.HashMap;
+import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -73,6 +78,12 @@ class DemandesDeServicesApplicationTest {
 
     private DemandesEnMemoire.Demandes demandes;
     private DemandesEnMemoire.Orientations orientations;
+    /** Le répertoire des partenaires vu par l'orientation (ADR-0047), tenu par l'essai. */
+    private final Map<UUID, PartenairesDestinataires.PartenaireDestinataire> repertoire = new HashMap<>();
+    private final PartenairesDestinataires partenaires = (contexte, id) -> Optional.ofNullable(repertoire.get(id));
+    private ConsentementsParFinalite consentementsEnVigueur = ConsentementsParFinaliteDEssai.toutAdmis();
+    private final ConsentementsParFinalite consentements = (etablissement, usager, traitement) ->
+            consentementsEnVigueur.verifier(etablissement, usager, traitement);
     private DemandesEnMemoire.Listes listes;
     private ReferentielsDEssai referentiels;
     private SocleOrganisationnelEnMemoire.Rattachements rattachements;
@@ -113,7 +124,7 @@ class DemandesDeServicesApplicationTest {
                 referentiels.consultation(), cycles, CALENDRIER, () -> new UUID(0xD, compteur.incrementAndGet()));
         gerer = new GererLesDemandes(sources, rattachements);
         consulter = new ConsulterLesDemandes(sources);
-        orienter = new OrienterLesDemandes(sources, orientations);
+        orienter = new OrienterLesDemandes(sources, orientations, partenaires, consentements);
         attente = new GererLesListesDAttente(sources, listes);
         constater = new ConstaterLaPremiereIntervention(sources);
         Usager usager = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("TREL48031212"), "Tremblay",

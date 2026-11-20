@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
@@ -672,6 +673,42 @@ public class ConfigurationReferentiels {
     @Bean
     public TypeDeReferentiel tacheRealisee() {
         return TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.TACHE, "services-rendus");
+    }
+
+    /**
+     * Types de partenaires et de prestataires du continuum SAD (critère 8.3 du Devis, ADR-0047), tels que le Devis
+     * les nomme. Deux attributs portent les règles propres à chaque type : ouvrir le portail (recevoir des
+     * orientations, des mandats) et confirmer les services rendus sous mandat. Semés à vrai pour tous : aucun type
+     * n'est fermé d'avance; l'établissement les règle avec ses ententes.
+     */
+    @Bean
+    public TypeDeReferentiel typeDePartenaire() {
+        String portail = ReferentielsDesPartenaires.ACCES_AU_PORTAIL;
+        String confirme = ReferentielsDesPartenaires.CONFIRME_LES_SERVICES;
+        return TypeDeReferentiel.declarer(ReferentielsDesPartenaires.TYPE, "partenaires")
+                .attribut(ChampDeConfiguration.booleen(portail, true))
+                .attribut(ChampDeConfiguration.booleen(confirme, true))
+                .valeurs(de("EESAD", "Entreprise d'économie sociale en aide à domicile (EÉSAD)")
+                                .enAnglais("Social economy home care enterprise").avec(portail, "true").avec(confirme, "true"),
+                        de("RPA", "Résidence privée pour aînés (RPA)").enAnglais("Private seniors' residence")
+                                .avec(portail, "true").avec(confirme, "true"),
+                        de("RI", "Ressource intermédiaire (RI)").enAnglais("Intermediate resource")
+                                .avec(portail, "true").avec(confirme, "true"),
+                        de("RTF", "Ressource de type familial (RTF)").enAnglais("Family-type resource")
+                                .avec(portail, "true").avec(confirme, "true"),
+                        de("AUTRE_FOURNISSEUR", "Autre fournisseur autorisé").enAnglais("Other authorized provider")
+                                .avec(portail, "true").avec(confirme, "true"));
+    }
+
+    /**
+     * Natures d'un signalement du partenaire (critère 8.5, ADR-0047), dans les mots du Devis : un écart, ou un
+     * événement nécessitant un suivi. L'établissement en ajoute selon ses ententes.
+     */
+    @Bean
+    public TypeDeReferentiel natureDeSignalementPartenaire() {
+        return TypeDeReferentiel.declarer(ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT, "partenaires")
+                .valeurs(de("ECART", "Écart de service").enAnglais("Service discrepancy"),
+                        de("EVENEMENT_A_SUIVRE", "Événement nécessitant un suivi").enAnglais("Event requiring follow-up"));
     }
 
     private static SemenceDeValeur soignante(SemenceDeValeur semence) {

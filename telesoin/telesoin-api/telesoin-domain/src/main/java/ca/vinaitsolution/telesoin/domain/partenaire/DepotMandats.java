@@ -27,9 +27,6 @@ public interface DepotMandats {
     /** Les mandats que suivent les équipes de la portée — ou tout l'établissement —, les plus récents d'abord. */
     List<Mandat> desEquipes(ContexteAutorisation contexte, PorteeDeLecture portee);
 
-    /** Le mandat né de cette orientation, s'il y en a un. */
-    Optional<Mandat> deLOrientation(ContexteAutorisation contexte, UUID orientation);
-
     void ecrire(MessageDeMandat message);
 
     /** Les messages de ces mandats, dans l'ordre où ils ont été écrits. */

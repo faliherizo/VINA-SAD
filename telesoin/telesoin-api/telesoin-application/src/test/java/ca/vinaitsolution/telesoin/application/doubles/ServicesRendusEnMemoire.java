@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.doubles;
 
+import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
@@ -135,6 +136,22 @@ public final class ServicesRendusEnMemoire {
         public Optional<Autorisation> parLePlan(ContexteAutorisation contexte, UUID plan, LocalDate jour) {
             lectures.incrementAndGet();
             return Optional.ofNullable(parPlan.get(plan));
+        }
+    }
+
+    /** Les mandats de la personne au nom de son partenaire (ADR-0047), fixés par l'essai. */
+    public static final class Mandats implements MandatsDesPartenaires {
+
+        private final List<MandatsDesPartenaires.MandatConfie> confies = new ArrayList<>();
+
+        public Mandats confier(MandatsDesPartenaires.MandatConfie mandat) {
+            confies.add(mandat);
+            return this;
+        }
+
+        @Override
+        public List<MandatsDesPartenaires.MandatConfie> deLaPersonne(ContexteAutorisation contexte) {
+            return List.copyOf(confies);
         }
     }
 

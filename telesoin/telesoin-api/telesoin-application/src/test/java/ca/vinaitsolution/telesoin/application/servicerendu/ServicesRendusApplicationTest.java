@@ -95,6 +95,7 @@ class ServicesRendusApplicationTest {
     private ServicesRendusEnMemoire.Occurrences occurrences;
     private ServicesRendusEnMemoire.Autorisations autorisations;
     private ServicesRendusEnMemoire.Premieres premieres;
+    private ServicesRendusEnMemoire.Mandats mandats;
     private ReglesDesServicesRendus regles = ReglesDesServicesRendus.parDefaut();
     private ConfirmerLesServicesRendus confirmer;
     private CorrigerLesServicesRendus corriger;
@@ -123,9 +124,11 @@ class ServicesRendusApplicationTest {
                 .demande(demande, new Autorisation(true, Optional.of(valeurDe(ReferentielsDeLOrganisation.SERVICE_OFFERT,
                         "SOINS_INFIRMIERS"))));
         premieres = new ServicesRendusEnMemoire.Premieres();
+        mandats = new ServicesRendusEnMemoire.Mandats();
         AtomicLong compteur = new AtomicLong();
         SourcesDesServicesRendus sources = new SourcesDesServicesRendus(services,
-                new SourcesDesServicesRendus.Ailleurs(occurrences, autorisations, premieres, organisation, usagers),
+                new SourcesDesServicesRendus.Ailleurs(occurrences, autorisations, premieres, organisation, usagers,
+                        mandats),
                 referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
                 () -> new UUID(0xC7, compteur.incrementAndGet()), etablissement -> regles);
         confirmer = new ConfirmerLesServicesRendus(sources);

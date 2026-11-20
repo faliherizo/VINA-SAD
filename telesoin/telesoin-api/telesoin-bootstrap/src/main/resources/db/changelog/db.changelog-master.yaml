@@ -178,3 +178,5 @@ databaseChangeLog:
       file: db/changelog/088-chronologie-du-dossier.sql
   - include:
       file: db/changelog/089-services-rendus.sql
+  - include:
+      file: db/changelog/092-partenaires-et-portail.sql
