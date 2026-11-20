@@ -625,6 +625,32 @@ public class ConfigurationReferentiels {
                 de("INTERVENTION_EN_ANGLAIS", "Intervention en anglais").enAnglais("Service in English"));
     }
 
+    /**
+     * Motifs d'un remplacement ou d'un transfert de charge (critères 2.7, 5.5 et 5.12, ADR-0044). Semences
+     * génériques, à valider avec l'organisme : les situations que le critère 2.7 nomme (absence, remplacement,
+     * changement d'intervenant, transfert de charge); aucune règle n'y est attachée.
+     */
+    @Bean
+    public TypeDeReferentiel motifDeTransfert() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, "planification").valeurs(
+                de("ABSENCE_DE_L_INTERVENANT", "Absence de l'intervenant").enAnglais("Worker absence"),
+                de("DEPART_DE_L_INTERVENANT", "Départ de l'intervenant").enAnglais("Worker leaving"),
+                de("REPARTITION_DE_LA_CHARGE", "Répartition de la charge").enAnglais("Caseload balancing"),
+                de("AUTRE", "Autre").enAnglais("Other"));
+    }
+
+    /**
+     * Motifs d'une suspension des services d'un usager (critère 5.11, ADR-0044). Semences génériques, à
+     * valider avec l'organisme; aucune règle n'y est attachée.
+     */
+    @Bean
+    public TypeDeReferentiel motifDeSuspension() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION, "planification").valeurs(
+                de("HOSPITALISATION", "Hospitalisation").enAnglais("Hospitalization"),
+                de("ABSENCE_DE_L_USAGER", "Absence de l'usager").enAnglais("Client away"),
+                de("AUTRE", "Autre").enAnglais("Other"));
+    }
+
     private static SemenceDeValeur soignante(SemenceDeValeur semence) {
         return semence.avec(ProfilUtilisateur.ATTRIBUT_SOIGNANTE, "true");
     }

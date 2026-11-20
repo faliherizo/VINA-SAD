@@ -12,10 +12,12 @@ import ca.vinaitsolution.telesoin.domain.planification.FenetreHoraire;
 import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
+import ca.vinaitsolution.telesoin.domain.planification.MotifDeChangement;
 import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.Participant;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDeRecurrence;
+import ca.vinaitsolution.telesoin.domain.planification.Retrait;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -54,7 +56,7 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
             + "frequence, intervalle, jours_semaine, jusqu_au, nombre, demande_service_id, plan_intervention_id, "
             + "creee_par, creee_a from intervention_planifiee ";
     private static final String OCCURRENCES = "select o.identifiant, o.intervention_id, o.equipe_id, o.usager_id, "
-            + "o.jour, o.debut, o.fin, o.deplacee, o.annulee_par, o.annulee_a, o.motif_annulation "
+            + "o.jour, o.debut, o.fin, o.deplacee, o.annulee_par, o.annulee_a, o.motif_annulation, o.suspension_id "
             + "from occurrence_intervention o ";
     private static final String SEPARATEUR = ";";
 
@@ -117,9 +119,34 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
     @Transactional
     public void enregistrer(OccurrenceDIntervention occurrence) {
         jdbc.update("update occurrence_intervention set jour = :jour, debut = :debut, fin = :fin, deplacee = :deplacee, "
-                + "annulee_par = :annuleePar, annulee_a = :annuleeA, motif_annulation = :motifAnnulation "
-                + "where identifiant = :identifiant and etablissement = :etablissement", etat(occurrence));
+                + "annulee_par = :annuleePar, annulee_a = :annuleeA, motif_annulation = :motifAnnulation, "
+                + "suspension_id = :suspension where identifiant = :identifiant and etablissement = :etablissement",
+                etat(occurrence).addValue("suspension", occurrence.suspension()));
         ajouterLesParticipants(occurrence);
+        ajouterLesRetraits(occurrence);
+    }
+
+    /** Les retraits que la base n'a pas encore (Liquibase 090, ADR-0044) : un retrait ne se réécrit jamais. */
+    private void ajouterLesRetraits(OccurrenceDIntervention occurrence) {
+        if (occurrence.retraits().isEmpty()) {
+            return;
+        }
+        MapSqlParameterSource cle = new MapSqlParameterSource("occurrence", occurrence.identifiant())
+                .addValue("etablissement", occurrence.etablissement().code())
+                .addValue("usager", occurrence.usager().map(IdentifiantUsager::valeur).orElse(null));
+        Set<String> inscrits = Set.copyOf(jdbc.queryForList("select intervenant from retrait_participant "
+                + "where occurrence_id = :occurrence and etablissement = :etablissement", cle, String.class));
+        occurrence.retraits().stream().filter(retrait -> !inscrits.contains(retrait.intervenant())).forEach(retrait ->
+                jdbc.update("insert into retrait_participant (identifiant, occurrence_id, etablissement, usager_id, "
+                        + "intervenant, remplacant, motif_valeur_id, precision_motif, retire_par, retire_a, transfert_id) "
+                        + "values (:ligne, :occurrence, :etablissement, :usager, :intervenant, :remplacant, :motif, "
+                        + ":precision, :par, :le, :transfert)", new MapSqlParameterSource(cle.getValues())
+                        .addValue("ligne", UUID.randomUUID()).addValue("intervenant", retrait.intervenant())
+                        .addValue("remplacant", retrait.remplacant())
+                        .addValue("motif", retrait.motif().motif().valeur())
+                        .addValue("precision", retrait.motif().precision().orElse(null))
+                        .addValue("par", retrait.par()).addValue("le", InstantsEnBase.versBase(retrait.le()))
+                        .addValue("transfert", retrait.transfert().orElse(null))));
     }
 
     private static MapSqlParameterSource etat(OccurrenceDIntervention occurrence) {
@@ -261,9 +288,12 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
         if (intervenants.isEmpty()) {
             return List.of();
         }
+        // Un participant remplacé n'y participe plus (ADR-0044) : son agenda ne montre plus l'occurrence.
         return occurrences(contexte, "where o.etablissement = :etablissement and o.debut < :fin and o.fin > :debut "
                 + "and o.identifiant in (select p.occurrence_id from participant_occurrence p where p.etablissement "
-                + "= :etablissement and p.intervenant in (:intervenants))", periode(periode)
+                + "= :etablissement and p.intervenant in (:intervenants) and not exists (select 1 from "
+                + "retrait_participant r where r.occurrence_id = p.occurrence_id and r.intervenant = p.intervenant))",
+                periode(periode)
                 .addValue("intervenants", intervenants));
     }
 
@@ -290,20 +320,45 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                         new IdentifiantEquipe(ligne.getObject("equipe_id", UUID.class)), usager(ligne),
                         ligne.getObject("jour", LocalDate.class),
                         new Intervalle(InstantsEnBase.lire(ligne, "debut"), InstantsEnBase.lire(ligne, "fin")),
-                        ligne.getBoolean("deplacee"), annulation(ligne)));
+                        ligne.getBoolean("deplacee"), annulation(ligne), ligne.getObject("suspension_id", UUID.class)));
         if (lues.isEmpty()) {
             return List.of();
         }
-        Map<UUID, List<Participant>> participants = participants(contexte,
-                lues.stream().map(OccurrenceLue::identifiant).toList());
-        return lues.stream().map(lue -> new OccurrenceDIntervention(lue.identifiant(), lue.intervention(),
-                contexte.etablissement(), lue.equipe(), lue.usager(), lue.jour(), lue.periode(), lue.deplacee(),
-                lue.annulation(), participants.getOrDefault(lue.identifiant(), List.of()))).toList();
+        List<UUID> identifiants = lues.stream().map(OccurrenceLue::identifiant).toList();
+        Map<UUID, List<Participant>> participants = participants(contexte, identifiants);
+        Map<UUID, List<Retrait>> retraits = retraits(contexte, identifiants);
+        return lues.stream().map(lue -> {
+            List<Retrait> siens = retraits.getOrDefault(lue.identifiant(), List.of());
+            Set<String> retires = siens.stream().map(Retrait::intervenant).collect(Collectors.toSet());
+            return new OccurrenceDIntervention(lue.identifiant(), lue.intervention(), contexte.etablissement(),
+                    lue.equipe(), lue.usager(), lue.jour(), lue.periode(), lue.deplacee(), lue.annulation(),
+                    participants.getOrDefault(lue.identifiant(), List.of()).stream()
+                            .filter(participant -> !retires.contains(participant.intervenant())).toList(),
+                    lue.suspension(), siens);
+        }).toList();
     }
 
     private record OccurrenceLue(UUID identifiant, UUID intervention, IdentifiantEquipe equipe,
                                  Optional<IdentifiantUsager> usager, LocalDate jour, Intervalle periode,
-                                 boolean deplacee, Annulation annulation) {
+                                 boolean deplacee, Annulation annulation, UUID suspension) {
+    }
+
+    /** Les participants remplacés de ces occurrences, dans l'ordre de leur retrait (ADR-0044). */
+    private Map<UUID, List<Retrait>> retraits(ContexteAutorisation contexte, List<UUID> occurrences) {
+        Map<UUID, List<Retrait>> resultat = new HashMap<>();
+        jdbc.query("select occurrence_id, intervenant, remplacant, motif_valeur_id, precision_motif, retire_par, "
+                + "retire_a, transfert_id from retrait_participant where etablissement = :etablissement "
+                + "and occurrence_id in (:occurrences) order by retire_a, intervenant",
+                new MapSqlParameterSource("etablissement", contexte.etablissement().code())
+                        .addValue("occurrences", occurrences), ligne -> {
+                    resultat.computeIfAbsent(ligne.getObject("occurrence_id", UUID.class), cle -> new ArrayList<>())
+                            .add(new Retrait(ligne.getString("intervenant"), ligne.getString("remplacant"),
+                                    MotifDeChangement.de(valeur(ligne, "motif_valeur_id"),
+                                            ligne.getString("precision_motif")),
+                                    ligne.getString("retire_par"), InstantsEnBase.lire(ligne, "retire_a"),
+                                    Optional.ofNullable(ligne.getObject("transfert_id", UUID.class))));
+                });
+        return resultat;
     }
 
     private record ParticipantLu(UUID ligne, UUID occurrence, String intervenant, String assignePar, Instant assigneA,

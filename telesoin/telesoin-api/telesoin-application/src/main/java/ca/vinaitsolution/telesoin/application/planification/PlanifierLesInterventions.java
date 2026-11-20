@@ -105,6 +105,12 @@ public class PlanifierLesInterventions {
         return trouvee;
     }
 
+    static InterventionPlanifiee intervention(AccesALaPlanification acces, ContexteAutorisation contexte,
+                                              OccurrenceDIntervention occurrence) {
+        return acces.sources().interventions().intervention(contexte, occurrence.intervention())
+                .orElseThrow(() -> new RessourceIntrouvable("Intervention introuvable : " + occurrence.intervention()));
+    }
+
     private Caracteristiques caracteristiques(ContexteAutorisation contexte, CommandeIntervention commande) {
         if (commande.fenetreDebut() == null || commande.fenetreFin() == null || commande.dureeMinutes() == null) {
             throw new RegleMetierViolee("Une intervention a une fenêtre horaire et une durée.");

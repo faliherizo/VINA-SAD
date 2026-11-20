@@ -82,7 +82,8 @@ final class ControleurDesAssignations {
                 .max(Comparator.naturalOrder()).orElseThrow();
         Map<String, List<Intervalle>> occupations = new HashMap<>();
         acces.sources().interventions().deParticipants(contexte, intervenants, new Intervalle(debut, fin)).stream()
-                .filter(OccurrenceDIntervention::estActive)
+                // Une occurrence suspendue avec les services de son usager n'occupe plus ses participants (ADR-0044).
+                .filter(OccurrenceDIntervention::estPrevue)
                 .filter(occurrence -> !cibles.contains(occurrence.identifiant()))
                 .forEach(occurrence -> occurrence.intervenants().stream().filter(intervenants::contains)
                         .forEach(intervenant -> occupations.computeIfAbsent(intervenant, cle -> new ArrayList<>())

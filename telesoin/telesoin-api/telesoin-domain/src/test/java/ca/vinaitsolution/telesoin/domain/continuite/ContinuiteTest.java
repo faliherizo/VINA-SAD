@@ -290,6 +290,8 @@ class ContinuiteTest {
                     List.of(passe)).motifDAcceptation()).isEmpty();
             assertThatThrownBy(() -> new TransfertDeCharge(ID, ICI, enBloc, HOSPITALISATION, null, GESTE, null))
                     .hasMessageContaining("Rien à transférer");
+            assertThatThrownBy(() -> new TransfertDeCharge(ID, ICI, enBloc, HOSPITALISATION, null, GESTE,
+                    List.of(reste))).hasMessageContaining("Rien à transférer");
             assertThatThrownBy(() -> new TransfertDeCharge(null, ICI, enBloc, HOSPITALISATION, null, GESTE,
                     List.of(passe))).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new TransfertDeCharge(ID, null, enBloc, HOSPITALISATION, null, GESTE,

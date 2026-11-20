@@ -123,7 +123,9 @@ public class ConfigurationRoles {
     private static final List<String> MON_AGENDA = List.of("planification.agenda.consulter",
             "planification.interventions.realiser");
     private static final List<String> PLANIFICATION_DES_EQUIPES = List.of("planification.equipe.consulter",
-            "planification.interventions.planifier", "planification.competences.gerer");
+            "planification.interventions.planifier", "planification.competences.gerer",
+            // Continuité (ADR-0044) : remplacer, suspendre et reprendre, transférer une charge.
+            "planification.continuite.gerer");
     private static final String APPAIRER = "objets-connectes.appareils.appairer";
     private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";

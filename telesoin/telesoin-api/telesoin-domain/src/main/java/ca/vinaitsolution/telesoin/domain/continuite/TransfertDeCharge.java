@@ -24,9 +24,9 @@ public record TransfertDeCharge(UUID identifiant, IdentifiantEtablissement etabl
         motifDAcceptation = motifDAcceptation == null ? Optional.empty()
                 : motifDAcceptation.map(String::strip).filter(texte -> !texte.isEmpty());
         elements = elements == null ? List.of() : List.copyOf(elements);
-        if (elements.isEmpty()) {
+        if (elements.stream().noneMatch(ElementDeCharge::estTransferable)) {
             throw new RegleMetierViolee("Rien à transférer : l'intervenant ne porte rien dans ce périmètre à compter "
-                    + "de cette date.");
+                    + "de cette date que l'intervenant qui reçoit puisse prendre.");
         }
     }
 

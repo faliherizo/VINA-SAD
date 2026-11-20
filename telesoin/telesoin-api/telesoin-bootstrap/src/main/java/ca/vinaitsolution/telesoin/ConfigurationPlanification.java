@@ -8,10 +8,17 @@ import ca.vinaitsolution.telesoin.application.planification.InterventionsAuDossi
 import ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDesComptes;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
+import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervenant;
+import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaContinuite;
+import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
+import ca.vinaitsolution.telesoin.application.planification.TransfererLaCharge;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.continuite.ChargeDUnAutreModule;
+import ca.vinaitsolution.telesoin.domain.continuite.DepotContinuite;
+import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
 import ca.vinaitsolution.telesoin.domain.horaire.DisponibilitesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
@@ -20,6 +27,7 @@ import ca.vinaitsolution.telesoin.domain.planification.DepotCompetencesDesInterv
 import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifiees;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,6 +46,7 @@ import org.springframework.context.annotation.Configuration;
 public class ConfigurationPlanification {
 
     private final SourcesDeLaPlanification sources;
+    private final SourcesDeLaContinuite continuite;
 
     @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
     public ConfigurationPlanification(DepotInterventionsPlanifiees interventions,
@@ -46,12 +55,35 @@ public class ConfigurationPlanification {
                                       DisponibilitesDesIntervenants disponibilites, ChargementDesRoles roles,
                                       DepotAttributionsDeRoles attributions, DepotComptes comptes,
                                       DepotUsagers usagers, PorteeDAccesAuDossier portee,
-                                      RattachementsDeLUsager rattachements) {
+                                      RattachementsDeLUsager rattachements, DepotContinuite depotContinuite,
+                                      List<ChargeDUnAutreModule> autresCharges, TransactionUnique transaction) {
         this.sources = new SourcesDeLaPlanification(interventions, competences, organisation, referentiels, parametres,
                 UUID::randomUUID, new SourcesDeLaPlanification.Controles(disponibilites,
                 new PermissionsConnuesDesComptes(roles, attributions, comptes),
                 RegleDesConflitsDeLEtablissement.selon(parametres)),
                 new SourcesDeLaPlanification.Dossiers(usagers, portee, rattachements));
+        this.continuite = new SourcesDeLaContinuite(depotContinuite, autresCharges, transaction);
+    }
+
+    /** Remplacer un intervenant sur une intervention planifiée (critères 2.7 et 5.5, ADR-0044). */
+    @Bean
+    public RemplacerUnIntervenant remplacerUnIntervenant() {
+        return new RemplacerUnIntervenant(sources);
+    }
+
+    /** Suspendre et reprendre les services d'un usager (critère 5.11, ADR-0044). */
+    @Bean
+    public SuspendreLesServices suspendreLesServices() {
+        return new SuspendreLesServices(sources, continuite);
+    }
+
+    /**
+     * Transférer le suivi d'un usager ou toute la charge d'un intervenant (critères 2.7 et 5.12, ADR-0044) :
+     * chaque autre module offre l'adaptateur de sa charge, que le transfert appelle sans le connaître.
+     */
+    @Bean
+    public TransfererLaCharge transfererLaCharge() {
+        return new TransfererLaCharge(sources, continuite);
     }
 
     @Bean
