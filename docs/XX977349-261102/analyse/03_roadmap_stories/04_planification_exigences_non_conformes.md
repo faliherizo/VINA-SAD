@@ -54,7 +54,7 @@
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 14 | 4 | 2 ⚪ hors logiciel |
 
 Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis le lot D2
-(agent, à intégrer). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **28** · 🔄 En intégration : **0** ·
+(intégré le 2026-11-19). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **28** · 🔄 En intégration : **0** ·
 ▶ En cours : **0** · ⏳ À traiter : **33** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
@@ -69,7 +69,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 4 | **D1** Plans d'intervention PTI, plans de soins, PI, PII, PSI, versions et comparaison | US-404 | 4.11 (4.2 : partiel) | ✅ Fait | B1 | ADR-0030, Liquibase 077 |
 | 5 | **A3** Moteur de formulaires enrichi : calculs, validations croisées, préremplissage, brouillon, applicabilité, essai et retrait | US-416 | 4.3, 4.4, 4.10 (1.2, 4.5, 4.9 : partiel) | ✅ Fait | A1 | ADR-0032, Liquibase 079; étend DYN-07 (ADR-0010) |
 | 6 | **A4** Signature, approbation, cosignature | US-408 | 4.8 (achève 4.2) | ⏳ À traiter | A3, identité (TI 1-2) | Question : niveau de signature (LCCJTI) |
-| 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ✅ Fait (agent, à intégrer) | A3 | ADR-0039, Liquibase 085; étend ADR-0018, ADR-0023 |
+| 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ✅ Fait | A3 | ADR-0039, Liquibase 085; étend ADR-0018, ADR-0023 |
 | 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4, 3.6 | ⏳ À traiter | B1, D2 | — |
 | 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ✅ Fait | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
 | 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ⏳ À traiter | E1, C1, D1 | — |
