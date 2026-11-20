@@ -25,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
+import ca.vinaitsolution.telesoin.domain.charge.ReferentielsDesCharges;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
@@ -672,6 +673,22 @@ public class ConfigurationReferentiels {
     @Bean
     public TypeDeReferentiel tacheRealisee() {
         return TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.TACHE, "services-rendus");
+    }
+
+    /**
+     * Rôles d'un intervenant auprès de l'usager qui lui est attribué (critère 5.10 du Devis, ADR-0045). Deux
+     * semences, les mots du Devis et de la pratique du SAD, à valider avec l'organisme : l'intervenant pivot,
+     * exclusif — un seul à la fois pour un usager —, et le professionnel au dossier, que plusieurs peuvent être.
+     * L'attribut « exclusif » est lu par le code; l'établissement renomme, complète ou désactive sans livraison.
+     */
+    @Bean
+    public TypeDeReferentiel roleAupresDeLUsager() {
+        String exclusif = ReferentielsDesCharges.ATTRIBUT_EXCLUSIF;
+        return TypeDeReferentiel.declarer(ReferentielsDesCharges.ROLE, "charges")
+                .attribut(ChampDeConfiguration.booleen(exclusif, false))
+                .valeurs(de("INTERVENANT_PIVOT", "Intervenant pivot").enAnglais("Lead worker").avec(exclusif, "true"),
+                        de("PROFESSIONNEL", "Professionnel au dossier").enAnglais("Assigned professional")
+                                .avec(exclusif, "false"));
     }
 
     private static SemenceDeValeur soignante(SemenceDeValeur semence) {
