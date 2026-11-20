@@ -43,7 +43,9 @@ import ca.vinaitsolution.telesoin.domain.objetconnecte.DepotObjetsConnectes;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.domain.communication.DepotAppels;
 import ca.vinaitsolution.telesoin.domain.communication.EmetteurJetonMedia;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.EmetteurJetonAvecRelais;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.EmetteurJetonLiveKit;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.RelaisTurn;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import ca.vinaitsolution.telesoin.application.compte.ConsulterMonCompte;
@@ -771,13 +773,30 @@ public class ConfigurationCasDUtilisation {
         return new EmetteurJetonLiveKit(cleApi, secretApi, adresse, horloge);
     }
 
+    /**
+     * Relais TURN sur 443/TLS (Devis 23.5, 23.10, ADR-0048).
+     *
+     * <p>Sans adresse configurée, aucun relais n'est annoncé et les postes joignent le serveur média
+     * par ses ports directs. Avec des adresses, le secret est exigé et une adresse TLS sur le
+     * port 443 aussi : l'application refuse de démarrer plutôt que d'annoncer un relais qui ne
+     * traverse pas un pare-feu limité au 443.
+     */
+    @Bean
+    public RelaisTurn relaisTurn(@Value("${telesoin.media.relais.adresses:}") String adresses,
+                                 @Value("${telesoin.media.relais.secret:}") String secret,
+                                 Clock horloge) {
+        return RelaisTurn.depuisConfiguration(adresses, secret, horloge);
+    }
+
     @Bean
     public PasserUnAppel passerUnAppel(DepotAppels depotAppels,
                                        PorteeDuDossier porteeDuDossier,
                                        EmetteurJetonMedia emetteurJetonMedia,
+                                       RelaisTurn relaisTurn,
                                        ConsulterLesReferentiels consulterLesReferentiels, Clock horloge) {
         return new PasserUnAppel(new PasserUnAppel.Sources(depotAppels, porteeDuDossier,
-                emetteurJetonMedia, consulterLesReferentiels), horloge);
+                new EmetteurJetonAvecRelais(emetteurJetonMedia, relaisTurn),
+                consulterLesReferentiels), horloge);
     }
 
     @Bean

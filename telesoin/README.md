@@ -13,6 +13,7 @@ lots 0 à 3 de la [feuille de route](../docs/roadmap-implantation.md).
 | [`telesoin-mobile/`](telesoin-mobile/) | React Native 0.86 · Expo 57 · TypeScript strict | Application du domicile — connexion par mot de passe, file d'envoi hors connexion, six écrans |
 | [`simulateur-objets/`](simulateur-objets/) | Python 3.11, sans dépendance | Objets connectés simulés — protocoles et formats réels |
 | [`docker-compose.yml`](docker-compose.yml) | PostgreSQL 16 · JRE 21 · nginx non privilégié · LiveKit | Pile complète en conteneurs |
+| [`docker-compose.relais.yml`](docker-compose.relais.yml) | coturn 4.6 · TLS seul | Relais TURN sur 443/TLS des appels, ajouté à la pile en production (ADR-0048) |
 
 **État vérifié** — **786 essais côté serveur**, couverture agrégée **94,4 % de lignes** sous porte
 de qualité automatisée ; **553 scénarios de bout en bout** sur interface simulée, dont

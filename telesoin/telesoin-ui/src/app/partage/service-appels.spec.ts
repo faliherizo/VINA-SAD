@@ -122,6 +122,52 @@ describe('Service des appels', () => {
       expect(service.microphone()).toBeTrue();
     });
 
+    it('sans relais annoncé, laisse le serveur média fournir ses propres serveurs ICE', async () => {
+      /*
+       * Une liste vide passée à la bibliothèque l'empêcherait de retenir celle du serveur média :
+       * aucune option n'est transmise, pas même vide.
+       */
+      const ouverture = service.ouvrir('usager-1', 'SUIVI_PROGRAMME', false);
+      serveur.expectOne(urlApi('/api/appels')).flush({ ...acces(), relais: [] });
+
+      expect(await ouverture).toBeTrue();
+      expect(connecter).toHaveBeenCalledWith(
+        'wss://media.exemple.quebec',
+        'jeton-de-cinq-minutes',
+        undefined,
+      );
+    });
+
+    it('rejoint par le relais TURN sur 443/TLS quand le serveur l’annonce (ADR-0048)', async () => {
+      /*
+       * C'est la voie d'un poste dont le pare-feu n'ouvre que le 443 sortant. Les identifiants
+       * sont transmis tels que le serveur les a calculés pour cette personne.
+       */
+      const relais = {
+        adresses: [
+          'turn:relais.exemple.quebec:3478?transport=udp',
+          'turns:relais.exemple.quebec:443?transport=tcp',
+        ],
+        utilisateur: '1763665200:usager-1',
+        motDePasse: 'identifiant-ephemere',
+      };
+      const ouverture = service.ouvrir('usager-1', 'SUIVI_PROGRAMME', false);
+      serveur.expectOne(urlApi('/api/appels')).flush({ ...acces(), relais: [relais] });
+
+      expect(await ouverture).toBeTrue();
+      expect(connecter).toHaveBeenCalledWith('wss://media.exemple.quebec', 'jeton-de-cinq-minutes', {
+        rtcConfig: {
+          iceServers: [
+            {
+              urls: relais.adresses,
+              username: '1763665200:usager-1',
+              credential: 'identifiant-ephemere',
+            },
+          ],
+        },
+      });
+    });
+
     it('poursuit en audio quand la caméra est indisponible', async () => {
       /*
        * Un ordinateur sans webcam, une caméra déjà prise, une permission accordée au micro mais

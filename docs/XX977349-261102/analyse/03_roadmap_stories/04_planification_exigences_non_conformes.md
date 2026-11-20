@@ -50,11 +50,11 @@
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
 | Devis — fonctionnel (1.1 à 12.2) | 70 | 28 | 24 | 18 | — |
-| Devis — technologique (13.1 à 23.12) | 111 | 14 | 26 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
+| Devis — technologique (13.1 à 23.12) | 111 | 14 | 33 | 12 | 41 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 15 | 3 | 2 ⚪ hors logiciel |
 
 Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2, A4 et G
-(intégrés les 19 et 20 novembre 2026), puis le lot E4 (2026-11-20). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **42** · 🔄 En intégration : **0** ·
+(intégrés les 19 et 20 novembre 2026), puis les lots E4 et TI 17 (2026-11-20). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **42** · 🔄 En intégration : **0** ·
 ▶ En cours : **0** · ⏳ À traiter : **19** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
@@ -246,7 +246,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 14 | Chaîne de livraison, SBOM | 13.11, 16.3-16.5, 14.7 | 🟡 En partie (ADR-0046) — nomenclature CycloneDX en une commande, Dependency-Check, `npm audit`, Dependabot, workflow de sécurité, politique, registre, processus de changement; les cinq critères 📄 → 🟡; reste : CI à activer (images Trivy, analyse hebdomadaire), triages du registre à valider, Q-16.5, Q-14.7 |
 | 15 | Déclaration de l'IA, verrou de souveraineté | 20.3, 21.1-21.4 | ✅ Fait (ADR-0027, Liquibase 074) |
 | 16 | Notes de version, réversibilité, migration | 15.3, 22.2, 19.13 | 🟡 En partie — 15.3 et 22.2 réalisés mais 🟡 jusqu'aux preuves (exemple de fiche, exemple d'export) (ADR-0038, Liquibase 084); reste 19.13 (import des données de démarrage), FHIR R4 à confirmer (Q-22.2) |
-| 17 | Réseau client (TURN sur 443) | 23.5, 23.10 | ⏳ À traiter |
+| 17 | Réseau client (TURN sur 443) | 23.5, 23.10 | 🟡 Fait, preuve réelle à produire (ADR-0048) — relais coturn TLS seul, identifiants éphémères remis avec le jeton, fiche réseau et déclaration 23.5; reste : 443 public du relais chez l'hébergeur, démonstration derrière un pare-feu 443; 23.5 et 23.10 📄 → 🟡 |
 
 ---
 
@@ -369,3 +369,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-20 | Lot G (US-422) — Devis 7.1 à 7.6, 9.1, 2.3 | Service rendu par occurrence en versions en ajout seul, justification par nature, correction approuvée par une autre personne, deux mécanismes de confirmation, rapprochement autorisé / planifié / rendu, première intervention constatée (ADR-0043, Liquibase 089). 7.1, 7.2, 7.3, 7.5 ❌ → ✅; 7.4, 7.6 ❌ → 🟡; 9.1 reste ❌ |
 | 2026-11-20 | Lot TI 14 — Devis 13.11, 16.3, 16.4, 16.5, 14.7 | (agent) Nomenclature CycloneDX 1.6 : profil Maven `sbom` (cyclonedx-maven-plugin 2.9.1), scripts npm `sbom` (cyclonedx-npm 7.0.1, verrou seul), repli hors ligne testé (19 essais, 100 % des lignes) et `outils/produire-sbom.sh [--reseau]`; profil `vulnerabilites` (Dependency-Check 12.1.3, CVSS ≥ 7 : 0 sur l'API), `audit:vulnerabilites` (npm : 1 paquet élevé interface, 15 mobile), `.github/dependabot.yml`, workflow `securite-chaine-de-livraison.yml` (Trivy); politique des vulnérabilités et correctifs (≤ 21 jours, mesure compensatoire), registre avec exemple de rapport, processus de changement (ADR-0046). 13.11, 14.7, 16.3, 16.4, 16.5 📄 → 🟡. Vérifié : `mvn -o -q clean verify` vert (836 essais du démarrage), Karma 867/867 (lignes 97,5 %), générateur 19/19 |
 | 2026-11-20 | Lot E4 (US-413) — Devis 5.9, 5.10 | (agent) Charge de travail planifiée contre réalisée par équipe et par intervenant (période ≤ 92 jours, territoire de résidence, type d'activité), lue par un port sur la planification et les services rendus; attributions datées d'un usager à un intervenant en ajout seul (rôle `role-aupres-de-l-usager`, pivot exclusif), historique, charge par intervenant comparée à la cible du port d'attache, répartition par territoire et par programme (ADR-0045, Liquibase 091). 5.10 🟡 → ✅; 5.9 reste 🟡 (heures directes non distinguées : aucune donnée) |
+| 2026-11-20 | Lot TI 17 — Devis 23.5, 23.10 | (agent) Relais TURN sur 443/TLS : coturn distinct, TLS seul, borné au seul serveur média (`docker-compose.relais.yml`, hors pile par défaut); identifiants éphémères (HMAC-SHA1, 4 h, propres au participant) calculés par l'API sous `TELESOIN_RELAIS_SECRET` et remis avec le jeton d'appel au seul participant admis (`RelaisTurn`, `EmetteurJetonAvecRelais`, `AccesRelaisMedia`), démarrage refusé sans adresse `turns:…:443`; le client web les passe en `rtcConfig.iceServers`, rien sinon. Fiche réseau et déclaration 23.5 (`02_architecture/11_fiche_reseau_et_securite_des_postes.md`), ADR-0048. 23.5, 23.10 📄 → 🟡 : aucun essai réel derrière un pare-feu 443 possible ici; 443 public du relais, domaine et certificat dépendent de l'hébergeur |

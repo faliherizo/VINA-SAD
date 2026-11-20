@@ -54,6 +54,11 @@ services:
       TELESOIN_ORIGINES_APPLICATION: ${TELESOIN_ORIGINES_APPLICATION:-http://localhost:4200,https://localhost:4200}
       TELESOIN_MEDIA_CLE: ${TELESOIN_MEDIA_CLE:-devkey}
       TELESOIN_MEDIA_SECRET: ${TELESOIN_MEDIA_SECRET:?le secret du serveur média doit être défini dans .env}
+      # Relais TURN sur 443/TLS (Devis 23.5, 23.10, ADR-0048). Vides : aucun relais n'est annoncé.
+      # Renseignés, l'API remet à chaque participant admis des identifiants éphémères dérivés du
+      # secret, qui ne quitte jamais le serveur.
+      TELESOIN_RELAIS_ADRESSES: ${TELESOIN_RELAIS_ADRESSES:-}
+      TELESOIN_RELAIS_SECRET: ${TELESOIN_RELAIS_SECRET:-}
       # Fédération OpenID Connect (ADR-0025) : adresse de retour publique, déclarée à l'identique
       # chez chaque fournisseur d'identités. Les secrets de client, un par établissement, sont
       # désignés à l'écran d'exploitation par « env:NOM » et ajoutés ici depuis le .env.

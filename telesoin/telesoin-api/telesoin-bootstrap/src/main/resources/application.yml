@@ -190,6 +190,12 @@ telesoin:
     adresse: ${TELESOIN_MEDIA_ADRESSE:ws://localhost:7980}
     cle-api: ${TELESOIN_MEDIA_CLE:devkey}
     secret-api: ${TELESOIN_MEDIA_SECRET:secret-de-developpement-non-destine-a-la-production}
+    # Relais TURN sur 443/TLS (Devis 23.5, 23.10, ADR-0048). Vide : aucun relais n'est annoncé, et
+    # les postes joignent le serveur média par ses ports directs. Renseigné, le secret est exigé et
+    # au moins une adresse « turns:<domaine>:443?transport=tcp » aussi.
+    relais:
+      adresses: ${TELESOIN_RELAIS_ADRESSES:}
+      secret: ${TELESOIN_RELAIS_SECRET:}
 
 logging:
   level:
@@ -262,6 +268,11 @@ telesoin:
     adresse: ${TELESOIN_MEDIA_ADRESSE}
     cle-api: ${TELESOIN_MEDIA_CLE}
     secret-api: ${TELESOIN_MEDIA_SECRET}
+    # Facultatif comme en développement : son absence se lit au démarrage (aucun relais annoncé),
+    # sa présence sans secret ou sans adresse sur 443/TLS fait échouer le démarrage.
+    relais:
+      adresses: ${TELESOIN_RELAIS_ADRESSES:}
+      secret: ${TELESOIN_RELAIS_SECRET:}
   federation:
     # Sans valeur de repli : une adresse de retour par défaut pointerait vers la machine locale, et
     # chaque fournisseur refuserait la connexion sans que rien ne dise pourquoi.

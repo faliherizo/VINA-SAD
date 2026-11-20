@@ -39,13 +39,20 @@ import org.springframework.test.context.ActiveProfiles;
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "spring.datasource.url="
+        properties = {"spring.datasource.url="
                 + "jdbc:h2:mem:telesoin-parcours;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
-                + "DEFAULT_NULL_ORDERING=HIGH")
+                + "DEFAULT_NULL_ORDERING=HIGH",
+            // Relais TURN déployé (ADR-0048) : le parcours vérifie ce que le serveur en annonce.
+            "telesoin.media.relais.adresses=turn:relais.exemple.quebec:3478?transport=udp,"
+                + ParcoursHttpCompletTest.RELAIS_443,
+            "telesoin.media.relais.secret=" + ParcoursHttpCompletTest.SECRET_DU_RELAIS})
 @ActiveProfiles("dev")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @DisplayName("Parcours HTTP complet")
 class ParcoursHttpCompletTest {
+
+    static final String RELAIS_443 = "turns:relais.exemple.quebec:443?transport=tcp";
+    static final String SECRET_DU_RELAIS = "secret-du-relais-turn-de-trente-deux-octets-au-moins";
 
     private static final String USAGER = "11111111-1111-4111-8111-111111111111";
     private static final String USAGER_AUTRE = "33333333-3333-4333-8333-333333333333";
@@ -1652,6 +1659,45 @@ class ParcoursHttpCompletTest {
             assertThat(post("/api/appels", inconnu, """
                     {"usager":"%s","nature":"%s","avecVideo":false}
                     """.formatted(USAGER, natureDAppel("DEMANDE_DE_LUSAGER"))).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        }
+
+        @Test
+        @Order(109)
+        @DisplayName("annonce le relais TURN sur 443/TLS au seul participant admis, sans son secret")
+        void relaisTurn443() {
+            /*
+             * Devis 23.5 et 23.10 (ADR-0048) : un poste limité au 443 sortant joint l'appel par le
+             * relais. Le serveur l'annonce dans la réponse d'entrée — et seulement là : ni la liste
+             * des appels ouverts, ni un refus n'en portent les identifiants, et le secret partagé
+             * avec le relais n'apparaît dans aucune réponse.
+             */
+            ResponseEntity<String> ouverture = post("/api/appels", intervenant(), """
+                    {"usager":"%s","nature":"%s","avecVideo":true}
+                    """.formatted(USAGER, natureDAppel("SUIVI_PROGRAMME")));
+            String appel = valeur(ouverture.getBody(), "identifiant");
+            ResponseEntity<String> entree = post("/api/appels/" + appel + "/entree", lUsager(), "");
+
+            for (ResponseEntity<String> acces : java.util.List.of(ouverture, entree)) {
+                assertThat(acces.getBody())
+                        .contains(RELAIS_443).contains("\"utilisateur\"").contains("\"motDePasse\"")
+                        .doesNotContain(SECRET_DU_RELAIS);
+            }
+            assertThat(valeur(ouverture.getBody(), "motDePasse"))
+                    .as("chaque participant reçoit ses propres identifiants")
+                    .isNotEqualTo(valeur(entree.getBody(), "motDePasse"));
+
+            assertThat(get("/api/appels/usagers/" + USAGER + "/ouverts", intervenant()).getBody())
+                    .as("la liste des appels ouverts ne remet aucun accès au relais")
+                    .doesNotContain("motDePasse").doesNotContain("turns:");
+            ResponseEntity<String> refus = post("/api/appels",
+                    entetes("proche.sans.titre", "ROLE_TS_PROCHE"), """
+                    {"usager":"%s","nature":"%s","avecVideo":false}
+                    """.formatted(USAGER, natureDAppel("DEMANDE_DE_LUSAGER")));
+            assertThat(refus.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(refus.getBody()).doesNotContain("turns:").doesNotContain("motDePasse");
+
+            assertThat(post("/api/appels/" + appel + "/fin", intervenant(), "").getStatusCode())
+                    .isEqualTo(HttpStatus.NO_CONTENT);
         }
 
         @Test

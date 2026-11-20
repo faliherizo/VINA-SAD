@@ -249,6 +249,15 @@ du relais HTTPS.
 > sortant. Sans le 7981, l'appel fonctionne au bureau et échoue chez la personne suivie — le cas le
 > plus difficile à reproduire, parce qu'il ne se manifeste jamais du côté de qui teste.
 
+> **Relais TURN sur 443/TLS (ADR-0048).** Un poste dont le pare-feu n'ouvre que le 443 sortant ne
+> joint ni le 30300 ni le 7981. Le relais `docker-compose.relais.yml` (coturn, TLS seul) lui ouvre
+> une voie par le 443 : renseigner `TELESOIN_RELAIS_*` dans `.env` (voir `.env.exemple`), rendre le
+> relais joignable sur le 443 public — adresse IP dédiée, ou aiguillage SNI du 443 de l'hôte vers
+> 5349 en passage TLS — puis
+> `docker compose -f docker-compose.yml -f docker-compose.relais.yml up -d`. Les ports 30300 et 7981
+> restent utiles (latence) mais ne sont plus exigés des postes. Fiche réseau complète :
+> `docs/XX977349-261102/analyse/02_architecture/11_fiche_reseau_et_securite_des_postes.md`.
+
 ### 4.2 Règles du pare-feu OVH Edge Network
 
 > ⚠️ **UFW ne fonctionne pas sur un VPS OVH Cloud.** Le filtrage se configure dans l'espace client
