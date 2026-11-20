@@ -538,4 +538,80 @@ class DemandesDeServicesApplicationTest {
             assertThat(jalon(demande)).isEmpty();
         }
     }
+
+    @Nested
+    @DisplayName("Orientation vers un partenaire (critère 2.4, ADR-0047)")
+    class OrientationVersUnPartenaire {
+
+        private final UUID eesad = new UUID(0xEE, 1);
+
+        private PartenairesDestinataires.PartenaireDestinataire connu(boolean recoit, String... services) {
+            Set<IdentifiantValeur> couverts = java.util.Arrays.stream(services)
+                    .map(code -> new IdentifiantValeur(valeur(ReferentielsDeLOrganisation.SERVICE_OFFERT, code)))
+                    .collect(java.util.stream.Collectors.toSet());
+            PartenairesDestinataires.PartenaireDestinataire partenaire =
+                    new PartenairesDestinataires.PartenaireDestinataire(eesad, "EÉSAD de la Côte", recoit, couverts);
+            repertoire.put(eesad, partenaire);
+            return partenaire;
+        }
+
+        @Test
+        @DisplayName("oriente vers un partenaire qui couvre le service : seule l'émettrice peut la retirer")
+        void orienter() {
+            connu(true, "SOINS_INFIRMIERS");
+            String demande = recue("REGULIERE").identifiant();
+
+            VueOrientation proposee = orienter.orienterVersUnPartenaire(en(Role.ROLE_TS_INTERVENANT), demande, eesad,
+                    "Aide au bain");
+
+            assertThat(proposee.typeDeDestinataire()).isEqualTo("PARTENAIRE");
+            assertThat(proposee.destinataire()).isNull();
+            assertThat(proposee.partenaire().nom()).isEqualTo("EÉSAD de la Côte");
+            assertThat(proposee.peutRepondre()).isFalse();
+            assertThat(proposee.peutRetirer()).isTrue();
+            assertThat(orienter.aRepondre(en(Role.ROLE_TS_PILOTAGE))).isEmpty();
+            assertThatThrownBy(() -> orienter.repondre(en(Role.ROLE_TS_PILOTAGE), proposee.identifiant(), "ACCEPTEE",
+                    null)).isInstanceOf(AccesRefuse.class).hasMessageContaining("Seul le partenaire");
+            assertThatThrownBy(() -> orienter.deLaDemande(coteEnEquipe(), demande))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> orienter.commenter(coteEnEquipe(), proposee.identifiant(), "x"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            VueOrientation retiree = orienter.repondre(en(Role.ROLE_TS_INTERVENANT), proposee.identifiant(), "RETIREE",
+                    "L'usager a déménagé");
+            assertThat(retiree.statut()).isEqualTo("RETIREE");
+            repertoire.clear();
+            assertThat(orienter.deLaDemande(en(Role.ROLE_TS_PILOTAGE), demande).getFirst().partenaire().nom())
+                    .isEqualTo("Partenaire retiré du répertoire");
+        }
+
+        @Test
+        @DisplayName("refuse un partenaire absent, qui ne reçoit pas, ou qu'aucune entente ne lie au service")
+        void refus() {
+            String demande = recue("REGULIERE").identifiant();
+            assertThatThrownBy(() -> orienter.orienterVersUnPartenaire(en(Role.ROLE_TS_INTERVENANT), demande, null, "m"))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("Choisissez le partenaire");
+            assertThatThrownBy(() -> orienter.orienterVersUnPartenaire(en(Role.ROLE_TS_INTERVENANT), demande, eesad, "m"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            connu(false, "SOINS_INFIRMIERS");
+            assertThatThrownBy(() -> orienter.orienterVersUnPartenaire(en(Role.ROLE_TS_INTERVENANT), demande, eesad, "m"))
+                    .hasMessageContaining("ne reçoit pas d'orientation");
+            connu(true, "AIDE_A_DOMICILE");
+            assertThatThrownBy(() -> orienter.orienterVersUnPartenaire(en(Role.ROLE_TS_INTERVENANT), demande, eesad, "m"))
+                    .hasMessageContaining("Aucune entente en vigueur");
+            assertThatThrownBy(() -> orienter.orienterVersUnPartenaire(en(Role.ROLE_TS_INSCRIPTION), demande, eesad, "m"))
+                    .isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("refuse l'orientation si l'usager n'admet pas le partage avec les partenaires")
+        void consentement() {
+            connu(true, "SOINS_INFIRMIERS");
+            String demande = recue("REGULIERE").identifiant();
+            consentementsEnVigueur = ConsentementsParFinaliteDEssai.refuse(
+                    ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement.PARTENAIRES, louise);
+
+            assertThatThrownBy(() -> orienter.orienterVersUnPartenaire(en(Role.ROLE_TS_INTERVENANT), demande, eesad,
+                    "m")).isInstanceOf(ca.vinaitsolution.telesoin.domain.consentement.ConsentementManquant.class);
+        }
+    }
 }

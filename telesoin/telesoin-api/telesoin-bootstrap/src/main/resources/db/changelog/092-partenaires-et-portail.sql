@@ -50,7 +50,7 @@ create table partenaire_version_territoire (
     identifiant    uuid        primary key,
     version_id     uuid        not null references partenaire_version (identifiant),
     etablissement  varchar(32) not null references etablissement (code),
-    territoire     varchar(32) not null,
+    territoire     varchar(64) not null,
     constraint uq_partenaire_version_territoire unique (version_id, territoire)
 );
 

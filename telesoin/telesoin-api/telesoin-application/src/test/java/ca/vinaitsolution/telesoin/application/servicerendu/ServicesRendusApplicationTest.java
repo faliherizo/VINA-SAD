@@ -491,7 +491,8 @@ class ServicesRendusApplicationTest {
             ReglesDesServicesRendus lues = ReglesDesServicesRendusDeLEtablissement.lire(
                     new ConfigurationDeModule(new CleDeModule(ReglesDesServicesRendusDeLEtablissement.MODULE), valeurs));
 
-            assertThat(lues.modesOfferts()).containsExactly(ModeDeConfirmation.PAR_L_INTERVENANT);
+            assertThat(lues.modesOfferts()).containsExactlyInAnyOrder(ModeDeConfirmation.PAR_L_INTERVENANT,
+                    ModeDeConfirmation.PAR_LE_PARTENAIRE);
             assertThat(lues.justification().exige(NatureDeRealisation.REPORTE)).isFalse();
             assertThat(lues.justification().exige(NatureDeRealisation.REFUSE)).isTrue();
             assertThat(lues.tolerance()).isEqualTo(Duration.ofMinutes(30));
@@ -499,7 +500,7 @@ class ServicesRendusApplicationTest {
             ReglesDesServicesRendus parDefaut = ReglesDesServicesRendusDeLEtablissement.lire(
                     new ConfigurationDeModule(new CleDeModule(ReglesDesServicesRendusDeLEtablissement.MODULE),
                             new TreeMap<>()));
-            assertThat(parDefaut.modesOfferts()).hasSize(2);
+            assertThat(parDefaut.modesOfferts()).hasSize(3);
             assertThat(parDefaut.justification()).isEqualTo(RegleDeJustification.parDefaut());
             assertThat(parDefaut.tolerance()).isEqualTo(Duration.ofMinutes(15));
         }
@@ -535,6 +536,87 @@ class ServicesRendusApplicationTest {
                     null, ReglesDesServicesRendus.parDefaut())).hasMessageContaining("n'est pas offert");
             assertThat(new ConfirmationParLIntervenant().refus()).contains("assigné");
             assertThat(new SaisieAdministrative().refus()).contains("saisir");
+        }
+    }
+
+    @Nested
+    @DisplayName("Confirmation par le partenaire sous mandat (critère 8.5, ADR-0047)")
+    class ParLePartenaire {
+
+        private final ContexteAutorisation julie = new ContexteAutorisation("eesad.julie", ICI, Set.of(),
+                EnumSet.of(Role.ROLE_TS_PARTENAIRE), Set.of(AccesAuxServicesRendus.CONFIRMER_POUR_UN_PARTENAIRE));
+
+        private void mandater(Instant depuis, Optional<Instant> jusqua) {
+            mandats.confier(new ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires.MandatConfie(
+                    demande, SAD, depuis, jusqua));
+        }
+
+        @Test
+        @DisplayName("le partenaire voit les occurrences de son mandat, au minimum nécessaire, et les confirme")
+        void confirmer() {
+            mandater(HIER.atStartOfDay(TORONTO).toInstant(), Optional.empty());
+            OccurrencePrevue horsMandat = occurrences.prevoir(prevue(SAD, Optional.of(louise), HIER.atTime(13, 0),
+                    false, Optional.empty(), Optional.empty()));
+            occurrences.prevoir(prevue(SAD, Optional.of(louise), HIER.atTime(15, 0), true, Optional.of(demande),
+                    Optional.empty()));
+            occurrences.prevoir(prevue(SAD, Optional.of(louise), MAINTENANT.atZone(TORONTO).toLocalDateTime()
+                    .plusHours(2), false, Optional.of(demande), Optional.empty()));
+
+            List<VuesDesServicesRendus.VueOccurrenceDuMandat> aConfirmer = confirmer.occurrencesDuPartenaire(julie);
+            VueOccurrence vue = confirmer.consulter(julie, visite.identifiant().toString());
+
+            assertThat(aConfirmer).singleElement().satisfies(ligne -> {
+                assertThat(ligne.occurrence()).isEqualTo(visite.identifiant().toString());
+                assertThat(ligne.confirmee()).isFalse();
+                assertThat(ligne.usager()).isEqualTo("Tremblay, Louise");
+            });
+            assertThat(vue.mecanismes()).containsExactly("PAR_LE_PARTENAIRE");
+            assertThat(vue.intervenants()).isEmpty();
+            assertThat(vue.ecarts()).isEmpty();
+            assertThat(vue.peutProposer()).isFalse();
+            assertThatThrownBy(() -> confirmer.consulter(julie, horsMandat.identifiant().toString()))
+                    .isInstanceOf(RessourceIntrouvable.class);
+
+            VueOccurrence confirmee = confirmer.confirmer(julie, visite.identifiant().toString(),
+                    realise(ModeDeConfirmation.PAR_LE_PARTENAIRE, null));
+
+            assertThat(confirmee.serviceRendu().versions().getFirst().mecanisme()).isEqualTo("PAR_LE_PARTENAIRE");
+            assertThat(confirmee.serviceRendu().versions().getFirst().auteur()).isEqualTo("eesad.julie");
+            assertThat(confirmer.occurrencesDuPartenaire(julie)).singleElement()
+                    .satisfies(ligne -> assertThat(ligne.confirmee()).isTrue());
+            assertThat(premieres.signalees()).extracting(ServicesRendusEnMemoire.Premieres.Signalee::demande)
+                    .containsExactly(demande);
+        }
+
+        @Test
+        @DisplayName("hors mandat, ou mandat confié après l'occurrence, l'occurrence est introuvable")
+        void horsMandat() {
+            assertThatThrownBy(() -> confirmer.confirmer(julie, visite.identifiant().toString(),
+                    realise(ModeDeConfirmation.PAR_LE_PARTENAIRE, null))).isInstanceOf(RessourceIntrouvable.class);
+            mandater(MAINTENANT, Optional.empty());
+            assertThat(confirmer.occurrencesDuPartenaire(julie)).isEmpty();
+            assertThatThrownBy(() -> confirmer.consulter(julie, visite.identifiant().toString()))
+                    .isInstanceOf(RessourceIntrouvable.class);
+        }
+
+        @Test
+        @DisplayName("l'intervenant n'emploie pas le mécanisme du partenaire, ni le partenaire celui de l'administration")
+        void mecanismesCroises() {
+            mandater(HIER.atStartOfDay(TORONTO).toInstant(), Optional.empty());
+
+            assertThatThrownBy(() -> confirmer.confirmer(infA, visite.identifiant().toString(),
+                    realise(ModeDeConfirmation.PAR_LE_PARTENAIRE, null))).isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> confirmer.confirmer(julie, visite.identifiant().toString(),
+                    realise(ModeDeConfirmation.SAISIE_ADMINISTRATIVE, "Feuille"))).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> confirmer.occurrencesDuPartenaire(infA)).isInstanceOf(AccesRefuse.class);
+            String service = confirmerLaVisite();
+            assertThatThrownBy(() -> corriger.proposer(infA, service, new CommandeCorrection(
+                    realise(ModeDeConfirmation.PAR_LE_PARTENAIRE, null), "Erreur de saisie")))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("Seul un partenaire");
+            regles = new ReglesDesServicesRendus(Set.of(ModeDeConfirmation.PAR_L_INTERVENANT), null, null);
+            assertThatThrownBy(() -> confirmer.confirmer(julie, visite.identifiant().toString(),
+                    realise(ModeDeConfirmation.PAR_LE_PARTENAIRE, null))).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("n'est pas offert");
         }
     }
 }

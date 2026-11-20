@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.doubles;
 
+import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
@@ -204,6 +205,27 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     .valeurs(SemenceDeValeur.de("PANSEMENT", "Pansement"),
                             SemenceDeValeur.de("PRISE_DE_SIGNES_VITAUX", "Prise des signes vitaux")));
 
+    /*
+     * Partenaires (ADR-0047) : mêmes attributs que la semence de production; un type de plus, « FERME », que
+     * l'essai règle sans portail ni confirmation pour éprouver les règles propres à chaque type.
+     */
+    private static final List<TypeDeReferentiel> PARTENAIRES = List.of(
+            TypeDeReferentiel.declarer(ReferentielsDesPartenaires.TYPE, "partenaires")
+                    .attribut(ChampDeConfiguration.booleen(ReferentielsDesPartenaires.ACCES_AU_PORTAIL, true))
+                    .attribut(ChampDeConfiguration.booleen(ReferentielsDesPartenaires.CONFIRME_LES_SERVICES, true))
+                    .valeurs(SemenceDeValeur.de("EESAD", "Entreprise d'économie sociale en aide à domicile (EÉSAD)")
+                                    .avec(ReferentielsDesPartenaires.ACCES_AU_PORTAIL, "true")
+                                    .avec(ReferentielsDesPartenaires.CONFIRME_LES_SERVICES, "true"),
+                            SemenceDeValeur.de("RPA", "Résidence privée pour aînés (RPA)")
+                                    .avec(ReferentielsDesPartenaires.ACCES_AU_PORTAIL, "true")
+                                    .avec(ReferentielsDesPartenaires.CONFIRME_LES_SERVICES, "false"),
+                            SemenceDeValeur.de("FERME", "Type sans portail")
+                                    .avec(ReferentielsDesPartenaires.ACCES_AU_PORTAIL, "false")
+                                    .avec(ReferentielsDesPartenaires.CONFIRME_LES_SERVICES, "false")),
+            TypeDeReferentiel.declarer(ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT, "partenaires")
+                    .valeurs(SemenceDeValeur.de("ECART", "Écart de service"),
+                            SemenceDeValeur.de("EVENEMENT_A_SUIVRE", "Événement nécessitant un suivi")));
+
     private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
     private final ChargementDesReferentiels chargement;
     private final ConsulterLesReferentiels consultation;
@@ -245,7 +267,10 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         .avecReferentiels(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION),
                 DescripteurDeModule.declarer("services-rendus", "1", Set.of(), Set.of("servicerendu"), false)
                         .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
-                                ReferentielsDesServicesRendus.TACHE)));
+                                ReferentielsDesServicesRendus.TACHE),
+                DescripteurDeModule.declarer("partenaires", "1", Set.of(), Set.of("partenaire"), false)
+                        .avecReferentiels(ReferentielsDesPartenaires.TYPE,
+                                ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -283,6 +308,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         declares.addAll(PLANIFICATION);
         declares.addAll(DICTIONNAIRE);
         declares.addAll(SERVICES_RENDUS);
+        declares.addAll(PARTENAIRES);
         // Lot A3 (ADR-0032) : mêmes codes que la semence de production (ConfigurationFormulairesEnrichis).
         declares.add(TypeDeReferentiel.declarer(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION, "questionnaires")
                 .valeurs(SemenceDeValeur.de("DOMICILE", "Visite à domicile"),

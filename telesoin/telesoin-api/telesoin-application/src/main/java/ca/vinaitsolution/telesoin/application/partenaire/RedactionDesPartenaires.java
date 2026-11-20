@@ -68,10 +68,6 @@ final class RedactionDesPartenaires {
         this.aujourdhui = acces.aujourdhui(contexte);
     }
 
-    LocalDate aujourdhui() {
-        return aujourdhui;
-    }
-
     VueChoix valeur(IdentifiantValeur id) {
         return new VueChoix(id.valeur().toString(), Optional.ofNullable(valeurs.get(id))
                 .map(valeur -> valeur.libelles().francais()).orElse("Valeur retirée"));

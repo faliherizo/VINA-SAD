@@ -7,7 +7,7 @@ package ca.vinaitsolution.telesoin.domain.partenaire;
  */
 public final class ReferentielsDesPartenaires {
 
-    /** Types de prestataires du continuum : EÉSAD, RPA, RI, RTF, organismes, autres fournisseurs autorisés. */
+    /** Types de prestataires du continuum : EÉSAD, RPA, RI, RTF, autres fournisseurs autorisés. */
     public static final String TYPE = "type-de-partenaire";
 
     /** Natures d'un signalement du partenaire : écart de service, événement à suivre. */
