@@ -143,7 +143,7 @@
         },
         {
           "titre": "Ouvrir le dossier, documenter sur place",
-          "texte": "Mesures, tendance, seuils appliqués, appareils connectés. L'intervention se consigne au bas du dossier : une note ne s'efface pas : « Rectifier » ajoute une nouvelle note qui désigne la précédente, laquelle reste lisible et inchangée. Le motif de la rectification est obligatoire et s'affiche sous la note rectificative ; une rectification antérieure à cette exigence indique « Motif : non consigné (antérieur) »."
+          "texte": "Mesures, tendance, seuils appliqués, appareils connectés. L'intervention se consigne au bas du dossier : une note ne s'efface pas : « Rectifier » ajoute une nouvelle note qui désigne la précédente, laquelle reste lisible et inchangée. Le motif de la rectification est obligatoire, sauf si l'établissement l'a rendu facultatif pour ce type de note, et s'affiche sous la note rectificative ; une rectification antérieure à cette exigence indique « Motif : non consigné (antérieur) ». « Ajouter un addenda » complète une note sans la corriger : l'addenda s'affiche sous elle, avec son auteur, sa date et son heure. « Nature » ne propose que les types de note que votre champ d'exercice permet. Une note consignée longtemps après l'intervention porte la mention « Note tardive », avec le délai écoulé (seuil : paramètre « noteTardiveApresMinutes » du dossier de santé)."
         },
         {
           "titre": "Appeler, écrire, enseigner",

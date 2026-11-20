@@ -169,4 +169,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/084-notes-de-version.sql
   - include:
+      file: db/changelog/085-consignation-par-champ-d-exercice.sql
+  - include:
       file: db/changelog/086-planification-des-interventions.sql

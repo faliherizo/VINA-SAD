@@ -1,0 +1,57 @@
+# Cas d'essai — US-421 (lot D2) : points d'entrée de la consignation par champ d'exercice (de bout en bout, PostgreSQL réel)
+
+- **Exigences** : Devis 4.1, 4.6, 4.7 — documenter selon son champ d'exercice, vérifié au serveur;
+  addenda, note tardive et correction des fiches sans masquer l'original; correction motivée lorsque la
+  règle du type l'exige. Sécurité : refus par défaut, cloisonnement par établissement.
+- **Objet essayé** (ADR-0039), application démarrée sur PostgreSQL (Testcontainers), filtres de sécurité
+  compris; l'identité passe par les en-têtes du profil `test-postgres` :
+  - nouvelles : `GET /api/consignation/regles`, `PUT /api/consignation/regles/{nature}/{reference}`,
+    `GET /api/consignation/comptes/{compte}/champs`, `POST /api/consignation/comptes/{compte}/champs/{champ}`,
+    `POST /api/consignation/comptes/{compte}/champs/{champ}/retrait`, `GET /api/interventions/types-permis`,
+    `POST /api/interventions/{note}/addenda`, `POST /api/formulaires/usagers/{usager}/fiches/{fiche}/correction`;
+  - modifiées : `POST /api/interventions/usagers/{usager}` (champ vérifié),
+    `POST /api/interventions/{note}/rectification` (motif selon la règle),
+    `GET /api/interventions/usagers/{usager}` (addenda, note tardive, motif exigé),
+    `GET /api/formulaires` (formulaires permis), `POST /api/formulaires/{code}/usagers/{usager}` (champ
+    vérifié), `GET /api/formulaires/usagers/{usager}/fiches` (liens de correction).
+- **Fonctionnalité** : `src/bdd/resources/bdd/points-d-entree/exercice/points-d-entree-de-la-consignation.feature`.
+
+Chaque scénario crée son établissement, un compte « inf.bdd » (champ « INFIRMIERE ») et un compte
+« ts.bdd » (champ « TRAVAILLEUR_SOCIAL »), tous deux intervenants, et l'administration « admin.bdd ».
+
+| Cas | Situation de départ | Requête | Réponse attendue | Règle vérifiée |
+|---|---|---|---|---|
+| CE-01 | — | `PUT …/regles/TYPE_DE_NOTE/{visite}` par l'administration : champ « INFIRMIERE », motif facultatif | 200; la règle relue nomme le champ | Définition d'une règle |
+| CE-02 | — | `PUT …/regles/INCONNUE/{visite}` | 400 | Nature validée à la frontière |
+| CE-03 | — | `PUT …/regles/TYPE_DE_NOTE/{visite}` par une intervenante | 403 | Permission d'administration |
+| CE-04 | — | `PUT …/regles/TYPE_DE_NOTE/{visite}` avec un champ inconnu | 404 | Champ = valeur du référentiel « profession » |
+| CE-05 | Règle définie | `GET …/regles` par l'administration | 200; la règle y figure | Lecture des règles |
+| CE-06 | — | `GET …/regles` par une intervenante | 403 | Refus par défaut |
+| CE-07 | — | `POST …/comptes/ts.bdd/champs/{infirmiere}` | 200; champs du compte : « INFIRMIERE » et « TRAVAILLEUR_SOCIAL » | Attribution par l'administration |
+| CE-08 | — | `POST …/comptes/ts.bdd/champs/pas-un-uuid` | 400 | Identifiant validé à la frontière |
+| CE-09 | — | `POST …/comptes/ts.bdd/champs/{infirmiere}` par une intervenante | 403 | Permission d'administration |
+| CE-10 | — | `POST …/comptes/inconnu.bdd/champs/{infirmiere}` | 404 | Compte de l'établissement |
+| CE-11 | — | `POST …/comptes/inf.bdd/champs/{infirmiere}/retrait` | 200; champs du compte : aucun | Retrait en ajout seul |
+| CE-12 | — | `POST …/retrait` par une intervenante | 403 | Permission d'administration |
+| CE-13 | — | `POST …/comptes/inconnu.bdd/champs/{infirmiere}/retrait` | 404 | Compte de l'établissement |
+| CE-14 | — | `GET …/comptes/inf.bdd/champs` | 200; « INFIRMIERE » | Lecture des champs d'un compte |
+| CE-15 | — | `GET …/comptes/inf.bdd/champs` par une intervenante | 403 | Refus par défaut |
+| CE-16 | — | `GET …/comptes/inconnu.bdd/champs` | 404 | Compte de l'établissement |
+| CE-17 | Visite réservée à « INFIRMIERE » | `GET /api/interventions/types-permis` par « ts.bdd » | 200; l'appel y est, la visite non | L'écran ne propose que les types permis |
+| CE-18 | — | `GET /api/interventions/types-permis` par un usager | 403 | Permission de consignation |
+| CE-19 | Visite réservée à « INFIRMIERE », usager suivi | `POST /api/interventions/usagers/{u}` d'une visite par « inf.bdd » | 201 | Champ autorisé |
+| CE-20 | Même règle | Même requête par « ts.bdd » | 403 | Champ vérifié au serveur |
+| CE-21 | Appel consigné par « inf.bdd » | `POST /api/interventions/{note}/addenda` | 201; `GET` des notes : l'appel porte l'addenda, sans être rectifié | Addenda distinct (4.6) |
+| CE-22 | Appel consigné | `POST …/addenda` au texte vide | 400 | Validation à la frontière |
+| CE-23 | Appel consigné | `POST …/addenda` par un usager | 403 | Permission de consignation |
+| CE-24 | — | `POST …/addenda` d'une note inconnue | 404 | Note introuvable |
+| CE-25 | Appel à motif facultatif, consigné | `POST …/rectification` sans motif | 201 | Règle « motif requis » par type (4.7) |
+| CE-26 | Appel sans règle, consigné | `POST …/rectification` sans motif | 422 | Motif exigé par défaut |
+| CE-27 | Appel réalisé il y a trois jours | `GET /api/interventions/usagers/{u}` | 200; la note est tardive, motif de correction exigé | Note tardive signalée (4.6) |
+| CE-28 | Fiche « EVAL-D2 » remplie par « inf.bdd » | `POST /api/formulaires/usagers/{u}/fiches/{f}/correction` avec motif | 201; `GET …/fiches` : l'originale est corrigée par la nouvelle, qui porte le motif | Correction de fiche par ajout (4.6, 4.7) |
+| CE-29 | Fiche remplie | Correction sans motif (motif exigé par défaut) | 422 | Motif exigé (4.7) |
+| CE-30 | Fiche remplie | Correction sans corps | 400 | Validation à la frontière |
+| CE-31 | Fiche remplie | Correction par « ts.bdd », formulaire réservé à « INFIRMIERE » | 403 | Champ vérifié à la correction |
+| CE-32 | — | Correction d'une fiche inconnue | 404 | Fiche introuvable |
+| CE-33 | « EVAL-D2 » réservé à « INFIRMIERE » | `GET /api/formulaires` par « ts.bdd », puis par « inf.bdd » | 200 sans le formulaire; 200 avec | Formulaires permis |
+| CE-34 | Même règle | `POST /api/formulaires/EVAL-D2/usagers/{u}` par « ts.bdd » | 403 | Champ vérifié à la saisie |

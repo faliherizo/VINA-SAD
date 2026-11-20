@@ -402,6 +402,16 @@ public enum ActeJournalise {
     PUBLIER_UNE_NOTE_DE_VERSION("Note de version publiée avant sa date d'effet", false),
 
     /*
+     * Consignation par champ d'exercice (devis 4.1, 4.6, 4.7; ADR-0039) : l'addenda et la correction d'une
+     * fiche ajoutent au dossier, et se cherchent dans une revue comme les rectifications; la définition des
+     * règles et l'attribution des champs changent qui peut consigner quoi.
+     */
+    AJOUTER_UN_ADDENDA("Addenda ajouté à une note d'intervention", true),
+    CORRIGER_UNE_FICHE_DE_FORMULAIRE("Fiche de formulaire corrigée par une fiche nouvelle", true),
+    DEFINIR_UNE_REGLE_DE_CONSIGNATION("Règle de consignation définie pour un type de note ou un formulaire", false),
+    ADMINISTRER_LES_CHAMPS_D_EXERCICE("Champ d'exercice attribué à un compte ou retiré", false),
+
+    /*
      * Planification des interventions et agenda (critères 5.2, 5.3 et 5.8 du Devis, ADR-0040). L'agenda
      * nomme des usagers, le service et le lieu de leurs visites : sa lecture est tracée. L'assignation
      * consigne en plus, dans ses tables, les avertissements acceptés et leur motif. Planifier n'est pas

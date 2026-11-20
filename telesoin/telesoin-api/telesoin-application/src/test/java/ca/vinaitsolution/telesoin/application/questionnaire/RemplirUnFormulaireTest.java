@@ -42,8 +42,12 @@ class RemplirUnFormulaireTest {
 
     private final DepotsEnMemoire.Questionnaires depot = new DepotsEnMemoire.Questionnaires();
     private final DepotsEnMemoire.Usagers usagers = new DepotsEnMemoire.Usagers();
-    private final RemplirUnFormulaire remplir =
-            new RemplirUnFormulaire(depot, usagers, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+    private final RemplirUnFormulaire remplir = new RemplirUnFormulaire(
+            new RemplirUnFormulaire.Sources(depot, usagers, SituationsDeSaisie.INCONNUE,
+                    etablissement -> Clock.fixed(MAINTENANT, ZoneOffset.UTC)),
+            new RemplirUnFormulaire.Consignation(ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation.AUCUNE,
+                    new ca.vinaitsolution.telesoin.application.doubles.ConsignationEnMemoire.Corrections()),
+            Clock.fixed(MAINTENANT, ZoneOffset.UTC));
 
     private static ContexteAutorisation en(Role role) {
         return new ContexteAutorisation("inf.tremblay", CAPITALE, Set.of(), EnumSet.of(role));

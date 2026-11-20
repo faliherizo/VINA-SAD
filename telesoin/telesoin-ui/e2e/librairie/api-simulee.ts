@@ -11,6 +11,7 @@ import { simulerLesConsentementsParFinalite } from './consentements-par-finalite
 import { simulerLaConservation } from './conservation-simulee';
 import { simulerLeSoutien } from './soutien-simule';
 import { simulerLesNotesDeVersion } from './notes-de-version-simulees';
+import { simulerLaConsignation } from './consignation-simulee';
 import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
 import { simulerLesRapportsEtLesVues } from './rapports-et-vues-simules';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
@@ -181,6 +182,11 @@ const NOTES_SIMULEES = {
       consigneePar: 'inf.tremblay',
       noteRectifiee: null,
       motifRectification: null,
+      // Devis 4.6, 4.7 (ADR-0039) : ni tardive ni complétée, motif de correction exigé par défaut.
+      tardive: false,
+      delaiDeConsignationMinutes: 0,
+      motifDeCorrectionExige: true,
+      addenda: [],
     },
   ],
   numeroPage: 0,
@@ -628,6 +634,8 @@ interface Options {
   readonly questionnaires?: unknown;
   readonly provenances?: unknown;
   readonly notes?: unknown;
+  /** Types de note permis (Devis 4.1); à défaut, tous les types actifs du référentiel. */
+  readonly typesPermis?: unknown;
   readonly taches?: unknown;
   /** Historique rendu pour toute tâche (DYN-08); à défaut, l'ouverture seule. */
   readonly historiqueTache?: unknown;
@@ -705,7 +713,7 @@ const ECRANS_WEB: readonly string[] = [
   '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
-  '/exploitation/notes-de-version',
+  '/exploitation/notes-de-version', '/regles-de-consignation',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -1270,6 +1278,20 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     await route.fulfill({ json: valeurs });
   });
 
+  // Devis 4.1 (ADR-0039) : sans règle de consignation, tous les types actifs sont permis.
+  await page.route('**/api/interventions/types-permis', async (route) => {
+    const types = (referentiels.get('type-d-intervention') ?? [])
+      .filter((valeur) => valeur['active'])
+      .sort((a, b) => Number(a['ordre']) - Number(b['ordre']))
+      .map((valeur) => ({ identifiant: valeur['id'], code: valeur['code'], libelle: valeur['libelleFrancais'],
+        motifDeCorrectionExige: true }));
+    await route.fulfill({ json: options.typesPermis ?? types });
+  });
+
+  await page.route('**/api/interventions/*/addenda', async (route) => {
+    await repondreALEcriture(route, options, 'Addenda consigné.');
+  });
+
   await page.route('**/api/interventions/usagers/*', async (route) => {
     if (route.request().method() !== 'GET') {
       await repondreALEcriture(route, options, 'Intervention consignée.');
@@ -1462,7 +1484,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   const brouillonFormulaire = structuredClone(donneesFormulaires.brouillon) as Record<string, unknown> & {
     questions: object[];
   };
-  const fichesFormulaires: object[] = [];
+  const fichesFormulaires: Record<string, unknown>[] = [];
   await page.route('**/api/questionnaires/referentiels', async (route) => {
     await route.fulfill({ json: donneesFormulaires.referentiels });
   });
@@ -1494,6 +1516,22 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   });
   await page.route('**/api/formulaires/usagers/*/fiches', async (route) => {
     await route.fulfill({ json: fichesFormulaires });
+  });
+  // Devis 4.6, 4.7 (ADR-0039) : la correction ajoute une fiche liée; l'originale reste, marquée corrigée.
+  await page.route('**/api/formulaires/usagers/*/fiches/*/correction', async (route) => {
+    const visee = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
+    const { reponses, motif } = route.request().postDataJSON() as { reponses: Record<string, string>; motif: string | null };
+    const index = fichesFormulaires.findIndex((fiche) => fiche['identifiant'] === visee);
+    if (index < 0) {
+      await route.fulfill({ status: 404, json: { title: 'Ressource introuvable', detail: 'Fiche introuvable pour cet usager.' } });
+      return;
+    }
+    const originale = fichesFormulaires[index];
+    const nouvelle = `fiche-${fichesFormulaires.length + 1}`;
+    fichesFormulaires[index] = { ...originale, corrigeePar: nouvelle };
+    fichesFormulaires.unshift({ ...originale, identifiant: nouvelle, rempliA: new Date().toISOString(), reponses,
+      ficheCorrigee: visee, motifCorrection: motif, corrigeePar: null });
+    await route.fulfill({ status: 201, json: { identifiant: nouvelle, message: 'Fiche corrigée.' } });
   });
   await page.route('**/api/formulaires/*/usagers/*', async (route) => {
     const offert = donneesFormulaires.offerts[0];
@@ -2641,6 +2679,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLeSoutien(page);
   // Lot TI 16 (critère 15.3) : notes de version; reprend « Nouveautés », qu'elles complètent.
   await simulerLesNotesDeVersion(page);
+  // Lot D2 (critères 4.1, 4.7) : règles de consignation et champs d'exercice des comptes.
+  await simulerLaConsignation(page);
 }
 
 async function repondreALEcriture(

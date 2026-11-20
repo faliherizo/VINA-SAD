@@ -28,6 +28,28 @@ export interface VueNote {
   readonly auteur: string;
   readonly realiseeA: string;
   readonly consigneeA: string;
+  /** Consignée au-delà du seuil de l'établissement après l'intervention (Devis 4.6). */
+  readonly tardive: boolean;
+  readonly delaiDeConsignationMinutes: number;
+  /** La règle de son type exige-t-elle un motif de correction (Devis 4.7)? */
+  readonly motifDeCorrectionExige: boolean;
+  /** Compléments rattachés, qui ne la rectifient pas (Devis 4.6). */
+  readonly addenda: readonly VueAddenda[];
+}
+
+export interface VueAddenda {
+  readonly identifiant: string;
+  readonly texte: string;
+  readonly auteur: string;
+  readonly consigneA: string;
+}
+
+/** Un type de note que la personne peut consigner, selon ses champs d'exercice (Devis 4.1). */
+export interface VueTypePermis {
+  readonly identifiant: string;
+  readonly code: string;
+  readonly libelle: string;
+  readonly motifDeCorrectionExige: boolean;
 }
 
 export interface VueRemise {
@@ -141,18 +163,41 @@ export class ServiceDossierClinique {
     );
   }
 
-  /** Ajoute une note rectificative motivée; le serveur refuse une rectification sans motif. */
+  /**
+   * Ajoute une note rectificative; le motif est exigé ou non selon la règle du type (Devis 4.7), et
+   * le serveur refuse une rectification sans motif quand elle l'exige.
+   */
   async rectifier(identifiant: string, resume: string, motif: string): Promise<boolean> {
     return this.agir(
       () =>
         firstValueFrom(
           this.http.post(
             urlApi(`/api/interventions/${encodeURIComponent(identifiant)}/rectification`),
-            { resume, motif },
+            { resume, motif: motif || null },
           ),
         ) as Promise<unknown>,
       'Rectification consignée. La note d’origine demeure lisible.',
     );
+  }
+
+  /** Ajoute un addenda : un complément qui ne rectifie pas la note (Devis 4.6). */
+  async completer(identifiant: string, texte: string): Promise<boolean> {
+    return this.agir(
+      () =>
+        firstValueFrom(
+          this.http.post(urlApi(`/api/interventions/${encodeURIComponent(identifiant)}/addenda`), { texte }),
+        ) as Promise<unknown>,
+      'Addenda consigné. La note d’origine demeure inchangée.',
+    );
+  }
+
+  /** Les types de note que la personne peut consigner (Devis 4.1) : l'écran ne propose que ceux-là. */
+  async typesPermis(): Promise<readonly VueTypePermis[]> {
+    try {
+      return await firstValueFrom(this.http.get<VueTypePermis[]>(urlApi('/api/interventions/types-permis')));
+    } catch {
+      return [];
+    }
   }
 
   async remettreUneFiche(codeFiche: string): Promise<boolean> {

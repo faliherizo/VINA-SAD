@@ -61,6 +61,7 @@ ecran WEB /rapports
 ecran WEB /rattachements
 ecran WEB /referentiels
 ecran WEB /registre-usagers
+ecran WEB /regles-de-consignation
 ecran WEB /roles
 ecran WEB /soutien
 ecran WEB /tableau-bord
@@ -110,6 +111,8 @@ http GET /api/conservation/calendrier
 http GET /api/conservation/epurations
 http GET /api/conservation/epurations/{epuration}
 http GET /api/conservation/gels
+http GET /api/consignation/comptes/{compte}/champs
+http GET /api/consignation/regles
 http GET /api/demandes
 http GET /api/demandes/compteurs
 http GET /api/demandes/listes-d-attente
@@ -171,6 +174,7 @@ http GET /api/horaires/mon-horaire
 http GET /api/interpretations/en-attente
 http GET /api/interpretations/{identifiant}
 http GET /api/interventions/charge
+http GET /api/interventions/types-permis
 http GET /api/interventions/usagers/{identifiantUsager}
 http GET /api/mon-compte
 http GET /api/navigation
@@ -300,6 +304,8 @@ http POST /api/conservation/epurations/{epuration}/approbation
 http POST /api/conservation/epurations/{epuration}/refus
 http POST /api/conservation/gels
 http POST /api/conservation/gels/{gel}/levee
+http POST /api/consignation/comptes/{compte}/champs/{champ}
+http POST /api/consignation/comptes/{compte}/champs/{champ}/retrait
 http POST /api/demandes
 http POST /api/demandes/listes-d-attente/{inscription}/priorite
 http POST /api/demandes/listes-d-attente/{inscription}/sortie
@@ -356,6 +362,7 @@ http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions
 http POST /api/exploitation/notes-de-version
 http POST /api/exploitation/notes-de-version/{note}/publication
 http POST /api/fin-de-contrat/accuse-de-reception
+http POST /api/formulaires/usagers/{usager}/fiches/{fiche}/correction
 http POST /api/formulaires/usagers/{usager}/saisies/{saisie}/finalisation
 http POST /api/formulaires/{code}/usagers/{usager}
 http POST /api/formulaires/{code}/usagers/{usager}/saisies
@@ -370,6 +377,7 @@ http POST /api/ingestion/mesures
 http POST /api/interpretations/{identifiant}/recommandations/{rang}/retenir
 http POST /api/interpretations/{identifiant}/revue
 http POST /api/interventions/usagers/{identifiantUsager}
+http POST /api/interventions/{identifiant}/addenda
 http POST /api/interventions/{identifiant}/rectification
 http POST /api/objets-connectes/appairages
 http POST /api/objets-connectes/appairages/{numeroDeSerie}/cloture
@@ -446,6 +454,7 @@ http PUT /api/administration/roles/{id}
 http PUT /api/administration/roles/{id}/comptes/{compte}
 http PUT /api/administration/roles/{id}/portee
 http PUT /api/communication/reglage-des-rappels
+http PUT /api/consignation/regles/{nature}/{reference}
 http PUT /api/dictionnaire-des-interventions/{type}/{valeur}
 http PUT /api/exploitation/etablissements/{code}/contrat
 http PUT /api/exploitation/etablissements/{code}/federation

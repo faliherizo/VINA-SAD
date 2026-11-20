@@ -1,6 +1,8 @@
 package ca.vinaitsolution.telesoin.application.questionnaire;
 
+import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
@@ -47,11 +49,22 @@ public class SaisirUnFormulaire {
     }
 
     private final Ports ports;
+    private final ReglesDeConsignation regles;
     private final Supplier<UUID> identifiants;
     private final Clock horloge;
 
+    /** Sans règle de consignation de l'établissement : tout formulaire applicable s'ouvre. */
     public SaisirUnFormulaire(Ports ports, Supplier<UUID> identifiants, Clock horloge) {
+        this(ports, ReglesDeConsignation.AUCUNE, identifiants, horloge);
+    }
+
+    /**
+     * @param regles champs d'exercice qui ouvrent chaque formulaire (Devis 4.1, ADR-0039), vérifiés à
+     *               l'ouverture et à la finalisation comme à la saisie directe
+     */
+    public SaisirUnFormulaire(Ports ports, ReglesDeConsignation regles, Supplier<UUID> identifiants, Clock horloge) {
         this.ports = ports;
+        this.regles = regles;
         this.identifiants = identifiants;
         this.horloge = horloge;
     }
@@ -74,6 +87,8 @@ public class SaisirUnFormulaire {
         return ports.formulaires().enVigueurPour(contexte.etablissement(), Destination.INTERVENANT, horloge.instant())
                 .stream()
                 .filter(version -> version.applicabilite().estApplicableA(situation))
+                .filter(version -> regles.estOuverte(contexte, NatureDeConsignation.FICHE_DE_FORMULAIRE,
+                        version.code()))
                 .toList();
     }
 
@@ -88,6 +103,7 @@ public class SaisirUnFormulaire {
                 .orElseThrow(() -> new RessourceIntrouvable("Formulaire introuvable ou retiré : "
                         + ouverture.codeFormulaire()));
         version.exigerDestination(Destination.INTERVENANT);
+        regles.exigerOuverte(contexte, NatureDeConsignation.FICHE_DE_FORMULAIRE, version.code());
         List<String> motifs = version.applicabilite().motifsDeNonApplicabilite(
                 ports.situations().situation(contexte, usager, ouverture.contexteDIntervention()));
         if (!motifs.isEmpty()) {
@@ -142,6 +158,8 @@ public class SaisirUnFormulaire {
         contexte.exigerPermission("questionnaires.formulaires.remplir", Role.ROLE_TS_INTERVENANT);
         SaisieEnCours saisie = charger(contexte, usager, identifiant);
         VersionQuestionnaire version = versionDe(contexte, saisie);
+        // La règle a pu changer depuis l'ouverture : c'est à l'entrée au dossier qu'elle fait foi.
+        regles.exigerOuverte(contexte, NatureDeConsignation.FICHE_DE_FORMULAIRE, version.code());
         Instant maintenant = horloge.instant();
         if (reponses != null) {
             saisie.enregistrer(contexte.identifiantUtilisateur(), reponses, version, maintenant);

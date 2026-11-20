@@ -40,7 +40,7 @@ async function ouvrir(page: Page, compte: NomDeCompte, chemin: string): Promise<
 async function fermerLesMessages(page: Page): Promise<void> {
   const fermer = page.getByRole('button', { name: 'Fermer le message' });
   while ((await fermer.count()) > 0) {
-    await fermer.first().click();
+    await fermer.first().click({ timeout: 2_000 }).catch(() => undefined);
   }
 }
 

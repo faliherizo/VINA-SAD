@@ -432,6 +432,16 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/roles/roles').then((module) => module.Roles),
   },
   {
+    // Devis 4.1 et 4.7 (ADR-0039) : règles de consignation par champ d'exercice, champs des comptes.
+    path: 'regles-de-consignation',
+    title: 'Règles de consignation — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/regles-de-consignation/regles-de-consignation').then(
+        (module) => module.ReglesDeConsignation,
+      ),
+  },
+  {
     // DYN-03 — listes de valeurs de l'établissement, administrées sans livraison.
     path: 'referentiels',
     title: 'Référentiels — VINA TÉLÉSOIN',
