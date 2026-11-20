@@ -1,0 +1,170 @@
+package ca.vinaitsolution.telesoin;
+
+import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueChoix;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
+import ca.vinaitsolution.telesoin.domain.plan.ElementDuPlan;
+import ca.vinaitsolution.telesoin.domain.plan.EtatDeLElement;
+import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
+import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
+import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencesPrevues;
+import ca.vinaitsolution.telesoin.domain.tournee.DossierDeTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.DossiersAVisiter;
+import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
+import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.VisitesDeLIntervenant;
+import ca.vinaitsolution.telesoin.domain.usager.AdresseDeLUsager;
+import ca.vinaitsolution.telesoin.domain.usager.ConsigneDeSecurite;
+import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
+import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.FicheUsager;
+import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.StringJoiner;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Les ports de lecture de la tournée (ADR-0050), implantés sur les ports et les cas d'utilisation des
+ * modules qui tiennent la donnée : l'agenda de la planification, le registre et la fiche des usagers, leurs
+ * consignes de sécurité, les plans d'intervention et les services rendus. La tournée ne lit aucune de leurs
+ * tables, et ne recopie que ce qu'une visite exige.
+ */
+final class AdaptateursDeLaTournee {
+
+    private static final String ANNULEE = "ANNULEE";
+
+    private AdaptateursDeLaTournee() {
+    }
+
+    /** L'horaire, jour par jour, lu sur « Mon agenda » : mêmes droits, même portée, même trace. */
+    static VisitesDeLIntervenant visites(ConsulterLAgenda agenda) {
+        return (contexte, du, au) -> {
+            List<VisiteDeTournee> visites = new ArrayList<>();
+            for (LocalDate jour = du; !jour.isAfter(au); jour = jour.plusDays(1)) {
+                agenda.monAgenda(contexte, ConsulterLAgenda.Etendue.JOUR, jour).jours().stream()
+                        .flatMap(journee -> journee.occurrences().stream())
+                        .map(AdaptateursDeLaTournee::visite).forEach(visites::add);
+            }
+            return visites;
+        };
+    }
+
+    static VisiteDeTournee visite(VueOccurrence occurrence) {
+        return new VisiteDeTournee(UUID.fromString(occurrence.identifiant()), LocalDate.parse(occurrence.jour()),
+                new VisiteDeTournee.Horaire(occurrence.debut(), occurrence.fin()),
+                new VisiteDeTournee.Prestation(libelle(occurrence.mode()), libelle(occurrence.service()),
+                        occurrence.lieu()),
+                Optional.ofNullable(occurrence.usager()).map(usager -> IdentifiantUsager.de(usager.identifiant())),
+                ANNULEE.equals(occurrence.statut()));
+    }
+
+    private static String libelle(VueChoix choix) {
+        return choix == null ? null : choix.libelle();
+    }
+
+    /** Ce qu'il faut lire des usagers visités. */
+    record Registres(DepotUsagers usagers, DepotFichesUsager fiches, DepotConsignesDeSecurite consignes,
+                     DepotPlansDIntervention plans) {
+    }
+
+    /** Nom, lieu de prestation, consignes en vigueur et plans en vigueur, en quatre lectures groupées. */
+    static DossiersAVisiter dossiers(Registres registres, ConsulterLesReferentiels referentiels,
+                                     CalendrierDesEtablissements calendrier) {
+        return (contexte, usagers) -> {
+            LocalDate aujourdHui = calendrier.aujourdHui(contexte.etablissement());
+            Map<IdentifiantUsager, Optional<String>> adresses = registres.fiches().deCes(contexte, usagers).stream()
+                    .collect(Collectors.toMap(FicheUsager::usager, AdaptateursDeLaTournee::lieuDePrestation));
+            Function<IdentifiantValeur, ValeurDeReferentiel> categories = referentiels.resolveur(
+                    contexte.etablissement(), ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE);
+            Map<IdentifiantUsager, List<String>> consignes = registres.consignes()
+                    .enVigueurPour(contexte, usagers, aujourdHui).stream()
+                    .collect(Collectors.groupingBy(ConsigneDeSecurite::usager, Collectors.mapping(
+                            consigne -> categories.apply(consigne.categorie()).libelles().francais() + " : "
+                                    + consigne.texte(), Collectors.toList())));
+            Map<IdentifiantUsager, DossierDeTournee> dossiers = new LinkedHashMap<>();
+            for (Usager usager : registres.usagers().parIdentifiants(contexte, usagers)) {
+                IdentifiantUsager identifiant = usager.identifiant();
+                dossiers.put(identifiant, new DossierDeTournee(identifiant, usager.nomAffichage(),
+                        adresses.getOrDefault(identifiant, Optional.empty()),
+                        consignes.getOrDefault(identifiant, List.of()),
+                        plans(registres.plans().deLUsager(contexte.etablissement(), identifiant), aujourdHui)));
+            }
+            return dossiers;
+        };
+    }
+
+    /** L'adresse marquée lieu de prestation, à défaut la première : celle où l'on se rend. */
+    static Optional<String> lieuDePrestation(FicheUsager fiche) {
+        List<AdresseDeLUsager> adresses = fiche.contenu().adresses();
+        return adresses.stream().filter(AdresseDeLUsager::lieuDePrestation).findFirst()
+                .or(() -> adresses.stream().findFirst()).map(AdaptateursDeLaTournee::enClair);
+    }
+
+    private static String enClair(AdresseDeLUsager adresse) {
+        StringJoiner ligne = new StringJoiner(", ");
+        ligne.add(adresse.adresseCivique());
+        adresse.complement().ifPresent(ligne::add);
+        ligne.add(adresse.municipalite());
+        adresse.codePostal().ifPresent(ligne::add);
+        return ligne + adresse.indications().map(texte -> " — accès : " + texte).orElse("");
+    }
+
+    /** Pour chaque plan en vigueur aujourd'hui : son titre, puis ses objectifs actifs et leurs moyens. */
+    static List<String> plans(List<PlanDIntervention> plans, LocalDate aujourdHui) {
+        return plans.stream().sorted(Comparator.comparing(plan -> plan.entete().designation().titre()))
+                .flatMap(plan -> plan.enVigueurAu(aujourdHui).stream().map(version -> plan.entete().designation()
+                        .titre() + " — " + version.elements().stream()
+                        .filter(element -> element.etat() == EtatDeLElement.ACTIF)
+                        .map(AdaptateursDeLaTournee::objectif).collect(Collectors.joining(" ; "))))
+                .toList();
+    }
+
+    private static String objectif(ElementDuPlan element) {
+        return element.intention().objectif() + " (" + element.intention().moyens() + ")";
+    }
+
+    /**
+     * L'usager et la version du service d'une occurrence où la personne est assignée. Une occurrence d'un autre,
+     * ou d'un autre établissement, est introuvable : la tournée ne rejoue que ce qui est la sienne.
+     */
+    static OccurrencesDeTerrain occurrences(OccurrencesPrevues prevues, DepotServicesRendus services) {
+        return new OccurrencesDeTerrain() {
+            @Override
+            public Optional<IdentifiantUsager> usagerDe(ContexteAutorisation contexte, UUID occurrence) {
+                return assignee(prevues, contexte, occurrence).usager();
+            }
+
+            @Override
+            public int versionDuService(ContexteAutorisation contexte, UUID occurrence) {
+                return services.deLOccurrence(contexte, occurrence).map(service -> service.versions().size())
+                        .orElse(0);
+            }
+        };
+    }
+
+    static OccurrencePrevue assignee(OccurrencesPrevues prevues, ContexteAutorisation contexte, UUID occurrence) {
+        return prevues.occurrence(contexte, occurrence)
+                .filter(prevue -> prevue.etablissement().equals(contexte.etablissement()))
+                .filter(prevue -> prevue.intervenants().contains(contexte.identifiantUtilisateur()))
+                .orElseThrow(() -> new RessourceIntrouvable("Aucune visite de ce numéro dans votre tournée."));
+    }
+}

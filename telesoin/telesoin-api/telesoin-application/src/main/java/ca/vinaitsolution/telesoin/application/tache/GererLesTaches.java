@@ -176,6 +176,41 @@ public class GererLesTaches {
     }
 
     /**
+     * Ouverture d'une tâche confiée à une équipe nommée, hors de tout épisode de suivi.
+     *
+     * @param equipe équipe porteuse — celle de l'intervention planifiée, par exemple
+     */
+    public record CommandeDEquipe(IdentifiantUsager usager, IdentifiantEquipe equipe, String libelle,
+                                  Instant echeance, OrigineTache origine, UUID faitDeclencheur) {
+    }
+
+    /**
+     * Ouvre une tâche portée par une équipe nommée (ADR-0050) : une saisie de terrain en conflit doit être
+     * réconciliée par l'équipe qui a planifié la visite, que l'usager ait ou non un suivi ouvert — les
+     * visites à domicile ne relèvent pas toutes de la télésurveillance. Dédupliquée sur son fait, comme
+     * {@link #ouvrir}.
+     */
+    @Journalise(ActeJournalise.OUVRIR_TACHE)
+    public String ouvrirPourLEquipe(ContexteAutorisation contexte, CommandeDEquipe commande) {
+        contexte.exigerPermission("telesurveillance.taches.gerer",
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
+        if (commande.equipe() == null) {
+            throw new RegleMetierViolee("Une tâche confiée à une équipe nomme cette équipe.");
+        }
+        Optional<Tache> dejaOuverte = commande.faitDeclencheur() == null ? Optional.empty()
+                : depot.ouverteFor(contexte, commande.faitDeclencheur());
+        if (dejaOuverte.isPresent()) {
+            return dejaOuverte.get().identifiant().toString();
+        }
+        Tache tache = Tache.ouvrir(new Tache.Ouverture(commande.usager(), contexte.etablissement(),
+                commande.libelle(), commande.echeance(), null, commande.equipe(), commande.origine(),
+                commande.faitDeclencheur(), contexte.identifiantUtilisateur()),
+                cycles.enVigueur(contexte.etablissement(), CycleDeVieDesTaches.OBJET), horloge.instant());
+        depot.enregistrer(tache);
+        return tache.identifiant().toString();
+    }
+
+    /**
      * Fait avancer une tâche selon le cycle de vie qu'elle a retenu (DYN-08).
      *
      * <p>La permission vient de la transition configurée par l'établissement, non d'un rôle codé :

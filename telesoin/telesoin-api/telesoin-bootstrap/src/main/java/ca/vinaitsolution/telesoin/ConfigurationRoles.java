@@ -140,6 +140,12 @@ public class ConfigurationRoles {
      */
     private static final List<String> MES_SERVICES_RENDUS = List.of("services-rendus.services.consulter",
             "services-rendus.services.confirmer", "services-rendus.corrections.proposer");
+    /*
+     * Tournée hors ligne (critères 6.4, 6.8 et 6.9, ADR-0050) : l'intervenant télécharge sa tournée et
+     * synchronise ce qu'il a saisi sans réseau; chaque saisie rejouée exige en plus sa propre permission.
+     */
+    private static final List<String> MA_TOURNEE = List.of("terrain.tournee.consulter",
+            "terrain.saisies.synchroniser");
     private static final List<String> SERVICES_RENDUS_DES_EQUIPES = List.of("services-rendus.services.consulter",
             "services-rendus.services.saisir", "services-rendus.corrections.proposer",
             "services-rendus.corrections.approuver", "services-rendus.ecarts.consulter");
@@ -192,7 +198,7 @@ public class ConfigurationRoles {
     public static List<ModeleDeRole> modeles() {
         return List.of(
                 de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(Stream.of(ACTES_DE_SOIN, DEMANDES,
-                                MON_HORAIRE, MON_AGENDA, SIGNATURES_DECIDER, MES_SERVICES_RENDUS).flatMap(List::stream).toList(), PROFIL, MESSAGES,
+                                MON_HORAIRE, MON_AGENDA, SIGNATURES_DECIDER, MES_SERVICES_RENDUS, MA_TOURNEE).flatMap(List::stream).toList(), PROFIL, MESSAGES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,

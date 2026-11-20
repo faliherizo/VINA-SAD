@@ -14,6 +14,8 @@ import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
+import ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement;
+import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
@@ -307,6 +309,25 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("charges", VERSION, Set.of("services-rendus"), Set.of("charge"), false)
                 .avecPermissions("travail.consulter", "cas.consulter", "cas.attribuer")
                 .avecReferentiels(ReferentielsDesCharges.ROLE);
+    }
+
+    /**
+     * Application mobile de l'intervenant : paquet de tournée et synchronisation des saisies faites hors ligne
+     * (critères 6.4, 6.8 et 6.9 du Devis, ADR-0050). Au-dessus des services rendus (confirmation, et par eux la
+     * planification) et du dossier de santé (notes, plans, et par lui les tâches de la télésurveillance), qu'il
+     * rejoue par leurs ports. Les jours emportés et la durée de conservation sur l'appareil sont des paramètres
+     * de l'établissement; la conservation maximale reste à confirmer (question 6.8).
+     */
+    @Bean
+    public DescripteurDeModule moduleTerrain() {
+        return DescripteurDeModule.declarer(ReglesDeLaTourneeDeLEtablissement.MODULE, VERSION,
+                        Set.of("services-rendus", "dossier-sante"), Set.of("tournee"), false)
+                .avecPermissions("tournee.consulter", "saisies.synchroniser")
+                .avecParametres(ChampDeConfiguration.entier(ReglesDeLaTourneeDeLEtablissement.JOURS_SUIVANTS, 0,
+                                ReglesDeLaTournee.JOURS_SUIVANTS_MAXIMUM, 0),
+                        ChampDeConfiguration.entier(ReglesDeLaTourneeDeLEtablissement.CONSERVATION, 1,
+                                ReglesDeLaTournee.CONSERVATION_MAXIMALE_HEURES,
+                                ReglesDeLaTournee.CONSERVATION_PAR_DEFAUT_HEURES));
     }
 
     @Bean

@@ -472,7 +472,17 @@ public enum ActeJournalise {
             false),
     CONSULTER_LES_ATTRIBUTIONS_D_UN_USAGER("Consultation de l'historique des attributions de cas d'un usager", false),
     ATTRIBUER_UN_USAGER_A_UN_INTERVENANT("Usager attribué à un intervenant, dans un rôle, à compter d'un jour", false),
-    TERMINER_UNE_ATTRIBUTION_DE_CAS("Attribution de cas terminée, avec sa date et son motif", false);
+    TERMINER_UNE_ATTRIBUTION_DE_CAS("Attribution de cas terminée, avec sa date et son motif", false),
+
+    /*
+     * Tournée hors ligne de l'intervenant (critères 6.4, 6.8 et 6.9 du Devis, ADR-0050). Le paquet emporte
+     * des usagers, leurs consignes et leurs plans : son téléchargement est une lecture clinique. Chaque saisie
+     * rejouée laisse en plus la trace de son propre acte (confirmation, note, tâche de réconciliation).
+     */
+    TELECHARGER_LA_TOURNEE("Téléchargement du paquet de tournée : visites, usagers, consignes et plans en vigueur",
+            true),
+    SYNCHRONISER_LES_SAISIES_DE_TERRAIN("Synchronisation d'un lot de saisies faites hors ligne par l'intervenant",
+            true);
 
     private final String libelle;
     private final boolean clinique;

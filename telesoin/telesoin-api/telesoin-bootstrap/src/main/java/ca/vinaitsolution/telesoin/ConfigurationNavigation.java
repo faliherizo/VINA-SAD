@@ -12,10 +12,12 @@ import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PROCHE;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_SUPER_ADMIN;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_USAGER;
 import static ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation.mobile;
+
 import static ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation.web;
 
 import ca.vinaitsolution.telesoin.application.plateforme.CalculerLaNavigation;
 import ca.vinaitsolution.telesoin.application.plateforme.ConsulterLesModulesOfferts;
+import ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
@@ -177,7 +179,10 @@ public class ConfigurationNavigation {
                 domicile("messages", "communication"),
                 domicile("sante", "dossier-sante"),
                 domicile("fiches", "education"),
-                domicile("compte", "identite")));
+                domicile("compte", "identite"),
+                // Lot F (critères 6.4, 6.8 et 6.9, ADR-0050) : la tournée hors ligne de l'intervenant.
+                mobile("tournee", ReglesDeLaTourneeDeLEtablissement.MODULE, ROLE_TS_INTERVENANT)
+                        .ouvertPar("terrain.tournee.consulter")));
     }
 
     /**

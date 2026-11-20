@@ -22,7 +22,13 @@ public enum OrigineTache {
      * et en regardant ce qu'elles sont devenues. Les fondre dans MANUELLE rendrait la réponse
      * impossible à établir autrement que par impression.
      */
-    INTERPRETATION("Retenue d'une synthèse d'aide à l'interprétation");
+    INTERPRETATION("Retenue d'une synthèse d'aide à l'interprétation"),
+    /*
+     * Saisie faite hors ligne en conflit à la synchronisation (critère 6.9, ADR-0050) : quelqu'un a confirmé
+     * le service depuis le téléchargement, ou une règle s'y oppose. La saisie n'écrase rien; la tâche dit à
+     * l'équipe qu'il faut la réconcilier.
+     */
+    SYNCHRONISATION("Saisie hors ligne à réconcilier");
 
     private final String libelle;
 

@@ -1,0 +1,88 @@
+package ca.vinaitsolution.telesoin.application.tournee;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaTournee.VueDossier;
+import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaTournee.VuePaquet;
+import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaTournee.VueVisite;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.tournee.DossierDeTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.DossiersAVisiter;
+import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
+import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.VisitesDeLIntervenant;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Le paquet de tournée de l'intervenant connecté (critères 6.4 et 6.8 du Devis, ADR-0050) : ses visites du
+ * jour — et des jours suivants que l'établissement a réglés —, et pour chaque usager visité ce que la visite
+ * exige de savoir. L'appareil le chiffre et l'efface à l'échéance qu'il porte.
+ *
+ * <p>Une visite annulée reste à l'horaire, marquée comme telle, mais n'emporte rien de son usager : il n'y a
+ * pas de raison de garder sur un téléphone les consignes d'une personne qu'on ne verra pas.
+ */
+public class TelechargerLaTournee {
+
+    static final String CONSULTER = "terrain.tournee.consulter";
+
+    private final Lectures lectures;
+    private final CalendrierDesEtablissements calendrier;
+    private final Function<IdentifiantEtablissement, ReglesDeLaTournee> regles;
+
+    /** Ce que la tournée lit des autres modules, toujours par un port. */
+    public record Lectures(VisitesDeLIntervenant visites, DossiersAVisiter dossiers, OccurrencesDeTerrain occurrences) {
+    }
+
+    public TelechargerLaTournee(Lectures lectures, CalendrierDesEtablissements calendrier,
+                                Function<IdentifiantEtablissement, ReglesDeLaTournee> regles) {
+        this.lectures = lectures;
+        this.calendrier = calendrier;
+        this.regles = regles;
+    }
+
+    @Journalise(ActeJournalise.TELECHARGER_LA_TOURNEE)
+    public VuePaquet telecharger(ContexteAutorisation contexte) {
+        contexte.exigerPermission(CONSULTER, Role.ROLE_TS_INTERVENANT);
+        ReglesDeLaTournee reglesDuJour = regles.apply(contexte.etablissement());
+        LocalDate aujourdHui = calendrier.aujourdHui(contexte.etablissement());
+        LocalDate dernierJour = reglesDuJour.dernierJour(aujourdHui);
+        Instant maintenant = calendrier.horlogeDe(contexte.etablissement()).instant();
+
+        List<VisiteDeTournee> visites = lectures.visites().visites(contexte, aujourdHui, dernierJour);
+        Set<IdentifiantUsager> usagersVisites = visites.stream().filter(visite -> !visite.annulee())
+                .flatMap(visite -> visite.usager().stream()).collect(Collectors.toCollection(LinkedHashSet::new));
+        Map<IdentifiantUsager, DossierDeTournee> dossiers = usagersVisites.isEmpty() ? Map.of()
+                : lectures.dossiers().dossiers(contexte, usagersVisites);
+
+        return new VuePaquet(contexte.identifiantUtilisateur(), aujourdHui, dernierJour, maintenant,
+                reglesDuJour.expiration(maintenant),
+                visites.stream().map(visite -> vue(contexte, visite)).toList(),
+                usagersVisites.stream().map(dossiers::get).filter(Objects::nonNull).map(TelechargerLaTournee::vue).toList());
+    }
+
+    private VueVisite vue(ContexteAutorisation contexte, VisiteDeTournee visite) {
+        int version = visite.annulee() ? 0 : lectures.occurrences().versionDuService(contexte, visite.occurrence());
+        return new VueVisite(visite.occurrence().toString(), visite.jour(), visite.horaire().debut(),
+                visite.horaire().fin(), visite.prestation().mode(), visite.prestation().service(),
+                visite.prestation().lieu(), visite.usager().map(IdentifiantUsager::toString).orElse(null),
+                visite.annulee(), version);
+    }
+
+    private static VueDossier vue(DossierDeTournee dossier) {
+        return new VueDossier(dossier.usager().toString(), dossier.nom(), dossier.adresse().orElse(null),
+                dossier.consignes(), dossier.plans());
+    }
+}

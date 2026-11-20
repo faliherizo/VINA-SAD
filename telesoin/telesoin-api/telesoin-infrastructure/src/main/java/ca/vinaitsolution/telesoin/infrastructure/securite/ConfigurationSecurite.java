@@ -306,6 +306,9 @@ public class ConfigurationSecurite {
                                 // Lot E4 (ADR-0045) : charges de travail et de cas décident par permission
                                 // et portée d'équipe.
                                 "/api/charges/**",
+                                // Lot F (ADR-0050) : paquet de tournée et synchronisation des saisies de
+                                // terrain décident par permission; chaque saisie rejouée, par les siennes.
+                                "/api/terrain/**",
                                 // Lot K1 (ADR-0034) : le dictionnaire des interventions et des services décide
                                 // par permission dans son cas d'utilisation.
                                 "/api/dictionnaire-des-interventions/**",
