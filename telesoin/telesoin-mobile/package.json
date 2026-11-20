@@ -12,7 +12,7 @@
     "test": "echo \"Aucun essai unitaire. La mise en page et les parcours sont éprouvés de bout en bout : npm --prefix ../telesoin-ui run e2e:mobile-natif\" && exit 0",
     "export:web": "expo export --platform web --output-dir dist-web",
     "icones": "node outils/produire-les-icones.mjs",
-    "sbom": "npx --yes @cyclonedx/cyclonedx-npm@2.0.0 --omit dev --spec-version 1.6 --output-reproducible --output-format JSON --output-file telesoin-mobile.cdx.json",
+    "sbom": "npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --omit dev --spec-version 1.6 --output-reproducible --output-format JSON --output-file telesoin-mobile.cdx.json",
     "audit:vulnerabilites": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {

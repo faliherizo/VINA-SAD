@@ -48,10 +48,10 @@ npm_hors_ligne() {
 }
 
 npm_reseau() {
-  # Le script « sbom » de chaque package.json fixe la version de @cyclonedx/cyclonedx-npm; il lit
-  # node_modules, d'où l'installation exacte du verrou au préalable.
+  # Le script « sbom » de chaque package.json fixe la version de @cyclonedx/cyclonedx-npm et lit le
+  # seul verrou (--package-lock-only) : aucune installation préalable n'est nécessaire.
   local application="$1"
-  (cd "$RACINE/$application" && npm ci --no-audit --no-fund --ignore-scripts && npm run -s sbom)
+  (cd "$RACINE/$application" && npm run -s sbom)
   cp "$RACINE/$application/$application.cdx.json" "$SORTIE/"
 }
 

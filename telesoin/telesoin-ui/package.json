@@ -22,7 +22,7 @@
     "verifier-methodes": "node outils/verifier-methodes-orphelines.mjs",
     "verifier-acces": "node outils/verifier-acces-offerts.mjs",
     "e2e:exigences": "playwright test --project=exigences",
-    "sbom": "npx --yes @cyclonedx/cyclonedx-npm@2.0.0 --omit dev --spec-version 1.6 --output-reproducible --output-format JSON --output-file telesoin-ui.cdx.json",
+    "sbom": "npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --omit dev --spec-version 1.6 --output-reproducible --output-format JSON --output-file telesoin-ui.cdx.json",
     "audit:vulnerabilites": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
