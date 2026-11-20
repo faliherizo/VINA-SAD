@@ -1,0 +1,72 @@
+package ca.vinaitsolution.telesoin;
+
+import ca.vinaitsolution.telesoin.application.demande.ConstaterLaPremiereIntervention;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.application.servicerendu.ConfirmerLesServicesRendus;
+import ca.vinaitsolution.telesoin.application.servicerendu.CorrigerLesServicesRendus;
+import ca.vinaitsolution.telesoin.application.servicerendu.RapprocherLesServices;
+import ca.vinaitsolution.telesoin.application.servicerendu.ReglesDesServicesRendusDeLEtablissement;
+import ca.vinaitsolution.telesoin.application.servicerendu.SourcesDesServicesRendus;
+import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.servicerendu.AutorisationsDesServices;
+import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
+import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencesPrevues;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PremieresInterventions;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import java.util.UUID;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Services rendus, corrections et rapprochement (critères 7.1 à 7.6, 2.3 et 9.1 du Devis, ADR-0043). Le
+ * calendrier est celui de l'établissement, les identifiants aléatoires : les essais les remplacent. Les
+ * occurrences viennent de la planification, l'autorisation des demandes et des plans, par des ports.
+ *
+ * <p>La première intervention d'une demande est signalée au module des demandes s'il est actif dans
+ * l'établissement : un établissement qui planifie sans tenir ses demandes dans la plateforme n'en a pas.
+ */
+@Configuration
+public class ConfigurationServicesRendus {
+
+    private final SourcesDesServicesRendus sources;
+
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
+    public ConfigurationServicesRendus(DepotServicesRendus services, OccurrencesPrevues occurrences,
+                                       AutorisationsDesServices autorisations,
+                                       ConstaterLaPremiereIntervention constatation, GardeDesModules garde,
+                                       DepotOrganisation organisation, DepotUsagers usagers,
+                                       ConsulterLesReferentiels referentiels, ParametresDEtablissement parametres) {
+        this.sources = new SourcesDesServicesRendus(services,
+                new SourcesDesServicesRendus.Ailleurs(occurrences, autorisations,
+                        premieresInterventions(constatation, garde), organisation, usagers),
+                referentiels, parametres, UUID::randomUUID, ReglesDesServicesRendusDeLEtablissement.selon(parametres));
+    }
+
+    static PremieresInterventions premieresInterventions(ConstaterLaPremiereIntervention constatation,
+                                                         GardeDesModules garde) {
+        CleDeModule demandes = new CleDeModule("demandes");
+        return (contexte, demande, debut) -> {
+            if (garde.estActif(contexte, demandes)) {
+                constatation.constater(contexte, demande, debut);
+            }
+        };
+    }
+
+    @Bean
+    public ConfirmerLesServicesRendus confirmerLesServicesRendus() {
+        return new ConfirmerLesServicesRendus(sources);
+    }
+
+    @Bean
+    public CorrigerLesServicesRendus corrigerLesServicesRendus() {
+        return new CorrigerLesServicesRendus(sources);
+    }
+
+    @Bean
+    public RapprocherLesServices rapprocherLesServices() {
+        return new RapprocherLesServices(sources);
+    }
+}

@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.demande.GererLesDemandes;
 import ca.vinaitsolution.telesoin.application.demande.GererLesListesDAttente;
 import ca.vinaitsolution.telesoin.application.demande.OrienterLesDemandes;
 import ca.vinaitsolution.telesoin.application.demande.SourcesDesDemandes;
+import ca.vinaitsolution.telesoin.application.demande.ConstaterLaPremiereIntervention;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.demande.DepotDemandes;
 import ca.vinaitsolution.telesoin.domain.demande.DepotListesDAttente;
@@ -44,6 +45,12 @@ public class ConfigurationDemandes {
     }
 
     /** Les demandes de l'usager dans la chronologie et l'historique de son dossier (ADR-0042). */
+    /** La première intervention constatée par un service rendu (critère 2.3, ADR-0043). */
+    @Bean
+    public ConstaterLaPremiereIntervention constaterLaPremiereIntervention() {
+        return new ConstaterLaPremiereIntervention(sources);
+    }
+
     @Bean
     public DemandesAuDossier demandesAuDossier() {
         return new DemandesAuDossier(sources);
