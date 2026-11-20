@@ -16,6 +16,7 @@ import {
   PROVENANCE,
   ServiceDemandes,
   UsagerTrouve,
+  destinataireEnClair,
   instantOuRien,
   texteOuRien,
 } from './service-demandes';
@@ -181,7 +182,7 @@ interface ListesDeReception {
                     <a [routerLink]="['/demandes', orientation.demande]">{{ orientation.nomUsager }}</a>
                   </p>
                   <p class="ligne__meta">
-                    De {{ orientation.emettrice.libelle }} vers {{ orientation.destinataire.libelle }}, le
+                    De {{ orientation.emettrice.libelle }} vers {{ versQui(orientation) }}, le
                     {{ orientation.proposeeA | date: 'short' }} : {{ orientation.motif }}
                   </p>
                 </div>
@@ -262,6 +263,7 @@ interface ListesDeReception {
   `,
 })
 export class Demandes {
+  protected readonly versQui = destinataireEnClair;
   private readonly service$ = inject(ServiceDemandes);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);

@@ -5,8 +5,10 @@ import { TestBed } from '@angular/core/testing';
 import { urlApi } from '../../noyau/configuration';
 import {
   EvenementDeDemande,
+  Orientation,
   ServiceDemandes,
   delaiEnClair,
+  destinataireEnClair,
   instantOuRien,
   natureEnClair,
   texteOuRien,
@@ -100,6 +102,40 @@ describe('Demandes de services', () => {
       http.expectOne({ method: methode, url: urlApi(adresse) }).flush([]);
       await promesse;
     }
+  });
+
+  it('oriente vers un partenaire du répertoire, et ne propose que ceux qui couvrent le service (ADR-0047)', async () => {
+    const orientation = service.orienter('d1', 'partenaire:p1', '  ');
+    const requete = http.expectOne({ method: 'POST', url: urlApi('/api/demandes/d1/orientations') });
+    expect(requete.request.body).toEqual({ equipe: null, partenaire: 'p1', motif: null });
+    requete.flush({});
+    await orientation;
+
+    const equipe = service.orienter('d1', 'e2', 'Secteur');
+    const versLEquipe = http.expectOne(urlApi('/api/demandes/d1/orientations'));
+    expect(versLEquipe.request.body).toEqual({ equipe: 'e2', partenaire: null, motif: 'Secteur' });
+    versLEquipe.flush({});
+    await equipe;
+
+    const lus = service.partenairesPour('soins');
+    http.expectOne(urlApi('/api/partenaires')).flush([
+      { identifiant: 'p1', fiche: { nom: 'EÉSAD' }, recoitDesOrientations: true, servicesCouverts: [{ identifiant: 'soins' }] },
+      { identifiant: 'p2', fiche: { nom: 'Suspendu' }, recoitDesOrientations: false, servicesCouverts: [{ identifiant: 'soins' }] },
+      { identifiant: 'p3', fiche: { nom: 'Autre service' }, recoitDesOrientations: true, servicesCouverts: [] },
+    ]);
+    expect(await lus).toEqual([{ identifiant: 'p1', nom: 'EÉSAD' }]);
+
+    const refuses = service.partenairesPour('soins');
+    http.expectOne(urlApi('/api/partenaires')).flush({}, { status: 403, statusText: 'Forbidden' });
+    expect(await refuses).toEqual([]);
+  });
+
+  it('dit à qui une orientation est adressée : équipe, partenaire, ou destinataire retiré', () => {
+    const base = { destinataire: null, partenaire: null } as unknown as Orientation;
+    expect(destinataireEnClair({ ...base, destinataire: { identifiant: 'e', libelle: 'Équipe Est' } } as Orientation))
+      .toBe('Équipe Est');
+    expect(destinataireEnClair({ ...base, partenaire: { identifiant: 'p', nom: 'EÉSAD' } })).toBe('EÉSAD');
+    expect(destinataireEnClair(base)).toBe('Destinataire retiré');
   });
 
   it('tient les listes d’attente et lit référentiels, équipes et usagers', async () => {

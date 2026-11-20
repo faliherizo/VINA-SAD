@@ -256,7 +256,8 @@ export async function simulerLesDemandes(page: Page): Promise<void> {
   const corps = (route: Route) => (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
   const vueOrientation = (o: Record<string, unknown>) => ({
     ...o,
-    peutRepondre: o['statut'] === 'PROPOSEE',
+    // Le partenaire seul accepte ou refuse, depuis son portail (ADR-0047).
+    peutRepondre: o['statut'] === 'PROPOSEE' && o['typeDeDestinataire'] !== 'PARTENAIRE',
     peutRetirer: o['statut'] === 'PROPOSEE',
   });
   const vueInscription = (i: Record<string, unknown>) => {
@@ -405,8 +406,11 @@ export async function simulerLesDemandes(page: Page): Promise<void> {
           demande: demande.identifiant,
           nomUsager: demande.nomUsager,
           emettrice: { identifiant: demande.equipe, libelle: libelleEquipe(demande.equipe) },
-          typeDeDestinataire: 'EQUIPE',
-          destinataire: { identifiant: saisie['equipe'], libelle: libelleEquipe(saisie['equipe'] as string) },
+          // ADR-0047 : vers un partenaire du répertoire, nommé par la doublure des partenaires.
+          typeDeDestinataire: saisie['partenaire'] ? 'PARTENAIRE' : 'EQUIPE',
+          destinataire: saisie['partenaire'] ? null
+            : { identifiant: saisie['equipe'], libelle: libelleEquipe(saisie['equipe'] as string) },
+          partenaire: saisie['partenaire'] ? { identifiant: saisie['partenaire'], nom: 'EÉSAD de la Côte' } : null,
           motif: motif ?? '',
           statut: 'PROPOSEE',
           libelleStatut: 'Proposée',

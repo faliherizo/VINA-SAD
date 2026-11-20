@@ -1,0 +1,579 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { Notifications } from '../../noyau/notifications';
+import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
+import { refusEnClair } from '../services-rendus/service-services-rendus';
+import {
+  CommandeFiche,
+  DetailDuPartenaire,
+  Partenaire,
+  ServicePartenaires,
+  TerritoireConnu,
+  ValeurProposee,
+  commandeDepuisFiche,
+  dateEnClair,
+} from './service-partenaires';
+
+/** La fiche telle que le formulaire la tient : un responsable principal, des cases pour la desserte. */
+interface Saisie {
+  nom: string;
+  type: string;
+  adresse: string;
+  telephone: string;
+  courriel: string;
+  territoires: string[];
+  services: string[];
+  capacite: number | null;
+  responsable: { nom: string; fonction: string; telephone: string; courriel: string };
+  statut: 'ACTIF' | 'SUSPENDU';
+  motif: string;
+}
+
+type Geste =
+  | { readonly nature: 'inscription' }
+  | { readonly nature: 'modification'; readonly partenaire: string }
+  | { readonly nature: 'entente'; readonly partenaire: string }
+  | { readonly nature: 'compte'; readonly partenaire: string }
+  | { readonly nature: 'retrait'; readonly partenaire: string; readonly rattachement: string };
+
+function saisieVide(): Saisie {
+  return {
+    nom: '', type: '', adresse: '', telephone: '', courriel: '', territoires: [], services: [], capacite: null,
+    responsable: { nom: '', fonction: '', telephone: '', courriel: '' }, statut: 'ACTIF', motif: '',
+  };
+}
+
+function texte(valeur: string): string | null {
+  return valeur.trim() ? valeur.trim() : null;
+}
+
+/**
+ * Le répertoire des partenaires et prestataires (critères 8.1 et 8.3 du Devis, ADR-0047) : fiches en versions,
+ * ententes de base et comptes rattachés pour le portail. Les formulaires s'ouvrent dans le flux, sous le geste
+ * qui les ouvre : rien ne recouvre la liste.
+ */
+@Component({
+  selector: 'ts-repertoire-des-partenaires',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, NgTemplateOutlet],
+  styles: [
+    STYLES_DES_HORAIRES,
+    `
+      .erreur {
+        margin: 0;
+        padding: var(--ts-espace-3);
+        border: 1px solid var(--ts-critique);
+        border-radius: var(--ts-rayon-m);
+        overflow-wrap: anywhere;
+      }
+
+      .sous-liste {
+        margin: var(--ts-espace-1) 0 0;
+        padding-left: var(--ts-espace-4);
+        overflow-wrap: anywhere;
+      }
+
+      h3 {
+        margin: var(--ts-espace-3) 0 var(--ts-espace-1);
+        font-size: var(--ts-taille-m);
+      }
+    `,
+  ],
+  template: `
+    <header class="ts-entete-page">
+      <div class="ts-entete-page__titre">
+        <h1>Répertoire des partenaires</h1>
+        <p class="ts-entete-page__precision">
+          Partenaires et prestataires du réseau : coordonnées, territoires desservis, services, capacité,
+          responsables, statut, ententes et comptes du portail.
+        </p>
+      </div>
+      @if (peutGerer()) {
+        <button type="button" class="ts-bouton ts-bouton--principal" [attr.aria-expanded]="estOuvert('inscription')"
+                (click)="ouvrir({ nature: 'inscription' })">Inscrire un partenaire</button>
+      }
+    </header>
+
+    <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
+
+    @if (estOuvert('inscription')) {
+      <section class="ts-carte" aria-labelledby="titre-inscription">
+        <div class="ts-carte__entete"><h2 id="titre-inscription">Nouveau partenaire</h2></div>
+        <div class="ts-carte__corps">
+          <ng-container *ngTemplateOutlet="formulaireDeFiche" />
+        </div>
+      </section>
+    }
+
+    <section class="ts-carte" aria-labelledby="titre-partenaires">
+      <div class="ts-carte__entete"><h2 id="titre-partenaires">Partenaires</h2></div>
+      <div class="ts-carte__corps">
+        @if (erreurDeLecture()) {
+          <p class="erreur" role="alert">{{ erreurDeLecture() }}</p>
+        }
+        <ul class="liste" aria-label="Partenaires du répertoire">
+          @for (partenaire of partenaires(); track partenaire.identifiant) {
+            <li class="ligne" [attr.data-statut]="partenaire.fiche.statut">
+              <div class="ligne__principal">
+                <p class="ligne__titre">{{ partenaire.fiche.nom }}</p>
+                <p class="detail">{{ partenaire.fiche.type.libelle }} · {{ partenaire.fiche.libelleStatut }}</p>
+                <p class="detail">Territoires : {{ libelles(partenaire.fiche.territoires) }}</p>
+                <p class="detail">Services : {{ libelles(partenaire.fiche.services) }}</p>
+                <p class="detail">
+                  Mandats en cours : {{ partenaire.mandatsEnCours }}
+                  @if (partenaire.fiche.capacite !== null) {
+                    sur une capacité de {{ partenaire.fiche.capacite }}{{ partenaire.capaciteAtteinte ? ' — capacité atteinte' : '' }}
+                  }
+                </p>
+                <p class="ligne__meta">
+                  {{ partenaire.recoitDesOrientations
+                    ? 'Reçoit des orientations pour : ' + (libelles(partenaire.servicesCouverts) || 'aucun service sous entente')
+                    : 'Ne reçoit pas d’orientation (suspendu, ou type sans portail).' }}
+                </p>
+              </div>
+              <div class="actions">
+                <button type="button" class="ts-bouton" [attr.aria-expanded]="estLaFicheOuverte(partenaire)"
+                        [attr.aria-label]="'Ouvrir la fiche de ' + partenaire.fiche.nom" (click)="basculer(partenaire)">
+                  {{ estLaFicheOuverte(partenaire) ? 'Fermer la fiche' : 'Ouvrir la fiche' }}
+                </button>
+              </div>
+              @if (ouvert(); as detail) {
+                @if (detail.partenaire.identifiant === partenaire.identifiant) {
+                  <div class="formulaire" role="group" [attr.aria-label]="'Fiche de ' + partenaire.fiche.nom">
+                    <p class="detail">
+                      {{ detail.partenaire.fiche.telephone ?? '' }} {{ detail.partenaire.fiche.courriel ?? '' }}
+                      {{ detail.partenaire.fiche.adresse ?? '' }}
+                    </p>
+                    <h3>Responsables</h3>
+                    <ul class="sous-liste">
+                      @for (responsable of detail.partenaire.fiche.responsables; track $index) {
+                        <li>{{ responsable.nom }}{{ responsable.fonction ? ', ' + responsable.fonction : '' }} —
+                          {{ responsable.telephone ?? responsable.courriel }}</li>
+                      }
+                    </ul>
+                    @if (peutGerer()) {
+                      <div class="actions">
+                        <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('modification')"
+                                (click)="modifier(detail)">Modifier ou suspendre</button>
+                        <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('entente')"
+                                (click)="ouvrir({ nature: 'entente', partenaire: partenaire.identifiant })">Ajouter une entente</button>
+                      </div>
+                    }
+                    @if (estOuvert('modification')) {
+                      <ng-container *ngTemplateOutlet="formulaireDeFiche" />
+                    }
+                    @if (estOuvert('entente')) {
+                      <form class="formulaire" (ngSubmit)="inscrireUneEntente(partenaire.identifiant)" aria-label="Nouvelle entente">
+                        <div class="grille">
+                          <div class="champ">
+                            <label for="entente-reference">Référence de l'entente</label>
+                            <input id="entente-reference" class="ts-champ__controle" name="reference" maxlength="100"
+                                   [(ngModel)]="entente.reference" required />
+                          </div>
+                          <div class="champ">
+                            <label for="entente-debut">Premier jour</label>
+                            <input id="entente-debut" class="ts-champ__controle" type="date" name="debut"
+                                   [(ngModel)]="entente.debut" required />
+                          </div>
+                          <div class="champ">
+                            <label for="entente-fin">Dernier jour (facultatif)</label>
+                            <input id="entente-fin" class="ts-champ__controle" type="date" name="fin" [(ngModel)]="entente.fin" />
+                          </div>
+                        </div>
+                        <fieldset>
+                          <legend>Services couverts</legend>
+                          @for (service of detail.partenaire.fiche.services; track service.identifiant) {
+                            <label class="case">
+                              <input type="checkbox" [checked]="entente.services.includes(service.identifiant)"
+                                     (change)="basculerDans(entente.services, service.identifiant)" />
+                              {{ service.libelle }}
+                            </label>
+                          }
+                        </fieldset>
+                        <ng-container *ngTemplateOutlet="erreurEtActions" />
+                      </form>
+                    }
+                    <h3>Ententes</h3>
+                    <ul class="sous-liste">
+                      @for (entente of detail.ententes; track entente.identifiant) {
+                        <li>{{ entente.reference }} — du {{ entente.debut }} au {{ entente.fin ?? 'sans terme' }}
+                          ({{ entente.enVigueur ? 'en vigueur' : 'hors vigueur' }}) : {{ libelles(entente.services) }}</li>
+                      } @empty {
+                        <li>Aucune entente : le partenaire ne peut recevoir d'orientation.</li>
+                      }
+                    </ul>
+                    <h3>Comptes du portail</h3>
+                    <ul class="sous-liste">
+                      @for (compte of detail.comptes; track compte.identifiant) {
+                        <li>
+                          {{ compte.compte }} — rattaché par {{ compte.rattachePar }} le {{ date(compte.rattacheLe) }}
+                          @if (compte.actif) {
+                            @if (peutRattacher()) {
+                              <button type="button" class="ts-bouton" [attr.aria-label]="'Retirer le compte ' + compte.compte"
+                                      (click)="ouvrir({ nature: 'retrait', partenaire: partenaire.identifiant, rattachement: compte.identifiant })">Retirer</button>
+                            }
+                          } @else {
+                            — retiré le {{ date(compte.retireLe) }} : {{ compte.motifDuRetrait }}
+                          }
+                          @if (estOuvertPour(compte.identifiant)) {
+                            <form class="formulaire" (ngSubmit)="retirer(partenaire.identifiant, compte.identifiant)"
+                                  [attr.aria-label]="'Retirer le compte ' + compte.compte">
+                              <div class="champ">
+                                <label for="retrait-motif">Motif du retrait</label>
+                                <input id="retrait-motif" class="ts-champ__controle" name="motif" maxlength="500"
+                                       [(ngModel)]="motif" required />
+                              </div>
+                              <ng-container *ngTemplateOutlet="erreurEtActions" />
+                            </form>
+                          }
+                        </li>
+                      } @empty {
+                        <li>Aucun compte rattaché.</li>
+                      }
+                    </ul>
+                    @if (peutRattacher()) {
+                      <div class="actions">
+                        <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('compte')"
+                                (click)="ouvrir({ nature: 'compte', partenaire: partenaire.identifiant })">Rattacher un compte</button>
+                      </div>
+                      @if (estOuvert('compte')) {
+                        <form class="formulaire" (ngSubmit)="rattacher(partenaire.identifiant)" aria-label="Rattacher un compte">
+                          <div class="champ">
+                            <label for="compte-identifiant">Identifiant du compte, au rôle « Partenaire »</label>
+                            <input id="compte-identifiant" class="ts-champ__controle" name="compte" maxlength="128"
+                                   [(ngModel)]="compte" required />
+                          </div>
+                          <ng-container *ngTemplateOutlet="erreurEtActions" />
+                        </form>
+                      }
+                    }
+                    <h3>Versions de la fiche</h3>
+                    <ul class="sous-liste">
+                      @for (version of detail.versions; track version.numero) {
+                        <li>Version {{ version.numero }} — {{ version.fiche.libelleStatut }}{{ version.fiche.motif ? ' (' + version.fiche.motif + ')' : '' }},
+                          par {{ version.auteur }} le {{ date(version.inscriteLe) }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+              }
+            </li>
+          } @empty {
+            <li class="vide">Aucun partenaire au répertoire.</li>
+          }
+        </ul>
+      </div>
+    </section>
+
+    <ng-template #erreurEtActions>
+      @if (erreur()) {
+        <p class="erreur" role="alert">{{ erreur() }}</p>
+      }
+      <div class="actions">
+        <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer</button>
+        <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermer()">Annuler</button>
+      </div>
+    </ng-template>
+
+    <ng-template #formulaireDeFiche>
+      <form class="formulaire" (ngSubmit)="enregistrerLaFiche()" aria-label="Fiche du partenaire">
+        <div class="grille">
+          <div class="champ">
+            <label for="fiche-nom">Nom</label>
+            <input id="fiche-nom" class="ts-champ__controle" name="nom" maxlength="200" [(ngModel)]="saisie.nom" required />
+          </div>
+          <div class="champ">
+            <label for="fiche-type">Type de partenaire</label>
+            <select id="fiche-type" class="ts-champ__controle" name="type" [(ngModel)]="saisie.type" required>
+              <option value="">—</option>
+              @for (type of types(); track type.id) {
+                <option [value]="type.id">{{ type.libelle }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="fiche-telephone">Téléphone</label>
+            <input id="fiche-telephone" class="ts-champ__controle" name="telephone" maxlength="40" [(ngModel)]="saisie.telephone" />
+          </div>
+          <div class="champ">
+            <label for="fiche-courriel">Courriel</label>
+            <input id="fiche-courriel" class="ts-champ__controle" type="email" name="courriel" maxlength="200" [(ngModel)]="saisie.courriel" />
+          </div>
+          <div class="champ">
+            <label for="fiche-adresse">Adresse (facultative)</label>
+            <input id="fiche-adresse" class="ts-champ__controle" name="adresse" maxlength="300" [(ngModel)]="saisie.adresse" />
+          </div>
+          <div class="champ">
+            <label for="fiche-capacite">Capacité, en mandats (facultative)</label>
+            <input id="fiche-capacite" class="ts-champ__controle" type="number" min="1" name="capacite" [(ngModel)]="saisie.capacite" />
+          </div>
+        </div>
+        <fieldset>
+          <legend>Territoires desservis</legend>
+          @for (territoire of territoires(); track territoire.code) {
+            <label class="case">
+              <input type="checkbox" [checked]="saisie.territoires.includes(territoire.code)"
+                     (change)="basculerDans(saisie.territoires, territoire.code)" />
+              {{ territoire.libelle }}
+            </label>
+          } @empty {
+            <div class="champ">
+              <label for="fiche-territoires">Codes des territoires, séparés par des virgules</label>
+              <input id="fiche-territoires" class="ts-champ__controle" name="codesDeTerritoire" [(ngModel)]="codesDeTerritoire" />
+            </div>
+          }
+        </fieldset>
+        <fieldset>
+          <legend>Services offerts</legend>
+          @for (service of services(); track service.id) {
+            <label class="case">
+              <input type="checkbox" [checked]="saisie.services.includes(service.id)"
+                     (change)="basculerDans(saisie.services, service.id)" />
+              {{ service.libelle }}
+            </label>
+          }
+        </fieldset>
+        <fieldset>
+          <legend>Responsable principal</legend>
+          <div class="grille">
+            <div class="champ">
+              <label for="responsable-nom">Nom du responsable</label>
+              <input id="responsable-nom" class="ts-champ__controle" name="responsableNom" maxlength="200" [(ngModel)]="saisie.responsable.nom" />
+            </div>
+            <div class="champ">
+              <label for="responsable-fonction">Fonction</label>
+              <input id="responsable-fonction" class="ts-champ__controle" name="responsableFonction" maxlength="200" [(ngModel)]="saisie.responsable.fonction" />
+            </div>
+            <div class="champ">
+              <label for="responsable-telephone">Téléphone du responsable</label>
+              <input id="responsable-telephone" class="ts-champ__controle" name="responsableTelephone" maxlength="40" [(ngModel)]="saisie.responsable.telephone" />
+            </div>
+            <div class="champ">
+              <label for="responsable-courriel">Courriel du responsable</label>
+              <input id="responsable-courriel" class="ts-champ__controle" type="email" name="responsableCourriel" maxlength="200" [(ngModel)]="saisie.responsable.courriel" />
+            </div>
+          </div>
+        </fieldset>
+        <div class="grille">
+          <div class="champ">
+            <label for="fiche-statut">Statut</label>
+            <select id="fiche-statut" class="ts-champ__controle" name="statut" [(ngModel)]="saisie.statut">
+              <option value="ACTIF">Actif</option>
+              <option value="SUSPENDU">Suspendu</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="fiche-motif">Motif de la suspension</label>
+            <input id="fiche-motif" class="ts-champ__controle" name="motif" maxlength="500" [(ngModel)]="saisie.motif" />
+          </div>
+        </div>
+        <ng-container *ngTemplateOutlet="erreurEtActions" />
+      </form>
+    </ng-template>
+  `,
+})
+export class RepertoireDesPartenaires {
+  private readonly service = inject(ServicePartenaires);
+  private readonly contexte = inject(ContexteUtilisateur);
+  private readonly notifications = inject(Notifications);
+
+  protected readonly partenaires = signal<readonly Partenaire[]>([]);
+  protected readonly ouvert = signal<DetailDuPartenaire | null>(null);
+  protected readonly geste = signal<Geste | null>(null);
+  protected readonly types = signal<readonly ValeurProposee[]>([]);
+  protected readonly services = signal<readonly ValeurProposee[]>([]);
+  protected readonly territoires = signal<readonly TerritoireConnu[]>([]);
+  protected readonly erreur = signal('');
+  protected readonly erreurDeLecture = signal('');
+  protected readonly annonce = signal('');
+  protected readonly date = dateEnClair;
+
+  protected saisie: Saisie = saisieVide();
+  protected autresResponsables: CommandeFiche['responsables'] = [];
+  protected codesDeTerritoire = '';
+  protected entente = { reference: '', debut: '', fin: '', services: [] as string[] };
+  protected compte = '';
+  protected motif = '';
+
+  protected readonly peutGerer = computed(() =>
+    this.contexte.possedeLaPermission('partenaires.repertoire.gerer', 'ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'),
+  );
+  protected readonly peutRattacher = computed(() =>
+    this.contexte.possedeLaPermission('partenaires.comptes.rattacher', 'ROLE_TS_ADMINISTRATION'),
+  );
+
+  constructor() {
+    void this.charger();
+  }
+
+  protected libelles(choix: readonly { readonly libelle: string }[]): string {
+    return choix.map((c) => c.libelle).join(', ');
+  }
+
+  protected estOuvert(nature: Geste['nature']): boolean {
+    return this.geste()?.nature === nature;
+  }
+
+  protected estOuvertPour(rattachement: string): boolean {
+    const geste = this.geste();
+    return geste?.nature === 'retrait' && geste.rattachement === rattachement;
+  }
+
+  protected ouvrir(geste: Geste): void {
+    this.erreur.set('');
+    this.motif = '';
+    this.compte = '';
+    if (geste.nature === 'inscription') {
+      this.saisie = saisieVide();
+      this.autresResponsables = [];
+      void this.chargerLesChoix();
+    }
+    if (geste.nature === 'entente') {
+      this.entente = { reference: '', debut: '', fin: '', services: [] };
+    }
+    this.geste.set(geste);
+  }
+
+  protected fermer(): void {
+    this.geste.set(null);
+    this.erreur.set('');
+  }
+
+  protected basculerDans(liste: string[], valeur: string): void {
+    const rang = liste.indexOf(valeur);
+    if (rang >= 0) {
+      liste.splice(rang, 1);
+    } else {
+      liste.push(valeur);
+    }
+  }
+
+  protected estLaFicheOuverte(partenaire: Partenaire): boolean {
+    return this.ouvert()?.partenaire.identifiant === partenaire.identifiant;
+  }
+
+  protected async basculer(partenaire: Partenaire): Promise<void> {
+    this.geste.set(null);
+    if (this.estLaFicheOuverte(partenaire)) {
+      this.ouvert.set(null);
+      return;
+    }
+    try {
+      this.ouvert.set(await this.service.partenaire(partenaire.identifiant));
+    } catch (erreur) {
+      this.erreurDeLecture.set(refusEnClair(erreur));
+    }
+  }
+
+  protected modifier(detail: DetailDuPartenaire): void {
+    const commande = commandeDepuisFiche(detail.partenaire.fiche);
+    const [principal, ...autres] = commande.responsables;
+    this.ouvrir({ nature: 'modification', partenaire: detail.partenaire.identifiant });
+    void this.chargerLesChoix();
+    this.saisie = {
+      nom: commande.nom, type: commande.type, adresse: commande.adresse ?? '', telephone: commande.telephone ?? '',
+      courriel: commande.courriel ?? '', territoires: [...commande.territoires], services: [...commande.services],
+      capacite: commande.capacite, statut: commande.statut, motif: commande.motif ?? '',
+      responsable: {
+        nom: principal?.nom ?? '', fonction: principal?.fonction ?? '', telephone: principal?.telephone ?? '',
+        courriel: principal?.courriel ?? '',
+      },
+    };
+    this.autresResponsables = autres;
+  }
+
+  protected async enregistrerLaFiche(): Promise<void> {
+    const geste = this.geste();
+    const commande = this.commande();
+    await this.agir(async () => {
+      if (geste?.nature === 'modification') {
+        this.ouvert.set(await this.service.modifier(geste.partenaire, commande));
+        return 'Nouvelle version de la fiche enregistrée.';
+      }
+      this.ouvert.set(await this.service.inscrire(commande));
+      return 'Partenaire inscrit au répertoire.';
+    });
+  }
+
+  protected async inscrireUneEntente(partenaire: string): Promise<void> {
+    await this.agir(async () => {
+      this.ouvert.set(await this.service.inscrireUneEntente(partenaire, {
+        reference: this.entente.reference, services: [...this.entente.services], debut: this.entente.debut,
+        fin: this.entente.fin || null,
+      }));
+      return 'Entente inscrite.';
+    });
+  }
+
+  protected async rattacher(partenaire: string): Promise<void> {
+    await this.agir(async () => {
+      this.ouvert.set(await this.service.rattacher(partenaire, this.compte.trim()));
+      return 'Compte rattaché au partenaire.';
+    });
+  }
+
+  protected async retirer(partenaire: string, rattachement: string): Promise<void> {
+    await this.agir(async () => {
+      this.ouvert.set(await this.service.retirer(partenaire, rattachement, this.motif));
+      return 'Rattachement retiré.';
+    });
+  }
+
+  private commande(): CommandeFiche {
+    const r = this.saisie.responsable;
+    const principal = texte(r.nom)
+      ? [{ nom: r.nom.trim(), fonction: texte(r.fonction), telephone: texte(r.telephone), courriel: texte(r.courriel) }]
+      : [];
+    const codes = this.codesDeTerritoire.split(',').map((code) => code.trim()).filter((code) => code);
+    const capacite = this.saisie.capacite === null || `${this.saisie.capacite}` === '' ? null : Number(this.saisie.capacite);
+    return {
+      nom: this.saisie.nom, type: this.saisie.type, adresse: texte(this.saisie.adresse),
+      telephone: texte(this.saisie.telephone), courriel: texte(this.saisie.courriel),
+      territoires: [...this.saisie.territoires, ...codes], services: [...this.saisie.services], capacite,
+      responsables: [...principal, ...this.autresResponsables], statut: this.saisie.statut, motif: texte(this.saisie.motif),
+    };
+  }
+
+  private async agir(action: () => Promise<string>): Promise<void> {
+    this.erreur.set('');
+    try {
+      const message = await action();
+      this.geste.set(null);
+      this.notifications.succes(message);
+      this.annonce.set(message);
+      await this.charger();
+    } catch (erreur) {
+      this.erreur.set(refusEnClair(erreur));
+    }
+  }
+
+  private async charger(): Promise<void> {
+    try {
+      this.partenaires.set(await this.service.partenaires());
+      this.erreurDeLecture.set('');
+    } catch (erreur) {
+      this.erreurDeLecture.set(refusEnClair(erreur));
+    }
+  }
+
+  private async chargerLesChoix(): Promise<void> {
+    if (this.types().length > 0) {
+      return;
+    }
+    const [types, services] = await Promise.all([
+      this.service.options('type-de-partenaire').catch(() => []),
+      this.service.options('service-offert').catch(() => []),
+    ]);
+    this.types.set(types);
+    this.services.set(services);
+    try {
+      this.territoires.set((await this.service.territoires()).filter((t) => t.actif));
+    } catch {
+      // Sans accès à la structure, les codes de territoire se saisissent en clair.
+      this.territoires.set([]);
+    }
+  }
+}

@@ -19,6 +19,7 @@ const ROLES_ACCORDABLES = [
   { code: 'ROLE_TS_PARC', libelle: 'Gestion du parc' },
   { code: 'ROLE_TS_EXTRACTION', libelle: 'Extraction des données' },
   { code: 'ROLE_TS_MILIEU_VIE', libelle: 'Personnel de milieu de vie' },
+  { code: 'ROLE_TS_PARTENAIRE', libelle: 'Partenaire du réseau' },
   { code: 'ROLE_TS_ADMINISTRATION', libelle: 'Administration des comptes' },
 ] as const;
 
