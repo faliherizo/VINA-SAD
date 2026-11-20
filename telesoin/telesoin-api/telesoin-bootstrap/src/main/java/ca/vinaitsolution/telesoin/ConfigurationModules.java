@@ -145,8 +145,9 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleIdentite() {
         // Lot D2 (critères 4.1 et 4.7, ADR-0039) : les champs d'exercice sont des habilitations attribuées par
         // l'administration, comme les rôles; les règles de consignation s'appliquent à tout module clinique.
+        // Lot TI 13 (ADR-0049) : les quotas de requêtes comptent aussi les freins d'authentification.
         return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme", "referentiel"),
-                Set.of("identite", "profil", "exercice"), true)
+                Set.of("identite", "profil", "exercice", "debit"), true)
                 .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier", "licences.consulter",
                         "domicile.consulter", "exercice.administrer")
                 // Plancher de la plateforme : 12. Un établissement peut exiger plus, jamais moins.
