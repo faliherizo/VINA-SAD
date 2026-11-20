@@ -113,6 +113,9 @@ cd telesoin-ui     && npm run verifier-jetons   # aucun jeton de conception invo
 cd telesoin-ui     && npm run verifier-classes  # aucune classe du système de conception employée sans être définie
 cd telesoin-ui     && npm run verifier-adresses # aucune adresse d'API orpheline
 cd telesoin-ui     && npm run verifier-methodes # aucune méthode de service qu'aucun écran n'appelle
+outils/produire-sbom.sh [--reseau]               # nomenclature CycloneDX → livrables/sbom (ADR-0046)
+cd telesoin-api    && mvn -P vulnerabilites -DskipTests verify   # OWASP Dependency-Check, échec à CVSS ≥ 7
+cd telesoin-ui     && npm run audit:vulnerabilites               # npm audit (idem dans telesoin-mobile)
 ```
 
 Les scénarios de bout en bout répondent sur des **fixtures JSON** (`telesoin-ui/e2e/donnees`) plutôt

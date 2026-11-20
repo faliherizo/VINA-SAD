@@ -38,8 +38,8 @@ Commandes unitaires, avec réseau :
 
 ```bash
 cd telesoin/telesoin-api && mvn -B -P sbom -DskipTests package       # target/telesoin-api.cdx.{json,xml}
-cd telesoin/telesoin-ui && npm ci && npm run sbom                     # telesoin-ui.cdx.json
-cd telesoin/telesoin-mobile && npm ci && npm run sbom                 # telesoin-mobile.cdx.json
+cd telesoin/telesoin-ui && npm run sbom                                # telesoin-ui.cdx.json
+cd telesoin/telesoin-mobile && npm run sbom                            # telesoin-mobile.cdx.json
 trivy image --format cyclonedx --output image-api.cdx.json telesoin-api:<version>
 ```
 
@@ -47,11 +47,19 @@ trivy image --format cyclonedx --output image-api.cdx.json telesoin-api:<version
 CycloneDX n'est pas dans le dépôt Maven local et `@cyclonedx/cyclonedx-npm` n'est pas installé. Les
 déclarer dans la construction par défaut casserait `mvn -o verify`. Le profil `sbom` et le script npm
 `sbom` ne s'exécutent que sur demande; à leur première exécution avec réseau, le greffon et l'outil
-sont téléchargés une fois (la version de `@cyclonedx/cyclonedx-npm` épinglée dans `package.json`
-est à confirmer à ce moment — voir ADR-0046, « À valider »).
+sont téléchargés une fois. `@cyclonedx/cyclonedx-npm` 7.0.1 (épinglé dans chaque `package.json`) lit
+le seul verrou (`--package-lock-only`) : aucune installation de `node_modules` n'est nécessaire.
 
-Mesure hors ligne au 2026-11-20 (repli, commit `b4791ee4`) : API **137** composants (tous avec SHA-256),
-interface **22** composants livrés, mobile **479** composants livrés.
+Mesures du 2026-11-20 (commit `b4791ee4` + ce lot) :
+
+| Application | Référence (`--reseau`) | Repli hors ligne | Comparaison |
+|---|---:|---:|---|
+| API | 142 composants, graphe des dépendances, JSON + XML | 137 (tous avec SHA-256) | Mêmes dépendances tierces; la référence compte en plus les 5 modules du produit |
+| Interface | 22 | 22 | Ensembles identiques |
+| Mobile | 515 entrées imbriquées, 479 paquets distincts, graphe | 479 | Ensembles de paquets identiques (la référence imbrique les copies d'un même paquet) |
+
+Le repli retrouve donc exactement les paquets tiers de la référence; il n'en donne ni le graphe ni
+les licences Maven.
 
 ## 3. Livraison au client
 
@@ -75,7 +83,8 @@ JOSE+JWT pour l'OIDC), accès aux données (pilote PostgreSQL, Liquibase), temps
 
 ## 5. Ce qui reste à faire
 
-- Première exécution **avec réseau** du mode `--reseau` et de la CI (activer GitHub Actions sur le dépôt
-  distant), puis joindre la première nomenclature de référence à une version étiquetée.
+- Le mode `--reseau` a tourné sur le poste le 2026-11-20 (API, interface, mobile); reste la **CI**
+  (activer GitHub Actions sur le dépôt distant), les **images** (Trivy n'est pas installé sur le
+  poste) et la première nomenclature de référence jointe à une version étiquetée.
 - Signature des images et attestation de la nomenclature (cosign) : prévue au § 9.3 de l'architecture
   (« images signées, SBOM joint »), non outillée par ce lot.

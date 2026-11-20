@@ -77,8 +77,8 @@ changements) et un **exemple de rapport**.
 
 ## Conséquences
 
-- **Positives** : nomenclatures produites et comparables (repli et référence donnent les mêmes 22
-  composants livrés pour l'interface); premières analyses réelles inscrites au registre (C-2026-001,
+- **Positives** : nomenclatures produites et comparables (repli et référence retrouvent les mêmes paquets
+  tiers : API 137, interface 22, mobile 479); premières analyses réelles inscrites au registre (C-2026-001,
   C-2026-002); construction hors ligne inchangée.
 - **Négatives** : la CI n'a jamais tourné (dépôt distant sans Actions activées); ses tâches
   `dependances-npm` seront **rouges** dès la première exécution tant que C-2026-001 et C-2026-002 ne

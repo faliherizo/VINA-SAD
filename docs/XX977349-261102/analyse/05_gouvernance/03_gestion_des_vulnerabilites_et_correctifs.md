@@ -113,5 +113,6 @@ registre.
 ## 9. À confirmer avec l'organisme
 
 - **Q-16.5** : qui, chez l'organisme, approuve une mesure compensatoire, et par quel canal?
-- Fenêtres de déploiement admises pour un correctif critique hors de la fenêtre de maintenance.
+- Fenêtres de déploiement admises pour un correctif critique hors de la fenêtre de maintenance, et
+  exemption des préavis de 14.8 et 17.1 pour un correctif de sécurité urgent (déjà posée : **QR-32**).
 - Format attendu du rapport mensuel (le registre en Markdown, ou un gabarit de l'organisme).
