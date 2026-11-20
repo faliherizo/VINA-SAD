@@ -7,9 +7,9 @@ import ca.vinaitsolution.telesoin.domain.signature.TypeDeDocument;
 import java.util.Optional;
 
 /**
- * Port de lecture d'un type de document signable (ADR-0041) : chaque contexte qui tient des documents
- * cliniques — plans, formulaires — rend les siens sous la forme d'un {@link DocumentSignable}, sans que
- * la signature lise ses entités ni ses tables.
+ * Port de lecture d'un type de document signable (ADR-0041) : chaque source rend ses documents —
+ * versions de plan, fiches de formulaire — sous la forme d'un {@link DocumentSignable}, par les dépôts de
+ * leur contexte, jamais par leurs tables.
  *
  * <p>Un type nouveau s'ajoute en ajoutant une source au registre ({@link SourcesDeDocuments}), jamais en
  * modifiant les cas d'utilisation de la signature. La source ne vérifie aucun droit : la signature

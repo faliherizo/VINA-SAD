@@ -203,6 +203,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Ouvrir un plan** — Recherchez l'usager, « Voir ses plans », puis « Ouvrir un plan ». Choisissez le type, donnez un titre et la date d'entrée en vigueur, puis décrivez au moins un élément. Une problématique peut être liée à un problème de la liste des problèmes du dossier. Les responsables se choisissent parmi les intervenants et les équipes de l'établissement; un PSI peut aussi nommer un partenaire (organisme, ressource) en texte libre.
 - **Réviser** — « Réviser le plan » reprend la version la plus récente dans un formulaire. Modifiez ce qui change, ajoutez des éléments, et indiquez le motif de la révision et sa date d'entrée en vigueur. Un élément ne se retire pas : passez-le à « Cessé » avec son motif, ou à « Atteint » avec le résultat atteint. Chaque révision ajoute une version; aucune n'est jamais réécrite.
 - **Lire l'évolution** — La chronologie liste les versions, de la plus récente à la plus ancienne, avec leur date d'entrée en vigueur, leur auteur, leur situation (en vigueur, à venir, remplacée) et ce qu'elles ont changé. « Comparer » deux versions dit, élément par élément, ce qui a été ajouté, modifié, atteint ou cessé, et chaque champ avant et après. « En vigueur » ne veut pas dire signé : la signature n'est pas offerte.
+- **Signer une version** — Sous la version affichée, le panneau « Signature » dit où en est sa signature. L'autrice ou l'auteur de la version la signe : la boîte « Confirmez votre identité » s'ouvre à chaque signature, puis la version est figée par son empreinte. Si la règle de l'établissement l'exige, une autre personne du rôle désigné la cosigne, puis l'approuve; elle peut aussi refuser en donnant un motif. Une version signée ne se modifie plus : on la corrige en révisant le plan.
 - **En cas de difficulté** — « Une autre version a été enregistrée » : quelqu'un a révisé le plan pendant votre saisie; rouvrez-le avant de recommencer. « … n'engage pas de partenaire » : seul un type intersectoriel (PSI) admet un partenaire. « … est interdisciplinaire » : chaque élément actif d'un PII ou d'un PSI nomme un responsable. Les types et leurs attributs se règlent à l'écran Référentiels (« type-de-plan »).
 
 ### Écran « Ma santé » — mobile, onglet `sante`
@@ -212,6 +213,22 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Rapport de santé** — « Demander un rapport de santé ». Votre équipe de soins le relit avant qu'il ne s'affiche ici.
 - **Aide automatisée** — « J'accepte qu'une aide automatisée relise mon dossier », puis, si vous le souhaitez, que vos données sans nom ni numéro d'assurance maladie soient relues hors de votre établissement. C'est vous qui décidez, et vous pouvez changer d'avis quand vous voulez.
 - **Sans réseau** — Vos informations de santé ne sont pas accessibles hors connexion ; elles réapparaissent dès que la connexion est rétablie.
+
+### Écran « Documents à cosigner ou à approuver » — web, `/signatures`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique
+- **À quoi sert l'écran** — La liste des documents cliniques signés par leur auteur dont l'étape suivante vous revient : la cosignature ou l'approbation que la règle de l'établissement réserve à un rôle que vous tenez. Seuls les usagers de votre portée d'équipe y figurent; les plus anciennes signatures d'abord.
+- **Décider** — « Ouvrir » affiche le document et son panneau « Signature ». « Cosigner » ou « Approuver » demande de confirmer votre identité, à chaque acte. « Refuser » demande un motif; un refus clôt le circuit : l'auteur corrige alors son document par ajout.
+- **Règle** — Vous ne cosignez ni n'approuvez votre propre document. C'est le rôle exigé par la règle, tenu au moment de l'acte, qui décide; la profession déclarée au profil est consignée avec l'acte mais ne donne aucun droit.
+- **En cas de difficulté** — « Rien à cosigner ni à approuver » : aucun document n'attend un rôle que vous tenez. « Document dans un autre état » : quelqu'un a décidé entre-temps; relisez le document.
+
+### Écran « Règles de signature » — web, `/signatures/regles`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Configurer, pour chaque type de document (version de plan d'intervention, fiche de formulaire clinique), si la signature de l'auteur est requise, quel rôle cosigne après lui et quel rôle approuve en dernier.
+- **Publier une règle** — Choisissez le type, cochez « Signature requise », choisissez au besoin le rôle qui cosigne et celui qui approuve, la date d'entrée en vigueur et le motif, puis « Publier ». La boîte « Confirmez votre identité » peut s'ouvrir.
+- **Règle** — Une règle ne se modifie pas : chaque publication ajoute une version datée, qui ne s'applique jamais avant aujourd'hui. Un document signé garde la règle qui était en vigueur le jour de sa signature.
+- **En cas de difficulté** — « n'est pas un rôle actif » : le rôle a été désactivé; choisissez-en un autre. Une cosignature ou une approbation exige que la signature soit requise.
 
 ## Demandes de services, orientations et listes d'attente (module `demandes`)
 

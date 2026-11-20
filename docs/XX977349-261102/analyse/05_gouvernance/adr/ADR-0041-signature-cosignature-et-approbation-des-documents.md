@@ -117,8 +117,10 @@ tour; la note n'est pas encore un type signable (une source à ajouter).
   personne. `FileDesSignatures` : les documents dont l'étape suivante revient à la personne, dans sa
   portée. `ConfigurerLesSignatures` : lire et publier les règles; un rôle exigé doit être actif.
 - Port `SourceDeDocuments` et registre `SourcesDeDocuments` (OCP) : un type de plus s'ajoute en ajoutant
-  sa source à `ConfigurationSignatures`, sans toucher aux cas d'utilisation; la signature ne lit ni les
-  entités ni les tables des plans et des formulaires.
+  sa source à `ConfigurationSignatures`, sans toucher aux cas d'utilisation. La source des versions de plan
+  vit dans le contexte des plans (`VersionsDePlanSignables`); celle des fiches est rangée avec la signature
+  (`FichesDeFormulaireSignables`) parce que le module « questionnaires » ne requiert pas le dossier de santé
+  (`ModulesDeclaresArchitectureTest`), alors que l'inverse est vrai. Aucune table n'est lue en dehors des dépôts.
 - Huit actes en fin d'`ActeJournalise` (`SIGNER_UN_DOCUMENT`, `COSIGNER_UN_DOCUMENT`,
   `APPROUVER_UN_DOCUMENT`, `REFUSER_UNE_SIGNATURE`, `CONSULTER_LES_SIGNATURES`,
   `CONSULTER_LA_FILE_DES_SIGNATURES`, `CONSULTER_LES_REGLES_DE_SIGNATURE`,

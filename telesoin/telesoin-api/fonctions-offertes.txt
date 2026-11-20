@@ -63,6 +63,8 @@ ecran WEB /referentiels
 ecran WEB /registre-usagers
 ecran WEB /regles-de-consignation
 ecran WEB /roles
+ecran WEB /signatures
+ecran WEB /signatures/regles
 ecran WEB /soutien
 ecran WEB /tableau-bord
 ecran WEB /taches
@@ -249,6 +251,9 @@ http GET /api/session
 http GET /api/session/federation
 http GET /api/session/federation/depart
 http GET /api/session/federation/retour
+http GET /api/signatures/a-traiter
+http GET /api/signatures/regles
+http GET /api/signatures/usagers/{usager}/documents/{type}/{document}
 http GET /api/suivis/{identifiantUsager}/consentements
 http GET /api/tableau-bord/alertes
 http GET /api/tableau-bord/cohorte
@@ -428,6 +433,11 @@ http POST /api/session
 http POST /api/session/mot-de-passe
 http POST /api/session/reauthentification
 http POST /api/session/second-facteur
+http POST /api/signatures/regles
+http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/approbation
+http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/cosignature
+http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/refus
+http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/signature
 http POST /api/suivis/consentements/{identifiantConsentement}/revocation
 http POST /api/suivis/{identifiantUsager}/cloture
 http POST /api/suivis/{identifiantUsager}/consentements

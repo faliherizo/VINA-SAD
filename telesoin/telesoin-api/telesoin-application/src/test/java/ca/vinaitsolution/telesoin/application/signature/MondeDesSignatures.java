@@ -10,7 +10,6 @@ import ca.vinaitsolution.telesoin.application.doubles.RolesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.SignaturesEnMemoire;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.plan.VersionsDePlanSignables;
-import ca.vinaitsolution.telesoin.application.questionnaire.FichesDeFormulaireSignables;
 import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
@@ -25,6 +24,7 @@ import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.plan.ElementDuPlan;
 import ca.vinaitsolution.telesoin.domain.plan.EtatDeLElement;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
+import ca.vinaitsolution.telesoin.domain.plan.Responsable;
 import ca.vinaitsolution.telesoin.domain.plan.VersionDuPlan;
 import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
@@ -143,7 +143,9 @@ public final class MondeDesSignatures {
 
     private void documenter() {
         ElementDuPlan element = new ElementDuPlan(UUID.randomUUID(), new ElementDuPlan.Intention("Plaie au talon",
-                Optional.empty(), "Plaie refermée", "Pansement aux deux jours"), List.of(),
+                Optional.empty(), "Plaie refermée", "Pansement aux deux jours"),
+                List.of(new Responsable(Responsable.Nature.INTERVENANT, "inf.tremblay", "Julie Tremblay"),
+                        new Responsable(Responsable.Nature.PARTENAIRE, null, "Pharmacie du quartier")),
                 new ElementDuPlan.Suivi(Optional.of(AUJOURD_HUI.plusMonths(1)), null, EtatDeLElement.ACTIF,
                         Optional.empty()));
         plans.ouvrir(PlanDIntervention.reconstituer(new PlanDIntervention.EnteteDuPlan(plan, ICI, usager,

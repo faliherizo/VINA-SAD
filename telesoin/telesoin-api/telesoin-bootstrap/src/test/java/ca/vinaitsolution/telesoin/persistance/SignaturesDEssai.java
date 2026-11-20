@@ -19,8 +19,9 @@ final class SignaturesDEssai {
         String code = etablissement.code();
         jdbc.update("insert into regle_de_signature (identifiant, etablissement, type_document, version, en_vigueur_le, "
                 + "signature_requise, role_cosignataire, role_approbateur, publiee_par, publiee_le, motif) "
-                + "values (?, ?, 'version-de-plan', 1, ?, true, 'PILOTAGE', null, 'admin', ?, ?)", UUID.randomUUID(),
-                code, LocalDate.of(2027, 3, 1), LocalDateTime.of(2027, 3, 1, 15, 0), "regle-" + marque);
+                + "values (?, ?, 'version-de-plan', (select coalesce(max(version), 0) + 1 from regle_de_signature "
+                + "where etablissement = ? and type_document = 'version-de-plan'), ?, true, 'PILOTAGE', null, 'admin', ?, ?)",
+                UUID.randomUUID(), code, code, LocalDate.of(2027, 3, 1), LocalDateTime.of(2027, 3, 1, 15, 0), "regle-" + marque);
         UUID document = UUID.randomUUID();
         jdbc.update("insert into document_signe (identifiant, etablissement, usager_id, type_document, document, auteur, "
                 + "titre, empreinte, regle_version, signature_requise, role_cosignataire, role_approbateur) "

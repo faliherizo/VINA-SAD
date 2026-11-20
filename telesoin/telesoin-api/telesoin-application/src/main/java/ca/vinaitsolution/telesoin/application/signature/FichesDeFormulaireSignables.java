@@ -1,6 +1,5 @@
-package ca.vinaitsolution.telesoin.application.questionnaire;
+package ca.vinaitsolution.telesoin.application.signature;
 
-import ca.vinaitsolution.telesoin.application.signature.SourceDeDocuments;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
@@ -16,6 +15,9 @@ import java.util.TreeMap;
 
 /**
  * Les fiches de formulaire clinique, comme documents signables (critères 4.3 et 4.8, ADR-0032, ADR-0041).
+ *
+ * <p>Rangée avec la signature (module « dossier-sante », qui requiert les questionnaires) et non avec les
+ * formulaires : le module « questionnaires » ne requiert pas le dossier de santé.
  *
  * <p>Seules les fiches d'un formulaire destiné à l'intervenant se signent : la réponse d'un usager à son
  * questionnaire n'est pas un document clinique de son auteur. Une fiche est déjà écrite une fois pour

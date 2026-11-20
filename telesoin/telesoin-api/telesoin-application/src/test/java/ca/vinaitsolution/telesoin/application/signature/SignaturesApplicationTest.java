@@ -21,7 +21,10 @@ import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignatureEnConflit;
 import ca.vinaitsolution.telesoin.domain.signature.Etape;
 import ca.vinaitsolution.telesoin.domain.signature.EtatDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.Issue;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -146,6 +149,32 @@ class SignaturesApplicationTest {
             assertThat(approuve.actes()).extracting(VuesDesSignatures.VueActe::etape)
                     .containsExactly(Etape.SIGNATURE, Etape.COSIGNATURE, Etape.APPROBATION);
             assertThat(monde.file.aTraiter(CHEFFE)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("la file écarte une étape sans sa permission, et un usager hors de la portée d'équipe")
+        void fileFiltree() {
+            monde.regle("version-de-plan", SUPERVISION, "PILOTAGE");
+            monde.signer.signer(AUTRICE, monde.usager, monde.duPlan());
+            ContexteAutorisation horsEquipe = new ContexteAutorisation("sup.roy", MondeDesSignatures.ICI, Set.of(),
+                    Set.of(Role.ROLE_TS_INTERVENANT), Set.of(SignerLesDocuments.CONSULTER, SignerLesDocuments.COSIGNER),
+                    Set.of(SignerLesDocuments.COSIGNER));
+            assertThat(monde.file.aTraiter(horsEquipe)).isEmpty();
+            monde.signer.cosigner(SUPERVISEUR, monde.usager, monde.duPlan());
+            ContexteAutorisation sansApprouver = new ContexteAutorisation("chef.cote", MondeDesSignatures.ICI,
+                    Set.of(), Set.of(Role.ROLE_TS_PILOTAGE), Set.of(SignerLesDocuments.CONSULTER));
+            assertThat(monde.file.aTraiter(sansApprouver)).isEmpty();
+            assertThat(monde.file.aTraiter(CHEFFE)).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("la version de plan nomme ses responsables dans sa forme signée : un changement les y verrait")
+        void formeCanoniqueDuPlan() {
+            String contenu = new ca.vinaitsolution.telesoin.application.plan.VersionsDePlanSignables(monde.plans)
+                    .document(AUTRICE, monde.usager, monde.versionDuPlan()).orElseThrow().contenuCanonique();
+            assertThat(contenu).contains("element.1.responsable.1=INTERVENANT|inf.tremblay|Julie Tremblay\n")
+                    .contains("element.1.responsable.2=PARTENAIRE||Pharmacie du quartier\n")
+                    .startsWith("nature=version-de-plan\n");
         }
 
         @Test
