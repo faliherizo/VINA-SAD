@@ -110,6 +110,7 @@ public class PoserUneQuestionDUsage {
                     case ROLE_TS_ADMINISTRATION -> "une administratrice des comptes";
                     case ROLE_TS_SUPER_ADMIN -> "une personne d'exploitation";
                     case ROLE_TS_MILIEU_VIE -> "le personnel d'un milieu de vie";
+                    case ROLE_TS_PARTENAIRE -> "une personne d'un partenaire du réseau";
                     case ROLE_TS_PROCHE -> "un proche aidant";
                     case ROLE_TS_USAGER -> "une personne suivie à domicile";
                 };

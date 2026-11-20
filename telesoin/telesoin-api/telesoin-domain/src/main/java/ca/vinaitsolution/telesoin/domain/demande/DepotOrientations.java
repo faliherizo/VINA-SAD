@@ -28,10 +28,14 @@ public interface DepotOrientations {
     List<OrientationDeDemande> deLaDemande(ContexteAutorisation contexte, UUID demande);
 
     /**
-     * Les orientations sans réponse dont le destinataire est dans la portée — une équipe de la personne,
-     * ou tout l'établissement —, les plus anciennes d'abord.
+     * Les orientations sans réponse dont le destinataire est une équipe de la portée — une équipe de la
+     * personne, ou toute équipe de l'établissement —, les plus anciennes d'abord. Celles qu'attend un
+     * partenaire n'y sont pas : lui seul y répond, depuis son portail.
      */
     List<OrientationDeDemande> enAttente(ContexteAutorisation contexte, PorteeDeLecture portee);
+
+    /** Les orientations adressées à ce partenaire, répondues comprises, les plus récentes d'abord (ADR-0047). */
+    List<OrientationDeDemande> duPartenaire(ContexteAutorisation contexte, UUID partenaire);
 
     /** Les commentaires de ces orientations, dans l'ordre où ils ont été écrits. */
     List<CommentaireDOrientation> commentaires(ContexteAutorisation contexte, Collection<UUID> orientations);

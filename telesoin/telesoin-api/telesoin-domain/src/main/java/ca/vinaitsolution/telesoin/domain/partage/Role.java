@@ -18,6 +18,13 @@ public enum Role {
     ROLE_TS_EXTRACTION,
     /** Personnel de ressource intermédiaire ou de résidence privée pour aînés — saisie assistée. */
     ROLE_TS_MILIEU_VIE,
+    /**
+     * Personne d'un partenaire ou prestataire du réseau (EÉSAD, RPA, RI, RTF, organisme, fournisseur
+     * autorisé — critères 8.2 et 8.3, ADR-0047). Son compte, rattaché à un partenaire du répertoire, n'ouvre
+     * que le portail partenaire : les demandes qui lui sont orientées et les mandats qui lui sont confiés,
+     * tant que l'usager admet le partage avec les partenaires. Aucun dossier, aucune liste d'usagers.
+     */
+    ROLE_TS_PARTENAIRE,
     /** Proche aidant — portée définie par le consentement de l'usager. */
     ROLE_TS_PROCHE,
     /**

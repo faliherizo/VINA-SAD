@@ -168,6 +168,10 @@ public class ConsulterMonCompte {
             case ROLE_TS_MILIEU_VIE -> new VueRole(role.name(), "Personnel de milieu de vie",
                     "Vous accompagnez les résidents qui vous y ont autorisé, dans la limite de "
                             + "ce que chacun a consenti.");
+            case ROLE_TS_PARTENAIRE -> new VueRole(role.name(), "Partenaire du réseau",
+                    "Vous répondez aux demandes que l'établissement oriente vers votre organisation et "
+                            + "suivez les mandats qu'il vous confie, dans la limite de ce que chaque usager a "
+                            + "consenti.");
             case ROLE_TS_PROCHE -> new VueRole(role.name(), "Proche aidant",
                     "Vous accompagnez les personnes qui vous y ont autorisé, dans la limite de "
                             + "ce que chacune a consenti.");
