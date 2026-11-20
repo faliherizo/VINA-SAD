@@ -90,6 +90,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("questionnaire", "formulaires remplis au sujet d'un usager"),
             Map.entry("rapport", "rapports produits sur les données de l'établissement"),
             Map.entry("sante", "dossier de santé : problèmes, allergies, médication, consultations"),
+            Map.entry("signature", "signatures, cosignatures et approbations des plans et fiches d'un usager "
+                    + "(ADR-0041)"),
             Map.entry("suivi", "épisodes de suivi"),
             Map.entry("tableaubord", "file d'alertes"),
             Map.entry("tache", "tâches de suivi d'un usager"),

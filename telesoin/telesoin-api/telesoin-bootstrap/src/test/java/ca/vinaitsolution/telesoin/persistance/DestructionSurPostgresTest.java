@@ -164,6 +164,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         // Lot K1 (081) : une vue de rapport du compte et son filtre, une fiche du dictionnaire et sa correspondance.
         RapportsEtDictionnaireDEssai.peupler(jdbc, etablissement, compte, marque);
         FormulairesEnrichisDEssai.peupler(jdbc, etablissement, usager, marque);
+        SignaturesDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -319,6 +320,13 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                     .as("l'horaire d'un intervenant ne nomme aucun usager : la destruction ciblée le laisse : " + table)
                     .isPositive();
         }
+        // Lot A4 (087) : les signatures de l'usager partent avec lui, verrous compris; la règle, qui ne nomme
+        // personne, reste.
+        for (String table : java.util.List.of("document_signe", "acte_de_signature")) {
+            assertThat(lignes(table, "usager_id", vise)).as("signature détruite : " + table).isZero();
+            assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
+        }
+        assertThat(lignes("regle_de_signature", "etablissement", ici.code())).as("les règles restent").isEqualTo(2);
         // Lot A3 (079) : la saisie close, verrouillée par déclencheur, part avec son usager.
         assertThat(lignes("formulaire_saisie", "usager_id", vise)).as("saisie de l'usager détruite").isZero();
         assertThat(lignes("formulaire_saisie", "usager_id", garde)).as("celle d'un autre usager reste").isOne();
@@ -560,7 +568,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "acte_sous_acces_de_soutien",
                         // Lot TI 16 (084) : notes de version publiées, figées; communes à la plateforme, la
                         // destruction les conserve (portée commune) et n'a rien à y effacer.
-                        "note_de_version", "note_de_version_element");
+                        "note_de_version", "note_de_version_element",
+                        // Lot A4 (087) : règles et actes de signature; les signatures partent avec l'usager ou
+                        // l'établissement, les règles avec l'établissement seulement.
+                        "regle_de_signature", "document_signe", "acte_de_signature");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -570,8 +581,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'plans_d_intervention_en_ajout_seul', 'conservation_en_ajout_seul', "
                 + "'horaire_en_ajout_seul', 'annulation_inscrite_une_fois', "
                 + "'retraits_de_versions_en_ajout_seul', 'saisie_close_sans_reecriture', "
-                + "'soutien_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(18).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'soutien_en_ajout_seul', 'signatures_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(19).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

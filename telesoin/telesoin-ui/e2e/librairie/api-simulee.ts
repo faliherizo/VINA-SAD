@@ -9,6 +9,7 @@ import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
 import { simulerLeSoutien } from './soutien-simule';
+import { simulerLesSignatures } from './signatures-simulees';
 import { simulerLesNotesDeVersion } from './notes-de-version-simulees';
 import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
 import { simulerLesRapportsEtLesVues } from './rapports-et-vues-simules';
@@ -704,6 +705,7 @@ const ECRANS_WEB: readonly string[] = [
   '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
+  '/signatures', '/signatures/regles',
   '/exploitation/notes-de-version',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -2636,6 +2638,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot TI 12 (critère 16.7) : accès de soutien demandés, décidés, signalés et journalisés.
   await simulerLeSoutien(page);
+  // Lot A4 (critère 4.8) : signature, cosignature et approbation des plans et des fiches; règles.
+  await simulerLesSignatures(page);
   // Lot TI 16 (critère 15.3) : notes de version; reprend « Nouveautés », qu'elles complètent.
   await simulerLesNotesDeVersion(page);
 }

@@ -20,6 +20,7 @@ import {
   FormulairePublie,
   OrigineAffichee,
 } from '../../partage/formulaire-dynamique';
+import { PanneauDeSignature } from '../../partage/panneau-de-signature';
 import { ValeurDeReferentiel } from '../../partage/selection-referentiel';
 
 /** Fiche remplie, relue avec la version qui l'a recueillie. */
@@ -70,7 +71,7 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
 @Component({
   selector: 'ts-formulaires-cliniques',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormulaireDynamique, DatePipe, KeyValuePipe],
+  imports: [FormulaireDynamique, DatePipe, KeyValuePipe, PanneauDeSignature],
   template: `
     <section class="ts-carte" aria-labelledby="titre-formulaires">
       <div class="ts-carte__entete">
@@ -202,6 +203,22 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                     </div>
                   }
                 </dl>
+                <button
+                  type="button"
+                  class="ts-bouton ts-bouton--discret"
+                  [attr.aria-expanded]="signatureOuverte() === fiche.identifiant"
+                  [attr.aria-label]="'Signature de la fiche ' + fiche.titre + ' du ' + (fiche.rempliA | date: 'd MMM y, HH:mm')"
+                  (click)="basculerLaSignature(fiche.identifiant)"
+                >
+                  Signature
+                </button>
+                @if (signatureOuverte() === fiche.identifiant) {
+                  <ts-panneau-de-signature
+                    [usager]="identifiantUsager()"
+                    type="fiche-de-formulaire"
+                    [document]="fiche.identifiant"
+                  />
+                }
               </li>
             }
           </ul>
@@ -301,6 +318,8 @@ export class FormulairesCliniques implements OnInit {
   protected readonly contextes = signal<readonly ValeurDeReferentiel[]>([]);
   protected readonly enCours = signal<readonly VueResumeSaisie[]>([]);
   protected readonly fiches = signal<readonly VueFiche[]>([]);
+  /** La fiche dont le panneau de signature est ouvert (critère 4.8, ADR-0041). */
+  protected readonly signatureOuverte = signal<string | null>(null);
   protected readonly provenances = signal<Readonly<Record<string, Readonly<Record<string, OrigineAffichee>>>>>({});
   protected readonly saisie = signal<VueSaisie | null>(null);
   protected readonly codeChoisi = signal('');
@@ -484,6 +503,10 @@ export class FormulairesCliniques implements OnInit {
       clearTimeout(this.minuterie);
       this.minuterie = null;
     }
+  }
+
+  protected basculerLaSignature(fiche: string): void {
+    this.signatureOuverte.set(this.signatureOuverte() === fiche ? null : fiche);
   }
 
   private usager(): string {

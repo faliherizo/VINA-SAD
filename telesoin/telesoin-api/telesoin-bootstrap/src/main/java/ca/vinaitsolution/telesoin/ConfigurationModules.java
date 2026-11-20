@@ -268,11 +268,14 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("dossier-sante", VERSION, Set.of("telesurveillance"),
                 // Plans d'intervention (critères 4.2 et 4.11, ADR-0030) : ils relient la liste des
                 // problèmes du dossier aux interventions, et se lisent sous les mêmes portées.
-                Set.of("sante", "dossier", "intervention", "interpretation", "plan"), false)
+                // Signature des documents cliniques (critère 4.8, ADR-0041) : elle porte sur les plans et les
+                // fiches du dossier, sous les mêmes portées.
+                Set.of("sante", "dossier", "intervention", "interpretation", "plan", "signature"), false)
                 .avecPermissions("dossier.consulter", "dossier.consigner", "allergies.consigner",
                         "interpretations.consulter", "interpretations.statuer", "interpretations.demander",
                         "interventions.compter", "consentement-aide.gerer", "domicile.consulter",
-                        "plans.consulter", "plans.rediger")
+                        "plans.consulter", "plans.rediger", "signatures.consulter", "signatures.signer",
+                        "signatures.cosigner", "signatures.approuver", "signatures.configurer")
                 .avecReferentiels("type-d-intervention", "voie-d-administration", "type-de-consultation",
                         "voie-de-temperature", "source-de-la-medication", "categorie-d-allergie",
                         "criticite-d-allergie", "niveau-d-urgence", TypeDePlan.REFERENTIEL);

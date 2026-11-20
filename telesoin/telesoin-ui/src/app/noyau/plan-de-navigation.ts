@@ -109,6 +109,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'PTI, plans de soins, PI, PII, PSI : versions et comparaison',
       },
       {
+        libelle: 'À cosigner ou approuver',
+        chemin: '/signatures',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Plans et fiches signés dont la décision vous revient',
+      },
+      {
         libelle: 'Tâches',
         chemin: '/taches',
         roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_PARC'],
@@ -300,6 +306,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         chemin: '/soutien',
         roles: ['ROLE_TS_ADMINISTRATION'],
         precision: 'Approuver, refuser ou révoquer l’accès du soutien de la plateforme',
+      },
+      {
+        libelle: 'Règles de signature',
+        chemin: '/signatures/regles',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Signature, cosignature et approbation par type de document',
       },
       {
         libelle: 'Destruction des renseignements',

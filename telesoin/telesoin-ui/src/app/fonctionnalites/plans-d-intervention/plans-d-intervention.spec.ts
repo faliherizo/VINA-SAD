@@ -135,7 +135,15 @@ describe('Plans d’intervention', () => {
     await stabiliser();
   });
 
-  afterEach(() => serveur.verify());
+  afterEach(() => {
+    // Le panneau de signature de la version affichée (critère 4.8) lit son état : il a ses propres essais.
+    for (const lecture of serveur.match((requete) => requete.url.includes('/api/signatures/'))) {
+      lecture.flush({ type: 'version-de-plan', libelleDuType: 'Version de plan', document: 'p1', titre: 'PTI',
+        auteur: 'inf', etat: 'NON_SIGNE', empreinte: null, integre: null, regle: null, actes: [], actions: [],
+        fuseau: 'America/Toronto' });
+    }
+    serveur.verify();
+  });
 
   it('liste les usagers, en charge la suite, et relance la recherche', async () => {
     expect(texte()).toContain('Gagnon, Paul');

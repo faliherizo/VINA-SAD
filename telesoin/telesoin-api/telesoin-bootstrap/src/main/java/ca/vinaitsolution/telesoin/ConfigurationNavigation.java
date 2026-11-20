@@ -62,6 +62,11 @@ public class ConfigurationNavigation {
                 // Critères 4.2 et 4.11 (ADR-0030) : plans d'intervention, versions et comparaison.
                 web("/plans-d-intervention", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("dossier-sante.plans.consulter"),
+                // Critère 4.8 (ADR-0041) : documents à cosigner ou à approuver; règles de signature.
+                web("/signatures", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
+                        .ouvertPar("dossier-sante.signatures.consulter"),
+                web("/signatures/regles", "dossier-sante", ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("dossier-sante.signatures.configurer"),
                 web("/taches", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
                         ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("telesurveillance.taches.consulter"),
                 web("/protocoles", TELESURVEILLANCE, ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.protocoles.configurer"),

@@ -399,7 +399,21 @@ public enum ActeJournalise {
      * brouillon et sa publication, qui le fige.
      */
     REDIGER_UNE_NOTE_DE_VERSION("Note de version rédigée ou modifiée en brouillon", false),
-    PUBLIER_UNE_NOTE_DE_VERSION("Note de version publiée avant sa date d'effet", false);
+    PUBLIER_UNE_NOTE_DE_VERSION("Note de version publiée avant sa date d'effet", false),
+
+    /*
+     * Signature, cosignature et approbation des documents cliniques (devis 4.8 et 16.13, ADR-0041) :
+     * chaque acte, chaque refus, chaque lecture de l'état d'un document, la file de ce qui reste à
+     * décider, et les règles configurées.
+     */
+    SIGNER_UN_DOCUMENT("Document clinique signé par son auteur", true),
+    COSIGNER_UN_DOCUMENT("Document clinique cosigné", true),
+    APPROUVER_UN_DOCUMENT("Document clinique approuvé", true),
+    REFUSER_UNE_SIGNATURE("Cosignature ou approbation d'un document clinique refusée, motif à l'appui", true),
+    CONSULTER_LES_SIGNATURES("Consultation de l'état de signature d'un document clinique", true),
+    CONSULTER_LA_FILE_DES_SIGNATURES("Consultation des documents à cosigner ou à approuver", false),
+    CONSULTER_LES_REGLES_DE_SIGNATURE("Consultation des règles de signature de l'établissement", false),
+    PUBLIER_UNE_REGLE_DE_SIGNATURE("Nouvelle version datée d'une règle de signature", false);
 
     private final String libelle;
     private final boolean clinique;

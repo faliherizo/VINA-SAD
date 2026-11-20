@@ -103,6 +103,16 @@ public class ConfigurationRoles {
     private static final String PLANS_CONSULTER = "dossier-sante.plans.consulter";
     private static final String PLANS_REDIGER = "dossier-sante.plans.rediger";
     /*
+     * Signature des documents cliniques (critère 4.8, ADR-0041) : l'intervenant signe ce qu'il rédige; il
+     * cosigne et approuve, comme le pilotage clinique, quand la règle exige un rôle qu'il tient — c'est le
+     * rôle exigé, vérifié par le domaine, qui décide, non la permission seule. L'administration configure
+     * les règles.
+     */
+    private static final String SIGNATURES_CONSULTER = "dossier-sante.signatures.consulter";
+    private static final String SIGNATURES_SIGNER = "dossier-sante.signatures.signer";
+    private static final List<String> SIGNATURES_DECIDER = List.of(SIGNATURES_CONSULTER,
+            "dossier-sante.signatures.cosigner", "dossier-sante.signatures.approuver");
+    /*
      * Horaires et absences (critère 5.1, ADR-0033) : chacun lit son horaire et déclare ses absences; le
      * pilotage clinique voit la semaine de ses équipes et gère leurs horaires, exceptions et absences.
      */
@@ -153,7 +163,7 @@ public class ConfigurationRoles {
     public static List<ModeleDeRole> modeles() {
         return List.of(
                 de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(Stream.of(ACTES_DE_SOIN, DEMANDES,
-                                MON_HORAIRE).flatMap(List::stream).toList(), PROFIL, MESSAGES,
+                                MON_HORAIRE, SIGNATURES_DECIDER).flatMap(List::stream).toList(), PROFIL, MESSAGES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
@@ -166,7 +176,7 @@ public class ConfigurationRoles {
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER, PLANS_CONSULTER,
-                        PLANS_REDIGER)),
+                        PLANS_REDIGER, SIGNATURES_SIGNER)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, USAGERS_CONSULTER,
                         "usager.usagers.inscrire",
                         DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
@@ -176,7 +186,7 @@ public class ConfigurationRoles {
                         ALLERGIES, CONSENTEMENT_AIDE, ORGANISATION_CONSULTER, POINTS_DE_SERVICE, RAPPELS_CONSULTER,
                         APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer", CATALOGUE)),
                 de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, avec(Stream.of(DEMANDES, MON_HORAIRE,
-                        HORAIRES_DES_EQUIPES).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
+                        HORAIRES_DES_EQUIPES, SIGNATURES_DECIDER).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,
@@ -215,7 +225,9 @@ public class ConfigurationRoles {
                         "conservation.gels.gerer", "conservation.epurations.proposer",
                         "conservation.epurations.approuver",
                         // ADR-0037 : l'établissement autorise, refuse et révoque l'accès de soutien.
-                        "plateforme.soutien.consulter", "plateforme.soutien.decider"),
+                        "plateforme.soutien.consulter", "plateforme.soutien.decider",
+                        // ADR-0041 : les règles de signature de l'établissement.
+                        "dossier-sante.signatures.configurer"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

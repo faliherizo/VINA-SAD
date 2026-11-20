@@ -159,6 +159,22 @@ const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Critère 4.8 — documents à cosigner ou à approuver (ADR-0041).
+    nom: 'Documents à cosigner ou à approuver',
+    compte: 'pilote' as const,
+    chemin: '/signatures',
+    pret: '.ligne',
+    rangees: [],
+  },
+  {
+    // Critère 4.8 — règles de signature par type de document (ADR-0041).
+    nom: 'Règles de signature',
+    compte: 'administration' as const,
+    chemin: '/signatures/regles',
+    pret: '.formulaire',
+    rangees: [],
+  },
+  {
     // Critère 16.7 — accès de soutien vus par l'établissement (ADR-0037).
     nom: 'Accès de soutien',
     compte: 'administration' as const,

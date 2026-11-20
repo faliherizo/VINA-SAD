@@ -362,6 +362,21 @@ const declarees: Routes = [
       ),
   },
   {
+    // Critère 4.8 — documents à cosigner ou à approuver (ADR-0041).
+    path: 'signatures',
+    title: 'Documents à cosigner ou à approuver — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/signatures/signatures').then((module) => module.Signatures),
+  },
+  {
+    // Critère 4.8 — règles de signature configurées par type de document (ADR-0041).
+    path: 'signatures/regles',
+    title: 'Règles de signature — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/signatures/regles-de-signature').then((module) => module.ReglesDeSignature),
+  },
+  {
     // DYN-08 — cycles de vie configurables, versionnés.
     path: 'cycles-de-vie',
     title: 'Cycles de vie — VINA TÉLÉSOIN',

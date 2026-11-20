@@ -156,6 +156,25 @@ class EncadrementDeSessionTest {
         }
 
         @Test
+        @DisplayName("acte de signature (ADR-0041) : chaque acte consomme sa preuve d'identité; la lecture n'en exige aucune")
+        void signature() throws Exception {
+            String document = "/api/signatures/usagers/u/documents/version-de-plan/p-v1";
+            assertThat(passer(protection, "POST", document + "/signature").getStatus()).isEqualTo(200);
+            MockHttpServletResponse seconde = passer(protection, "POST", document + "/cosignature");
+            assertThat(seconde.getStatus()).isEqualTo(403);
+            assertThat(seconde.getHeader(RefusDeSession.ENTETE)).isEqualTo("reauthentification-exigee");
+            assertThat(passer(protection, "GET", document).getStatus()).isEqualTo(200);
+            horloge.avancer(Duration.ofMinutes(1));
+            EtablirLaSessionHttp.constaterUneReauthentification(session, horloge.instant());
+            assertThat(passer(protection, "POST", document + "/refus").getStatus()).isEqualTo(200);
+            horloge.avancer(Duration.ofMinutes(15));
+            assertThat(passer(protection, "POST", "/api/signatures/regles").getStatus()).isEqualTo(403);
+            EtablirLaSessionHttp.constaterUneReauthentification(session, horloge.instant());
+            assertThat(passer(protection, "POST", "/api/signatures/regles").getStatus()).isEqualTo(200);
+            assertThat(passer(protection, "GET", "/api/signatures/regles").getStatus()).isEqualTo(200);
+        }
+
+        @Test
         @DisplayName("lectures ordinaires de la console, et actions courantes : pas de réauthentification")
         void lecturesOrdinaires() throws Exception {
             horloge.avancer(Duration.ofHours(2));
