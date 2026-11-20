@@ -18,7 +18,6 @@ import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
 import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CoffreParVariablesDEnvironnement;
-import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FederationOidc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.MetadonneesOidc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.ValidationDuJetonDIdentite;
@@ -101,11 +100,6 @@ public class ConfigurationFederation {
     public GererLesAccesLocaux gererLesAccesLocaux(DepotAccesLocaux accesLocaux, DepotComptes comptes,
                                                    DepotEtablissements etablissements, Clock horloge) {
         return new GererLesAccesLocaux(accesLocaux, comptes, etablissements, horloge);
-    }
-
-    @Bean
-    public CompteurDeTentatives compteurDeTentatives(Clock horloge) {
-        return new CompteurDeTentativesEnMemoire(horloge);
     }
 
     @Bean

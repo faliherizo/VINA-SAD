@@ -232,7 +232,7 @@ class SecuriteDeLaVoieTempsReelTest {
         private final IdentiteDeLaSessionStomp intercepteur = new IdentiteDeLaSessionStomp((identite, etablissement) -> {
             questions.add(identite);
             return comptesPresents.contains(identite);
-        }, connexions, HORLOGE);
+        }, connexions, HORLOGE, new ValiditeDesSessionsDuConteneur());
 
         private final MockHttpSession sessionHttp = sessionHttp();
         private final UtilisateurTempsReel deSession =
@@ -275,11 +275,11 @@ class SecuriteDeLaVoieTempsReelTest {
         void sessionExpiree() {
             sessionHttp.setMaxInactiveInterval(60);
             IdentiteDeLaSessionStomp uneHeurePlusTard = new IdentiteDeLaSessionStomp((identite, etablissement) -> true,
-                    connexions, Clock.offset(HORLOGE, Duration.ofHours(1)));
+                    connexions, Clock.offset(HORLOGE, Duration.ofHours(1)), new ValiditeDesSessionsDuConteneur());
 
             assertThatThrownBy(() -> uneHeurePlusTard.preSend(trame(StompCommand.SEND, deSession, null), CANAL))
                     .isInstanceOf(AccesRefuse.class);
-            assertThat(deSession.sessionEnCours(HORLOGE.instant())).isTrue();
+            assertThat(deSession.sessionEnCours(HORLOGE.instant(), new ValiditeDesSessionsDuConteneur())).isTrue();
         }
 
         @Test
@@ -287,7 +287,8 @@ class SecuriteDeLaVoieTempsReelTest {
         void sessionSansDelai() {
             sessionHttp.setMaxInactiveInterval(0);
 
-            assertThat(deSession.sessionEnCours(HORLOGE.instant().plus(Duration.ofDays(30)))).isTrue();
+            assertThat(deSession.sessionEnCours(HORLOGE.instant().plus(Duration.ofDays(30)),
+                    new ValiditeDesSessionsDuConteneur())).isTrue();
         }
 
         @Test
@@ -325,7 +326,7 @@ class SecuriteDeLaVoieTempsReelTest {
             intercepteur.preSend(trame(StompCommand.SEND, dev, null), CANAL);
 
             assertThat(questions).isEmpty();
-            assertThat(dev.sessionEnCours(HORLOGE.instant())).isTrue();
+            assertThat(dev.sessionEnCours(HORLOGE.instant(), (session, instant) -> false)).isTrue();
         }
 
         @Test
@@ -452,7 +453,8 @@ class SecuriteDeLaVoieTempsReelTest {
         private final Set<String> comptesPresents = new HashSet<>(Set.of("inf.tremblay"));
         private final ConnexionsTempsReel connexions = new ConnexionsTempsReel();
         private final IdentiteDeLaSessionStomp identites = new IdentiteDeLaSessionStomp(
-                (identite, etablissement) -> comptesPresents.contains(identite), connexions, HORLOGE);
+                (identite, etablissement) -> comptesPresents.contains(identite), connexions, HORLOGE,
+                new ValiditeDesSessionsDuConteneur());
         private final FournisseurContexte contextes = mock(FournisseurContexte.class);
         private final SuivreUnDossierEnDirect suivre = mock(SuivreUnDossierEnDirect.class);
         private final RevalidationDesDiffusions revalidation = new RevalidationDesDiffusions(connexions, identites,

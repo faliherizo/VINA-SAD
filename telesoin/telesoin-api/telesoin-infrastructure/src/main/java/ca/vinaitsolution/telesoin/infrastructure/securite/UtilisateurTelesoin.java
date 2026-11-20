@@ -20,9 +20,14 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
  * <p>Les autorités Spring reprennent les rôles du domaine préfixés selon la convention du cadre
  * ({@code ROLE_TS_INTERVENANT} devient l'autorité {@code ROLE_TS_INTERVENANT}), ce qui permet
  * d'écrire {@code hasRole('TS_INTERVENANT')} dans les annotations.
+ *
+ * <p>Sérialisable et nommé par son seul identifiant (ADR-0049) : la session HTTP partagée entre les
+ * instances le conserve en base, et y inscrit le nom du titulaire — l'identifiant de connexion, non la
+ * représentation complète de l'enregistrement, qui porterait le nom affiché et les rôles.
  */
 public record UtilisateurTelesoin(String identifiant, IdentifiantEtablissement etablissement,
-                                  Set<Role> roles, String nomAffichage) {
+                                  Set<Role> roles, String nomAffichage)
+        implements org.springframework.security.core.AuthenticatedPrincipal, java.io.Serializable {
 
     public UtilisateurTelesoin {
         roles = roles == null || roles.isEmpty() ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(roles);
@@ -38,6 +43,11 @@ public record UtilisateurTelesoin(String identifiant, IdentifiantEtablissement e
     public UtilisateurTelesoin(String identifiant, IdentifiantEtablissement etablissement,
                                Set<Role> roles) {
         this(identifiant, etablissement, roles, identifiant);
+    }
+
+    @Override
+    public String getName() {
+        return identifiant;
     }
 
     public Collection<? extends GrantedAuthority> autorites() {
