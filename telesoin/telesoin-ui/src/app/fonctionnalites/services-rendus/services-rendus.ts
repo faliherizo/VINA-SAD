@@ -81,7 +81,7 @@ import {
                 <p class="ligne__meta">
                   Par {{ correction.proposee.auteur }} — motif : {{ correction.proposee.motifDeCorrection }}
                 </p>
-                <a class="lien" [routerLink]="['/services-rendus/occurrences', correction.occurrence]">
+                <a class="lien" [routerLink]="['/agenda/occurrences', correction.occurrence, 'service-rendu']">
                   Voir l'occurrence du {{ correction.jour }}
                 </a>
               </div>
@@ -161,7 +161,7 @@ import {
                       <li>{{ ecart.libelle }}</li>
                     }
                   </ul>
-                  <a class="lien" [routerLink]="['/services-rendus/occurrences', ligne.occurrence]">
+                  <a class="lien" [routerLink]="['/agenda/occurrences', ligne.occurrence, 'service-rendu']">
                     Ouvrir l'occurrence du {{ heure(ligne.debut) }}
                   </a>
                 </div>

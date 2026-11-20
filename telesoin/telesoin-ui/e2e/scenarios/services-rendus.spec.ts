@@ -113,7 +113,7 @@ test.describe('Confirmation par l’intervenante (critères 7.1, 7.2, 7.3, 7.5, 
 test.describe('Saisie administrative et approbation (critères 7.5 et 7.6)', () => {
   test('le pilotage saisit a posteriori en citant sa provenance', async ({ page }) => {
     test.slow();
-    await ouvrir(page, 'pilote', `/services-rendus/occurrences/${RENCONTRE}`);
+    await ouvrir(page, 'pilote', `/agenda/occurrences/${RENCONTRE}/service-rendu`);
     await expect(page.getByLabel('Mécanisme de confirmation')).toHaveValue('SAISIE_ADMINISTRATIVE');
     await page.getByLabel('Statut de réalisation').selectOption({ label: 'Réalisé' });
     await expect(page.getByLabel('Lieu')).toHaveValue('CLSC de Charlesbourg, salle 2');
@@ -129,7 +129,7 @@ test.describe('Saisie administrative et approbation (critères 7.5 et 7.6)', () 
 
   test('refuse une correction avec un motif, depuis l’occurrence', async ({ page }) => {
     test.slow();
-    await ouvrir(page, 'pilote', `/services-rendus/occurrences/${VISITE_PASSEE}`);
+    await ouvrir(page, 'pilote', `/agenda/occurrences/${VISITE_PASSEE}/service-rendu`);
     const versions = page.getByRole('list', { name: 'Versions du service rendu' });
     await expect(versions).toContainText('Correction en attente d’approbation');
     await verifierLEtat(page, 'Service rendu — correction à trancher');
@@ -153,12 +153,12 @@ test.describe('Saisie administrative et approbation (critères 7.5 et 7.6)', () 
     await expect(corrections).toContainText('Proposée : Réalisé · Soins infirmiers');
     await verifierLEtat(page, 'Services rendus — écarts et corrections');
 
-    await page.getByLabel('Du').fill('2026-11-25');
-    await page.getByLabel('Au').fill('2026-11-24');
+    await page.getByLabel('Du', { exact: true }).fill('2026-11-25');
+    await page.getByLabel('Au', { exact: true }).fill('2026-11-24');
     await page.getByRole('button', { name: 'Afficher' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'La période va du premier au dernier jour' })).toBeVisible();
     await verifierLEtat(page, 'Services rendus — période refusée');
-    await page.getByLabel('Du').fill('2026-11-21');
+    await page.getByLabel('Du', { exact: true }).fill('2026-11-21');
     await page.getByRole('button', { name: 'Afficher' }).click();
     await expect(ecarts).toContainText('Aucun écart sur cette période.');
 

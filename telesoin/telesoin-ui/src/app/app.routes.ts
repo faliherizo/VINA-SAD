@@ -232,7 +232,7 @@ const declarees: Routes = [
   },
   {
     // Critères 7.1 à 7.6 (ADR-0043) : le service rendu d'une occurrence, ouvert depuis l'agenda.
-    path: 'services-rendus/occurrences/:occurrence',
+    path: 'agenda/occurrences/:occurrence/service-rendu',
     title: 'Service rendu — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
     loadComponent: () =>

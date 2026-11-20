@@ -320,7 +320,7 @@ const JOURS_DE_LA_SEMAINE = [
                             <p class="detail">Compétences requises : {{ occ.competencesRequises.join(', ') }}</p>
                           }
                           <p class="ligne__meta">{{ occ.recurrence }}</p>
-                          <a class="lien-service" [routerLink]="['/services-rendus/occurrences', occ.identifiant]"
+                          <a class="lien-service" [routerLink]="['/agenda/occurrences', occ.identifiant, 'service-rendu']"
                              [attr.aria-label]="'Service rendu, ' + occ.jour + ' ' + occ.debut + ', ' + occ.mode.libelle">
                             Service rendu
                           </a>

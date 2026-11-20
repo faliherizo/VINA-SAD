@@ -290,7 +290,7 @@ const ECRANS: readonly Ecran[] = [
     // Critères 7.1 à 7.3 et 7.6 — confirmation d'un service par l'intervenante assignée (ADR-0043).
     nom: 'Service rendu d’une occurrence',
     compte: 'intervenant' as const,
-    chemin: '/services-rendus/occurrences/e3100000-0000-4000-8000-000000000001',
+    chemin: '/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu',
     pret: '.formulaire',
     rangees: [],
     cibleMinimale: 44,
