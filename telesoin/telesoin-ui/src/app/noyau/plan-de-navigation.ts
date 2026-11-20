@@ -144,6 +144,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
         precision: 'Visites, appels, rencontres : planifier et assigner',
       },
+      {
+        libelle: 'Services rendus',
+        chemin: '/services-rendus',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Écarts autorisé, planifié, rendu; corrections à approuver',
+      },
     ],
   },
   {

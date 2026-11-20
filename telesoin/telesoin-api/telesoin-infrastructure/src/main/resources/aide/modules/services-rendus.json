@@ -1,0 +1,72 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/services-rendus",
+      "titre": "Services rendus : écarts et corrections à approuver",
+      "pourQui": "Pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Il rapproche, pour chaque intervention planifiée de vos équipes, ce qui était autorisé (la demande de services ou le plan d'intervention d'où elle découle), ce qui était planifié et ce qui a été rendu, et liste les occurrences où les trois ne concordent pas. Il réunit aussi les corrections de services rendus qui attendent votre approbation."
+        },
+        {
+          "titre": "Lire la file des écarts",
+          "texte": "Choisissez la période (31 jours au plus) et, au besoin, une équipe, puis « Afficher ». Chaque occurrence en écart dit lesquels, en toutes lettres : sans autorisation (aucune demande ni aucun plan en vigueur ne l'autorise), service hors de ce qu'autorise la demande, occurrence passée dont le service n'est pas confirmé, service qui n'a pas été entièrement réalisé, service rendu différent du service planifié, durée rendue différente de la durée planifiée au-delà de la tolérance de l'établissement. « Ouvrir l'occurrence » mène à son service rendu."
+        },
+        {
+          "titre": "Le service facturé",
+          "texte": "La plateforme ne tient aucune donnée de facturation : le service facturé n'est pas rapproché. Il le sera quand le modèle des ententes avec les partenaires (tarifs, unités) aura été défini avec l'organisme."
+        },
+        {
+          "titre": "Approuver ou refuser une correction",
+          "texte": "Chaque correction montre la version en vigueur et la version proposée, son auteur et son motif. « Approuver » fait valoir la correction; « Refuser » exige un motif, et la correction refusée reste au dossier. Vous ne tranchez jamais votre propre correction : une autre personne qui a la permission d'approuver en décide. Chaque décision est journalisée."
+        },
+        {
+          "titre": "Règles de l'établissement",
+          "texte": "Les paramètres du module « Services rendus » fixent les mécanismes de confirmation offerts, les statuts qui exigent une justification et la tolérance d'écart de durée, en minutes. Les statuts de réalisation, les motifs de non-réalisation et les tâches réalisées se règlent à l'écran Référentiels."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Confirmer et corriger un service rendu",
+      "pourQui": "Intervenante, pilote clinique",
+      "roles": [
+        "ROLE_TS_INTERVENANT",
+        "ROLE_TS_PILOTAGE"
+      ],
+      "etapes": [
+        {
+          "titre": "Ouvrir une occurrence",
+          "texte": "Dans l'agenda, « Service rendu » sous une intervention ouvre ce qui était prévu (heure, usager, équipe, service, lieu, durée, intervenants), le service rendu et toutes ses versions, et les écarts de l'occurrence."
+        },
+        {
+          "titre": "Choisir le mécanisme de confirmation",
+          "texte": "L'intervenante assignée à l'occurrence confirme elle-même le service (« Confirmation par l'intervenant »). Le pilotage peut le saisir après coup (« Saisie administrative a posteriori ») en citant sa provenance : feuille de route, appel de l'intervenante. Seuls les mécanismes que l'établissement offre et que votre rôle permet sont proposés."
+        },
+        {
+          "titre": "Dire ce qui a été rendu",
+          "texte": "Choisissez le statut : réalisé, partiellement réalisé, non réalisé, refusé, annulé, reporté ou remplacé. Un service réalisé, même en partie, dit son début, sa fin, sa durée effective (une pause s'en retranche), son lieu et les tâches réalisées. Un service qui n'a pas eu lieu ne porte ni période ni tâche. Le service rendu est par défaut celui qui était planifié."
+        },
+        {
+          "titre": "Justifier",
+          "texte": "Quand le service n'a pas été entièrement réalisé, choisissez le motif qui le justifie; « Autre motif » demande une précision. Les statuts qui exigent un motif sont réglés par l'établissement."
+        },
+        {
+          "titre": "Corriger",
+          "texte": "Un service confirmé ne se modifie pas : « Proposer une correction » ajoute une nouvelle version, avec le motif de la correction. Elle attend l'approbation d'une autre personne; d'ici là, la version précédente reste en vigueur. Une seule correction attend à la fois."
+        },
+        {
+          "titre": "Première intervention d'une demande",
+          "texte": "Quand l'intervention découle d'une demande de services, le premier service rendu, même en partie, constate la première intervention de la demande : il n'est plus nécessaire de la déclarer à la main."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Ce service n'a pas été entièrement réalisé : choisissez le motif qui le justifie » : choisissez un motif. « Un service se confirme une fois rendu » : sa fin est encore à venir. « Ce service est déjà confirmé » : proposez plutôt une correction. « On n'approuve pas sa propre correction » : une autre personne en décide."
+        }
+      ]
+    }
+  ]
+}

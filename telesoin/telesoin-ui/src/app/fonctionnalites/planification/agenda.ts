@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
@@ -47,7 +48,7 @@ const JOURS_DE_LA_SEMAINE = [
 @Component({
   selector: 'ts-agenda',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -75,6 +76,13 @@ const JOURS_DE_LA_SEMAINE = [
 
       textarea.ts-champ__controle {
         min-height: 5rem;
+      }
+
+      /* Critère 7.1 (ADR-0043) : la confirmation du service rendu s'ouvre de l'occurrence. */
+      .lien-service {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
       }
     `,
   ],
@@ -312,6 +320,10 @@ const JOURS_DE_LA_SEMAINE = [
                             <p class="detail">Compétences requises : {{ occ.competencesRequises.join(', ') }}</p>
                           }
                           <p class="ligne__meta">{{ occ.recurrence }}</p>
+                          <a class="lien-service" [routerLink]="['/services-rendus/occurrences', occ.identifiant]"
+                             [attr.aria-label]="'Service rendu, ' + occ.jour + ' ' + occ.debut + ', ' + occ.mode.libelle">
+                            Service rendu
+                          </a>
                           @for (participant of occ.participants; track participant.intervenant) {
                             @if (participant.motifDAcceptation) {
                               <p class="ligne__meta">
