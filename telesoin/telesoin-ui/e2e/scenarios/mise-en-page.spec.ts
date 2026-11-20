@@ -159,6 +159,22 @@ const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Critère 4.8 — documents à cosigner ou à approuver (ADR-0041).
+    nom: 'Documents à cosigner ou à approuver',
+    compte: 'pilote' as const,
+    chemin: '/signatures',
+    pret: '.ligne',
+    rangees: [],
+  },
+  {
+    // Critère 4.8 — règles de signature par type de document (ADR-0041).
+    nom: 'Règles de signature',
+    compte: 'administration' as const,
+    chemin: '/signatures/regles',
+    pret: '.formulaire',
+    rangees: [],
+  },
+  {
     // Critère 16.7 — accès de soutien vus par l'établissement (ADR-0037).
     nom: 'Accès de soutien',
     compte: 'administration' as const,
@@ -283,6 +299,24 @@ const ECRANS: readonly Ecran[] = [
     compte: 'pilote' as const,
     chemin: '/agenda',
     pret: '.barre',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critères 7.1 à 7.3 et 7.6 — confirmation d'un service par l'intervenante assignée (ADR-0043).
+    nom: 'Service rendu d’une occurrence',
+    compte: 'intervenant' as const,
+    chemin: '/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu',
+    pret: '.formulaire',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critères 7.4, 7.5 et 9.1 — file des écarts et corrections à approuver (ADR-0043).
+    nom: 'Services rendus du pilotage',
+    compte: 'pilote' as const,
+    chemin: '/services-rendus',
+    pret: '.totaux',
     rangees: [],
     cibleMinimale: 44,
   },

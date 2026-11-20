@@ -169,6 +169,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         // Lot E2 (086) : intervention planifiée de l'usager, occurrence, participant, avertissement accepté, et
         // compétence d'un intervenant — celle-ci ne nomme aucun usager.
         PlanificationDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot A4 (087) : règle, document signé et acte de signature, en ajout seul.
+        SignaturesDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot G (089) : un service rendu, sa tâche, une correction refusée et sa décision, en ajout seul.
+        ServicesRendusDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -332,8 +336,22 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
         }
+        // Lot G (089) : le service rendu part avec son usager, versions, tâches et décisions comprises.
+        for (String table : java.util.List.of("service_rendu", "service_rendu_version", "service_rendu_tache",
+                "decision_correction_service")) {
+            assertThat(lignes(table, "usager_id", vise)).as("service rendu détruit, verrous compris : " + table)
+                    .isZero();
+            assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isPositive();
+        }
         assertThat(lignes("competence_intervenant", "etablissement", ici.code()))
                 .as("la compétence d'un intervenant ne nomme aucun usager").isEqualTo(2);
+        // Lot A4 (087) : les signatures de l'usager partent avec lui, verrous compris; la règle, qui ne nomme
+        // personne, reste.
+        for (String table : java.util.List.of("document_signe", "acte_de_signature")) {
+            assertThat(lignes(table, "usager_id", vise)).as("signature détruite : " + table).isZero();
+            assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
+        }
+        assertThat(lignes("regle_de_signature", "etablissement", ici.code())).as("les règles restent").isEqualTo(2);
         // Lot E3 (090) : retraits, suspensions, reprises, occurrences touchées, transfert du suivi et son rapport
         // partent avec l'usager qu'ils nomment, malgré leurs verrous en ajout seul.
         for (String table : java.util.List.of("retrait_participant", "suspension_de_services", "reprise_de_services",
@@ -599,6 +617,11 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // effacés avec l'établissement, ou avec l'usager qu'ils nomment.
                         "intervention_planifiee", "intervention_competence_requise", "participant_occurrence",
                         "avertissement_accepte",
+                        // Lot A4 (087) : règles et actes de signature; les signatures partent avec l'usager ou
+                        // l'établissement, les règles avec l'établissement seulement.
+                        "regle_de_signature", "document_signe", "acte_de_signature",
+                        // Lot G (089) : services rendus, leurs versions, tâches et décisions, en ajout seul.
+                        "service_rendu", "service_rendu_version", "service_rendu_tache", "decision_correction_service",
                         // Lot E3 (090) : remplacements, suspensions, reprises et transferts en ajout seul; effacés
                         // avec l'établissement, ou avec l'usager qu'ils nomment.
                         "retrait_participant", "suspension_de_services", "reprise_de_services", "occurrence_suspendue",
@@ -614,8 +637,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'retraits_de_versions_en_ajout_seul', 'saisie_close_sans_reecriture', "
                 + "'soutien_en_ajout_seul', 'consignation_en_ajout_seul', "
                 + "'complements_cliniques_en_ajout_seul', "
-                + "'planification_en_ajout_seul', 'continuite_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(22).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'planification_en_ajout_seul', 'signatures_en_ajout_seul', "
+                + "'services_rendus_en_ajout_seul', "
+                + "'continuite_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(24).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

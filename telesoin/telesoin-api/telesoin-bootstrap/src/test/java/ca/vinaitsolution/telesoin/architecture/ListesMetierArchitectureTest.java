@@ -58,6 +58,13 @@ class ListesMetierArchitectureTest {
             Map.entry("identite/PorteeDuRole", "portée que le code d'autorisation sait vérifier (FONC-T01)"),
             // ADR-0040 : des calculs du domaine, non des listes de l'établissement — qui configure la gravité de
             // chaque conflit, et administre modes, priorités et compétences en référentiels.
+            // ADR-0043 : les sept natures du critère 7.2 décident de la réalisation, de la justification et des
+            // écarts; les libellés sont ceux du référentiel « statut-de-realisation ».
+            Map.entry("servicerendu/NatureDeRealisation", "les sept natures du critère 7.2, chacune lue par le code"
+                    + " (réalisation, justification, écarts); libellés et statuts au référentiel"),
+            Map.entry("servicerendu/ModeDeConfirmation", "stratégies de confirmation codées (critère 7.6); l'établissement"
+                    + " choisit celles qu'il offre"),
+            Map.entry("servicerendu/NatureDEcart", "écarts calculés par le rapprochement (critère 7.4)"),
             Map.entry("planification/FrequenceDeRecurrence", "fréquences FREQ de la RFC 5545 que le calcul des"
                     + " occurrences sait dérouler"),
             Map.entry("planification/NatureDeConflit", "contrôles codés à l'assignation (critère 5.3)"),
@@ -169,9 +176,16 @@ class ListesMetierArchitectureTest {
             Map.entry("soutien/PorteeDuSoutien", "chaque portée désigne une lecture codée (AgirSousAccesDeSoutien);"
                     + " une portée ajoutée n'ouvrirait rien, et en ouvrir une est une décision de sécurité (Devis 16.7)"),
             Map.entry("soutien/NatureDeLaDecision", "approbation, refus, révocation : les trois actes dont le code"
-                    + " tire la situation d'un accès et l'ordre admis (AccesDeSoutien)"));
+                    + " tire la situation d'un accès et l'ordre admis (AccesDeSoutien)"),
+            // ADR-0041 : les étapes et issues d'une signature sont l'ordre que le code impose; ce que chaque
+            // étape exige (rôle, présence) se configure par la règle versionnée, non par ces listes.
+            Map.entry("signature/Etape", "signature de l'auteur, cosignature, approbation : l'ordre imposé par le"
+                    + " code (DossierDeSignature); ce que chacune exige se configure par la règle de signature"),
+            Map.entry("signature/Issue", "accordée ou refusée : un refus clôt le circuit (DossierDeSignature)"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
+            Map.entry("servicerendu/ServiceRendu.Situation", "en vigueur, remplacée, en attente ou refusée : se"
+                    + " déduit des versions et des décisions (ADR-0043)"),
             Map.entry("plateforme/EtatDeLaNote", "brouillon, puis publiée et figée : la publication se décide par le"
                     + " code (NoteDeVersion.publier) avant la date d'effet (ADR-0038)"),
             Map.entry("alerte/EtatAlerte", "US-208"),
@@ -205,6 +219,8 @@ class ListesMetierArchitectureTest {
                     + " sa décision (ADR-0036), jamais saisie"),
             Map.entry("soutien/SituationDeLAcces", "situation d'un accès de soutien calculée de ses décisions et de"
                     + " l'horloge (ADR-0037), jamais saisie : l'expiration n'est le geste de personne"),
+            Map.entry("signature/EtatDeSignature", "état calculé des actes d'un document et de la règle figée à"
+                    + " sa signature (ADR-0041), jamais saisi"),
             Map.entry("plan/SituationDeLaVersion", "situation calculée par les dates d'entrée en vigueur des"
                     + " versions d'un plan (ADR-0030), jamais saisie"));
 

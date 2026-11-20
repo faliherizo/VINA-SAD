@@ -108,6 +108,16 @@ public class ConfigurationRoles {
     private static final String PLANS_CONSULTER = "dossier-sante.plans.consulter";
     private static final String PLANS_REDIGER = "dossier-sante.plans.rediger";
     /*
+     * Signature des documents cliniques (critère 4.8, ADR-0041) : l'intervenant signe ce qu'il rédige; il
+     * cosigne et approuve, comme le pilotage clinique, quand la règle exige un rôle qu'il tient — c'est le
+     * rôle exigé, vérifié par le domaine, qui décide, non la permission seule. L'administration configure
+     * les règles.
+     */
+    private static final String SIGNATURES_CONSULTER = "dossier-sante.signatures.consulter";
+    private static final String SIGNATURES_SIGNER = "dossier-sante.signatures.signer";
+    private static final List<String> SIGNATURES_DECIDER = List.of(SIGNATURES_CONSULTER,
+            "dossier-sante.signatures.cosigner", "dossier-sante.signatures.approuver");
+    /*
      * Horaires et absences (critère 5.1, ADR-0033) : chacun lit son horaire et déclare ses absences; le
      * pilotage clinique voit la semaine de ses équipes et gère leurs horaires, exceptions et absences.
      */
@@ -126,6 +136,15 @@ public class ConfigurationRoles {
             "planification.interventions.planifier", "planification.competences.gerer",
             // Continuité (ADR-0044) : remplacer, suspendre et reprendre, transférer une charge.
             "planification.continuite.gerer");
+    /*
+     * Services rendus (critères 7.1 à 7.6, ADR-0043) : l'intervenant confirme ce qu'il a rendu et en propose
+     * la correction; le pilotage saisit a posteriori, approuve les corrections des autres et suit les écarts.
+     */
+    private static final List<String> MES_SERVICES_RENDUS = List.of("services-rendus.services.consulter",
+            "services-rendus.services.confirmer", "services-rendus.corrections.proposer");
+    private static final List<String> SERVICES_RENDUS_DES_EQUIPES = List.of("services-rendus.services.consulter",
+            "services-rendus.services.saisir", "services-rendus.corrections.proposer",
+            "services-rendus.corrections.approuver", "services-rendus.ecarts.consulter");
     private static final String APPAIRER = "objets-connectes.appareils.appairer";
     private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
@@ -169,7 +188,7 @@ public class ConfigurationRoles {
     public static List<ModeleDeRole> modeles() {
         return List.of(
                 de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(Stream.of(ACTES_DE_SOIN, DEMANDES,
-                                MON_HORAIRE, MON_AGENDA).flatMap(List::stream).toList(), PROFIL, MESSAGES,
+                                MON_HORAIRE, MON_AGENDA, SIGNATURES_DECIDER, MES_SERVICES_RENDUS).flatMap(List::stream).toList(), PROFIL, MESSAGES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
@@ -182,7 +201,7 @@ public class ConfigurationRoles {
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER, PLANS_CONSULTER,
-                        PLANS_REDIGER, CHRONOLOGIE)),
+                        PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, USAGERS_CONSULTER,
                         "usager.usagers.inscrire",
                         DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
@@ -192,7 +211,8 @@ public class ConfigurationRoles {
                         ALLERGIES, CONSENTEMENT_AIDE, ORGANISATION_CONSULTER, POINTS_DE_SERVICE, RAPPELS_CONSULTER,
                         APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer", CATALOGUE)),
                 de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, avec(Stream.of(DEMANDES, MON_HORAIRE,
-                        HORAIRES_DES_EQUIPES, MON_AGENDA, PLANIFICATION_DES_EQUIPES).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
+                        HORAIRES_DES_EQUIPES, MON_AGENDA, PLANIFICATION_DES_EQUIPES, SIGNATURES_DECIDER,
+                        SERVICES_RENDUS_DES_EQUIPES).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,
@@ -233,7 +253,9 @@ public class ConfigurationRoles {
                         // ADR-0037 : l'établissement autorise, refuse et révoque l'accès de soutien.
                         "plateforme.soutien.consulter", "plateforme.soutien.decider",
                         // ADR-0039 : règles de consignation et champs d'exercice des comptes, comme les rôles.
-                        "identite.exercice.administrer"),
+                        "identite.exercice.administrer",
+                        // ADR-0041 : les règles de signature de l'établissement.
+                        "dossier-sante.signatures.configurer"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
 import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
+import { PanneauDeSignature } from '../../partage/panneau-de-signature';
 import {
   Comparaison,
   ContenuSaisi,
@@ -48,7 +49,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 @Component({
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, NgTemplateOutlet],
+  imports: [DatePipe, FormsModule, NgTemplateOutlet, PanneauDeSignature],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -441,6 +442,13 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                 </article>
               }
             </div>
+            @if (choisi(); as usager) {
+              <ts-panneau-de-signature
+                [usager]="usager.identifiant"
+                type="version-de-plan"
+                [document]="lu.identifiant + '-v' + version.resume.numero"
+              />
+            }
           }
 
           <h3 id="titre-chronologie">Chronologie</h3>

@@ -62,6 +62,11 @@ public class ConfigurationNavigation {
                 // Critères 4.2 et 4.11 (ADR-0030) : plans d'intervention, versions et comparaison.
                 web("/plans-d-intervention", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("dossier-sante.plans.consulter"),
+                // Critère 4.8 (ADR-0041) : documents à cosigner ou à approuver; règles de signature.
+                web("/signatures", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
+                        .ouvertPar("dossier-sante.signatures.consulter"),
+                web("/signatures/regles", "dossier-sante", ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("dossier-sante.signatures.configurer"),
                 web("/taches", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
                         ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("telesurveillance.taches.consulter"),
                 web("/protocoles", TELESURVEILLANCE, ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.protocoles.configurer"),
@@ -81,6 +86,9 @@ public class ConfigurationNavigation {
                 // équipes — d'où l'on planifie et assigne.
                 web("/agenda", "planification", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("planification.agenda.consulter"),
+                // Lot G (critères 7.4, 7.5 et 9.1, ADR-0043) : la file des écarts et les corrections à approuver.
+                web("/services-rendus", "services-rendus", ROLE_TS_PILOTAGE)
+                        .ouvertPar("services-rendus.ecarts.consulter"),
                 web("/horaire-des-rappels", "communication", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
                         ROLE_TS_INSCRIPTION).ouvertPar("communication.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,

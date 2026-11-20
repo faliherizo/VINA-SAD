@@ -223,6 +223,22 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/planification/agenda').then((module) => module.Agenda),
   },
   {
+    // Critères 7.4, 7.5 et 9.1 (ADR-0043) : file des écarts et corrections à approuver.
+    path: 'services-rendus',
+    title: 'Services rendus — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/services-rendus/services-rendus').then((module) => module.ServicesRendus),
+  },
+  {
+    // Critères 7.1 à 7.6 (ADR-0043) : le service rendu d'une occurrence, ouvert depuis l'agenda.
+    path: 'agenda/occurrences/:occurrence/service-rendu',
+    title: 'Service rendu — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/services-rendus/occurrence-a-rendre').then((module) => module.OccurrenceARendreEcran),
+  },
+  {
     path: 'rapports',
     title: 'Rapports — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
@@ -392,6 +408,21 @@ const declarees: Routes = [
       import('./fonctionnalites/plans-d-intervention/plans-d-intervention').then(
         (module) => module.PlansDIntervention,
       ),
+  },
+  {
+    // Critère 4.8 — documents à cosigner ou à approuver (ADR-0041).
+    path: 'signatures',
+    title: 'Documents à cosigner ou à approuver — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/signatures/signatures').then((module) => module.Signatures),
+  },
+  {
+    // Critère 4.8 — règles de signature configurées par type de document (ADR-0041).
+    path: 'signatures/regles',
+    title: 'Règles de signature — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/signatures/regles-de-signature').then((module) => module.ReglesDeSignature),
   },
   {
     // DYN-08 — cycles de vie configurables, versionnés.

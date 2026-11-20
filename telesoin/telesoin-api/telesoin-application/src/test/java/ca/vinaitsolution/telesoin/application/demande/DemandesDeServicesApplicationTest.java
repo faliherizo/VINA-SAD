@@ -22,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.organisation.Territoire;
+import ca.vinaitsolution.telesoin.domain.demande.DemandeDeService;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -79,6 +80,7 @@ class DemandesDeServicesApplicationTest {
     private ConsulterLesDemandes consulter;
     private OrienterLesDemandes orienter;
     private GererLesListesDAttente attente;
+    private ConstaterLaPremiereIntervention constater;
     private IdentifiantUsager louise;
     private CyclesDeVieDEssai depotDesCycles;
 
@@ -113,6 +115,7 @@ class DemandesDeServicesApplicationTest {
         consulter = new ConsulterLesDemandes(sources);
         orienter = new OrienterLesDemandes(sources, orientations);
         attente = new GererLesListesDAttente(sources, listes);
+        constater = new ConstaterLaPremiereIntervention(sources);
         Usager usager = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("TREL48031212"), "Tremblay",
                 "Louise", LocalDate.of(1948, 3, 12), "418-555-0100", null), SourceUsager.SAISIE_MANUELLE, MAINTENANT,
                 "agent");
@@ -486,6 +489,42 @@ class DemandesDeServicesApplicationTest {
                     .isInstanceOf(RessourceIntrouvable.class);
             assertThatThrownBy(() -> attente.inscrire(en(Role.ROLE_TS_INSCRIPTION), demande))
                     .isInstanceOf(AccesRefuse.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Première intervention constatée par un service rendu (critère 2.3, lot G)")
+    class PremiereInterventionConstatee {
+
+        private Optional<Instant> jalon(String demande) {
+            return demandes.demande(en(Role.ROLE_TS_PILOTAGE), UUID.fromString(demande))
+                    .flatMap(DemandeDeService::premiereInterventionA);
+        }
+
+        @Test
+        @DisplayName("le premier service rendu pose le jalon, sans permission des demandes; le suivant n'y touche pas")
+        void premierServiceRendu() {
+            String demande = recue("REGULIERE").identifiant();
+            Instant debut = MAINTENANT.minus(Duration.ofHours(3));
+            ContexteAutorisation sansPermission = new ContexteAutorisation("inf.gagnon", ICI, Set.of(),
+                    Set.of(Role.ROLE_TS_INTERVENANT), Set.of());
+
+            constater.constater(sansPermission, UUID.fromString(demande), debut);
+            assertThat(jalon(demande)).contains(debut);
+
+            constater.constater(sansPermission, UUID.fromString(demande), debut.plusSeconds(600));
+            assertThat(jalon(demande)).contains(debut);
+        }
+
+        @Test
+        @DisplayName("une demande inconnue, d'un autre établissement ou hors des bornes ne change rien")
+        void sansEffet() {
+            String demande = recue("REGULIERE").identifiant();
+            constater.constater(en(Role.ROLE_TS_PILOTAGE), UUID.randomUUID(), MAINTENANT);
+            constater.constater(new ContexteAutorisation("inf.gagnon", VOISIN, Set.of(),
+                    Set.of(Role.ROLE_TS_PILOTAGE), Set.copyOf(TOUTES)), UUID.fromString(demande), MAINTENANT);
+            constater.constater(en(Role.ROLE_TS_PILOTAGE), UUID.fromString(demande), MAINTENANT.plusSeconds(60));
+            assertThat(jalon(demande)).isEmpty();
         }
     }
 }

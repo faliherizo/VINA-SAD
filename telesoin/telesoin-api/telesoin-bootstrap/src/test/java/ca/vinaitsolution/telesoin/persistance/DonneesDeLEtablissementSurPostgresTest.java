@@ -116,6 +116,8 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         FormulairesEnrichisDEssai.peupler(jdbc, etablissement, usager, marque);
         ConsignationDEssai.peupler(jdbc, etablissement, usager, marque);
         PlanificationDEssai.peupler(jdbc, etablissement, usager, marque);
+        SignaturesDEssai.peupler(jdbc, etablissement, usager, marque);
+        ServicesRendusDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -255,6 +257,11 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/note_intervention_addenda.csv")).contains("addenda-" + marqueIci)
                 .doesNotContain(marqueVoisin);
         assertThat(texte(paquet, "donnees/fiche_correction.csv")).contains("correction-" + marqueIci);
+        // Lot A4 (087) : règles, documents signés et actes de signature partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/regle_de_signature.csv")).contains("regle-" + marqueIci)
+                .doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "donnees/document_signe.csv")).contains("signe-" + marqueIci);
+        assertThat(texte(paquet, "donnees/acte_de_signature.csv")).contains("signataire-" + marqueIci);
         assertThat(texte(paquet, "donnees/compte_utilisateur.csv"))
                 .startsWith("identifiant,identifiant_metier,etablissement,nom_affichage,actif,")
                 .contains("compte-" + marqueIci)

@@ -49,13 +49,13 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 23 | 22 | 25 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 27 | 25 | 18 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 26 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 15 | 3 | 2 ⚪ hors logiciel |
 
-Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2 et B2
-(intégrés les 19 et 20 novembre 2026). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **33** · 🔄 En intégration : **0** ·
-▶ En cours : **0** · ⏳ À traiter : **28** · ⛔ Bloqué : **9**.
+Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2, A4 et G
+(intégrés les 19 et 20 novembre 2026). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **40** · 🔄 En intégration : **0** ·
+▶ En cours : **0** · ⏳ À traiter : **21** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -68,14 +68,14 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 3 | **C1** Demandes de services, file de travail, orientation interne, listes d'attente | US-401 | 2.1, 2.2, 2.5 (2.3, 2.4 : partiel) | ✅ Fait | A1, B1 | ADR-0029, Liquibase 076 |
 | 4 | **D1** Plans d'intervention PTI, plans de soins, PI, PII, PSI, versions et comparaison | US-404 | 4.11 (4.2 : partiel) | ✅ Fait | B1 | ADR-0030, Liquibase 077 |
 | 5 | **A3** Moteur de formulaires enrichi : calculs, validations croisées, préremplissage, brouillon, applicabilité, essai et retrait | US-416 | 4.3, 4.4, 4.10 (1.2, 4.5, 4.9 : partiel) | ✅ Fait | A1 | ADR-0032, Liquibase 079; étend DYN-07 (ADR-0010) |
-| 6 | **A4** Signature, approbation, cosignature | US-408 | 4.8 (achève 4.2) | ⏳ À traiter | A3, identité (TI 1-2) | Question : niveau de signature (LCCJTI) |
+| 6 | **A4** Signature, approbation, cosignature | US-408 | 4.8 : partiel (achève 4.2 pour la signature) | ✅ Fait | A3, identité (TI 1-2) | ADR-0041, Liquibase 087; à valider : niveau de signature (LCCJTI), rôle et non profession, une preuve d'identité par acte; type « note » à ajouter au registre des types signables |
 | 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ✅ Fait | A3 | ADR-0039, Liquibase 085; étend ADR-0018, ADR-0023 |
 | 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4 (3.6 : partiel) | ✅ Fait | B1, D2 | ADR-0042, Liquibase 088 (index seul) |
 | 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ✅ Fait | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
 | 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ✅ Fait | E1, C1, D1 | ADR-0040, Liquibase 086; module `planification`, écran `/agenda`, BDD US-405 (domaine, application, 40 scénarios d'adresses) |
 | 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.6, 5.7, 5.11, 5.12 | ⏳ À traiter | E2 | Étend ADR-0023 |
 | 12 | **E4** Charges de travail et charges de cas | US-413 | 5.9, 5.10 | ⏳ À traiter | E2 | — |
-| 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1 à 7.6, 9.1 (achève 2.3) | ⏳ À traiter | E2 | — |
+| 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1, 7.2, 7.3, 7.5 (7.4, 7.6 : partiel; 9.1 : facturé à définir) | ✅ Fait | E2 | ADR-0043, Liquibase 089 |
 | 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 (saisie de 7.1) | ⏳ À traiter | E2, G, TI 4 | ADR-0012; question MDM et cache |
 | 15 | **I** Partenaires, portail, prestataires, échanges et notifications | US-424 | 8.1 à 8.6 (achève 2.4) | ⏳ À traiter | C1, G | — |
 | 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.4 (11.3 : partiel; 5.9) | ✅ K1 fait (K continu) | C1, E, G | ADR-0034, Liquibase 081; question 11.3 |
@@ -132,13 +132,13 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
 | 4.1 | Permet à chaque catégorie d'intervenants autorisés de documenter les observations,… | 🟡 | D2 | US-421 | ✅ Fait | Champs d'exercice reconnus aux comptes, règle par type de note et par formulaire vérifiée au serveur, types et formulaires permis seuls proposés (ADR-0039). Reste 🟡 (en cas de doute) : plans d'intervention et mesures sous leur seule permission, à soumettre aux mêmes règles |
-| 4.2 | Permet de produire et de suivre les plans requis au SAD, notamment le PTI, les plans de soins,… | ❌ → 🟡 | D1 → A4 | US-404 | ✅ Fait | Plans versionnés livrés (ADR-0030) : ❌ → 🟡; reste la signature (4.8) et les gabarits normés |
+| 4.2 | Permet de produire et de suivre les plans requis au SAD, notamment le PTI, les plans de soins,… | ❌ → 🟡 | D1 → A4 | US-404 | ✅ Fait | Plans versionnés livrés (ADR-0030) : ❌ → 🟡; signature des versions livrée (A4, ADR-0041); reste les gabarits normés (point ambigu 4.2) et la lecture mobile |
 | 4.3 | Offre des formulaires configurables comprenant des champs obligatoires, listes, textes,… | ✅ | A3 | US-416 | ✅ Fait | Lot A3 : langage d'expressions partagé serveur/navigateur, date, choix multiple, sections et groupes répétables (ADR-0032) |
 | 4.4 | Préremplit les formulaires avec les données déjà disponibles au dossier afin d'éviter leur… | ✅ | A3 | US-416 | ✅ Fait | Lot A3 : sources déclarées du dossier, provenance affichée et conservée |
 | 4.5 | Permet une saisie progressive avec brouillon, reprise ultérieure et prévention de la perte de… | 🟡 | A3 | US-416 | ✅ Fait | Lot A3 : brouillon, sauvegarde automatique web, reprise, finalisation. Reste : notes (D2), mobile hors ligne (F) |
 | 4.6 | Permet les notes tardives, addendas et corrections sans masquer ni remplacer le contenu… | 🟡 → ✅ | D2 | US-421 | ✅ Fait | Addenda distinct, note tardive signalée (seuil paramétré, défaut de produit 24 h à confirmer), correction des fiches par ajout (ADR-0039) |
 | 4.7 | Toute correction d'une information clinique est associée à son auteur, sa date, son heure et,… | 🟡 → ✅ | D2 | US-421 | ✅ Fait | Règle « motif requis » par type de note et par formulaire, exigé par défaut; correction de fiche avec auteur, date-heure et motif (ADR-0039) |
-| 4.8 | Permet la signature électronique, l'approbation et la cosignature selon le rôle, le type de… | ❌ | A4 | US-408 | ⏳ À traiter | Signature, approbation, cosignature; niveau de signature à confirmer |
+| 4.8 | Permet la signature électronique, l'approbation et la cosignature selon le rôle, le type de… | ❌ → 🟡 | A4 | US-408 | ✅ Fait | Règles versionnées et datées par type de document, rôle exigé, empreinte SHA-256, une preuve d'identité par acte, refus motivé, file à cosigner/approuver (ADR-0041, Liquibase 087). 🟡 : niveau LCCJTI à décider; notes pas encore un type signable; décisions à valider |
 | 4.9 | Offre des formulaires, gabarits de notes, évaluations, plans et outils configurables selon la… | 🟡 | A3 | US-416 | ✅ Fait | Lot A3 : règle d'applicabilité sur les formulaires (6 dimensions). Reste : gabarits de notes (D2), plans (D1) |
 | 4.10 | Permet aux administrateurs autorisés de créer, modifier, tester, publier, versionner et… | ✅ | A3 | US-416 | ✅ Fait | Lot A3 : essai en bac à sable, retrait daté en ajout seul. Reste : plans et gabarits |
 | 4.11 | Permet de consulter l'évolution des plans dans le temps, incluant les ajouts, modifications,… | ❌ → ✅ | D1 | US-404 | ✅ Fait | Versions en ajout seul et comparaison : ❌ → ✅ |
@@ -178,12 +178,12 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 7.1 | Permet de confirmer le début, la fin, la durée, le lieu, le service et les tâches réalisées. | ❌ | G | US-422 | ⏳ À traiter | Confirmation début, fin, durée, lieu, service |
-| 7.2 | Distingue les services réalisés, partiellement réalisés, non réalisés, refusés, annulés,… | ❌ | G | US-422 | ⏳ À traiter | Réalisé, partiel, non réalisé, refusé |
-| 7.3 | Une justification est requise lorsque le service n'est pas entièrement réalisé, selon des… | ❌ | G | US-422 | ⏳ À traiter | Justification paramétrée |
-| 7.4 | Compare le service autorisé, planifié, rendu et, lorsqu'applicable, facturé, et signale les… | ❌ | G | US-422 | ⏳ À traiter | Autorisé, planifié, rendu, facturé |
-| 7.5 | Toute correction d'un service rendu est journalisée et soumise au flux d'approbation. | ❌ | G | US-422 | ⏳ À traiter | Correction journalisée et approuvée |
-| 7.6 | Permet plusieurs mécanismes de confirmation du service selon les profils d'accès autorisés,… | ❌ | G / F | US-422 | ⏳ À traiter | Mécanismes de confirmation à préciser |
+| 7.1 | Permet de confirmer le début, la fin, la durée, le lieu, le service et les tâches réalisées. | ✅ | G | US-422 | ✅ Fait | Constat début, fin, durée, lieu, service, tâches (ADR-0043) |
+| 7.2 | Distingue les services réalisés, partiellement réalisés, non réalisés, refusés, annulés,… | ✅ | G | US-422 | ✅ Fait | Sept natures lues du référentiel des statuts (ADR-0043) |
+| 7.3 | Une justification est requise lorsque le service n'est pas entièrement réalisé, selon des… | ✅ | G | US-422 | ✅ Fait | Justification exigée par nature, paramétrable (ADR-0043) |
+| 7.4 | Compare le service autorisé, planifié, rendu et, lorsqu'applicable, facturé, et signale les… | 🟡 | G | US-422 | ✅ Fait | Autorisé / planifié / rendu rapprochés, file des écarts; reste le facturé (9.1) |
+| 7.5 | Toute correction d'un service rendu est journalisée et soumise au flux d'approbation. | ✅ | G | US-422 | ✅ Fait | Correction en version approuvée par une autre personne, journalisée (ADR-0043) |
+| 7.6 | Permet plusieurs mécanismes de confirmation du service selon les profils d'accès autorisés,… | 🟡 | G / F | US-422 | ✅ Fait | Deux mécanismes livrés (intervenant, saisie administrative); reste la liste attendue (Q-7.6) |
 
 #### 8. Partenaires et services achetés
 
@@ -200,7 +200,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 9.1 | Assure que les services facturés concordent avec les services autorisés et réalisés lorsque… | ❌ | G | US-422 | ⏳ À traiter | Concordance facturé / autorisé / réalisé |
+| 9.1 | Assure que les services facturés concordent avec les services autorisés et réalisés lorsque… | ❌ | G | US-422 | ⏳ À traiter | Facturé non tenu : modèle des ententes et import des factures à définir |
 
 #### 10. Communications
 
@@ -298,7 +298,7 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 21 | **FONC-P04** PI / PII / PSI | ❌ | Tout | Plan (objectifs, moyens, responsables, révisions) | Élaboration et révision du plan | Consultation du plan par l'usager | US-404 | Lot D1 ✅ (plans versionnés) |
 | 22 | **FONC-P05** Planification des visites | ❌ → 🟡 | Tout | Agenda, récurrence, réaffectation, détection des conflits | Agenda du coordonnateur | — | US-405 | E1 ✅ (disponibilités, ADR-0033); E2 ✅ (agenda, récurrence, conflits, ADR-0040); réaffectation : E3 ⏳ |
 | 23 | **FONC-P06** Terrain hors ligne | ❌ | Tout | API de synchronisation par lots idempotents (SLO-5) | — | **Application intervenant** : tournée du jour, documentation de visite hors ligne chiffrée, synchronisation sans perte | US-406, US-407 | Lot F ⏳ (après TI 4) |
-| 24 | **FONC-P07** Notes : signature, cosignature, verrouillage | 🟡 | Signature, cosignature, verrouillage | Signature et cosignature selon la profession (paramètre, item 5); verrouillage daté | Signature et cosignature à l'écran | Signature de la note de visite | US-408 | Lots A4, D2 ⏳ |
+| 24 | **FONC-P07** Notes : signature, cosignature, verrouillage | 🟡 | Signature, cosignature, verrouillage | Signature et cosignature selon le rôle exigé par la règle du type de document (ADR-0041 : la profession est consignée, non décisive); verrouillage par empreinte | Signature et cosignature à l'écran | Signature de la note de visite | US-408 | Lot A4 ✅ (plans, fiches); D2 ✅ (addenda, corrections); source « note » à ajouter au registre des types signables |
 | 25 | **FONC-P10** Fin d'épisode, transfert | 🟡 | Transfert inter-équipe | Transfert d'épisode (workflow), motif référentiel | Action de transfert | — | US-411 | Lot E3 ⏳ |
 | 26 | **FONC-P08** Statistiques I-CLSC | ❌ | Tout | Saisie des statistiques; extraction au format I-CLSC | Saisie et lot de transmission | Saisie en fin de visite | US-409 | Lot J ⛔ (QR-24) |
 | 27 | **FONC-P09** Services d'aide, fournitures | 🟡 | Services d'aide, EÉSAD, fournitures | Services et fournitures rattachés au plan | Gestion des services | — | US-410 | Lots G, I ⏳ |
@@ -361,7 +361,9 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot K1 — Devis 11.2, 11.3, 11.4 | (agent, en intégration) Filtres et tri des rapports sur leurs colonnes déclarées, vues enregistrées et partagées (paramètres seulement), détail nominatif du rapport des délais sous la portée des demandes et journalisé, dictionnaire de données consultable et téléchargeable, dictionnaire des interventions et des services avec correspondances datées (ADR-0034, Liquibase 081). 11.2 et 11.4 🟡 → ✅; 11.3 reste 🟡 (exploitation autonome : question à l'organisme) |
 | 2026-11-19 | Lot TI 12 — Devis 16.7 | (agent) Accès de soutien demandé par l'exploitation (motif, billet, portée fermée, durée bornée par le plafond de l'établissement), approuvé, refusé ou révoqué par l'établissement, expiré de lui-même et vérifié à chaque requête, bandeau pour l'administration, actes rattachés à l'accès et versés au journal chaîné de l'établissement (ADR-0037, Liquibase 083). 16.7 🟡 → ✅ |
 | 2026-11-19 | Lot TI 16 (15.3, 22.2) — Devis 15.3, 22.2 | (agent) Notes de version en base rédigées par l'exploitation : rubriques nouveautés, modifications, impacts connus, actions attendues, par public (utilisateurs, administrateurs); brouillon puis publiée avant la date d'effet, figée, lue « À venir » dans Nouveautés (écran /exploitation/notes-de-version, 4 adresses, GET /api/nouveautes enrichie). Export complet aussi en JSON Lines typé, au manifeste et au dictionnaire (format /2), réimport vérifié sur PostgreSQL réel (ADR-0038, Liquibase 084). 15.3 🟡 → ✅; 22.2 🟡 → ✅; 19.13 hors lot |
+| 2026-11-19 | Lot A4 — Devis 4.8 (4.2, 16.13) | (agent) Signature, cosignature et approbation des documents cliniques : règles versionnées et datées par type de document (signature requise, rôle cosignataire, rôle approbateur; jamais rétroactives), version de plan et fiche de formulaire signables par leur auteur seul après une preuve d'identité par acte, contenu figé par empreinte SHA-256, cosignature puis approbation par une autre personne du rôle exigé, refus motivé, file à cosigner/approuver à portée d'équipe, panneau « Signature » sous le plan et la fiche, écran des règles (ADR-0041, Liquibase 087, 8 adresses, 5 permissions, 8 actes journalisés). 4.8 ❌ → 🟡 (niveau LCCJTI, notes D2, décisions à valider); 4.2 reste 🟡; 16.13 reste 🟡 (signature faite) |
 | 2026-11-19 | Décision | 15.3, 16.7 et 22.2 laissés 🟡 tant que leur preuve documentaire n'est pas produite (exemple de fiche, processus d'accès de soutien et bastion, exemple d'export) |
 | 2026-11-19 | Lot D2 (US-421) — Devis 4.1, 4.6, 4.7 | (intégré) Champs d'exercice (référentiel « profession ») reconnus aux comptes par l'administration, registre en ajout seul; règle par type de note et par formulaire (champs autorisés, motif de correction exigé par défaut) vérifiée au serveur à la consignation, la rectification, l'addenda, la saisie et la correction de fiche; types et formulaires permis seuls proposés; addenda distinct; note tardive signalée au seuil `dossier-sante.noteTardiveApresMinutes` (défaut de produit 24 h); correction des fiches par une fiche nouvelle liée. Écran /regles-de-consignation, 8 adresses nouvelles, 6 modifiées, permission `identite.exercice.administrer` (ADR-0039, Liquibase 085, BDD US-421 domaine, application et points d'entrée). 4.6, 4.7 🟡 → ✅ (démonstration e2e et actes au journal); 4.1 reste 🟡 (plans et mesures sous leur seule permission) |
 | 2026-11-19 | Lot E2 — Devis 5.2, 5.3, 5.8 | (agent) Interventions planifiées uniques ou récurrentes (règle bornée RFC 5545 restreinte, horizon d'un an, occurrences matérialisées au fuseau de l'établissement), service, mode, priorité, lieu, durée, fenêtre, compétences requises (référentiels `mode-d-intervention`, `priorite-d-intervention`, `competence`), rattachement facultatif à une demande ou à un plan; contrôles à l'assignation (chevauchement, indisponibilité via le port E1, compétence, permission) avertissant ou bloquant selon les paramètres du module, avertissements acceptés consignés avec leur motif (ajout seul, déclencheur); déplacement et annulation par occurrence; agenda unifié jour/semaine par intervenant et par équipe, participants multiples. Module `planification`, ADR-0040, Liquibase 086, écran `/agenda`, BDD US-405 (domaine 12, application 8, points d'entrée 40). 5.2, 5.3, 5.8 ❌ → ✅; FONC-P05 ❌ → 🟡 (réaffectation : E3) |
 | 2026-11-20 | Lot B2 (US-417) — Devis 3.4, 3.6 | Chronologie unifiée et historique du dossier assemblés à la lecture par sources déclarées, chaque rubrique sous ses droits (ADR-0042, Liquibase 088 : index). 3.4 🟡 → ✅; 3.6 reste 🟡 (filtres service et acte réalisé) |
+| 2026-11-20 | Lot G (US-422) — Devis 7.1 à 7.6, 9.1, 2.3 | Service rendu par occurrence en versions en ajout seul, justification par nature, correction approuvée par une autre personne, deux mécanismes de confirmation, rapprochement autorisé / planifié / rendu, première intervention constatée (ADR-0043, Liquibase 089). 7.1, 7.2, 7.3, 7.5 ❌ → ✅; 7.4, 7.6 ❌ → 🟡; 9.1 reste ❌ |

@@ -74,8 +74,9 @@ class ModelesSurPostgresTest extends SurPostgresReel {
                 // et des services (ADR-0034) : 3 unités de mesure, 2 nomenclatures externes;
                 // puis les formulaires enrichis (ADR-0032) : 4 contextes d'intervention;
                 // puis la planification (ADR-0040) : 6 modes, 3 priorités, 2 compétences;
+                // puis les services rendus (ADR-0043) : 7 statuts de réalisation, 3 motifs, aucune tâche;
                 // enfin la continuité (ADR-0044) : 4 motifs de transfert, 3 motifs de suspension.
-                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(156)));
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(166)));
 
         String application = "/api/exploitation/etablissements/" + cible.code() + "/modeles-de-parametrage/" + code
                 + "/application";

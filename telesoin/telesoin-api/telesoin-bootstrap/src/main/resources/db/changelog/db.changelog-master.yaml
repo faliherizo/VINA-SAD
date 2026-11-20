@@ -173,6 +173,10 @@ databaseChangeLog:
   - include:
       file: db/changelog/086-planification-des-interventions.sql
   - include:
+      file: db/changelog/087-signature-des-documents.sql
+  - include:
       file: db/changelog/088-chronologie-du-dossier.sql
+  - include:
+      file: db/changelog/089-services-rendus.sql
   - include:
       file: db/changelog/090-continuite-des-suivis.sql

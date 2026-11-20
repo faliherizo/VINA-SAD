@@ -25,6 +25,8 @@ import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
+import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
@@ -626,6 +628,52 @@ public class ConfigurationReferentiels {
     }
 
     /**
+     * Statuts de réalisation d'un service (critère 7.2 du Devis, ADR-0043) : un par nature que le critère
+     * distingue, avec ses mots. L'attribut « nature » est lu par le code — il décide de la réalisation, de la
+     * justification et des écarts; un statut ajouté sans se prononcer est « non réalisé », la lecture qui
+     * fait justifier et signaler plutôt que taire.
+     */
+    @Bean
+    public TypeDeReferentiel statutDeRealisation() {
+        String nature = ReferentielsDesServicesRendus.ATTRIBUT_NATURE;
+        return TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.STATUT, "services-rendus")
+                .attribut(ChampDeConfiguration.choix(nature, NatureDeRealisation.NON_REALISE.name(),
+                        java.util.Arrays.stream(NatureDeRealisation.values()).map(Enum::name).toArray(String[]::new)))
+                .valeurs(de("REALISE", "Réalisé").enAnglais("Delivered").avec(nature, "REALISE"),
+                        de("PARTIELLEMENT_REALISE", "Partiellement réalisé").enAnglais("Partially delivered")
+                                .avec(nature, "PARTIELLEMENT_REALISE"),
+                        de("NON_REALISE", "Non réalisé").enAnglais("Not delivered").avec(nature, "NON_REALISE"),
+                        de("REFUSE", "Refusé").enAnglais("Refused").avec(nature, "REFUSE"),
+                        de("ANNULE", "Annulé").enAnglais("Cancelled").avec(nature, "ANNULE"),
+                        de("REPORTE", "Reporté").enAnglais("Postponed").avec(nature, "REPORTE"),
+                        de("REMPLACE", "Remplacé").enAnglais("Replaced").avec(nature, "REMPLACE"));
+    }
+
+    /**
+     * Motifs qui justifient un service non entièrement réalisé (critère 7.3, ADR-0043). Trois semences
+     * génériques, à valider avec l'organisme; « Autre motif » exige une précision. La liste réelle est celle
+     * de l'établissement.
+     */
+    @Bean
+    public TypeDeReferentiel motifDeNonRealisation() {
+        String precision = ReferentielsDesServicesRendus.ATTRIBUT_PRECISION_EXIGEE;
+        return TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.MOTIF, "services-rendus")
+                .attribut(ChampDeConfiguration.booleen(precision, false))
+                .valeurs(de("USAGER_ABSENT", "Usager absent").enAnglais("Client not present").avec(precision, "false"),
+                        de("DEMANDE_DE_L_USAGER", "À la demande de l'usager").enAnglais("At the client's request")
+                                .avec(precision, "false"),
+                        de("AUTRE", "Autre motif").enAnglais("Other reason").avec(precision, "true"));
+    }
+
+    /**
+     * Tâches réalisées au cours d'un service (critère 7.1, ADR-0043). Aucune semence : les tâches d'un
+     * service (soins, aide, accompagnement) sont celles de l'organisme, à saisir par lui.
+     */
+    @Bean
+    public TypeDeReferentiel tacheRealisee() {
+        return TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.TACHE, "services-rendus");
+    }
+
      * Motifs d'un remplacement ou d'un transfert de charge (critères 2.7, 5.5 et 5.12, ADR-0044). Semences
      * génériques, à valider avec l'organisme : les situations que le critère 2.7 nomme (absence, remplacement,
      * changement d'intervenant, transfert de charge); aucune règle n'y est attachée.

@@ -1,0 +1,65 @@
+package ca.vinaitsolution.telesoin.application.signature;
+
+import ca.vinaitsolution.telesoin.domain.signature.Etape;
+import ca.vinaitsolution.telesoin.domain.signature.EtatDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.Issue;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/** Ce que les écrans de la signature reçoivent (ADR-0041). */
+public final class VuesDesSignatures {
+
+    private VuesDesSignatures() {
+    }
+
+    /** Ce qu'une personne peut faire maintenant sur un document; un refus accompagne cosigner et approuver. */
+    public enum Action {
+        SIGNER, COSIGNER, APPROUVER
+    }
+
+    /**
+     * Une règle : pour un document signé, celle qui a été figée à sa signature; sinon celle du jour.
+     *
+     * @param publication absente pour la règle figée d'un document, qui ne répète pas sa publication
+     */
+    public record VueRegle(int version, LocalDate enVigueurLe, boolean signatureRequise, VueRole cosignataire,
+                           VueRole approbateur, VuePublication publication) {
+    }
+
+    public record VuePublication(String par, Instant le, String leLocal, String motif) {
+    }
+
+    public record VueRole(String code, String libelle) {
+    }
+
+    /** Un acte, l'instant donné aussi au calendrier et au fuseau de l'établissement. */
+    public record VueActe(Etape etape, Issue issue, String identifiant, String nom, VueRole qualite,
+                          String profession, Instant le, String leLocal, String motif) {
+    }
+
+    /**
+     * L'état de signature d'un document.
+     *
+     * @param integre vrai si le contenu relu a toujours l'empreinte signée; absent avant la signature
+     */
+    public record VueDuDocument(String type, String libelleDuType, String document, String titre, String auteur,
+                                EtatDeSignature etat, String empreinte, Boolean integre, VueRegle regle,
+                                List<VueActe> actes, List<Action> actions, String fuseau) {
+    }
+
+    /** Un document qui attend de cette personne sa cosignature ou son approbation. */
+    public record VueATraiter(UUID usager, String nomDeLUsager, String type, String libelleDuType, String document,
+                              String titre, String auteur, Instant signeLe, String signeLeLocal, Etape etape,
+                              VueRole role) {
+    }
+
+    /** Les versions de la règle d'un type de document. */
+    public record VueDuType(String code, String libelle, VueRegle enVigueur, List<VueRegle> versions) {
+    }
+
+    /** Les règles de l'établissement, et les rôles qu'une règle peut exiger. */
+    public record VueDesRegles(LocalDate aujourdHui, List<VueDuType> types, List<VueRole> roles) {
+    }
+}

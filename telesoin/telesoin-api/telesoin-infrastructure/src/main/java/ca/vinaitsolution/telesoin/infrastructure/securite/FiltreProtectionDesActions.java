@@ -39,6 +39,9 @@ public class FiltreProtectionDesActions extends OncePerRequestFilter {
 
     private static final AntPathMatcher CORRESPONDANCE = new AntPathMatcher();
 
+    /** La preuve d'identité qu'un acte de signature a déjà consommée (ADR-0041). */
+    static final String PREUVE_CONSOMMEE_A = "telesoin.session.preuve-consommee-a";
+
     private final Clock horloge;
 
     public FiltreProtectionDesActions(Clock horloge) {
@@ -63,7 +66,25 @@ public class FiltreProtectionDesActions extends OncePerRequestFilter {
                     "Cette action exige de confirmer votre identité.");
             return;
         }
+        if (ActionsSensibles.estUnActeDeSignature(requete) && !consommer(session)) {
+            RefusDeSession.ecrire(reponse, HttpServletResponse.SC_FORBIDDEN, "reauthentification-exigee",
+                    "Chaque signature exige de confirmer votre identité.");
+            return;
+        }
         chaine.doFilter(requete, reponse);
+    }
+
+    /**
+     * Une preuve d'identité ne sert qu'à un acte de signature (ADR-0041) : on la marque consommée avant
+     * l'acte, qu'il aboutisse ou non — un acte refusé se retente après une nouvelle preuve.
+     */
+    private static boolean consommer(HttpSession session) {
+        Object preuve = session.getAttribute(EtablirLaSessionHttp.AUTHENTIFIEE_A);
+        if (preuve.equals(session.getAttribute(PREUVE_CONSOMMEE_A))) {
+            return false;
+        }
+        session.setAttribute(PREUVE_CONSOMMEE_A, preuve);
+        return true;
     }
 
     private boolean preuveRecente(HttpSession session) {

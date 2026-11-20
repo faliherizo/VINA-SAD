@@ -1,0 +1,301 @@
+import { Page, Route } from '@playwright/test';
+
+import { identiteDuScenario } from './connexion';
+import { EQUIPE_DE_PLANIFICATION } from './planification-simulee';
+
+/**
+ * Doublure des services rendus (lot G, critères 7.1 à 7.6 et 9.1, ADR-0043), avec un état propre à la page
+ * que les écritures modifient et que les lectures relisent — comme le serveur.
+ *
+ * <p>Reprend les règles du serveur qui se voient à l'écran : un statut est exigé; une nature qui n'est pas
+ * « réalisé » exige un motif; « Autre motif » exige une précision; la saisie administrative cite sa
+ * provenance; un service ne se confirme qu'une fois; une correction est motivée, une seule attend à la
+ * fois, et son auteur ne la tranche pas; un refus est motivé. Le mécanisme offert dépend du compte :
+ * l'intervenante assignée confirme elle-même, le pilotage saisit a posteriori.
+ */
+
+export const VISITE = 'e3100000-0000-4000-8000-000000000001';
+export const RENCONTRE = 'e3100000-0000-4000-8000-000000000002';
+export const VISITE_PASSEE = 'e3100000-0000-4000-8000-000000000003';
+
+type Nature = 'REALISE' | 'PARTIELLEMENT_REALISE' | 'NON_REALISE' | 'REFUSE' | 'ANNULE' | 'REPORTE' | 'REMPLACE';
+type Valeur = { id: string; libelle: string };
+
+const STATUTS: { id: string; libelle: string; nature: Nature }[] = [
+  { id: 'e4000000-0000-4000-8000-000000000001', libelle: 'Réalisé', nature: 'REALISE' },
+  { id: 'e4000000-0000-4000-8000-000000000002', libelle: 'Partiellement réalisé', nature: 'PARTIELLEMENT_REALISE' },
+  { id: 'e4000000-0000-4000-8000-000000000003', libelle: 'Non réalisé', nature: 'NON_REALISE' },
+  { id: 'e4000000-0000-4000-8000-000000000004', libelle: 'Refusé', nature: 'REFUSE' },
+  { id: 'e4000000-0000-4000-8000-000000000005', libelle: 'Annulé', nature: 'ANNULE' },
+  { id: 'e4000000-0000-4000-8000-000000000006', libelle: 'Reporté', nature: 'REPORTE' },
+  { id: 'e4000000-0000-4000-8000-000000000007', libelle: 'Remplacé', nature: 'REMPLACE' },
+];
+const MOTIFS = [
+  { id: 'e4100000-0000-4000-8000-000000000001', libelle: 'Usager absent', precisionExigee: false },
+  { id: 'e4100000-0000-4000-8000-000000000002', libelle: 'À la demande de l\'usager', precisionExigee: false },
+  { id: 'e4100000-0000-4000-8000-000000000003', libelle: 'Autre motif', precisionExigee: true },
+];
+// Aucune tâche n'est semée par le serveur : celles-ci sont propres à la doublure, comme si l'établissement
+// les avait saisies à l'écran Référentiels.
+const TACHES: Valeur[] = [
+  { id: 'e4200000-0000-4000-8000-000000000001', libelle: 'Prise des signes vitaux' },
+  { id: 'e4200000-0000-4000-8000-000000000002', libelle: 'Changement de pansement' },
+];
+const SERVICES: Valeur[] = [
+  { id: 'e4300000-0000-4000-8000-000000000001', libelle: 'Soins infirmiers' },
+  { id: 'e4300000-0000-4000-8000-000000000002', libelle: 'Aide à domicile' },
+];
+const A_JUSTIFIER: Nature[] = ['PARTIELLEMENT_REALISE', 'NON_REALISE', 'REFUSE', 'ANNULE', 'REPORTE', 'REMPLACE'];
+const LIBELLES_DES_ECARTS: Record<string, string> = {
+  SANS_AUTORISATION: 'Sans autorisation : aucune demande ni aucun plan en vigueur ne l\'autorise',
+  NON_CONFIRME: 'Occurrence passée dont le service n\'est pas confirmé',
+  NON_ENTIEREMENT_REALISE: 'Service qui n\'a pas été entièrement réalisé',
+  SERVICE_DIFFERENT_DU_PLANIFIE: 'Service rendu différent du service planifié',
+};
+
+interface Prevue {
+  occurrence: string;
+  jour: string;
+  debut: string;
+  fin: string;
+  usager: string | null;
+  intervenants: string[];
+  lieu: string;
+  dureeMinutes: number;
+  autorisee: boolean;
+}
+
+interface VersionSimulee {
+  numero: number;
+  statut: Valeur;
+  nature: Nature;
+  service: Valeur;
+  debut: string | null;
+  fin: string | null;
+  dureeMinutes: number | null;
+  lieu: string | null;
+  taches: Valeur[];
+  motif: Valeur | null;
+  precision: string | null;
+  auteur: string;
+  le: string;
+  mecanisme: string;
+  provenance: string | null;
+  motifDeCorrection: string | null;
+  decision: { approuvee: boolean; par: string; le: string; motif: string | null } | null;
+}
+
+interface ServiceSimule {
+  identifiant: string;
+  occurrence: string;
+  versions: VersionSimulee[];
+}
+
+const PREVUES: Prevue[] = [
+  { occurrence: VISITE, jour: '2026-11-24', debut: '2026-11-24T09:00:00', fin: '2026-11-24T09:45:00',
+    usager: 'Boucher, Sophie', intervenants: ['inf.tremblay'], lieu: '1200, rue des Érables, Québec',
+    dureeMinutes: 45, autorisee: true },
+  { occurrence: RENCONTRE, jour: '2026-11-24', debut: '2026-11-24T13:00:00', fin: '2026-11-24T14:00:00',
+    usager: null, intervenants: [], lieu: 'CLSC de Charlesbourg, salle 2', dureeMinutes: 60, autorisee: true },
+  { occurrence: VISITE_PASSEE, jour: '2026-11-20', debut: '2026-11-20T10:00:00', fin: '2026-11-20T10:30:00',
+    usager: 'Boucher, Sophie', intervenants: ['inf.tremblay'], lieu: '1200, rue des Érables, Québec',
+    dureeMinutes: 30, autorisee: false },
+];
+
+const refus = (route: Route, statut: number, detail: string) =>
+  route.fulfill({ status: statut, contentType: 'application/problem+json', json: { status: statut, detail } });
+const corps = (route: Route) => (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+const texte = (valeur: unknown) => (typeof valeur === 'string' && valeur.trim() ? valeur.trim() : null);
+
+export async function simulerLesServicesRendus(page: Page): Promise<void> {
+  // La visite passée a été confirmée « non réalisée » par l'intervenante, qui en a proposé la correction :
+  // elle attend l'approbation du pilotage.
+  const services: ServiceSimule[] = [{
+    identifiant: 'e4900000-0000-4000-8000-000000000099', occurrence: VISITE_PASSEE, versions: [
+      { numero: 1, statut: { id: STATUTS[2].id, libelle: STATUTS[2].libelle }, nature: 'NON_REALISE',
+        service: SERVICES[0], debut: null, fin: null, dureeMinutes: null, lieu: null, taches: [],
+        motif: { id: MOTIFS[0].id, libelle: MOTIFS[0].libelle }, precision: null, auteur: 'inf.tremblay',
+        le: '2026-11-20T11:00:00', mecanisme: 'PAR_L_INTERVENANT', provenance: null, motifDeCorrection: null,
+        decision: null },
+      { numero: 2, statut: { id: STATUTS[0].id, libelle: STATUTS[0].libelle }, nature: 'REALISE',
+        service: SERVICES[0], debut: '2026-11-20T10:05:00', fin: '2026-11-20T10:35:00', dureeMinutes: 30,
+        lieu: '1200, rue des Érables, Québec', taches: [TACHES[0]], motif: null, precision: null,
+        auteur: 'inf.tremblay', le: '2026-11-21T08:00:00', mecanisme: 'PAR_L_INTERVENANT', provenance: null,
+        motifDeCorrection: 'L’usagère était là : saisie sur la mauvaise visite', decision: null },
+    ],
+  }];
+  let compteur = 0;
+  const moi = () => identiteDuScenario()?.identifiant ?? 'inf.tremblay';
+  const pilote = () => (identiteDuScenario()?.roles ?? []).includes('ROLE_TS_PILOTAGE');
+  const intervenant = () => (identiteDuScenario()?.roles ?? []).includes('ROLE_TS_INTERVENANT');
+
+  const mecanismes = (prevue: Prevue) => [
+    ...(intervenant() && prevue.intervenants.includes(moi()) ? ['PAR_L_INTERVENANT'] : []),
+    ...(pilote() ? ['SAISIE_ADMINISTRATIVE'] : []),
+  ];
+  const enAttente = (service: ServiceSimule) =>
+    service.versions.find((version) => version.numero > 1 && version.decision === null) ?? null;
+  const enVigueur = (service: ServiceSimule) =>
+    [...service.versions].reverse().find((version) => version.numero === 1 || version.decision?.approuvee)!;
+  const situation = (service: ServiceSimule, version: VersionSimulee) => {
+    if (version === enVigueur(service)) return 'EN_VIGUEUR';
+    if (version.numero > 1 && version.decision === null) return 'EN_ATTENTE';
+    return version.decision && !version.decision.approuvee ? 'REFUSEE' : 'REMPLACEE';
+  };
+  const vueDuService = (service: ServiceSimule) => ({
+    identifiant: service.identifiant, occurrence: service.occurrence,
+    versions: service.versions.map((version) => ({ ...version, situation: situation(service, version) })),
+    correctionEnAttente: enAttente(service)?.numero ?? null,
+  });
+  const ecarts = (prevue: Prevue) => {
+    const service = services.find((s) => s.occurrence === prevue.occurrence);
+    const natures: string[] = [];
+    if (prevue.usager && !prevue.autorisee) natures.push('SANS_AUTORISATION');
+    if (!service && prevue.jour < '2026-11-23') natures.push('NON_CONFIRME');
+    if (service) {
+      const vigueur = enVigueur(service);
+      if (vigueur.nature !== 'REALISE') natures.push('NON_ENTIEREMENT_REALISE');
+      if (vigueur.service.id !== SERVICES[0].id) natures.push('SERVICE_DIFFERENT_DU_PLANIFIE');
+    }
+    return natures.map((nature) => ({ nature, libelle: LIBELLES_DES_ECARTS[nature] }));
+  };
+  const vue = (prevue: Prevue) => {
+    const service = services.find((s) => s.occurrence === prevue.occurrence) ?? null;
+    const offerts = mecanismes(prevue);
+    const attente = service ? enAttente(service) : null;
+    return {
+      occurrence: prevue.occurrence, jour: prevue.jour, debut: prevue.debut, fin: prevue.fin, usager: prevue.usager,
+      equipe: 'Soutien à domicile Est', service: SERVICES[0], lieu: prevue.lieu, dureeMinutes: prevue.dureeMinutes,
+      annulee: false, intervenants: prevue.intervenants, mecanismes: offerts,
+      peutProposer: service !== null && offerts.length > 0,
+      peutApprouver: attente !== null && attente.auteur !== moi() && pilote(),
+      serviceRendu: service ? vueDuService(service) : null, ecarts: ecarts(prevue),
+      choix: { statuts: STATUTS, motifs: MOTIFS, taches: TACHES, services: SERVICES, naturesAJustifier: A_JUSTIFIER },
+    };
+  };
+
+  /** La version saisie, ou le refus que le serveur opposerait. */
+  const lireLeConstat = (saisie: Record<string, unknown>, prevue: Prevue, numero: number,
+                         motifDeCorrection: string | null): VersionSimulee | [number, string] => {
+    const mode = String(saisie['mode'] ?? '');
+    if (!mecanismes(prevue).includes(mode)) {
+      return [403, 'Ce mécanisme de confirmation ne vous est pas permis sur cette occurrence.'];
+    }
+    if (mode === 'SAISIE_ADMINISTRATIVE' && !texte(saisie['provenance'])) {
+      return [422, 'Une saisie a posteriori cite sa provenance : feuille de route, appel de l\'intervenant…'];
+    }
+    const statut = STATUTS.find((s) => s.id === saisie['statut']);
+    if (!statut) return [422, 'Dites ce qu\'il est advenu du service : choisissez son statut.'];
+    const motif = MOTIFS.find((m) => m.id === saisie['motif']) ?? null;
+    if (A_JUSTIFIER.includes(statut.nature) && !motif) {
+      return [422, 'Ce service n\'a pas été entièrement réalisé : choisissez le motif qui le justifie.'];
+    }
+    if (motif?.precisionExigee && !texte(saisie['precision'])) {
+      return [422, 'Ce motif demande une précision : expliquez ce qui s\'est passé.'];
+    }
+    const rendu = statut.nature === 'REALISE' || statut.nature === 'PARTIELLEMENT_REALISE';
+    if (rendu && (!saisie['debut'] || !saisie['fin'])) {
+      return [422, 'Un service rendu dit quand il a commencé et quand il a fini.'];
+    }
+    const debut = rendu ? String(saisie['debut']) : null;
+    const fin = rendu ? String(saisie['fin']) : null;
+    const minutes = debut && fin ? (Date.parse(fin) - Date.parse(debut)) / 60000 : null;
+    return {
+      numero, statut: { id: statut.id, libelle: statut.libelle }, nature: statut.nature,
+      service: SERVICES.find((s) => s.id === saisie['service']) ?? SERVICES[0], debut, fin,
+      dureeMinutes: rendu ? Number(saisie['dureeMinutes'] ?? minutes) : null,
+      lieu: rendu ? texte(saisie['lieu']) ?? prevue.lieu : null,
+      taches: rendu ? TACHES.filter((t) => ((saisie['taches'] ?? []) as string[]).includes(t.id)) : [],
+      motif: motif ? { id: motif.id, libelle: motif.libelle } : null, precision: motif ? texte(saisie['precision']) : null,
+      auteur: moi(), le: '2026-11-24T15:00:00', mecanisme: mode,
+      provenance: mode === 'SAISIE_ADMINISTRATIVE' ? texte(saisie['provenance']) : null, motifDeCorrection,
+      decision: null,
+    };
+  };
+
+  await page.route('**/api/services-rendus/**', async (route) => {
+    const requete = route.request();
+    const url = new URL(requete.url());
+    const chemin = decodeURIComponent(url.pathname.replace(/^.*\/api\/services-rendus/, ''));
+    const methode = requete.method();
+
+    const occurrence = /^\/occurrences\/([^/]+)$/.exec(chemin);
+    if (occurrence) {
+      const prevue = PREVUES.find((p) => p.occurrence === occurrence[1]);
+      if (!prevue) return refus(route, 404, `Occurrence introuvable : ${occurrence[1]}`);
+      if (methode === 'GET') return route.fulfill({ json: vue(prevue) });
+      if (services.some((s) => s.occurrence === prevue.occurrence)) {
+        return refus(route, 422, 'Ce service est déjà confirmé : proposez plutôt une correction.');
+      }
+      const lue = lireLeConstat(corps(route), prevue, 1, null);
+      if (Array.isArray(lue)) return refus(route, lue[0], lue[1]);
+      services.push({ identifiant: `e4900000-0000-4000-8000-${String(++compteur).padStart(12, '0')}`,
+        occurrence: prevue.occurrence, versions: [lue] });
+      return route.fulfill({ status: 201, json: vue(prevue) });
+    }
+
+    const correction = /^\/([^/]+)\/corrections(?:\/(\d+)\/decision)?$/.exec(chemin);
+    if (correction && methode === 'POST') {
+      const service = services.find((s) => s.identifiant === correction[1]);
+      if (!service) return refus(route, 404, `Service rendu introuvable : ${correction[1]}`);
+      const prevue = PREVUES.find((p) => p.occurrence === service.occurrence)!;
+      const saisie = corps(route);
+      if (!correction[2]) {
+        if (enAttente(service)) return refus(route, 422, 'Une correction attend déjà son approbation : faites-la trancher d\'abord.');
+        const motif = texte(saisie['motif']);
+        if (!motif) return refus(route, 422, 'Une correction dit pourquoi elle corrige : le motif est obligatoire.');
+        const lue = lireLeConstat((saisie['constat'] ?? {}) as Record<string, unknown>, prevue,
+          service.versions.length + 1, motif);
+        if (Array.isArray(lue)) return refus(route, lue[0], lue[1]);
+        service.versions.push(lue);
+        return route.fulfill({ status: 201, json: vue(prevue) });
+      }
+      if (!pilote()) return refus(route, 403, 'Permission requise absente : services-rendus.corrections.approuver');
+      const attendue = enAttente(service);
+      if (!attendue || attendue.numero !== Number(correction[2])) {
+        return refus(route, 422, `La version ${correction[2]} n'attend aucune approbation.`);
+      }
+      if (attendue.auteur === moi()) {
+        return refus(route, 422, 'On n\'approuve pas sa propre correction : une autre personne en décide.');
+      }
+      const approuver = saisie['approuver'] === true;
+      const motif = texte(saisie['motif']);
+      if (!approuver && !motif) return refus(route, 422, 'Un refus dit pourquoi : le motif est obligatoire.');
+      attendue.decision = { approuvee: approuver, par: moi(), le: '2026-11-24T16:00:00', motif };
+      return route.fulfill({ json: vue(prevue) });
+    }
+
+    if (chemin === '/corrections' && methode === 'GET') {
+      if (!pilote()) return refus(route, 403, 'Permission requise absente : services-rendus.corrections.approuver');
+      return route.fulfill({ json: services.filter((s) => enAttente(s)).map((service) => {
+        const prevue = PREVUES.find((p) => p.occurrence === service.occurrence)!;
+        const proposee = enAttente(service)!;
+        return { serviceRendu: service.identifiant, occurrence: service.occurrence, jour: prevue.jour,
+          usager: prevue.usager, equipe: 'Soutien à domicile Est',
+          enVigueur: { ...enVigueur(service), situation: 'EN_VIGUEUR' },
+          proposee: { ...proposee, situation: 'EN_ATTENTE' }, peutDecider: proposee.auteur !== moi() };
+      }) });
+    }
+
+    if (chemin === '/ecarts' && methode === 'GET') {
+      if (!pilote()) return refus(route, 403, 'Permission requise absente : services-rendus.ecarts.consulter');
+      const au = url.searchParams.get('au') ?? '2026-11-24';
+      const du = url.searchParams.get('du') ?? '2026-11-18';
+      const equipe = url.searchParams.get('equipe');
+      if (du > au) return refus(route, 422, 'La période va du premier au dernier jour, 31 jours au plus.');
+      if (equipe && equipe !== EQUIPE_DE_PLANIFICATION) return refus(route, 404, `Équipe introuvable : ${equipe}`);
+      const visees = PREVUES.filter((p) => p.jour >= du && p.jour <= au);
+      return route.fulfill({ json: {
+        du, au, equipe, equipes: [{ id: EQUIPE_DE_PLANIFICATION, libelle: 'Soutien à domicile Est' }],
+        occurrencesRapprochees: visees.length,
+        lignes: visees.map((prevue) => {
+          const service = services.find((s) => s.occurrence === prevue.occurrence);
+          return { occurrence: prevue.occurrence, jour: prevue.jour, debut: prevue.debut, usager: prevue.usager,
+            equipe: 'Soutien à domicile Est', service: SERVICES[0], intervenants: prevue.intervenants,
+            statut: service ? enVigueur(service).statut.libelle : null, ecarts: ecarts(prevue) };
+        }).filter((ligne) => ligne.ecarts.length > 0),
+      } });
+    }
+    return refus(route, 404, 'Adresse des services rendus inconnue de la doublure.');
+  });
+}

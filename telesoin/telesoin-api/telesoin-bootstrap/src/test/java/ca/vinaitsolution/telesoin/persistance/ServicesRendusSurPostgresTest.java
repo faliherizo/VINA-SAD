@@ -1,0 +1,268 @@
+package ca.vinaitsolution.telesoin.persistance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * Lot G — critères 7.1 à 7.5 et 2.3 du Devis, de bout en bout sur la vraie base (ADR-0043) : l'occurrence
+ * d'hier, planifiée d'après une demande et un plan, est confirmée par l'intervenante assignée, corrigée,
+ * puis la correction est tranchée par le pilotage; la demande reçoit sa première intervention; la file des
+ * écarts rapproche autorisé, planifié et rendu; la base refuse toute réécriture.
+ */
+@AutoConfigureMockMvc
+@DisplayName("Services rendus sur PostgreSQL (critères 7.1 à 7.5, 2.3)")
+class ServicesRendusSurPostgresTest extends SurPostgresReel {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
+    private static final String INTERVENANTE = "essai.services.intervenante";
+    private static final String PILOTE = "essai.services.pilote";
+
+    @Autowired private MockMvc mvc;
+    @Autowired private JdbcTemplate jdbc;
+
+    private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
+                                                       IdentifiantEtablissement etablissement, String utilisateur,
+                                                       String role) {
+        return requete.header("X-Telesoin-Utilisateur", utilisateur)
+                .header("X-Telesoin-Etablissement", etablissement.code())
+                .header("X-Telesoin-Roles", role)
+                .contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private static MockHttpServletRequestBuilder pilote(MockHttpServletRequestBuilder requete,
+                                                        IdentifiantEtablissement etablissement) {
+        return comme(requete, etablissement, PILOTE, "ROLE_TS_PILOTAGE");
+    }
+
+    private static MockHttpServletRequestBuilder intervenante(MockHttpServletRequestBuilder requete,
+                                                              IdentifiantEtablissement etablissement) {
+        return comme(requete, etablissement, INTERVENANTE, "ROLE_TS_INTERVENANT");
+    }
+
+    private JsonNode lire(MockHttpServletRequestBuilder requete) throws Exception {
+        var reponse = mvc.perform(requete).andReturn().getResponse();
+        String corps = reponse.getContentAsString(StandardCharsets.UTF_8);
+        assertThat(reponse.getStatus()).as(corps).isBetween(200, 299);
+        return JSON.readTree(corps);
+    }
+
+    private UUID valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
+        for (JsonNode valeur : lire(pilote(get("/api/referentiels/" + type), ici))) {
+            if (valeur.get("code").asText().equals(code)) {
+                return UUID.fromString(valeur.get("id").asText());
+            }
+        }
+        throw new AssertionError("valeur absente des semences : " + type + "/" + code);
+    }
+
+    private UUID premiere(IdentifiantEtablissement ici, String type) throws Exception {
+        return UUID.fromString(lire(pilote(get("/api/referentiels/" + type), ici)).get(0).get("id").asText());
+    }
+
+    private UUID usager(IdentifiantEtablissement ici) throws Exception {
+        return UUID.fromString(lire(comme(post("/api/registre-usagers"), ici, "essai.inscription",
+                "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay",
+                "prenom", "Louise", "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))))
+                .get("identifiant").asText());
+    }
+
+    private static String nam() {
+        String debut = "SERV%02d%02d%02d".formatted(ThreadLocalRandom.current().nextInt(50, 100),
+                ThreadLocalRandom.current().nextInt(1, 13), ThreadLocalRandom.current().nextInt(1, 29));
+        return IntStream.rangeClosed(0, 99).mapToObj(fin -> debut + "%02d".formatted(fin))
+                .filter(candidat -> {
+                    try {
+                        new ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie(candidat);
+                        return true;
+                    } catch (RuntimeException invalide) {
+                        return false;
+                    }
+                }).findFirst().orElseThrow();
+    }
+
+    /** L'occurrence d'hier, d'une heure, d'après une demande et un plan, assignée à l'intervenante. */
+    private record Prevu(UUID equipe, UUID demande, UUID occurrence, Instant debut) {
+    }
+
+    private Prevu prevoir(IdentifiantEtablissement ici, UUID louise) throws Exception {
+        String code = ici.code();
+        UUID equipe = UUID.randomUUID();
+        jdbc.update("insert into equipe (identifiant, etablissement, code_point_de_service, libelle, active) "
+                + "values (?, ?, 'CLSC', 'Soutien à domicile', true)", equipe, code);
+        for (String membre : List.of(INTERVENANTE, PILOTE)) {
+            jdbc.update("insert into equipe_membre (equipe_id, identifiant_utilisateur) values (?, ?)", equipe, membre);
+        }
+        // Uniquement des valeurs semées, avec leurs libellés : l'écran du service rendu liste les services.
+        UUID soins = valeur(ici, "service-offert", "SOINS_INFIRMIERS");
+        UUID visite = valeur(ici, "mode-d-intervention", "VISITE_A_DOMICILE");
+        UUID reguliere = valeur(ici, "priorite-d-intervention", "REGULIERE");
+        UUID demande = UUID.randomUUID();
+        jdbc.update("insert into demande_service (identifiant, etablissement, usager_id, service_valeur_id, "
+                + "provenance_valeur_id, priorite_valeur_id, objet, recue_a, equipe_id, etat, nature, version_du_cycle) "
+                + "values (?, ?, ?, ?, ?, ?, 'Soins de plaie', ?, ?, 'RECUE', 'NOUVELLE', 1)", demande, code, louise, soins,
+                premiere(ici, "provenance-de-demande"), premiere(ici, "priorite-de-demande"),
+                LocalDateTime.now(ZoneOffset.UTC).minusDays(20), equipe);
+        UUID plan = UUID.randomUUID();
+        UUID type = UUID.randomUUID();
+        jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
+                + "values (?, ?, 'type-de-plan', 'TYPE-SERVICES', null, 99, true)", type, code);
+        jdbc.update("insert into plan_intervention (identifiant, etablissement, usager_id, type_valeur_id, titre, "
+                + "demande_service_id) values (?, ?, ?, ?, 'Plan de soins', ?)", plan, code, louise, type, demande);
+        jdbc.update("insert into plan_intervention_version (identifiant, plan_id, etablissement, usager_id, numero, "
+                + "en_vigueur_le, auteur, enregistree_a) values (?, ?, ?, ?, 1, ?, 'auteur', ?)", UUID.randomUUID(), plan,
+                code, louise, LocalDate.now(FUSEAU).minusDays(30), LocalDateTime.now(ZoneOffset.UTC).minusDays(30));
+
+        Instant debut = Instant.now().minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
+        UUID intervention = UUID.randomUUID();
+        jdbc.update("insert into intervention_planifiee (identifiant, etablissement, equipe_id, usager_id, "
+                + "service_valeur_id, mode_valeur_id, priorite_valeur_id, lieu, duree_minutes, fenetre_debut, "
+                + "fenetre_fin, premier_jour, demande_service_id, plan_intervention_id, creee_par, creee_a) values "
+                + "(?, ?, ?, ?, ?, ?, ?, '12, rue des Érables', 60, '08:00', '18:00', ?, ?, ?, ?, ?)", intervention, code,
+                equipe, louise, soins, visite, reguliere, LocalDate.ofInstant(debut, FUSEAU), demande, plan,
+                PILOTE, LocalDateTime.ofInstant(debut.minus(7, ChronoUnit.DAYS), ZoneOffset.UTC));
+        UUID occurrence = UUID.randomUUID();
+        jdbc.update("insert into occurrence_intervention (identifiant, intervention_id, etablissement, equipe_id, "
+                + "usager_id, jour, debut, fin, deplacee) values (?, ?, ?, ?, ?, ?, ?, ?, false)", occurrence, intervention,
+                code, equipe, louise, LocalDate.ofInstant(debut, FUSEAU), LocalDateTime.ofInstant(debut, ZoneOffset.UTC),
+                LocalDateTime.ofInstant(debut.plus(1, ChronoUnit.HOURS), ZoneOffset.UTC));
+        jdbc.update("insert into participant_occurrence (identifiant, occurrence_id, etablissement, usager_id, "
+                + "intervenant, assigne_par, assigne_a) values (?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), occurrence, code,
+                louise, INTERVENANTE, PILOTE, LocalDateTime.ofInstant(debut.minus(1, ChronoUnit.DAYS), ZoneOffset.UTC));
+        return new Prevu(equipe, demande, occurrence, debut);
+    }
+
+    @Test
+    @DisplayName("7.1 à 7.5, 2.3 — confirmé, corrigé, approuvé; première intervention constatée; écarts; ajout seul")
+    void confirmeCorrigeApprouve() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = usager(ici);
+        Prevu prevu = prevoir(ici, louise);
+        String occurrence = "/api/services-rendus/occurrences/" + prevu.occurrence();
+
+        // La tâche existe avant la première lecture : les référentiels se gardent en cache par établissement.
+        UUID pansement = UUID.randomUUID();
+        jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
+                + "values (?, ?, 'tache-realisee', 'PANSEMENT', null, 1, true)", pansement, ici.code());
+        jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) values (?, 'fr-CA', 'Pansement')",
+                pansement);
+        JsonNode avant = lire(intervenante(get(occurrence), ici));
+        assertThat(avant.get("mecanismes").get(0).asText()).isEqualTo("PAR_L_INTERVENANT");
+        assertThat(avant.get("usager").asText()).isEqualTo("Tremblay, Louise");
+
+        LocalDateTime debutLocal = LocalDateTime.ofInstant(prevu.debut(), FUSEAU);
+        Map<String, Object> confirmation = new HashMap<>(Map.of("mode", "PAR_L_INTERVENANT", "taches",
+                List.of(pansement.toString()),
+                "statut", valeur(ici, "statut-de-realisation", "REALISE").toString(),
+                "debut", debutLocal.toString(), "fin", debutLocal.plusMinutes(50).toString()));
+        mvc.perform(intervenante(post(occurrence), ici).content(JSON.writeValueAsString(confirmation)))
+                .andExpect(status().isCreated());
+        mvc.perform(intervenante(post(occurrence), ici).content(JSON.writeValueAsString(confirmation)))
+                .andExpect(status().isUnprocessableEntity());
+        assertThat(jdbc.queryForObject("select premiere_intervention_a from demande_service where identifiant = ?",
+                LocalDateTime.class, prevu.demande())).isEqualTo(LocalDateTime.ofInstant(prevu.debut(), ZoneOffset.UTC));
+
+        JsonNode confirme = lire(intervenante(get(occurrence), ici));
+        String service = confirme.get("serviceRendu").get("identifiant").asText();
+        assertThat(confirme.get("serviceRendu").get("versions").get(0).get("dureeMinutes").asInt()).isEqualTo(50);
+        assertThat(confirme.get("serviceRendu").get("versions").get(0).get("taches").get(0).get("libelle").asText())
+                .isEqualTo("Pansement");
+
+        Map<String, Object> correction = Map.of("motif", "L'usager était absent", "constat", Map.of(
+                "mode", "PAR_L_INTERVENANT", "statut", valeur(ici, "statut-de-realisation", "NON_REALISE").toString(),
+                "motif", valeur(ici, "motif-de-non-realisation", "USAGER_ABSENT").toString()));
+        mvc.perform(intervenante(post("/api/services-rendus/" + service + "/corrections"), ici)
+                        .content(JSON.writeValueAsString(correction)))
+                .andExpect(status().isCreated());
+
+        JsonNode file = lire(pilote(get("/api/services-rendus/corrections"), ici));
+        assertThat(file).hasSize(1);
+        assertThat(file.get(0).get("peutDecider").asBoolean()).isTrue();
+
+        mvc.perform(intervenante(post("/api/services-rendus/" + service + "/corrections/2/decision"), ici)
+                        .content(JSON.writeValueAsString(Map.of("approuver", true))))
+                .andExpect(status().isForbidden());
+        JsonNode decide = lire(pilote(post("/api/services-rendus/" + service + "/corrections/2/decision"), ici)
+                .content(JSON.writeValueAsString(Map.of("approuver", true))));
+        assertThat(decide.get("serviceRendu").get("versions").get(1).get("situation").asText()).isEqualTo("EN_VIGUEUR");
+        assertThat(decide.get("serviceRendu").get("versions").get(1).get("motif").get("libelle").asText())
+                .isEqualTo("Usager absent");
+
+        LocalDate hier = LocalDate.ofInstant(prevu.debut(), FUSEAU);
+        JsonNode ecarts = lire(pilote(get("/api/services-rendus/ecarts?du=" + hier + "&au=" + hier + "&equipe="
+                + prevu.equipe()), ici));
+        assertThat(ecarts.get("occurrencesRapprochees").asInt()).isEqualTo(1);
+        assertThat(ecarts.get("lignes").get(0).get("ecarts").findValuesAsText("nature"))
+                .contains("NON_ENTIEREMENT_REALISE");
+
+        assertThatThrownBy(() -> jdbc.update("update service_rendu_version set lieu = 'réécrit' where service_rendu_id = ?",
+                UUID.fromString(service))).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("delete from decision_correction_service where etablissement = ?",
+                ici.code())).hasMessageContaining("ajout seul");
+    }
+
+    @Test
+    @DisplayName("hors de l'établissement ou sans permission, rien ne se lit ni ne se confirme")
+    void cloisonne() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = usager(ici);
+        Prevu prevu = prevoir(ici, louise);
+        IdentifiantEtablissement ailleurs = nouvelEtablissement();
+
+        // Une intervention qui cite une demande et un plan introuvables : rien ne l'autorise.
+        UUID intervention = UUID.randomUUID();
+        LocalDateTime debut = LocalDateTime.ofInstant(prevu.debut(), ZoneOffset.UTC).plusHours(3);
+        jdbc.update("insert into intervention_planifiee (identifiant, etablissement, equipe_id, usager_id, "
+                + "service_valeur_id, mode_valeur_id, priorite_valeur_id, lieu, duree_minutes, fenetre_debut, "
+                + "fenetre_fin, premier_jour, demande_service_id, plan_intervention_id, creee_par, creee_a) select ?, "
+                + "etablissement, equipe_id, usager_id, service_valeur_id, mode_valeur_id, priorite_valeur_id, lieu, "
+                + "duree_minutes, fenetre_debut, fenetre_fin, premier_jour, ?, ?, creee_par, creee_a "
+                + "from intervention_planifiee where etablissement = ?", intervention, UUID.randomUUID(),
+                UUID.randomUUID(), ici.code());
+        UUID orpheline = UUID.randomUUID();
+        jdbc.update("insert into occurrence_intervention (identifiant, intervention_id, etablissement, equipe_id, "
+                + "usager_id, jour, debut, fin, deplacee) values (?, ?, ?, ?, ?, ?, ?, ?, false)", orpheline,
+                intervention, ici.code(), prevu.equipe(), louise, debut.toLocalDate(), debut, debut.plusHours(1));
+        jdbc.update("insert into participant_occurrence (identifiant, occurrence_id, etablissement, usager_id, "
+                + "intervenant, assigne_par, assigne_a) values (?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), orpheline,
+                ici.code(), louise, INTERVENANTE, PILOTE, debut.minusDays(1));
+        assertThat(lire(intervenante(get("/api/services-rendus/occurrences/" + orpheline), ici)).get("ecarts")
+                .findValuesAsText("nature")).contains("SANS_AUTORISATION");
+
+        mvc.perform(intervenante(get("/api/services-rendus/occurrences/" + prevu.occurrence()), ailleurs))
+                .andExpect(status().isNotFound());
+        mvc.perform(comme(get("/api/services-rendus/occurrences/" + prevu.occurrence()), ici, "essai.parc",
+                "ROLE_TS_PARC")).andExpect(status().isForbidden());
+        mvc.perform(intervenante(get("/api/services-rendus/ecarts"), ici)).andExpect(status().isForbidden());
+        mvc.perform(pilote(get("/api/services-rendus/ecarts?du=2027-01-10&au=2027-01-01"), ici))
+                .andExpect(status().isUnprocessableEntity());
+    }
+}

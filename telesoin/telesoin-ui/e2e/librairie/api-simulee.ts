@@ -6,10 +6,12 @@ import { modeDEmploiLivre } from './mode-d-emploi-livre';
 import { simulerLesDemandes } from './demandes-simulees';
 import { simulerLesHoraires } from './horaires-simules';
 import { simulerLaPlanification } from './planification-simulee';
+import { simulerLesServicesRendus } from './services-rendus-simules';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
 import { simulerLeSoutien } from './soutien-simule';
+import { simulerLesSignatures } from './signatures-simulees';
 import { simulerLesNotesDeVersion } from './notes-de-version-simulees';
 import { simulerLaConsignation } from './consignation-simulee';
 import { simulerLaChronologieDuDossier } from './chronologie-du-dossier-simulee';
@@ -693,6 +695,7 @@ const MODULES_DECLARES: readonly string[] = [
   'plateforme', 'referentiel', 'identite', 'modele', 'organisation', 'usager', 'questionnaires',
   'telesurveillance', 'dossier-sante', 'education', 'espace-usager', 'objets-connectes',
   'communication', 'rapports', 'ia-assistance', 'demandes', 'conservation', 'horaires', 'planification',
+  'services-rendus',
 ];
 
 /**
@@ -711,9 +714,10 @@ const ECRANS_WEB: readonly string[] = [
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
-  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda',
+  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/services-rendus',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
+  '/signatures', '/signatures/regles',
   '/exploitation/notes-de-version', '/regles-de-consignation',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -2531,6 +2535,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLesHoraires(page);
   // Lot E2 (critères 5.2, 5.3, 5.8) : planification, assignation contrôlée et agenda unifié.
   await simulerLaPlanification(page);
+  // Lot G (critères 7.1 à 7.6, 9.1) : services rendus, corrections et file des écarts.
+  await simulerLesServicesRendus(page);
   // Lot K1 (critères 11.2 à 11.4) : rapports filtrés et triés, vues enregistrées, détail, dictionnaires.
   // Après la route générale du catalogue et celle des référentiels, qu'elles précisent.
   await simulerLesRapportsEtLesVues(page);
@@ -2678,6 +2684,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   // Lot TI 12 (critère 16.7) : accès de soutien demandés, décidés, signalés et journalisés.
   await simulerLeSoutien(page);
+  // Lot A4 (critère 4.8) : signature, cosignature et approbation des plans et des fiches; règles.
+  await simulerLesSignatures(page);
   // Lot TI 16 (critère 15.3) : notes de version; reprend « Nouveautés », qu'elles complètent.
   await simulerLesNotesDeVersion(page);
   // Lot D2 (critères 4.1, 4.7) : règles de consignation et champs d'exercice des comptes.

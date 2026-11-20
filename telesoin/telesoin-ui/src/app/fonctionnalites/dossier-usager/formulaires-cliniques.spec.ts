@@ -186,6 +186,24 @@ describe('Formulaires cliniques du dossier', () => {
     expect(fiches[1].textContent).toContain('CHUTE');
   });
 
+  it('ouvre et ferme le panneau de signature d’une fiche (critère 4.8)', async () => {
+    await demarrer({ fiches: [fiche(1)] });
+    const bouton = (): HTMLButtonElement =>
+      [...racine().querySelectorAll('.fiches button')].find((un) => un.textContent?.trim() === 'Signature') as HTMLButtonElement;
+    bouton().click();
+    fixture.detectChanges();
+    expect(bouton().getAttribute('aria-expanded')).toBe('true');
+    http.expectOne((requete) => requete.url.includes('/api/signatures/usagers/') && requete.url.endsWith('/f-1'))
+      .flush({ type: 'fiche-de-formulaire', libelleDuType: 'Fiche', document: 'f-1', titre: 'Grille de chute',
+        auteur: 'inf.tremblay', etat: 'NON_SIGNE', empreinte: null, integre: null, regle: null, actes: [], actions: [],
+        fuseau: 'America/Toronto' });
+    await stabiliser();
+    expect(racine().textContent).toContain('Non signé');
+    bouton().click();
+    fixture.detectChanges();
+    expect(racine().textContent).not.toContain('Non signé');
+  });
+
   it('recharge les formulaires applicables au contexte d’intervention choisi', async () => {
     await demarrer();
     choisir('#contexte-intervention', 'DOMICILE');
