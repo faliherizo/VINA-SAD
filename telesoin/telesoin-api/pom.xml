@@ -37,6 +37,10 @@
     <pitest.version>1.17.4</pitest.version>
     <pitest.junit5.version>1.2.3</pitest.junit5.version>
     <cucumber.version>7.22.2</cucumber.version>
+    <!-- Chaîne de livraison (ADR-0046) : outils exécutés seulement par leurs profils. -->
+    <cyclonedx.version>2.9.1</cyclonedx.version>
+    <dependency-check.version>12.1.3</dependency-check.version>
+    <dependency-check.autoUpdate>true</dependency-check.autoUpdate>
   </properties>
 
   <dependencyManagement>
@@ -209,6 +213,89 @@
     -->
     <profile>
       <id>mutation</id>
+    </profile>
+    <!--
+      Nomenclature logicielle CycloneDX de l'API (Devis 13.11, 16.3 — ADR-0046). Profil et non
+      construction par défaut : le greffon n'est pas dans le dépôt Maven local, et la construction
+      hors ligne (`mvn -o`) ne doit jamais dépendre d'un téléchargement. Commande, avec réseau :
+        mvn -B -P sbom -DskipTests package
+      Résultat : target/telesoin-api.cdx.json et .xml (agrégés sur les modules du réacteur).
+    -->
+    <profile>
+      <id>sbom</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.cyclonedx</groupId>
+            <artifactId>cyclonedx-maven-plugin</artifactId>
+            <version>${cyclonedx.version}</version>
+            <executions>
+              <execution>
+                <id>nomenclature</id>
+                <phase>package</phase>
+                <goals><goal>makeAggregateBom</goal></goals>
+              </execution>
+            </executions>
+            <configuration>
+              <projectType>application</projectType>
+              <schemaVersion>1.6</schemaVersion>
+              <outputFormat>all</outputFormat>
+              <outputName>telesoin-api.cdx</outputName>
+              <!-- Les dépendances d'essai ne sont pas livrées : elles n'appartiennent pas à l'inventaire. -->
+              <includeTestScope>false</includeTestScope>
+              <includeLicenseText>false</includeLicenseText>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!--
+      Analyse des dépendances livrées contre la NVD (Devis 16.4 — politique : docs/…/05_gouvernance/
+      03_gestion_des_vulnerabilites_et_correctifs.md). Échoue à partir d'un score CVSS 7 (élevé).
+        Avec réseau : NVD_API_KEY=… mvn -B -P vulnerabilites -DskipTests verify
+        Hors ligne (base NVD déjà présente dans ~/.m2) :
+          mvn -o -B -P vulnerabilites -DskipTests -Ddependency-check.autoUpdate=false verify
+      Rapport : target/dependency-check-report.html et .json.
+    -->
+    <profile>
+      <id>vulnerabilites</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.owasp</groupId>
+            <artifactId>dependency-check-maven</artifactId>
+            <version>${dependency-check.version}</version>
+            <inherited>false</inherited>
+            <executions>
+              <execution>
+                <id>vulnerabilites</id>
+                <phase>verify</phase>
+                <goals><goal>aggregate</goal></goals>
+              </execution>
+            </executions>
+            <configuration>
+              <autoUpdate>${dependency-check.autoUpdate}</autoUpdate>
+              <!-- Le nom de la variable, jamais la clé : la clé vit dans le coffre de la CI. -->
+              <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+              <failBuildOnCVSS>7</failBuildOnCVSS>
+              <skipTestScope>true</skipTestScope>
+              <formats>
+                <format>HTML</format>
+                <format>JSON</format>
+              </formats>
+              <suppressionFiles>
+                <suppressionFile>${maven.multiModuleProjectDirectory}/dependency-check-exemptions.xml</suppressionFile>
+              </suppressionFiles>
+              <!-- Analyseurs hors sujet ou exigeant un service tiers : l'UI et le mobile ont npm audit. -->
+              <assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
+              <nodeAnalyzerEnabled>false</nodeAnalyzerEnabled>
+              <nodeAuditAnalyzerEnabled>false</nodeAuditAnalyzerEnabled>
+              <retireJsAnalyzerEnabled>false</retireJsAnalyzerEnabled>
+              <ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
     </profile>
   </profiles>
 </project>

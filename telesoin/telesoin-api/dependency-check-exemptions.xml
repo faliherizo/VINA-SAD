@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Exemptions d'OWASP Dependency-Check. Chaque exemption est une mesure compensatoire au sens de la
+  politique de gestion des vulnérabilités (docs/XX977349-261102/analyse/05_gouvernance/
+  03_gestion_des_vulnerabilites_et_correctifs.md, § 6) : elle porte la référence de son entrée au
+  registre des correctifs, son approbation et sa date d'échéance (`until`). Une exemption échue
+  redevient un échec de construction. Aucune exemption sans entrée au registre.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+</suppressions>
