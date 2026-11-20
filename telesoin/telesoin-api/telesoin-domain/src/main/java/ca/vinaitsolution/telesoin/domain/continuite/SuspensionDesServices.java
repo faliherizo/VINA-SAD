@@ -67,8 +67,8 @@ public record SuspensionDesServices(UUID identifiant, IdentifiantEtablissement e
     public static SuspensionDesServices nouvelle(UUID identifiant, IdentifiantEtablissement etablissement,
                                                  IdentifiantUsager usager, Visee visee, LocalDate aujourdHui) {
         if (visee.periode().du().isBefore(aujourdHui)) {
-            throw new RegleMetierViolee("Une suspension commence aujourd'hui ou plus tard : ce qui a eu lieu ne se "
-                    + "suspend pas.");
+            throw new RegleMetierViolee("Une suspension ne commence pas dans le passé : ce qui a eu lieu ne se "
+                    + "suspend pas. Choisissez aujourd'hui ou plus tard.");
         }
         return new SuspensionDesServices(identifiant, etablissement, usager, visee.motif(), visee.periode(),
                 visee.services(), visee.geste(), Optional.empty(), List.of(), List.of());
