@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — relais TURN sur TLS (Devis 23.5, 23.10, ADR-0048)
+#
+#   docker compose -f docker-compose.yml -f docker-compose.relais.yml up -d
+#
+# Un poste dont le pare-feu n'ouvre que le 443 sortant ne joint pas les ports
+# directs du serveur média (30300/UDP, 7981/TCP). Il joint ce relais en TLS,
+# comme n'importe quel site HTTPS, et le relais transmet au serveur média.
+# Aucune ouverture particulière n'est à demander à l'organisme.
+#
+# Fichier distinct, et non service de la pile par défaut : le relais exige un
+# certificat et un nom de domaine que le développement local n'a pas, et ses
+# variables obligatoires feraient échouer « docker compose up » partout
+# ailleurs. Un relais démarré sans elles annoncerait une voie qui ne
+# fonctionne pas.
+#
+# Côté API, TELESOIN_RELAIS_ADRESSES et TELESOIN_RELAIS_SECRET (même secret)
+# font annoncer le relais aux participants. Aucun secret n'est écrit ici —
+# voir .env.exemple.
+#
+# Le port public 443 dépend de l'hébergeur (ADR-0048, fiche réseau) : adresse
+# IP dédiée au relais avec TELESOIN_RELAIS_PORT_TLS=443, ou aiguillage SNI du
+# 443 de l'hôte vers TELESOIN_RELAIS_PORT_TLS (5349 par défaut), en passage
+# TLS direct, sans terminaison.
+# ---------------------------------------------------------------------------
+
+services:
+  relais:
+    image: coturn/coturn:4.6.3
+    # Réseau de l'hôte : l'adresse relayée que le relais annonce doit être celle
+    # par laquelle le serveur média lui répond. Derrière le relais de Docker, il
+    # annoncerait son adresse interne.
+    network_mode: host
+    command:
+      - --no-cli
+      - --fingerprint
+      # Identifiants éphémères (« TURN REST API ») : l'API les calcule sous ce
+      # secret partagé, le relais les vérifie sans rien stocker.
+      - --use-auth-secret
+      - --static-auth-secret=${TELESOIN_RELAIS_SECRET:?le secret du relais doit être défini dans .env}
+      - --realm=${TELESOIN_RELAIS_DOMAINE:?le domaine du relais doit être défini dans .env}
+      # TLS seulement : aucun écouteur UDP, TCP ou DTLS en clair n'est ouvert.
+      - --no-udp
+      - --no-tcp
+      - --no-dtls
+      - --no-tlsv1
+      - --no-tlsv1_1
+      - --tls-listening-port=${TELESOIN_RELAIS_PORT_TLS:-5349}
+      - --cert=/etc/coturn/certificats/fullchain.pem
+      - --pkey=/etc/coturn/certificats/privkey.pem
+      # Le relais ne relaie que vers le serveur média : tout autre pair est
+      # refusé. Sans cette borne, un participant authentifié pourrait s'en
+      # servir pour joindre le réseau interne de l'hébergeur.
+      - --no-multicast-peers
+      - --denied-peer-ip=0.0.0.0-255.255.255.255
+      - --allowed-peer-ip=${TELESOIN_MEDIA_IP:?l'adresse du serveur média doit être définie dans .env}
+      # Ports d'allocation : le serveur média y répond depuis la même machine.
+      # Ils n'ont pas à être ouverts au pare-feu public; un pare-feu local de
+      # l'hôte doit seulement les laisser passer depuis le réseau des conteneurs.
+      - --min-port=${TELESOIN_RELAIS_PORT_MIN:-49160}
+      - --max-port=${TELESOIN_RELAIS_PORT_MAX:-49200}
+      - --log-file=stdout
+    volumes:
+      # Certificat du domaine du relais (chaîne complète et clé), hors du dépôt.
+      - ${TELESOIN_RELAIS_CERTIFICATS:-./relais/certificats}:/etc/coturn/certificats:ro
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true

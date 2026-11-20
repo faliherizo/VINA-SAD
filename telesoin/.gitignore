@@ -1,5 +1,7 @@
 # Secrets d'exécution — jamais versionnés
 .env
+# Certificat et clé du relais TURN (ADR-0048)
+relais/certificats/
 
 # Artefacts de construction
 target/

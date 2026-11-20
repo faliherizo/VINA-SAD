@@ -66,9 +66,11 @@ room:
   departure_timeout: 20
   max_participants: 6
 
-# Le relais TURN sera nécessaire pour traverser les pare-feux d'établissement.
-# Il n'est pas déployé ici : un domicile ordinaire n'en a pas besoin, et le
-# déclarer sans le configurer donnerait l'illusion d'une couverture réseau
-# qu'on n'a pas éprouvée.
+# Le relais TURN intégré reste désactivé : le relais des pare-feux limités au
+# 443 est un coturn distinct, joint en TLS (docker-compose.relais.yml, ADR-0048).
+# L'API en remet à chaque participant admis des identifiants éphémères, avec son
+# jeton; le client les passe à la connexion, et la bibliothèque ignore alors les
+# serveurs ICE de LiveKit. Activer aussi celui-ci annoncerait deux relais dont
+# un seul serait employé.
 turn:
   enabled: false
