@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.demande;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
@@ -25,6 +26,13 @@ public interface DepotDemandes {
 
     /** L'historique conservé de la demande, dans l'ordre où ses pas ont été consignés. */
     List<EvenementDeDemande> historique(ContexteAutorisation contexte, UUID demande);
+
+    /**
+     * Les demandes de cet usager dans l'établissement du contexte, ouvertes ou fermées, les plus récentes
+     * d'abord (chronologie du dossier, ADR-0042). La portée d'équipe s'applique à la lecture, demande par
+     * demande.
+     */
+    List<DemandeDeService> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager);
 
     /**
      * Une page de la file, filtrée en base sur la catégorie et la portée — filtrer une page déjà lue

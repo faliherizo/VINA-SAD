@@ -201,10 +201,13 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule moduleUsager() {
         return DescripteurDeModule.declarer("usager", VERSION, Set.of("organisation"),
-                Set.of("usager", "consentement", "compte"), false)
+                // Lot B2 (critères 3.4 et 3.6, ADR-0042) : la chronologie et l'historique du dossier, assemblés
+                // ici et alimentés par chaque module qui requiert celui-ci.
+                Set.of("usager", "consentement", "compte", "chronologie"), false)
                 .avecPermissions("usagers.consulter", "usagers.inscrire", "consentements.gerer",
                         "consentements.consulter", "rattachements.gerer", "charge-des-territoires.consulter",
-                        "fiches.consulter", "fiches.modifier", "consignes.consulter", "consignes.gerer")
+                        "fiches.consulter", "fiches.modifier", "consignes.consulter", "consignes.gerer",
+                        "chronologie.consulter")
                 .avecReferentiels("type-de-beneficiaire", ReferentielsDeLaFiche.LANGUE,
                         ReferentielsDeLaFiche.TYPE_D_ADRESSE, ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER,
                         ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, ReferentielsDeLaFiche.SYSTEME_SOURCE,

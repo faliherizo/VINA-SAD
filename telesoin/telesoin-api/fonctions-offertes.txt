@@ -244,6 +244,8 @@ http GET /api/registre-usagers/recherche
 http GET /api/registre-usagers/{identifiant}
 http GET /api/registre-usagers/{identifiant}/consentements-par-finalite
 http GET /api/registre-usagers/{identifiant}/consignes-de-securite
+http GET /api/registre-usagers/{identifiant}/dossier/chronologie
+http GET /api/registre-usagers/{identifiant}/dossier/historique
 http GET /api/registre-usagers/{identifiant}/fiche
 http GET /api/registre-usagers/{identifiant}/fiche/historique
 http GET /api/second-facteur

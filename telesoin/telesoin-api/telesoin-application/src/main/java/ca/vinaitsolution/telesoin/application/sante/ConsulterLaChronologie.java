@@ -108,7 +108,14 @@ public class ConsulterLaChronologie {
     public List<Entree> executer(ContexteAutorisation contexte, IdentifiantUsager usager) {
         contexte.exigerPermission("dossier-sante.dossier.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
+        return entrees(contexte, usager);
+    }
 
+    /**
+     * Les sept sources lues et ordonnées, droits déjà vérifiés par l'appelant : ce cas d'utilisation, ou
+     * la rubrique « dossier de santé » de la chronologie unifiée (ADR-0042), qui journalise sa propre lecture.
+     */
+    List<Entree> entrees(ContexteAutorisation contexte, IdentifiantUsager usager) {
         List<Entree> entrees = new ArrayList<>();
         ajouterLesProblemes(contexte, usager, entrees);
         ajouterLesAllergies(contexte, usager, entrees);

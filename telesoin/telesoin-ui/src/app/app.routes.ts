@@ -19,6 +19,13 @@ const gardeConsultationDeLaFiche = gardePermission(
   'ROLE_TS_PILOTAGE',
 );
 
+/** Recopie l'appel {@code exigerPermission} de la chronologie du dossier (ConsulterLeDossierChronologique). */
+const gardeChronologieDuDossier = gardePermission(
+  'usager.chronologie.consulter',
+  'ROLE_TS_INTERVENANT',
+  'ROLE_TS_PILOTAGE',
+);
+
 /**
  * Routage de l'application.
  *
@@ -304,6 +311,24 @@ const declarees: Routes = [
       import('./fonctionnalites/fiche-usager/historique-de-la-fiche').then(
         (module) => module.HistoriqueDeLaFiche,
       ),
+  },
+  {
+    // Critère 3.6 (ADR-0042) : la chronologie unifiée du dossier, chaque rubrique sous ses propres droits.
+    path: 'usagers/:identifiant/chronologie',
+    title: 'Chronologie du dossier — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeChronologieDuDossier],
+    data: { vue: 'chronologie' },
+    loadComponent: () =>
+      import('./fonctionnalites/fiche-usager/dossier-chronologique').then((module) => module.DossierChronologique),
+  },
+  {
+    // Critère 3.4 (ADR-0042) : l'historique des modifications du dossier, toutes rubriques confondues.
+    path: 'usagers/:identifiant/historique',
+    title: 'Historique du dossier — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification, gardeChronologieDuDossier],
+    data: { vue: 'historique' },
+    loadComponent: () =>
+      import('./fonctionnalites/fiche-usager/dossier-chronologique').then((module) => module.DossierChronologique),
   },
   {
     // Contrat technique d'intégration : protocoles, formats, adresses, charges utiles.

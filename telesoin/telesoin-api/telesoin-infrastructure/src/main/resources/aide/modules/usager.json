@@ -39,6 +39,14 @@
           "texte": "« Historique de la fiche » : chaque modification, la plus récente d'abord, avec son auteur, sa date et son heure, et chaque champ avant et après — identité comprise. L'historique ne se corrige pas."
         },
         {
+          "titre": "Chronologie du dossier",
+          "texte": "Depuis la fiche, « Chronologie du dossier » : tout ce qui est arrivé à la personne, la date d'effet la plus récente d'abord — notes d'intervention (avec leurs addenda et rectifications, la note tardive signalée), fiches de formulaire et leurs corrections, versions des plans, demandes de services et leurs pas, interventions planifiées (annulées comprises), consentements, et le dossier de santé. Seules paraissent les rubriques que votre rôle permet de lire. « Filtres » : rubriques, période (du… au…, jours compris), auteur, équipe et texte cherché dans le titre, le détail et les compléments; « Appliquer les filtres » relit la première page. « Détails » déplie un élément : sa consignation, ses compléments, ses signalements."
+        },
+        {
+          "titre": "Historique du dossier",
+          "texte": "« Historique du dossier » : qui a modifié quoi et quand, toutes rubriques confondues — versions de la fiche champ par champ, rectifications et addenda des notes, corrections de fiches, versions des plans, pas des demandes, déclarations de consentement, planification et annulation des interventions. Il se lit dans les historiques que chaque rubrique conserve en ajout seul : rien ne s'y modifie."
+        },
+        {
           "titre": "Remplir un formulaire clinique",
           "texte": "Au dossier de l'usager, « Formulaires cliniques » : choisissez le « Contexte d'intervention » — la liste ne propose que les formulaires qui s'appliquent —, le formulaire, puis « Ouvrir la saisie ». Les réponses tirées du dossier sont déjà remplies, avec leur provenance. Le brouillon s'enregistre de lui-même quelques secondes après chaque modification; « Saisies en cours » permet de le reprendre plus tard. « Finaliser la fiche » l'enregistre au dossier après vérification; « Abandonner la saisie » le referme sans rien enregistrer. Une fiche remplie ne se modifie pas : « Corriger cette fiche » ouvre le même formulaire prérempli, avec un « Motif de la correction » (obligatoire sauf si l'établissement l'a rendu facultatif pour ce formulaire); « Enregistrer la correction » ajoute une fiche nouvelle, liée à l'originale, qui reste lisible avec la mention « Corrigée par une fiche plus récente ». Seuls les formulaires que votre champ d'exercice permet sont proposés."
         },

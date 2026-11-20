@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.doubles;
 
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.planification.CompetenceDIntervenant;
 import ca.vinaitsolution.telesoin.domain.planification.DepotCompetencesDesIntervenants;
@@ -65,6 +66,11 @@ public final class PlanificationEnMemoire {
         @Override
         public List<OccurrenceDIntervention> occurrencesDe(ContexteAutorisation contexte, UUID intervention) {
             return selection(contexte, occurrence -> occurrence.intervention().equals(intervention));
+        }
+
+        @Override
+        public List<OccurrenceDIntervention> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
+            return selection(contexte, occurrence -> occurrence.usager().filter(usager::equals).isPresent());
         }
 
         @Override

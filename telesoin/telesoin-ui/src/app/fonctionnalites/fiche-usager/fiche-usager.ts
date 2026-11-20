@@ -219,6 +219,14 @@ import {
           <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'fiche', 'historique']">
             Historique de la fiche
           </a>
+          @if (peutLireLaChronologie()) {
+            <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'chronologie']">
+              Chronologie du dossier
+            </a>
+            <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'historique']">
+              Historique du dossier
+            </a>
+          }
           @if (peutLireLaSante()) {
             <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'sante']">
               Dossier de santé
@@ -681,6 +689,10 @@ export class FicheUsager {
       'ROLE_TS_INSCRIPTION',
       'ROLE_TS_PILOTAGE',
     ),
+  );
+  /** Recopie l'appel exigerPermission de la chronologie et de l'historique du dossier (ADR-0042). */
+  protected readonly peutLireLaChronologie = computed(() =>
+    this.contexte.possedeLaPermission('usager.chronologie.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
   );
   /** Recopie l'appel exigerPermission de la consultation du dossier de santé. */
   protected readonly peutLireLaSante = computed(() =>

@@ -426,6 +426,15 @@ public enum ActeJournalise {
     GERER_LES_COMPETENCES("Compétence d'un intervenant reconnue ou retirée", false),
 
     /*
+     * Chronologie unifiée et historique du dossier (critères 3.4 et 3.6 du Devis, ADR-0042) : une seule
+     * trace par lecture, l'usager nommé, plutôt qu'une par rubrique lue — chaque rubrique applique ses
+     * droits, mais la personne n'a ouvert qu'une vue.
+     */
+    CONSULTER_LA_CHRONOLOGIE_DU_DOSSIER("Consultation de la chronologie unifiée du dossier d'un usager", true),
+    CONSULTER_L_HISTORIQUE_DU_DOSSIER("Consultation de l'historique des modifications du dossier d'un usager",
+            true),
+
+    /*
      * Signature, cosignature et approbation des documents cliniques (devis 4.8 et 16.13, ADR-0041) :
      * chaque acte, chaque refus, chaque lecture de l'état d'un document, la file de ce qui reste à
      * décider, et les règles configurées.

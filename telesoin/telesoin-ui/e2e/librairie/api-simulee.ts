@@ -13,6 +13,7 @@ import { simulerLeSoutien } from './soutien-simule';
 import { simulerLesSignatures } from './signatures-simulees';
 import { simulerLesNotesDeVersion } from './notes-de-version-simulees';
 import { simulerLaConsignation } from './consignation-simulee';
+import { simulerLaChronologieDuDossier } from './chronologie-du-dossier-simulee';
 import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
 import { simulerLesRapportsEtLesVues } from './rapports-et-vues-simules';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
@@ -2685,6 +2686,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLesNotesDeVersion(page);
   // Lot D2 (critères 4.1, 4.7) : règles de consignation et champs d'exercice des comptes.
   await simulerLaConsignation(page);
+  // Lot B2 (critères 3.4, 3.6) : chronologie unifiée et historique du dossier de l'usager.
+  await simulerLaChronologieDuDossier(page);
 }
 
 async function repondreALEcriture(

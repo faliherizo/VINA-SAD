@@ -174,3 +174,5 @@ databaseChangeLog:
       file: db/changelog/086-planification-des-interventions.sql
   - include:
       file: db/changelog/087-signature-des-documents.sql
+  - include:
+      file: db/changelog/088-chronologie-du-dossier.sql

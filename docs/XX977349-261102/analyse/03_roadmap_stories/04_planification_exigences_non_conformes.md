@@ -49,13 +49,13 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 22 | 23 | 25 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 23 | 23 | 24 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 26 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 15 | 3 | 2 ⚪ hors logiciel |
 
-Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2 et E2
-(intégrés le 2026-11-19), puis le lot A4 (2026-11-20, sur sa branche). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **32** · 🔄 En intégration : **0** ·
-▶ En cours : **0** · ⏳ À traiter : **29** · ⛔ Bloqué : **9**.
+Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2 et A4
+(intégrés les 19 et 20 novembre 2026). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **34** · 🔄 En intégration : **0** ·
+▶ En cours : **0** · ⏳ À traiter : **27** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -70,7 +70,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 5 | **A3** Moteur de formulaires enrichi : calculs, validations croisées, préremplissage, brouillon, applicabilité, essai et retrait | US-416 | 4.3, 4.4, 4.10 (1.2, 4.5, 4.9 : partiel) | ✅ Fait | A1 | ADR-0032, Liquibase 079; étend DYN-07 (ADR-0010) |
 | 6 | **A4** Signature, approbation, cosignature | US-408 | 4.8 : partiel (achève 4.2 pour la signature) | ✅ Fait | A3, identité (TI 1-2) | ADR-0041, Liquibase 087; à valider : niveau de signature (LCCJTI), rôle et non profession, une preuve d'identité par acte; type « note » à ajouter au registre des types signables |
 | 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ✅ Fait | A3 | ADR-0039, Liquibase 085; étend ADR-0018, ADR-0023 |
-| 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4, 3.6 | ⏳ À traiter | B1, D2 | — |
+| 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4 (3.6 : partiel) | ✅ Fait | B1, D2 | ADR-0042, Liquibase 088 (index seul) |
 | 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ✅ Fait | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
 | 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ✅ Fait | E1, C1, D1 | ADR-0040, Liquibase 086; module `planification`, écran `/agenda`, BDD US-405 (domaine, application, 40 scénarios d'adresses) |
 | 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.6, 5.7, 5.11, 5.12 | ⏳ À traiter | E2 | Étend ADR-0023 |
@@ -121,9 +121,9 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | 3.1 | Crée ou rapproche le dossier usager à partir de l'index patient maître et des identifiants… | 🟡 | B5 / J | US-402 | ⛔ Bloqué | Index patient maître et identifiants I-CLSC (QR-24); appariement probabiliste réalisable avant |
 | 3.2 | La fiche usager regroupe les identifiants, coordonnées, personnes-ressources, préférences,… | ✅ | B1 | US-402 | ✅ Fait | Fiche usager SAD (ADR-0026) |
 | 3.3 | Permet la recherche par nom, prénom, date de naissance, NAM, numéro de dossier, adresse et… | ✅ | B1 | US-402 | ✅ Fait | Recherche multicritère |
-| 3.4 | Conserve l'historique des modifications au dossier, incluant l'auteur, la date et l'heure. | 🟡 | B2 | US-417 | ⏳ À traiter | Fiche historisée livrée (B1); reste la vue unifiée de l'historique du dossier |
+| 3.4 | Conserve l'historique des modifications au dossier, incluant l'auteur, la date et l'heure. | ✅ | B2 | US-417 | ✅ Fait | Historique unifié du dossier livré (ADR-0042) |
 | 3.5 | Met en évidence les consignes ou interventions requises pour une prestation sécuritaire. | 🟡 | B1 → E, F, H | US-402 | ⏳ À traiter | Bandeau livré sur la fiche et les dossiers; reste l'agenda, la route et le mobile |
-| 3.6 | Offre une vue chronologique des notes d'évolution cliniques et administratives au dossier de… | 🟡 | B2 | US-417 | ⏳ À traiter | Notes d'évolution dans la chronologie, filtres titre/service/intervenant/acte |
+| 3.6 | Offre une vue chronologique des notes d'évolution cliniques et administratives au dossier de… | 🟡 | B2 | US-417 | ✅ Fait | Chronologie unifiée et filtres livrés (ADR-0042); reste les filtres service et acte réalisé (lot G) |
 | 3.7 | Permet de joindre au dossier des documents, photos et autres médias autorisés, selon les… | ❌ | B3 | US-418 | ⏳ À traiter | Pièces jointes; dépend du chiffrement au repos (lot TI 3, QR-19) |
 | 3.8 | Permet l'export complet du dossier selon les droits, les formats et les règles d'archivage de… | 🟡 | B4 | US-419 | ⏳ À traiter | Export d'un dossier; format d'archivage à confirmer |
 
@@ -365,3 +365,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Décision | 15.3, 16.7 et 22.2 laissés 🟡 tant que leur preuve documentaire n'est pas produite (exemple de fiche, processus d'accès de soutien et bastion, exemple d'export) |
 | 2026-11-19 | Lot D2 (US-421) — Devis 4.1, 4.6, 4.7 | (intégré) Champs d'exercice (référentiel « profession ») reconnus aux comptes par l'administration, registre en ajout seul; règle par type de note et par formulaire (champs autorisés, motif de correction exigé par défaut) vérifiée au serveur à la consignation, la rectification, l'addenda, la saisie et la correction de fiche; types et formulaires permis seuls proposés; addenda distinct; note tardive signalée au seuil `dossier-sante.noteTardiveApresMinutes` (défaut de produit 24 h); correction des fiches par une fiche nouvelle liée. Écran /regles-de-consignation, 8 adresses nouvelles, 6 modifiées, permission `identite.exercice.administrer` (ADR-0039, Liquibase 085, BDD US-421 domaine, application et points d'entrée). 4.6, 4.7 🟡 → ✅ (démonstration e2e et actes au journal); 4.1 reste 🟡 (plans et mesures sous leur seule permission) |
 | 2026-11-19 | Lot E2 — Devis 5.2, 5.3, 5.8 | (agent) Interventions planifiées uniques ou récurrentes (règle bornée RFC 5545 restreinte, horizon d'un an, occurrences matérialisées au fuseau de l'établissement), service, mode, priorité, lieu, durée, fenêtre, compétences requises (référentiels `mode-d-intervention`, `priorite-d-intervention`, `competence`), rattachement facultatif à une demande ou à un plan; contrôles à l'assignation (chevauchement, indisponibilité via le port E1, compétence, permission) avertissant ou bloquant selon les paramètres du module, avertissements acceptés consignés avec leur motif (ajout seul, déclencheur); déplacement et annulation par occurrence; agenda unifié jour/semaine par intervenant et par équipe, participants multiples. Module `planification`, ADR-0040, Liquibase 086, écran `/agenda`, BDD US-405 (domaine 12, application 8, points d'entrée 40). 5.2, 5.3, 5.8 ❌ → ✅; FONC-P05 ❌ → 🟡 (réaffectation : E3) |
+| 2026-11-20 | Lot B2 (US-417) — Devis 3.4, 3.6 | Chronologie unifiée et historique du dossier assemblés à la lecture par sources déclarées, chaque rubrique sous ses droits (ADR-0042, Liquibase 088 : index). 3.4 🟡 → ✅; 3.6 reste 🟡 (filtres service et acte réalisé) |

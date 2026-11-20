@@ -249,6 +249,13 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
 
     @Override
     @Transactional(readOnly = true)
+    public List<OccurrenceDIntervention> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return occurrences(contexte, "where o.etablissement = :etablissement and o.usager_id = :usager",
+                new MapSqlParameterSource("usager", usager.valeur()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<OccurrenceDIntervention> deParticipants(ContexteAutorisation contexte, Collection<String> intervenants,
                                                         Intervalle periode) {
         if (intervenants.isEmpty()) {

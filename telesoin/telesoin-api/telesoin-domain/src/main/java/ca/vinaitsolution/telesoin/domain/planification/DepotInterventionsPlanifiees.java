@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.planification;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,12 @@ public interface DepotInterventionsPlanifiees {
 
     /** Les occurrences d'une intervention, par début croissant. */
     List<OccurrenceDIntervention> occurrencesDe(ContexteAutorisation contexte, UUID intervention);
+
+    /**
+     * Les occurrences des interventions planifiées pour cet usager, dans l'établissement du contexte,
+     * annulées comprises, dans l'ordre de leur début (chronologie du dossier, ADR-0042).
+     */
+    List<OccurrenceDIntervention> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager);
 
     /** Les occurrences, annulées comprises, auxquelles participe l'un de ces intervenants et qui touchent la période. */
     List<OccurrenceDIntervention> deParticipants(ContexteAutorisation contexte, Collection<String> intervenants,

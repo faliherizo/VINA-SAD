@@ -71,6 +71,8 @@ class LecturesJournaliseesArchitectureTest {
     private static final Map<String, String> CONTEXTES_DE_SANTE = Map.ofEntries(
             Map.entry("alerte", "alertes cliniques d'un usager"),
             Map.entry("assistance", "questions posées à l'assistant, qui portent souvent le symptôme"),
+            Map.entry("chronologie", "chronologie unifiée et historique du dossier d'un usager : notes, fiches, "
+                    + "plans, demandes, interventions, consentements, santé (ADR-0042)"),
             Map.entry("cohorte", "usagers suivis et leur état"),
             Map.entry("communication", "messages, appels et rappels échangés avec un usager"),
             Map.entry("consentement", "consentements d'un usager"),
