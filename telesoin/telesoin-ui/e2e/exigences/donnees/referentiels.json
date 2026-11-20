@@ -94,6 +94,27 @@
       "module": "horaires",
       "parent": null,
       "attributs": []
+    },
+    {
+      "cle": "mode-d-intervention",
+      "libelle": "Modes d'intervention",
+      "module": "planification",
+      "parent": null,
+      "attributs": []
+    },
+    {
+      "cle": "priorite-d-intervention",
+      "libelle": "Priorités des interventions planifiées",
+      "module": "planification",
+      "parent": null,
+      "attributs": []
+    },
+    {
+      "cle": "competence",
+      "libelle": "Compétences et qualifications",
+      "module": "planification",
+      "parent": null,
+      "attributs": []
     }
   ],
   "valeurs": {
@@ -1254,6 +1275,139 @@
         "libelleFrancais": "Autre",
         "libelleAnglais": "Other",
         "ordre": 3,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "mode-d-intervention": [
+      {
+        "id": "00000050-0000-4000-8000-000000000001",
+        "code": "VISITE_A_DOMICILE",
+        "libelleFrancais": "Visite à domicile",
+        "libelleAnglais": "Home visit",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000050-0000-4000-8000-000000000002",
+        "code": "APPEL",
+        "libelleFrancais": "Appel",
+        "libelleAnglais": "Phone call",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000050-0000-4000-8000-000000000003",
+        "code": "TELECONSULTATION",
+        "libelleFrancais": "Téléconsultation",
+        "libelleAnglais": "Teleconsultation",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000050-0000-4000-8000-000000000004",
+        "code": "RENCONTRE_INTERPROFESSIONNELLE",
+        "libelleFrancais": "Rencontre interprofessionnelle",
+        "libelleAnglais": "Interprofessional meeting",
+        "ordre": 3,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000050-0000-4000-8000-000000000005",
+        "code": "INTERVENTION_CONJOINTE",
+        "libelleFrancais": "Intervention conjointe",
+        "libelleAnglais": "Joint intervention",
+        "ordre": 4,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000050-0000-4000-8000-000000000006",
+        "code": "COORDINATION",
+        "libelleFrancais": "Activité de coordination",
+        "libelleAnglais": "Coordination activity",
+        "ordre": 5,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "priorite-d-intervention": [
+      {
+        "id": "00000051-0000-4000-8000-000000000001",
+        "code": "URGENTE",
+        "libelleFrancais": "Urgente",
+        "libelleAnglais": "Urgent",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "rang": "1"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "00000051-0000-4000-8000-000000000002",
+        "code": "PRIORITAIRE",
+        "libelleFrancais": "Prioritaire",
+        "libelleAnglais": "High priority",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "rang": "2"
+        },
+        "codeExterne": null
+      },
+      {
+        "id": "00000051-0000-4000-8000-000000000003",
+        "code": "REGULIERE",
+        "libelleFrancais": "Régulière",
+        "libelleAnglais": "Routine",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {
+          "rang": "3"
+        },
+        "codeExterne": null
+      }
+    ],
+    "competence": [
+      {
+        "id": "00000052-0000-4000-8000-000000000001",
+        "code": "PERMIS_DE_CONDUIRE",
+        "libelleFrancais": "Permis de conduire valide",
+        "libelleAnglais": "Valid driver licence",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000052-0000-4000-8000-000000000002",
+        "code": "INTERVENTION_EN_ANGLAIS",
+        "libelleFrancais": "Intervention en anglais",
+        "libelleAnglais": "Service in English",
+        "ordre": 1,
         "active": true,
         "parent": null,
         "attributs": {},

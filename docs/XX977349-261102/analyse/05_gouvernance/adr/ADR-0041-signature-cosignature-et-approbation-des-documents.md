@@ -18,8 +18,9 @@ de configuration (`SignatureDeVersion`). Un PTI « en vigueur » n'était attest
 d'évaluation d'une stagiaire ne pouvait pas être cosignée par sa superviseure, et rien ne permettait à un
 établissement de dire quels documents exigent quoi. Les documents eux-mêmes existent déjà en écriture
 seule : versions de plan (ADR-0030, Liquibase 077) et fiches de formulaire (`reponse_questionnaire`).
-Les notes d'évolution, leurs addenda et corrections relèvent du lot D2, mené en parallèle : ce lot ne
-touche pas à leurs mécanismes.
+Les notes d'intervention, leurs addenda et les corrections de fiches relèvent du lot D2 (ADR-0039) : ce
+lot ne touche pas à leurs mécanismes. Une fiche corrigée par D2 est une fiche nouvelle, qui se signe à son
+tour; la note n'est pas encore un type signable (une source à ajouter).
 
 ## Facteurs de décision
 

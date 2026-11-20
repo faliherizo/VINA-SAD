@@ -86,9 +86,13 @@ public class ConfigurationFormulairesEnrichis {
     public SaisirUnFormulaire saisirUnFormulaire(DepotQuestionnaires formulaires, DepotSaisiesEnCours saisies,
                                                  DepotUsagers usagers, CatalogueDesSourcesDuDossier sources,
                                                  SituationsDeSaisie situations, CalendrierDesEtablissements calendrier,
+                                                 ca.vinaitsolution.telesoin.domain.exercice.DepotReglesDeConsignation regles,
+                                                 ca.vinaitsolution.telesoin.domain.exercice.DepotChampsDExercice champs,
                                                  Clock horloge) {
+        // Lot D2 (critère 4.1, ADR-0039) : le champ d'exercice est vérifié à l'ouverture et à la finalisation.
         return new SaisirUnFormulaire(new SaisirUnFormulaire.Ports(formulaires, saisies, usagers, sources, situations,
-                calendrier), UUID::randomUUID, horloge);
+                calendrier), ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation.depuis(regles, champs),
+                UUID::randomUUID, horloge);
     }
 
     /**

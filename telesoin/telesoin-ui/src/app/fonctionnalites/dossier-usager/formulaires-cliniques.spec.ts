@@ -306,6 +306,87 @@ describe('Formulaires cliniques du dossier', () => {
     expect(racine().querySelector('[role="status"]')!.textContent).toContain('abandonnée');
   });
 
+  describe('correction d’une fiche par ajout (Devis 4.6, 4.7)', () => {
+    function boutonCorriger(): HTMLButtonElement | null {
+      return Array.from(racine().querySelectorAll<HTMLButtonElement>('.fiches button')).find(
+        (bouton) => bouton.textContent?.includes('Corriger cette fiche')) ?? null;
+    }
+
+    /** Une fiche dont toutes les réponses répondent à une question de sa version. */
+    const corrigible = (): VueFiche => ({ ...fiche(1), reponses: { CHUTE: 'OUI' } });
+
+    function enregistrerLaCorrection(): void {
+      const oui = racine().querySelector<HTMLInputElement>('.correction input[value="OUI"]');
+      if (oui && !oui.checked) {
+        oui.checked = true;
+        oui.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+      }
+      racine().querySelector('.correction form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+    }
+
+    function saisirLeMotif(motif: string): void {
+      const zone = racine().querySelector<HTMLTextAreaElement>('#motif-correction-f-1')!;
+      zone.value = motif;
+      zone.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    }
+
+    it('exige le motif par défaut, puis corrige par une fiche nouvelle et relit les fiches', async () => {
+      await demarrer({ fiches: [corrigible()] });
+      boutonCorriger()!.click();
+      await stabiliser();
+      expect(racine().textContent).toContain('Motif de la correction (obligatoire)');
+      expect(racine().querySelector('#motif-correction-f-1')!.hasAttribute('required')).toBeTrue();
+
+      enregistrerLaCorrection();
+      await stabiliser();
+      expect(racine().querySelector('[role="status"]')!.textContent).toContain('motif de la correction est obligatoire');
+
+      saisirLeMotif('Chute rapportée par la fille');
+      enregistrerLaCorrection();
+      const envoi = http.expectOne(urlApi(`${BASE}/fiches/f-1/correction`));
+      expect(envoi.request.body.motif).toBe('Chute rapportée par la fille');
+      expect(envoi.request.body.reponses.CHUTE).toBe('OUI');
+      envoi.flush({ identifiant: 'f-9', message: 'Fiche corrigée.' });
+      await stabiliser();
+      http.expectOne(urlApi(`${BASE}/fiches`)).flush([
+        { ...fiche(1), identifiant: 'f-9', ficheCorrigee: 'f-1', motifCorrection: 'Chute rapportée par la fille' },
+        { ...fiche(1), corrigeePar: 'f-9' },
+      ]);
+      await stabiliser();
+
+      expect(racine().textContent).toContain('Corrige une fiche antérieure, qui demeure lisible. Motif :');
+      expect(racine().textContent).toContain('Corrigée par une fiche plus récente');
+      expect(racine().querySelector('.correction')).toBeNull();
+    });
+
+    it('sans motif quand la règle le rend facultatif; un refus garde la correction ouverte; on peut y renoncer', async () => {
+      await demarrer({ fiches: [{ ...corrigible(), motifDeCorrectionExige: false }] });
+      boutonCorriger()!.click();
+      await stabiliser();
+      expect(racine().textContent).toContain('Motif de la correction (facultatif)');
+
+      enregistrerLaCorrection();
+      const envoi = http.expectOne(urlApi(`${BASE}/fiches/f-1/correction`));
+      expect(envoi.request.body.motif).toBeNull();
+      envoi.flush('refus', { status: 403, statusText: 'Forbidden' });
+      await stabiliser();
+      expect(racine().querySelector('.correction')).not.toBeNull();
+
+      Array.from(racine().querySelectorAll<HTMLButtonElement>('.correction button')).find(
+        (bouton) => bouton.textContent?.includes('Renoncer'))!.click();
+      fixture.detectChanges();
+      expect(racine().querySelector('.correction')).toBeNull();
+    });
+
+    it('une fiche d’une version qui n’est plus offerte, ou déjà corrigée, ne se corrige pas à l’écran', async () => {
+      await demarrer({ fiches: [fiche(3), { ...fiche(1), corrigeePar: 'f-9', motifCorrection: null }] });
+      expect(boutonCorriger()).toBeNull();
+    });
+  });
+
   it('ne change rien quand l’ouverture, la reprise ou l’abandon sont refusés', async () => {
     await demarrer({ enCours: [brouillon] });
     racine().querySelector<HTMLButtonElement>('.brouillons button')!.click();

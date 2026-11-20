@@ -504,7 +504,7 @@
     {
       "id": "FONC-P05",
       "titre": "Planification des visites",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-405",
       "critere": "Les visites se planifient, se récurrent et se réaffectent sans conflit."
     },

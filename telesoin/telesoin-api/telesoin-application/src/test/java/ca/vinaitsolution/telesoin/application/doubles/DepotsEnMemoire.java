@@ -935,6 +935,14 @@ public final class DepotsEnMemoire {
                     .limit(limite)
                     .toList();
         }
+
+        @Override
+        public Optional<ReponseQuestionnaire> reponse(ContexteAutorisation contexte, UUID identifiant) {
+            return reponses.stream()
+                    .filter(reponse -> reponse.identifiant().equals(identifiant))
+                    .filter(reponse -> reponse.etablissement().equals(contexte.etablissement()))
+                    .findFirst();
+        }
     }
 
     /**
@@ -1710,6 +1718,22 @@ public final class DepotsEnMemoire {
                             .filter(java.util.Objects::nonNull)
                             .reduce(Duration.ZERO, Duration::plus),
                     retenues.stream().map(NoteIntervention::usager).distinct().count());
+        }
+
+        public final List<ca.vinaitsolution.telesoin.domain.intervention.AddendaDeNote> addenda = new ArrayList<>();
+
+        @Override
+        public void ajouterAddenda(ca.vinaitsolution.telesoin.domain.intervention.AddendaDeNote complement) {
+            addenda.add(complement);
+        }
+
+        @Override
+        public List<ca.vinaitsolution.telesoin.domain.intervention.AddendaDeNote> addendaDe(
+                ContexteAutorisation contexte, java.util.Collection<UUID> notes) {
+            return addenda.stream()
+                    .filter(complement -> complement.etablissement().equals(contexte.etablissement()))
+                    .filter(complement -> notes.contains(complement.note()))
+                    .toList();
         }
     }
 

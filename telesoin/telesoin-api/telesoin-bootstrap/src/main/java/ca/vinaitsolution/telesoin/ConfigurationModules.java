@@ -6,12 +6,17 @@ import ca.vinaitsolution.telesoin.application.modele.CiblesDesModeles;
 import ca.vinaitsolution.telesoin.application.modele.GererLesModeles;
 import ca.vinaitsolution.telesoin.application.modele.InscrireSelonUnModele;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
+import ca.vinaitsolution.telesoin.application.intervention.SeuilDeNoteTardive;
 import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
 import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
+import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
+import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
+import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
+import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
@@ -133,10 +138,12 @@ public class ConfigurationModules {
 
     @Bean
     public DescripteurDeModule moduleIdentite() {
+        // Lot D2 (critères 4.1 et 4.7, ADR-0039) : les champs d'exercice sont des habilitations attribuées par
+        // l'administration, comme les rôles; les règles de consignation s'appliquent à tout module clinique.
         return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme", "referentiel"),
-                Set.of("identite", "profil"), true)
+                Set.of("identite", "profil", "exercice"), true)
                 .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier", "licences.consulter",
-                        "domicile.consulter")
+                        "domicile.consulter", "exercice.administrer")
                 // Plancher de la plateforme : 12. Un établissement peut exiger plus, jamais moins.
                 // Devis 18.1, 18.14 (ADR-0025) : connexion institutionnelle obligatoire, seuils de
                 // verrouillage, inactivité, réauthentification et revalidation institutionnelle.
@@ -232,6 +239,28 @@ public class ConfigurationModules {
                 .avecReferentiels(ReferentielsDesHoraires.TYPE_D_ABSENCE);
     }
 
+    /**
+     * Planification des interventions, contrôles à l'assignation et agenda unifié (critères 5.2, 5.3 et 5.8
+     * du Devis, ADR-0040). Un module à part des horaires : il nomme des usagers et leurs visites — ses
+     * lectures sont journalisées, comme un dossier —, et un établissement peut tenir les horaires de ses
+     * intervenants sans planifier dans la plateforme. Il requiert les horaires (disponibilités, E1), et
+     * l'usager (le dossier visé, sa portée d'équipe). La gravité de chaque conflit est un paramètre de
+     * l'établissement : avertir ou bloquer.
+     */
+    @Bean
+    public DescripteurDeModule modulePlanification() {
+        return DescripteurDeModule.declarer(RegleDesConflitsDeLEtablissement.MODULE, VERSION,
+                        Set.of("organisation", "horaires", "usager"), Set.of("planification"), false)
+                .avecPermissions("agenda.consulter", "equipe.consulter", "interventions.planifier",
+                        "interventions.realiser", "competences.gerer")
+                .avecReferentiels(ReferentielsDeLaPlanification.MODE, ReferentielsDeLaPlanification.PRIORITE,
+                        ReferentielsDeLaPlanification.COMPETENCE)
+                .avecParametres(java.util.Arrays.stream(NatureDeConflit.values())
+                        .map(nature -> ChampDeConfiguration.choix(nature.parametre(), nature.parDefaut().name(),
+                                GraviteDeConflit.AVERTISSEMENT.name(), GraviteDeConflit.BLOCAGE.name()))
+                        .toArray(ChampDeConfiguration[]::new));
+    }
+
     @Bean
     public DescripteurDeModule moduleQuestionnaires() {
         return DescripteurDeModule.declarer("questionnaires", VERSION, Set.of("usager"),
@@ -278,7 +307,12 @@ public class ConfigurationModules {
                         "signatures.cosigner", "signatures.approuver", "signatures.configurer")
                 .avecReferentiels("type-d-intervention", "voie-d-administration", "type-de-consultation",
                         "voie-de-temperature", "source-de-la-medication", "categorie-d-allergie",
-                        "criticite-d-allergie", "niveau-d-urgence", TypeDePlan.REFERENTIEL);
+                        "criticite-d-allergie", "niveau-d-urgence", TypeDePlan.REFERENTIEL)
+                // Devis 4.6 (ADR-0039) — délai au-delà duquel une note est signalée tardive. Valeur de produit
+                // (une journée), non un délai prescrit : aucune règle de tenue de dossier transmise ne le fixe
+                // pour le SAD; l'établissement le règle (1 heure à 30 jours).
+                .avecParametres(ChampDeConfiguration.entier(SeuilDeNoteTardive.PARAMETRE, 60, 43_200,
+                        SeuilDeNoteTardive.DEFAUT_MINUTES));
     }
 
     @Bean

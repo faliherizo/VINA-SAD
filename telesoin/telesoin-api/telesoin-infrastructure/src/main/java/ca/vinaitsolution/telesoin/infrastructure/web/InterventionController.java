@@ -12,7 +12,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,7 +51,10 @@ public class InterventionController {
                               @Min(1) int dureeMinutes, UUID alerteLiee, Instant realiseeA) {
     }
 
-    /** Le texte corrigé, et pourquoi (Devis 4.7) : le motif est exigé par le domaine, qui le dit. */
+    /**
+     * Le texte corrigé, et pourquoi (Devis 4.7) : la règle du type dit si le motif est exigé, et le
+     * domaine le refuse sinon.
+     */
     public record DemandeRectification(@NotBlank String resume, String motif) {
     }
 
@@ -88,6 +93,26 @@ public class InterventionController {
                 new DocumenterUneIntervention.Rectification(demande.resume(), demande.motif()));
         return new EspaceUsagerController.Accuse(nouvelle,
                 "Rectification consignée. La note d'origine demeure lisible.");
+    }
+
+    /** Le complément d'une note (Devis 4.6), borné comme la note elle-même. */
+    public record DemandeAddenda(@NotBlank @Size(max = 4000) String texte) {
+    }
+
+    /** Les types de note que la personne peut consigner, selon ses champs d'exercice (Devis 4.1). */
+    @GetMapping("/types-permis")
+    public List<DocumenterUneIntervention.VueTypePermis> typesPermis(HttpServletRequest requete) {
+        return documenterUneIntervention.typesPermis(contexte(requete));
+    }
+
+    /** Ajoute un addenda à une note, qui reste inchangée et non rectifiée (Devis 4.6). */
+    @PostMapping("/{identifiant}/addenda")
+    @ResponseStatus(HttpStatus.CREATED)
+    public EspaceUsagerController.Accuse completer(HttpServletRequest requete, @PathVariable UUID identifiant,
+                                                   @Valid @RequestBody DemandeAddenda demande) {
+        String addenda = documenterUneIntervention.completer(contexte(requete), identifiant.toString(),
+                demande.texte());
+        return new EspaceUsagerController.Accuse(addenda, "Addenda consigné. La note d'origine demeure inchangée.");
     }
 
     @GetMapping("/charge")

@@ -144,6 +144,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_PILOTAGE'],
         precision: 'Qui est disponible chaque jour de la semaine',
       },
+      {
+        libelle: 'Agenda',
+        chemin: '/agenda',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Visites, appels, rencontres : planifier et assigner',
+      },
     ],
   },
   {
@@ -342,6 +348,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         chemin: '/roles',
         roles: ['ROLE_TS_ADMINISTRATION'],
         precision: 'Composer des rôles de permissions et les attribuer',
+      },
+      {
+        libelle: 'Règles de consignation',
+        chemin: '/regles-de-consignation',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Champs d’exercice par type de note et formulaire, motif de correction',
       },
       {
         libelle: 'Référentiels',

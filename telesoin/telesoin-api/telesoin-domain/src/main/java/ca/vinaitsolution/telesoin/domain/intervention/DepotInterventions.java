@@ -6,6 +6,8 @@ import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +23,12 @@ public interface DepotInterventions {
 
     /** Charge d'intervention de l'établissement sur une période — sert la section 12. */
     ChargeIntervention charge(ContexteAutorisation contexte, Instant debut, Instant fin);
+
+    /** Ajoute un addenda à une note (Devis 4.6), en ajout seul comme la note. */
+    void ajouterAddenda(AddendaDeNote addenda);
+
+    /** Les addenda de ces notes, de l'établissement du contexte, dans l'ordre de leur consignation. */
+    List<AddendaDeNote> addendaDe(ContexteAutorisation contexte, Collection<UUID> notes);
 
     record ChargeIntervention(long nombreDeNotes, Duration dureeTotale, long usagersRejoints) {
     }

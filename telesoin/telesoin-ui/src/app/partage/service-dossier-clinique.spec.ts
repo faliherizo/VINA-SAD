@@ -28,6 +28,7 @@ describe('Dossier clinique d’un usager', () => {
     identifiant: 'n-1', type: 'APPEL', libelleType: 'Appel', resume: 'Appel de suivi', dureeMinutes: 15,
     alerteLiee: null, noteRectifiee: null, motifRectification: null, auteur: 'inf.tremblay',
     realiseeA: '2026-11-17T14:00:00Z', consigneeA: '2026-11-17T14:05:00Z',
+    tardive: false, delaiDeConsignationMinutes: 5, motifDeCorrectionExige: true, addenda: [],
   };
   const remise: VueRemise = {
     identifiant: 'r-1', codeFiche: 'MPOC', numeroVersion: 2, titre: 'Vivre avec la MPOC', resume: null,
@@ -174,6 +175,45 @@ describe('Dossier clinique d’un usager', () => {
     const refusee = service.rectifier('n-1', 'Texte corrigé', 'Erreur de saisie');
     http.expectOne(adresse).flush(null, { status: 409, statusText: 'Conflit' });
     expect(await refusee).toBeFalse();
+  });
+
+  it('rectifie sans motif quand la règle du type le permet : le motif part nul (Devis 4.7)', async () => {
+    await chargerProfessionnel();
+
+    const acceptee = service.rectifier('n-1', 'Texte corrigé', '');
+    const envoi = http.expectOne(urlApi('/api/interventions/n-1/rectification'));
+    expect(envoi.request.body).toEqual({ resume: 'Texte corrigé', motif: null });
+    envoi.flush({});
+    await laisserFiler();
+    lire(notes).flush(page([note]));
+    expect(await acceptee).toBeTrue();
+  });
+
+  it('ajoute un addenda, confirme et relit les notes (Devis 4.6)', async () => {
+    await chargerProfessionnel();
+    spyOn(notifications, 'succes');
+
+    const ajoute = service.completer('n-1', 'Résultat reçu');
+    const envoi = http.expectOne(urlApi('/api/interventions/n-1/addenda'));
+    expect(envoi.request.body).toEqual({ texte: 'Résultat reçu' });
+    envoi.flush({});
+    await laisserFiler();
+    lire(notes).flush(page([note]));
+
+    expect(await ajoute).toBeTrue();
+    expect(notifications.succes).toHaveBeenCalledWith('Addenda consigné. La note d’origine demeure inchangée.');
+  });
+
+  it('lit les types permis; un refus rend une liste vide (Devis 4.1)', async () => {
+    const types = service.typesPermis();
+    lire(urlApi('/api/interventions/types-permis')).flush([
+      { identifiant: 't-1', code: 'APPEL', libelle: 'Appel', motifDeCorrectionExige: true },
+    ]);
+    expect((await types).map((type) => type.code)).toEqual(['APPEL']);
+
+    const refuses = service.typesPermis();
+    lire(urlApi('/api/interventions/types-permis')).flush(null, { status: 403, statusText: 'Refusé' });
+    expect(await refuses).toEqual([]);
   });
 
   it('sans usager chargé, ni consignation ni remise ne partent', async () => {

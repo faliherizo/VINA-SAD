@@ -92,6 +92,9 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "d'utilisation, au-delà de sa durée de conservation (au moins 12 mois); la base n'ouvre que les "
                     + "entrées antérieures au seuil et de rang au plus celui de l'ancre posée dans la même "
                     + "transaction (Liquibase 082), et la chaîne restante se vérifie depuis cette ancre",
+            "DepotCompetencesDesIntervenantsJdbc", "compétence retirée à un intervenant par la gestion de la "
+                    + "planification (ADR-0040) : qualification administrative, sans usager ni donnée clinique; "
+                    + "l'acte est journalisé (GERER_LES_COMPETENCES)",
             "DepotVuesEnregistreesJdbc", "vue de rapport supprimée par son auteur, et ses filtres réécrits en bloc : "
                     + "paramètres d'affichage, sans résultat ni donnée d'usager (ADR-0034); l'acte est journalisé "
                     + "(ENREGISTRER_UNE_VUE_DE_RAPPORT)",

@@ -1,0 +1,155 @@
+import { Page, expect, test } from '@playwright/test';
+
+import { verifierLAccessibilite } from '../librairie/accessibilite';
+import { simulerLApi } from '../librairie/api-simulee';
+import { NomDeCompte, seConnecter } from '../librairie/connexion';
+import { EQUIPE_DE_PLANIFICATION, SANS_HORAIRE } from '../librairie/planification-simulee';
+import {
+  verifierAucunDebordement,
+  verifierAucunRecouvrementGeneral,
+  verifierAucunTexteRecouvert,
+  verifierLesCibles,
+} from '../librairie/mise-en-page';
+
+/**
+ * Lot E2 — critères 5.2, 5.3 et 5.8 du Devis (ADR-0040) : l'agenda unifié de l'intervenante et celui
+ * d'une équipe, tous modes dans un même fil; planifier une intervention récurrente; assigner, voir un
+ * avertissement attendre son motif puis être accepté, et un conflit bloquant; déplacer, annuler;
+ * reconnaître une compétence.
+ *
+ * <p>Chaque état (agenda, planification ouverte, assignation ouverte, avertissement affiché, blocage
+ * affiché, déplacement et annulation ouverts, compétences) est éprouvé : axe-core sans violation (SGQRI
+ * 008 3.0 / WCAG 2.2 AA), aucun débordement ni recouvrement, cibles d'au moins 44 px, aux quatre largeurs.
+ */
+
+const LARGEURS = [
+  { nom: 'téléphone', largeur: 390, hauteur: 844 },
+  { nom: 'tablette', largeur: 768, hauteur: 1024 },
+  { nom: 'portable', largeur: 1280, hauteur: 800 },
+  { nom: 'grand écran', largeur: 1680, hauteur: 1050 },
+] as const;
+
+async function ouvrir(page: Page, compte: NomDeCompte): Promise<void> {
+  await seConnecter(page, compte);
+  await simulerLApi(page);
+  await page.goto('/agenda');
+}
+
+/** Les messages de la coquille sont éprouvés par leurs propres scénarios : on les ferme avant de mesurer. */
+async function fermerLesMessages(page: Page): Promise<void> {
+  const fermer = page.getByRole('button', { name: 'Fermer le message' });
+  for (let essai = 0; essai < 10 && (await fermer.count()) > 0; essai++) {
+    await fermer.first().click({ timeout: 3000 }).catch(() => undefined);
+  }
+  await expect(fermer).toHaveCount(0);
+}
+
+async function verifierLEtat(page: Page, ecran: string): Promise<void> {
+  await fermerLesMessages(page);
+  await verifierLAccessibilite(page, ecran);
+  for (const { nom, largeur, hauteur } of LARGEURS) {
+    await page.setViewportSize({ width: largeur, height: hauteur });
+    await verifierAucunDebordement(page, `${ecran} — ${nom}`);
+    await verifierAucunRecouvrementGeneral(page, `${ecran} — ${nom}`);
+    await verifierAucunTexteRecouvert(page, `${ecran} — ${nom}`);
+    await verifierLesCibles(page, `${ecran} — ${nom}`, 44);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+test.describe('Agenda de l’intervenante (critère 5.8)', () => {
+  test('sa semaine, une liste par jour, chaque intervention avec son mode écrit', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, 'intervenant');
+    const mardi = page.getByRole('list', { name: 'Interventions, Mardi 24 novembre 2026' });
+    await expect(mardi.getByRole('listitem')).toHaveCount(1);
+    await expect(mardi).toContainText('09:00–09:45 · Visite à domicile');
+    await expect(mardi).toContainText('Boucher, Sophie');
+    await expect(mardi).toContainText('Prévue');
+    await expect(page.getByRole('button', { name: 'Planifier une intervention' })).toHaveCount(0);
+    await verifierLEtat(page, 'Agenda — intervenante, semaine');
+
+    await page.getByLabel('Affichage').selectOption('JOUR');
+    await page.getByRole('button', { name: 'Suivant' }).click();
+    await expect(page.getByText('Du 2026-11-24 au 2026-11-24', { exact: false })).toBeVisible();
+  });
+});
+
+test.describe('Planification et assignation (critères 5.2 et 5.3)', () => {
+  test('planifie une série, assigne malgré un avertissement motivé, voit un blocage, déplace et annule',
+    async ({ page }) => {
+      test.slow();
+      await ouvrir(page, 'pilote');
+      await page.getByLabel('Agenda de').selectOption('equipe');
+      await page.getByRole('combobox', { name: 'Équipe', exact: true }).selectOption(EQUIPE_DE_PLANIFICATION);
+      const mardi = page.getByRole('list', { name: 'Interventions, Mardi 24 novembre 2026' });
+      await expect(mardi.getByRole('listitem')).toHaveCount(2);
+      await expect(mardi).toContainText('Rencontre interprofessionnelle');
+      await expect(mardi).toContainText('participants : À assigner');
+      await verifierLEtat(page, 'Agenda — équipe');
+
+      await page.getByRole('button', { name: 'Planifier une intervention' }).click();
+      await verifierLEtat(page, 'Agenda — planification ouverte');
+      await page.getByLabel('Équipe responsable').selectOption(EQUIPE_DE_PLANIFICATION);
+      await page.getByLabel('Mode', { exact: true }).selectOption({ label: 'Téléconsultation' });
+      await page.getByLabel('Lieu').fill('En ligne');
+      await page.getByLabel('Premier jour').fill('2026-11-25');
+      await page.getByLabel('Se répète').selectOption('HEBDOMADAIRE');
+      await page.getByLabel('Nombre d\'occurrences').fill('2');
+      await page.getByRole('checkbox', { name: 'Mercredi' }).check();
+      await verifierLEtat(page, 'Agenda — récurrence hebdomadaire');
+      await page.getByRole('button', { name: 'Planifier', exact: true }).click();
+      const mercredi = page.getByRole('list', { name: 'Interventions, Mercredi 25 novembre 2026' });
+      await expect(mercredi).toContainText('Téléconsultation');
+
+      const rencontre = mardi.getByRole('listitem').filter({ hasText: 'Rencontre interprofessionnelle' });
+      await rencontre.getByRole('button', { name: 'Assigner' }).click();
+      await verifierLEtat(page, 'Agenda — assignation ouverte');
+      await rencontre.getByRole('checkbox', { name: SANS_HORAIRE }).check();
+      await rencontre.getByRole('button', { name: 'Assigner', exact: true }).last().click();
+      await expect(rencontre.getByRole('alert')).toContainText('Assignation bloquée');
+      await expect(rencontre.getByRole('alert')).toContainText('Compétence ou qualification manquante');
+      await verifierLEtat(page, 'Agenda — conflit bloquant affiché');
+
+      const visite = mardi.getByRole('listitem').filter({ hasText: 'Visite à domicile' });
+      await visite.getByRole('button', { name: 'Assigner' }).click();
+      await visite.getByRole('checkbox', { name: SANS_HORAIRE }).check();
+      await visite.getByRole('button', { name: 'Assigner', exact: true }).last().click();
+      await expect(visite.getByRole('alert')).toContainText('Avertissements : acceptez-les en donnant un motif.');
+      await expect(visite.getByRole('alert')).toContainText('Hors de sa disponibilité');
+      await verifierLEtat(page, 'Agenda — avertissement affiché');
+      await visite.getByLabel('Motif d\'acceptation').fill('Remplacement de dernière minute');
+      await visite.getByRole('button', { name: 'Accepter et assigner' }).click();
+      await expect(visite).toContainText(`participants : inf.tremblay, ${SANS_HORAIRE}`);
+      await expect(visite).toContainText('motif : Remplacement de dernière minute');
+
+      await visite.getByRole('button', { name: 'Déplacer' }).click();
+      await verifierLEtat(page, 'Agenda — déplacement ouvert');
+      await visite.getByLabel('Nouveau début').fill('2026-11-24T10:30');
+      await visite.getByRole('button', { name: 'Déplacer', exact: true }).last().click();
+      await expect(mardi).toContainText('10:30–11:15 · Visite à domicile');
+      await expect(mardi).toContainText('Déplacée');
+
+      const deplacee = mardi.getByRole('listitem').filter({ hasText: 'Visite à domicile' });
+      await deplacee.getByRole('button', { name: 'Annuler', exact: true }).click();
+      await verifierLEtat(page, 'Agenda — annulation ouverte');
+      await deplacee.getByLabel('Motif de l\'annulation').fill('Usagère hospitalisée');
+      await deplacee.getByRole('button', { name: 'Annuler l\'occurrence' }).click();
+      await expect(mardi).toContainText('Annulée : Usagère hospitalisée');
+    });
+
+  test('reconnaît une compétence à un intervenant, puis la retire', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, 'pilote');
+    await page.getByLabel('Agenda de').selectOption('intervenant');
+    await page.getByRole('combobox', { name: 'Intervenant' }).selectOption(SANS_HORAIRE);
+    await expect(page.getByRole('heading', { name: `Compétences reconnues à ${SANS_HORAIRE}` })).toBeVisible();
+    await page.getByLabel('Compétence', { exact: true }).selectOption({ label: 'Permis de conduire valide' });
+    await page.getByRole('button', { name: 'Reconnaître' }).click();
+    const liste = page.getByRole('list', { name: 'Compétences reconnues' });
+    await expect(liste).toContainText('Permis de conduire valide');
+    await verifierLEtat(page, 'Agenda — compétences d’un intervenant');
+    await page.getByRole('button', { name: 'Retirer Permis de conduire valide' }).click();
+    await expect(liste).toContainText('Aucune compétence reconnue.');
+  });
+});

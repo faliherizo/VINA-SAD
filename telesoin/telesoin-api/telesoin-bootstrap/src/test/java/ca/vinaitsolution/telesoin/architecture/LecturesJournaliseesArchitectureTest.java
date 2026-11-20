@@ -87,6 +87,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("mesure", "mesures reçues"),
             Map.entry("objetconnecte", "trames reçues des objets connectés"),
             Map.entry("plan", "plans d'intervention : problématiques, objectifs, moyens et résultats d'un usager"),
+            Map.entry("planification", "interventions planifiées d'un usager : service, lieu, mode, participants "
+                    + "(ADR-0040)"),
             Map.entry("questionnaire", "formulaires remplis au sujet d'un usager"),
             Map.entry("rapport", "rapports produits sur les données de l'établissement"),
             Map.entry("sante", "dossier de santé : problèmes, allergies, médication, consultations"),
@@ -107,6 +109,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("dictionnaire", "dictionnaire des interventions et des services : définitions, unités et "
                     + "correspondances de nomenclature, sans usager; ses écritures sont journalisées (ADR-0034)"),
             Map.entry("documentation", "mode d'emploi de l'application"),
+            Map.entry("exercice", "règles de consignation et champs d'exercice des comptes : configuration, aucun "
+                    + "usager; les écritures sont journalisées (ADR-0039)"),
             Map.entry("horaire", "horaires, exceptions et absences des intervenants : aucun usager; les "
                     + "écritures sont journalisées (ADR-0033)"),
             Map.entry("identite", "comptes, rôles et facteurs d'authentification, journalisés au titre des "
@@ -180,6 +184,9 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("ExtraireJeuDeDonnees.verifierLAcces", GARDE + "; l'extraction est journalisée "
                     + "(EXTRAIRE_DONNEES)"),
             Map.entry("DocumenterUneIntervention.charge", DENOMBREMENT),
+            // ADR-0039 : les types de note que la personne peut consigner, sans usager; la consignation qui
+            // suit est journalisée (CONSIGNER_INTERVENTION).
+            Map.entry("DocumenterUneIntervention.typesPermis", CONFIGURATION),
             Map.entry("ConnecterUnAppareil.appairagesDe", "appareils appairés : modèle, numéro de série, état, sans "
                     + "mesure; l'appairage est journalisé (APPAIRER_APPAREIL), les trames le sont à la lecture"),
             Map.entry("ConnecterUnAppareil.lister", "appareils appairés : modèle, numéro de série, état, sans mesure"),
@@ -194,6 +201,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("RedigerQuestionnaire.lister", DEFINITION_D_INSTRUMENT),
             Map.entry("RedigerQuestionnaire.versions", DEFINITION_D_INSTRUMENT),
             Map.entry("RemplirUnFormulaire.offerts", CONFIGURATION),
+            // ADR-0034 : description des colonnes du schéma, et paramètres de vues sans résultat (le rapport,
+            // recalculé à l'ouverture, est lui-même journalisé).
             Map.entry("ProduireUnRapport.catalogue", CONFIGURATION),
             Map.entry("TenirLeProfilMedicamenteux.chercherUnProduit", "recherche au catalogue des produits, sans "
                     + "usager"),

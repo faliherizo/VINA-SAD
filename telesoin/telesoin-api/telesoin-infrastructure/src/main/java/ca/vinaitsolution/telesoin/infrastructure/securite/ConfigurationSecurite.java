@@ -297,9 +297,15 @@ public class ConfigurationSecurite {
                                 // Lot E1 (ADR-0033) : horaires, absences et disponibilités décident par
                                 // permission et portée d'équipe dans leurs cas d'utilisation.
                                 "/api/horaires/**",
+                                // Lot E2 (ADR-0040) : planification, assignation et agenda décident par
+                                // permission et portée d'équipe dans leurs cas d'utilisation.
+                                "/api/planification/**",
                                 // Lot K1 (ADR-0034) : le dictionnaire des interventions et des services décide
                                 // par permission dans son cas d'utilisation.
-                                "/api/dictionnaire-des-interventions/**")
+                                "/api/dictionnaire-des-interventions/**",
+                                // Lot D2 (ADR-0039) : règles de consignation et champs d'exercice, par
+                                // permission dans leur cas d'utilisation.
+                                "/api/consignation/**")
                             .authenticated()
                         // La messagerie sert l'équipe, l'usager et ses proches ; comme pour
                         // l'espace usager, c'est le domaine qui tranche à partir des consentements.

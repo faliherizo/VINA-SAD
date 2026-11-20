@@ -56,6 +56,13 @@ class ListesMetierArchitectureTest {
             Map.entry("identite/DemandeDeFederation.Invite", "invites du protocole OpenID Connect"),
             Map.entry("identite/MotifDAccesLocal", "motifs fermés d'exception à la connexion institutionnelle"),
             Map.entry("identite/PorteeDuRole", "portée que le code d'autorisation sait vérifier (FONC-T01)"),
+            // ADR-0040 : des calculs du domaine, non des listes de l'établissement — qui configure la gravité de
+            // chaque conflit, et administre modes, priorités et compétences en référentiels.
+            Map.entry("planification/FrequenceDeRecurrence", "fréquences FREQ de la RFC 5545 que le calcul des"
+                    + " occurrences sait dérouler"),
+            Map.entry("planification/NatureDeConflit", "contrôles codés à l'assignation (critère 5.3)"),
+            Map.entry("planification/GraviteDeConflit", "avertir ou bloquer : les deux réponses du critère 5.3,"
+                    + " choisies par nature dans les paramètres du module"),
             Map.entry("partage/ModeCollecte", "provenance d'une mesure, lue par le code"),
             Map.entry("tache/OrigineTache", "provenance d'une tâche, posée par le code qui la fait naître"
                     + " (questionnaire, aide à l'interprétation, saisie : MANUELLE par défaut) et lue par lui"
@@ -85,6 +92,10 @@ class ListesMetierArchitectureTest {
             Map.entry("plateforme/SituationDeLIa", "situation calculée d'un établissement au regard de l'IA"),
             Map.entry("plateforme/AssujettissementALAutorisationIa",
                     "déduit du code en service (module ou moteur déclaré), jamais saisi (ADR-0020)"),
+            // ADR-0039 : dit à quel catalogue appartient la référence d'une règle; les champs d'exercice, eux,
+            // sont des valeurs du référentiel « profession ».
+            Map.entry("exercice/NatureDeConsignation", "type de note ou formulaire : les deux catalogues où vit la"
+                    + " référence d'une règle de consignation (4.1, 4.7), lus par le code"),
             // ADR-0038 : les rubriques et les publics sont ceux que nomme le critère 15.3 du Devis.
             Map.entry("plateforme/RubriqueDeNote", "nouveautés, modifications, impacts connus, actions attendues : les"
                     + " quatre rubriques exigées par le Devis (15.3); la publication en exige une des deux premières"),

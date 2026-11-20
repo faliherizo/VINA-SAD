@@ -227,4 +227,42 @@ class SaisirUnFormulaireTest {
         assertThatThrownBy(() -> saisir.reprendre(INF, usager, identifiant)).isInstanceOf(RessourceIntrouvable.class)
                 .hasMessageContaining("Version introuvable");
     }
+
+    @Test
+    @DisplayName("un formulaire réservé à un autre champ d'exercice n'est pas proposé, ne s'ouvre ni ne se finalise (Devis 4.1)")
+    void champDExercice() {
+        UUID ouverte = ouvrir("EVAL").saisie().identifiant();
+        ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur autreChamp =
+                new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(UUID.randomUUID());
+        ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation reservee =
+                new ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation() {
+                    @Override
+                    public ca.vinaitsolution.telesoin.domain.exercice.RegleDeConsignation regle(
+                            IdentifiantEtablissement etablissement,
+                            ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation nature, String reference) {
+                        return new ca.vinaitsolution.telesoin.domain.exercice.RegleDeConsignation(etablissement, nature,
+                                reference, "EVAL".equals(reference) ? Set.of(autreChamp) : Set.of(), true,
+                                Optional.empty());
+                    }
+
+                    @Override
+                    public ca.vinaitsolution.telesoin.domain.exercice.ChampsDExercice champsDe(
+                            ContexteAutorisation contexte) {
+                        return ca.vinaitsolution.telesoin.domain.exercice.ChampsDExercice.aucun();
+                    }
+                };
+        SaisirUnFormulaire restreinte = new SaisirUnFormulaire(new SaisirUnFormulaire.Ports(formulaires, saisies,
+                usagers, new CatalogueDesSourcesDuDossier(List.of(dossier)),
+                (contexte, lu, contexteDIntervention) -> situation, etablissement -> Clock.fixed(MAINTENANT,
+                ZoneOffset.ofHours(-5))), reservee, () -> new UUID(0xA3, compteur.incrementAndGet()),
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+
+        assertThat(restreinte.applicables(INF, usager, "DOMICILE")).extracting(VersionQuestionnaire::code)
+                .containsExactly("INF-SEULEMENT");
+        assertThatThrownBy(() -> restreinte.ouvrir(INF, usager, new SaisirUnFormulaire.Ouverture(usager, "EVAL",
+                "DOMICILE"))).isInstanceOf(ca.vinaitsolution.telesoin.domain.exercice.ChampDExerciceNonAutorise.class);
+        assertThatThrownBy(() -> restreinte.finaliser(INF, usager, ouverte, Map.of("POIDS", "70")))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.exercice.ChampDExerciceNonAutorise.class);
+        assertThat(saisies.fiches).isEmpty();
+    }
 }

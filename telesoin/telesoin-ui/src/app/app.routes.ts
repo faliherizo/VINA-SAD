@@ -209,6 +209,13 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/horaires/horaires').then((module) => module.Horaires),
   },
   {
+    // Critères 5.2, 5.3 et 5.8 (ADR-0040) : agenda unifié, planification et assignation contrôlée.
+    path: 'agenda',
+    title: 'Agenda — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/planification/agenda').then((module) => module.Agenda),
+  },
+  {
     path: 'rapports',
     title: 'Rapports — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
@@ -438,6 +445,16 @@ const declarees: Routes = [
     title: 'Rôles — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
     loadComponent: () => import('./fonctionnalites/roles/roles').then((module) => module.Roles),
+  },
+  {
+    // Devis 4.1 et 4.7 (ADR-0039) : règles de consignation par champ d'exercice, champs des comptes.
+    path: 'regles-de-consignation',
+    title: 'Règles de consignation — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/regles-de-consignation/regles-de-consignation').then(
+        (module) => module.ReglesDeConsignation,
+      ),
   },
   {
     // DYN-03 — listes de valeurs de l'établissement, administrées sans livraison.

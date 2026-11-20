@@ -1,0 +1,46 @@
+package ca.vinaitsolution.telesoin.application.planification;
+
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.horaire.DisponibilitesDesIntervenants;
+import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.planification.DepotCompetencesDesIntervenants;
+import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifiees;
+import ca.vinaitsolution.telesoin.domain.planification.PermissionsDesIntervenants;
+import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
+import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+/**
+ * Ce que lisent les cas d'utilisation de la planification (ADR-0040), regroupé pour garder des signatures
+ * courtes : interventions et compétences, la structure (équipes), les référentiels, le calendrier de
+ * l'établissement — instant, jour civil et fuseau — et la source des identifiants, injectés pour que les
+ * essais soient déterministes.
+ *
+ * @param controles ce que l'assignation consulte ailleurs : disponibilités (lot E1), permissions, règle
+ * @param dossiers  l'usager, sa portée, et ce à quoi une intervention se rattache (lots C1 et D1)
+ */
+public record SourcesDeLaPlanification(DepotInterventionsPlanifiees interventions,
+                                       DepotCompetencesDesIntervenants competences, DepotOrganisation organisation,
+                                       ConsulterLesReferentiels referentiels, CalendrierDesEtablissements calendrier,
+                                       Supplier<UUID> identifiants, Controles controles, Dossiers dossiers) {
+
+    /**
+     * Les lectures que fait le contrôle d'une assignation (critère 5.3).
+     *
+     * @param regles la gravité de chaque conflit, par établissement (paramètres du module)
+     */
+    public record Controles(DisponibilitesDesIntervenants disponibilites, PermissionsDesIntervenants permissions,
+                            Function<IdentifiantEtablissement, RegleDesConflits> regles) {
+    }
+
+    /** L'usager d'une intervention, la portée d'équipe sur son dossier, sa demande et son plan. */
+    public record Dossiers(DepotUsagers usagers, PorteeDAccesAuDossier portee,
+                           RattachementsDeLUsager rattachements) {
+    }
+}

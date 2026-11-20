@@ -183,6 +183,14 @@ const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Critères 4.1 et 4.7 — règles de consignation et champs d'exercice des comptes (ADR-0039).
+    nom: 'Règles de consignation',
+    compte: 'administration' as const,
+    chemin: '/regles-de-consignation',
+    pret: '.ligne',
+    rangees: [],
+  },
+  {
     // Critère 16.7 — demander un accès de soutien et lire sous lui (ADR-0037).
     nom: 'Accès de soutien (exploitation)',
     compte: 'exploitation' as const,
@@ -257,6 +265,24 @@ const ECRANS: readonly Ecran[] = [
     nom: "Disponibilités de l'équipe",
     compte: 'pilote' as const,
     chemin: '/disponibilites-de-l-equipe',
+    pret: '.barre',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critères 5.2, 5.3 et 5.8 — agenda unifié de l'intervenante, une liste par jour (ADR-0040).
+    nom: 'Agenda',
+    compte: 'intervenant' as const,
+    chemin: '/agenda',
+    pret: '.jours',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critères 5.2 et 5.3 — l'agenda du pilotage, d'où l'on planifie et assigne.
+    nom: 'Agenda du pilotage',
+    compte: 'pilote' as const,
+    chemin: '/agenda',
     pret: '.barre',
     rangees: [],
     cibleMinimale: 44,
@@ -507,6 +533,18 @@ const ECRANS: readonly Ecran[] = [
     ouvrir: async (page) => {
       await page.getByRole('button', { name: /Rectifier/ }).first().click();
       await expect(page.getByRole('dialog', { name: 'Rectifier la note' })).toBeVisible();
+    },
+    rangees: [],
+  },
+  {
+    // Devis 4.6 (ADR-0039) : l'addenda complète la note sans la rectifier.
+    nom: 'Dossier — dialogue d’addenda d’une note',
+    compte: 'intervenant' as const,
+    chemin: '/usagers/44444444-4444-4444-8444-444444444444',
+    pret: '.barre',
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: /Ajouter un addenda/ }).first().click();
+      await expect(page.getByRole('dialog', { name: 'Ajouter un addenda' })).toBeVisible();
     },
     rangees: [],
   },
