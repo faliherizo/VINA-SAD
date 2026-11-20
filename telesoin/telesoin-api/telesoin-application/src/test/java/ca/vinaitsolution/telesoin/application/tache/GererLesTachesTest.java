@@ -679,4 +679,47 @@ class GererLesTachesTest {
                     .isInstanceOf(RegleMetierViolee.class);
         }
     }
+
+    @Nested
+    @DisplayName("Ouverture pour une équipe nommée (ADR-0050)")
+    class OuvertureDEquipe {
+
+        private final IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+
+        private GererLesTaches.CommandeDEquipe commande(IdentifiantEquipe porteuse, UUID fait) {
+            return new GererLesTaches.CommandeDEquipe(USAGER, porteuse, "Saisie hors ligne à réconcilier",
+                    MAINTENANT.plus(Duration.ofDays(1)), OrigineTache.SYNCHRONISATION, fait);
+        }
+
+        @Test
+        @DisplayName("s'ouvre sans épisode de suivi, portée par l'équipe, et ne se dédouble pas sur son fait")
+        void sansEpisode() {
+            UUID fait = UUID.randomUUID();
+
+            String premiere = gerer.ouvrirPourLEquipe(intervenante(), commande(equipe, fait));
+            String seconde = gerer.ouvrirPourLEquipe(intervenante(), commande(equipe, fait));
+
+            assertThat(seconde).isEqualTo(premiere);
+            var tache = taches.tache(intervenante(), UUID.fromString(premiere)).orElseThrow();
+            assertThat(tache.equipeAssignee()).contains(equipe);
+            assertThat(tache.origine()).isEqualTo(OrigineTache.SYNCHRONISATION);
+            assertThat(OrigineTache.SYNCHRONISATION.libelle()).contains("réconcilier");
+        }
+
+        @Test
+        @DisplayName("sans fait déclencheur, chaque ouverture est une tâche")
+        void sansFait() {
+            assertThat(gerer.ouvrirPourLEquipe(intervenante(), commande(equipe, null)))
+                    .isNotEqualTo(gerer.ouvrirPourLEquipe(intervenante(), commande(equipe, null)));
+        }
+
+        @Test
+        @DisplayName("exige l'équipe porteuse et la permission de gérer les tâches")
+        void refus() {
+            assertThatThrownBy(() -> gerer.ouvrirPourLEquipe(intervenante(), commande(null, null)))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("équipe");
+            assertThatThrownBy(() -> gerer.ouvrirPourLEquipe(contexte(CAPITALE, Role.ROLE_TS_INTERVENANT)
+                    .avecPermissions(Set.of()), commande(equipe, null))).isInstanceOf(AccesRefuse.class);
+        }
+    }
 }
