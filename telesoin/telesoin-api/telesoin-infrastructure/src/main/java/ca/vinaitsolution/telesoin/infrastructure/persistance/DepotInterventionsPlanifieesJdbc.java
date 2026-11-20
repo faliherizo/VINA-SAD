@@ -229,9 +229,8 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
         String jours = ligne.getString("jours_semaine");
         Set<DayOfWeek> semaine = jours == null ? Set.of() : Arrays.stream(jours.split(","))
                 .map(jour -> DayOfWeek.of(Integer.parseInt(jour))).collect(Collectors.toSet());
-        int nombre = ligne.getInt("nombre");
         return Optional.of(new RegleDeRecurrence(FrequenceDeRecurrence.valueOf(frequence), ligne.getInt("intervalle"),
-                semaine, ligne.getObject("jusqu_au", LocalDate.class), ligne.wasNull() ? null : nombre));
+                semaine, ligne.getObject("jusqu_au", LocalDate.class), ligne.getObject("nombre", Integer.class)));
     }
 
     @Override

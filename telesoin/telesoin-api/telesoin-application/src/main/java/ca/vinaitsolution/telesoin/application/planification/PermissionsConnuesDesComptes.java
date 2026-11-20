@@ -1,4 +1,6 @@
-package ca.vinaitsolution.telesoin.application.identite;
+package ca.vinaitsolution.telesoin.application.planification;
+
+import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
@@ -11,7 +13,7 @@ import java.util.Set;
 /**
  * Les permissions qu'un autre compte tient de ses rôles connus de la plateforme (critère 5.3, ADR-0040) :
  * les rôles de départ de son compte local, et les rôles personnalisés qui lui sont attribués dans
- * l'établissement — la même résolution que {@link ResoudreLesPermissions}, sans la personne.
+ * l'établissement — la même résolution que {@code ResoudreLesPermissions}, sans la personne.
  *
  * <p>Un compte fédéré n'a pas de compte local : ses rôles de départ ne sont connus qu'à sa connexion, et
  * seuls ses rôles personnalisés comptent ici.

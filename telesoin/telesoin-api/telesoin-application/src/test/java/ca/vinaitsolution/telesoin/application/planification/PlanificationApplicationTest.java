@@ -3,12 +3,10 @@ package ca.vinaitsolution.telesoin.application.planification;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import ca.vinaitsolution.telesoin.application.doubles.DemandesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.HorairesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.PlanificationEnMemoire;
-import ca.vinaitsolution.telesoin.application.doubles.PlansDInterventionEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.SocleOrganisationnelEnMemoire;
 import ca.vinaitsolution.telesoin.application.horaire.CalculerLesDisponibilites;
@@ -32,9 +30,6 @@ import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanificatio
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
-import ca.vinaitsolution.telesoin.domain.demande.CycleDeVieDesDemandes;
-import ca.vinaitsolution.telesoin.domain.demande.DemandeDeService;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
@@ -47,10 +42,6 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import ca.vinaitsolution.telesoin.domain.plan.ElementDuPlan;
-import ca.vinaitsolution.telesoin.domain.plan.EtatDeLElement;
-import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
-import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
@@ -58,8 +49,8 @@ import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
+import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
-import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
@@ -71,6 +62,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -109,8 +101,8 @@ class PlanificationApplicationTest {
 
     private ReferentielsDEssai referentiels;
     private PlanificationEnMemoire.Interventions depot;
-    private DemandesEnMemoire.Demandes demandes;
-    private PlansDInterventionEnMemoire plans;
+    private final Map<UUID, IdentifiantUsager> demandes = new HashMap<>();
+    private final Map<UUID, IdentifiantUsager> plans = new HashMap<>();
     private GererLesAbsences absences;
     private PlanifierLesInterventions planifier;
     private AssignerLesIntervenants assigner;
@@ -154,8 +146,6 @@ class PlanificationApplicationTest {
                         LocalTime.of(16, 0), List.of(diner))).toList(), List.of()));
         absences = new GererLesAbsences(horaires);
         depot = new PlanificationEnMemoire.Interventions();
-        demandes = new DemandesEnMemoire.Demandes();
-        plans = new PlansDInterventionEnMemoire();
         PorteeDAccesAuDossier portee = new PorteeDAccesAuDossier() {
             @Override
             public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,
@@ -175,7 +165,17 @@ class PlanificationApplicationTest {
                 etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xE2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
                         (contexte, intervenant, permission) -> !sansPermission.contains(intervenant), etab -> regle),
-                new SourcesDeLaPlanification.Dossiers(usagers, portee, demandes, plans));
+                new SourcesDeLaPlanification.Dossiers(usagers, portee, new RattachementsDeLUsager() {
+                    @Override
+                    public boolean demandeDe(ContexteAutorisation contexte, UUID demande, IdentifiantUsager usager) {
+                        return usager.equals(demandes.get(demande));
+                    }
+
+                    @Override
+                    public boolean planDe(ContexteAutorisation contexte, UUID plan, IdentifiantUsager usager) {
+                        return usager.equals(plans.get(plan));
+                    }
+                }));
         planifier = new PlanifierLesInterventions(sources);
         assigner = new AssignerLesIntervenants(sources);
         agenda = new ConsulterLAgenda(sources);
@@ -688,31 +688,14 @@ class PlanificationApplicationTest {
     }
 
     private UUID demandeDe(IdentifiantUsager usager) {
-        DefinitionDeCycleDeVie cycle = DefinitionDeCycleDeVie.publier(CycleDeVieDesDemandes.DECLARATION,
-                CycleDeVieDesDemandes.DECLARATION.parDefaut(),
-                new DefinitionDeCycleDeVie.Publication(1, "plateforme", MAINTENANT, permission -> true));
         UUID identifiant = UUID.randomUUID();
-        IdentifiantValeur service = new IdentifiantValeur(valeur(ReferentielsDeLOrganisation.SERVICE_OFFERT,
-                "SOINS_INFIRMIERS"));
-        demandes.enregistrer(DemandeDeService.recevoir(new DemandeDeService.Reception(identifiant, usager, ICI,
-                new DemandeDeService.Rattachements(service, Optional.empty(), Optional.empty(), service),
-                new DemandeDeService.Priorisation(service, null), "Soins de plaie", null, new IdentifiantEquipe(sad),
-                MAINTENANT), cycle, new DemandeDeService.Acte(UUID.randomUUID(), "agent", MAINTENANT)));
+        demandes.put(identifiant, usager);
         return identifiant;
     }
 
     private UUID planDe(IdentifiantUsager usager) {
         UUID identifiant = UUID.randomUUID();
-        IdentifiantValeur pti = new IdentifiantValeur(valeur(TypeDePlan.REFERENTIEL, "PTI"));
-        plans.ouvrir(PlanDIntervention.ouvrir(new PlanDIntervention.EnteteDuPlan(identifiant, ICI, usager,
-                        new PlanDIntervention.Designation(pti, "PTI", Optional.empty())),
-                new TypeDePlan(pti, "PTI", true, new TypeDePlan.Caracteres(false, false, Optional.empty())),
-                new PlanDIntervention.Contenu(LUNDI, null, List.of(new ElementDuPlan(UUID.randomUUID(),
-                        new ElementDuPlan.Intention("Plaie au talon", Optional.empty(), "Cicatrisation",
-                                "Pansement aux deux jours"), List.of(), new ElementDuPlan.Suivi(Optional.empty(), null,
-                        EtatDeLElement.ACTIF, Optional.empty())))),
-                new PlanDIntervention.Auteur("inf.a", MAINTENANT)));
+        plans.put(identifiant, usager);
         return identifiant;
     }
-
 }

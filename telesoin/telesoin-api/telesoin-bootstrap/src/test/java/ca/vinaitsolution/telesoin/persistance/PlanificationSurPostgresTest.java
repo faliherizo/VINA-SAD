@@ -63,8 +63,10 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
     }
 
     private JsonNode lire(MockHttpServletRequestBuilder requete) throws Exception {
-        return JSON.readTree(mvc.perform(requete).andExpect(status().is2xxSuccessful()).andReturn().getResponse()
-                .getContentAsString(StandardCharsets.UTF_8));
+        var reponse = mvc.perform(requete).andReturn().getResponse();
+        String corps = reponse.getContentAsString(StandardCharsets.UTF_8);
+        assertThat(reponse.getStatus()).as(corps).isBetween(200, 299);
+        return JSON.readTree(corps);
     }
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {

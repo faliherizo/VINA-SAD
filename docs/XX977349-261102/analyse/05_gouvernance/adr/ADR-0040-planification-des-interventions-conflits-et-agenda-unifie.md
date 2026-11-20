@@ -71,7 +71,7 @@ planifier dans la plateforme; les référentiels et permissions sont distincts.
 `Caracteristiques` : service `service-offert`, mode `mode-d-intervention`, priorité
 `priorite-d-intervention`, lieu, durée ≥ 5 min tenant dans la `FenetreHoraire` du même jour, compétences
 requises; premier jour ≥ aujourd'hui au calendrier de l'établissement; `RegleDeRecurrence` facultative;
-rattachement facultatif à une demande ou à un plan **de son usager**). La série est figée; chaque
+rattachement facultatif à une demande ou à un plan **de son usager**). Ce rattachement se vérifie par un port de lecture étroit, `RattachementsDeLUsager` (adaptateur JDBC : la demande ou le plan existe dans l'établissement et nomme cet usager) : la planification ne lit ni demande ni plan, et les modules `demandes` et `dossier-sante` restent facultatifs. La série est figée; chaque
 `OccurrenceDIntervention` est prévue au début de la fenêtre, au fuseau de l'établissement (9 h reste 9 h
 au changement d'heure), et se **déplace** (jamais dans le passé) ou s'**annule** une fois avec motif, sans
 toucher aux autres. Un jour hors des jours choisis d'une règle hebdomadaire n'est pas une occurrence.

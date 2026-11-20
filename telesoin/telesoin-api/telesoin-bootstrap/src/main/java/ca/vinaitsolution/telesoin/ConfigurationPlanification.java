@@ -1,24 +1,23 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
-import ca.vinaitsolution.telesoin.application.identite.PermissionsConnuesDesComptes;
 import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervenants;
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
 import ca.vinaitsolution.telesoin.application.planification.GererLesCompetences;
+import ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDesComptes;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.demande.DepotDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.DisponibilitesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
-import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.DepotCompetencesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifiees;
+import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
@@ -45,13 +44,13 @@ public class ConfigurationPlanification {
                                       ConsulterLesReferentiels referentiels, ParametresDEtablissement parametres,
                                       DisponibilitesDesIntervenants disponibilites, ChargementDesRoles roles,
                                       DepotAttributionsDeRoles attributions, DepotComptes comptes,
-                                      DepotUsagers usagers, PorteeDAccesAuDossier portee, DepotDemandes demandes,
-                                      DepotPlansDIntervention plans) {
+                                      DepotUsagers usagers, PorteeDAccesAuDossier portee,
+                                      RattachementsDeLUsager rattachements) {
         this.sources = new SourcesDeLaPlanification(interventions, competences, organisation, referentiels, parametres,
                 UUID::randomUUID, new SourcesDeLaPlanification.Controles(disponibilites,
                 new PermissionsConnuesDesComptes(roles, attributions, comptes),
                 RegleDesConflitsDeLEtablissement.selon(parametres)),
-                new SourcesDeLaPlanification.Dossiers(usagers, portee, demandes, plans));
+                new SourcesDeLaPlanification.Dossiers(usagers, portee, rattachements));
     }
 
     @Bean

@@ -2,15 +2,14 @@ package ca.vinaitsolution.telesoin.application.planification;
 
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.demande.DepotDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.DisponibilitesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.DepotCompetencesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifiees;
 import ca.vinaitsolution.telesoin.domain.planification.PermissionsDesIntervenants;
+import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.UUID;
@@ -41,7 +40,7 @@ public record SourcesDeLaPlanification(DepotInterventionsPlanifiees intervention
     }
 
     /** L'usager d'une intervention, la portée d'équipe sur son dossier, sa demande et son plan. */
-    public record Dossiers(DepotUsagers usagers, PorteeDAccesAuDossier portee, DepotDemandes demandes,
-                           DepotPlansDIntervention plans) {
+    public record Dossiers(DepotUsagers usagers, PorteeDAccesAuDossier portee,
+                           RattachementsDeLUsager rattachements) {
     }
 }

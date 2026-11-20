@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee.Rattachement;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
+import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -135,12 +136,13 @@ public class PlanifierLesInterventions {
         if (usager.isEmpty()) {
             return new Rattachement(demande, plan);
         }
-        demande.ifPresent(id -> acces.sources().dossiers().demandes().demande(contexte, id)
-                .filter(trouvee -> trouvee.usager().equals(usager.get()))
-                .orElseThrow(() -> new RessourceIntrouvable("Demande introuvable pour cet usager : " + id)));
-        plan.ifPresent(id -> acces.sources().dossiers().plans().parIdentifiant(contexte.etablissement(), id)
-                .filter(trouve -> trouve.usager().equals(usager.get()))
-                .orElseThrow(() -> new RessourceIntrouvable("Plan d'intervention introuvable pour cet usager : " + id)));
+        RattachementsDeLUsager rattachements = acces.sources().dossiers().rattachements();
+        if (demande.isPresent() && !rattachements.demandeDe(contexte, demande.get(), usager.get())) {
+            throw new RessourceIntrouvable("Demande introuvable pour cet usager : " + demande.get());
+        }
+        if (plan.isPresent() && !rattachements.planDe(contexte, plan.get(), usager.get())) {
+            throw new RessourceIntrouvable("Plan d'intervention introuvable pour cet usager : " + plan.get());
+        }
         return new Rattachement(demande, plan);
     }
 }

@@ -2,11 +2,9 @@ package ca.vinaitsolution.telesoin.application.bdd.planification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ca.vinaitsolution.telesoin.application.doubles.DemandesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.HorairesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PlanificationEnMemoire;
-import ca.vinaitsolution.telesoin.application.doubles.PlansDInterventionEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.SocleOrganisationnelEnMemoire;
@@ -32,6 +30,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
@@ -101,7 +101,18 @@ public class EtapesDeLaPlanification {
                         (contexte, intervenant, permission) -> true, etablissement -> RegleDesConflits.parDefaut()),
                 new SourcesDeLaPlanification.Dossiers(new DepotsEnMemoire.Usagers(),
                         PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), Clock.fixed(MAINTENANT, TORONTO)),
-                        new DemandesEnMemoire.Demandes(), new PlansDInterventionEnMemoire()));
+                        new RattachementsDeLUsager() {
+                            @Override
+                            public boolean demandeDe(ContexteAutorisation contexte, UUID demande,
+                                                     IdentifiantUsager usager) {
+                                return false;
+                            }
+
+                            @Override
+                            public boolean planDe(ContexteAutorisation contexte, UUID plan, IdentifiantUsager usager) {
+                                return false;
+                            }
+                        }));
         planifier = new PlanifierLesInterventions(sources);
         assigner = new AssignerLesIntervenants(sources);
         agenda = new ConsulterLAgenda(sources);
