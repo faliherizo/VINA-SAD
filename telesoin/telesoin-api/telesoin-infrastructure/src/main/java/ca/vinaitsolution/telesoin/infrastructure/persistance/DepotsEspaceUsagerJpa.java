@@ -163,6 +163,15 @@ public final class DepotsEspaceUsagerJpa {
                             usager.valeur(), contexte.etablissement().code(), Limit.of(limite))
                     .stream().map(DepotsEspaceUsagerJpa::versDomaine).toList();
         }
+
+        @Override
+        @Transactional(readOnly = true)
+        public java.util.Optional<ReponseQuestionnaire> reponse(ContexteAutorisation contexte,
+                                                               java.util.UUID identifiant) {
+            return reponses.findById(identifiant)
+                    .filter(entite -> entite.getEtablissement().equals(contexte.etablissement().code()))
+                    .map(DepotsEspaceUsagerJpa::versDomaine);
+        }
     }
 
     // ------------------------------------------------------------------ Traductions

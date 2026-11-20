@@ -624,9 +624,21 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public RemplirUnFormulaire remplirUnFormulaire(DepotQuestionnaires depot, DepotUsagers usagers,
-                                                   SituationsDeSaisie situations, Clock horloge) {
+                                                   SituationsDeSaisie situations,
+                                                   ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements
+                                                           calendrier,
+                                                   ca.vinaitsolution.telesoin.domain.exercice.DepotReglesDeConsignation
+                                                           regles,
+                                                   ca.vinaitsolution.telesoin.domain.exercice.DepotChampsDExercice champs,
+                                                   ca.vinaitsolution.telesoin.domain.questionnaire.DepotCorrectionsDeFiches
+                                                           corrections,
+                                                   Clock horloge) {
         // Lot A3 (critère 4.9) : la règle d'applicabilité est revérifiée à la saisie directe aussi.
-        return new RemplirUnFormulaire(depot, usagers, situations, horloge);
+        // Lot D2 (critères 4.1, 4.6, 4.7; ADR-0039) : champ d'exercice vérifié, fiches corrigées par ajout.
+        return new RemplirUnFormulaire(new RemplirUnFormulaire.Sources(depot, usagers, situations, calendrier),
+                new RemplirUnFormulaire.Consignation(
+                        ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation.depuis(regles, champs),
+                        corrections), horloge);
     }
 
     @Bean
@@ -641,9 +653,18 @@ public class ConfigurationCasDUtilisation {
                                                                DepotEpisodesSuivi depotEpisodes,
                                                                ConsulterLesReferentiels referentiels,
                                                                PorteeDuDossier porteeDuDossier,
+                                                               ca.vinaitsolution.telesoin.domain.exercice
+                                                                       .DepotReglesDeConsignation regles,
+                                                               ca.vinaitsolution.telesoin.domain.exercice
+                                                                       .DepotChampsDExercice champs,
+                                                               ParametresDEtablissement parametres,
                                                                Clock horloge) {
+        // Lot D2 (critères 4.1, 4.6, 4.7; ADR-0039) : champ d'exercice, motif par type, seuil de note tardive.
         return new DocumenterUneIntervention(new DocumenterUneIntervention.Sources(depot, depotEpisodes,
-                referentiels), porteeDuDossier, horloge);
+                referentiels), new DocumenterUneIntervention.Regles(
+                ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation.depuis(regles, champs),
+                ca.vinaitsolution.telesoin.application.intervention.SeuilDeNoteTardive.selon(parametres)),
+                porteeDuDossier, horloge);
     }
 
     @Bean

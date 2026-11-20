@@ -1,0 +1,499 @@
+package ca.vinaitsolution.telesoin.bdd.exercice;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import ca.vinaitsolution.telesoin.bdd.EtablissementsDEssai;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.cucumber.java.fr.Alors;
+import io.cucumber.java.fr.Etantdonné;
+import io.cucumber.java.fr.Quand;
+import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * Étapes de « Points d'entrée de la consignation par champ d'exercice » (US-421, lot D2, CE-01 à CE-34),
+ * dans l'application démarrée sur PostgreSQL : l'identité passe par les en-têtes du profil
+ * {@code test-postgres}. Les comptes portent le code de l'établissement : l'identifiant d'un compte est
+ * unique sur toute la plateforme.
+ */
+public class EtapesDesPointsDEntreeDeLaConsignation {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String INTERVENANT = "ROLE_TS_INTERVENANT";
+    private static final String FORMULAIRE = "EVAL-D2";
+
+    private final MockMvc mvc;
+    private final JdbcTemplate jdbc;
+    private final DepotUsagers usagers;
+    private final DepotEpisodesSuivi episodes;
+    private final EtablissementsDEssai etablissements;
+    private IdentifiantEtablissement ici;
+    private String infirmiere;
+    private String travailleuseSociale;
+    private UUID usager;
+    private String note;
+    private String fiche;
+    private String nouvelleFiche;
+    private MockHttpServletResponse reponse;
+
+    public EtapesDesPointsDEntreeDeLaConsignation(MockMvc mvc, JdbcTemplate jdbc, DepotUsagers usagers,
+                                                  DepotEpisodesSuivi episodes, CatalogueDesModules catalogue,
+                                                  DepotModulesDuTenant modules, DepotEtablissements registre) {
+        this.mvc = mvc;
+        this.jdbc = jdbc;
+        this.usagers = usagers;
+        this.episodes = episodes;
+        this.etablissements = new EtablissementsDEssai(catalogue, modules, registre);
+    }
+
+    @Etantdonné("un établissement neuf avec une infirmière et une travailleuse sociale de leur champ d'exercice")
+    public void etablissement() throws Exception {
+        ici = etablissements.nouveau();
+        infirmiere = compte("inf");
+        travailleuseSociale = compte("ts");
+        executer(admin(post(champ(infirmiere, profession("INFIRMIERE")))));
+        statut(200);
+        executer(admin(post(champ(travailleuseSociale, profession("TRAVAILLEUR_SOCIAL")))));
+        statut(200);
+    }
+
+    private String compte(String prefixe) {
+        String identifiant = prefixe + "-" + ici.code().toLowerCase();
+        jdbc.update("insert into compte_utilisateur (identifiant, identifiant_metier, etablissement, nom_affichage, "
+                + "empreinte_mot_de_passe, creee_a) values (?, ?, ?, ?, 'empreinte', ?)", identifiant, identifiant,
+                ici.code(), identifiant, Timestamp.from(Instant.now()));
+        return identifiant;
+    }
+
+    @Quand("l'administration réserve le type {string} au champ {string}, motif facultatif")
+    public void reserverFacultatif(String type, String champ) throws Exception {
+        executer(admin(put(regle("TYPE_DE_NOTE", type(type))))
+                .content(regleDe(List.of(profession(champ)), false)));
+    }
+
+    @Etantdonné("le type {string} réservé au champ {string}")
+    public void typeReserve(String type, String champ) throws Exception {
+        executer(admin(put(regle("TYPE_DE_NOTE", type(type)))).content(regleDe(List.of(profession(champ)), true)));
+        statut(200);
+    }
+
+    @Etantdonné("le motif rendu facultatif pour le type {string}")
+    public void motifFacultatif(String type) throws Exception {
+        executer(admin(put(regle("TYPE_DE_NOTE", type(type)))).content(regleDe(List.of(), false)));
+        statut(200);
+    }
+
+    @Etantdonné("le formulaire {string} réservé au champ {string}")
+    public void formulaireReserve(String code, String champ) throws Exception {
+        executer(admin(put(regle("FICHE_DE_FORMULAIRE", code))).content(regleDe(List.of(profession(champ)), true)));
+        statut(200);
+    }
+
+    @Quand("l'administration définit une règle de nature {string}")
+    public void natureInconnue(String nature) throws Exception {
+        executer(admin(put(regle(nature, "X"))).content(regleDe(List.of(), true)));
+    }
+
+    @Quand("l'infirmière définit une règle pour le type {string}")
+    public void infirmiereDefinit(String type) throws Exception {
+        executer(comme(put(regle("TYPE_DE_NOTE", type(type))), infirmiere, INTERVENANT).content(regleDe(List.of(), true)));
+    }
+
+    @Quand("l'administration réserve le type {string} à un champ inconnu")
+    public void champInconnu(String type) throws Exception {
+        executer(admin(put(regle("TYPE_DE_NOTE", type(type)))).content(regleDe(List.of(UUID.randomUUID().toString()),
+                true)));
+    }
+
+    @Quand("l'administration lit les règles de consignation")
+    public void adminLitLesRegles() throws Exception {
+        executer(admin(get("/api/consignation/regles")));
+    }
+
+    @Quand("l'infirmière lit les règles de consignation")
+    public void infirmiereLitLesRegles() throws Exception {
+        executer(comme(get("/api/consignation/regles"), infirmiere, INTERVENANT));
+    }
+
+    @Alors("la règle relue nomme le champ {string}")
+    public void regleNommeLeChamp(String code) throws Exception {
+        assertThat(corps().get("champs").get(0).get("code").asText()).isEqualTo(code);
+        assertThat(corps().get("motifDeCorrectionExige").asBoolean()).isFalse();
+    }
+
+    @Alors("une règle de nature {string} y figure")
+    public void regleFigure(String nature) throws Exception {
+        assertThat(corps().findValuesAsText("nature")).contains(nature);
+    }
+
+    @Quand("l'administration attribue le champ {string} à la travailleuse sociale")
+    public void attribuer(String champ) throws Exception {
+        executer(admin(post(champ(travailleuseSociale, profession(champ)))));
+    }
+
+    @Quand("l'administration attribue un champ mal formé à la travailleuse sociale")
+    public void champMalForme() throws Exception {
+        executer(admin(post(champ(travailleuseSociale, "pas-un-uuid"))));
+    }
+
+    @Quand("l'infirmière attribue le champ {string} à la travailleuse sociale")
+    public void infirmiereAttribue(String champ) throws Exception {
+        executer(comme(post(champ(travailleuseSociale, profession(champ))), infirmiere, INTERVENANT));
+    }
+
+    @Quand("l'administration attribue le champ {string} à un compte inconnu")
+    public void attribuerInconnu(String champ) throws Exception {
+        executer(admin(post(champ("inconnu-" + UUID.randomUUID(), profession(champ)))));
+    }
+
+    @Quand("l'administration retire le champ {string} à l'infirmière")
+    public void retirer(String champ) throws Exception {
+        executer(admin(post(champ(infirmiere, profession(champ)) + "/retrait")));
+    }
+
+    @Quand("l'infirmière retire le champ {string} à l'infirmière")
+    public void infirmiereRetire(String champ) throws Exception {
+        executer(comme(post(champ(infirmiere, profession(champ)) + "/retrait"), infirmiere, INTERVENANT));
+    }
+
+    @Quand("l'administration retire le champ {string} à un compte inconnu")
+    public void retirerInconnu(String champ) throws Exception {
+        executer(admin(post(champ("inconnu-" + UUID.randomUUID(), profession(champ)) + "/retrait")));
+    }
+
+    @Quand("l'administration lit les champs de l'infirmière")
+    public void lireLesChamps() throws Exception {
+        executer(admin(get("/api/consignation/comptes/" + infirmiere + "/champs")));
+    }
+
+    @Quand("l'infirmière lit les champs de l'infirmière")
+    public void infirmiereLitLesChamps() throws Exception {
+        executer(comme(get("/api/consignation/comptes/" + infirmiere + "/champs"), infirmiere, INTERVENANT));
+    }
+
+    @Quand("l'administration lit les champs d'un compte inconnu")
+    public void lireInconnu() throws Exception {
+        executer(admin(get("/api/consignation/comptes/inconnu-" + UUID.randomUUID() + "/champs")));
+    }
+
+    @Alors("le compte détient les champs {string}")
+    public void detient(String codes) throws Exception {
+        assertThat(corps().get("champs").findValuesAsText("code")).containsExactlyInAnyOrder(codes.split(","));
+    }
+
+    @Alors("le compte ne détient aucun champ")
+    public void aucunChamp() throws Exception {
+        assertThat(corps().get("champs")).isEmpty();
+        assertThat(corps().get("mouvements")).hasSize(2);
+    }
+
+    @Quand("la travailleuse sociale demande ses types de note permis")
+    public void typesPermis() throws Exception {
+        executer(comme(get("/api/interventions/types-permis"), travailleuseSociale, INTERVENANT));
+    }
+
+    @Quand("un usager demande ses types de note permis")
+    public void typesPermisParUnUsager() throws Exception {
+        executer(comme(get("/api/interventions/types-permis"), UUID.randomUUID().toString(), "ROLE_TS_USAGER"));
+    }
+
+    @Alors("le type {string} est proposé, non le type {string}")
+    public void typesProposes(String propose, String absent) throws Exception {
+        assertThat(corps().findValuesAsText("code")).contains(propose).doesNotContain(absent);
+    }
+
+    @Etantdonné("un usager suivi dans l'établissement")
+    public void usagerSuivi() {
+        if (usager != null) {
+            return;
+        }
+        IdentifiantUsager identifiant = new IdentifiantUsager(UUID.randomUUID());
+        usagers.enregistrer(Usager.reconstituer(identifiant, ici, new Usager.Identite(
+                new NumeroAssuranceMaladie("LAVJ50010111"), "Lavoie", "Jean", LocalDate.of(1950, 1, 1), null, null),
+                SourceUsager.SAISIE_MANUELLE, Instant.now(), "adm", Instant.now()));
+        episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(identifiant, ici, "MPOC-STD", 1, null),
+                Instant.now().minus(Duration.ofDays(10)), "pilote.bdd"));
+        usager = identifiant.valeur();
+    }
+
+    @Quand("l'infirmière consigne une note de type {string}")
+    public void infirmiereConsigne(String type) throws Exception {
+        consigner(infirmiere, type, null);
+    }
+
+    @Quand("la travailleuse sociale consigne une note de type {string}")
+    public void travailleuseConsigne(String type) throws Exception {
+        consigner(travailleuseSociale, type, null);
+    }
+
+    @Etantdonné("une note de type {string} consignée par l'infirmière")
+    public void noteConsignee(String type) throws Exception {
+        consigner(infirmiere, type, null);
+        statut(201);
+        note = corps().get("identifiant").asText();
+    }
+
+    @Etantdonné("une note de type {string} réalisée il y a {int} jours, consignée par l'infirmière")
+    public void noteTardive(String type, int jours) throws Exception {
+        consigner(infirmiere, type, Instant.now().minus(Duration.ofDays(jours)));
+        statut(201);
+        note = corps().get("identifiant").asText();
+    }
+
+    private void consigner(String qui, String type, Instant realiseeA) throws Exception {
+        Map<String, Object> demande = new HashMap<>(Map.of("type", type(type), "resume", "Suivi à domicile.",
+                "dureeMinutes", 20));
+        if (realiseeA != null) {
+            demande.put("realiseeA", realiseeA.toString());
+        }
+        executer(comme(post("/api/interventions/usagers/" + usager), qui, INTERVENANT)
+                .content(JSON.writeValueAsString(demande)));
+    }
+
+    @Quand("l'infirmière ajoute l'addenda {string}")
+    public void addenda(String texte) throws Exception {
+        executer(comme(post("/api/interventions/" + note + "/addenda"), infirmiere, INTERVENANT)
+                .content(JSON.writeValueAsString(Map.of("texte", texte))));
+    }
+
+    @Quand("un usager ajoute un addenda à la note")
+    public void addendaParUnUsager() throws Exception {
+        executer(comme(post("/api/interventions/" + note + "/addenda"), usager.toString(), "ROLE_TS_USAGER")
+                .content(JSON.writeValueAsString(Map.of("texte", "Précision"))));
+    }
+
+    @Quand("l'infirmière ajoute un addenda à une note inconnue")
+    public void addendaInconnu() throws Exception {
+        executer(comme(post("/api/interventions/" + UUID.randomUUID() + "/addenda"), infirmiere, INTERVENANT)
+                .content(JSON.writeValueAsString(Map.of("texte", "Précision"))));
+    }
+
+    @Alors("la note relue porte l'addenda {string}, sans être rectifiée")
+    public void noteAvecAddenda(String texte) throws Exception {
+        executer(comme(get("/api/interventions/usagers/" + usager), infirmiere, INTERVENANT));
+        statut(200);
+        JsonNode lue = noteLue();
+        assertThat(lue.get("addenda").get(0).get("texte").asText()).isEqualTo(texte);
+        assertThat(lue.get("addenda").get(0).get("auteur").asText()).isEqualTo(infirmiere);
+        // Une valeur nulle est omise de la réponse : la note n'en rectifie aucune.
+        assertThat(lue.hasNonNull("noteRectifiee")).isFalse();
+    }
+
+    @Quand("l'infirmière rectifie la note sans motif")
+    public void rectifierSansMotif() throws Exception {
+        executer(comme(post("/api/interventions/" + note + "/rectification"), infirmiere, INTERVENANT)
+                .content(JSON.writeValueAsString(Map.of("resume", "Suivi à domicile : plaie propre."))));
+    }
+
+    @Quand("l'infirmière lit les notes de l'usager")
+    public void lireLesNotes() throws Exception {
+        executer(comme(get("/api/interventions/usagers/" + usager), infirmiere, INTERVENANT));
+    }
+
+    @Alors("la note lue est tardive, motif de correction exigé")
+    public void noteTardiveLue() throws Exception {
+        JsonNode lue = noteLue();
+        assertThat(lue.get("tardive").asBoolean()).isTrue();
+        assertThat(lue.get("delaiDeConsignationMinutes").asLong()).isGreaterThanOrEqualTo(3 * 24 * 60L - 1);
+        assertThat(lue.get("motifDeCorrectionExige").asBoolean()).isTrue();
+    }
+
+    private JsonNode noteLue() throws Exception {
+        for (JsonNode element : corps().get("elements")) {
+            if (element.get("identifiant").asText().equals(note)) {
+                return element;
+            }
+        }
+        throw new AssertionError("note introuvable dans la page lue");
+    }
+
+    @Etantdonné("le formulaire {string} publié pour l'intervenant")
+    public void formulairePublie(String code) throws Exception {
+        String pilote = "ROLE_TS_PILOTAGE";
+        executer(comme(post("/api/questionnaires"), "pilote.bdd", pilote)
+                .content("{\"code\":\"" + code + "\",\"titre\":\"Évaluation D2\"}"));
+        statut(201);
+        executer(comme(post("/api/questionnaires/" + code + "/champs-referentiel"), "pilote.bdd", pilote).content("""
+                {"codeQuestion":"MODALITE","libelle":"Modalité du contact",
+                 "typeDeReferentiel":"type-d-intervention","obligatoire":true}"""));
+        statut(201);
+        executer(comme(put("/api/questionnaires/" + code + "/destination"), "pilote.bdd", pilote)
+                .content("{\"destination\":\"INTERVENANT\"}"));
+        statut(204);
+        executer(comme(post("/api/questionnaires/" + code + "/publication"), "pilote.bdd", pilote));
+        statut(201);
+    }
+
+    @Etantdonné("une fiche du formulaire {string} remplie par l'infirmière")
+    public void ficheRemplie(String code) throws Exception {
+        formulairePublie(code);
+        usagerSuivi();
+        executer(comme(post("/api/formulaires/" + code + "/usagers/" + usager), infirmiere, INTERVENANT)
+                .content("{\"reponses\":{\"MODALITE\":\"ENSEIGNEMENT\"}}"));
+        statut(201);
+        fiche = corps().get("identifiant").asText();
+    }
+
+    @Quand("l'infirmière corrige la fiche avec le motif {string}")
+    public void corriger(String motif) throws Exception {
+        corrigerPar(infirmiere, fiche, motif);
+        if (reponse.getStatus() == 201) {
+            nouvelleFiche = corps().get("identifiant").asText();
+        }
+    }
+
+    @Quand("la travailleuse sociale corrige la fiche avec le motif {string}")
+    public void travailleuseCorrige(String motif) throws Exception {
+        corrigerPar(travailleuseSociale, fiche, motif);
+    }
+
+    @Quand("l'infirmière corrige la fiche sans motif")
+    public void corrigerSansMotif() throws Exception {
+        corrigerPar(infirmiere, fiche, null);
+    }
+
+    @Quand("l'infirmière corrige une fiche inconnue")
+    public void corrigerInconnue() throws Exception {
+        corrigerPar(infirmiere, UUID.randomUUID().toString(), "Erreur");
+    }
+
+    @Quand("l'infirmière envoie une correction sans réponses")
+    public void correctionSansReponses() throws Exception {
+        executer(comme(post(correction(fiche)), infirmiere, INTERVENANT).content("{\"motif\":\"Erreur\"}"));
+    }
+
+    private void corrigerPar(String qui, String visee, String motif) throws Exception {
+        Map<String, Object> demande = new HashMap<>(Map.of("reponses", Map.of("MODALITE", "APPEL_TELEPHONIQUE")));
+        if (motif != null) {
+            demande.put("motif", motif);
+        }
+        executer(comme(post(correction(visee)), qui, INTERVENANT).content(JSON.writeValueAsString(demande)));
+    }
+
+    private String correction(String visee) {
+        return "/api/formulaires/usagers/" + usager + "/fiches/" + visee + "/correction";
+    }
+
+    @Alors("la fiche d'origine est corrigée par la nouvelle, qui porte le motif {string}")
+    public void ficheCorrigee(String motif) throws Exception {
+        executer(comme(get("/api/formulaires/usagers/" + usager + "/fiches"), infirmiere, INTERVENANT));
+        statut(200);
+        Map<String, JsonNode> parIdentifiant = new HashMap<>();
+        corps().forEach(vue -> parIdentifiant.put(vue.get("identifiant").asText(), vue));
+        assertThat(parIdentifiant.get(fiche).get("corrigeePar").asText()).isEqualTo(nouvelleFiche);
+        assertThat(parIdentifiant.get(fiche).get("reponses").get("MODALITE").asText()).isEqualTo("ENSEIGNEMENT");
+        assertThat(parIdentifiant.get(nouvelleFiche).get("ficheCorrigee").asText()).isEqualTo(fiche);
+        assertThat(parIdentifiant.get(nouvelleFiche).get("motifCorrection").asText()).isEqualTo(motif);
+    }
+
+    @Quand("la travailleuse sociale demande les formulaires offerts")
+    public void formulairesDeLaTravailleuse() throws Exception {
+        executer(comme(get("/api/formulaires"), travailleuseSociale, INTERVENANT));
+    }
+
+    @Quand("l'infirmière demande les formulaires offerts")
+    public void formulairesDeLInfirmiere() throws Exception {
+        executer(comme(get("/api/formulaires"), infirmiere, INTERVENANT));
+        statut(200);
+    }
+
+    @Alors("le formulaire {string} n'est pas offert")
+    public void nonOffert(String code) throws Exception {
+        assertThat(corps().findValuesAsText("code")).doesNotContain(code);
+    }
+
+    @Alors("le formulaire {string} est offert")
+    public void offert(String code) throws Exception {
+        assertThat(corps().findValuesAsText("code")).contains(code);
+    }
+
+    @Quand("la travailleuse sociale remplit le formulaire {string}")
+    public void travailleuseRemplit(String code) throws Exception {
+        executer(comme(post("/api/formulaires/" + code + "/usagers/" + usager), travailleuseSociale, INTERVENANT)
+                .content("{\"reponses\":{\"MODALITE\":\"ENSEIGNEMENT\"}}"));
+    }
+
+    @Alors("la consignation répond {int}")
+    public void statut(int attendu) throws Exception {
+        assertThat(reponse.getStatus()).as(reponse.getContentAsString(StandardCharsets.UTF_8)).isEqualTo(attendu);
+    }
+
+    private String profession(String code) throws Exception {
+        return valeur("profession", code);
+    }
+
+    private String type(String code) throws Exception {
+        return valeur("type-d-intervention", code);
+    }
+
+    private String valeur(String referentiel, String code) throws Exception {
+        MockHttpServletResponse lue = mvc.perform(admin(get("/api/referentiels/" + referentiel))).andReturn()
+                .getResponse();
+        List<String> trouves = new ArrayList<>();
+        for (JsonNode valeur : JSON.readTree(lue.getContentAsString(StandardCharsets.UTF_8))) {
+            if (valeur.get("code").asText().equals(code)) {
+                trouves.add(valeur.get("id").asText());
+            }
+        }
+        assertThat(trouves).as("valeur %s de %s", code, referentiel).hasSize(1);
+        return trouves.getFirst();
+    }
+
+    private static String regle(String nature, String reference) {
+        return "/api/consignation/regles/" + nature + "/" + reference;
+    }
+
+    private static String champ(String compte, String champ) {
+        return "/api/consignation/comptes/" + compte + "/champs/" + champ;
+    }
+
+    private static String regleDe(List<String> champs, boolean motifExige) throws Exception {
+        return JSON.writeValueAsString(Map.of("champs", champs, "motifDeCorrectionExige", motifExige));
+    }
+
+    private void executer(MockHttpServletRequestBuilder requete) throws Exception {
+        reponse = mvc.perform(requete).andReturn().getResponse();
+    }
+
+    private JsonNode corps() throws Exception {
+        return JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    private MockHttpServletRequestBuilder admin(MockHttpServletRequestBuilder requete) {
+        return comme(requete, "admin-" + ici.code().toLowerCase(), "ROLE_TS_ADMINISTRATION");
+    }
+
+    private MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete, String qui, String roles) {
+        return requete.header("X-Telesoin-Utilisateur", qui).header("X-Telesoin-Etablissement", ici.code())
+                .header("X-Telesoin-Roles", roles).contentType(MediaType.APPLICATION_JSON);
+    }
+}

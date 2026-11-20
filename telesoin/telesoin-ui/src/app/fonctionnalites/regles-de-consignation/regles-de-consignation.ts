@@ -1,0 +1,397 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { Notifications } from '../../noyau/notifications';
+import {
+  ChampsDuCompte,
+  NatureDeConsignation,
+  OptionDeReferentiel,
+  RegleDeConsignation,
+  ServiceReglesDeConsignation,
+} from './service-regles-de-consignation';
+
+/**
+ * Règles de consignation et champs d'exercice (Devis 4.1, 4.7; ADR-0039).
+ *
+ * <p>Deux décisions de l'établissement, sur un même écran : quels champs d'exercice peuvent consigner
+ * chaque type de note et chaque formulaire clinique, et si leur correction exige un motif; puis quels
+ * champs d'exercice il reconnaît à chaque compte. Le serveur vérifie les deux à chaque consignation;
+ * l'écran des notes ne propose que les types permis.
+ *
+ * <p>Les formulaires sont dans le flux, sans panneau superposé; chaque case et chaque bouton mesure au
+ * moins 44 px.
+ */
+@Component({
+  selector: 'ts-regles-de-consignation',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, FormsModule],
+  template: `
+    <header class="ts-entete-page">
+      <div class="ts-entete-page__titre">
+        <h1>Règles de consignation</h1>
+        <p class="ts-entete-page__precision">
+          Qui peut consigner chaque type de note et chaque formulaire clinique, selon son champ d'exercice, et si
+          leur correction exige un motif. Sans règle, la permission de consigner suffit et le motif est exigé.
+        </p>
+      </div>
+    </header>
+
+    <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
+
+    <section class="ts-carte" aria-labelledby="titre-regles">
+      <div class="ts-carte__entete">
+        <h2 id="titre-regles">Règles définies</h2>
+      </div>
+      <div class="ts-carte__corps">
+        @if (regles().length === 0) {
+          <p class="vide">Aucune règle définie : chaque type suit la règle par défaut.</p>
+        } @else {
+          <ul class="liste" aria-label="Règles définies">
+            @for (regle of regles(); track regle.nature + regle.reference) {
+              <li class="ligne">
+                <p class="ligne__titre">{{ libelleDe(regle) }}</p>
+                <p class="ligne__meta">
+                  {{ regle.nature === 'TYPE_DE_NOTE' ? 'Type de note' : 'Formulaire clinique' }} ·
+                  {{ regle.champs.length === 0 ? 'tous les champs d’exercice' : nomsDesChamps(regle) }} ·
+                  motif de correction {{ regle.motifDeCorrectionExige ? 'exigé' : 'facultatif' }}
+                </p>
+                @if (regle.definiePar) {
+                  <p class="ligne__meta">Définie par {{ regle.definiePar }} le {{ regle.definieA | date: 'medium' }}</p>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        <form class="formulaire" (ngSubmit)="definir()" aria-labelledby="titre-definition">
+          <h3 id="titre-definition">Définir une règle</h3>
+          <div class="grille">
+            <div class="champ">
+              <label for="nature-de-la-regle">Type d'information</label>
+              <select id="nature-de-la-regle" class="ts-champ__controle" name="nature" [ngModel]="nature"
+                      (ngModelChange)="changerLaNature($event)">
+                <option value="TYPE_DE_NOTE">Type de note</option>
+                <option value="FICHE_DE_FORMULAIRE">Formulaire clinique</option>
+              </select>
+            </div>
+            @if (nature === 'TYPE_DE_NOTE') {
+              <div class="champ">
+                <label for="type-de-la-regle">Type de note</label>
+                <select id="type-de-la-regle" class="ts-champ__controle" name="type" required [(ngModel)]="reference">
+                  <option value="">Choisir…</option>
+                  @for (type of typesDeNote(); track type.id) {
+                    <option [value]="type.id">{{ type.libelle }}</option>
+                  }
+                </select>
+              </div>
+            } @else {
+              <div class="champ">
+                <label for="formulaire-de-la-regle">Code du formulaire</label>
+                <input id="formulaire-de-la-regle" class="ts-champ__controle" name="formulaire" maxlength="64"
+                       required autocomplete="off" aria-describedby="aide-code-formulaire" [(ngModel)]="reference" />
+                <p id="aide-code-formulaire" class="precision">Le code tel que l'éditeur de questionnaires l'affiche.</p>
+              </div>
+            }
+          </div>
+          <fieldset class="champs">
+            <legend>Champs d'exercice autorisés (aucun coché : tous)</legend>
+            @for (profession of professions(); track profession.id) {
+              <label class="case">
+                <input type="checkbox" [checked]="champsCoches().has(profession.id)"
+                       (change)="basculerLeChamp(profession.id)" />
+                {{ profession.libelle }}
+              </label>
+            }
+          </fieldset>
+          <label class="case">
+            <input type="checkbox" name="motif" [(ngModel)]="motifExige" />
+            Toute correction exige un motif
+          </label>
+          <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!reference.trim()">
+            Enregistrer la règle
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section class="ts-carte" aria-labelledby="titre-comptes">
+      <div class="ts-carte__entete">
+        <h2 id="titre-comptes">Champs d'exercice d'un compte</h2>
+      </div>
+      <div class="ts-carte__corps">
+        <p class="precision">
+          Le champ d'exercice est reconnu par l'établissement, jamais déclaré par la personne : la profession de
+          son profil ne donne aucun droit.
+        </p>
+        <form class="recherche" (ngSubmit)="chargerLeCompte()">
+          <div class="champ">
+            <label for="compte-vise">Identifiant du compte</label>
+            <input id="compte-vise" class="ts-champ__controle" name="compte" maxlength="128" required
+                   autocomplete="off" [(ngModel)]="compte" />
+          </div>
+          <button type="submit" class="ts-bouton" [disabled]="!compte.trim()">Afficher</button>
+        </form>
+
+        @if (champsDuCompte(); as vue) {
+          <h3>Champs de {{ vue.compte }}</h3>
+          @if (vue.champs.length === 0) {
+            <p class="vide">Aucun champ d'exercice reconnu à ce compte.</p>
+          } @else {
+            <ul class="liste" [attr.aria-label]="'Champs de ' + vue.compte">
+              @for (champ of vue.champs; track champ.identifiant) {
+                <li class="ligne ligne--action">
+                  <span>{{ champ.libelle }}{{ champ.actif ? '' : ' (valeur désactivée)' }}</span>
+                  <button type="button" class="ts-bouton ts-bouton--compact"
+                          [attr.aria-label]="'Retirer le champ ' + champ.libelle + ' à ' + vue.compte"
+                          (click)="retirer(vue.compte, champ.identifiant, champ.libelle)">
+                    Retirer
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          <form class="recherche" (ngSubmit)="attribuer(vue.compte)">
+            <div class="champ">
+              <label for="champ-a-attribuer">Champ à reconnaître</label>
+              <select id="champ-a-attribuer" class="ts-champ__controle" name="champ" [(ngModel)]="champAAttribuer">
+                <option value="">Choisir…</option>
+                @for (profession of professionsAAttribuer(); track profession.id) {
+                  <option [value]="profession.id">{{ profession.libelle }}</option>
+                }
+              </select>
+            </div>
+            <button type="submit" class="ts-bouton" [disabled]="!champAAttribuer">Reconnaître ce champ</button>
+          </form>
+          @if (vue.mouvements.length > 0) {
+            <h4>Registre</h4>
+            <ul class="registre" [attr.aria-label]="'Registre des champs de ' + vue.compte">
+              @for (mouvement of vue.mouvements; track $index) {
+                <li>
+                  {{ mouvement.attribution ? 'Attribué' : 'Retiré' }} : {{ mouvement.champ.libelle }} — par
+                  {{ mouvement.par }}, le {{ mouvement.le | date: 'medium' }}
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
+    </section>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: var(--ts-espace-4);
+    }
+    .vide,
+    .precision {
+      margin: 0;
+      color: var(--ts-texte-attenue);
+      max-width: 68ch;
+    }
+    .liste,
+    .registre {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--ts-espace-2);
+    }
+    .ligne {
+      border-top: 1px solid var(--ts-bordure);
+      padding-top: var(--ts-espace-2);
+      overflow-wrap: anywhere;
+    }
+    .ligne--action {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--ts-espace-2);
+    }
+    .ligne__titre {
+      margin: 0;
+      font-weight: 600;
+    }
+    .ligne__meta {
+      margin: var(--ts-espace-1) 0 0;
+      color: var(--ts-texte-attenue);
+    }
+    .formulaire,
+    .recherche {
+      display: grid;
+      gap: var(--ts-espace-3);
+      margin-top: var(--ts-espace-4);
+      min-width: 0;
+    }
+    .recherche {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .grille {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+      gap: var(--ts-espace-3);
+    }
+    .champ {
+      display: grid;
+      gap: var(--ts-espace-1);
+      min-width: 0;
+    }
+    .champ .ts-champ__controle {
+      min-height: 44px;
+      box-sizing: border-box;
+      inline-size: 100%;
+      max-inline-size: 100%;
+      min-inline-size: 0;
+    }
+    .champ > label {
+      overflow-wrap: anywhere;
+    }
+    .champs {
+      border: 1px solid var(--ts-bordure);
+      border-radius: var(--ts-rayon-m);
+      padding: var(--ts-espace-3);
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+      gap: var(--ts-espace-2);
+      min-width: 0;
+    }
+    .case {
+      display: flex;
+      align-items: center;
+      gap: var(--ts-espace-2);
+      min-height: 44px;
+    }
+    /* Cible de 44 px, comme les boutons de l'écran : la case, non seulement son libellé. */
+    .case input {
+      inline-size: 44px;
+      block-size: 44px;
+      margin: 0;
+      flex: none;
+    }
+    button {
+      min-height: 44px;
+      justify-self: start;
+      max-width: 100%;
+      white-space: normal;
+    }
+  `,
+})
+export class ReglesDeConsignation implements OnInit {
+  private readonly service = inject(ServiceReglesDeConsignation);
+  private readonly notifications = inject(Notifications);
+
+  protected readonly regles = signal<readonly RegleDeConsignation[]>([]);
+  protected readonly typesDeNote = signal<readonly OptionDeReferentiel[]>([]);
+  protected readonly professions = signal<readonly OptionDeReferentiel[]>([]);
+  protected readonly champsCoches = signal<ReadonlySet<string>>(new Set());
+  protected readonly champsDuCompte = signal<ChampsDuCompte | null>(null);
+  protected readonly annonce = signal('');
+
+  protected nature: NatureDeConsignation = 'TYPE_DE_NOTE';
+  protected reference = '';
+  protected motifExige = true;
+  protected compte = '';
+  protected champAAttribuer = '';
+
+  /** Les champs qu'on peut encore reconnaître au compte affiché. */
+  protected readonly professionsAAttribuer = computed(() => {
+    const detenus = new Set((this.champsDuCompte()?.champs ?? []).map((champ) => champ.identifiant));
+    return this.professions().filter((profession) => !detenus.has(profession.id));
+  });
+
+  async ngOnInit(): Promise<void> {
+    const [types, professions] = await Promise.all([
+      this.service.options('type-d-intervention'),
+      this.service.options('profession'),
+    ]);
+    this.typesDeNote.set(types);
+    this.professions.set(professions);
+    await this.rafraichir();
+  }
+
+  /** Le libellé d'un type de note plutôt que son identifiant; le code d'un formulaire tel quel. */
+  protected libelleDe(regle: RegleDeConsignation): string {
+    if (regle.nature === 'FICHE_DE_FORMULAIRE') {
+      return regle.reference;
+    }
+    return this.typesDeNote().find((type) => type.id === regle.reference)?.libelle ?? regle.reference;
+  }
+
+  protected nomsDesChamps(regle: RegleDeConsignation): string {
+    return regle.champs.map((champ) => champ.libelle).join(', ');
+  }
+
+  /** Un type de note se choisit dans une liste, un formulaire se nomme : la référence repart à vide. */
+  protected changerLaNature(nature: NatureDeConsignation): void {
+    this.nature = nature;
+    this.reference = '';
+  }
+
+  protected basculerLeChamp(identifiant: string): void {
+    const coches = new Set(this.champsCoches());
+    if (coches.has(identifiant)) {
+      coches.delete(identifiant);
+    } else {
+      coches.add(identifiant);
+    }
+    this.champsCoches.set(coches);
+  }
+
+  protected async definir(): Promise<void> {
+    const reference = this.reference.trim();
+    if (!reference) {
+      return;
+    }
+    try {
+      await this.service.definir(this.nature, reference, [...this.champsCoches()], this.motifExige);
+    } catch {
+      return;
+    }
+    this.notifications.succes('Règle de consignation enregistrée.');
+    this.annonce.set('Règle de consignation enregistrée.');
+    this.reference = '';
+    this.champsCoches.set(new Set());
+    this.motifExige = true;
+    await this.rafraichir();
+  }
+
+  protected async chargerLeCompte(): Promise<void> {
+    const compte = this.compte.trim();
+    if (!compte) {
+      return;
+    }
+    await this.afficher(() => this.service.champsDe(compte), `Champs de ${compte} affichés.`);
+  }
+
+  protected async attribuer(compte: string): Promise<void> {
+    const champ = this.champAAttribuer;
+    if (!champ) {
+      return;
+    }
+    await this.afficher(() => this.service.attribuer(compte, champ), 'Champ d’exercice reconnu.');
+    this.champAAttribuer = '';
+  }
+
+  protected async retirer(compte: string, champ: string, libelle: string): Promise<void> {
+    await this.afficher(() => this.service.retirer(compte, champ), `Champ « ${libelle} » retiré.`);
+  }
+
+  private async afficher(appel: () => Promise<ChampsDuCompte>, message: string): Promise<void> {
+    try {
+      this.champsDuCompte.set(await appel());
+      this.annonce.set(message);
+    } catch {
+      // L'intercepteur explique le refus; l'affichage précédent reste.
+    }
+  }
+
+  private async rafraichir(): Promise<void> {
+    try {
+      this.regles.set(await this.service.regles());
+    } catch {
+      this.regles.set([]);
+    }
+  }
+}

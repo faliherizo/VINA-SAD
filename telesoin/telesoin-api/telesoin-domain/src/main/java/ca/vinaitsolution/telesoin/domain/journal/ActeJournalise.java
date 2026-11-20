@@ -399,7 +399,17 @@ public enum ActeJournalise {
      * brouillon et sa publication, qui le fige.
      */
     REDIGER_UNE_NOTE_DE_VERSION("Note de version rédigée ou modifiée en brouillon", false),
-    PUBLIER_UNE_NOTE_DE_VERSION("Note de version publiée avant sa date d'effet", false);
+    PUBLIER_UNE_NOTE_DE_VERSION("Note de version publiée avant sa date d'effet", false),
+
+    /*
+     * Consignation par champ d'exercice (devis 4.1, 4.6, 4.7; ADR-0039) : l'addenda et la correction d'une
+     * fiche ajoutent au dossier, et se cherchent dans une revue comme les rectifications; la définition des
+     * règles et l'attribution des champs changent qui peut consigner quoi.
+     */
+    AJOUTER_UN_ADDENDA("Addenda ajouté à une note d'intervention", true),
+    CORRIGER_UNE_FICHE_DE_FORMULAIRE("Fiche de formulaire corrigée par une fiche nouvelle", true),
+    DEFINIR_UNE_REGLE_DE_CONSIGNATION("Règle de consignation définie pour un type de note ou un formulaire", false),
+    ADMINISTRER_LES_CHAMPS_D_EXERCICE("Champ d'exercice attribué à un compte ou retiré", false);
 
     private final String libelle;
     private final boolean clinique;

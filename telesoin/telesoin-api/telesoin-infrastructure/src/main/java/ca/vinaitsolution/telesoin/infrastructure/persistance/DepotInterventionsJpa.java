@@ -2,7 +2,11 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 
+import ca.vinaitsolution.telesoin.domain.intervention.AddendaDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
+import java.util.Collection;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -23,9 +27,43 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotInterventionsJpa implements DepotInterventions {
 
     private final Repositories.NoteInterventionRepository notes;
+    private final NamedParameterJdbcTemplate jdbc;
 
-    public DepotInterventionsJpa(Repositories.NoteInterventionRepository notes) {
+    public DepotInterventionsJpa(Repositories.NoteInterventionRepository notes, NamedParameterJdbcTemplate jdbc) {
         this.notes = notes;
+        this.jdbc = jdbc;
+    }
+
+    /** Addenda (Devis 4.6, Liquibase 085) : une ligne nouvelle, jamais réécrite — la base le garantit. */
+    @Override
+    @Transactional
+    public void ajouterAddenda(AddendaDeNote addenda) {
+        jdbc.update("insert into note_intervention_addenda (identifiant, etablissement, usager_id, note_id, texte, "
+                        + "auteur, consigne_a) values (:identifiant, :etablissement, :usager, :note, :texte, :auteur, :le)",
+                new MapSqlParameterSource("identifiant", addenda.identifiant())
+                        .addValue("etablissement", addenda.etablissement().code())
+                        .addValue("usager", addenda.usager().valeur())
+                        .addValue("note", addenda.note())
+                        .addValue("texte", addenda.texte())
+                        .addValue("auteur", addenda.auteur())
+                        .addValue("le", InstantsEnBase.versBase(addenda.consigneA())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AddendaDeNote> addendaDe(ContexteAutorisation contexte, Collection<UUID> notesVisees) {
+        if (notesVisees.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query("select * from note_intervention_addenda where etablissement = :etablissement "
+                        + "and note_id in (:notes) order by consigne_a, identifiant",
+                new MapSqlParameterSource("etablissement", contexte.etablissement().code())
+                        .addValue("notes", notesVisees),
+                (ligne, rang) -> new AddendaDeNote(ligne.getObject("identifiant", UUID.class),
+                        ligne.getObject("note_id", UUID.class),
+                        new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                        new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("texte"),
+                        ligne.getString("auteur"), InstantsEnBase.lire(ligne, "consigne_a")));
     }
 
     @Override

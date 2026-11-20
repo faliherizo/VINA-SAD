@@ -332,6 +332,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Composer des rôles de permissions et les attribuer',
       },
       {
+        libelle: 'Règles de consignation',
+        chemin: '/regles-de-consignation',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Champs d’exercice par type de note et formulaire, motif de correction',
+      },
+      {
         libelle: 'Référentiels',
         chemin: '/referentiels',
         roles: ['ROLE_TS_ADMINISTRATION'],

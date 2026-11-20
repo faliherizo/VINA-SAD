@@ -40,7 +40,7 @@
         },
         {
           "titre": "Remplir un formulaire clinique",
-          "texte": "Au dossier de l'usager, « Formulaires cliniques » : choisissez le « Contexte d'intervention » — la liste ne propose que les formulaires qui s'appliquent —, le formulaire, puis « Ouvrir la saisie ». Les réponses tirées du dossier sont déjà remplies, avec leur provenance. Le brouillon s'enregistre de lui-même quelques secondes après chaque modification; « Saisies en cours » permet de le reprendre plus tard. « Finaliser la fiche » l'enregistre au dossier après vérification; « Abandonner la saisie » le referme sans rien enregistrer."
+          "texte": "Au dossier de l'usager, « Formulaires cliniques » : choisissez le « Contexte d'intervention » — la liste ne propose que les formulaires qui s'appliquent —, le formulaire, puis « Ouvrir la saisie ». Les réponses tirées du dossier sont déjà remplies, avec leur provenance. Le brouillon s'enregistre de lui-même quelques secondes après chaque modification; « Saisies en cours » permet de le reprendre plus tard. « Finaliser la fiche » l'enregistre au dossier après vérification; « Abandonner la saisie » le referme sans rien enregistrer. Une fiche remplie ne se modifie pas : « Corriger cette fiche » ouvre le même formulaire prérempli, avec un « Motif de la correction » (obligatoire sauf si l'établissement l'a rendu facultatif pour ce formulaire); « Enregistrer la correction » ajoute une fiche nouvelle, liée à l'originale, qui reste lisible avec la mention « Corrigée par une fiche plus récente ». Seuls les formulaires que votre champ d'exercice permet sont proposés."
         },
         {
           "titre": "Consignes de sécurité",

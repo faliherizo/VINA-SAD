@@ -123,6 +123,9 @@ public class ConfigurationNavigation {
                 web("/referentiels", "referentiel", ROLE_TS_ADMINISTRATION)
                         .ouvertPar("referentiel.referentiels.administrer"),
                 web("/roles", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.roles.administrer"),
+                // Lot D2 (critères 4.1 et 4.7, ADR-0039) : règles de consignation et champs d'exercice.
+                web("/regles-de-consignation", "identite", ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("identite.exercice.administrer"),
                 web("/parametres", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.parametres.administrer"),
                 web("/cycles-de-vie", PLATEFORME, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("plateforme.cycles-de-vie.administrer"),

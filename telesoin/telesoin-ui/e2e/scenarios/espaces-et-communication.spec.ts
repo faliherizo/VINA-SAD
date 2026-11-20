@@ -377,6 +377,10 @@ test.describe("Ce que l'intervenante peut, et que le pilote ne peut pas", () => 
       auteur: 'inf.tremblay',
       realiseeA: '2026-08-17T14:00:00Z',
       consigneeA: '2026-08-17T14:00:00Z',
+      tardive: false,
+      delaiDeConsignationMinutes: 0,
+      motifDeCorrectionExige: true,
+      addenda: [],
     };
     await simulerLApi(page, {
       notes: {
