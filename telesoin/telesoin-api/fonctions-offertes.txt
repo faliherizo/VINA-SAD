@@ -17,6 +17,8 @@ ecran MOBILE sante
 ecran MOBILE taches
 ecran WEB /administration
 ecran WEB /agenda
+ecran WEB /charge-de-travail
+ecran WEB /charges-de-cas
 ecran WEB /cohorte
 ecran WEB /consentements
 ecran WEB /conservation
@@ -106,6 +108,9 @@ http GET /api/appels/compteurs
 http GET /api/appels/usagers/{identifiantUsager}
 http GET /api/appels/usagers/{identifiantUsager}/correspondants
 http GET /api/appels/usagers/{identifiantUsager}/ouverts
+http GET /api/charges/cas
+http GET /api/charges/cas/usagers/{usager}
+http GET /api/charges/travail
 http GET /api/communication/mes-conversations
 http GET /api/communication/reglage-des-rappels
 http GET /api/communication/usagers/{identifiantUsager}/messages
@@ -307,6 +312,8 @@ http POST /api/appels/{identifiant}/entree
 http POST /api/appels/{identifiant}/fin
 http POST /api/appels/{identifiant}/sortie
 http POST /api/assistant/usagers/{identifiantUsager}/questions
+http POST /api/charges/cas/attributions
+http POST /api/charges/cas/attributions/{attribution}/fin
 http POST /api/communication/messages/{identifiantMessage}/lecture
 http POST /api/communication/usagers/{identifiantUsager}/messages
 http POST /api/conservation/calendrier
@@ -496,6 +503,7 @@ http PUT /api/rapports/vues/{identifiant}
 http PUT /api/registre-usagers/{identifiant}/fiche
 http PUT /api/registre-usagers/{identifiant}/rattachement
 
+module charges
 module communication
 module conservation
 module demandes
