@@ -88,12 +88,12 @@ public record AttributionDeCas(UUID identifiant, IdentifiantEtablissement etabli
                 continue;
             }
             if (autre.intervenant().equals(intervenant)) {
-                throw new RegleMetierViolee("Cet usager est déjà attribué à %s depuis le %s : terminez d'abord cette "
-                        + "attribution.".formatted(intervenant, autre.debut()));
+                throw new RegleMetierViolee(("Cet usager est déjà attribué à %s depuis le %s : terminez d'abord cette "
+                        + "attribution.").formatted(intervenant, autre.debut()));
             }
             if (role.exclusif() && autre.role().valeur().equals(role.valeur())) {
-                throw new RegleMetierViolee("Ce rôle n'a qu'un titulaire à la fois : il est tenu par %s depuis le %s. "
-                        + "Terminez d'abord son attribution.".formatted(autre.intervenant(), autre.debut()));
+                throw new RegleMetierViolee(("Ce rôle n'a qu'un titulaire à la fois : il est tenu par %s depuis le %s. "
+                        + "Terminez d'abord son attribution.").formatted(autre.intervenant(), autre.debut()));
             }
         }
     }
