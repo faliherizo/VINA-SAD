@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.servicerendu;
 
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
@@ -41,8 +42,9 @@ final class MecanismesDeConfirmation {
         regles.exigerOffert(mode);
         MecanismeDeConfirmation mecanisme = parMode.get(mode);
         if (mecanisme == null) {
-            regles.exigerOffert(null);
-        } else if (!mecanisme.permet(contexte, prevue, acces)) {
+            throw new RegleMetierViolee("Ce mécanisme de confirmation n'est pas offert dans votre établissement.");
+        }
+        if (!mecanisme.permet(contexte, prevue, acces)) {
             throw new AccesRefuse(mecanisme.refus());
         }
     }

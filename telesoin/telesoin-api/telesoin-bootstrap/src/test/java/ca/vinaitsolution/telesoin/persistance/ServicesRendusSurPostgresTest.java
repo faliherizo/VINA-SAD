@@ -84,6 +84,10 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
     }
 
+    private UUID premiere(IdentifiantEtablissement ici, String type) throws Exception {
+        return UUID.fromString(lire(pilote(get("/api/referentiels/" + type), ici)).get(0).get("id").asText());
+    }
+
     private UUID usager(IdentifiantEtablissement ici) throws Exception {
         return UUID.fromString(lire(comme(post("/api/registre-usagers"), ici, "essai.inscription",
                 "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay",
@@ -117,9 +121,16 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
         for (String membre : List.of(INTERVENANTE, PILOTE)) {
             jdbc.update("insert into equipe_membre (equipe_id, identifiant_utilisateur) values (?, ?)", equipe, membre);
         }
-        DemandesDEssai.peupler(jdbc, ici, louise, "services");
-        UUID demande = jdbc.queryForObject("select identifiant from demande_service where usager_id = ?", UUID.class,
-                louise);
+        // Uniquement des valeurs semées, avec leurs libellés : l'écran du service rendu liste les services.
+        UUID soins = valeur(ici, "service-offert", "SOINS_INFIRMIERS");
+        UUID visite = valeur(ici, "mode-d-intervention", "VISITE_A_DOMICILE");
+        UUID reguliere = valeur(ici, "priorite-d-intervention", "REGULIERE");
+        UUID demande = UUID.randomUUID();
+        jdbc.update("insert into demande_service (identifiant, etablissement, usager_id, service_valeur_id, "
+                + "provenance_valeur_id, priorite_valeur_id, objet, recue_a, equipe_id, etat, nature, version_du_cycle) "
+                + "values (?, ?, ?, ?, ?, ?, 'Soins de plaie', ?, ?, 'RECUE', 'NOUVELLE', 1)", demande, code, louise, soins,
+                premiere(ici, "provenance-de-demande"), premiere(ici, "priorite-de-demande"),
+                LocalDateTime.now(ZoneOffset.UTC).minusDays(20), equipe);
         UUID plan = UUID.randomUUID();
         UUID type = UUID.randomUUID();
         jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
@@ -132,13 +143,11 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
 
         Instant debut = Instant.now().minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
         UUID intervention = UUID.randomUUID();
-        UUID soins = valeur(ici, "service-offert", "SOINS_INFIRMIERS");
         jdbc.update("insert into intervention_planifiee (identifiant, etablissement, equipe_id, usager_id, "
                 + "service_valeur_id, mode_valeur_id, priorite_valeur_id, lieu, duree_minutes, fenetre_debut, "
                 + "fenetre_fin, premier_jour, demande_service_id, plan_intervention_id, creee_par, creee_a) values "
                 + "(?, ?, ?, ?, ?, ?, ?, '12, rue des Érables', 60, '08:00', '18:00', ?, ?, ?, ?, ?)", intervention, code,
-                equipe, louise, soins, valeur(ici, "mode-d-intervention", "VISITE_A_DOMICILE"),
-                valeur(ici, "priorite-d-intervention", "REGULIERE"), LocalDate.ofInstant(debut, FUSEAU), demande, plan,
+                equipe, louise, soins, visite, reguliere, LocalDate.ofInstant(debut, FUSEAU), demande, plan,
                 PILOTE, LocalDateTime.ofInstant(debut.minus(7, ChronoUnit.DAYS), ZoneOffset.UTC));
         UUID occurrence = UUID.randomUUID();
         jdbc.update("insert into occurrence_intervention (identifiant, intervention_id, etablissement, equipe_id, "
@@ -159,12 +168,19 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
         Prevu prevu = prevoir(ici, louise);
         String occurrence = "/api/services-rendus/occurrences/" + prevu.occurrence();
 
+        // La tâche existe avant la première lecture : les référentiels se gardent en cache par établissement.
+        UUID pansement = UUID.randomUUID();
+        jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
+                + "values (?, ?, 'tache-realisee', 'PANSEMENT', null, 1, true)", pansement, ici.code());
+        jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) values (?, 'fr-CA', 'Pansement')",
+                pansement);
         JsonNode avant = lire(intervenante(get(occurrence), ici));
         assertThat(avant.get("mecanismes").get(0).asText()).isEqualTo("PAR_L_INTERVENANT");
         assertThat(avant.get("usager").asText()).isEqualTo("Tremblay, Louise");
 
         LocalDateTime debutLocal = LocalDateTime.ofInstant(prevu.debut(), FUSEAU);
-        Map<String, Object> confirmation = new HashMap<>(Map.of("mode", "PAR_L_INTERVENANT",
+        Map<String, Object> confirmation = new HashMap<>(Map.of("mode", "PAR_L_INTERVENANT", "taches",
+                List.of(pansement.toString()),
                 "statut", valeur(ici, "statut-de-realisation", "REALISE").toString(),
                 "debut", debutLocal.toString(), "fin", debutLocal.plusMinutes(50).toString()));
         mvc.perform(intervenante(post(occurrence), ici).content(JSON.writeValueAsString(confirmation)))
@@ -177,6 +193,8 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
         JsonNode confirme = lire(intervenante(get(occurrence), ici));
         String service = confirme.get("serviceRendu").get("identifiant").asText();
         assertThat(confirme.get("serviceRendu").get("versions").get(0).get("dureeMinutes").asInt()).isEqualTo(50);
+        assertThat(confirme.get("serviceRendu").get("versions").get(0).get("taches").get(0).get("libelle").asText())
+                .isEqualTo("Pansement");
 
         Map<String, Object> correction = Map.of("motif", "L'usager était absent", "constat", Map.of(
                 "mode", "PAR_L_INTERVENANT", "statut", valeur(ici, "statut-de-realisation", "NON_REALISE").toString(),
@@ -215,8 +233,29 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
     @DisplayName("hors de l'établissement ou sans permission, rien ne se lit ni ne se confirme")
     void cloisonne() throws Exception {
         IdentifiantEtablissement ici = nouvelEtablissement();
-        Prevu prevu = prevoir(ici, usager(ici));
+        UUID louise = usager(ici);
+        Prevu prevu = prevoir(ici, louise);
         IdentifiantEtablissement ailleurs = nouvelEtablissement();
+
+        // Une intervention qui cite une demande et un plan introuvables : rien ne l'autorise.
+        UUID intervention = UUID.randomUUID();
+        LocalDateTime debut = LocalDateTime.ofInstant(prevu.debut(), ZoneOffset.UTC).plusHours(3);
+        jdbc.update("insert into intervention_planifiee (identifiant, etablissement, equipe_id, usager_id, "
+                + "service_valeur_id, mode_valeur_id, priorite_valeur_id, lieu, duree_minutes, fenetre_debut, "
+                + "fenetre_fin, premier_jour, demande_service_id, plan_intervention_id, creee_par, creee_a) select ?, "
+                + "etablissement, equipe_id, usager_id, service_valeur_id, mode_valeur_id, priorite_valeur_id, lieu, "
+                + "duree_minutes, fenetre_debut, fenetre_fin, premier_jour, ?, ?, creee_par, creee_a "
+                + "from intervention_planifiee where etablissement = ?", intervention, UUID.randomUUID(),
+                UUID.randomUUID(), ici.code());
+        UUID orpheline = UUID.randomUUID();
+        jdbc.update("insert into occurrence_intervention (identifiant, intervention_id, etablissement, equipe_id, "
+                + "usager_id, jour, debut, fin, deplacee) values (?, ?, ?, ?, ?, ?, ?, ?, false)", orpheline,
+                intervention, ici.code(), prevu.equipe(), louise, debut.toLocalDate(), debut, debut.plusHours(1));
+        jdbc.update("insert into participant_occurrence (identifiant, occurrence_id, etablissement, usager_id, "
+                + "intervenant, assigne_par, assigne_a) values (?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), orpheline,
+                ici.code(), louise, INTERVENANTE, PILOTE, debut.minusDays(1));
+        assertThat(lire(intervenante(get("/api/services-rendus/occurrences/" + orpheline), ici)).get("ecarts")
+                .findValuesAsText("nature")).contains("SANS_AUTORISATION");
 
         mvc.perform(intervenante(get("/api/services-rendus/occurrences/" + prevu.occurrence()), ailleurs))
                 .andExpect(status().isNotFound());
