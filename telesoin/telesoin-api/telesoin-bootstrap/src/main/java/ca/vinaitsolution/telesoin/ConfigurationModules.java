@@ -22,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
+import ca.vinaitsolution.telesoin.domain.charge.ReferentielsDesCharges;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
@@ -293,6 +294,19 @@ public class ConfigurationModules {
                 .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
                         ReferentielsDesServicesRendus.TACHE)
                 .avecParametres(parametres.toArray(ChampDeConfiguration[]::new));
+    }
+
+    /**
+     * Charges de travail et charges de cas (critères 5.9 et 5.10 du Devis, ADR-0045). Au-dessus des services
+     * rendus : la charge de travail compare le planifié (planification) au réalisé (services rendus), lus par un
+     * port; la charge de cas confie des usagers aux intervenants et la compare à la cible du module « usager »,
+     * résolue au port d'attache (ADR-0024). Le rôle auprès de l'usager est un référentiel de l'établissement.
+     */
+    @Bean
+    public DescripteurDeModule moduleCharges() {
+        return DescripteurDeModule.declarer("charges", VERSION, Set.of("services-rendus"), Set.of("charge"), false)
+                .avecPermissions("travail.consulter", "cas.consulter", "cas.attribuer")
+                .avecReferentiels(ReferentielsDesCharges.ROLE);
     }
 
     @Bean

@@ -333,6 +333,26 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Première intervention d'une demande** — Quand l'intervention découle d'une demande de services, le premier service rendu, même en partie, constate la première intervention de la demande : il n'est plus nécessaire de la déclarer à la main.
 - **En cas de difficulté** — « Ce service n'a pas été entièrement réalisé : choisissez le motif qui le justifie » : choisissez un motif. « Un service se confirme une fois rendu » : sa fin est encore à venir. « Ce service est déjà confirmé » : proposez plutôt une correction. « On n'approuve pas sa propre correction » : une autre personne en décide.
 
+## Charges de travail et charges de cas (module `charges`)
+
+### Écran « Charge de travail d'une équipe et de ses intervenants » — web, `/charge-de-travail`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Il compare, sur une période, les heures planifiées (les interventions de l'agenda) aux heures réalisées (la durée des services rendus confirmés), pour l'équipe et pour chacun de ses intervenants, puis par type d'activité (visite à domicile, appel, téléconsultation, rencontre, coordination…).
+- **Choisir l'équipe, la période et les filtres** — Choisissez l'équipe (celles de votre portée), la période — 92 jours au plus; par défaut, le mois en cours —, puis, au besoin, le territoire de résidence de l'usager et le type d'activité, et « Afficher ». Une activité sans usager (rencontre, coordination) ne réside dans aucun territoire : un filtre de territoire l'écarte.
+- **Lire les heures** — L'équipe compte chacune de ses activités une fois, assignées ou non; les activités sans intervenant assigné sont comptées à part. Chaque intervenant compte toutes les activités où il est assigné, celles d'une autre équipe à laquelle il prête main-forte comprises : une intervention conjointe compte pour chacun. Une occurrence annulée ne compte plus au planifié. Le réalisé est la durée de la version en vigueur du service rendu; une correction en attente n'y compte pas encore.
+- **Heures directes et indirectes** — Elles ne sont pas encore distinguées : aucune donnée de la plateforme ne qualifie un type d'activité de direct ou d'indirect auprès de l'usager. L'écran le dit plutôt que de le supposer.
+
+### Écran « Charges de cas et attribution des usagers » — web, `/charges-de-cas`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Il montre, aujourd'hui, combien d'usagers chaque intervenant suit, comparé à la charge de cas cible de son port d'attache, puis la répartition par territoire de résidence et par programme : usagers rattachés, usagers qui ont un intervenant, capacité des intervenants attachés au territoire. On y attribue un usager à un intervenant et on termine une attribution.
+- **La cible** — La cible est le paramètre « charge de cas cible par intervenant » du module Usagers : fixé pour l'établissement, il se surcharge par territoire ou par unité à l'écran « Paramètres par territoire ». Il vaut au port d'attache de l'intervenant; sans port d'attache, c'est la valeur de l'établissement. Zéro veut dire qu'aucune cible n'est fixée : l'écran ne dit alors ni dépassement ni place libre.
+- **Filtrer par territoire ou par programme** — Les filtres portent sur l'usager. Avec un filtre, chaque intervenant montre ses usagers retenus sur l'ensemble de ses usagers, et seuls paraissent ceux qui en ont, ou qui ont leur port d'attache dans le territoire choisi.
+- **Attribuer un usager** — Cherchez l'usager par son nom ou son NAM, ouvrez ses attributions, choisissez l'intervenant, son rôle auprès de l'usager et, au besoin, le jour à compter duquel l'attribution vaut (aujourd'hui par défaut, jamais à venir), puis « Attribuer ». Un rôle exclusif, comme l'intervenant pivot, n'a qu'un titulaire à la fois : terminez d'abord l'attribution en cours. Les rôles se règlent à l'écran Référentiels (« Rôles auprès de l'usager »).
+- **Terminer une attribution** — Une attribution ne se modifie pas : elle se termine, à compter d'un jour, avec un motif (départ, réorientation, erreur d'attribution). Elle reste à l'historique de l'usager, avec qui l'a attribuée et qui l'a terminée. Changer d'intervenant, c'est terminer l'une et en ajouter une autre.
+- **En cas de difficulté** — « Ce rôle n'a qu'un titulaire à la fois » : terminez l'attribution de son titulaire. « Cet usager est déjà attribué à… » : il l'est déjà à cet intervenant. « Choisissez un intervenant membre d'une équipe active de votre portée » : l'intervenant n'est membre d'aucune de vos équipes. « Dites pourquoi l'attribution prend fin » : le motif est obligatoire.
+
 ## Organisation : territoires, points de service, équipes (module `organisation`)
 
 ### Écran « Organisation du réseau » — web, `/organisation`

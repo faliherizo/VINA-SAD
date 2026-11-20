@@ -303,6 +303,9 @@ public class ConfigurationSecurite {
                                 // Lot G (ADR-0043) : services rendus, corrections et écarts décident par
                                 // permission, mécanisme de confirmation et portée d'équipe.
                                 "/api/services-rendus/**",
+                                // Lot E4 (ADR-0045) : charges de travail et de cas décident par permission
+                                // et portée d'équipe.
+                                "/api/charges/**",
                                 // Lot K1 (ADR-0034) : le dictionnaire des interventions et des services décide
                                 // par permission dans son cas d'utilisation.
                                 "/api/dictionnaire-des-interventions/**",

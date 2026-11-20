@@ -321,6 +321,24 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critère 5.9 — charge de travail planifiée et réalisée d'une équipe et de ses intervenants (ADR-0045).
+    nom: 'Charge de travail',
+    compte: 'pilote' as const,
+    chemin: '/charge-de-travail',
+    pret: '.ts-tableau',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critère 5.10 — charges de cas, répartition et attributions (ADR-0045).
+    nom: 'Charges de cas',
+    compte: 'pilote' as const,
+    chemin: '/charges-de-cas',
+    pret: '.ts-tableau',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     // Critère 5.1 — horaire type daté, exceptions et absences des intervenants.
     nom: 'Gestion des horaires',
     compte: 'pilote' as const,

@@ -7,6 +7,7 @@ import { simulerLesDemandes } from './demandes-simulees';
 import { simulerLesHoraires } from './horaires-simules';
 import { simulerLaPlanification } from './planification-simulee';
 import { simulerLesServicesRendus } from './services-rendus-simules';
+import { simulerLesCharges } from './charges-simulees';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
@@ -695,7 +696,7 @@ const MODULES_DECLARES: readonly string[] = [
   'plateforme', 'referentiel', 'identite', 'modele', 'organisation', 'usager', 'questionnaires',
   'telesurveillance', 'dossier-sante', 'education', 'espace-usager', 'objets-connectes',
   'communication', 'rapports', 'ia-assistance', 'demandes', 'conservation', 'horaires', 'planification',
-  'services-rendus',
+  'services-rendus', 'charges',
 ];
 
 /**
@@ -714,7 +715,7 @@ const ECRANS_WEB: readonly string[] = [
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
-  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/services-rendus',
+  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/services-rendus', '/charge-de-travail', '/charges-de-cas',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
   '/signatures', '/signatures/regles',
@@ -2537,6 +2538,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLaPlanification(page);
   // Lot G (critères 7.1 à 7.6, 9.1) : services rendus, corrections et file des écarts.
   await simulerLesServicesRendus(page);
+  // Lot E4 (critères 5.9, 5.10) : charge de travail planifiée et réalisée, charges de cas et attributions.
+  await simulerLesCharges(page);
   // Lot K1 (critères 11.2 à 11.4) : rapports filtrés et triés, vues enregistrées, détail, dictionnaires.
   // Après la route générale du catalogue et celle des référentiels, qu'elles précisent.
   await simulerLesRapportsEtLesVues(page);

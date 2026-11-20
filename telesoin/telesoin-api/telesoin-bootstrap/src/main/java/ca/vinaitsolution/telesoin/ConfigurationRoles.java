@@ -143,6 +143,12 @@ public class ConfigurationRoles {
     private static final List<String> SERVICES_RENDUS_DES_EQUIPES = List.of("services-rendus.services.consulter",
             "services-rendus.services.saisir", "services-rendus.corrections.proposer",
             "services-rendus.corrections.approuver", "services-rendus.ecarts.consulter");
+    /*
+     * Charges de travail et charges de cas (critères 5.9 et 5.10, ADR-0045) : le pilotage lit la charge de ses
+     * équipes et attribue les usagers aux intervenants.
+     */
+    private static final List<String> CHARGES_DES_EQUIPES = List.of("charges.travail.consulter",
+            "charges.cas.consulter", "charges.cas.attribuer");
     private static final String APPAIRER = "objets-connectes.appareils.appairer";
     private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
@@ -210,7 +216,8 @@ public class ConfigurationRoles {
                         APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer", CATALOGUE)),
                 de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, avec(Stream.of(DEMANDES, MON_HORAIRE,
                         HORAIRES_DES_EQUIPES, MON_AGENDA, PLANIFICATION_DES_EQUIPES, SIGNATURES_DECIDER,
-                        SERVICES_RENDUS_DES_EQUIPES).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
+                        SERVICES_RENDUS_DES_EQUIPES, CHARGES_DES_EQUIPES).flatMap(List::stream).toList(), PROFIL,
+                        MESSAGES, JOURNAL,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,

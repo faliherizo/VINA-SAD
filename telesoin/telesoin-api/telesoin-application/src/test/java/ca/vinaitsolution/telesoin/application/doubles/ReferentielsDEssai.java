@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.doubles;
 
+import ca.vinaitsolution.telesoin.domain.charge.ReferentielsDesCharges;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
@@ -204,6 +205,15 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     .valeurs(SemenceDeValeur.de("PANSEMENT", "Pansement"),
                             SemenceDeValeur.de("PRISE_DE_SIGNES_VITAUX", "Prise des signes vitaux")));
 
+    /* Charges de cas (ADR-0045) : mêmes codes et même attribut que la semence de production. */
+    private static final TypeDeReferentiel ROLES_AUPRES_DE_L_USAGER = TypeDeReferentiel
+            .declarer(ReferentielsDesCharges.ROLE, "charges")
+            .attribut(ChampDeConfiguration.booleen(ReferentielsDesCharges.ATTRIBUT_EXCLUSIF, false))
+            .valeurs(SemenceDeValeur.de("INTERVENANT_PIVOT", "Intervenant pivot")
+                            .avec(ReferentielsDesCharges.ATTRIBUT_EXCLUSIF, "true"),
+                    SemenceDeValeur.de("PROFESSIONNEL", "Professionnel au dossier")
+                            .avec(ReferentielsDesCharges.ATTRIBUT_EXCLUSIF, "false"));
+
     private final Map<String, Map<UUID, ValeurDeReferentiel>> lignes = new HashMap<>();
     private final ChargementDesReferentiels chargement;
     private final ConsulterLesReferentiels consultation;
@@ -245,7 +255,9 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         .avecReferentiels(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION),
                 DescripteurDeModule.declarer("services-rendus", "1", Set.of(), Set.of("servicerendu"), false)
                         .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
-                                ReferentielsDesServicesRendus.TACHE)));
+                                ReferentielsDesServicesRendus.TACHE),
+                DescripteurDeModule.declarer("charges", "1", Set.of(), Set.of("charge"), false)
+                        .avecReferentiels(ReferentielsDesCharges.ROLE)));
         TypeDeReferentiel types = TypeDeReferentiel.declarer(NoteIntervention.REFERENTIEL_DU_TYPE, "dossier-sante")
                 .valeurs(SemenceDeValeur.de("APPEL_TELEPHONIQUE", "Appel téléphonique"),
                         SemenceDeValeur.de("ENSEIGNEMENT", "Enseignement"));
@@ -283,6 +295,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         declares.addAll(PLANIFICATION);
         declares.addAll(DICTIONNAIRE);
         declares.addAll(SERVICES_RENDUS);
+        declares.add(ROLES_AUPRES_DE_L_USAGER);
         // Lot A3 (ADR-0032) : mêmes codes que la semence de production (ConfigurationFormulairesEnrichis).
         declares.add(TypeDeReferentiel.declarer(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION, "questionnaires")
                 .valeurs(SemenceDeValeur.de("DOMICILE", "Visite à domicile"),
