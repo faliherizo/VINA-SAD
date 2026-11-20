@@ -432,7 +432,21 @@ public enum ActeJournalise {
      */
     CONSULTER_LA_CHRONOLOGIE_DU_DOSSIER("Consultation de la chronologie unifiée du dossier d'un usager", true),
     CONSULTER_L_HISTORIQUE_DU_DOSSIER("Consultation de l'historique des modifications du dossier d'un usager",
-            true);
+            true),
+
+    /*
+     * Services rendus, corrections et rapprochement (critères 7.1 à 7.6, 2.3 et 9.1 du Devis, ADR-0043).
+     * Confirmer qu'un service a eu lieu n'est pas un acte clinique : la visite l'est, par sa note
+     * d'intervention. Chaque version et chaque décision restent en plus dans leurs tables, en ajout seul.
+     */
+    CONSULTER_UN_SERVICE_RENDU("Consultation du service rendu d'une occurrence planifiée et de ses versions", false),
+    CONFIRMER_UN_SERVICE_RENDU("Service rendu confirmé : statut, période, durée, lieu, tâches ou justification",
+            false),
+    PROPOSER_UNE_CORRECTION_DE_SERVICE("Correction d'un service rendu proposée, avec son motif", false),
+    DECIDER_D_UNE_CORRECTION_DE_SERVICE("Correction d'un service rendu approuvée ou refusée", false),
+    CONSULTER_LES_CORRECTIONS_A_APPROUVER("Consultation des corrections de services rendus à approuver", false),
+    CONSULTER_LES_ECARTS_DE_SERVICE("Consultation des écarts entre services autorisés, planifiés et rendus", false),
+    CONSTATER_LA_PREMIERE_INTERVENTION("Première intervention d'une demande constatée par un service rendu", false);
 
     private final String libelle;
     private final boolean clinique;

@@ -262,6 +262,24 @@ public final class DemandeDeService {
     }
 
     /**
+     * Constate la première intervention d'après le premier service rendu rattaché à la demande (critère 2.3,
+     * ADR-0043) : sans déclaration à la main. Le jalon ne se pose qu'une fois — déjà posé, à la main ou par
+     * un service antérieur, il reste —, jamais sur une demande annulée, ni avant sa réception.
+     *
+     * @return vrai si le jalon vient d'être posé
+     */
+    public boolean constaterPremiereIntervention(Instant debut, Acte acte) {
+        if (nature == NatureDeDemande.ANNULEE || premiereInterventionA != null || debut == null
+                || debut.isBefore(recueA) || debut.isAfter(acte.maintenant())) {
+            return false;
+        }
+        premiereInterventionA = debut;
+        consigner(acte.ligne(), Nature.PREMIERE_INTERVENTION, null, new Changement(null, debut.toString()), null,
+                acte.imputation(debut));
+        return true;
+    }
+
+    /**
      * Confie la demande à une autre équipe, au terme d'une orientation acceptée (critère 2.4). Son
      * intervenant, qui était de l'ancienne équipe, ne la porte plus.
      */
