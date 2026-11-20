@@ -69,7 +69,7 @@ test.describe('Charge de travail (critère 5.9)', () => {
       await expect(page.getByText('ne sont pas distinguées', { exact: false })).toBeVisible();
       await verifierLEtat(page, 'Charge de travail — affichée');
 
-      await page.getByLabel('Type d\'activité').selectOption({ label: 'Appel' });
+      await page.getByLabel('Type d\'activité', { exact: true }).selectOption({ label: 'Appel' });
       await page.getByRole('button', { name: 'Afficher' }).click();
       await expect(page.getByRole('list', { name: 'Heures par type d\'activité' }))
         .toContainText('Aucune activité sur cette période.');
@@ -83,9 +83,10 @@ test.describe('Charge de travail (critère 5.9)', () => {
       await verifierLEtat(page, 'Charge de travail — période refusée');
     });
 
-  test('l’intervenante ne lit pas la charge de travail', async ({ page }) => {
+  test('l’intervenante n’atteint pas la charge de travail : l’écran ne lui est pas offert', async ({ page }) => {
     await ouvrir(page, 'intervenant', '/charge-de-travail');
-    await expect(page.getByRole('alert').filter({ hasText: 'Accès refusé' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bonjour', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Charge de travail', level: 1 })).toHaveCount(0);
   });
 });
 
