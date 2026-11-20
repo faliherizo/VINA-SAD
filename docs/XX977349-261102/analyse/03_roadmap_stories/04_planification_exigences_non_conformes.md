@@ -50,11 +50,11 @@
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
 | Devis — fonctionnel (1.1 à 12.2) | 70 | 27 | 25 | 18 | — |
-| Devis — technologique (13.1 à 23.12) | 111 | 14 | 26 | 12 | 48 📄 livrables, 11 🏗️ hébergement |
+| Devis — technologique (13.1 à 23.12) | 111 | 14 | 28 | 12 | 46 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 15 | 3 | 2 ⚪ hors logiciel |
 
 Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2, A4 et G
-(intégrés les 19 et 20 novembre 2026). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **40** · 🔄 En intégration : **0** ·
+(intégrés les 19 et 20 novembre 2026), et le lot TI 17 (23.5, 23.10 📄 → 🟡, 2026-11-20). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **40** · 🔄 En intégration : **0** ·
 ▶ En cours : **0** · ⏳ À traiter : **21** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
@@ -246,7 +246,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 14 | Chaîne de livraison, SBOM | 13.11, 16.3-16.5, 14.7 | ⏳ À traiter |
 | 15 | Déclaration de l'IA, verrou de souveraineté | 20.3, 21.1-21.4 | ✅ Fait (ADR-0027, Liquibase 074) |
 | 16 | Notes de version, réversibilité, migration | 15.3, 22.2, 19.13 | 🟡 En partie — 15.3 et 22.2 réalisés mais 🟡 jusqu'aux preuves (exemple de fiche, exemple d'export) (ADR-0038, Liquibase 084); reste 19.13 (import des données de démarrage), FHIR R4 à confirmer (Q-22.2) |
-| 17 | Réseau client (TURN sur 443) | 23.5, 23.10 | ⏳ À traiter |
+| 17 | Réseau client (TURN sur 443) | 23.5, 23.10 | 🟡 Fait, preuve réelle à produire (ADR-0048) — relais coturn TLS seul, identifiants éphémères remis avec le jeton, fiche réseau et déclaration 23.5; reste : 443 public du relais chez l'hébergeur, démonstration derrière un pare-feu 443; 23.5 et 23.10 📄 → 🟡 |
 
 ---
 
@@ -367,3 +367,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-19 | Lot E2 — Devis 5.2, 5.3, 5.8 | (agent) Interventions planifiées uniques ou récurrentes (règle bornée RFC 5545 restreinte, horizon d'un an, occurrences matérialisées au fuseau de l'établissement), service, mode, priorité, lieu, durée, fenêtre, compétences requises (référentiels `mode-d-intervention`, `priorite-d-intervention`, `competence`), rattachement facultatif à une demande ou à un plan; contrôles à l'assignation (chevauchement, indisponibilité via le port E1, compétence, permission) avertissant ou bloquant selon les paramètres du module, avertissements acceptés consignés avec leur motif (ajout seul, déclencheur); déplacement et annulation par occurrence; agenda unifié jour/semaine par intervenant et par équipe, participants multiples. Module `planification`, ADR-0040, Liquibase 086, écran `/agenda`, BDD US-405 (domaine 12, application 8, points d'entrée 40). 5.2, 5.3, 5.8 ❌ → ✅; FONC-P05 ❌ → 🟡 (réaffectation : E3) |
 | 2026-11-20 | Lot B2 (US-417) — Devis 3.4, 3.6 | Chronologie unifiée et historique du dossier assemblés à la lecture par sources déclarées, chaque rubrique sous ses droits (ADR-0042, Liquibase 088 : index). 3.4 🟡 → ✅; 3.6 reste 🟡 (filtres service et acte réalisé) |
 | 2026-11-20 | Lot G (US-422) — Devis 7.1 à 7.6, 9.1, 2.3 | Service rendu par occurrence en versions en ajout seul, justification par nature, correction approuvée par une autre personne, deux mécanismes de confirmation, rapprochement autorisé / planifié / rendu, première intervention constatée (ADR-0043, Liquibase 089). 7.1, 7.2, 7.3, 7.5 ❌ → ✅; 7.4, 7.6 ❌ → 🟡; 9.1 reste ❌ |
+| 2026-11-20 | Lot TI 17 — Devis 23.5, 23.10 | (agent) Relais TURN sur 443/TLS : coturn distinct, TLS seul, borné au seul serveur média (`docker-compose.relais.yml`, hors pile par défaut); identifiants éphémères (HMAC-SHA1, 4 h, propres au participant) calculés par l'API sous `TELESOIN_RELAIS_SECRET` et remis avec le jeton d'appel au seul participant admis (`RelaisTurn`, `EmetteurJetonAvecRelais`, `AccesRelaisMedia`), démarrage refusé sans adresse `turns:…:443`; le client web les passe en `rtcConfig.iceServers`, rien sinon. Fiche réseau et déclaration 23.5 (`02_architecture/11_fiche_reseau_et_securite_des_postes.md`), ADR-0048. 23.5, 23.10 📄 → 🟡 : aucun essai réel derrière un pare-feu 443 possible ici; 443 public du relais, domaine et certificat dépendent de l'hébergeur |
