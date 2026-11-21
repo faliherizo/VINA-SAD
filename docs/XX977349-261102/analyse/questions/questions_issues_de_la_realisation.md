@@ -59,6 +59,7 @@
 | QR-31 | Une passerelle d'interface hébergée chez le fournisseur, reliée par VPN, satisfait-elle 13.4 et 13.5? | Devis 13.4, 13.5 | Ouverte | P1 |
 | QR-32 | Quel préavis de maintenance s'applique : 20/30 jours ouvrables (14.8) ou 7 jours civils (17.1)? | Devis 14.8, 17.1 | Ouverte | P1 |
 | QR-33 | Autres précisions relevées par les grilles (plans, signature, routes, hors ligne, partenaires, facturation, archivage, rapports…) | Voir le document des exigences du Devis | Ouverte | P1 |
+| Q-13.1 à Q-23.4 | Points « à fixer » des livrables documentaires de la partie B : préavis, destinataires, canaux, licences, volumes, données sources (§ I) | Devis 13 à 23 | Ouverte | P0 / P1 |
 | QE-01 à QE-12 | Décisions internes (qualité, sécurité, ergonomie) | — | Interne | — |
 
 ---
@@ -395,3 +396,57 @@ cohérence de la réalisation; la clause ou le critère concerné est cité quan
 | QE-10 | Onglets mobiles, « Mon compte » et liens vers la fiche selon les fonctions actives (ex-QR-10 à QR-12). | Devis bordereaux (licences, solution unique) | Traiter comme cohérence interne : onglet exigeant ses deux fonctions, « Mon compte » au socle, liens masqués si la fiche est inactive. |
 | QE-11 | Le Devis exige deux environnements isolés (test/formation avec données fictives, production). | Devis 13.14, 16.12 | Profils et données de démonstration déjà fictifs; documenter la séparation. |
 | QE-12 | Session : inactivité, verrouillage et réauthentification configurables. | Devis 18.14 | Vérifier et compléter le paramétrage par établissement. |
+
+---
+
+## I. Points à fixer issus des livrables documentaires de la partie B (2026-11-20)
+
+Les livrables `05_gouvernance/10` à `17` (critères 📄 de la grille technologique) ont été rédigés sur
+la seule base du dépôt : tout engagement chiffré, choix d'outil, destinataire ou canal qui n'y figure
+pas a été laissé « à fixer ». Les points ci-dessous en sont la liste. Numérotation par critère
+(`Q-<critère>`), comme Q-15.3, Q-16.5, Q-22.2 et Q-14.7 des lots TI 14 et 16. La colonne « À
+transmettre » distingue ce qui se pose à l'organisme de ce que le soumissionnaire doit décider seul.
+
+| # | Question ou point à fixer | Critère | Livrable | À transmettre | Prio |
+|---|---|---|---|---|---|
+| Q-13.1 | Liste des références réglementaires à déclarer (l'organisme souhaite-t-il la compléter?) et fréquence de la veille | 13.1 | 10 § 1 | Oui (liste) / interne (veille, validation juridique) | P0 |
+| Q-13.3 | Hébergeur retenu et confirmation de ses lignes de la matrice des responsabilités; signataire | 13.2, 13.3 | 10 § 2 | Interne (dépend de QR-30) | P0 |
+| Q-13.6 | Choix de la billetterie, de la téléphonie sans frais, du CDN/WAF, du coffre de secrets et de l'outil de supervision | 13.6, 14.1 | 10 § 3 | Interne | P0 |
+| Q-13.10 | Dates de fin de soutien des composantes à la date du dépôt; migration Spring Boot 4.x | 13.10 | 10 § 5 | Interne | P0 |
+| Q-13.12a | Recalage des dates et des efforts sur le 31 mars 2027 (la feuille de route interne va à mars 2028) | 13.12 | 11 § 1 | Interne (dépend de QR-27) | P0 |
+| Q-13.12b | Ordre de mise en service des deux lots et disponibilité des équipes pilotes | 13.12 | 11 § 2 | Oui | P1 |
+| Q-13.13 | Inventaire des données à reprendre (systèmes sources, volumes, formats) et durée du soutien renforcé au démarrage | 13.13, 19.13 | 11 § 6 | Oui | P1 |
+| Q-14.1 | Numéro sans frais, adresse et portail de soutien | 14.1 | 12 § 1 | Interne | P0 |
+| Q-14.2 | Heures de soutien technique applicables au Contrat (les mêmes que 14.1?) | 14.2 | 12 § 1 | Oui | P1 |
+| Q-14.3 | Interlocuteurs de l'organisme à chaque palier d'escalade | 14.3 | 12 § 3 | Oui | P1 |
+| Q-14.5a | Point de contact de sécurité 24/7 du soumissionnaire et suppléant | 14.5 | 12 § 4 | Interne | P0 |
+| Q-14.5b | Destinataire, canal sécurisé et modalités de notification convenues d'un événement de sécurité chez l'organisme | 14.5 | 12 § 4 | Oui | P0 |
+| Q-14.8 | Corriger le préavis de 10 jours de `08 §8.5` (voir aussi QR-32) | 14.8 | 12 § 6 | Interne | P1 |
+| Q-15.1 | Licence d'enregistrement et de réutilisation du matériel de formation; plateforme Teams de l'organisme ou du soumissionnaire | 15.1 | 14 § 2 | Oui | P1 |
+| Q-15.4 | Personnes désignées pour le transfert de connaissances, durées, critères d'achèvement | 15.4 | 14 § 4 | Oui | P1 |
+| Q-15.5 | Processus SAD à représenter dans les scénarios de formation | 15.5 | 14 § 5 | Oui | P1 |
+| Q-15.6 | Effectifs par clientèle, durée et calendrier des sessions | 15.6 | 14 § 2 | Oui | P1 |
+| Q-16.2 | Essai d'intrusion par un organisme qualifié, ou acceptation des essais de l'organisme | 16.2 | 13 § 4 | Oui (l'organisme prévoit-il ses propres essais?) | P0 |
+| Q-16.6 | Destinataire et canal des avis de vulnérabilité importante | 16.6 | 13 § 3 | Oui | P1 |
+| Q-18.10a | L'organisme veut-il être la seconde approbation de l'usage d'un compte racine ou d'urgence? | 18.10 | 13 § 1 | Oui | P1 |
+| Q-18.10b | Ouverture d'un accès d'urgence avec approbation a posteriori en cas de niveau 1 : acceptée? | 18.10 | 13 § 1 | Oui | P1 |
+| Q-18.10c | Fréquence de revue des comptes privilégiés | 18.10 | 13 § 1 | Oui (pour les administrateurs de l'organisme) | P1 |
+| Q-18.11a | Procédure d'amorçage du premier compte d'exploitation en production (aucune dans le dépôt) | 18.11 | 13 § 2 | Interne | P1 |
+| Q-18.11b | Séparer le compte propriétaire du schéma du compte d'exécution de l'application | 18.11 | 13 § 2 | Interne | P1 |
+| Q-19.11 | Niveaux de service et coûts récurrents attendus par interface | 19.11 | 10 § 6 | Oui | P1 |
+| Q-20.5 | Délai de préavis et canal d'un changement de localisation ou de chaîne de service | 20.5 | 16 § 2 | Oui | P1 |
+| Q-20.6 | Fréquence de l'évaluation des tiers et forme du compte rendu | 20.6 | 16 § 3 | Oui | P1 |
+| Q-21.3 | Clauses « sans entraînement » et de conservation des fournisseurs de modèles | 21.3 | 15 § 3 | Interne | P1 |
+| Q-21.4 | Retenir ou non un fournisseur de modèle pour la soumission, avec preuve du lieu au Canada | 21.4 | 15 § 4 | Interne | P1 |
+| Q-21.7 | Gabarit d'EFVP de l'organisme et relecture des fiches de l'IA | 21.2, 21.7 | 15 § 5 | Oui | P1 |
+| Q-22.3a | Nature et durée de l'assistance à la sortie incluse au Devis | 22.3 | 16 § 4 | Oui | P1 |
+| Q-22.3b | Ligne de prix de la sortie au bordereau | 22.3 | 16 § 4 | Interne | P0 |
+| Q-22.3c | Volumes prévisionnels de données par établissement | 22.3 | 16 § 4 | Oui | P1 |
+| Q-22.3d | Canal sécurisé de remise du paquet de fin de contrat | 22.3 | 16 § 4 | Oui | P1 |
+| Q-23.2 | Parc d'appareils mobiles de l'organisme; versions minimales iOS et Android à déclarer | 23.2 | 17 § 1 | Oui (parc) / interne (versions) | P1 |
+| Q-23.3 | Version de Microsoft 365 déployée | 23.3 | 17 § 2 | Oui | P1 |
+| Q-23.4 | Délais de qualification d'une nouvelle version de Windows ou d'Edge; canal `msedge` aux essais | 23.4 | 17 § 3 | Interne | P1 |
+
+Les questions déjà ouvertes QR-17 (alertes et IA), QR-24 (interfaces), QR-27 (dépôt ou
+implantation), QR-28 (TGV), QR-30 (hébergeur), QR-31 (passerelle locale) et QR-32 (préavis) restent
+déterminantes pour plusieurs de ces livrables et ne sont pas répétées.
