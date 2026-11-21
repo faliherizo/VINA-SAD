@@ -1,0 +1,32 @@
+{
+  "ecrans": [
+    {
+      "surface": "MOBILE",
+      "chemin": "tournee",
+      "titre": "Ma tournée",
+      "pourQui": "Intervenant à domicile",
+      "etapes": [
+        {
+          "titre": "Télécharger la tournée avant de partir",
+          "texte": "Ouvrez « Ma tournée » pendant que le téléphone a du réseau : l'application télécharge vos visites du jour (et des jours suivants si l'établissement l'a réglé), et pour chaque personne visitée son nom, l'adresse du lieu de prestation, les consignes de sécurité en vigueur et le plan en vigueur résumé. Rien d'autre de son dossier n'est emporté."
+        },
+        {
+          "titre": "Lire la fiche d'intervention",
+          "texte": "Touchez une visite pour ouvrir sa fiche. Les consignes de sécurité sont en tête, écrites en toutes lettres : lisez-les avant d'entrer. Une visite annulée reste à l'horaire, marquée comme telle, sans fiche."
+        },
+        {
+          "titre": "Saisir sans réseau",
+          "texte": "Confirmez le service rendu (statut, période ou motif) et rédigez votre note d'intervention, même sans réseau. Chaque saisie s'inscrit dans la file de l'appareil avec son état : en attente, envoyée, en conflit ou refusée."
+        },
+        {
+          "titre": "Synchroniser",
+          "texte": "Les saisies partent d'elles-mêmes quand l'écran est ouvert et que le réseau revient, ou par « Synchroniser maintenant ». Si quelqu'un a confirmé la visite avant vous, votre saisie n'écrase rien : elle est conservée et une tâche de réconciliation est ouverte pour l'équipe. Une saisie refusée dit pourquoi."
+        },
+        {
+          "titre": "Ce qui reste sur le téléphone",
+          "texte": "La tournée s'efface d'elle-même à l'échéance fixée par l'établissement, même sans réseau, et tout s'efface à la déconnexion. Une saisie quitte l'appareil dès que le serveur en accuse réception. Sans trousseau sécurisé sur l'appareil, rien n'est écrit sur le téléphone : l'écran le dit, et une saisie non envoyée se perd si l'application est fermée."
+        }
+      ]
+    }
+  ]
+}

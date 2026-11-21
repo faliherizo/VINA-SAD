@@ -27,7 +27,9 @@ export type OrigineTache =
   | 'ADHESION'
   | 'PARC'
   | 'QUESTIONNAIRE'
-  | 'INTERPRETATION';
+  | 'INTERPRETATION'
+  // Saisie de terrain en conflit à la synchronisation (lot F, ADR-0050) : l'équipe la réconcilie.
+  | 'SYNCHRONISATION';
 
 export interface VueTache {
   readonly identifiant: string;

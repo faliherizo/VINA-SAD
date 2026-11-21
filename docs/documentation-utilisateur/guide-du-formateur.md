@@ -731,3 +731,14 @@ Après une période sans activité fixée par votre établissement, la session s
 - **À quoi sert l'onglet** — Les fiches d'information que votre équipe vous a remises, nouvelles ou déjà lues.
 - **Lire une fiche** — « Lire », puis « J'ai lu cette fiche » : l'indiquer évite qu'on vous la réexplique au téléphone. « Revenir » ramène à la liste.
 - **En cas de difficulté** — Les fiches ne sont pas disponibles hors connexion : elles reviennent avec le réseau. « Votre équipe ne vous a pas encore remis de fiche » : il n'y a rien à lire pour l'instant.
+
+## Application mobile de l'intervenant : tournée hors ligne et synchronisation (module `terrain`)
+
+### Écran « Ma tournée » — mobile, onglet `tournee`
+
+- **Ouvert à** : Intervenant clinique
+- **Télécharger la tournée avant de partir** — Ouvrez « Ma tournée » pendant que le téléphone a du réseau : l'application télécharge vos visites du jour (et des jours suivants si l'établissement l'a réglé), et pour chaque personne visitée son nom, l'adresse du lieu de prestation, les consignes de sécurité en vigueur et le plan en vigueur résumé. Rien d'autre de son dossier n'est emporté.
+- **Lire la fiche d'intervention** — Touchez une visite pour ouvrir sa fiche. Les consignes de sécurité sont en tête, écrites en toutes lettres : lisez-les avant d'entrer. Une visite annulée reste à l'horaire, marquée comme telle, sans fiche.
+- **Saisir sans réseau** — Confirmez le service rendu (statut, période ou motif) et rédigez votre note d'intervention, même sans réseau. Chaque saisie s'inscrit dans la file de l'appareil avec son état : en attente, envoyée, en conflit ou refusée.
+- **Synchroniser** — Les saisies partent d'elles-mêmes quand l'écran est ouvert et que le réseau revient, ou par « Synchroniser maintenant ». Si quelqu'un a confirmé la visite avant vous, votre saisie n'écrase rien : elle est conservée et une tâche de réconciliation est ouverte pour l'équipe. Une saisie refusée dit pourquoi.
+- **Ce qui reste sur le téléphone** — La tournée s'efface d'elle-même à l'échéance fixée par l'établissement, même sans réseau, et tout s'efface à la déconnexion. Une saisie quitte l'appareil dès que le serveur en accuse réception. Sans trousseau sécurisé sur l'appareil, rien n'est écrit sur le téléphone : l'écran le dit, et une saisie non envoyée se perd si l'application est fermée.
