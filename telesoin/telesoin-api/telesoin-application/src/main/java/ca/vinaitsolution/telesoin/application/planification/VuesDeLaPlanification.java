@@ -27,13 +27,21 @@ public final class VuesDeLaPlanification {
      * Une occurrence à l'agenda.
      *
      * @param debutLocal début en heure locale ISO (« 2026-11-24T09:00 »), pour qu'un formulaire la reprenne
-     * @param statut     {@code PREVUE}, {@code DEPLACEE} ou {@code ANNULEE}, toujours avec son libellé
+     * @param statut     {@code PREVUE}, {@code DEPLACEE}, {@code SUSPENDUE} ou {@code ANNULEE}, toujours avec
+     *                   son libellé
+     * @param remplacements les participants remplacés, avec leur remplaçant et le motif (ADR-0044)
      */
     public record VueOccurrence(String identifiant, String intervention, String jour, String debut, String fin,
                                 String debutLocal, int dureeMinutes, VueChoix mode, VueChoix service,
                                 VueChoix priorite, String lieu, VueUsager usager, VueChoix equipe,
                                 List<VueParticipant> participants, List<String> competencesRequises, String statut,
-                                String libelleStatut, String motifAnnulation, String recurrence) {
+                                String libelleStatut, String motifAnnulation, String recurrence,
+                                List<VueRemplacement> remplacements) {
+    }
+
+    /** Un participant remplacé (critères 2.7 et 5.5, ADR-0044) : par qui, pourquoi, décidé par qui et quand. */
+    public record VueRemplacement(String intervenant, String remplacant, String motif, String precision,
+                                  String par, String le) {
     }
 
     public record VueJour(String date, String libelle, List<VueOccurrence> occurrences) {

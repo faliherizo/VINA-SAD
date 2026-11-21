@@ -18,6 +18,15 @@ public final class ReferentielsDeLaPlanification {
     /** Compétences et qualifications qu'une intervention requiert, et qu'un intervenant détient. */
     public static final String COMPETENCE = "competence";
 
+    /**
+     * Motifs d'un remplacement ou d'un transfert de charge (critères 2.7, 5.5 et 5.12, ADR-0044) : absence,
+     * départ, répartition de la charge… Consignés, jamais interprétés.
+     */
+    public static final String MOTIF_DE_TRANSFERT = "motif-de-transfert";
+
+    /** Motifs d'une suspension des services d'un usager (critère 5.11, ADR-0044) : hospitalisation, absence… */
+    public static final String MOTIF_DE_SUSPENSION = "motif-de-suspension";
+
     /** Attribut entier de la priorité : 1 passe avant 2 à l'agenda. */
     public static final String ATTRIBUT_RANG = "rang";
 

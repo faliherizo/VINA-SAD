@@ -8,7 +8,6 @@ import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
-import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.planification.AssignationEnConflit;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation;
@@ -105,8 +104,13 @@ public class AssignerLesIntervenants {
         return LectureDeLAgenda.pour(acces, contexte, List.of(deplacee)).vue(deplacee);
     }
 
-    /** La décision du domaine; un refus repart avec ses conflits dits en toutes lettres. */
     private List<Conflit> trancher(ContexteAutorisation contexte, List<Conflit> conflits, String motif) {
+        return trancher(acces, contexte, conflits, motif);
+    }
+
+    /** La décision du domaine; un refus repart avec ses conflits dits en toutes lettres. */
+    static List<Conflit> trancher(AccesALaPlanification acces, ContexteAutorisation contexte, List<Conflit> conflits,
+                                  String motif) {
         try {
             return ControleDeLAssignation.trancher(conflits, motif);
         } catch (AssignationEnConflit refus) {
@@ -134,14 +138,13 @@ public class AssignerLesIntervenants {
             return List.of(depart);
         }
         return acces.sources().interventions().occurrencesDe(contexte, depart.intervention()).stream()
-                .filter(OccurrenceDIntervention::estActive)
+                .filter(OccurrenceDIntervention::estPrevue)
                 .filter(cible -> !cible.periode().debut().isBefore(depart.periode().debut()))
                 .toList();
     }
 
     private InterventionPlanifiee intervention(ContexteAutorisation contexte, OccurrenceDIntervention occurrence) {
-        return acces.sources().interventions().intervention(contexte, occurrence.intervention())
-                .orElseThrow(() -> new RessourceIntrouvable("Intervention introuvable : " + occurrence.intervention()));
+        return PlanifierLesInterventions.intervention(acces, contexte, occurrence);
     }
 
     /** Chaque participant porte les avertissements qu'il lève, et le motif qui les accepte. */

@@ -134,7 +134,9 @@ public class ConfigurationRoles {
     private static final List<String> MON_AGENDA = List.of("planification.agenda.consulter",
             "planification.interventions.realiser");
     private static final List<String> PLANIFICATION_DES_EQUIPES = List.of("planification.equipe.consulter",
-            "planification.interventions.planifier", "planification.competences.gerer");
+            "planification.interventions.planifier", "planification.competences.gerer",
+            // Continuité (ADR-0044) : remplacer, suspendre et reprendre, transférer une charge.
+            "planification.continuite.gerer");
     /*
      * Services rendus (critères 7.1 à 7.6, ADR-0043) : l'intervenant confirme ce qu'il a rendu et en propose
      * la correction; le pilotage saisit a posteriori, approuve les corrections des autres et suit les écarts.

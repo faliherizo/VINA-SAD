@@ -555,7 +555,7 @@
       "titre": "Fin d'épisode",
       "statut": "partielle",
       "story": "US-411",
-      "critere": "Un épisode de suivi se clôt; le transfert inter-équipe reste à livrer.",
+      "critere": "Un épisode de suivi se clôt; la charge d'un intervenant se transfère après aperçu (lot E3); le transfert d'un épisode entre équipes reste à livrer.",
       "verifications": [
         {
           "compte": "intervenant",

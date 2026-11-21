@@ -494,7 +494,22 @@ public enum ActeJournalise {
     REPONDRE_A_UNE_ORIENTATION_PAR_LE_PARTENAIRE("Orientation acceptée ou refusée par le partenaire", false),
     COMMENTER_UNE_ORIENTATION_PAR_LE_PARTENAIRE("Commentaire d'un partenaire sur une orientation", false),
     ECRIRE_A_L_ETABLISSEMENT("Message d'un partenaire à l'établissement sur un mandat", false),
-    SIGNALER_UN_ECART_OU_UN_EVENEMENT("Écart ou événement signalé par un partenaire sur un mandat", false);
+    SIGNALER_UN_ECART_OU_UN_EVENEMENT("Écart ou événement signalé par un partenaire sur un mandat", false),
+
+    /*
+     * Continuité des suivis (critères 2.7, 5.5, 5.11 et 5.12 du Devis, ADR-0044) : remplacements,
+     * suspensions et reprises des services, transferts de charge, et leurs lectures, qui nomment des usagers.
+     */
+    CONSULTER_LES_OCCURRENCES_A_REMPLACER("Consultation des interventions à venir d'un intervenant à remplacer",
+            false),
+    PROPOSER_DES_REMPLACANTS("Consultation des remplaçants possibles pour une intervention planifiée", false),
+    REMPLACER_UN_INTERVENANT("Intervenant remplacé sur une intervention planifiée, avec motif", false),
+    SUSPENDRE_LES_SERVICES("Services d'un usager suspendus, avec motif", false),
+    REPRENDRE_LES_SERVICES("Services suspendus d'un usager repris", false),
+    CONSULTER_LES_SUSPENSIONS("Consultation des suspensions des services d'un usager", false),
+    APERCEVOIR_UN_TRANSFERT("Aperçu d'un transfert de charge avant exécution", false),
+    TRANSFERER_UNE_CHARGE("Charge d'un intervenant transférée à un autre, avec motif", false),
+    CONSULTER_LES_TRANSFERTS("Consultation des transferts de charge", false);
 
     private final String libelle;
     private final boolean clinique;

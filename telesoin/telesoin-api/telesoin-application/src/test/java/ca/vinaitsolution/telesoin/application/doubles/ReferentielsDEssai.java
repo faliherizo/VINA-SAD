@@ -172,7 +172,16 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                                     .avec(ReferentielsDeLaPlanification.ATTRIBUT_RANG, "3")),
             TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.COMPETENCE, "planification")
                     .valeurs(SemenceDeValeur.de("PERMIS_DE_CONDUIRE", "Permis de conduire valide"),
-                            SemenceDeValeur.de("INTERVENTION_EN_ANGLAIS", "Intervention en anglais")));
+                            SemenceDeValeur.de("INTERVENTION_EN_ANGLAIS", "Intervention en anglais")),
+            TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, "planification")
+                    .valeurs(SemenceDeValeur.de("ABSENCE_DE_L_INTERVENANT", "Absence de l'intervenant"),
+                            SemenceDeValeur.de("DEPART_DE_L_INTERVENANT", "Départ de l'intervenant"),
+                            SemenceDeValeur.de("REPARTITION_DE_LA_CHARGE", "Répartition de la charge"),
+                            SemenceDeValeur.de("AUTRE", "Autre")),
+            TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION, "planification")
+                    .valeurs(SemenceDeValeur.de("HOSPITALISATION", "Hospitalisation"),
+                            SemenceDeValeur.de("ABSENCE_DE_L_USAGER", "Absence de l'usager"),
+                            SemenceDeValeur.de("AUTRE", "Autre")));
 
     /* Dictionnaire des interventions et des services (ADR-0034) : mêmes codes que la semence de production. */
     private static final List<TypeDeReferentiel> DICTIONNAIRE = List.of(
@@ -268,7 +277,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         .avecReferentiels(ReferentielsDesHoraires.TYPE_D_ABSENCE),
                 DescripteurDeModule.declarer("planification", "1", Set.of(), Set.of("planification"), false)
                         .avecReferentiels(ReferentielsDeLaPlanification.MODE, ReferentielsDeLaPlanification.PRIORITE,
-                                ReferentielsDeLaPlanification.COMPETENCE),
+                                ReferentielsDeLaPlanification.COMPETENCE, ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT,
+                                ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION),
                 DescripteurDeModule.declarer("referentiel", "1", Set.of(), Set.of("referentiel", "dictionnaire"), true)
                         .avecReferentiels(EntreeDuDictionnaire.REFERENTIEL_DES_UNITES,
                                 EntreeDuDictionnaire.REFERENTIEL_DES_NOMENCLATURES),

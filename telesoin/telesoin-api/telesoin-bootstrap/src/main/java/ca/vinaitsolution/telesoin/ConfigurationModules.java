@@ -263,9 +263,12 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer(RegleDesConflitsDeLEtablissement.MODULE, VERSION,
                         Set.of("organisation", "horaires", "usager"), Set.of("planification"), false)
                 .avecPermissions("agenda.consulter", "equipe.consulter", "interventions.planifier",
-                        "interventions.realiser", "competences.gerer")
+                        "interventions.realiser", "competences.gerer",
+                        // Continuité (critères 2.7, 5.5, 5.11, 5.12, ADR-0044) : remplacer, suspendre, transférer.
+                        "continuite.gerer")
                 .avecReferentiels(ReferentielsDeLaPlanification.MODE, ReferentielsDeLaPlanification.PRIORITE,
-                        ReferentielsDeLaPlanification.COMPETENCE)
+                        ReferentielsDeLaPlanification.COMPETENCE, ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT,
+                        ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION)
                 .avecParametres(java.util.Arrays.stream(NatureDeConflit.values())
                         .map(nature -> ChampDeConfiguration.choix(nature.parametre(), nature.parDefaut().name(),
                                 GraviteDeConflit.AVERTISSEMENT.name(), GraviteDeConflit.BLOCAGE.name()))

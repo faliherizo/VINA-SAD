@@ -175,6 +175,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Écarts autorisé, planifié, rendu; corrections à approuver',
       },
       {
+        libelle: 'Continuité des suivis',
+        chemin: '/continuite',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Remplacer un intervenant, suspendre des services, transférer une charge',
+      },
+      {
         libelle: 'Charge de travail',
         chemin: '/charge-de-travail',
         roles: ['ROLE_TS_PILOTAGE'],

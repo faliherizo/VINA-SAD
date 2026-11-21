@@ -371,6 +371,13 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
         }
         assertThat(lignes("regle_de_signature", "etablissement", ici.code())).as("les règles restent").isEqualTo(2);
+        // Lot E3 (090) : retraits, suspensions, reprises, occurrences touchées, transfert du suivi et son rapport
+        // partent avec l'usager qu'ils nomment, malgré leurs verrous en ajout seul.
+        for (String table : java.util.List.of("retrait_participant", "suspension_de_services", "reprise_de_services",
+                "occurrence_suspendue", "transfert_de_charge", "element_transfere")) {
+            assertThat(lignes(table, "usager_id", vise)).as("continuité détruite, verrous compris : " + table).isZero();
+            assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
+        }
         // Lot A3 (079) : la saisie close, verrouillée par déclencheur, part avec son usager.
         assertThat(lignes("formulaire_saisie", "usager_id", vise)).as("saisie de l'usager détruite").isZero();
         assertThat(lignes("formulaire_saisie", "usager_id", garde)).as("celle d'un autre usager reste").isOne();
@@ -641,7 +648,11 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "partenaire", "partenaire_version", "partenaire_version_territoire",
                         "partenaire_version_service", "partenaire_version_responsable", "entente_partenaire",
                         "entente_partenaire_service", "partenaire_compte", "mandat_partenaire", "mandat_message",
-                        "mandat_signalement");
+                        "mandat_signalement",
+                        // Lot E3 (090) : remplacements, suspensions, reprises et transferts en ajout seul; effacés
+                        // avec l'établissement, ou avec l'usager qu'ils nomment.
+                        "retrait_participant", "suspension_de_services", "reprise_de_services", "occurrence_suspendue",
+                        "transfert_de_charge", "element_transfere");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -655,8 +666,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'complements_cliniques_en_ajout_seul', "
                 + "'planification_en_ajout_seul', 'signatures_en_ajout_seul', "
                 + "'services_rendus_en_ajout_seul', 'charges_de_cas_en_ajout_seul', 'partenaires_en_ajout_seul', "
-                + "'partenaires_clos_une_fois')", String.class);
-        assertThat(fonctions).hasSize(26).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'partenaires_clos_une_fois', 'continuite_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(27).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

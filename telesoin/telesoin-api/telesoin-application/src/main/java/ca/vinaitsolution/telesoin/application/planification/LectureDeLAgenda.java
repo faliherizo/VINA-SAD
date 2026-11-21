@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanificatio
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConflit;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueParticipant;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueRemplacement;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueUsager;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
@@ -17,6 +18,7 @@ import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDeRecurrence;
+import ca.vinaitsolution.telesoin.domain.planification.Retrait;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
@@ -77,7 +79,9 @@ final class LectureDeLAgenda {
                 ReferentielsDeLOrganisation.SERVICE_OFFERT, referentiel(acces, contexte, ReferentielsDeLOrganisation.SERVICE_OFFERT),
                 ReferentielsDeLaPlanification.MODE, referentiel(acces, contexte, ReferentielsDeLaPlanification.MODE),
                 ReferentielsDeLaPlanification.PRIORITE, referentiel(acces, contexte, ReferentielsDeLaPlanification.PRIORITE),
-                ReferentielsDeLaPlanification.COMPETENCE, referentiel(acces, contexte, ReferentielsDeLaPlanification.COMPETENCE));
+                ReferentielsDeLaPlanification.COMPETENCE, referentiel(acces, contexte, ReferentielsDeLaPlanification.COMPETENCE),
+                ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT,
+                referentiel(acces, contexte, ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT));
         return new LectureDeLAgenda(acces.fuseau(contexte), interventions, referentiels, usagers, equipes);
     }
 
@@ -118,7 +122,15 @@ final class LectureDeLAgenda {
                         .map(competence -> libelle(ReferentielsDeLaPlanification.COMPETENCE, competence)).sorted().toList(),
                 statut(occurrence), libelleStatut(occurrence),
                 occurrence.annulationEventuelle().map(annulation -> annulation.motif()).orElse(null),
-                intervention.recurrence().map(regle -> recurrenceEnClair(regle)).orElse("Intervention unique"));
+                intervention.recurrence().map(regle -> recurrenceEnClair(regle)).orElse("Intervention unique"),
+                occurrence.retraits().stream().map(this::vueRemplacement).toList());
+    }
+
+    private VueRemplacement vueRemplacement(Retrait retrait) {
+        LocalDateTime le = LocalDateTime.ofInstant(retrait.le(), fuseau);
+        return new VueRemplacement(retrait.intervenant(), retrait.remplacant(),
+                libelle(ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, retrait.motif().motif()),
+                retrait.motif().precision().orElse(null), retrait.par(), le.toLocalDate() + " " + HEURE.format(le));
     }
 
     private int rang(InterventionPlanifiee intervention) {
@@ -144,12 +156,18 @@ final class LectureDeLAgenda {
         if (!occurrence.estActive()) {
             return "ANNULEE";
         }
+        if (occurrence.estSuspendue()) {
+            return "SUSPENDUE";
+        }
         return occurrence.deplacee() ? "DEPLACEE" : "PREVUE";
     }
 
     private static String libelleStatut(OccurrenceDIntervention occurrence) {
         if (!occurrence.estActive()) {
             return "Annulée";
+        }
+        if (occurrence.estSuspendue()) {
+            return "Suspendue avec les services de l'usager";
         }
         return occurrence.deplacee() ? "Déplacée" : "Prévue";
     }

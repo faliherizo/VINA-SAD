@@ -24,11 +24,21 @@ import java.util.stream.Collectors;
  * <p>C'est l'exception sur une occurrence : elle se déplace, ou s'annule avec un motif, sans toucher au
  * reste de la série. Une occurrence annulée reste à l'agenda, barrée, pour qu'on voie ce qui n'a pas eu
  * lieu; elle ne reçoit plus personne et ne se déplace plus.
+ *
+ * <p><strong>Continuité</strong> (critères 2.7, 5.5 et 5.11, ADR-0044). Un participant se
+ * <em>remplace</em> : il quitte la liste des participants, et son {@link Retrait} — remplaçant, motif,
+ * auteur, instant — s'ajoute à ceux de l'occurrence. Une occurrence se <em>suspend</em> avec les services
+ * de son usager, sans être annulée ni supprimée : elle garde sa place, ses participants, et reprend telle
+ * quelle. Suspendue, elle ne reçoit plus personne, ne se déplace plus et n'occupe plus ses participants.
+ *
+ * @param participants les participants actuels, sans ceux qu'on a remplacés
+ * @param suspension   la suspension des services qui la tient en attente, ou {@code null}
+ * @param retraits     les participants remplacés, dans l'ordre où ils l'ont été
  */
 public record OccurrenceDIntervention(UUID identifiant, UUID intervention, IdentifiantEtablissement etablissement,
                                       IdentifiantEquipe equipe, Optional<IdentifiantUsager> usager, LocalDate jour,
                                       Intervalle periode, boolean deplacee, Annulation annulation,
-                                      List<Participant> participants) {
+                                      List<Participant> participants, UUID suspension, List<Retrait> retraits) {
 
     public OccurrenceDIntervention {
         if (identifiant == null || intervention == null || etablissement == null || equipe == null || jour == null
@@ -37,6 +47,16 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
         }
         usager = usager == null ? Optional.empty() : usager;
         participants = participants == null ? List.of() : List.copyOf(participants);
+        retraits = retraits == null ? List.of() : List.copyOf(retraits);
+    }
+
+    /** Une occurrence sans suspension ni retrait : la forme qu'elle avait avant la continuité (ADR-0040). */
+    public OccurrenceDIntervention(UUID identifiant, UUID intervention, IdentifiantEtablissement etablissement,
+                                   IdentifiantEquipe equipe, Optional<IdentifiantUsager> usager, LocalDate jour,
+                                   Intervalle periode, boolean deplacee, Annulation annulation,
+                                   List<Participant> participants) {
+        this(identifiant, intervention, etablissement, equipe, usager, jour, periode, deplacee, annulation,
+                participants, null, List.of());
     }
 
     /** La première forme d'une occurrence : prévue, sans participant. */
@@ -50,19 +70,32 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
         return annulation == null;
     }
 
+    public boolean estSuspendue() {
+        return suspension != null;
+    }
+
+    /** Ni annulée ni suspendue : elle aura lieu, et occupe ses participants. */
+    public boolean estPrevue() {
+        return estActive() && !estSuspendue();
+    }
+
     public Optional<Annulation> annulationEventuelle() {
         return Optional.ofNullable(annulation);
+    }
+
+    public Optional<UUID> suspensionEventuelle() {
+        return Optional.ofNullable(suspension);
     }
 
     public Set<String> intervenants() {
         return participants.stream().map(Participant::intervenant).collect(Collectors.toUnmodifiableSet());
     }
 
-    /** La même occurrence, annulée avec son motif; une seule fois. */
+    /** La même occurrence, annulée avec son motif; une seule fois. Suspendue, elle s'annule encore. */
     public OccurrenceDIntervention annuler(Annulation motivee) {
         exigerActive();
         return new OccurrenceDIntervention(identifiant, intervention, etablissement, equipe, usager, jour, periode,
-                deplacee, motivee, participants);
+                deplacee, motivee, participants, suspension, retraits);
     }
 
     /**
@@ -71,31 +104,95 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
      * d'intervention.
      */
     public OccurrenceDIntervention deplacer(Intervalle nouvelle, ZoneId fuseau, Instant maintenant) {
-        exigerActive();
+        exigerPrevue();
         if (nouvelle.debut().isBefore(maintenant)) {
             throw new RegleMetierViolee("On ne déplace pas une occurrence dans le passé.");
         }
         return new OccurrenceDIntervention(identifiant, intervention, etablissement, equipe, usager,
-                LocalDate.ofInstant(nouvelle.debut(), fuseau), nouvelle, true, annulation, participants);
+                LocalDate.ofInstant(nouvelle.debut(), fuseau), nouvelle, true, annulation, participants, suspension,
+                retraits);
     }
 
     /** La même occurrence, avec ces participants de plus; chacun n'y figure qu'une fois. */
     public OccurrenceDIntervention accueillir(List<Participant> nouveaux) {
-        exigerActive();
+        exigerPrevue();
         List<Participant> tous = new ArrayList<>(participants);
         for (Participant participant : nouveaux) {
-            if (tous.stream().anyMatch(present -> present.intervenant().equals(participant.intervenant()))) {
-                throw new RegleMetierViolee(participant.intervenant() + " participe déjà à cette occurrence.");
-            }
+            exigerNouveau(tous, participant.intervenant());
             tous.add(participant);
         }
         return new OccurrenceDIntervention(identifiant, intervention, etablissement, equipe, usager, jour, periode,
-                deplacee, annulation, tous);
+                deplacee, annulation, tous, suspension, retraits);
+    }
+
+    /**
+     * La même occurrence, où le remplaçant tient la place de l'intervenant retiré (critères 2.7 et 5.5). Le
+     * remplaçant arrive avec son assignation — auteur, instant, avertissements acceptés —, contrôlée comme
+     * toute autre (critère 5.3); le retrait garde le motif.
+     */
+    public OccurrenceDIntervention remplacer(Retrait retrait, Participant remplacant) {
+        exigerPrevue();
+        if (!remplacant.intervenant().equals(retrait.remplacant())) {
+            throw new RegleMetierViolee("Le remplaçant assigné est celui que nomme le remplacement.");
+        }
+        if (!intervenants().contains(retrait.intervenant())) {
+            throw new RegleMetierViolee(retrait.intervenant() + " ne participe pas à cette occurrence.");
+        }
+        List<Participant> restants = new ArrayList<>(participants.stream()
+                .filter(participant -> !participant.intervenant().equals(retrait.intervenant())).toList());
+        exigerNouveau(restants, remplacant.intervenant());
+        restants.add(remplacant);
+        List<Retrait> tous = new ArrayList<>(retraits);
+        tous.add(retrait);
+        return new OccurrenceDIntervention(identifiant, intervention, etablissement, equipe, usager, jour, periode,
+                deplacee, annulation, restants, suspension, tous);
+    }
+
+    /** La même occurrence, tenue en attente par cette suspension des services de son usager (critère 5.11). */
+    public OccurrenceDIntervention suspendre(UUID parLaSuspension) {
+        exigerPrevue();
+        if (parLaSuspension == null) {
+            throw new RegleMetierViolee("Une occurrence se suspend par une suspension des services nommée.");
+        }
+        return new OccurrenceDIntervention(identifiant, intervention, etablissement, equipe, usager, jour, periode,
+                deplacee, annulation, participants, parLaSuspension, retraits);
+    }
+
+    /** La même occurrence, reprise telle qu'elle était : seule la suspension qui la tient la reprend. */
+    public OccurrenceDIntervention reprendre(UUID laSuspension) {
+        exigerActive();
+        if (suspension == null || !suspension.equals(laSuspension)) {
+            throw new RegleMetierViolee("Cette occurrence n'est pas tenue par cette suspension.");
+        }
+        return new OccurrenceDIntervention(identifiant, intervention, etablissement, equipe, usager, jour, periode,
+                deplacee, annulation, participants, null, retraits);
+    }
+
+    /**
+     * Un intervenant n'y figure qu'une fois, et ne revient pas après en avoir été retiré : son assignation et
+     * son retrait sont des traces, et l'occurrence n'en garde qu'une de chaque.
+     */
+    private void exigerNouveau(List<Participant> presents, String intervenant) {
+        if (presents.stream().anyMatch(present -> present.intervenant().equals(intervenant))) {
+            throw new RegleMetierViolee(intervenant + " participe déjà à cette occurrence.");
+        }
+        if (retraits.stream().anyMatch(retrait -> retrait.intervenant().equals(intervenant))) {
+            throw new RegleMetierViolee(intervenant + " a été retiré de cette occurrence : il n'y revient pas. "
+                    + "Annulez-la et planifiez-en une autre.");
+        }
     }
 
     private void exigerActive() {
         if (!estActive()) {
             throw new RegleMetierViolee("Cette occurrence est annulée : elle ne change plus.");
+        }
+    }
+
+    private void exigerPrevue() {
+        exigerActive();
+        if (estSuspendue()) {
+            throw new RegleMetierViolee("Cette occurrence est suspendue avec les services de l'usager : reprenez "
+                    + "les services d'abord.");
         }
     }
 }

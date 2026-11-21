@@ -1,0 +1,193 @@
+package ca.vinaitsolution.telesoin.bdd.continuite;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import ca.vinaitsolution.telesoin.bdd.EtablissementsDEssai;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.cucumber.java.fr.Alors;
+import io.cucumber.java.fr.Etantdonné;
+import io.cucumber.java.fr.Quand;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.IntStream;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * Étapes de « Points d'entrée de la continuité des suivis » (US-420, CE-01 à CE-45).
+ *
+ * <p>Les requêtes portent l'identité par les en-têtes du profil {@code test-postgres} : la chaîne de
+ * sécurité, les permissions et le cloisonnement sont ceux de l'application. Les adresses et les corps citent
+ * des repères — {@code {visite}}, {@code {louise}}, {@code {jour}}, {@code {absence}}… — que ces étapes
+ * remplacent.
+ */
+public class EtapesDesPointsDEntreeDeLaContinuite {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
+    private static final String INTERVENANTE = "essai.role_ts_intervenant";
+    private static final Map<String, String[]> ACTEURS = Map.of(
+            "le pilotage", new String[]{"essai.role_ts_pilotage", "ROLE_TS_PILOTAGE"},
+            "l'intervenante", new String[]{INTERVENANTE, "ROLE_TS_INTERVENANT"});
+
+    private final MockMvc mvc;
+    private final JdbcTemplate jdbc;
+    private final EtablissementsDEssai etablissements;
+    private final Map<String, String> reperes = new HashMap<>();
+    private IdentifiantEtablissement ici;
+    private MockHttpServletResponse reponse;
+
+    public EtapesDesPointsDEntreeDeLaContinuite(MockMvc mvc, JdbcTemplate jdbc, CatalogueDesModules catalogue,
+                                                DepotModulesDuTenant modules, DepotEtablissements registre) {
+        this.mvc = mvc;
+        this.jdbc = jdbc;
+        this.etablissements = new EtablissementsDEssai(catalogue, modules, registre);
+    }
+
+    @Etantdonné("un établissement neuf où une visite chez Louise est assignée à l'intervenante")
+    public void etablissementNeuf() throws Exception {
+        ici = etablissements.nouveau();
+        UUID equipe = UUID.randomUUID();
+        jdbc.update("insert into equipe (identifiant, etablissement, code_point_de_service, libelle, active) "
+                + "values (?, ?, 'CLSC', 'Soutien à domicile', true)", equipe, ici.code());
+        for (String membre : List.of(INTERVENANTE, "essai.inf.b")) {
+            jdbc.update("insert into equipe_membre (equipe_id, identifiant_utilisateur) values (?, ?)", equipe, membre);
+        }
+        LocalDate aujourdHui = LocalDate.now(FUSEAU);
+        LocalDate jour = aujourdHui.plusDays(7);
+        reperes.put("{aujourdhui}", aujourdHui.toString());
+        reperes.put("{jour}", jour.toString());
+        reperes.put("{hier}", aujourdHui.minusDays(1).toString());
+        reperes.put("{loin}", jour.plusDays(120).toString());
+        reperes.put("{inconnue}", UUID.randomUUID().toString());
+        reperes.put("{absence}", valeur("motif-de-transfert", "ABSENCE_DE_L_INTERVENANT"));
+        reperes.put("{depart}", valeur("motif-de-transfert", "DEPART_DE_L_INTERVENANT"));
+        reperes.put("{hospitalisation}", valeur("motif-de-suspension", "HOSPITALISATION"));
+        String louise = lire(comme(post("/api/registre-usagers"), ici,
+                new String[]{"essai.inscription", "ROLE_TS_INSCRIPTION"}).content(JSON.writeValueAsString(Map.of(
+                "nam", nam(), "nom", "Tremblay", "prenom", "Louise", "dateDeNaissance", "1948-03-12",
+                "telephone", "418-555-0148")))).get("identifiant").asText();
+        reperes.put("{louise}", louise);
+        JsonNode planifiee = lire(comme(post("/api/planification/interventions"), ici, ACTEURS.get("le pilotage"))
+                .content(JSON.writeValueAsString(Map.of("equipe", equipe.toString(), "usager", louise,
+                        "service", valeur("service-offert", "SOINS_INFIRMIERS"),
+                        "mode", valeur("mode-d-intervention", "VISITE_A_DOMICILE"),
+                        "priorite", valeur("priorite-d-intervention", "REGULIERE"), "lieu", "12, rue des Érables",
+                        "dureeMinutes", 45, "fenetreDebut", "10:00", "fenetreFin", "11:00",
+                        "premierJour", jour.toString()))));
+        String visite = planifiee.get("occurrences").get(0).get("identifiant").asText();
+        reperes.put("{visite}", visite);
+        lire(comme(post("/api/planification/occurrences/" + visite + "/assignation"), ici, ACTEURS.get("le pilotage"))
+                .content(JSON.writeValueAsString(Map.of("intervenants", List.of(INTERVENANTE),
+                        "motifDAcceptation", "Horaire non saisi"))));
+    }
+
+    /** Un NAM valide, tiré au hasard pour ne pas heurter celui d'un autre scénario. */
+    private static String nam() {
+        String debut = "CONT%02d%02d%02d".formatted(ThreadLocalRandom.current().nextInt(50, 100),
+                ThreadLocalRandom.current().nextInt(1, 13), ThreadLocalRandom.current().nextInt(1, 29));
+        return IntStream.rangeClosed(0, 99).mapToObj(fin -> debut + "%02d".formatted(fin))
+                .filter(NumeroAssuranceMaladie::estValide).findFirst().orElseThrow();
+    }
+
+    @Etantdonné("les services de Louise suspendus dès la visite")
+    public void suspendus() throws Exception {
+        JsonNode suspension = lire(comme(post(remplacer("/api/planification/usagers/{louise}/suspensions")), ici,
+                ACTEURS.get("le pilotage")).content(remplacer("{\"motif\":\"{hospitalisation}\",\"du\":\"{jour}\"}")));
+        reperes.put("{suspension}", suspension.get("identifiant").asText());
+    }
+
+    @Etantdonné("la charge de l'intervenante transférée en bloc à essai.inf.b")
+    public void transferee() throws Exception {
+        lire(comme(post("/api/planification/transferts"), ici, ACTEURS.get("le pilotage")).content(remplacer(
+                "{\"sortant\":\"" + INTERVENANTE + "\",\"entrant\":\"essai.inf.b\",\"dateDEffet\":\"{aujourdhui}\","
+                        + "\"motif\":\"{depart}\",\"motifDAcceptation\":\"Seule disponible\"}")));
+    }
+
+    @Quand("{qui} appelle la continuité en {word} {string}")
+    public void appelle(String[] acteur, String verbe, String adresse) throws Exception {
+        executer(comme(requete(verbe, remplacer(adresse)), ici, acteur));
+    }
+
+    @Quand("{qui} appelle la continuité en {word} {string} avec {string}")
+    public void appelleAvec(String[] acteur, String verbe, String adresse, String corps) throws Exception {
+        executer(comme(requete(verbe, remplacer(adresse)), ici, acteur).content(remplacer(corps)));
+    }
+
+    @Quand("le pilotage d'un autre établissement appelle la continuité en {word} {string}")
+    public void autreEtablissement(String verbe, String adresse) throws Exception {
+        executer(comme(requete(verbe, remplacer(adresse)), etablissements.nouveau(), ACTEURS.get("le pilotage")));
+    }
+
+    @Alors("la continuité répond {int}")
+    public void statut(int attendu) throws Exception {
+        assertThat(reponse.getStatus()).as(reponse.getContentAsString(StandardCharsets.UTF_8)).isEqualTo(attendu);
+    }
+
+    @Alors("la réponse de la continuité contient {string}")
+    public void contient(String texte) throws Exception {
+        assertThat(reponse.getContentAsString(StandardCharsets.UTF_8)).contains(remplacer(texte));
+    }
+
+    @io.cucumber.java.ParameterType("le pilotage|l'intervenante")
+    public String[] qui(String nom) {
+        return ACTEURS.get(nom);
+    }
+
+    private String remplacer(String texte) {
+        String resultat = texte;
+        for (Map.Entry<String, String> repere : reperes.entrySet()) {
+            resultat = resultat.replace(repere.getKey(), repere.getValue());
+        }
+        return resultat;
+    }
+
+    private static MockHttpServletRequestBuilder requete(String verbe, String adresse) {
+        return "GET".equals(verbe) ? get(adresse) : post(adresse);
+    }
+
+    private void executer(MockHttpServletRequestBuilder requete) throws Exception {
+        reponse = mvc.perform(requete).andReturn().getResponse();
+    }
+
+    private JsonNode lire(MockHttpServletRequestBuilder requete) throws Exception {
+        MockHttpServletResponse lue = mvc.perform(requete).andReturn().getResponse();
+        assertThat(lue.getStatus()).as("lecture préparatoire : " + lue.getContentAsString(StandardCharsets.UTF_8))
+                .isBetween(200, 299);
+        return JSON.readTree(lue.getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    private String valeur(String type, String code) throws Exception {
+        for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, ACTEURS.get("le pilotage")))) {
+            if (valeur.get("code").asText().equals(code)) {
+                return valeur.get("id").asText();
+            }
+        }
+        throw new AssertionError("valeur absente : " + type + "/" + code);
+    }
+
+    private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
+                                                       IdentifiantEtablissement etablissement, String[] acteur) {
+        return requete.header("X-Telesoin-Utilisateur", acteur[0])
+                .header("X-Telesoin-Etablissement", etablissement.code())
+                .header("X-Telesoin-Roles", acteur[1])
+                .contentType(MediaType.APPLICATION_JSON);
+    }
+}
