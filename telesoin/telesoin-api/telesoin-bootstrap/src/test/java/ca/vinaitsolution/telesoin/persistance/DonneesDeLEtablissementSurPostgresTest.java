@@ -260,6 +260,11 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/note_intervention_addenda.csv")).contains("addenda-" + marqueIci)
                 .doesNotContain(marqueVoisin);
         assertThat(texte(paquet, "donnees/fiche_correction.csv")).contains("correction-" + marqueIci);
+        // Lot D3 (099) : les ciblages des types de plan partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/type_de_plan_ciblage.csv")).contains("pilote-" + marqueIci)
+                .doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "donnees/type_de_plan_ciblage_code.csv")).contains("CODE-" + marqueIci)
+                .doesNotContain(marqueVoisin);
         // Lot A4 (087) : règles, documents signés et actes de signature partent avec l'établissement.
         assertThat(texte(paquet, "donnees/regle_de_signature.csv")).contains("regle-" + marqueIci)
                 .doesNotContain(marqueVoisin);

@@ -55,3 +55,19 @@ Chaque scénario crée son établissement, un compte « inf.bdd » (champ « INF
 | CE-32 | — | Correction d'une fiche inconnue | 404 | Fiche introuvable |
 | CE-33 | « EVAL-D2 » réservé à « INFIRMIERE » | `GET /api/formulaires` par « ts.bdd », puis par « inf.bdd » | 200 sans le formulaire; 200 avec | Formulaires permis |
 | CE-34 | Même règle | `POST /api/formulaires/EVAL-D2/usagers/{u}` par « ts.bdd » | 403 | Champ vérifié à la saisie |
+
+Lot D3 (Devis 4.1 et 4.9, ADR-0056) — plans et mesures sous les mêmes règles, code de formulaire vérifié contre
+le catalogue, ciblage des types de plan :
+
+| Cas | Situation de départ | Geste | Résultat attendu | Règle vérifiée |
+|---|---|---|---|---|
+| CE-35 | — | `GET /api/consignation/references` par l'administration | 200; les quatre natures y figurent | Catalogues apportés par les modules |
+| CE-36 | — | Même requête par l'infirmière | 403 | Permission `identite.exercice.administrer` |
+| CE-37 | — | `PUT /api/consignation/regles/FICHE_DE_FORMULAIRE/INEXISTANT` | 422, « n'existe pas au catalogue » | Code de formulaire vérifié contre le catalogue |
+| CE-38 | PTI réservé à « INFIRMIERE » | `POST /api/plans-d-intervention/usagers/{u}` (PTI) par la travailleuse sociale, puis par l'infirmière | 403 « rédiger ce type de plan d'intervention »; puis 201 | 4.1 pour les plans |
+| CE-39 | Même règle | `GET /api/plans-d-intervention/usagers/{u}/types-proposes` par la travailleuse sociale | 200; PTI non proposé, motif en clair | L'écran explique |
+| CE-40 | — | Même requête par un usager | 403 | Permission `dossier-sante.plans.rediger` |
+| CE-41 | GLYCEMIE réservée à « INFIRMIERE » | `POST /api/espace-usager/{u}/mesures` par la travailleuse sociale, puis par l'infirmière | 403 « saisir ce paramètre pour un usager »; puis 201 | 4.1 pour les mesures |
+| CE-42 | — | `PUT /api/plans-d-intervention/ciblages/{PI}` (profession INFIRMIERE) par le pilotage; `GET …/ciblages`; types proposés et ouverture d'un PI par la travailleuse sociale | 200; ciblage relu; PI non proposé (« profession hors de : INFIRMIERE »); 422 | 4.9 pour les plans |
+| CE-43 | — | Ciblage sur une profession « PLOMBIER » | 422 | Codes vérifiés |
+| CE-44 | — | Ciblage, puis lecture des ciblages, par l'infirmière | 403; 403 | Permission `dossier-sante.plans.configurer` |

@@ -395,6 +395,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         }
         assertThat(lignes("regle_de_consignation", "etablissement", ici.code())).isEqualTo(2);
         assertThat(lignes("champ_d_exercice_mouvement", "etablissement", ici.code())).isEqualTo(2);
+        // Lot D3 (099) : les ciblages des types de plan ne nomment aucun usager et restent.
+        assertThat(lignes("type_de_plan_ciblage", "etablissement", ici.code())).isEqualTo(2);
+        assertThat(lignes("type_de_plan_ciblage_code", "etablissement", ici.code())).isEqualTo(2);
         assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
         assertThat(lignes("usager", "identifiant", garde)).isOne();
         assertThat(jdbc.queryForObject("select count(*) from synthese_piste_element where element = ?", Long.class,

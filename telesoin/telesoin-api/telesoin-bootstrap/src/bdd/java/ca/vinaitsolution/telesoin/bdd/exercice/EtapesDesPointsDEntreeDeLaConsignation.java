@@ -40,7 +40,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Étapes de « Points d'entrée de la consignation par champ d'exercice » (US-421, lot D2, CE-01 à CE-34),
+ * Étapes de « Points d'entrée de la consignation par champ d'exercice » (US-421, lot D2, CE-01 à CE-34; lot
+ * D3, CE-35 à CE-44),
  * dans l'application démarrée sur PostgreSQL : l'identité passe par les en-têtes du profil
  * {@code test-postgres}. Les comptes portent le code de l'établissement : l'identifiant d'un compte est
  * unique sur toute la plateforme.
@@ -440,6 +441,154 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
     public void travailleuseRemplit(String code) throws Exception {
         executer(comme(post("/api/formulaires/" + code + "/usagers/" + usager), travailleuseSociale, INTERVENANT)
                 .content("{\"reponses\":{\"MODALITE\":\"ENSEIGNEMENT\"}}"));
+    }
+
+    // Lot D3 (Devis 4.1 et 4.9, ADR-0056) : plans et mesures sous les règles, catalogue, ciblage des types de plan.
+
+    @Quand("l'administration lit les références consignables")
+    public void adminLitLesReferences() throws Exception {
+        executer(admin(get("/api/consignation/references")));
+    }
+
+    @Quand("l'infirmière lit les références consignables")
+    public void infirmiereLitLesReferences() throws Exception {
+        executer(comme(get("/api/consignation/references"), infirmiere, INTERVENANT));
+    }
+
+    @Alors("les références couvrent les natures {string}")
+    public void referencesCouvrent(String natures) throws Exception {
+        assertThat(corps().findValuesAsText("nature")).contains(natures.split(","));
+        assertThat(corps().findValuesAsText("reference")).contains("GLYCEMIE");
+    }
+
+    @Quand("l'administration réserve le formulaire {string} au champ {string}")
+    public void reserverUnFormulaire(String code, String champ) throws Exception {
+        executer(admin(put(regle("FICHE_DE_FORMULAIRE", code))).content(regleDe(List.of(profession(champ)), true)));
+    }
+
+    @Alors("le refus dit {string}")
+    public void refusDit(String texte) throws Exception {
+        assertThat(corps().get("detail").asText()).contains(texte);
+    }
+
+    @Etantdonné("le type de plan {string} réservé au champ {string}")
+    public void typeDePlanReserve(String type, String champ) throws Exception {
+        executer(admin(put(regle("TYPE_DE_PLAN", typeDePlan(type)))).content(regleDe(List.of(profession(champ)),
+                true)));
+        statut(200);
+    }
+
+    @Etantdonné("le paramètre {string} réservé au champ {string}")
+    public void parametreReserve(String parametre, String champ) throws Exception {
+        executer(admin(put(regle("PARAMETRE_DE_MESURE", parametre))).content(regleDe(List.of(profession(champ)),
+                true)));
+        statut(200);
+    }
+
+    @Quand("la travailleuse sociale ouvre un plan de type {string}")
+    public void travailleuseOuvre(String type) throws Exception {
+        ouvrirUnPlan(travailleuseSociale, type);
+    }
+
+    @Quand("l'infirmière ouvre un plan de type {string}")
+    public void infirmiereOuvre(String type) throws Exception {
+        ouvrirUnPlan(infirmiere, type);
+    }
+
+    private void ouvrirUnPlan(String qui, String type) throws Exception {
+        executer(comme(post("/api/plans-d-intervention/usagers/" + usager), qui, INTERVENANT).content(
+                JSON.writeValueAsString(Map.of("type", typeDePlan(type), "titre", "Plan de M. Lavoie", "contenu",
+                        Map.of("enVigueurLe", LocalDate.now().toString(), "elements", List.of(Map.of(
+                                "problematique", "Risque de chute", "objectif", "Aucune chute",
+                                "moyens", "Barres d'appui", "etat", "ACTIF")))))));
+    }
+
+    @Quand("la travailleuse sociale demande les types de plan proposés")
+    public void typesDePlanProposes() throws Exception {
+        executer(comme(get("/api/plans-d-intervention/usagers/" + usager + "/types-proposes"), travailleuseSociale,
+                INTERVENANT));
+    }
+
+    @Quand("un usager demande les types de plan proposés")
+    public void typesDePlanProposesParUnUsager() throws Exception {
+        executer(comme(get("/api/plans-d-intervention/usagers/" + usager + "/types-proposes"), usager.toString(),
+                "ROLE_TS_USAGER"));
+    }
+
+    @Alors("le type de plan {string} n'est pas proposé, pour le motif {string}")
+    public void typeDePlanNonPropose(String type, String motif) throws Exception {
+        String identifiant = typeDePlan(type);
+        JsonNode trouve = null;
+        for (JsonNode propose : corps()) {
+            if (propose.get("type").get("identifiant").asText().equals(identifiant)) {
+                trouve = propose;
+            }
+        }
+        assertThat(trouve).as("type %s parmi les types examinés", type).isNotNull();
+        assertThat(trouve.get("propose").asBoolean()).isFalse();
+        assertThat(trouve.get("motifs").get(0).asText()).isEqualTo(motif);
+    }
+
+    @Quand("la travailleuse sociale saisit une glycémie pour l'usager")
+    public void travailleuseSaisit() throws Exception {
+        saisirUneGlycemie(travailleuseSociale);
+    }
+
+    @Quand("l'infirmière saisit une glycémie pour l'usager")
+    public void infirmiereSaisit() throws Exception {
+        saisirUneGlycemie(infirmiere);
+    }
+
+    private void saisirUneGlycemie(String qui) throws Exception {
+        executer(comme(post("/api/espace-usager/" + usager + "/mesures"), qui, INTERVENANT)
+                .content("{\"parametre\":\"GLYCEMIE\",\"valeur\":6.2}"));
+    }
+
+    @Quand("le pilotage cible le type de plan {string} sur la profession {string}")
+    public void piloteCible(String type, String profession) throws Exception {
+        cibler(pilote(put("/api/plans-d-intervention/ciblages/" + typeDePlan(type))), profession);
+    }
+
+    @Quand("l'infirmière cible le type de plan {string} sur la profession {string}")
+    public void infirmiereCible(String type, String profession) throws Exception {
+        cibler(comme(put("/api/plans-d-intervention/ciblages/" + typeDePlan(type)), infirmiere, INTERVENANT),
+                profession);
+    }
+
+    private void cibler(MockHttpServletRequestBuilder requete, String profession) throws Exception {
+        executer(requete.content(JSON.writeValueAsString(Map.of("professions", List.of(profession)))));
+    }
+
+    @Quand("le pilotage lit les ciblages des types de plan")
+    public void piloteLitLesCiblages() throws Exception {
+        executer(pilote(get("/api/plans-d-intervention/ciblages")));
+    }
+
+    @Quand("l'infirmière lit les ciblages des types de plan")
+    public void infirmiereLitLesCiblages() throws Exception {
+        executer(comme(get("/api/plans-d-intervention/ciblages"), infirmiere, INTERVENANT));
+    }
+
+    @Alors("le ciblage du type de plan {string} nomme la profession {string}")
+    public void ciblageNomme(String type, String profession) throws Exception {
+        String identifiant = typeDePlan(type);
+        JsonNode trouve = null;
+        for (JsonNode ciblage : corps().get("types")) {
+            if (ciblage.get("type").asText().equals(identifiant)) {
+                trouve = ciblage;
+            }
+        }
+        assertThat(trouve).as("ciblage du type %s", type).isNotNull();
+        assertThat(trouve.get("dimensions").get("professions").get(0).asText()).isEqualTo(profession);
+        assertThat(trouve.get("definiPar").asText()).isEqualTo("pilote-" + ici.code().toLowerCase());
+    }
+
+    private MockHttpServletRequestBuilder pilote(MockHttpServletRequestBuilder requete) {
+        return comme(requete, "pilote-" + ici.code().toLowerCase(), "ROLE_TS_PILOTAGE");
+    }
+
+    private String typeDePlan(String code) throws Exception {
+        return valeur("type-de-plan", code);
     }
 
     @Alors("la consignation répond {int}")

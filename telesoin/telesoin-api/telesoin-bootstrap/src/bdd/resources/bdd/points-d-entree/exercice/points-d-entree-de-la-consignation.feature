@@ -184,3 +184,72 @@ Fonctionnalité: Points d'entrée de la consignation par champ d'exercice (Devis
     Et un usager suivi dans l'établissement
     Quand la travailleuse sociale remplit le formulaire "EVAL-D2"
     Alors la consignation répond 403
+
+  # Lot D3 (Devis 4.1 et 4.9, ADR-0056) : plans et mesures sous les mêmes règles, catalogue vérifié, ciblage des
+  # types de plan.
+
+  Scénario: CE-35 — l'administration lit ce qu'une règle peut désigner, plans et paramètres compris
+    Quand l'administration lit les références consignables
+    Alors la consignation répond 200
+    Et les références couvrent les natures "TYPE_DE_NOTE,FICHE_DE_FORMULAIRE,TYPE_DE_PLAN,PARAMETRE_DE_MESURE"
+
+  Scénario: CE-36 — une intervenante ne lit pas les références consignables
+    Quand l'infirmière lit les références consignables
+    Alors la consignation répond 403
+
+  Scénario: CE-37 — un code de formulaire absent du catalogue est refusé en clair
+    Quand l'administration réserve le formulaire "INEXISTANT" au champ "INFIRMIERE"
+    Alors la consignation répond 422
+    Et le refus dit "n'existe pas au catalogue"
+
+  Scénario: CE-38 — un type de plan réservé ne s'ouvre que par son champ
+    Étant donné le type de plan "PTI" réservé au champ "INFIRMIERE"
+    Et un usager suivi dans l'établissement
+    Quand la travailleuse sociale ouvre un plan de type "PTI"
+    Alors la consignation répond 403
+    Et le refus dit "rédiger ce type de plan d'intervention"
+    Quand l'infirmière ouvre un plan de type "PTI"
+    Alors la consignation répond 201
+
+  Scénario: CE-39 — les types de plan proposés disent pourquoi un type ne l'est pas
+    Étant donné le type de plan "PTI" réservé au champ "INFIRMIERE"
+    Et un usager suivi dans l'établissement
+    Quand la travailleuse sociale demande les types de plan proposés
+    Alors la consignation répond 200
+    Et le type de plan "PTI" n'est pas proposé, pour le motif "réservé par l'établissement à d'autres champs d'exercice"
+
+  Scénario: CE-40 — un usager ne demande pas les types de plan proposés
+    Étant donné un usager suivi dans l'établissement
+    Quand un usager demande les types de plan proposés
+    Alors la consignation répond 403
+
+  Scénario: CE-41 — un paramètre réservé ne se saisit que par son champ
+    Étant donné le paramètre "GLYCEMIE" réservé au champ "INFIRMIERE"
+    Et un usager suivi dans l'établissement
+    Quand la travailleuse sociale saisit une glycémie pour l'usager
+    Alors la consignation répond 403
+    Et le refus dit "saisir ce paramètre pour un usager"
+    Quand l'infirmière saisit une glycémie pour l'usager
+    Alors la consignation répond 201
+
+  Scénario: CE-42 — le pilotage cible un type de plan, qui n'est plus proposé hors de sa profession
+    Étant donné un usager suivi dans l'établissement
+    Quand le pilotage cible le type de plan "PI" sur la profession "INFIRMIERE"
+    Alors la consignation répond 200
+    Quand le pilotage lit les ciblages des types de plan
+    Alors la consignation répond 200
+    Et le ciblage du type de plan "PI" nomme la profession "INFIRMIERE"
+    Quand la travailleuse sociale demande les types de plan proposés
+    Alors le type de plan "PI" n'est pas proposé, pour le motif "profession hors de : INFIRMIERE"
+    Quand la travailleuse sociale ouvre un plan de type "PI"
+    Alors la consignation répond 422
+
+  Scénario: CE-43 — un code de ciblage inconnu est refusé
+    Quand le pilotage cible le type de plan "PI" sur la profession "PLOMBIER"
+    Alors la consignation répond 422
+
+  Scénario: CE-44 — une intervenante ne cible ni ne lit les ciblages
+    Quand l'infirmière cible le type de plan "PI" sur la profession "INFIRMIERE"
+    Alors la consignation répond 403
+    Quand l'infirmière lit les ciblages des types de plan
+    Alors la consignation répond 403

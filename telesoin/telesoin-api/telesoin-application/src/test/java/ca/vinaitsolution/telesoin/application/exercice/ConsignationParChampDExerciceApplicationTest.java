@@ -80,8 +80,9 @@ class ConsignationParChampDExerciceApplicationTest {
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("code");
             assertThatThrownBy(() -> definir(NatureDeConsignation.TYPE_DE_NOTE, "pas-un-uuid", Set.of()))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("identifiant");
+            // ADR-0056 : une référence absente de son catalogue est une règle mal formée (422), dite en clair.
             assertThatThrownBy(() -> definir(NatureDeConsignation.TYPE_DE_NOTE, UUID.randomUUID().toString(), Set.of()))
-                    .isInstanceOf(RessourceIntrouvable.class);
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("« type-d-intervention »");
             assertThatThrownBy(() -> definir(NatureDeConsignation.FICHE_DE_FORMULAIRE, GRILLE, Set.of(UUID.randomUUID())))
                     .isInstanceOf(RessourceIntrouvable.class);
             assertThatThrownBy(() -> definir(NatureDeConsignation.FICHE_DE_FORMULAIRE, " ", Set.of()))

@@ -6,9 +6,10 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Une ligne dans chaque table du lot D2 (Liquibase 085, ADR-0039), pour que l'export complet et les
- * destructions s'éprouvent sur elles : une règle et son champ, un mouvement de champ d'exercice, une note
- * et son addenda, deux fiches et la correction qui les lie.
+ * Une ligne dans chaque table des lots D2 (Liquibase 085, ADR-0039) et D3 (Liquibase 099, ADR-0056), pour que
+ * l'export complet et les destructions s'éprouvent sur elles : une règle et son champ, un mouvement de champ
+ * d'exercice, une note et son addenda, deux fiches et la correction qui les lie, le ciblage d'un type de plan
+ * et son code.
  *
  * <p>Les valeurs de référentiel sont insérées ici plutôt que semées : leur clé étrangère éprouve l'ordre de
  * la destruction.
@@ -44,6 +45,13 @@ final class ConsignationDEssai {
         jdbc.update("insert into fiche_correction (identifiant, etablissement, usager_id, fiche_corrigee, fiche_corrective, "
                 + "motif, auteur, consignee_a) values (?, ?, ?, ?, ?, ?, 'essai', ?)", UUID.randomUUID(), ici, usager,
                 corrigee, corrective, "correction-" + marque, le.plusHours(1));
+        // Lot D3 (099) : le ciblage d'un type de plan et son code, effacés avec l'établissement seulement.
+        UUID typeDePlan = valeur(jdbc, etablissement, "type-de-plan", "PLAN-" + marque);
+        UUID ciblage = UUID.randomUUID();
+        jdbc.update("insert into type_de_plan_ciblage (identifiant, etablissement, type_valeur_id, defini_par, defini_a) "
+                + "values (?, ?, ?, ?, ?)", ciblage, ici, typeDePlan, "pilote-" + marque, le);
+        jdbc.update("insert into type_de_plan_ciblage_code (ciblage_id, etablissement, dimension, code) "
+                + "values (?, ?, 'professions', ?)", ciblage, ici, "CODE-" + marque);
     }
 
     private static UUID fiche(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, UUID usager,
