@@ -69,7 +69,17 @@
       "libelle": "Catégories de consigne de sécurité",
       "module": "usager",
       "parent": null,
-      "attributs": []
+      "attributs": [
+        {
+          "cle": "exigeDeuxIntervenants",
+          "type": "boolean",
+          "obligatoire": false,
+          "defaut": "false",
+          "minimum": null,
+          "maximum": null,
+          "choix": []
+        }
+      ]
     },
     {
       "cle": "priorite-de-demande",
@@ -1097,7 +1107,9 @@
         "ordre": 0,
         "active": true,
         "parent": null,
-        "attributs": {},
+        "attributs": {
+          "exigeDeuxIntervenants": "false"
+        },
         "codeExterne": null
       },
       {
@@ -1108,7 +1120,9 @@
         "ordre": 1,
         "active": true,
         "parent": null,
-        "attributs": {},
+        "attributs": {
+          "exigeDeuxIntervenants": "false"
+        },
         "codeExterne": null
       },
       {
@@ -1119,7 +1133,9 @@
         "ordre": 2,
         "active": true,
         "parent": null,
-        "attributs": {},
+        "attributs": {
+          "exigeDeuxIntervenants": "true"
+        },
         "codeExterne": null
       }
     ],

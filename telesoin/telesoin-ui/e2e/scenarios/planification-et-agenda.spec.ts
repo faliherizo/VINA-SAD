@@ -3,7 +3,12 @@ import { Page, expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { NomDeCompte, seConnecter } from '../librairie/connexion';
-import { EQUIPE_DE_PLANIFICATION, SANS_HORAIRE } from '../librairie/planification-simulee';
+import {
+  CONSIGNE_A_DEUX,
+  EQUIPE_DE_PLANIFICATION,
+  SANS_HORAIRE,
+  USAGER_A_DEUX,
+} from '../librairie/planification-simulee';
 import {
   verifierAucunDebordement,
   verifierAucunRecouvrementGeneral,
@@ -15,7 +20,9 @@ import {
  * Lot E2 — critères 5.2, 5.3 et 5.8 du Devis (ADR-0040) : l'agenda unifié de l'intervenante et celui
  * d'une équipe, tous modes dans un même fil; planifier une intervention récurrente; assigner, voir un
  * avertissement attendre son motif puis être accepté, et un conflit bloquant; déplacer, annuler;
- * reconnaître une compétence.
+ * reconnaître une compétence. Lot E7 (critère 3.5, ADR-0055) : chez un usager dont la consigne exige deux
+ * intervenants, l'assignation d'un seul est bloquée et la consigne dite; à deux, elle passe; la catégorie se
+ * règle à l'écran Référentiels par sa case « exigeDeuxIntervenants ».
  *
  * <p>Chaque état (agenda, planification ouverte, assignation ouverte, avertissement affiché, blocage
  * affiché, déplacement et annulation ouverts, compétences) est éprouvé : axe-core sans violation (SGQRI
@@ -152,4 +159,51 @@ test.describe('Planification et assignation (critères 5.2 et 5.3)', () => {
     await page.getByRole('button', { name: 'Retirer Permis de conduire valide' }).click();
     await expect(liste).toContainText('Aucune compétence reconnue.');
   });
+});
+
+test.describe('Consigne qui exige deux intervenants (critère 3.5)', () => {
+  test('seule chez l’usager, l’assignation est bloquée et la consigne dite; à deux, elle passe', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, 'pilote');
+    await page.getByLabel('Agenda de').selectOption('equipe');
+    await page.getByRole('combobox', { name: 'Équipe', exact: true }).selectOption(EQUIPE_DE_PLANIFICATION);
+    const jeudi = page.getByRole('list', { name: 'Interventions, Jeudi 26 novembre 2026' });
+    const visite = jeudi.getByRole('listitem').filter({ hasText: USAGER_A_DEUX.nom });
+    await expect(visite).toContainText(CONSIGNE_A_DEUX.categorie);
+    await visite.getByRole('button', { name: 'Assigner' }).click();
+    await visite.getByRole('checkbox', { name: 'inf.tremblay' }).check();
+    await visite.getByRole('button', { name: 'Assigner', exact: true }).last().click();
+    const refus = visite.getByRole('alert');
+    await expect(refus).toContainText('Assignation bloquée');
+    await expect(refus).toContainText('Une consigne de sécurité exige deux intervenants');
+    await expect(refus).toContainText(`${CONSIGNE_A_DEUX.categorie} : ${CONSIGNE_A_DEUX.texte}`);
+    await verifierLEtat(page, 'Agenda — consigne à deux, assignation d’un seul bloquée');
+
+    await visite.getByRole('checkbox', { name: 'pilote.clinique' }).check();
+    await visite.getByRole('button', { name: 'Assigner', exact: true }).last().click();
+    await expect(visite).toContainText('participants : inf.tremblay, pilote.clinique');
+    await verifierLEtat(page, 'Agenda — consigne à deux, assignée à deux');
+  });
+
+  test('la catégorie « Intervention à deux » porte sa case « exigeDeuxIntervenants » aux référentiels',
+    async ({ page }) => {
+      test.slow();
+      await seConnecter(page, 'administration');
+      await simulerLApi(page);
+      await page.goto('/referentiels');
+      await page.getByRole('button', { name: /Catégories de consigne de sécurité/ }).click();
+      await page.getByRole('button', { name: 'Modifier — Intervention à deux' }).click();
+      await expect(page.getByRole('checkbox', { name: 'exigeDeuxIntervenants' })).toBeChecked();
+      // Écran d'administration existant, contrôlé ici dans le seul état que le lot touche : axe-core et mise en
+      // page. Ses cibles (boutons compacts de 32 px, champ de fichier masqué) relèvent d'un écart déjà présent,
+      // signalé à part, que ce lot ne corrige pas.
+      await fermerLesMessages(page);
+      await verifierLAccessibilite(page, 'Référentiels — catégorie de consigne à deux');
+      for (const { nom, largeur, hauteur } of LARGEURS) {
+        await page.setViewportSize({ width: largeur, height: hauteur });
+        await verifierAucunDebordement(page, `Référentiels — catégorie de consigne à deux — ${nom}`);
+        await verifierAucunRecouvrementGeneral(page, `Référentiels — catégorie de consigne à deux — ${nom}`);
+        await verifierAucunTexteRecouvert(page, `Référentiels — catégorie de consigne à deux — ${nom}`);
+      }
+    });
 });

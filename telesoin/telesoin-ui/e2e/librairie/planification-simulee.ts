@@ -9,7 +9,9 @@ import { identiteDuScenario } from './connexion';
  *
  * <p>Reprend les règles du serveur qui se voient à l'écran : une compétence requise et non reconnue
  * bloque l'assignation (422); un intervenant sans horaire saisi (« inf.gagnon ») lève un avertissement
- * d'indisponibilité qu'un motif accepte (409, puis 200); motif d'annulation exigé.
+ * d'indisponibilité qu'un motif accepte (409, puis 200); motif d'annulation exigé. Chez un usager dont une
+ * consigne exige deux intervenants — sa catégorie porte l'attribut « exigeDeuxIntervenants » au référentiel —,
+ * une assignation qui laisserait un intervenant seul est bloquée (422, critère 3.5, ADR-0055).
  */
 
 export const EQUIPE_DE_PLANIFICATION = 'e2000000-0000-4000-8000-000000000001';
@@ -88,13 +90,31 @@ export const CONSIGNES_DE_L_USAGER_SIMULE = [
   { categorie: 'Risque au domicile', texte: 'Chien à attacher avant d\'entrer' },
 ];
 
+/** L'usager simulé dont la consigne exige deux intervenants (critère 3.5, ADR-0055). */
+export const USAGER_A_DEUX = { identifiant: 'e3300000-0000-4000-8000-000000000001', nom: 'Côté, Gilles' };
+
+export const CONSIGNE_A_DEUX = {
+  categorie: 'Intervention à deux', texte: 'Usager au comportement imprévisible : toujours entrer à deux',
+};
+
+/** Les catégories de consigne qui exigent deux intervenants : lues de l'attribut du référentiel, non du code. */
+const CATEGORIES_A_DEUX = (valeurs['categorie-de-consigne-de-securite'] as unknown as
+  { libelleFrancais: string; attributs: Record<string, string> }[])
+  .filter((categorie) => categorie.attributs['exigeDeuxIntervenants'] === 'true')
+  .map((categorie) => categorie.libelleFrancais);
+
+function consignesDe(usager: OccurrenceSimulee['usager']) {
+  if (!usager) return [];
+  return usager.identifiant === USAGER_A_DEUX.identifiant ? [CONSIGNE_A_DEUX] : CONSIGNES_DE_L_USAGER_SIMULE;
+}
+
 function vue(occurrence: OccurrenceSimulee) {
   const libelles: Record<Statut, string> = { PREVUE: 'Prévue', DEPLACEE: 'Déplacée', ANNULEE: 'Annulée' };
   return {
     ...occurrence, debutLocal: `${occurrence.jour}T${occurrence.debut}`,
     equipe: { id: EQUIPE_DE_PLANIFICATION, code: null, libelle: 'Soutien à domicile Est' },
     libelleStatut: libelles[occurrence.statut],
-    consignes: occurrence.usager ? CONSIGNES_DE_L_USAGER_SIMULE : [],
+    consignes: consignesDe(occurrence.usager),
   };
 }
 
@@ -121,6 +141,14 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
       service: choix('service-offert', 'SOINS_INFIRMIERS')!, priorite: choix('priorite-d-intervention', 'PRIORITAIRE')!,
       lieu: 'CLSC de Charlesbourg, salle 2', usager: null, participants: [],
       competencesRequises: ['Permis de conduire valide'], statut: 'PREVUE', motifAnnulation: null,
+      recurrence: 'Intervention unique',
+    },
+    {
+      identifiant: 'e3100000-0000-4000-8000-000000000003', intervention: 'e3200000-0000-4000-8000-000000000003',
+      jour: '2026-11-26', debut: '10:00', fin: '11:00', dureeMinutes: 60,
+      mode: choix('mode-d-intervention', 'VISITE_A_DOMICILE')!, service: choix('service-offert', 'SOINS_INFIRMIERS')!,
+      priorite: choix('priorite-d-intervention', 'REGULIERE')!, lieu: '45, avenue des Pins, Québec',
+      usager: USAGER_A_DEUX, participants: [], competencesRequises: [], statut: 'PREVUE', motifAnnulation: null,
       recurrence: 'Intervention unique',
     },
   ];
@@ -153,6 +181,15 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
         conflits.push({ intervenant, nature: 'INDISPONIBILITE', gravite: 'AVERTISSEMENT',
           libelle: 'Avertissement — Hors de sa disponibilité (horaire, pause ou absence)',
           detail: `${occurrence.jour} ${occurrence.debut}–${occurrence.fin}` });
+      }
+    }
+    const aDeux = consignesDe(occurrence.usager).filter((consigne) => CATEGORIES_A_DEUX.includes(consigne.categorie));
+    const effectif = new Set([...occurrence.participants.map((p) => p.intervenant), ...intervenants]).size;
+    if (aDeux.length && effectif < 2) {
+      for (const intervenant of intervenants) {
+        conflits.push({ intervenant, nature: 'DEUX_INTERVENANTS_REQUIS', gravite: 'BLOCAGE',
+          libelle: 'Bloquant — Une consigne de sécurité exige deux intervenants',
+          detail: aDeux.map((consigne) => `${consigne.categorie} : ${consigne.texte}`).join('; ') });
       }
     }
     if (conflits.some((c) => c.gravite === 'BLOCAGE')) {
