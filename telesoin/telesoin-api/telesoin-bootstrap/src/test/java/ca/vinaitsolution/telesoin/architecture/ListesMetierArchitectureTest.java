@@ -65,6 +65,12 @@ class ListesMetierArchitectureTest {
             Map.entry("servicerendu/ModeDeConfirmation", "stratégies de confirmation codées (critère 7.6); l'établissement"
                     + " choisit celles qu'il offre"),
             Map.entry("servicerendu/NatureDEcart", "écarts calculés par le rapprochement (critère 7.4)"),
+            // ADR-0051 : l'état d'une intervention se dérive (occurrence, participants, dernier constat); rien ne
+            // le saisit, et les natures constatées restent celles du référentiel « statut-de-realisation ».
+            Map.entry("servicerendu/EtatDeLIntervention", "états dérivés par le suivi des interventions (critère "
+                    + "5.6), jamais saisis; les libellés des constats sont ceux du référentiel"),
+            Map.entry("servicerendu/SituationALaPlanification", "prévue, suspendue ou annulée : la situation d'une "
+                    + "occurrence lue par la règle de l'état dérivé (critère 5.6)"),
             // ADR-0047 : le côté d'un message et la nature d'un avis sont lus par le code; les types de
             // partenaires et les natures de signalement sont des référentiels de l'établissement.
             Map.entry("partenaire/CoteDeLEchange", "côté de l'auteur d'un message sur un mandat : établissement ou"

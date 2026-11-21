@@ -151,7 +151,9 @@ public class ConfigurationRoles {
             "terrain.saisies.synchroniser");
     private static final List<String> SERVICES_RENDUS_DES_EQUIPES = List.of("services-rendus.services.consulter",
             "services-rendus.services.saisir", "services-rendus.corrections.proposer",
-            "services-rendus.corrections.approuver", "services-rendus.ecarts.consulter");
+            "services-rendus.corrections.approuver", "services-rendus.ecarts.consulter",
+            // Lot E5 (critères 5.6 et 3.5, ADR-0051) : le suivi des interventions de ses équipes.
+            "services-rendus.interventions.suivre");
     /*
      * Charges de travail et charges de cas (critères 5.9 et 5.10, ADR-0045) : le pilotage lit la charge de ses
      * équipes et attribue les usagers aux intervenants.

@@ -377,6 +377,26 @@ class FicheUsagerApplicationTest {
         }
 
         @Test
+        @DisplayName("3.5 : le port des consignes en vigueur les livre en une lecture, catégorie en toutes lettres")
+        void portDesConsignesEnVigueur() {
+            securite.consigner(en(Role.ROLE_TS_INTERVENANT), louise, aDeux(AUJOURDHUI, null));
+            ConsignesEnVigueurDeLaFiche port = new ConsignesEnVigueurDeLaFiche(securite);
+
+            assertThat(port.de(en(Role.ROLE_TS_PILOTAGE), List.of(louise, robert)))
+                    .containsOnlyKeys(louise).extractingByKey(louise).asInstanceOf(
+                            org.assertj.core.api.InstanceOfAssertFactories.list(
+                                    ca.vinaitsolution.telesoin.domain.usager.ConsigneSignalee.class))
+                    .singleElement().satisfies(consigne -> {
+                        assertThat(consigne.categorie()).isEqualTo("Intervention à deux");
+                        assertThat(consigne.texte()).isNotBlank();
+                    });
+            assertThat(consignes.interrogationsEnVigueur).isOne();
+            assertThat(port.de(en(Role.ROLE_TS_PILOTAGE), List.of())).as("aucun usager : aucune lecture").isEmpty();
+            assertThat(port.de(en(Role.ROLE_TS_PARC), List.of(louise))).as("sans le droit de lire : rien").isEmpty();
+            assertThat(consignes.interrogationsEnVigueur).isOne();
+        }
+
+        @Test
         @DisplayName("se retire avec un motif, reste lisible, et ne se retire pas deux fois")
         void retrait() {
             GererLesConsignesDeSecurite.VueConsigne donnee = securite.consigner(en(Role.ROLE_TS_INTERVENANT), louise,

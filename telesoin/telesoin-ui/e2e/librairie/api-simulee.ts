@@ -8,6 +8,7 @@ import { simulerLesHoraires } from './horaires-simules';
 import { simulerLaPlanification } from './planification-simulee';
 import { simulerLesServicesRendus } from './services-rendus-simules';
 import { simulerLesCharges } from './charges-simulees';
+import { simulerLeSuiviDesInterventions } from './suivi-des-interventions-simule';
 import { simulerLaContinuite } from './continuite-simulee';
 import { simulerLesPartenaires } from './partenaires-simules';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
@@ -717,7 +718,7 @@ const ECRANS_WEB: readonly string[] = [
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
-  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/services-rendus', '/charge-de-travail', '/charges-de-cas',
+  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
   '/partenaires', '/mandats-partenaires', '/portail-partenaire',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
@@ -2546,6 +2547,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLesServicesRendus(page);
   // Lot E4 (critères 5.9, 5.10) : charge de travail planifiée et réalisée, charges de cas et attributions.
   await simulerLesCharges(page);
+  // Lot E5 (critères 5.6, 3.5) : suivi des interventions et de leur état; après les services rendus, qu'il précise.
+  await simulerLeSuiviDesInterventions(page);
   // Lot I (critères 2.4, 8.1 à 8.6) : répertoire, mandats, portail; après les services rendus, qu'elle précise.
   await simulerLesPartenaires(page);
   // Lot K1 (critères 11.2 à 11.4) : rapports filtrés et triés, vues enregistrées, détail, dictionnaires.

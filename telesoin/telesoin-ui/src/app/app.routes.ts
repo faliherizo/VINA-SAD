@@ -264,6 +264,15 @@ const declarees: Routes = [
       import('./fonctionnalites/services-rendus/services-rendus').then((module) => module.ServicesRendus),
   },
   {
+    // Critères 5.6 et 3.5 (ADR-0051) : l'état de chaque intervention d'une équipe, et les consignes de sécurité.
+    path: 'suivi-des-interventions',
+    title: 'Suivi des interventions — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/services-rendus/suivi-des-interventions')
+        .then((module) => module.SuiviDesInterventionsEcran),
+  },
+  {
     // Critère 5.9 (ADR-0045) : charge de travail planifiée et réalisée d'une équipe et de ses intervenants.
     path: 'charge-de-travail',
     title: 'Charge de travail — VINA TÉLÉSOIN',

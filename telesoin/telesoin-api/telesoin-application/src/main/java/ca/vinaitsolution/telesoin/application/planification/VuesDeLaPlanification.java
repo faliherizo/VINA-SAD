@@ -30,13 +30,19 @@ public final class VuesDeLaPlanification {
      * @param statut     {@code PREVUE}, {@code DEPLACEE}, {@code SUSPENDUE} ou {@code ANNULEE}, toujours avec
      *                   son libellé
      * @param remplacements les participants remplacés, avec leur remplaçant et le motif (ADR-0044)
+     * @param consignes  les consignes de sécurité en vigueur de l'usager (critère 3.5, ADR-0051); vide si
+     *                   l'usager n'en a pas, ou si la personne ne peut pas les lire
      */
     public record VueOccurrence(String identifiant, String intervention, String jour, String debut, String fin,
                                 String debutLocal, int dureeMinutes, VueChoix mode, VueChoix service,
                                 VueChoix priorite, String lieu, VueUsager usager, VueChoix equipe,
                                 List<VueParticipant> participants, List<String> competencesRequises, String statut,
                                 String libelleStatut, String motifAnnulation, String recurrence,
-                                List<VueRemplacement> remplacements) {
+                                List<VueRemplacement> remplacements, List<VueConsigne> consignes) {
+    }
+
+    /** Une consigne de sécurité en vigueur : sa catégorie et son texte, en toutes lettres (critère 3.5). */
+    public record VueConsigne(String categorie, String texte) {
     }
 
     /** Un participant remplacé (critères 2.7 et 5.5, ADR-0044) : par qui, pourquoi, décidé par qui et quand. */

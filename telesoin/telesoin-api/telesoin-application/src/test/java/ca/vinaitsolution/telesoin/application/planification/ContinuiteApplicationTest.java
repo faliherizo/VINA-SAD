@@ -173,7 +173,7 @@ class ContinuiteApplicationTest {
                     public boolean planDe(ContexteAutorisation contexte, UUID plan, IdentifiantUsager usager) {
                         return false;
                     }
-                }));
+                }, (contexte, lesUsagers) -> java.util.Map.of()));
         continuite = new ContinuiteEnMemoire.Depot();
         transaction = new ContinuiteEnMemoire.Transaction();
         taches = new ContinuiteEnMemoire.Charge(NatureDeCharge.TACHE);

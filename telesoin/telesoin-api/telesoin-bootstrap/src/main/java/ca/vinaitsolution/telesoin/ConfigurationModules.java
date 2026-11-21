@@ -298,7 +298,9 @@ public class ConfigurationModules {
                         Set.of("organisation", "usager", "planification"), Set.of("servicerendu"), false)
                 .avecPermissions("services.consulter", "services.confirmer", "services.saisir",
                         "corrections.proposer", "corrections.approuver", "ecarts.consulter",
-                        "services.confirmer-pour-un-partenaire")
+                        "services.confirmer-pour-un-partenaire",
+                        // Lot E5 (critères 5.6 et 3.5, ADR-0051) : suivre les interventions et leur état dérivé.
+                        "interventions.suivre")
                 .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
                         ReferentielsDesServicesRendus.TACHE)
                 .avecParametres(parametres.toArray(ChampDeConfiguration[]::new));

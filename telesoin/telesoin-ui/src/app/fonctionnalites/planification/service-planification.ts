@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Choix } from '../organisation/service-organisation';
+import { ConsigneSignalee } from '../../partage/consignes-signalees';
 
 /** Référentiels de la planification (ADR-0040), administrés à l'écran Référentiels. */
 export const MODE_D_INTERVENTION = 'mode-d-intervention';
@@ -47,6 +48,8 @@ export interface Occurrence {
   readonly libelleStatut: string;
   readonly motifAnnulation: string | null;
   readonly recurrence: string;
+  /** Consignes de sécurité en vigueur de l'usager (critère 3.5, ADR-0051); absentes d'une ancienne réponse. */
+  readonly consignes?: readonly ConsigneSignalee[];
 }
 
 export interface JourDAgenda {

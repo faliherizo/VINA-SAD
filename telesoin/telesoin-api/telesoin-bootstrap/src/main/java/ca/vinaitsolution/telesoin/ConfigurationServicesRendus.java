@@ -9,13 +9,16 @@ import ca.vinaitsolution.telesoin.application.servicerendu.CorrigerLesServicesRe
 import ca.vinaitsolution.telesoin.application.servicerendu.RapprocherLesServices;
 import ca.vinaitsolution.telesoin.application.servicerendu.ReglesDesServicesRendusDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.servicerendu.SourcesDesServicesRendus;
+import ca.vinaitsolution.telesoin.application.servicerendu.SuivreLesInterventions;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.AutorisationsDesServices;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
+import ca.vinaitsolution.telesoin.domain.servicerendu.InterventionsASuivre;
 import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencesPrevues;
 import ca.vinaitsolution.telesoin.domain.servicerendu.PremieresInterventions;
+import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
@@ -70,5 +73,15 @@ public class ConfigurationServicesRendus {
     @Bean
     public RapprocherLesServices rapprocherLesServices() {
         return new RapprocherLesServices(sources);
+    }
+
+    /**
+     * Le suivi des interventions (critères 5.6 et 3.5, ADR-0051) : la planification et les consignes en vigueur
+     * de la fiche usager, lues par leurs ports.
+     */
+    @Bean
+    public SuivreLesInterventions suivreLesInterventions(InterventionsASuivre interventions,
+                                                         ConsignesEnVigueur consignes) {
+        return new SuivreLesInterventions(sources, interventions, consignes);
     }
 }
