@@ -31,6 +31,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
@@ -62,6 +64,10 @@ class GererLesTachesTest {
     private static final IdentifiantEtablissement ABITIBI =
             IdentifiantEtablissement.abitibiTemiscamingue();
     private static final Instant MAINTENANT = Instant.parse("2027-11-15T12:00:00Z");
+    private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
+    /** Une réalisation documentée « à l'instant » : la tâche s'achève avec sa note (Devis 5.7). */
+    private static final GererLesTaches.Realisation REALISEE =
+            new GererLesTaches.Realisation("Usager joint, saturation stable", 15, null);
 
     private DepotsEnMemoire.Taches taches;
     private DepotsEnMemoire.Episodes episodes;
@@ -80,7 +86,8 @@ class GererLesTachesTest {
         usagers = new DepotsEnMemoire.Usagers();
         motifDeReassignationExige = true;
         gerer = new GererLesTaches(taches, episodes, organisation, usagers,
-                new GererLesTaches.Regles(cyclesDEssai.cycles(), etablissement -> motifDeReassignationExige),
+                new GererLesTaches.Regles(cyclesDEssai.cycles(), etablissement -> motifDeReassignationExige,
+                        etablissement -> Clock.fixed(MAINTENANT, TORONTO)),
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
@@ -208,7 +215,7 @@ class GererLesTachesTest {
             ouvrirUnEpisode(null);
             UUID alerte = UUID.randomUUID();
             String premier = gerer.ouvrir(intervenante(), commande("inf.gagnon", alerte));
-            gerer.transiter(intervenante(), premier, new GererLesTaches.Passage("TERMINER", null));
+            gerer.transiter(intervenante(), premier, new GererLesTaches.Passage("TERMINER", null, REALISEE));
 
             String second = gerer.ouvrir(intervenante(), commande("inf.gagnon", alerte));
 
@@ -229,7 +236,7 @@ class GererLesTachesTest {
             gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("DEMARRER", null));
             assertThat(seule().etat()).isEqualTo(EtatTache.EN_COURS.name());
 
-            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null));
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null, REALISEE));
             assertThat(seule().etat()).isEqualTo(EtatTache.FAITE.name());
         }
 
@@ -267,7 +274,7 @@ class GererLesTachesTest {
         void tacheDejaClose() {
             ouvrirUnEpisode(null);
             String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
-            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null));
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null, REALISEE));
 
             assertThatThrownBy(() -> gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("DEMARRER", null)))
                     .isInstanceOf(RegleMetierViolee.class);
@@ -278,7 +285,7 @@ class GererLesTachesTest {
         void tacheIntrouvable() {
             assertThatThrownBy(() -> gerer.transiter(intervenante(), "pas-un-uuid", new GererLesTaches.Passage("DEMARRER", null)))
                     .isInstanceOf(RessourceIntrouvable.class);
-            assertThatThrownBy(() -> gerer.transiter(intervenante(), UUID.randomUUID().toString(), new GererLesTaches.Passage("TERMINER", null)))
+            assertThatThrownBy(() -> gerer.transiter(intervenante(), UUID.randomUUID().toString(), new GererLesTaches.Passage("TERMINER", null, REALISEE)))
                     .isInstanceOf(RessourceIntrouvable.class);
         }
 
@@ -320,7 +327,7 @@ class GererLesTachesTest {
             assertThat(historique.transitions().getLast()).isEqualTo(new GererLesTaches.VueEtapeDeTache(
                     GererLesTaches.NatureDEtape.REASSIGNATION, "EN_COURS", "En cours", "EN_COURS", "En cours", null,
                     null, 1, "inf.tremblay", MAINTENANT, "Congé de maladie de l'infirmière", "inf.gagnon",
-                    "inf.lavoie"));
+                    "inf.lavoie", null));
             assertThat(historique.transitions().get(1).intervenantAvant()).isNull();
             assertThat(historique.transitions().get(1).libelleTransition()).isEqualTo("Démarrer");
         }
@@ -412,7 +419,7 @@ class GererLesTachesTest {
         @DisplayName("une tâche close ne change plus de porteur")
         void tacheClose() {
             String identifiant = ouverte(null);
-            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null));
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null, REALISEE));
 
             assertThatThrownBy(() -> gerer.reassigner(intervenante(), identifiant,
                     new GererLesTaches.Reassignation("inf.lavoie", "Trop tard")))
@@ -502,7 +509,7 @@ class GererLesTachesTest {
             assertThatThrownBy(() -> gerer.ouvrir(pilote, commande("inf.gagnon", null)))
                     .as("le pilotage règle les protocoles, il ne fait pas le travail clinique")
                     .isInstanceOf(AccesRefuse.class);
-            assertThatThrownBy(() -> gerer.transiter(pilote, UUID.randomUUID().toString(), new GererLesTaches.Passage("TERMINER", null)))
+            assertThatThrownBy(() -> gerer.transiter(pilote, UUID.randomUUID().toString(), new GererLesTaches.Passage("TERMINER", null, REALISEE)))
                     .isInstanceOf(AccesRefuse.class);
         }
 
@@ -623,7 +630,7 @@ class GererLesTachesTest {
             assertThat(ouverture.nature()).isEqualTo(GererLesTaches.NatureDEtape.OUVERTURE);
             assertThat(soumission).isEqualTo(new GererLesTaches.VueEtapeDeTache(GererLesTaches.NatureDEtape.TRANSITION,
                     "A_FAIRE", "À faire", "A_VALIDER", "À valider par le médecin", "SOUMETTRE", "Soumettre au médecin",
-                    2, "inf.tremblay", MAINTENANT, "Dose à revoir", null, null));
+                    2, "inf.tremblay", MAINTENANT, "Dose à revoir", null, null, null));
         }
 
         @Test
@@ -666,12 +673,12 @@ class GererLesTachesTest {
             String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
             gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("SOUMETTRE", null));
 
-            assertThatThrownBy(() -> gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("VALIDER", null)))
+            assertThatThrownBy(() -> gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("VALIDER", null, REALISEE)))
                     .isInstanceOf(AccesRefuse.class).hasMessageContaining(CyclesDeVieDEssai.PERMISSION_MEDICALE);
             ContexteAutorisation medecin = contexte(CAPITALE, Role.ROLE_TS_INTERVENANT).avecPermissions(
                     Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES, CONSULTER_LES_TACHES,
                             CyclesDeVieDEssai.PERMISSION_MEDICALE));
-            gerer.transiter(medecin, identifiant, new GererLesTaches.Passage("VALIDER", null));
+            gerer.transiter(medecin, identifiant, new GererLesTaches.Passage("VALIDER", null, REALISEE));
             assertThat(seule().etat()).isEqualTo(EtatTache.FAITE.name());
             assertThatThrownBy(() -> gerer.transiter(contexte(CAPITALE, Role.ROLE_TS_INTERVENANT), identifiant,
                     new GererLesTaches.Passage("ANNULER", "x")))
@@ -720,6 +727,96 @@ class GererLesTachesTest {
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("équipe");
             assertThatThrownBy(() -> gerer.ouvrirPourLEquipe(contexte(CAPITALE, Role.ROLE_TS_INTERVENANT)
                     .avecPermissions(Set.of()), commande(equipe, null))).isInstanceOf(AccesRefuse.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Réalisation documentée (Devis 5.7)")
+    class RealisationDocumentee {
+
+        private String ouverte(IdentifiantEquipe equipe) {
+            ouvrirUnEpisode(equipe);
+            return gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+        }
+
+        @Test
+        @DisplayName("la file dit quelle transition achève la tâche et demande donc la note")
+        void transitionQuiAcheve() {
+            ouverte(null);
+
+            assertThat(seule().transitions()).extracting(GererLesTaches.VueTransition::code,
+                            GererLesTaches.VueTransition::realisationExigee)
+                    .containsExactly(org.assertj.core.groups.Tuple.tuple("DEMARRER", false),
+                            org.assertj.core.groups.Tuple.tuple("TERMINER", true),
+                            org.assertj.core.groups.Tuple.tuple("ANNULER", false));
+        }
+
+        @Test
+        @DisplayName("l'heure saisie se lit au fuseau de l'établissement, et l'historique la rend telle quelle")
+        void auFuseauDeLEtablissement() {
+            String identifiant = ouverte(null);
+            LocalDateTime ceMatin = LocalDateTime.of(2027, 11, 15, 6, 30);
+
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null,
+                    new GererLesTaches.Realisation(" Pansement refait ", 25, ceMatin)));
+
+            GererLesTaches.VueEtapeDeTache achevement = gerer.historique(intervenante(), identifiant)
+                    .transitions().getLast();
+            assertThat(achevement.auteur()).isEqualTo("inf.tremblay");
+            assertThat(achevement.realisation()).isEqualTo(new GererLesTaches.VueRealisation("Pansement refait", 25,
+                    ceMatin, "America/Toronto", Instant.parse("2027-11-15T11:30:00Z")));
+            assertThat(gerer.historique(intervenante(), identifiant).transitions().getFirst().realisation())
+                    .as("l'ouverture ne porte pas de note").isNull();
+            assertThat(seule().etat()).isEqualTo(EtatTache.FAITE.name());
+        }
+
+        @Test
+        @DisplayName("sans date ni heure, la réalisation est datée de l'instant du passage")
+        void aLInstant() {
+            String identifiant = ouverte(null);
+
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null, REALISEE));
+
+            GererLesTaches.VueRealisation realisation = gerer.historique(intervenante(), identifiant)
+                    .transitions().getLast().realisation();
+            assertThat(realisation.realiseeA()).isEqualTo(MAINTENANT);
+            assertThat(realisation.realiseeLe()).isEqualTo(LocalDateTime.of(2027, 11, 15, 7, 0));
+        }
+
+        @Test
+        @DisplayName("refuse l'achèvement sans note, ou daté plus tard qu'à l'heure de l'établissement")
+        void refus() {
+            String identifiant = ouverte(null);
+
+            assertThatThrownBy(() -> gerer.transiter(intervenante(), identifiant,
+                    new GererLesTaches.Passage("TERMINER", null)))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("documentez sa réalisation");
+            assertThatThrownBy(() -> gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage(
+                    "TERMINER", null, new GererLesTaches.Realisation("Fait", null, LocalDateTime.of(2027, 11, 15, 8, 0)))))
+                    .as("8 h à Toronto est encore à venir à 7 h").isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("futur");
+            assertThatThrownBy(() -> gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage(
+                    "TERMINER", null, new GererLesTaches.Realisation(" ", null, null))))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("constat");
+            assertThat(seule().etat()).isEqualTo(EtatTache.A_FAIRE.name());
+            assertThat(gerer.historique(intervenante(), identifiant).transitions()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("se documente dans l'établissement et la portée d'équipe de la tâche seulement")
+        void cloisonnee() {
+            IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+            String identifiant = ouverte(equipe);
+            GererLesTaches.Passage achever = new GererLesTaches.Passage("TERMINER", null, REALISEE);
+
+            assertThatThrownBy(() -> gerer.transiter(contexte(ABITIBI, Role.ROLE_TS_INTERVENANT), identifiant, achever))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gerer.transiter(intervenante().avecPortee(
+                    Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES)), identifiant, achever))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> gerer.transiter(contexte(CAPITALE, Role.ROLE_TS_PILOTAGE), identifiant, achever))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(seule().etat()).isEqualTo(EtatTache.A_FAIRE.name());
         }
     }
 }

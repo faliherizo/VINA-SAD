@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -20,7 +21,9 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
+import ca.vinaitsolution.telesoin.domain.tache.EtatTache;
 import ca.vinaitsolution.telesoin.domain.tache.HistoriqueDeTache;
+import ca.vinaitsolution.telesoin.domain.tache.NoteDeRealisation;
 import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
 import ca.vinaitsolution.telesoin.domain.tache.Tache;
 import ca.vinaitsolution.telesoin.domain.tache.TransitionDeTache;
@@ -28,6 +31,8 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -63,13 +68,16 @@ public class GererLesTaches {
 
     private final CyclesDeVie cycles;
     private final MotifDeReassignation motifDeReassignation;
+    private final CalendrierDesEtablissements calendrier;
     private final Clock horloge;
 
     /**
-     * Les règles de l'établissement que suivent les tâches : leur cycle de vie (DYN-08) et
-     * l'exigence d'un motif à la réassignation.
+     * Les règles de l'établissement que suivent les tâches : leur cycle de vie (DYN-08), l'exigence
+     * d'un motif à la réassignation, et son calendrier — le fuseau où se lit l'heure d'une réalisation
+     * (Devis 5.7).
      */
-    public record Regles(CyclesDeVie cycles, MotifDeReassignation motifDeReassignation) {
+    public record Regles(CyclesDeVie cycles, MotifDeReassignation motifDeReassignation,
+                         CalendrierDesEtablissements calendrier) {
     }
 
     public GererLesTaches(DepotTaches depot, DepotEpisodesSuivi depotEpisodes,
@@ -77,6 +85,7 @@ public class GererLesTaches {
                           Regles regles, Clock horloge) {
         this.cycles = regles.cycles();
         this.motifDeReassignation = regles.motifDeReassignation();
+        this.calendrier = regles.calendrier();
         this.depot = depot;
         this.depotEpisodes = depotEpisodes;
         this.portee = new PorteeDesEquipes(depotOrganisation);
@@ -84,12 +93,46 @@ public class GererLesTaches {
         this.horloge = horloge;
     }
 
-    /** Une transition que la personne peut emprunter depuis l'état courant (DYN-08). */
-    public record VueTransition(String code, String libelle, boolean motifExige) {
+    /**
+     * Une transition que la personne peut emprunter depuis l'état courant (DYN-08).
+     *
+     * @param realisationExigee vrai si elle achève la tâche (nature « Faite ») : l'écran demande
+     *                          alors la note de réalisation (Devis 5.7)
+     */
+    public record VueTransition(String code, String libelle, boolean motifExige, boolean realisationExigee) {
     }
 
-    /** Transition demandée, et son motif quand elle en exige un. */
-    public record Passage(String transition, String motif) {
+    /** Transition demandée, son motif quand elle en exige un, et la réalisation quand elle achève la tâche. */
+    public record Passage(String transition, String motif, Realisation realisation) {
+
+        /** Un passage qui n'achève pas la tâche. */
+        public Passage(String transition, String motif) {
+            this(transition, motif, null);
+        }
+    }
+
+    /**
+     * La réalisation documentée à l'achèvement (Devis 5.7, ADR-0052).
+     *
+     * @param constat        ce qui a été fait ou constaté
+     * @param dureeEnMinutes la durée réelle; {@code null} si elle n'a pas été notée
+     * @param realiseeLe     date et heure de la réalisation, au fuseau de l'établissement — c'est l'heure
+     *                       que lit la personne sur place; {@code null} pour « à l'instant »
+     */
+    public record Realisation(String constat, Integer dureeEnMinutes, LocalDateTime realiseeLe) {
+
+        NoteDeRealisation versNote(ZoneId fuseau, Instant maintenant) {
+            return new NoteDeRealisation(constat, dureeEnMinutes,
+                    realiseeLe == null ? maintenant : realiseeLe.atZone(fuseau).toInstant());
+        }
+    }
+
+    /**
+     * La note de réalisation telle que l'historique la montre : la date et l'heure au fuseau de
+     * l'établissement, que l'écran affiche telles quelles, et l'instant pour qui en a besoin.
+     */
+    public record VueRealisation(String constat, Integer dureeEnMinutes, LocalDateTime realiseeLe,
+                                 String fuseau, Instant realiseeA) {
     }
 
     /**
@@ -131,7 +174,7 @@ public class GererLesTaches {
     public record VueEtapeDeTache(NatureDEtape nature, String de, String libelleDe, String vers,
                                   String libelleVers, String transition, String libelleTransition,
                                   int versionDuCycle, String auteur, Instant survenueA, String motif,
-                                  String intervenantAvant, String intervenantApres) {
+                                  String intervenantAvant, String intervenantApres, VueRealisation realisation) {
     }
 
     /**
@@ -227,8 +270,11 @@ public class GererLesTaches {
         if (!contexte.possedePermission(transition.permission())) {
             throw new AccesRefuse("Permission requise absente : " + transition.permission());
         }
+        Instant maintenant = horloge.instant();
+        NoteDeRealisation note = passage.realisation() == null ? null
+                : passage.realisation().versNote(fuseauDe(tache), maintenant);
         tache.transiter(cycle, new Tache.Passage(passage.transition(), passage.motif(),
-                contexte.identifiantUtilisateur(), horloge.instant()));
+                contexte.identifiantUtilisateur(), maintenant, note));
         depot.enregistrer(tache);
     }
 
@@ -247,11 +293,16 @@ public class GererLesTaches {
         portee.exiger(contexte, CONSULTER, tache.equipeAssignee());
         DefinitionDeCycleDeVie cycle = cycleDe(tache);
         HistoriqueDeTache historique = depot.historique(contexte, tache.identifiant());
-        return new VueHistorique(historique.transitions().stream().map(pas -> versVue(pas, cycle)).toList(),
+        ZoneId fuseau = fuseauDe(tache);
+        return new VueHistorique(historique.transitions().stream().map(pas -> versVue(pas, cycle, fuseau)).toList(),
                 historique.estComplet(tache.position()));
     }
 
-    private static VueEtapeDeTache versVue(TransitionDeTache pas, DefinitionDeCycleDeVie cycle) {
+    private ZoneId fuseauDe(Tache tache) {
+        return calendrier.horlogeDe(tache.etablissement()).getZone();
+    }
+
+    private static VueEtapeDeTache versVue(TransitionDeTache pas, DefinitionDeCycleDeVie cycle, ZoneId fuseau) {
         NatureDEtape nature = natureDe(pas);
         Optional<TransitionDeTache.ChangementDePorteur> porteurs = Optional.ofNullable(pas.reassignation());
         return new VueEtapeDeTache(nature, pas.de(), pas.estOrigine() ? null : cycle.etat(pas.de()).libelle(),
@@ -259,7 +310,10 @@ public class GererLesTaches {
                 nature == NatureDEtape.TRANSITION ? cycle.transition(pas.transition(), pas.de()).libelle() : null,
                 pas.versionDuCycle(), pas.auteur(), pas.survenueA(), pas.motif(),
                 porteurs.map(TransitionDeTache.ChangementDePorteur::intervenantAvant).orElse(null),
-                porteurs.map(TransitionDeTache.ChangementDePorteur::intervenantApres).orElse(null));
+                porteurs.map(TransitionDeTache.ChangementDePorteur::intervenantApres).orElse(null),
+                pas.noteDeRealisation().map(note -> new VueRealisation(note.constat(), note.dureeEnMinutes(),
+                        LocalDateTime.ofInstant(note.realiseeA(), fuseau), fuseau.getId(), note.realiseeA()))
+                        .orElse(null));
     }
 
     private static NatureDEtape natureDe(TransitionDeTache pas) {
@@ -361,7 +415,8 @@ public class GererLesTaches {
 
         List<VueTransition> offertes(Tache tache) {
             return definition.offertes(tache.position().etat(), permission -> contexte.possedePermission(permission))
-                    .stream().map(t -> new VueTransition(t.code(), t.libelle(), t.motifExige())).toList();
+                    .stream().map(t -> new VueTransition(t.code(), t.libelle(), t.motifExige(),
+                            EtatTache.FAITE.name().equals(definition.etat(t.vers()).nature()))).toList();
         }
     }
 
