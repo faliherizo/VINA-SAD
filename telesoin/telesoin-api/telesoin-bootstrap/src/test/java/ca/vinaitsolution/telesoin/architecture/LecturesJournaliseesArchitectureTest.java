@@ -103,6 +103,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("suivi", "épisodes de suivi"),
             Map.entry("tableaubord", "file d'alertes"),
             Map.entry("tache", "tâches de suivi d'un usager"),
+            Map.entry("tournee", "paquet de tournée et saisies de terrain : visites, usagers, consignes, plans, "
+                    + "confirmations et notes rejouées (ADR-0050)"),
             Map.entry("usager", "registre, fiche et consignes de sécurité d'un usager"));
 
     /**

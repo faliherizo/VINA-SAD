@@ -175,6 +175,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         ServicesRendusDEssai.peupler(jdbc, etablissement, usager, marque);
         // Lot E4 (091) : une attribution de cas et sa fin, en ajout seul.
         ChargesDeCasDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot F (094) : une saisie de terrain appliquée et une en conflit, qui garde son contenu.
+        OperationsDeTerrainDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -345,6 +347,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isPositive();
         }
+        // Lot F (094) : les saisies de terrain partent avec leur usager, contenu des conflits compris.
+        assertThat(lignes("operation_de_terrain", "usager_id", vise)).as("saisies de terrain détruites").isZero();
+        assertThat(lignes("operation_de_terrain", "usager_id", garde)).as("celles d'un autre usager restent")
+                .isEqualTo(2);
         // Lot E4 (091) : l'attribution de cas part avec son usager, sa fin comprise.
         for (String table : java.util.List.of("attribution_de_cas", "fin_attribution_de_cas")) {
             assertThat(lignes(table, "usager_id", vise)).as("attribution détruite, verrous compris : " + table)
@@ -624,7 +630,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot G (089) : services rendus, leurs versions, tâches et décisions, en ajout seul.
                         "service_rendu", "service_rendu_version", "service_rendu_tache", "decision_correction_service",
                         // Lot E4 (091) : attributions de cas et leurs fins, en ajout seul.
-                        "attribution_de_cas", "fin_attribution_de_cas");
+                        "attribution_de_cas", "fin_attribution_de_cas",
+                        // Lot F (094) : journal des saisies de terrain, en ajout seul.
+                        "operation_de_terrain");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -637,8 +645,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'soutien_en_ajout_seul', 'consignation_en_ajout_seul', "
                 + "'complements_cliniques_en_ajout_seul', "
                 + "'planification_en_ajout_seul', 'signatures_en_ajout_seul', "
-                + "'services_rendus_en_ajout_seul', 'charges_de_cas_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(24).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'services_rendus_en_ajout_seul', 'charges_de_cas_en_ajout_seul', "
+                + "'operations_de_terrain_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(25).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

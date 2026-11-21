@@ -1,0 +1,278 @@
+package ca.vinaitsolution.telesoin.persistance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * Lot F — critères 6.4, 6.8, 6.9, 16.11 et 23.9 du Devis, de bout en bout sur la vraie base (ADR-0050) : le
+ * paquet de tournée de l'intervenante emporte sa visite du jour, l'adresse du lieu de prestation, la consigne
+ * en vigueur et le plan en vigueur, et rien de l'identité au-delà du nom; la synchronisation rejoue une
+ * confirmation, la rend idempotente, fait d'une confirmation devancée et d'une note refusée des conflits
+ * conservés avec leur tâche de réconciliation, et la base refuse toute réécriture du journal des saisies.
+ */
+@AutoConfigureMockMvc
+@DisplayName("Tournée hors ligne sur PostgreSQL (critères 6.4, 6.8, 6.9, 16.11)")
+class TourneeSurPostgresTest extends SurPostgresReel {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
+    private static final String INTERVENANTE = "essai.terrain.intervenante";
+    private static final String PILOTE = "essai.terrain.pilote";
+
+    @Autowired private MockMvc mvc;
+    @Autowired private JdbcTemplate jdbc;
+
+    private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
+                                                       IdentifiantEtablissement etablissement, String utilisateur,
+                                                       String role) {
+        return requete.header("X-Telesoin-Utilisateur", utilisateur)
+                .header("X-Telesoin-Etablissement", etablissement.code())
+                .header("X-Telesoin-Roles", role)
+                .contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private static MockHttpServletRequestBuilder intervenante(MockHttpServletRequestBuilder requete,
+                                                              IdentifiantEtablissement etablissement) {
+        return comme(requete, etablissement, INTERVENANTE, "ROLE_TS_INTERVENANT");
+    }
+
+    private JsonNode lire(MockHttpServletRequestBuilder requete) throws Exception {
+        var reponse = mvc.perform(requete).andReturn().getResponse();
+        String corps = reponse.getContentAsString(StandardCharsets.UTF_8);
+        assertThat(reponse.getStatus()).as(corps).isBetween(200, 299);
+        return JSON.readTree(corps);
+    }
+
+    private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
+        for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, PILOTE, "ROLE_TS_PILOTAGE"))) {
+            if (code == null || valeur.get("code").asText().equals(code)) {
+                return valeur.get("id").asText();
+            }
+        }
+        throw new AssertionError("valeur absente des semences : " + type + "/" + code);
+    }
+
+    private static String nam() {
+        String debut = "TERR%02d%02d%02d".formatted(ThreadLocalRandom.current().nextInt(50, 100),
+                ThreadLocalRandom.current().nextInt(1, 13), ThreadLocalRandom.current().nextInt(1, 29));
+        return IntStream.rangeClosed(0, 99).mapToObj(fin -> debut + "%02d".formatted(fin))
+                .filter(candidat -> {
+                    try {
+                        new ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie(candidat);
+                        return true;
+                    } catch (RuntimeException invalide) {
+                        return false;
+                    }
+                }).findFirst().orElseThrow();
+    }
+
+    /** Louise, son lieu de prestation, une consigne en vigueur et un plan en vigueur. */
+    private UUID louise(IdentifiantEtablissement ici) throws Exception {
+        UUID louise = UUID.fromString(lire(comme(post("/api/registre-usagers"), ici, "essai.inscription",
+                "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay",
+                "prenom", "Louise", "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))))
+                .get("identifiant").asText());
+        lire(comme(put("/api/registre-usagers/" + louise + "/fiche"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
+                .content(JSON.writeValueAsString(Map.of("version", 0, "adresses", List.of(Map.of(
+                        "type", valeur(ici, "type-d-adresse", null), "adresseCivique", "12, rue des Érables",
+                        "municipalite", "Gaspé", "codePostal", "G4X 1A1", "lieuDePrestation", true,
+                        "indications", "Sonner deux fois")), "personnesRessources", List.of(),
+                        "identifiantsSources", List.of()))));
+        lire(intervenante(post("/api/registre-usagers/" + louise + "/consignes-de-securite"), ici)
+                .content(JSON.writeValueAsString(Map.of("categorie", valeur(ici, "categorie-de-consigne-de-securite",
+                        "INTERVENTION_A_DEUX"), "texte", "Chien en liberté dans la cour",
+                        "debut", LocalDate.now(FUSEAU).minusDays(1).toString()))));
+        String code = ici.code();
+        UUID type = UUID.randomUUID();
+        jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
+                + "values (?, ?, 'type-de-plan', 'TYPE-TERRAIN', null, 99, true)", type, code);
+        UUID plan = UUID.randomUUID();
+        jdbc.update("insert into plan_intervention (identifiant, etablissement, usager_id, type_valeur_id, titre) "
+                + "values (?, ?, ?, ?, 'Maintien à domicile')", plan, code, louise, type);
+        UUID version = UUID.randomUUID();
+        jdbc.update("insert into plan_intervention_version (identifiant, plan_id, etablissement, usager_id, numero, "
+                + "en_vigueur_le, auteur, enregistree_a) values (?, ?, ?, ?, 1, ?, 'auteur', ?)", version, plan, code,
+                louise, LocalDate.now(FUSEAU).minusDays(30), LocalDateTime.now(ZoneOffset.UTC).minusDays(30));
+        UUID element = UUID.randomUUID();
+        jdbc.update("insert into plan_intervention_element (version_id, etablissement, usager_id, rang, element_cle, "
+                + "problematique, objectif, moyens, etat) values (?, ?, ?, 1, ?, 'Hygiène', 'Bain assisté', "
+                + "'Deux fois par semaine', 'ACTIF')", version, code, louise, element);
+        jdbc.update("insert into plan_intervention_responsable (version_id, etablissement, usager_id, element_cle, rang, "
+                + "nature, reference, libelle) values (?, ?, ?, ?, 1, 'PARTENAIRE', null, 'Aide à domicile')", version,
+                code, louise, element);
+        return louise;
+    }
+
+    /** Une occurrence de 9 h à 10 h, au jour dit, chez Louise, assignée à l'intervenante. */
+    private UUID visite(IdentifiantEtablissement ici, UUID equipe, UUID louise, LocalDate jour) throws Exception {
+        String code = ici.code();
+        LocalDateTime debut = LocalDateTime.ofInstant(jour.atTime(9, 0).atZone(FUSEAU).toInstant(), ZoneOffset.UTC);
+        UUID intervention = UUID.randomUUID();
+        jdbc.update("insert into intervention_planifiee (identifiant, etablissement, equipe_id, usager_id, "
+                + "service_valeur_id, mode_valeur_id, priorite_valeur_id, lieu, duree_minutes, fenetre_debut, "
+                + "fenetre_fin, premier_jour, creee_par, creee_a) values (?, ?, ?, ?, ?, ?, ?, 'Domicile', 60, '09:00', "
+                + "'10:00', ?, ?, ?)", intervention, code, equipe, louise,
+                UUID.fromString(valeur(ici, "service-offert", "SOINS_INFIRMIERS")),
+                UUID.fromString(valeur(ici, "mode-d-intervention", "VISITE_A_DOMICILE")),
+                UUID.fromString(valeur(ici, "priorite-d-intervention", "REGULIERE")), jour, PILOTE, debut.minusDays(7));
+        UUID occurrence = UUID.randomUUID();
+        jdbc.update("insert into occurrence_intervention (identifiant, intervention_id, etablissement, equipe_id, "
+                + "usager_id, jour, debut, fin, deplacee) values (?, ?, ?, ?, ?, ?, ?, ?, false)", occurrence,
+                intervention, code, equipe, louise, jour, debut, debut.plusHours(1));
+        jdbc.update("insert into participant_occurrence (identifiant, occurrence_id, etablissement, usager_id, "
+                + "intervenant, assigne_par, assigne_a) values (?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), occurrence,
+                code, louise, INTERVENANTE, PILOTE, debut.minusDays(1));
+        return occurrence;
+    }
+
+    private UUID equipe(IdentifiantEtablissement ici) {
+        UUID equipe = UUID.randomUUID();
+        jdbc.update("insert into equipe (identifiant, etablissement, code_point_de_service, libelle, active) "
+                + "values (?, ?, 'CLSC', 'Soutien à domicile', true)", equipe, ici.code());
+        for (String membre : List.of(INTERVENANTE, PILOTE)) {
+            jdbc.update("insert into equipe_membre (equipe_id, identifiant_utilisateur) values (?, ?)", equipe, membre);
+        }
+        return equipe;
+    }
+
+    private static Map<String, Object> confirmation(UUID client, UUID occurrence, int version, String statut,
+                                                    LocalDate jour) {
+        return Map.of("identifiantClient", client.toString(), "nature", "CONFIRMATION_DE_SERVICE",
+                "occurrence", occurrence.toString(), "versionAttendue", version,
+                "saisieA", Instant.now().minusSeconds(600).toString(),
+                "confirmation", Map.of("statut", statut, "debut", jour + "T09:00", "fin", jour + "T09:50"));
+    }
+
+    private JsonNode synchroniser(IdentifiantEtablissement ici, List<Map<String, Object>> saisies) throws Exception {
+        return lire(intervenante(post("/api/terrain/synchronisations"), ici)
+                .content(JSON.writeValueAsString(Map.of("saisies", saisies)))).get("resultats");
+    }
+
+    @Test
+    @DisplayName("6.4, 16.11 — le paquet emporte la visite du jour et, de l'usager, seulement ce qu'exige la visite")
+    void paquet() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = louise(ici);
+        UUID aujourdHui = visite(ici, equipe(ici), louise, LocalDate.now(FUSEAU));
+
+        JsonNode paquet = lire(intervenante(get("/api/terrain/tournee"), ici));
+
+        assertThat(paquet.get("visites")).singleElement().satisfies(visite -> {
+            assertThat(visite.get("occurrence").asText()).isEqualTo(aujourdHui.toString());
+            assertThat(visite.get("debut").asText()).isEqualTo("09:00");
+            assertThat(visite.get("versionDuService").asInt()).isZero();
+        });
+        JsonNode dossier = paquet.get("dossiers").get(0);
+        assertThat(dossier.get("usager").asText()).isEqualTo(louise.toString());
+        assertThat(dossier.get("adresse").asText()).contains("12, rue des Érables", "Gaspé", "Sonner deux fois");
+        assertThat(dossier.get("consignes").get(0).asText()).contains("Chien en liberté dans la cour");
+        assertThat(dossier.get("plans").get(0).asText()).isEqualTo("Maintien à domicile — Bain assisté (Deux fois "
+                + "par semaine)");
+        assertThat(paquet.toString()).as("ni NAM, ni date de naissance, ni téléphone").doesNotContain("TERR",
+                "1948-03-12", "418-555-0148");
+        assertThat(paquet.get("listes").get("statuts")).isNotEmpty();
+        assertThat(Instant.parse(paquet.get("expireA").asText()))
+                .isEqualTo(Instant.parse(paquet.get("telechargeA").asText()).plusSeconds(24 * 3600));
+        mvc.perform(comme(get("/api/terrain/tournee"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("6.9 — rejouée, idempotente, sans écrasement : conflits conservés avec leur tâche, journal en ajout seul")
+    void synchronisation() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = louise(ici);
+        UUID equipe = equipe(ici);
+        LocalDate hier = LocalDate.now(FUSEAU).minusDays(1);
+        UUID visiteDHier = visite(ici, equipe, louise, hier);
+        String realise = valeur(ici, "statut-de-realisation", "REALISE");
+        UUID premiere = UUID.randomUUID();
+        UUID devancee = UUID.randomUUID();
+        UUID note = UUID.randomUUID();
+
+        JsonNode appliquee = synchroniser(ici, List.of(confirmation(premiere, visiteDHier, 0, realise, hier)));
+        JsonNode renvoyee = synchroniser(ici, List.of(confirmation(premiere, visiteDHier, 0, realise, hier)));
+        JsonNode conflits = synchroniser(ici, List.of(confirmation(devancee, visiteDHier, 0, realise, hier),
+                Map.of("identifiantClient", note.toString(), "nature", "NOTE_D_INTERVENTION",
+                        "occurrence", visiteDHier.toString(), "versionAttendue", 0,
+                        "saisieA", Instant.now().minusSeconds(600).toString(),
+                        "note", Map.of("type", valeur(ici, "type-d-intervention", null), "resume",
+                                "Bain donné, peau intacte.", "dureeMinutes", 45,
+                                "realiseeA", Instant.now().minusSeconds(86_400).toString()))));
+
+        assertThat(appliquee.get(0).get("issue").asText()).isEqualTo("APPLIQUEE");
+        assertThat(renvoyee.get(0).get("dejaRecue").asBoolean()).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from service_rendu_version v join service_rendu s on "
+                + "s.identifiant = v.service_rendu_id where s.occurrence_id = ?", Integer.class, visiteDHier))
+                .as("rejouée une fois seulement").isOne();
+        assertThat(conflits).allSatisfy(resultat -> {
+            assertThat(resultat.get("issue").asText()).isEqualTo("EN_CONFLIT");
+            assertThat(resultat.get("tache").asText()).isNotBlank();
+        });
+        assertThat(conflits.get(0).get("motif").asText()).contains("version 0 attendue, 1 trouvée");
+        assertThat(jdbc.queryForList("select origine from tache where etablissement = ? and usager_id = ?",
+                String.class, ici.code(), louise)).containsExactly("SYNCHRONISATION", "SYNCHRONISATION");
+        assertThat(jdbc.queryForList("select contenu from operation_de_terrain where etablissement = ? "
+                + "order by recue_a, issue", String.class, ici.code()))
+                .as("seul un conflit garde la saisie").filteredOn(java.util.Objects::nonNull).hasSize(2)
+                .anySatisfy(contenu -> assertThat(contenu).contains("Bain donné"));
+
+        var reemploye = mvc.perform(intervenante(post("/api/terrain/synchronisations"), ici)
+                .content(JSON.writeValueAsString(Map.of("saisies", List.of(confirmation(premiere, UUID.randomUUID(),
+                        0, realise, hier)))))).andReturn().getResponse();
+        assertThat(reemploye.getStatus()).isEqualTo(409);
+        assertThatThrownBy(() -> jdbc.update("update operation_de_terrain set motif = 'réécrit' where etablissement = ?",
+                ici.code())).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("delete from operation_de_terrain where etablissement = ?", ici.code()))
+                .hasMessageContaining("ajout seul");
+    }
+
+    @Test
+    @DisplayName("6.9 — une saisie hors de la tournée est refusée et rien n'en est gardé; un lot vide ou mal formé")
+    void refus() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        String realise = valeur(ici, "statut-de-realisation", "REALISE");
+        LocalDate hier = LocalDate.now(FUSEAU).minusDays(1);
+
+        JsonNode refusee = synchroniser(ici, List.of(confirmation(UUID.randomUUID(), UUID.randomUUID(), 0, realise,
+                hier)));
+
+        assertThat(refusee.get(0).get("issue").asText()).isEqualTo("REFUSEE");
+        assertThat(jdbc.queryForObject("select count(*) from operation_de_terrain where etablissement = ? and "
+                + "contenu is null and usager_id is null", Integer.class, ici.code())).isOne();
+        mvc.perform(intervenante(post("/api/terrain/synchronisations"), ici).content("{\"saisies\":[]}"))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(intervenante(post("/api/terrain/synchronisations"), ici).content("{\"saisies\":[{}]}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(comme(post("/api/terrain/synchronisations"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
+                .content(JSON.writeValueAsString(Map.of("saisies", List.of(confirmation(UUID.randomUUID(),
+                        UUID.randomUUID(), 0, realise, hier)))))).andExpect(status().isForbidden());
+    }
+}

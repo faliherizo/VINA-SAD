@@ -65,6 +65,10 @@ class ListesMetierArchitectureTest {
             Map.entry("servicerendu/ModeDeConfirmation", "stratégies de confirmation codées (critère 7.6); l'établissement"
                     + " choisit celles qu'il offre"),
             Map.entry("servicerendu/NatureDEcart", "écarts calculés par le rapprochement (critère 7.4)"),
+            Map.entry("tournee/NatureDOperation", "saisies de terrain rejouées chacune par un cas d'utilisation codé "
+                    + "(critère 6.9, ADR-0050)"),
+            Map.entry("tournee/IssueDeLOperation", "issue d'une saisie de terrain, lue par l'appareil pour effacer sa "
+                    + "copie (critère 6.9, ADR-0050)"),
             Map.entry("planification/FrequenceDeRecurrence", "fréquences FREQ de la RFC 5545 que le calcul des"
                     + " occurrences sait dérouler"),
             Map.entry("planification/NatureDeConflit", "contrôles codés à l'assignation (critère 5.3)"),
