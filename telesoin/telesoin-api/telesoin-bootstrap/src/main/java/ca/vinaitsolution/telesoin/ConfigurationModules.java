@@ -311,6 +311,7 @@ public class ConfigurationModules {
                 .avecReferentiels(ReferentielsDesCharges.ROLE);
     }
 
+    /**
      * Partenaires, portail partenaire et mandats (critères 2.4 et 8.1 à 8.6 du Devis, ADR-0047). Au-dessus des
      * demandes : un mandat naît de l'acceptation d'une orientation, et les demandes confiées se lisent par leurs
      * ports. Les types de prestataires et leurs règles (portail, confirmation des services) et les natures de

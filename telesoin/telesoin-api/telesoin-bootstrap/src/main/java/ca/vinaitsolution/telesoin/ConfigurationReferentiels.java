@@ -692,6 +692,7 @@ public class ConfigurationReferentiels {
                                 .avec(exclusif, "false"));
     }
 
+    /**
      * Types de partenaires et de prestataires du continuum SAD (critère 8.3 du Devis, ADR-0047), tels que le Devis
      * les nomme. Deux attributs portent les règles propres à chaque type : ouvrir le portail (recevoir des
      * orientations, des mandats) et confirmer les services rendus sous mandat. Semés à vrai pour tous : aucun type
