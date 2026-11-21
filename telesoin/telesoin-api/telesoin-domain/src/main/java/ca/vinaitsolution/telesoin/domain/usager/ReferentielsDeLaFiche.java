@@ -5,7 +5,8 @@ package ca.vinaitsolution.telesoin.domain.usager;
  *
  * <p>Langues, types d'adresse, liens et rôles des personnes-ressources, systèmes sources et
  * catégories de consigne sont des <strong>listes</strong> que l'établissement complète sans livraison :
- * le code n'en lit aucune valeur particulière, il les montre et les compare. Seule la notion de
+ * le code n'en lit aucune valeur particulière, il les montre et les compare — et lit, d'une catégorie de
+ * consigne, l'attribut {@link #ATTRIBUT_EXIGE_DEUX_INTERVENANTS} (ADR-0055). Seule la notion de
  * <em>lieu de prestation</em> reste une donnée de la fiche, non une valeur de liste : la planification
  * et les routes la liront, et une valeur renommée ou désactivée ne doit pas la faire disparaître.
  */
@@ -28,6 +29,12 @@ public final class ReferentielsDeLaFiche {
 
     /** Catégorie d'une consigne de sécurité : risque au domicile, intervention à deux… */
     public static final String CATEGORIE_DE_CONSIGNE = "categorie-de-consigne-de-securite";
+
+    /**
+     * Attribut booléen d'une catégorie de consigne : vrai si elle exige deux intervenants, ce que contrôle
+     * l'assignation d'une intervention planifiée (critère 3.5, ADR-0055).
+     */
+    public static final String ATTRIBUT_EXIGE_DEUX_INTERVENANTS = "exigeDeuxIntervenants";
 
     private ReferentielsDeLaFiche() {
     }

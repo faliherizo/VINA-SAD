@@ -2,11 +2,13 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.usager.ConsignesEnVigueurDeLaFiche;
+import ca.vinaitsolution.telesoin.application.usager.ConsignesExigeantDeuxIntervenantsDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.GererLaFicheUsager;
 import ca.vinaitsolution.telesoin.application.usager.GererLesConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.application.usager.RechercherDesUsagers;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
+import ca.vinaitsolution.telesoin.domain.usager.ConsignesExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
@@ -47,5 +49,15 @@ public class ConfigurationFicheUsager {
     @Bean
     public ConsignesEnVigueur consignesEnVigueur(GererLesConsignesDeSecurite consignes) {
         return new ConsignesEnVigueurDeLaFiche(consignes);
+    }
+
+    /**
+     * Les consignes dont la catégorie exige deux intervenants, offertes au contrôle d'assignation de la
+     * planification (critère 3.5, ADR-0055).
+     */
+    @Bean
+    public ConsignesExigeantDeuxIntervenants consignesExigeantDeuxIntervenants(DepotConsignesDeSecurite consignes,
+                                                                               ConsulterLesReferentiels referentiels) {
+        return new ConsignesExigeantDeuxIntervenantsDeLaFiche(consignes, referentiels);
     }
 }

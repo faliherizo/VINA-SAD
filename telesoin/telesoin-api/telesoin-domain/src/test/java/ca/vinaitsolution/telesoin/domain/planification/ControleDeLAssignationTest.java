@@ -42,8 +42,15 @@ class ControleDeLAssignationTest {
     private static Situation situation(List<Intervalle> occupations, DisponibiliteEffective disponibilite,
                                        Set<IdentifiantValeur> detenues, boolean permission) {
         return new Situation("inf.a", VISITE, occupations, disponibilite, detenues, Set.of(PERMIS, ANGLAIS),
-                permission);
+                permission, Effectif.seul());
     }
+
+    private static Situation chezUnUsagerAvecConsigne(Effectif effectif) {
+        return new Situation("inf.a", VISITE, List.of(), disponible(QUART), Set.of(PERMIS, ANGLAIS),
+                Set.of(PERMIS, ANGLAIS), true, effectif);
+    }
+
+    private static final String A_DEUX = "Intervention à deux : chien agressif, toujours entrer à deux";
 
     @Nested
     @DisplayName("Contrôles")
@@ -101,11 +108,87 @@ class ControleDeLAssignationTest {
             assertThat(regle.gravite(NatureDeConflit.CHEVAUCHEMENT)).isEqualTo(GraviteDeConflit.BLOCAGE);
             assertThat(regle.gravite(NatureDeConflit.INDISPONIBILITE)).as("non fixée : par défaut")
                     .isEqualTo(GraviteDeConflit.AVERTISSEMENT);
-            assertThat(new RegleDesConflits(null).gravites()).hasSize(4);
+            assertThat(new RegleDesConflits(null).gravites()).hasSize(NatureDeConflit.values().length);
             assertThat(NatureDeConflit.COMPETENCE_MANQUANTE.parametre()).isEqualTo("conflitCompetence");
             List<Conflit> conflits = ControleDeLAssignation.controler(situation(List.of(VISITE), disponible(QUART),
                     Set.of(PERMIS, ANGLAIS), false), regle);
             assertThat(conflits).extracting(Conflit::estBloquant).containsExactly(true, true);
+        }
+    }
+
+    @Nested
+    @DisplayName("Consigne qui exige deux intervenants (critère 3.5, ADR-0055)")
+    class DeuxIntervenants {
+
+        @Test
+        @DisplayName("seul chez un usager dont une consigne en exige deux : conflit bloquant par défaut, consigne dite")
+        void seul() {
+            List<Conflit> conflits = ControleDeLAssignation.controler(
+                    chezUnUsagerAvecConsigne(new Effectif(1, List.of(A_DEUX))), RegleDesConflits.parDefaut());
+            assertThat(conflits).singleElement().satisfies(conflit -> {
+                assertThat(conflit.nature()).isEqualTo(NatureDeConflit.DEUX_INTERVENANTS_REQUIS);
+                assertThat(conflit.gravite()).isEqualTo(GraviteDeConflit.BLOCAGE);
+                assertThat(conflit.consignes()).containsExactly(A_DEUX);
+                assertThat(conflit.periodes()).isEmpty();
+                assertThat(conflit.competences()).isEmpty();
+            });
+        }
+
+        @Test
+        @DisplayName("à deux, ou sans consigne qui l'exige : aucun conflit")
+        void aDeuxOuSansConsigne() {
+            assertThat(ControleDeLAssignation.controler(chezUnUsagerAvecConsigne(new Effectif(2, List.of(A_DEUX))),
+                    RegleDesConflits.parDefaut())).isEmpty();
+            assertThat(ControleDeLAssignation.controler(chezUnUsagerAvecConsigne(new Effectif(1, null)),
+                    RegleDesConflits.parDefaut())).isEmpty();
+            assertThat(ControleDeLAssignation.controler(chezUnUsagerAvecConsigne(null), RegleDesConflits.parDefaut()))
+                    .as("sans effectif dit : un intervenant seul, sans consigne").isEmpty();
+        }
+
+        @Test
+        @DisplayName("l'établissement peut n'en faire qu'un avertissement, sous son paramètre")
+        void avertissement() {
+            RegleDesConflits regle = new RegleDesConflits(java.util.Map.of(NatureDeConflit.DEUX_INTERVENANTS_REQUIS,
+                    GraviteDeConflit.AVERTISSEMENT));
+            assertThat(ControleDeLAssignation.controler(chezUnUsagerAvecConsigne(new Effectif(1, List.of(A_DEUX))),
+                    regle)).extracting(Conflit::gravite).containsExactly(GraviteDeConflit.AVERTISSEMENT);
+            assertThat(NatureDeConflit.DEUX_INTERVENANTS_REQUIS.parametre()).isEqualTo("conflitDeuxIntervenants");
+            assertThat(NatureDeConflit.DEUX_INTERVENANTS_REQUIS.parDefaut()).isEqualTo(GraviteDeConflit.BLOCAGE);
+            assertThat(NatureDeConflit.DEUX_INTERVENANTS_REQUIS.libelle())
+                    .isEqualTo("Une consigne de sécurité exige deux intervenants");
+        }
+
+        @Test
+        @DisplayName("ajoutée en fin : les autres conflits gardent leur ordre, celui-ci vient après")
+        void enFin() {
+            Situation tout = new Situation("inf.a", VISITE, List.of(VISITE), disponible(), Set.of(),
+                    Set.of(PERMIS), false, new Effectif(1, List.of(A_DEUX)));
+            assertThat(ControleDeLAssignation.controler(tout, RegleDesConflits.parDefaut()))
+                    .extracting(Conflit::nature).containsExactly(NatureDeConflit.values());
+        }
+
+        @Test
+        @DisplayName("un effectif compte au moins l'intervenant placé")
+        void effectif() {
+            assertThatThrownBy(() -> new Effectif(0, List.of(A_DEUX))).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("au moins");
+            assertThat(Effectif.seul().estInsuffisant()).isFalse();
+            assertThat(new Effectif(1, List.of(A_DEUX)).estInsuffisant()).isTrue();
+            assertThat(new Effectif(3, List.of(A_DEUX)).estInsuffisant()).isFalse();
+            assertThat(Effectif.EXIGE).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("chaque nature dit son libellé, et la preuve vide n'en porte aucune")
+        void libellesEtPreuves() {
+            assertThat(NatureDeConflit.values()).extracting(NatureDeConflit::libelle).doesNotContainNull()
+                    .doesNotHaveDuplicates();
+            PreuveDeConflit vide = new PreuveDeConflit(null, null, null);
+            assertThat(vide).isEqualTo(PreuveDeConflit.aucune());
+            assertThat(Conflit.prouve("inf.a", NatureDeConflit.PERMISSION_MANQUANTE, GraviteDeConflit.AVERTISSEMENT,
+                    vide).consignes()).isEmpty();
+            assertThat(new Conflit("inf.a", NatureDeConflit.DEUX_INTERVENANTS_REQUIS, GraviteDeConflit.BLOCAGE,
+                    null, null, null).consignes()).isEmpty();
         }
     }
 

@@ -117,8 +117,11 @@ public final class ReferentielsDEssai implements DepotReferentiels {
             TypeDeReferentiel.declarer(ReferentielsDeLaFiche.SYSTEME_SOURCE, "usager")
                     .valeurs(SemenceDeValeur.de("ICLSC", "I-CLSC"), SemenceDeValeur.de("IPM", "Index patient maître")),
             TypeDeReferentiel.declarer(ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, "usager")
-                    .valeurs(SemenceDeValeur.de("RISQUE_AU_DOMICILE", "Risque au domicile"),
-                            SemenceDeValeur.de("INTERVENTION_A_DEUX", "Intervention à deux")));
+                    .attribut(ChampDeConfiguration.booleen(ReferentielsDeLaFiche.ATTRIBUT_EXIGE_DEUX_INTERVENANTS, false))
+                    .valeurs(SemenceDeValeur.de("RISQUE_AU_DOMICILE", "Risque au domicile")
+                                    .avec(ReferentielsDeLaFiche.ATTRIBUT_EXIGE_DEUX_INTERVENANTS, "false"),
+                            SemenceDeValeur.de("INTERVENTION_A_DEUX", "Intervention à deux")
+                                    .avec(ReferentielsDeLaFiche.ATTRIBUT_EXIGE_DEUX_INTERVENANTS, "true")));
 
     /* Demandes de services (ADR-0029) : mêmes codes et mêmes attributs que la semence de production. */
     private static final List<TypeDeReferentiel> DEMANDES = List.of(
@@ -458,6 +461,18 @@ public final class ReferentielsDEssai implements DepotReferentiels {
     /** Identifiant du niveau d'urgence de ce code (ex-énumération NiveauDUrgence). */
     public UUID niveauDUrgence(IdentifiantEtablissement etablissement, String code) {
         return valeur(etablissement, Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE, code);
+    }
+
+    /** Règle un attribut d'une valeur de ce référentiel, comme le ferait l'administration de l'établissement. */
+    public void modifierAttribut(IdentifiantEtablissement etablissement, String type, UUID id, String attribut,
+                                 String valeur) {
+        Referentiel referentiel = chargement.charger(etablissement, type);
+        ValeurDeReferentiel courante = referentiel.valeurs().stream().filter(lue -> lue.id().valeur().equals(id))
+                .findFirst().orElseThrow();
+        Map<String, String> attributs = new HashMap<>(courante.attributs());
+        attributs.put(attribut, valeur);
+        enregistrer(referentiel.modifier(courante.id(), new SaisieDeValeur(courante.code(), courante.libelles(),
+                attributs, null, null), Optional.empty()));
     }
 
     /** Désactive une valeur de ce référentiel, comme le ferait l'administration de l'établissement. */

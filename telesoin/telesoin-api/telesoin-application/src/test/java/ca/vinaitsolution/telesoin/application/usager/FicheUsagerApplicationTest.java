@@ -397,6 +397,49 @@ class FicheUsagerApplicationTest {
         }
 
         @Test
+        @DisplayName("3.5 : les consignes « à deux » se lisent par l'attribut de leur catégorie, retirées exclues, "
+                + "et leur texte se tait à qui ne peut pas les lire")
+        void portDesConsignesExigeantDeuxIntervenants() {
+            ConsignesExigeantDeuxIntervenantsDeLaFiche port = new ConsignesExigeantDeuxIntervenantsDeLaFiche(consignes,
+                    referentiels.consultation());
+            GererLesConsignesDeSecurite.VueConsigne retiree = securite.consigner(en(Role.ROLE_TS_INTERVENANT), louise,
+                    aDeux(AUJOURDHUI, null));
+            securite.retirer(en(Role.ROLE_TS_PILOTAGE), louise, UUID.fromString(retiree.identifiant()), "Chien parti");
+            securite.consigner(en(Role.ROLE_TS_INTERVENANT), louise, aDeux(AUJOURDHUI.plusDays(3),
+                    AUJOURDHUI.plusDays(9)));
+            securite.consigner(en(Role.ROLE_TS_INTERVENANT), louise, new GererLesConsignesDeSecurite.CommandeConsigne(
+                    valeur(ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, "RISQUE_AU_DOMICILE"), "Escalier glissant",
+                    AUJOURDHUI, null));
+            securite.consigner(en(Role.ROLE_TS_INTERVENANT), robert, new GererLesConsignesDeSecurite.CommandeConsigne(
+                    valeur(ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, "RISQUE_AU_DOMICILE"), "Escalier", AUJOURDHUI,
+                    null));
+
+            var lues = port.de(en(Role.ROLE_TS_PILOTAGE), List.of(louise, robert));
+            assertThat(lues).as("Robert n'a aucune consigne à deux").containsOnlyKeys(louise);
+            assertThat(lues.get(louise)).singleElement().satisfies(consigne -> {
+                assertThat(consigne.enClair()).isEqualTo("Intervention à deux : Chien non attaché : visite à deux");
+                assertThat(consigne.debut()).isEqualTo(AUJOURDHUI.plusDays(3));
+                assertThat(consigne.fin()).contains(AUJOURDHUI.plusDays(9));
+            });
+            assertThat(port.de(en(Role.ROLE_TS_PARC), List.of(louise)).get(louise))
+                    .as("contrôle de sécurité : la consigne vaut, son texte se tait")
+                    .extracting(ca.vinaitsolution.telesoin.domain.usager.ConsigneExigeantDeuxIntervenants::enClair)
+                    .containsExactly("Intervention à deux");
+            assertThat(port.de(en(Role.ROLE_TS_PILOTAGE), List.of())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("3.5 : aucune catégorie n'exige deux intervenants : rien n'est lu des consignes")
+        void aucuneCategorieADeux() {
+            securite.consigner(en(Role.ROLE_TS_INTERVENANT), louise, aDeux(AUJOURDHUI, null));
+            UUID aDeux = valeur(ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, "INTERVENTION_A_DEUX");
+            referentiels.modifierAttribut(ICI, ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, aDeux,
+                    ReferentielsDeLaFiche.ATTRIBUT_EXIGE_DEUX_INTERVENANTS, "false");
+            assertThat(new ConsignesExigeantDeuxIntervenantsDeLaFiche(consignes, referentiels.consultation())
+                    .de(en(Role.ROLE_TS_PILOTAGE), List.of(louise))).isEmpty();
+        }
+
+        @Test
         @DisplayName("se retire avec un motif, reste lisible, et ne se retire pas deux fois")
         void retrait() {
             GererLesConsignesDeSecurite.VueConsigne donnee = securite.consigner(en(Role.ROLE_TS_INTERVENANT), louise,

@@ -51,6 +51,7 @@ import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
+import ca.vinaitsolution.telesoin.domain.usager.ConsigneExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.ConsigneSignalee;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
@@ -90,6 +91,7 @@ class PlanificationApplicationTest {
     private static final Instant MAINTENANT = Instant.parse("2026-11-23T15:00:00Z");
     private static final LocalDate LUNDI = LocalDate.of(2026, 11, 23);
     private static final LocalDate MARDI = LUNDI.plusDays(1);
+    private static final LocalDate MERCREDI = LUNDI.plusDays(2);
     private static final Set<String> TOUTES = Set.of(AccesALaPlanification.AGENDA, AccesALaPlanification.EQUIPE,
             AccesALaPlanification.PLANIFIER, AccesALaPlanification.REALISER, AccesALaPlanification.COMPETENCES);
 
@@ -105,6 +107,7 @@ class PlanificationApplicationTest {
     private final Map<UUID, IdentifiantUsager> demandes = new HashMap<>();
     private final Map<UUID, IdentifiantUsager> plans = new HashMap<>();
     private final Map<IdentifiantUsager, List<ConsigneSignalee>> consignes = new HashMap<>();
+    private final Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> aDeux = new HashMap<>();
     private GererLesAbsences absences;
     private PlanifierLesInterventions planifier;
     private AssignerLesIntervenants assigner;
@@ -166,7 +169,10 @@ class PlanificationApplicationTest {
                 new PlanificationEnMemoire.Competences(), organisation, referentiels.consultation(),
                 etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xE2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
-                        (contexte, intervenant, permission) -> !sansPermission.contains(intervenant), etab -> regle),
+                        (contexte, intervenant, permission) -> !sansPermission.contains(intervenant), etab -> regle,
+                        (contexte, lesUsagers) -> aDeux.entrySet().stream()
+                                .filter(entree -> lesUsagers.contains(entree.getKey()))
+                                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))),
                 new SourcesDeLaPlanification.Dossiers(usagers, portee, new RattachementsDeLUsager() {
                     @Override
                     public boolean demandeDe(ContexteAutorisation contexte, UUID demande, IdentifiantUsager usager) {
@@ -686,6 +692,104 @@ class PlanificationApplicationTest {
             assertThatThrownBy(() -> competences.competencesDe(infA, "inf.a")).isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> competences.attribuer(piloteDEquipe, "inf.c", permis))
                     .isInstanceOf(AccesRefuse.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Consigne de sécurité qui exige deux intervenants (3.5, ADR-0055)")
+    class InterventionADeux {
+
+        private static final String CONSIGNE = "Intervention à deux : chien agressif, entrer à deux";
+
+        private void aDeuxPourLouise(LocalDate debut, LocalDate fin) {
+            aDeux.put(louise, List.of(new ConsigneExigeantDeuxIntervenants(CONSIGNE, debut, Optional.ofNullable(fin))));
+        }
+
+        @Test
+        @DisplayName("un seul intervenant : bloqué par défaut, la consigne dite en clair, motif ou non")
+        void seulBloque() {
+            aDeuxPourLouise(LUNDI, null);
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00");
+            AssignationRefusee blocage = conflit(() -> assigner.assigner(pilote, occurrence.identifiant(),
+                    pour("urgent", "inf.a")));
+            assertThat(blocage.estBloquee()).isTrue();
+            assertThat(blocage.conflits()).singleElement().satisfies(c -> {
+                assertThat(c.nature()).isEqualTo("DEUX_INTERVENANTS_REQUIS");
+                assertThat(c.gravite()).isEqualTo("BLOCAGE");
+                assertThat(c.intervenant()).isEqualTo("inf.a");
+                assertThat(c.libelle()).isEqualTo("Bloquant — Une consigne de sécurité exige deux intervenants");
+                assertThat(c.detail()).isEqualTo(CONSIGNE);
+            });
+            assertThat(depot.occurrence(pilote, UUID.fromString(occurrence.identifiant())).orElseThrow()
+                    .participants()).as("rien d'écrit").isEmpty();
+        }
+
+        @Test
+        @DisplayName("deux intervenants à la fois, ou un second après le premier : accepté")
+        void aDeuxAccepte() {
+            aDeuxPourLouise(LUNDI, null);
+            VueOccurrence ensemble = unique(MARDI, "09:00-11:00");
+            VueAssignation vue = assigner.assigner(pilote, ensemble.identifiant(), pour("Inf. B sans horaire saisi",
+                    "inf.a", "inf.b"));
+            assertThat(vue.occurrences().getFirst().participants()).hasSize(2);
+            assertThat(vue.avertissementsAcceptes()).extracting(VueConflit::nature).containsOnly("INDISPONIBILITE");
+
+            aDeux.clear();
+            VueOccurrence enDeuxTemps = unique(MERCREDI, "09:00-11:00");
+            assigner.assigner(pilote, enDeuxTemps.identifiant(), pour(null, "inf.a"));
+            aDeuxPourLouise(LUNDI, null);
+            assertThat(assigner.assigner(pilote, enDeuxTemps.identifiant(), pour("Inf. B sans horaire saisi",
+                    "inf.b")).occurrences().getFirst().participants()).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("l'établissement n'en fait qu'un avertissement : accepté avec un motif, consigné avec sa consigne")
+        void avertissement() {
+            regle = new RegleDesConflits(Map.of(NatureDeConflit.DEUX_INTERVENANTS_REQUIS,
+                    GraviteDeConflit.AVERTISSEMENT));
+            aDeuxPourLouise(LUNDI, null);
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00");
+            AssignationRefusee attente = conflit(() -> assigner.assigner(pilote, occurrence.identifiant(),
+                    pour(null, "inf.a")));
+            assertThat(attente.estBloquee()).isFalse();
+            VueAssignation vue = assigner.assigner(pilote, occurrence.identifiant(), pour("Collègue en route",
+                    "inf.a"));
+            assertThat(vue.avertissementsAcceptes()).singleElement().satisfies(accepte -> {
+                assertThat(accepte.libelle()).isEqualTo("Avertissement — Une consigne de sécurité exige deux "
+                        + "intervenants");
+                assertThat(accepte.detail()).isEqualTo(CONSIGNE);
+            });
+            assertThat(vue.occurrences().getFirst().participants().getFirst().avertissementsAcceptes())
+                    .singleElement().asString().contains(CONSIGNE);
+        }
+
+        @Test
+        @DisplayName("une consigne qui ne vaut pas le jour de l'occurrence, ou un autre usager : aucun conflit")
+        void horsPeriode() {
+            aDeuxPourLouise(MERCREDI, null);
+            VueOccurrence avant = unique(MARDI, "09:00-11:00");
+            assertThat(assigner.assigner(pilote, avant.identifiant(), pour(null, "inf.a")).avertissementsAcceptes())
+                    .isEmpty();
+            aDeuxPourLouise(LUNDI, LUNDI);
+            VueOccurrence apres = unique(MARDI, "13:00-15:00");
+            assertThat(assigner.assigner(pilote, apres.identifiant(), pour(null, "inf.a")).avertissementsAcceptes())
+                    .isEmpty();
+            aDeux.put(paul, List.of(new ConsigneExigeantDeuxIntervenants(CONSIGNE, LUNDI, Optional.empty())));
+            aDeux.remove(louise);
+            VueOccurrence chezLouise = unique(MERCREDI, "09:00-11:00");
+            assertThat(assigner.assigner(pilote, chezLouise.identifiant(), pour(null, "inf.a"))
+                    .avertissementsAcceptes()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("déplacer l'occurrence d'un intervenant seul la recontrôle : bloquée si la consigne est venue depuis")
+        void deplacer() {
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00");
+            assigner.assigner(pilote, occurrence.identifiant(), pour(null, "inf.a"));
+            aDeuxPourLouise(LUNDI, null);
+            AssignationRefusee blocage = conflit(() -> assigner.deplacer(pilote, occurrence.identifiant(),
+                    new AssignerLesIntervenants.CommandeDeplacement(LocalDateTime.of(2026, 11, 24, 10, 0), null)));
+            assertThat(blocage.conflits()).extracting(VueConflit::nature).containsExactly("DEUX_INTERVENANTS_REQUIS");
         }
     }
 

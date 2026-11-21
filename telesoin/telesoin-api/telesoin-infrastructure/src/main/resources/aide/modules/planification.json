@@ -16,7 +16,7 @@
         },
         {
           "titre": "Consignes de sécurité",
-          "texte": "Quand l'usager d'une intervention a des consignes de sécurité en vigueur aujourd'hui (risque au domicile, consigne de déplacement, intervention à deux), l'intervention les rappelle sous le titre « Consignes de sécurité en vigueur », avec leur catégorie et leur texte, encadrées et précédées du mot « Attention ». Elles se consignent et se retirent depuis la fiche de l'usager; seules les personnes qui peuvent lire les consignes les voient."
+          "texte": "Quand l'usager d'une intervention a des consignes de sécurité en vigueur aujourd'hui (risque au domicile, consigne de déplacement, intervention à deux), l'intervention les rappelle sous le titre « Consignes de sécurité en vigueur », avec leur catégorie et leur texte, encadrées et précédées du mot « Attention ». Elles se consignent et se retirent depuis la fiche de l'usager; seules les personnes qui peuvent lire les consignes les voient. Une consigne dont la catégorie exige deux intervenants (« Intervention à deux » par défaut) est aussi contrôlée à l'assignation : voir « Conflits : avertissement ou blocage »."
         },
         {
           "titre": "Planifier une intervention",
@@ -24,11 +24,11 @@
         },
         {
           "titre": "Assigner des intervenants",
-          "texte": "« Assigner » sous une intervention : cochez un ou plusieurs intervenants (plusieurs pour une intervention conjointe), et au besoin « Cette occurrence et les suivantes de la série ». Avant d'assigner, la plateforme contrôle le chevauchement avec une autre intervention, la disponibilité (horaire, pause, absence), les compétences requises et la permission de réaliser l'intervention."
+          "texte": "« Assigner » sous une intervention : cochez un ou plusieurs intervenants (plusieurs pour une intervention conjointe), et au besoin « Cette occurrence et les suivantes de la série ». Avant d'assigner, la plateforme contrôle le chevauchement avec une autre intervention, la disponibilité (horaire, pause, absence), les compétences requises, la permission de réaliser l'intervention et, chez un usager dont une consigne de sécurité exige deux intervenants, qu'aucun n'y aille seul."
         },
         {
           "titre": "Conflits : avertissement ou blocage",
-          "texte": "Les conflits s'affichent en toutes lettres. Un avertissement s'accepte en écrivant le motif, puis « Accepter et assigner » : le motif est conservé avec l'assignation. Un conflit bloquant empêche l'assignation : reconnaissez d'abord la compétence manquante, ou choisissez quelqu'un d'autre. Ce qui avertit et ce qui bloque se règle dans les paramètres du module « Planification »."
+          "texte": "Les conflits s'affichent en toutes lettres. Un avertissement s'accepte en écrivant le motif, puis « Accepter et assigner » : le motif est conservé avec l'assignation. Un conflit bloquant empêche l'assignation : reconnaissez d'abord la compétence manquante, ou choisissez quelqu'un d'autre. « Une consigne de sécurité exige deux intervenants » nomme la consigne en cause : cochez deux intervenants dans la même assignation, ou ajoutez le second à une intervention qui en a déjà un. Ce conflit bloque par défaut; ce qui avertit et ce qui bloque se règle dans les paramètres du module « Planification »."
         },
         {
           "titre": "Déplacer ou annuler une occurrence",
@@ -60,7 +60,7 @@
         },
         {
           "titre": "Avertissements et blocages",
-          "texte": "Un avertissement s'accepte en écrivant le motif d'acceptation, conservé avec le remplacement. Un conflit bloquant écarte le remplaçant : choisissez quelqu'un d'autre ou réglez d'abord la cause (par exemple reconnaître la compétence manquante). Ce qui avertit et ce qui bloque se règle dans les paramètres du module « Planification »."
+          "texte": "Un avertissement s'accepte en écrivant le motif d'acceptation, conservé avec le remplacement. Un conflit bloquant écarte le remplaçant : choisissez quelqu'un d'autre ou réglez d'abord la cause (par exemple reconnaître la compétence manquante). Remplacer l'intervenant seul chez un usager dont une consigne exige deux intervenants le laisserait seul : assignez d'abord un second intervenant. Un transfert de charge laisse en place, pour la même raison, les interventions de ces usagers où l'intervenant qui part est seul. Ce qui avertit et ce qui bloque se règle dans les paramètres du module « Planification »."
         },
         {
           "titre": "Suspendre et reprendre les services",

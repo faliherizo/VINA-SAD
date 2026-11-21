@@ -59,6 +59,7 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
             + "o.jour, o.debut, o.fin, o.deplacee, o.annulee_par, o.annulee_a, o.motif_annulation, o.suspension_id "
             + "from occurrence_intervention o ";
     private static final String SEPARATEUR = ";";
+    private static final String LIGNE = "\n";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -185,15 +186,17 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
             int rang = 0;
             for (Conflit conflit : participant.avertissementsAcceptes()) {
                 jdbc.update("insert into avertissement_accepte (identifiant, participant_id, etablissement, usager_id, "
-                        + "rang, nature, periodes, competences) values (:identifiant, :participant, :etablissement, "
-                        + ":usager, :rang, :nature, :periodes, :competences)",
+                        + "rang, nature, periodes, competences, consignes) values (:identifiant, :participant, "
+                        + ":etablissement, :usager, :rang, :nature, :periodes, :competences, :consignes)",
                         new MapSqlParameterSource(cle.getValues()).addValue("identifiant", UUID.randomUUID())
                                 .addValue("participant", ligne).addValue("rang", ++rang)
                                 .addValue("nature", conflit.nature().name())
                                 .addValue("periodes", texteOuRien(conflit.periodes().stream()
                                         .map(periode -> periode.debut() + "/" + periode.fin()).toList()))
                                 .addValue("competences", texteOuRien(conflit.competences().stream()
-                                        .map(competence -> competence.valeur().toString()).sorted().toList())));
+                                        .map(competence -> competence.valeur().toString()).sorted().toList()))
+                                .addValue("consignes", conflit.consignes().isEmpty() ? null
+                                        : String.join(LIGNE, conflit.consignes())));
             }
         }
     }
@@ -377,7 +380,7 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                         ligne.getString("motif_acceptation")));
         Map<UUID, List<Conflit>> avertissements = new HashMap<>();
         if (!lus.isEmpty()) {
-            jdbc.query("select participant_id, nature, periodes, competences from avertissement_accepte "
+            jdbc.query("select participant_id, nature, periodes, competences, consignes from avertissement_accepte "
                     + "where etablissement = :etablissement and participant_id in (:participants) order by rang",
                     new MapSqlParameterSource(parametres.getValues()).addValue("participants",
                             lus.stream().map(ParticipantLu::ligne).toList()), ligne -> {
@@ -387,7 +390,7 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                         avertissements.computeIfAbsent(participant, cle -> new ArrayList<>()).add(new Conflit(
                                 intervenant, NatureDeConflit.valueOf(ligne.getString("nature")),
                                 GraviteDeConflit.AVERTISSEMENT, periodes(ligne.getString("periodes")),
-                                competences(ligne.getString("competences"))));
+                                competences(ligne.getString("competences")), consignes(ligne.getString("consignes"))));
                     });
         }
         Map<UUID, List<Participant>> resultat = new HashMap<>();
@@ -404,6 +407,11 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
         }
         return Arrays.stream(texte.split(SEPARATEUR)).map(periode -> periode.split("/"))
                 .map(bornes -> new Intervalle(Instant.parse(bornes[0]), Instant.parse(bornes[1]))).toList();
+    }
+
+    /** Les consignes en cause, une par ligne : leur texte, ramené sur une ligne, peut contenir des points-virgules. */
+    private static List<String> consignes(String texte) {
+        return texte == null ? List.of() : List.of(texte.split(LIGNE));
     }
 
     private static Set<IdentifiantValeur> competences(String texte) {

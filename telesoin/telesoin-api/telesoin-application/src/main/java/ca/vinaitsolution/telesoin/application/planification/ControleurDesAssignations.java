@@ -3,20 +3,25 @@ package ca.vinaitsolution.telesoin.application.planification;
 import ca.vinaitsolution.telesoin.domain.horaire.DisponibiliteEffective;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation.Situation;
+import ca.vinaitsolution.telesoin.domain.planification.Effectif;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.usager.ConsigneExigeantDeuxIntervenants;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -25,8 +30,9 @@ import java.util.stream.Collectors;
 /**
  * Prépare et fait les contrôles d'une assignation sur une ou plusieurs occurrences (critère 5.3,
  * ADR-0040) : les autres occurrences des intervenants, leur disponibilité (lot E1), leurs compétences et
- * leurs permissions sont lues une fois pour toutes les occurrences, puis chaque paire occurrence ×
- * intervenant passe par la fonction pure du domaine.
+ * leurs permissions, et les consignes de sécurité de leurs usagers qui exigent deux intervenants (ADR-0055)
+ * sont lues une fois pour toutes les occurrences, puis chaque paire occurrence × intervenant passe par la
+ * fonction pure du domaine.
  *
  * <p>La disponibilité se lit par tranches de {@value #JOURS_PAR_LECTURE} jours : son port en refuse plus
  * d'un trimestre à la fois, et une série peut couvrir un an.
@@ -41,8 +47,22 @@ final class ControleurDesAssignations {
         this.acces = acces;
     }
 
-    /** Un intervenant à placer sur une occurrence. */
-    record Placement(OccurrenceDIntervention occurrence, String intervenant) {
+    /**
+     * Un intervenant à placer sur une occurrence, en plus de ses participants ou à la place de l'un d'eux.
+     *
+     * @param remplace l'intervenant qu'il remplace (remplacement, transfert de charge), absent s'il s'ajoute
+     */
+    record Placement(OccurrenceDIntervention occurrence, String intervenant, Optional<String> remplace) {
+
+        /** Un intervenant qui s'ajoute aux participants de l'occurrence. */
+        Placement(OccurrenceDIntervention occurrence, String intervenant) {
+            this(occurrence, intervenant, Optional.empty());
+        }
+
+        /** Un intervenant qui prend la place d'un participant de l'occurrence. */
+        static Placement enRemplacement(OccurrenceDIntervention occurrence, String entrant, String sortant) {
+            return new Placement(occurrence, entrant, Optional.of(sortant.strip()));
+        }
     }
 
     /** Les conflits de chaque placement, dans l'ordre reçu; un placement sans conflit a une liste vide. */
@@ -64,14 +84,43 @@ final class ControleurDesAssignations {
         intervenants.forEach(intervenant -> permissions.put(intervenant, sources.controles().permissions()
                 .detient(contexte, intervenant, AccesALaPlanification.REALISER)));
         RegleDesConflits regle = sources.controles().regles().apply(contexte.etablissement());
+        Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> exigences = exigences(contexte, placements);
         for (Placement placement : placements) {
             String qui = placement.intervenant();
             Situation situation = new Situation(qui, placement.occurrence().periode(),
                     occupations.getOrDefault(qui, List.of()), tranche(tranches, placement).get(qui),
-                    detenues.getOrDefault(qui, Set.of()), requises, permissions.get(qui));
+                    detenues.getOrDefault(qui, Set.of()), requises, permissions.get(qui),
+                    effectif(placement, placements, exigences));
             resultat.put(placement, ControleDeLAssignation.controler(situation, regle));
         }
         return resultat;
+    }
+
+    private Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> exigences(ContexteAutorisation contexte,
+                                                                                    List<Placement> placements) {
+        Set<IdentifiantUsager> usagers = placements.stream()
+                .flatMap(placement -> placement.occurrence().usager().stream()).collect(Collectors.toSet());
+        return usagers.isEmpty() ? Map.of() : acces.sources().controles().exigences().de(contexte, usagers);
+    }
+
+    /**
+     * Les participants qu'aurait l'occurrence : les siens, moins celui qu'on remplace, plus celui qu'on place et
+     * ceux qui s'ajoutent avec lui; les consignes « à deux » de son usager qui valent le jour de l'occurrence.
+     * Des remplaçants proposés pour une même occurrence sont des choix, non des renforts : ils ne s'additionnent pas.
+     */
+    private static Effectif effectif(Placement placement, List<Placement> placements,
+                                     Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> exigences) {
+        OccurrenceDIntervention occurrence = placement.occurrence();
+        Set<String> presents = new HashSet<>(occurrence.intervenants());
+        placement.remplace().ifPresent(presents::remove);
+        presents.add(placement.intervenant());
+        placements.stream().filter(autre -> autre.remplace().isEmpty())
+                .filter(autre -> autre.occurrence().identifiant().equals(occurrence.identifiant()))
+                .forEach(autre -> presents.add(autre.intervenant()));
+        List<String> consignes = occurrence.usager().map(usager -> exigences.getOrDefault(usager, List.of()))
+                .orElse(List.of()).stream().filter(consigne -> consigne.vautLe(occurrence.jour()))
+                .map(ConsigneExigeantDeuxIntervenants::enClair).toList();
+        return new Effectif(presents.size(), consignes);
     }
 
     private Map<String, List<Intervalle>> occupations(ContexteAutorisation contexte, List<Placement> placements,

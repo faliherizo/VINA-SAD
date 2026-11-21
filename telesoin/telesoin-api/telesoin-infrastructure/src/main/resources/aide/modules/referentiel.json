@@ -12,7 +12,7 @@
         },
         {
           "titre": "Ajouter ou modifier",
-          "texte": "« Ajouter une valeur » : libellé français (obligatoire), libellé anglais (facultatif), code, et au besoin un code externe. « Modifier », « Monter » et « Descendre » ajustent une valeur existante et son ordre."
+          "texte": "« Ajouter une valeur » : libellé français (obligatoire), libellé anglais (facultatif), code, et au besoin un code externe. « Modifier », « Monter » et « Descendre » ajustent une valeur existante et son ordre. Certaines listes portent des cases que la plateforme lit à la place du code : dans « Catégories de consigne de sécurité », cochez « exigeDeuxIntervenants » pour qu'une consigne de cette catégorie fasse contrôler, à l'assignation d'une intervention planifiée, qu'aucun intervenant n'y aille seul (cochée par défaut sur « Intervention à deux » seulement)."
         },
         {
           "titre": "Échanger avec un tableur",

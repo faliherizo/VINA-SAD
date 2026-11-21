@@ -102,7 +102,7 @@ public class RemplacerUnIntervenant {
         Set<String> exclus = new java.util.HashSet<>(trouvee.intervenants());
         trouvee.retraits().forEach(retrait -> exclus.add(retrait.intervenant()));
         List<Placement> placements = equipe.membres().stream().filter(membre -> !exclus.contains(membre)).sorted()
-                .map(membre -> new Placement(trouvee, membre)).toList();
+                .map(membre -> Placement.enRemplacement(trouvee, membre, sortant)).toList();
         Map<Placement, List<Conflit>> conflits = controleur.controler(contexte, placements,
                 PlanifierLesInterventions.intervention(acces, contexte, trouvee).caracteristiques().competencesRequises());
         LectureDeLAgenda lecture = LectureDeLAgenda.pour(acces, contexte, List.of());
@@ -127,7 +127,7 @@ public class RemplacerUnIntervenant {
                 commande.precision());
         List<OccurrenceDIntervention> cibles = cibles(contexte, depart, commande);
         Map<Placement, List<Conflit>> conflits = controleur.controler(contexte,
-                cibles.stream().map(cible -> new Placement(cible, entrant)).toList(),
+                cibles.stream().map(cible -> Placement.enRemplacement(cible, entrant, commande.sortant())).toList(),
                 PlanifierLesInterventions.intervention(acces, contexte, depart).caracteristiques()
                         .competencesRequises());
         List<Conflit> acceptes = AssignerLesIntervenants.trancher(acces, contexte,
