@@ -51,6 +51,7 @@ import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
+import ca.vinaitsolution.telesoin.domain.usager.ConsigneExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
@@ -61,8 +62,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -112,6 +115,7 @@ class ContinuiteApplicationTest {
     private SuspendreLesServices suspendre;
     private TransfererLaCharge transferer;
     private final Set<IdentifiantUsager> horsPortee = new HashSet<>();
+    private final Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> aDeux = new HashMap<>();
     private UUID sad;
     private IdentifiantUsager louise;
     private IdentifiantUsager paul;
@@ -162,7 +166,10 @@ class ContinuiteApplicationTest {
                 referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
                 () -> new UUID(0xE2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
-                        (contexte, intervenant, permission) -> true, etab -> RegleDesConflits.parDefaut()),
+                        (contexte, intervenant, permission) -> true, etab -> RegleDesConflits.parDefaut(),
+                        (contexte, lesUsagers) -> aDeux.entrySet().stream()
+                                .filter(entree -> lesUsagers.contains(entree.getKey()))
+                                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))),
                 new SourcesDeLaPlanification.Dossiers(usagers, portee, new RattachementsDeLUsager() {
                     @Override
                     public boolean demandeDe(ContexteAutorisation contexte, UUID demande, IdentifiantUsager usager) {
@@ -590,6 +597,61 @@ class ContinuiteApplicationTest {
                 assertThat(element.transferable()).isFalse();
                 assertThat(element.empechement()).contains("y figure déjà");
                 assertThat(element.avertissements()).isEmpty();
+            });
+        }
+    }
+
+    @Nested
+    @DisplayName("Consigne qui exige deux intervenants : mêmes contrôles au remplacement et au transfert (3.5)")
+    class InterventionADeux {
+
+        private static final String CONSIGNE = "Intervention à deux : usager au comportement imprévisible";
+
+        private void aDeuxPourLouise() {
+            aDeux.put(louise, List.of(new ConsigneExigeantDeuxIntervenants(CONSIGNE, LUNDI, Optional.empty())));
+        }
+
+        @Test
+        @DisplayName("remplacer l'intervenant seul le laisse seul : refusé (422), aucun remplaçant proposé")
+        void remplacerSeul() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            aDeuxPourLouise();
+            AssignationRefusee blocage = refus(() -> remplacer.remplacer(pilote, occurrence.identifiant(),
+                    versInfB(ACCEPTE, false)));
+            assertThat(blocage.estBloquee()).isTrue();
+            assertThat(blocage.conflits()).extracting(conflit -> conflit.nature()).contains("DEUX_INTERVENANTS_REQUIS");
+            assertThat(remplacer.remplacants(pilote, occurrence.identifiant(), "inf.a"))
+                    .as("des choix, non des renforts : chacun serait seul").noneMatch(VueRemplacant::proposable)
+                    .allSatisfy(remplacant -> assertThat(remplacant.conflits()).extracting(conflit -> conflit.detail())
+                            .contains(CONSIGNE));
+            assertThat(lire(occurrence.identifiant()).o().intervenants()).containsExactly("inf.a");
+        }
+
+        @Test
+        @DisplayName("remplacer l'un des deux intervenants garde l'effectif : accepté")
+        void remplacerUnDesDeux() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            assigner.assigner(pilote, occurrence.identifiant(), new CommandeAssignation(List.of("pilote"), false,
+                    ACCEPTE));
+            aDeuxPourLouise();
+            VueAssignation faite = remplacer.remplacer(pilote, occurrence.identifiant(), versInfB(ACCEPTE, false));
+            assertThat(faite.occurrences().getFirst().participants()).extracting(VueParticipant::intervenant)
+                    .containsExactlyInAnyOrder("pilote", "inf.b");
+            assertThat(faite.avertissementsAcceptes()).extracting(conflit -> conflit.nature())
+                    .doesNotContain("DEUX_INTERVENANTS_REQUIS");
+        }
+
+        @Test
+        @DisplayName("au transfert, l'occurrence d'un intervenant seul reste en place, la consigne dite")
+        void transferer() {
+            visiteDeInfA(louise, MARDI);
+            aDeuxPourLouise();
+            VueApercu apercu = transferer.apercu(pilote, new CommandeTransfert("inf.a", "inf.b", null, MARDI,
+                    motif("DEPART_DE_L_INTERVENANT"), null, null));
+            assertThat(apercu.elements()).singleElement().satisfies(element -> {
+                assertThat(element.transferable()).isFalse();
+                assertThat(element.empechement()).contains("Une consigne de sécurité exige deux intervenants")
+                        .contains(CONSIGNE);
             });
         }
     }

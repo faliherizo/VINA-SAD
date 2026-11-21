@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.planification.PermissionsDesIntervenant
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
+import ca.vinaitsolution.telesoin.domain.usager.ConsignesExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.UUID;
 import java.util.function.Function;
@@ -34,10 +35,13 @@ public record SourcesDeLaPlanification(DepotInterventionsPlanifiees intervention
     /**
      * Les lectures que fait le contrôle d'une assignation (critère 5.3).
      *
-     * @param regles la gravité de chaque conflit, par établissement (paramètres du module)
+     * @param regles     la gravité de chaque conflit, par établissement (paramètres du module)
+     * @param exigences  les consignes de sécurité de ses usagers qui exigent deux intervenants (critère 3.5,
+     *                   ADR-0055), lues en une fois par le port du module « usager »
      */
     public record Controles(DisponibilitesDesIntervenants disponibilites, PermissionsDesIntervenants permissions,
-                            Function<IdentifiantEtablissement, RegleDesConflits> regles) {
+                            Function<IdentifiantEtablissement, RegleDesConflits> regles,
+                            ConsignesExigeantDeuxIntervenants exigences) {
     }
 
     /**

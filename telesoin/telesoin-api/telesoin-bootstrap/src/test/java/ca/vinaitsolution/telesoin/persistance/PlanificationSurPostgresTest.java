@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -11,6 +12,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -34,7 +37,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * Lot E2 — critères 5.2, 5.3 et 5.8 du Devis, de bout en bout sur la vraie base : une série récurrente
  * d'un usager, rattachée à rien, ses occurrences matérialisées; l'assignation bloquée faute de compétence,
  * puis acceptée avec un motif sur toute la série; l'agenda de l'intervenante et celui de l'équipe;
- * déplacement et annulation; ajout seul imposé par la base, actes journalisés, cloisonnement.
+ * déplacement et annulation; ajout seul imposé par la base, actes journalisés, cloisonnement. Lot E7 (critère
+ * 3.5, ADR-0055) : la consigne « intervention à deux » contrôlée à l'assignation, selon le paramètre de
+ * l'établissement, et l'attribut de catégorie semé par la migration 098.
  */
 @AutoConfigureMockMvc
 @DisplayName("Planification des interventions et agenda sur PostgreSQL (critères 5.2, 5.3, 5.8)")
@@ -197,6 +202,107 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
                 .content("{\"motif\":\"x\"}")).andExpect(status().isNotFound());
         mvc.perform(pilote(get("/api/planification/equipes/" + equipe + "/agenda"), ailleurs))
                 .andExpect(status().isNotFound());
+    }
+
+    private String visite(IdentifiantEtablissement ici, UUID equipe, String usager, LocalDate jour) throws Exception {
+        Map<String, Object> commande = new HashMap<>(Map.of("equipe", equipe.toString(), "usager", usager,
+                "service", valeur(ici, "service-offert", "SOINS_INFIRMIERS"),
+                "mode", valeur(ici, "mode-d-intervention", "VISITE_A_DOMICILE"),
+                "priorite", valeur(ici, "priorite-d-intervention", "REGULIERE"), "lieu", "12, rue des Érables",
+                "dureeMinutes", 45, "fenetreDebut", "09:00", "fenetreFin", "11:00", "premierJour", jour.toString()));
+        return lire(pilote(post("/api/planification/interventions"), ici).content(JSON.writeValueAsString(commande)))
+                .get("occurrences").get(0).get("identifiant").asText();
+    }
+
+    private MockHttpServletRequestBuilder assigner(IdentifiantEtablissement ici, String occurrence, String motif,
+                                                   String... intervenants) throws Exception {
+        Map<String, Object> assignation = new HashMap<>(Map.of("intervenants", List.of(intervenants),
+                "toutesLesOccurrencesAVenir", false));
+        assignation.put("motifDAcceptation", motif);
+        return pilote(post("/api/planification/occurrences/" + occurrence + "/assignation"), ici)
+                .content(JSON.writeValueAsString(assignation));
+    }
+
+    @Test
+    @DisplayName("3.5 — consigne « à deux » : seul refusé (422) ou averti (409) selon le paramètre, à deux accepté, "
+            + "retirée plus de conflit")
+    void interventionADeux() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID equipe = organiser(ici);
+        String louise = usager(ici);
+        JsonNode categories = lire(pilote(get("/api/referentiels/categorie-de-consigne-de-securite"), ici));
+        Map<String, String> exigeDeux = new HashMap<>();
+        categories.forEach(categorie -> exigeDeux.put(categorie.get("code").asText(),
+                categorie.get("attributs").get("exigeDeuxIntervenants").asText()));
+        assertThat(exigeDeux).as("semé à vrai sur la seule « intervention à deux »").containsExactlyInAnyOrderEntriesOf(
+                Map.of("RISQUE_AU_DOMICILE", "false", "CONSIGNE_DE_DEPLACEMENT", "false", "INTERVENTION_A_DEUX", "true"));
+        String texte = "Chien agressif; entrer à deux";
+        JsonNode consigne = lire(pilote(post("/api/registre-usagers/" + louise + "/consignes-de-securite"), ici)
+                .content(JSON.writeValueAsString(Map.of("categorie", valeur(ici, "categorie-de-consigne-de-securite",
+                        "INTERVENTION_A_DEUX"), "texte", texte, "debut", LocalDate.now(FUSEAU).toString()))));
+        String enClair = "Intervention à deux : " + texte;
+        LocalDate jour = LocalDate.now(FUSEAU).plusDays(7);
+
+        String seule = visite(ici, equipe, louise, jour);
+        mvc.perform(assigner(ici, seule, "Urgence", INTERVENANTE)).andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.conflits[?(@.nature == 'DEUX_INTERVENANTS_REQUIS')].gravite").value("BLOCAGE"))
+                .andExpect(jsonPath("$.conflits[?(@.nature == 'DEUX_INTERVENANTS_REQUIS')].detail").value(enClair));
+        JsonNode aDeux = lire(assigner(ici, seule, "Visite à deux", INTERVENANTE, PILOTE));
+        assertThat(aDeux.get("occurrences").get(0).get("participants")).hasSize(2);
+        assertThat(aDeux.get("avertissementsAcceptes").findValuesAsText("nature"))
+                .doesNotContain("DEUX_INTERVENANTS_REQUIS");
+
+        mvc.perform(comme(put("/api/administration/parametres/planification/conflitDeuxIntervenants"), ici, "admin",
+                "ROLE_TS_ADMINISTRATION").content("{\"valeur\":\"AVERTISSEMENT\"}")).andExpect(status().isOk());
+        String avertie = visite(ici, equipe, louise, jour.plusDays(1));
+        mvc.perform(assigner(ici, avertie, null, INTERVENANTE)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.conflits[?(@.nature == 'DEUX_INTERVENANTS_REQUIS')].gravite")
+                        .value("AVERTISSEMENT"));
+        lire(assigner(ici, avertie, "Collègue en route", INTERVENANTE));
+        assertThat(jdbc.queryForObject("select consignes from avertissement_accepte where etablissement = ? "
+                + "and nature = 'DEUX_INTERVENANTS_REQUIS'", String.class, ici.code())).isEqualTo(enClair);
+        JsonNode agenda = lire(comme(get("/api/planification/agenda").param("vue", "JOUR")
+                .param("jour", jour.plusDays(1).toString()), ici, INTERVENANTE, "ROLE_TS_INTERVENANT"));
+        assertThat(agenda.get("jours").get(0).get("occurrences").get(0).get("participants").get(0)
+                .get("avertissementsAcceptes").toString()).as("relu de la base, la consigne dite").contains(enClair);
+
+        mvc.perform(pilote(post("/api/registre-usagers/" + louise + "/consignes-de-securite/"
+                        + consigne.get("identifiant").asText() + "/retrait"), ici).content("{\"motif\":\"Chien donné\"}"))
+                .andExpect(status().isNoContent());
+        String retiree = visite(ici, equipe, louise, jour.plusDays(2));
+        JsonNode sansConsigne = lire(assigner(ici, retiree, "Compte fédéré", INTERVENANTE));
+        assertThat(sansConsigne.get("avertissementsAcceptes").findValuesAsText("nature"))
+                .doesNotContain("DEUX_INTERVENANTS_REQUIS");
+    }
+
+    @Test
+    @DisplayName("3.5 — la migration 098 sème l'attribut sur les catégories déjà semées, une seule fois")
+    void attributSemeParLaMigration() throws Exception {
+        IdentifiantEtablissement ancien = nouvelEtablissement();
+        UUID aDeux = UUID.randomUUID();
+        UUID risque = UUID.randomUUID();
+        for (Object[] valeur : List.of(new Object[]{aDeux, "INTERVENTION_A_DEUX", 0}, new Object[]{risque,
+                "RISQUE_AU_DOMICILE", 1})) {
+            jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
+                    + "values (?, ?, 'categorie-de-consigne-de-securite', ?, null, ?, true)", valeur[0], ancien.code(),
+                    valeur[1], valeur[2]);
+        }
+        String semence = semenceDeLaMigration();
+        jdbc.update(semence);
+        jdbc.update(semence);
+        String lecture = "select valeur from attribut_referentiel where valeur_id = ? and cle = 'exigeDeuxIntervenants'";
+        assertThat(jdbc.queryForList(lecture, String.class, aDeux)).containsExactly("true");
+        assertThat(jdbc.queryForList(lecture, String.class, risque)).containsExactly("false");
+    }
+
+    /** L'insertion de l'attribut, telle que la migration 098 l'exécute. */
+    private static String semenceDeLaMigration() throws IOException {
+        try (InputStream source = PlanificationSurPostgresTest.class
+                .getResourceAsStream("/db/changelog/098-intervention-a-deux.sql")) {
+            String migration = new String(source.readAllBytes(), StandardCharsets.UTF_8);
+            String semence = migration.substring(migration.indexOf("insert into attribut_referentiel"));
+            return semence.substring(0, semence.indexOf(';'));
+        }
     }
 
     /** Un NAM valide et propre à l'essai : la base refuse deux usagers au même NAM. */

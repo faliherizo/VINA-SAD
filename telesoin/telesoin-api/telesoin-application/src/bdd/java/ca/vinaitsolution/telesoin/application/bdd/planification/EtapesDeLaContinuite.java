@@ -120,7 +120,8 @@ public class EtapesDeLaContinuite {
                 new PlanificationEnMemoire.Competences(), organisation, referentiels.consultation(),
                 etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xC2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
-                        (contexte, intervenant, permission) -> true, etablissement -> RegleDesConflits.parDefaut()),
+                        (contexte, intervenant, permission) -> true, etablissement -> RegleDesConflits.parDefaut(),
+                        (contexte, lesUsagers) -> java.util.Map.of()),
                 new SourcesDeLaPlanification.Dossiers(usagers, new PorteeDAccesAuDossier() {
                     @Override
                     public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,

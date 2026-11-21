@@ -185,14 +185,15 @@ public class TransfererLaCharge {
                 visees.stream().map(OccurrenceDIntervention::intervention).collect(Collectors.toSet()));
         Map<OccurrenceDIntervention, Optional<List<Conflit>>> resultat = new LinkedHashMap<>();
         for (OccurrenceDIntervention occurrence : visees) {
-            resultat.put(occurrence, controler(contexte, occurrence, perimetre.entrant(),
+            resultat.put(occurrence, controler(contexte, occurrence, perimetre,
                     interventions.get(occurrence.intervention())));
         }
         return resultat;
     }
 
     private Optional<List<Conflit>> controler(ContexteAutorisation contexte, OccurrenceDIntervention occurrence,
-                                              String entrant, InterventionPlanifiee intervention) {
+                                              PerimetreDuTransfert perimetre, InterventionPlanifiee intervention) {
+        String entrant = perimetre.entrant();
         try {
             acces.exigerLEquipeCouverte(contexte, occurrence.equipe(), AccesALaPlanification.CONTINUITE);
         } catch (AccesRefuse horsPortee) {
@@ -202,7 +203,9 @@ public class TransfererLaCharge {
                 || occurrence.retraits().stream().anyMatch(retrait -> retrait.intervenant().equals(entrant))) {
             return Optional.empty();
         }
-        return Optional.of(controleur.controler(contexte, List.of(new Placement(occurrence, entrant)),
+        // L'intervenant qui reçoit prend la place de celui qui part : l'effectif de l'occurrence ne change pas.
+        Placement placement = Placement.enRemplacement(occurrence, entrant, perimetre.sortant());
+        return Optional.of(controleur.controler(contexte, List.of(placement),
                 intervention.caracteristiques().competencesRequises()).values().iterator().next());
     }
 

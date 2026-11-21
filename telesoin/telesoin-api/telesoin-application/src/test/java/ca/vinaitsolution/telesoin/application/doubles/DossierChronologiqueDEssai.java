@@ -106,7 +106,8 @@ public final class DossierChronologiqueDEssai {
                 new PlanificationEnMemoire.Competences(), organisation, banc.referentiels.consultation(),
                 // La chronologie ne contrôle aucune assignation : pas de disponibilités à lire.
                 etablissement -> horloge, this::identifiant, new SourcesDeLaPlanification.Controles(null,
-                (contexte, intervenant, permission) -> true, etablissement -> RegleDesConflits.parDefaut()),
+                (contexte, intervenant, permission) -> true, etablissement -> RegleDesConflits.parDefaut(),
+                (contexte, lesUsagers) -> java.util.Map.of()),
                 new SourcesDeLaPlanification.Dossiers(banc.usagers, portee, aucunRattachement(),
                         (contexte, lesUsagers) -> java.util.Map.of()));
         dossier = new ConsulterLeDossierChronologique(new ConsulterLeDossierChronologique.Sources(

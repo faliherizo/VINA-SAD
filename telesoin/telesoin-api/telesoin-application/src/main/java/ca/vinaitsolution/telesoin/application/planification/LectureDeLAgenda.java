@@ -219,17 +219,16 @@ final class LectureDeLAgenda {
         return libelleDeNature(conflit) + " : " + detail(conflit);
     }
 
+    /** Le libellé que porte la nature (ADR-0055) : une nature ajoutée se dit sans retoucher l'agenda. */
     private static String libelleDeNature(Conflit conflit) {
-        String nature = switch (conflit.nature()) {
-            case CHEVAUCHEMENT -> "Chevauchement avec une autre intervention";
-            case INDISPONIBILITE -> "Hors de sa disponibilité (horaire, pause ou absence)";
-            case COMPETENCE_MANQUANTE -> "Compétence ou qualification manquante";
-            case PERMISSION_MANQUANTE -> "Permission de réaliser une intervention planifiée manquante";
-        };
-        return (conflit.gravite() == GraviteDeConflit.BLOCAGE ? "Bloquant — " : "Avertissement — ") + nature;
+        return (conflit.gravite() == GraviteDeConflit.BLOCAGE ? "Bloquant — " : "Avertissement — ")
+                + conflit.nature().libelle();
     }
 
     private String detail(Conflit conflit) {
+        if (!conflit.consignes().isEmpty()) {
+            return String.join("; ", conflit.consignes());
+        }
         if (!conflit.competences().isEmpty()) {
             return conflit.competences().stream()
                     .map(competence -> libelle(ReferentielsDeLaPlanification.COMPETENCE, competence)).sorted()

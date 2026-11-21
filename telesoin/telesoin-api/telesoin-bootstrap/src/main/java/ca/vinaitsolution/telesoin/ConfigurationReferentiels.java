@@ -516,14 +516,20 @@ public class ConfigurationReferentiels {
 
     /**
      * Catégories de consigne de sécurité : les trois que relève l'analyse du critère 3.5 — risque au
-     * domicile, consigne de déplacement, intervention à deux. Aucune n'est clinique.
+     * domicile, consigne de déplacement, intervention à deux. Aucune n'est clinique. L'attribut
+     * « exigeDeuxIntervenants » est lu par le code (ADR-0055) : une consigne de cette catégorie fait contrôler,
+     * à l'assignation, qu'aucun intervenant n'y aille seul; semé à vrai sur la seule « intervention à deux ».
      */
     @Bean
     public TypeDeReferentiel categorieDeConsigneDeSecurite() {
-        return TypeDeReferentiel.declarer(ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, "usager").valeurs(
-                de("RISQUE_AU_DOMICILE", "Risque au domicile").enAnglais("Home hazard"),
-                de("CONSIGNE_DE_DEPLACEMENT", "Consigne de déplacement").enAnglais("Travel instruction"),
-                de("INTERVENTION_A_DEUX", "Intervention à deux").enAnglais("Two-person visit"));
+        String aDeux = ReferentielsDeLaFiche.ATTRIBUT_EXIGE_DEUX_INTERVENANTS;
+        return TypeDeReferentiel.declarer(ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, "usager")
+                .attribut(ChampDeConfiguration.booleen(aDeux, false))
+                .valeurs(de("RISQUE_AU_DOMICILE", "Risque au domicile").enAnglais("Home hazard").avec(aDeux, "false"),
+                        de("CONSIGNE_DE_DEPLACEMENT", "Consigne de déplacement").enAnglais("Travel instruction")
+                                .avec(aDeux, "false"),
+                        de("INTERVENTION_A_DEUX", "Intervention à deux").enAnglais("Two-person visit")
+                                .avec(aDeux, "true"));
     }
 
     /*

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.bdd.planification;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.FicheUsagerEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.HorairesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PlanificationEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
@@ -21,6 +22,8 @@ import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanificatio
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConflit;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueParticipant;
+import ca.vinaitsolution.telesoin.application.usager.ConsignesExigeantDeuxIntervenantsDeLaFiche;
+import ca.vinaitsolution.telesoin.application.usager.GererLesConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
@@ -32,7 +35,14 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
+import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
+import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
+import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
+import io.cucumber.java.fr.Mais;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -44,14 +54,16 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Étapes de « Planifier, assigner et consulter l'agenda selon ses droits » (US-405, CE-01 à CE-08), sur
- * les doubles en mémoire et la disponibilité calculée par le lot E1. Aujourd'hui : lundi 23 novembre 2026,
- * 10 h à Toronto.
+ * les doubles en mémoire et la disponibilité calculée par le lot E1; et de « La consigne qui exige deux
+ * intervenants, à l'assignation » (US-402, ADR-0055), sur les consignes de la fiche lues par leur port.
+ * Aujourd'hui : lundi 23 novembre 2026, 10 h à Toronto.
  */
 public class EtapesDeLaPlanification {
 
@@ -71,6 +83,11 @@ public class EtapesDeLaPlanification {
     private VueAssignation assignation;
     private VueAgenda agendaLu;
     private RuntimeException refus;
+    private RegleDesConflits regle = RegleDesConflits.parDefaut();
+    private DepotsEnMemoire.Usagers usagers;
+    private GererLesConsignesDeSecurite consignes;
+    private IdentifiantUsager louise;
+    private UUID consigne;
 
     private static ContexteAutorisation en(String identifiant, Role role) {
         return new ContexteAutorisation(identifiant, ICI, Set.of(), Set.of(role));
@@ -94,12 +111,17 @@ public class EtapesDeLaPlanification {
                 Arrays.stream(new DayOfWeek[]{DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
                         DayOfWeek.THURSDAY, DayOfWeek.FRIDAY}).map(jour -> new GererLesHoraires.CommandeQuart(jour,
                         LocalTime.of(8, 0), LocalTime.of(16, 0), List.of())).toList(), List.of()));
+        usagers = new DepotsEnMemoire.Usagers();
+        FicheUsagerEnMemoire.Consignes depotDesConsignes = new FicheUsagerEnMemoire.Consignes();
+        consignes = new GererLesConsignesDeSecurite(usagers, depotDesConsignes, referentiels.consultation(),
+                etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xB3, compteur.incrementAndGet()));
         SourcesDeLaPlanification sources = new SourcesDeLaPlanification(new PlanificationEnMemoire.Interventions(),
                 new PlanificationEnMemoire.Competences(), organisation, referentiels.consultation(),
                 etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xB2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
-                        (contexte, intervenant, permission) -> true, etablissement -> RegleDesConflits.parDefaut()),
-                new SourcesDeLaPlanification.Dossiers(new DepotsEnMemoire.Usagers(),
+                        (contexte, intervenant, permission) -> true, etablissement -> regle,
+                        new ConsignesExigeantDeuxIntervenantsDeLaFiche(depotDesConsignes, referentiels.consultation())),
+                new SourcesDeLaPlanification.Dossiers(usagers,
                         PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), Clock.fixed(MAINTENANT, TORONTO)),
                         new RattachementsDeLUsager() {
                             @Override
@@ -119,7 +141,11 @@ public class EtapesDeLaPlanification {
     }
 
     private PlanifierLesInterventions.CommandeIntervention visite(String... competences) {
-        return new PlanifierLesInterventions.CommandeIntervention(sad, null,
+        return visite(null, competences);
+    }
+
+    private PlanifierLesInterventions.CommandeIntervention visite(UUID usager, String... competences) {
+        return new PlanifierLesInterventions.CommandeIntervention(sad, usager,
                 referentiels.valeur(ICI, ReferentielsDeLOrganisation.SERVICE_OFFERT, "SOINS_INFIRMIERS"),
                 referentiels.valeur(ICI, ReferentielsDeLaPlanification.MODE, "VISITE_A_DOMICILE"),
                 referentiels.valeur(ICI, ReferentielsDeLaPlanification.PRIORITE, "REGULIERE"), "Domicile", 45,
@@ -238,6 +264,39 @@ public class EtapesDeLaPlanification {
     @Alors("l'agenda est introuvable")
     public void introuvable() {
         assertThat(refus).isInstanceOf(RessourceIntrouvable.class);
+    }
+
+    @Etantdonné("Louise, dont une consigne « Intervention à deux » en vigueur dit {string}")
+    public void louiseAvecConsigne(String texte) {
+        Usager inscrite = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("TREL48031212"),
+                "Tremblay", "Louise", LocalDate.of(1948, 3, 12), "418-555-0100", null), SourceUsager.SAISIE_MANUELLE,
+                MAINTENANT, "agent");
+        usagers.enregistrer(inscrite);
+        louise = inscrite.identifiant();
+        consigne = UUID.fromString(consignes.consigner(pilote, louise, new GererLesConsignesDeSecurite.CommandeConsigne(
+                referentiels.valeur(ICI, ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, "INTERVENTION_A_DEUX"), texte,
+                LUNDI, null)).identifiant());
+    }
+
+    @Etantdonné("une visite à domicile chez Louise planifiée mardi entre 09:00 et 11:00")
+    public void planifierChezLouise() {
+        occurrence = planifier.planifier(pilote, visite(louise.valeur())).occurrences().getFirst();
+    }
+
+    @Mais("la consigne a été retirée")
+    public void consigneRetiree() {
+        consignes.retirer(pilote, louise, consigne, "Chien donné");
+    }
+
+    @Etantdonné("l'établissement n'en fait qu'un avertissement")
+    public void aDeuxAverti() {
+        regle = new RegleDesConflits(Map.of(NatureDeConflit.DEUX_INTERVENANTS_REQUIS, GraviteDeConflit.AVERTISSEMENT));
+    }
+
+    @Alors("le conflit dit {string}")
+    public void conflitDit(String detail) {
+        assertThat(refus).isInstanceOfSatisfying(AssignationRefusee.class, refusee -> assertThat(refusee.conflits())
+                .extracting(VueConflit::detail).contains(detail));
     }
 
     private static RuntimeException capturer(Runnable geste) {
