@@ -58,12 +58,19 @@ public class SanteAuDossier implements SourceDeLaChronologie {
     }
 
     @Override
+    public boolean estLisible(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return LectureDUneRubrique.estLisible(() -> exigerLaLecture(contexte, usager));
+    }
+
+    @Override
     public List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        return LectureDUneRubrique.siLisible(() -> {
-            contexte.exigerPermission("dossier-sante.dossier.consulter", Role.ROLE_TS_INTERVENANT,
-                    Role.ROLE_TS_PILOTAGE);
-            portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
-        }, () -> lecture.entrees(contexte, usager).stream().map(SanteAuDossier::element).toList());
+        return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte, usager),
+                () -> lecture.entrees(contexte, usager).stream().map(SanteAuDossier::element).toList());
+    }
+
+    private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        contexte.exigerPermission("dossier-sante.dossier.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
     }
 
     private static ElementDeChronologie element(ConsulterLaChronologie.Entree entree) {

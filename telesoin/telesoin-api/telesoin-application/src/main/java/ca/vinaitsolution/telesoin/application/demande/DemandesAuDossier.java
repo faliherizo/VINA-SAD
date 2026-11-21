@@ -62,6 +62,11 @@ public class DemandesAuDossier implements SourceDeLaChronologie, SourceDeLHistor
     }
 
     @Override
+    public boolean estLisible(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return LectureDUneRubrique.estLisible(() -> AccesAuxDemandes.exigerLaConsultation(contexte));
+    }
+
+    @Override
     public List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return LectureDUneRubrique.siLisible(() -> AccesAuxDemandes.exigerLaConsultation(contexte),
                 () -> demandes(contexte, usager).stream().map(DemandesAuDossier::element).toList());

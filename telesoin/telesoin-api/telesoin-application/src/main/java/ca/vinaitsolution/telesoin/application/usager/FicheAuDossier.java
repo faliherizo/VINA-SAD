@@ -42,9 +42,18 @@ public class FicheAuDossier implements SourceDeLHistorique {
     }
 
     @Override
+    public boolean estLisible(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return LectureDUneRubrique.estLisible(() -> exigerLaLecture(contexte));
+    }
+
+    private static void exigerLaLecture(ContexteAutorisation contexte) {
+        contexte.exigerPermission("usager.fiches.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION,
+                Role.ROLE_TS_PILOTAGE);
+    }
+
+    @Override
     public List<ModificationDuDossier> modifications(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        return LectureDUneRubrique.siLisible(() -> contexte.exigerPermission("usager.fiches.consulter",
-                        Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PILOTAGE),
+        return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte),
                 () -> historique.deLUsager(contexte, usager).stream()
                         .map(version -> new ModificationDuDossier(
                                 new ElementDeChronologie.Reference(Integer.toString(version.numero()), RUBRIQUE),

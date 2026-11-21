@@ -60,6 +60,11 @@ public class ConsentementsAuDossier implements SourceDeLaChronologie, SourceDeLH
     }
 
     @Override
+    public boolean estLisible(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return LectureDUneRubrique.estLisible(() -> exigerLaLecture(contexte));
+    }
+
+    @Override
     public List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte), () -> {
             Libelles libelles = libelles(contexte);

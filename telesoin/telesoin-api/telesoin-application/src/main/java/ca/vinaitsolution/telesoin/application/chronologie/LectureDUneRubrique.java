@@ -23,11 +23,20 @@ public final class LectureDUneRubrique {
      * @param lecture ce que la source rend, si la garde passe
      */
     public static <T> List<T> siLisible(Runnable garde, Supplier<List<T>> lecture) {
+        return estLisible(garde) ? lecture.get() : List.of();
+    }
+
+    /**
+     * La garde seule, sans la lecture : vrai si elle passe, faux si elle refuse l'accès (ADR-0054).
+     *
+     * @param garde les vérifications de la source; elle lève {@link AccesRefuse} pour refuser
+     */
+    public static boolean estLisible(Runnable garde) {
         try {
             garde.run();
         } catch (AccesRefuse refus) {
-            return List.of();
+            return false;
         }
-        return lecture.get();
+        return true;
     }
 }

@@ -21,4 +21,11 @@ public interface SourceDeLHistorique {
     Set<RubriqueDuDossier> rubriques();
 
     List<ModificationDuDossier> modifications(ContexteAutorisation contexte, IdentifiantUsager usager);
+
+    /**
+     * Vrai si cette personne a le droit de lire cette rubrique de cet usager : la même garde que la lecture,
+     * permission et portée d'équipe comprises, sans rien lire. L'export du dossier s'en sert pour dire qu'une
+     * rubrique est exclue faute de droit, plutôt que de la confondre avec une rubrique vide (ADR-0054).
+     */
+    boolean estLisible(ContexteAutorisation contexte, IdentifiantUsager usager);
 }

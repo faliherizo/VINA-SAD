@@ -60,6 +60,11 @@ public class InterventionsAuDossier implements SourceDeLaChronologie, SourceDeLH
     }
 
     @Override
+    public boolean estLisible(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return LectureDUneRubrique.estLisible(() -> exigerUneLecture(contexte));
+    }
+
+    @Override
     public List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager) {
         Lues lues = lire(contexte, usager);
         return lues.occurrences().stream()
