@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.servicerendu.AutorisationsDesServices;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
+import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencesPrevues;
 import ca.vinaitsolution.telesoin.domain.servicerendu.PremieresInterventions;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
@@ -29,10 +30,11 @@ public record SourcesDesServicesRendus(DepotServicesRendus services, Ailleurs ai
 
     /**
      * Les autres modules : la planification (occurrences prévues), les demandes et les plans (service
-     * autorisé, première intervention), la structure (équipes) et le registre des usagers (leur nom).
+     * autorisé, première intervention), la structure (équipes), le registre des usagers (leur nom) et les
+     * mandats confiés aux partenaires (ADR-0047).
      */
     public record Ailleurs(OccurrencesPrevues occurrences, AutorisationsDesServices autorisations,
                            PremieresInterventions premieresInterventions, DepotOrganisation organisation,
-                           DepotUsagers usagers) {
+                           DepotUsagers usagers, MandatsDesPartenaires mandats) {
     }
 }

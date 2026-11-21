@@ -1,0 +1,69 @@
+package ca.vinaitsolution.telesoin.persistance;
+
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * Un partenaire et un mandat d'un usager, tels que le lot I (Liquibase 092, ADR-0047) les écrit : la fiche en
+ * version 1 avec son territoire, son service et son responsable, une entente, un compte rattaché, puis un mandat
+ * avec un message et un signalement pris en charge. Le répertoire ne nomme aucun usager : seule la destruction de
+ * fin de contrat l'efface; le mandat, son message et son signalement partent aussi avec l'usager.
+ */
+final class PartenairesDEssai {
+
+    private PartenairesDEssai() {
+    }
+
+    static void peupler(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, UUID usager, String marque) {
+        String ici = etablissement.code();
+        UUID type = valeur(jdbc, ici, "type-de-partenaire", "TYPE-" + marque);
+        UUID service = valeur(jdbc, ici, "service-offert", "SERV-PART-" + marque);
+        UUID nature = valeur(jdbc, ici, "nature-de-signalement-partenaire", "NATURE-" + marque);
+        LocalDateTime le = LocalDateTime.of(2027, 1, 12, 14, 0);
+        UUID partenaire = UUID.randomUUID();
+        jdbc.update("insert into partenaire (identifiant, etablissement, inscrit_par, inscrit_le) values (?, ?, ?, ?)",
+                partenaire, ici, "pilote-" + marque, le);
+        UUID version = UUID.randomUUID();
+        jdbc.update("insert into partenaire_version (identifiant, partenaire_id, etablissement, numero, nom, "
+                + "type_valeur_id, telephone, statut, auteur, inscrite_le) values (?, ?, ?, 1, ?, ?, ?, 'ACTIF', ?, ?)",
+                version, partenaire, ici, "partenaire-" + marque, type, "418-555-0101", "pilote-" + marque, le);
+        jdbc.update("insert into partenaire_version_territoire (identifiant, version_id, etablissement, territoire) "
+                + "values (?, ?, ?, ?)", UUID.randomUUID(), version, ici, "TERRITOIRE-" + marque);
+        jdbc.update("insert into partenaire_version_service (identifiant, version_id, etablissement, service_valeur_id) "
+                + "values (?, ?, ?, ?)", UUID.randomUUID(), version, ici, service);
+        jdbc.update("insert into partenaire_version_responsable (identifiant, version_id, etablissement, rang, nom, "
+                + "courriel) values (?, ?, ?, 1, ?, ?)", UUID.randomUUID(), version, ici, "responsable-" + marque,
+                "responsable@partenaire.ca");
+        UUID entente = UUID.randomUUID();
+        jdbc.update("insert into entente_partenaire (identifiant, partenaire_id, etablissement, reference, debut, "
+                + "inscrite_par, inscrite_le) values (?, ?, ?, ?, ?, ?, ?)", entente, partenaire, ici, "entente-" + marque,
+                LocalDate.of(2027, 1, 1), "pilote-" + marque, le);
+        jdbc.update("insert into entente_partenaire_service (identifiant, entente_id, etablissement, service_valeur_id) "
+                + "values (?, ?, ?, ?)", UUID.randomUUID(), entente, ici, service);
+        jdbc.update("insert into partenaire_compte (identifiant, partenaire_id, etablissement, compte, rattache_par, "
+                + "rattache_le) values (?, ?, ?, ?, ?, ?)", UUID.randomUUID(), partenaire, ici, "compte-" + marque,
+                "admin-" + marque, le);
+        UUID mandat = UUID.randomUUID();
+        jdbc.update("insert into mandat_partenaire (identifiant, etablissement, partenaire_id, entente_id, orientation_id, "
+                + "demande_id, usager_id, equipe_id, service_valeur_id, accepte_par, confie_le) values (?, ?, ?, ?, ?, ?, "
+                + "?, ?, ?, ?, ?)", mandat, ici, partenaire, entente, UUID.randomUUID(), UUID.randomUUID(), usager,
+                UUID.randomUUID(), service, "compte-" + marque, le.plusHours(1));
+        jdbc.update("insert into mandat_message (identifiant, mandat_id, etablissement, usager_id, auteur, cote, ecrit_le, "
+                + "texte) values (?, ?, ?, ?, ?, 'PARTENAIRE', ?, ?)", UUID.randomUUID(), mandat, ici, usager,
+                "compte-" + marque, le.plusHours(2), "message-" + marque);
+        jdbc.update("insert into mandat_signalement (identifiant, mandat_id, etablissement, usager_id, nature_valeur_id, "
+                + "description, signale_par, signale_le, pris_en_charge_par, pris_en_charge_le, suite) values (?, ?, ?, "
+                + "?, ?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), mandat, ici, usager, nature, "ecart-" + marque,
+                "compte-" + marque, le.plusHours(3), "intervenant-" + marque, le.plusHours(4), "suite-" + marque);
+    }
+
+    private static UUID valeur(JdbcTemplate jdbc, String ici, String type, String code) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
+                + "values (?, ?, ?, ?, null, 99, true)", id, ici, type, code.toUpperCase());
+        return id;
+    }
+}

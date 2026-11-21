@@ -49,13 +49,13 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 28 | 24 | 18 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 30 | 26 | 14 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 33 | 12 | 41 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 15 | 3 | 2 ⚪ hors logiciel |
 
 Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2, A4 et G
-(intégrés les 19 et 20 novembre 2026), puis les lots E4 et TI 17 (2026-11-20). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **42** · 🔄 En intégration : **0** ·
-▶ En cours : **0** · ⏳ À traiter : **19** · ⛔ Bloqué : **9**.
+(intégrés les 19 et 20 novembre 2026), puis les lots E4, TI 17 et I (2026-11-20). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **48** · 🔄 En intégration : **0** ·
+▶ En cours : **0** · ⏳ À traiter : **13** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -77,7 +77,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 12 | **E4** Charges de travail et charges de cas | US-413 | 5.10 (5.9 : partiel) | ✅ Fait | E2, G | ADR-0045, Liquibase 091; port `ActivitesDeTravail` sur la planification et les services rendus; à valider : heures directes, rôles semés, territoire de résidence |
 | 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1, 7.2, 7.3, 7.5 (7.4, 7.6 : partiel; 9.1 : facturé à définir) | ✅ Fait | E2 | ADR-0043, Liquibase 089 |
 | 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 (saisie de 7.1) | ⏳ À traiter | E2, G, TI 4 | ADR-0012; question MDM et cache |
-| 15 | **I** Partenaires, portail, prestataires, échanges et notifications | US-424 | 8.1 à 8.6 (achève 2.4) | ⏳ À traiter | C1, G | — |
+| 15 | **I** Partenaires, portail, prestataires, échanges et notifications | US-424 | 8.1 à 8.6 (achève 2.4) | ✅ Fait | C1, G | ADR-0047, Liquibase 092 |
 | 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.4 (11.3 : partiel; 5.9) | ✅ K1 fait (K continu) | C1, E, G | ADR-0034, Liquibase 081; question 11.3 |
 | 17 | **B3** Pièces jointes au dossier | US-418 | 3.7 | ⏳ À traiter | TI 3 (chiffrement) | QR-19 |
 | 18 | **B4** Export complet d'un dossier | US-419 | 3.8 | ⏳ À traiter | B2, B3 | Question : format d'archivage |
@@ -109,7 +109,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | 2.1 | Présente une file de travail filtrable des demandes nouvelles, urgentes, incomplètes,… | ✅ | C1 | US-401 | ✅ Fait | File filtrable et compteurs (ADR-0029) |
 | 2.2 | Permet de prioriser, assigner, réassigner, suspendre, refuser, fermer et rouvrir une demande… | ✅ | C1 | US-401 | ✅ Fait | Cycle de vie configurable, motifs, historique |
 | 2.3 | Permet de calculer les délais entre la réception, l'assignation, la première intervention et… | 🟡 | C1 → G, K | US-401, US-413 | ✅ Fait | Jalons et rapport des délais livrés; reste la 1re intervention tirée des services rendus (lot G) |
-| 2.4 | Permet d'orienter une demande vers une équipe ou un partenaire autorisé et de suivre son… | 🟡 | C1 → I | US-401, US-424 | ✅ Fait | Orientation vers une équipe livrée; reste le partenaire (lot I) |
+| 2.4 | Permet d'orienter une demande vers une équipe ou un partenaire autorisé et de suivre son… | ✅ | C1 → I | US-401, US-424 | ✅ Fait | Équipe (C1) et partenaire autorisé (I) : acceptation, refus, commentaires, statut |
 | 2.5 | Gère les listes d'attente par service avec la date d'inscription, la priorité, les changements… | ✅ | C1 | US-401 | ✅ Fait | Listes d'attente par service |
 | 2.6 | Transmet à I-CLSC, les dates d'ouverture, les statuts, assignations, interventions… | ❌ | J | US-409 | ⛔ Bloqué | Spécifications I-CLSC (QR-24); à défaut, engagement d'intégration documenté |
 | 2.7 | Soutient la continuité des suivis lors d'un changement d'intervenant, d'une absence, d'un… | 🟡 | E3 | US-420 | ⏳ À traiter | Absences, remplacements, transfert en bloc |
@@ -189,12 +189,12 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 8.1 | Maintient un répertoire des partenaires avec leurs coordonnées, territoires, services,… | ❌ | I | US-424 | ⏳ À traiter | Répertoire des partenaires (fondations A1) |
-| 8.2 | Offre un accès partenaire sécurisé (portail) limité aux partenaires autorisés du réseau, dans… | 🟡 | I | US-424 | ⏳ À traiter | Portail partenaire |
-| 8.3 | Permet de gèrer différents types de prestataires du continuum SAD, dont les EÉSAD, RPA, RI,… | 🟡 | I | US-424, US-410 | ⏳ À traiter | EÉSAD et autres prestataires |
-| 8.4 | Permet des échanges bidirectionnels avec les partenaires autorisés relativement aux demandes… | ❌ | I | US-424 | ⏳ À traiter | Échanges bidirectionnels |
-| 8.5 | Permet aux partenaires de confirmer les services dispensés et de signaler les écarts ou… | ❌ | I | US-424 | ⏳ À traiter | Confirmation des services par le partenaire |
-| 8.6 | Notifie les partenaires des nouvelles demandes, modifications, échéances et actions requises. | ❌ | I | US-424 | ⏳ À traiter | Notifications aux partenaires |
+| 8.1 | Maintient un répertoire des partenaires avec leurs coordonnées, territoires, services,… | ✅ | I | US-424 | ✅ Fait | Répertoire en versions, ententes, capacité, responsables, statut (ADR-0047) |
+| 8.2 | Offre un accès partenaire sécurisé (portail) limité aux partenaires autorisés du réseau, dans… | 🟡 | I | US-424 | ✅ Fait | Portail et rôle partenaire livrés; reste documents et pièces jointes (3.7), provisionnement (Q-8.2/8.3) |
+| 8.3 | Permet de gèrer différents types de prestataires du continuum SAD, dont les EÉSAD, RPA, RI,… | 🟡 | I | US-424, US-410 | ✅ Fait | Types et règles par type, mandat comme titre d'accès; reste règles complètes par type, essai d'architecture d'isolement |
+| 8.4 | Permet des échanges bidirectionnels avec les partenaires autorisés relativement aux demandes… | 🟡 | I | US-424 | ✅ Fait | Orientation, réponse, commentaires, messages; reste pièces jointes (stockage chiffré), disponibilités |
+| 8.5 | Permet aux partenaires de confirmer les services dispensés et de signaler les écarts ou… | 🟡 | I | US-424 | ✅ Fait | Mécanisme `PAR_LE_PARTENAIRE` et signalements; reste services non planifiés dans la plateforme (Q-7.6) |
+| 8.6 | Notifie les partenaires des nouvelles demandes, modifications, échéances et actions requises. | 🟡 | I | US-424 | ✅ Fait | Avis du portail; reste l'envoi externe (courriel neutre) |
 
 #### 9. Ententes et conciliation financière
 
@@ -370,3 +370,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-20 | Lot TI 14 — Devis 13.11, 16.3, 16.4, 16.5, 14.7 | (agent) Nomenclature CycloneDX 1.6 : profil Maven `sbom` (cyclonedx-maven-plugin 2.9.1), scripts npm `sbom` (cyclonedx-npm 7.0.1, verrou seul), repli hors ligne testé (19 essais, 100 % des lignes) et `outils/produire-sbom.sh [--reseau]`; profil `vulnerabilites` (Dependency-Check 12.1.3, CVSS ≥ 7 : 0 sur l'API), `audit:vulnerabilites` (npm : 1 paquet élevé interface, 15 mobile), `.github/dependabot.yml`, workflow `securite-chaine-de-livraison.yml` (Trivy); politique des vulnérabilités et correctifs (≤ 21 jours, mesure compensatoire), registre avec exemple de rapport, processus de changement (ADR-0046). 13.11, 14.7, 16.3, 16.4, 16.5 📄 → 🟡. Vérifié : `mvn -o -q clean verify` vert (836 essais du démarrage), Karma 867/867 (lignes 97,5 %), générateur 19/19 |
 | 2026-11-20 | Lot E4 (US-413) — Devis 5.9, 5.10 | (agent) Charge de travail planifiée contre réalisée par équipe et par intervenant (période ≤ 92 jours, territoire de résidence, type d'activité), lue par un port sur la planification et les services rendus; attributions datées d'un usager à un intervenant en ajout seul (rôle `role-aupres-de-l-usager`, pivot exclusif), historique, charge par intervenant comparée à la cible du port d'attache, répartition par territoire et par programme (ADR-0045, Liquibase 091). 5.10 🟡 → ✅; 5.9 reste 🟡 (heures directes non distinguées : aucune donnée) |
 | 2026-11-20 | Lot TI 17 — Devis 23.5, 23.10 | (agent) Relais TURN sur 443/TLS : coturn distinct, TLS seul, borné au seul serveur média (`docker-compose.relais.yml`, hors pile par défaut); identifiants éphémères (HMAC-SHA1, 4 h, propres au participant) calculés par l'API sous `TELESOIN_RELAIS_SECRET` et remis avec le jeton d'appel au seul participant admis (`RelaisTurn`, `EmetteurJetonAvecRelais`, `AccesRelaisMedia`), démarrage refusé sans adresse `turns:…:443`; le client web les passe en `rtcConfig.iceServers`, rien sinon. Fiche réseau et déclaration 23.5 (`02_architecture/11_fiche_reseau_et_securite_des_postes.md`), ADR-0048. 23.5, 23.10 📄 → 🟡 : aucun essai réel derrière un pare-feu 443 possible ici; 443 public du relais, domaine et certificat dépendent de l'hébergeur |
+| 2026-11-20 | Lot I (US-424) — Devis 2.4, 8.1 à 8.6 | (agent) Répertoire des partenaires en versions (types EÉSAD, RPA, RI, RTF, autre fournisseur; règles par type `accesAuPortail`, `confirmeLesServices`), ententes de base, comptes rattachés au rôle `ROLE_TS_PARTENAIRE`, orientation vers un partenaire autorisé dont l'acceptation confie un mandat (titre d'accès borné par le consentement « partenaires »), messages et signalements en ajout seul, confirmation par le partenaire (mécanisme de plus, ADR-0043), avis du portail (ADR-0047, Liquibase 092). 2.4 🟡 → ✅; 8.1 ❌ → ✅; 8.4, 8.5, 8.6 ❌ → 🟡; 8.2, 8.3 restent 🟡 (pièces jointes, envoi externe, provisionnement) |

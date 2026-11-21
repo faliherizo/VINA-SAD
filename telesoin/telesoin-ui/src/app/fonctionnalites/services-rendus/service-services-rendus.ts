@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 
-export type Mecanisme = 'PAR_L_INTERVENANT' | 'SAISIE_ADMINISTRATIVE';
+export type Mecanisme = 'PAR_L_INTERVENANT' | 'SAISIE_ADMINISTRATIVE' | 'PAR_LE_PARTENAIRE';
 export type Nature =
   | 'REALISE'
   | 'PARTIELLEMENT_REALISE'
@@ -147,6 +147,7 @@ export interface CommandeConstat {
 export const LIBELLES_DES_MECANISMES: Readonly<Record<Mecanisme, string>> = {
   PAR_L_INTERVENANT: 'Confirmation par l’intervenant',
   SAISIE_ADMINISTRATIVE: 'Saisie administrative a posteriori',
+  PAR_LE_PARTENAIRE: 'Confirmation par le partenaire',
 };
 
 export const LIBELLES_DES_SITUATIONS: Readonly<Record<Situation, string>> = {

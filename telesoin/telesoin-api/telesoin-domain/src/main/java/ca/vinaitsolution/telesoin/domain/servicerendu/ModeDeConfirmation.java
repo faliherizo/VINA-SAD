@@ -5,8 +5,9 @@ package ca.vinaitsolution.telesoin.domain.servicerendu;
  * une stratégie codée — qui peut l'employer, sur quelle occurrence, avec quelle preuve. L'établissement
  * choisit lesquels il offre (paramètre du module) et à quels profils, par les permissions de leurs rôles.
  *
- * <p>Seuls deux mécanismes sont livrés : la question 7.6 du Devis (signature de l'usager, géolocalisation,
- * appel, portail partenaire) reste ouverte, et aucun n'est inventé d'ici là.
+ * <p>Trois mécanismes sont livrés : l'intervenant, la saisie administrative et, depuis le lot I (critère 8.5,
+ * ADR-0047), le partenaire sous mandat. La question 7.6 du Devis (signature de l'usager, géolocalisation,
+ * appel) reste ouverte, et aucun autre n'est inventé d'ici là.
  */
 public enum ModeDeConfirmation {
 
@@ -16,7 +17,12 @@ public enum ModeDeConfirmation {
      * Une personne de l'administration le saisit a posteriori, d'après une pièce qu'elle cite (feuille de
      * route, appel de l'intervenant) : la provenance est obligatoire.
      */
-    SAISIE_ADMINISTRATIVE("saisieAdministrative", true);
+    SAISIE_ADMINISTRATIVE("saisieAdministrative", true),
+    /**
+     * Le partenaire confirme le service qu'il a rendu sous un mandat en cours (critère 8.5, ADR-0047), depuis
+     * son portail : sur une occurrence issue de la demande qui lui est confiée, et si son type le permet.
+     */
+    PAR_LE_PARTENAIRE("confirmationParLePartenaire", false);
 
     private final String parametre;
     private final boolean exigeUneProvenance;

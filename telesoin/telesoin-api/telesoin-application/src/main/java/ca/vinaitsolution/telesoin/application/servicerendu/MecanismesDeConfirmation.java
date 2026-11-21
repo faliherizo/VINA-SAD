@@ -23,9 +23,13 @@ final class MecanismesDeConfirmation {
         livres.forEach(mecanisme -> parMode.put(mecanisme.mode(), mecanisme));
     }
 
-    /** Les deux mécanismes livrés; la question 7.6 du Devis dira s'il en faut d'autres. */
+    /**
+     * Les trois mécanismes livrés, dont celui du partenaire sous mandat (critère 8.5, ADR-0047); la question 7.6
+     * du Devis dira s'il en faut d'autres.
+     */
     static MecanismesDeConfirmation livres() {
-        return new MecanismesDeConfirmation(List.of(new ConfirmationParLIntervenant(), new SaisieAdministrative()));
+        return new MecanismesDeConfirmation(List.of(new ConfirmationParLIntervenant(), new SaisieAdministrative(),
+                new ConfirmationParLePartenaire()));
     }
 
     /** Les mécanismes que la personne peut employer sur cette occurrence. */

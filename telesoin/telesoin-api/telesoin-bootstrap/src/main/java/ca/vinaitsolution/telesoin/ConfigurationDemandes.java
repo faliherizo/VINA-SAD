@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.demande.ConsulterLesDemandes;
 import ca.vinaitsolution.telesoin.application.demande.DemandesAuDossier;
@@ -62,8 +64,9 @@ public class ConfigurationDemandes {
     }
 
     @Bean
-    public OrienterLesDemandes orienterLesDemandes(DepotOrientations orientations) {
-        return new OrienterLesDemandes(sources, orientations);
+    public OrienterLesDemandes orienterLesDemandes(DepotOrientations orientations, PartenairesDestinataires partenaires,
+                                                   ConsentementsParFinalite consentements) {
+        return new OrienterLesDemandes(sources, orientations, partenaires, consentements);
     }
 
     @Bean

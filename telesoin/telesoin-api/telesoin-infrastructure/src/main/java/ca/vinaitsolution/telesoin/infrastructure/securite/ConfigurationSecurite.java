@@ -306,6 +306,9 @@ public class ConfigurationSecurite {
                                 // Lot E4 (ADR-0045) : charges de travail et de cas décident par permission
                                 // et portée d'équipe.
                                 "/api/charges/**",
+                                // Lot I (ADR-0047) : répertoire, mandats et portail des partenaires décident par
+                                // permission, partenaire rattaché, mandat et portée d'équipe.
+                                "/api/partenaires/**", "/api/mandats-partenaires/**", "/api/portail-partenaire/**",
                                 // Lot K1 (ADR-0034) : le dictionnaire des interventions et des services décide
                                 // par permission dans son cas d'utilisation.
                                 "/api/dictionnaire-des-interventions/**",

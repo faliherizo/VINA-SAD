@@ -213,7 +213,7 @@ class ServiceRenduTest {
             assertThat(vides.tolerance()).isEqualTo(Duration.ofMinutes(15));
             assertThat(new ReglesDesServicesRendus(Set.of(), null, Duration.ofMinutes(-1)).tolerance())
                     .isEqualTo(Duration.ofMinutes(15));
-            assertThat(ReglesDesServicesRendus.parDefaut().modesOfferts()).hasSize(2);
+            assertThat(ReglesDesServicesRendus.parDefaut().modesOfferts()).hasSize(3);
 
             ReglesDesServicesRendus intervenantSeul = new ReglesDesServicesRendus(
                     Set.of(ModeDeConfirmation.PAR_L_INTERVENANT), new RegleDeJustification(Set.of()), Duration.ZERO);
