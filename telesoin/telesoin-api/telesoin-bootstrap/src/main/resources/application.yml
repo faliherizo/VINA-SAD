@@ -336,6 +336,10 @@ telesoin:
     # Sans valeur de repli : une adresse de retour par défaut pointerait vers la machine locale, et
     # chaque fournisseur refuserait la connexion sans que rien ne dise pourquoi.
     retour: ${TELESOIN_FEDERATION_RETOUR}
+  evaluation:
+    # Sans valeur de repli : le sel de développement est public (il est dans ce dépôt), et des
+    # extractions pseudonymisées sous ce sel se réidentifieraient par simple recalcul (Devis 18.11).
+    sel-pseudonymisation: ${TELESOIN_SEL_PSEUDONYMISATION}
 
 # ------------------------------------------------------------ Témoin de session, en production
 #

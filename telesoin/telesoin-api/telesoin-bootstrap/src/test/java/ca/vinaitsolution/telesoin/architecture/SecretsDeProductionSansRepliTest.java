@@ -1,0 +1,71 @@
+package ca.vinaitsolution.telesoin.architecture;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.FileSystemResource;
+
+/**
+ * Devis 18.11 : aucun secret connu de tous ne part en production. Le profil {@code prod} ne donne aucune
+ * valeur de repli aux secrets — l'application refuse de démarrer plutôt que de partir avec une valeur
+ * inscrite dans ce dépôt —, et la pile Docker, qui active ce profil, exige chacun d'eux du {@code .env}.
+ *
+ * <p>Le sel de pseudonymisation en est : publié ici, il permettrait de réidentifier une extraction par
+ * simple recalcul.
+ */
+@DisplayName("Secrets de production sans valeur de repli (Devis 18.11)")
+class SecretsDeProductionSansRepliTest {
+
+    private static final Path CONFIGURATION = Path.of("src/main/resources/application.yml");
+    private static final Path PILE = Path.of("../../docker-compose.yml");
+
+    private static PropertySource<?> profilDeProduction() throws IOException {
+        List<PropertySource<?>> documents = new YamlPropertySourceLoader()
+                .load("application", new FileSystemResource(CONFIGURATION));
+        return documents.stream()
+                .filter(document -> "prod".equals(document.getProperty("spring.config.activate.on-profile")))
+                .findFirst().orElseThrow(() -> new AssertionError("aucun document de profil prod"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"telesoin.evaluation.sel-pseudonymisation", "telesoin.media.cle-api",
+        "telesoin.media.secret-api", "spring.datasource.password"})
+    @DisplayName("le profil prod lit le secret de l'environnement, sans repli")
+    void sansRepliEnProduction(String propriete) throws IOException {
+        Object valeur = profilDeProduction().getProperty(propriete);
+
+        assertThat(valeur).as(propriete).isNotNull();
+        assertThat(valeur.toString()).as(propriete).matches("\\$\\{[A-Z_]+}");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"TELESOIN_SEL_PSEUDONYMISATION", "TELESOIN_MEDIA_CLE", "TELESOIN_MEDIA_SECRET",
+        "TELESOIN_BD_MOTDEPASSE"})
+    @DisplayName("la pile Docker exige le secret du .env à chaque usage")
+    void exigeParLaPile(String variable) throws IOException {
+        List<String> usages = Files.readAllLines(PILE, StandardCharsets.UTF_8).stream()
+                .filter(ligne -> ligne.contains("${" + variable)).toList();
+
+        assertThat(usages).as(variable).isNotEmpty()
+                .allSatisfy(ligne -> assertThat(ligne).contains("${" + variable + ":?"));
+    }
+
+    @Test
+    @DisplayName("le sel de développement reste un repli hors production, nommé comme tel")
+    void selDeDeveloppementHorsProduction() throws IOException {
+        String configuration = Files.readString(CONFIGURATION, StandardCharsets.UTF_8);
+
+        assertThat(configuration).contains("${TELESOIN_SEL_PSEUDONYMISATION:sel-de-developpement-non-secret}");
+    }
+}

@@ -463,6 +463,10 @@ TELESOIN_PORT_MEDIA_UDP=30300
 # « environment » de l'API; l'écran d'exploitation ne les désigne que par « env:OIDC_<ETABLISSEMENT> ».
 TELESOIN_FEDERATION_RETOUR=https://telesoin.vinaitsolution.com/api/session/federation/retour
 
+# ── Sel de pseudonymisation des extractions (obligatoire, sans repli) ──
+# Secret et STABLE : ne jamais le changer une fois des extractions produites.
+TELESOIN_SEL_PSEUDONYMISATION=REMPLACER   # openssl rand -hex 32
+
 # ── Aide à l'interprétation (facultative) ──
 # VIDE = rédacteur LOCAL : aucun renseignement de santé ne quitte le parc.
 # C'est le réglage par défaut, et le bon (§1.3, §17).
