@@ -163,7 +163,7 @@ test.describe('Conception enrichie (critères 4.3, 4.9 et 4.10)', () => {
     await page.locator('[id$="-enregistrer-structure"]').click();
     await expect(page.getByText('Sections et validations enregistrées.').first()).toBeVisible();
 
-    await page.getByRole('group', { name: "Contextes d'intervention" }).getByRole('checkbox', { name: 'Visite à domicile' })
+    await page.getByRole('group', { name: "Contextes d'intervention", exact: true }).getByRole('checkbox', { name: 'Visite à domicile' })
       .check();
     await page.locator('[id$="-enregistrer-applicabilite"]').click();
     await expect(page.getByText("Règle d'applicabilité enregistrée.").first()).toBeVisible();

@@ -109,7 +109,7 @@ const AUCUN_CIBLAGE: CiblageDeGabarit = {
           <div class="dimensions">
             @for (dimension of dimensions; track dimension.cle) {
               <fieldset class="dimension">
-                <legend>{{ dimension.libelle }}</legend>
+                <legend>{{ dimension.libelle }}<span class="ts-lecteur-ecran"> du gabarit</span></legend>
                 @for (option of offertes[dimension.cle]; track option.code) {
                   <label class="case">
                     <input type="checkbox" [checked]="estCochee(dimension.cle, option.code)"

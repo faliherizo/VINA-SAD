@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 
 import { gardeDesSaisiesProtegees } from './garde-des-saisies-protegees';
-import { SaisieProtegee, SaisiesProtegees } from './saisies-protegees';
+import { SaisieProtegee } from './saisie-protegee';
+import { SaisiesProtegees } from './saisies-protegees';
 
 /** Prévention de la perte de données à la sortie d'un écran (Devis 4.5, ADR-0057). */
 describe('Saisies protégées', () => {

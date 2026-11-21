@@ -12,7 +12,8 @@ import {
   untracked,
 } from '@angular/core';
 
-import { SaisieProtegee, SaisiesProtegees } from '../noyau/saisies-protegees';
+import { SaisieProtegee } from '../noyau/saisie-protegee';
+import { SaisiesProtegees } from '../noyau/saisies-protegees';
 import { Dialogue } from './dialogue';
 import { VueTypePermis } from './service-dossier-clinique';
 import {
