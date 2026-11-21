@@ -89,6 +89,11 @@ class ExportDuDossierSurPostgresTest extends SurPostgresReel {
         UUID identifiant = UUID.fromString(louise);
         ConsignationDEssai.peupler(jdbc, ici, identifiant, "b4");
         FicheUsagerDEssai.peupler(jdbc, ici, identifiant, "b4");
+        // Les jeux d'essai partagés sèment leurs valeurs de référentiel sans libellé; une valeur réelle en porte
+        // toujours un en français, que la lecture des rubriques exige.
+        jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) select v.id, 'fr-CA', v.code "
+                + "from valeur_referentiel v where v.etablissement = ? and not exists (select 1 from "
+                + "libelle_referentiel l where l.valeur_id = v.id and l.langue = 'fr-CA')", ici.code());
 
         MockHttpServletResponse reponse = mvc.perform(comme(get("/api/registre-usagers/" + louise + "/dossier/export"),
                 ici, PILOTE, "ROLE_TS_PILOTAGE")).andExpect(status().isOk()).andReturn().getResponse();
