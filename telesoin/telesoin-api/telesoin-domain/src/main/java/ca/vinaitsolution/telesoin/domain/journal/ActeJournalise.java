@@ -526,7 +526,14 @@ public enum ActeJournalise {
      * consignes de sécurité en vigueur : c'est une lecture nominative, sans être un acte clinique.
      */
     SUIVRE_LES_INTERVENTIONS("Consultation du suivi des interventions d'une équipe : états, usagers et consignes",
-            false);
+            false),
+
+    /*
+     * Export du dossier d'un usager (critère 3.8 du Devis, ADR-0054). L'archive emporte toutes les rubriques que
+     * la personne peut lire : c'est une lecture clinique, et une extraction au sens du critère 16.13.
+     */
+    EXPORTER_LE_DOSSIER_D_UN_USAGER("Export du dossier d'un usager : rubriques lisibles, document, contenu structuré "
+            + "et manifeste", true);
 
     private final String libelle;
     private final boolean clinique;

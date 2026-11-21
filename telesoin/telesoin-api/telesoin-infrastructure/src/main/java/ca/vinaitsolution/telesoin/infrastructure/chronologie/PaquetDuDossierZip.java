@@ -1,0 +1,97 @@
+package ca.vinaitsolution.telesoin.infrastructure.chronologie;
+
+import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
+import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.springframework.stereotype.Component;
+
+/**
+ * Archive ZIP de l'export d'un dossier (critère 3.8, ADR-0054) :
+ *
+ * <ul>
+ *   <li>{@code dossier.pdf} — le document lisible et imprimable;</li>
+ *   <li>{@code rubriques/<rubrique>.json} — le contenu structuré de chaque rubrique incluse;</li>
+ *   <li>{@code manifeste.json} — l'origine (usager, établissement, date, auteur), le format d'archivage tel
+ *       qu'il est, l'empreinte SHA-256 et la taille de chaque autre fichier, les rubriques incluses et
+ *       celles exclues avec leur raison, et les limites connues de l'export.</li>
+ * </ul>
+ *
+ * <p>Le manifeste ne peut pas contenir sa propre empreinte, ni celle de l'archive : celle-ci accompagne la
+ * réponse et s'affiche à l'écran. Les entrées sont datées de l'export, non de l'horloge du serveur.
+ */
+@Component
+public class PaquetDuDossierZip implements ProducteurDuPaquetDuDossier {
+
+    static final String DOCUMENT = "dossier.pdf";
+    static final String MANIFESTE = "manifeste.json";
+
+    @Override
+    public PaquetDuDossier produire(DossierExporte dossier) {
+        ByteArrayOutputStream octets = new ByteArrayOutputStream();
+        ecrire(dossier, octets);
+        byte[] archive = octets.toByteArray();
+        return new PaquetDuDossier(nomDeFichier(dossier), archive, sha256(archive));
+    }
+
+    /* Visible des essais : une destination qui échoue rend le rattrapage atteignable. */
+    static void ecrire(DossierExporte dossier, OutputStream destination) {
+        long date = dossier.entete().produitLe().toInstant().toEpochMilli();
+        try (ZipOutputStream zip = new ZipOutputStream(destination, StandardCharsets.UTF_8)) {
+            List<DossierEnJson.Fichier> fichiers = new ArrayList<>();
+            fichiers.add(ajouter(zip, date, DOCUMENT, DossierEnPdf.rendre(dossier)));
+            for (DossierExporte.RubriqueExportee rubrique : dossier.incluses()) {
+                fichiers.add(ajouter(zip, date, DossierEnJson.fichierDe(rubrique),
+                        DossierEnJson.rubrique(dossier, rubrique)));
+            }
+            ajouter(zip, date, MANIFESTE, DossierEnJson.manifeste(dossier, fichiers));
+        } catch (IOException echec) {
+            throw new UncheckedIOException("Archive du dossier impossible à écrire.", echec);
+        }
+    }
+
+    /** Sans nom ni NAM : l'identifiant du registre et le jour de l'export, au calendrier de l'établissement. */
+    static String nomDeFichier(DossierExporte dossier) {
+        return "dossier-%s-%s.zip".formatted(dossier.entete().usager().identifiant().valeur(),
+                dossier.entete().produitLe().toLocalDate());
+    }
+
+    private static DossierEnJson.Fichier ajouter(ZipOutputStream zip, long date, String nom, byte[] contenu)
+            throws IOException {
+        ZipEntry entree = new ZipEntry(nom);
+        entree.setTime(date);
+        zip.putNextEntry(entree);
+        zip.write(contenu);
+        zip.closeEntry();
+        return new DossierEnJson.Fichier(nom, contenu.length, sha256(contenu));
+    }
+
+    static String sha256(byte[] contenu) {
+        return HexFormat.of().formatHex(condensat("SHA-256").digest(contenu));
+    }
+
+    /*
+     * L'algorithme est un paramètre pour une seule raison, comme dans EmpreinteEnFlux : le rattrapage imposé
+     * par MessageDigest devient atteignable par un essai.
+     */
+    static MessageDigest condensat(String algorithme) {
+        try {
+            return MessageDigest.getInstance(algorithme);
+        } catch (NoSuchAlgorithmException absent) {
+            // Toute JVM conforme fournit SHA-256 : son absence est une installation défectueuse.
+            throw new IllegalStateException("L'algorithme « %s » devrait être disponible.".formatted(algorithme),
+                    absent);
+        }
+    }
+}

@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.chronologie.ConsulterLeDossierChronologique;
+import ca.vinaitsolution.telesoin.application.chronologie.ExporterLeDossier;
 import ca.vinaitsolution.telesoin.application.consentement.ConsentementsAuDossier;
 import ca.vinaitsolution.telesoin.application.intervention.NotesAuDossier;
 import ca.vinaitsolution.telesoin.application.intervention.SeuilDeNoteTardive;
@@ -14,6 +15,7 @@ import ca.vinaitsolution.telesoin.application.sante.SanteAuDossier;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.usager.FicheAuDossier;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
+import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLHistorique;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLaChronologie;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotDeclarationsDeConsentement;
@@ -49,6 +51,17 @@ public class ConfigurationChronologieDuDossier {
             PorteeDuDossier portee, ParametresDEtablissement calendrier, GardeDesModules garde) {
         return new ConsulterLeDossierChronologique(new ConsulterLeDossierChronologique.Sources(chronologie, historique),
                 new ConsulterLeDossierChronologique.Acces(usagers, portee, calendrier, garde::modulesOfferts));
+    }
+
+    /** Export du dossier (critère 3.8, ADR-0054) : les mêmes sources, sous une permission propre. */
+    @Bean
+    public ExporterLeDossier exporterLeDossier(List<SourceDeLaChronologie> chronologie,
+                                               List<SourceDeLHistorique> historique, DepotUsagers usagers,
+                                               PorteeDuDossier portee, ParametresDEtablissement calendrier,
+                                               GardeDesModules garde, ProducteurDuPaquetDuDossier producteur) {
+        return new ExporterLeDossier(new ConsulterLeDossierChronologique.Sources(chronologie, historique),
+                new ConsulterLeDossierChronologique.Acces(usagers, portee, calendrier, garde::modulesOfferts),
+                producteur);
     }
 
     @Bean

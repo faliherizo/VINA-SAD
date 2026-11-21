@@ -57,6 +57,11 @@ public class PlansAuDossier implements SourceDeLaChronologie, SourceDeLHistoriqu
     }
 
     @Override
+    public boolean estLisible(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return LectureDUneRubrique.estLisible(() -> exigerLaLecture(contexte, usager));
+    }
+
+    @Override
     public List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte, usager), () -> {
             ZoneId fuseau = calendrier.horlogeDe(contexte.etablissement()).getZone();

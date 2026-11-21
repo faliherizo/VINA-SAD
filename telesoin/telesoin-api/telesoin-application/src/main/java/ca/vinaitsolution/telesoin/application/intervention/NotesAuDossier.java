@@ -72,6 +72,11 @@ public class NotesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriqu
     }
 
     @Override
+    public boolean estLisible(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return LectureDUneRubrique.estLisible(() -> exigerLaLecture(contexte, usager));
+    }
+
+    @Override
     public List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte, usager), () -> {
             Lecture lecture = lire(contexte, usager);

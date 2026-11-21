@@ -91,6 +91,11 @@ public class ConfigurationRoles {
      */
     private static final String CHRONOLOGIE = "usager.chronologie.consulter";
     /*
+     * Export complet du dossier (critère 3.8, ADR-0054) : une extraction nominative de tout ce qu'on peut lire,
+     * confiée au seul pilotage clinique par défaut. L'établissement l'accorde à d'autres rôles s'il le décide.
+     */
+    private static final String EXPORT_DU_DOSSIER = "usager.dossier.exporter";
+    /*
      * Demandes de services (critères 2.1 à 2.5, ADR-0029) : l'inscription reçoit les demandes et lit la
      * file et les listes; l'intervenant et le pilotage clinique les traitent, les orientent et tiennent
      * les listes d'attente.
@@ -253,7 +258,7 @@ public class ConfigurationRoles {
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE, FICHES_CONSULTER, CONSIGNES_CONSULTER,
                         CONSIGNES_GERER, PLANS_CONSULTER, "rapports.detail.consulter", "rapports.vues.partager",
-                        DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS, CHRONOLOGIE)),
+                        DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS, CHRONOLOGIE, EXPORT_DU_DOSSIER)),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,
