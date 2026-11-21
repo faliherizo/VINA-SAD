@@ -2,7 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 
-import { SaisieProtegee, SaisiesProtegees, gardeDesSaisiesProtegees } from './saisies-protegees';
+import { gardeDesSaisiesProtegees } from './garde-des-saisies-protegees';
+import { SaisieProtegee, SaisiesProtegees } from './saisies-protegees';
 
 /** Prévention de la perte de données à la sortie d'un écran (Devis 4.5, ADR-0057). */
 describe('Saisies protégées', () => {
@@ -32,7 +33,7 @@ describe('Saisies protégées', () => {
     const enregistree = saisie(false, false);
     protegees.proteger(enregistree);
 
-    expect(protegees.aDesModificationsNonEnregistrees()).toBeFalse();
+    expect(protegees['resteAEnregistrer']()).toBeFalse();
     expect(await protegees.confirmerLaSortie()).toBeTrue();
     expect(enregistree.demandes).toBe(0);
   });
@@ -41,7 +42,7 @@ describe('Saisies protégées', () => {
     const retient = saisie(true, false);
     const lever = protegees.proteger(retient);
 
-    expect(protegees.aDesModificationsNonEnregistrees()).toBeTrue();
+    expect(protegees['resteAEnregistrer']()).toBeTrue();
     expect(await protegees.confirmerLaSortie()).toBeFalse();
     lever();
     const laisse = saisie(true, true);

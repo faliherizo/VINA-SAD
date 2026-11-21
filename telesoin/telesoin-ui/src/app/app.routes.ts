@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { gardeAuthentification } from './noyau/garde-authentification';
-import { gardeDesSaisiesProtegees } from './noyau/saisies-protegees';
+import { gardeDesSaisiesProtegees } from './noyau/garde-des-saisies-protegees';
 import { gardeEcranOuvert } from './noyau/garde-ecran-ouvert';
 import { gardePermission, gardeRoles } from './noyau/garde-role';
 

@@ -1,5 +1,4 @@
 import { DOCUMENT } from '@angular/common';
-import { CanDeactivateFn } from '@angular/router';
 import { DestroyRef, Injectable, inject } from '@angular/core';
 
 /**
@@ -16,7 +15,7 @@ export interface SaisieProtegee {
  * Prévention de la perte de données à la sortie d'un écran.
  *
  * <p>Deux sorties, deux réponses. Une navigation dans l'application passe par la garde de route
- * ({@link gardeDesSaisiesProtegees}), qui laisse la saisie ouvrir son propre dialogue — accessible, à trois
+ * ({@link gardeDesSaisiesProtegees}, dans son propre fichier), qui laisse la saisie ouvrir son propre dialogue — accessible, à trois
  * choix. Fermer l'onglet ou recharger la page ne laisse au navigateur que son avertissement natif : c'est le
  * seul que la page puisse déclencher à ce moment, et il vaut mieux que rien.
  */
@@ -27,7 +26,7 @@ export class SaisiesProtegees {
   constructor() {
     const fenetre = inject(DOCUMENT).defaultView;
     const avertir = (evenement: Event): void => {
-      if (this.aDesModificationsNonEnregistrees()) {
+      if (this.resteAEnregistrer()) {
         evenement.preventDefault();
       }
     };
@@ -41,7 +40,7 @@ export class SaisiesProtegees {
     return () => this.saisies.delete(saisie);
   }
 
-  aDesModificationsNonEnregistrees(): boolean {
+  private resteAEnregistrer(): boolean {
     return [...this.saisies].some((saisie) => saisie.aDesModificationsNonEnregistrees());
   }
 
@@ -55,6 +54,3 @@ export class SaisiesProtegees {
     return true;
   }
 }
-
-/** Garde de route : on ne quitte pas un écran sans avoir décidé du sort d'une saisie non enregistrée. */
-export const gardeDesSaisiesProtegees: CanDeactivateFn<unknown> = () => inject(SaisiesProtegees).confirmerLaSortie();

@@ -45,6 +45,10 @@
         {
           "titre": "En cas de difficulté",
           "texte": "« Ce code est déjà pris par un brouillon existant » : ouvrez ce brouillon, ou choisissez un autre code. Une expression refusée indique la position du caractère à corriger. Un formulaire destiné à l'usager ne peut pas utiliser les nouveautés : l'application mobile ne sait pas les afficher."
+        },
+        {
+          "titre": "Gabarits de notes d'intervention",
+          "texte": "Au bas de l'écran : un gabarit propose un texte de départ, et au besoin un type de note, à l'intervenante qui rédige. Cochez, par dimension (professions, rôles, services, programmes, territoires, contextes d'intervention), à qui il s'adresse; une dimension sans case cochée ne restreint rien. Chaque enregistrement est une version nouvelle; « Retirer » cesse de le proposer sans toucher aux brouillons ni aux notes déjà écrits, « Rétablir » le propose de nouveau."
         }
       ]
     },

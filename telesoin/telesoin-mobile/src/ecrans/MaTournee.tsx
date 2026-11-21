@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
@@ -32,6 +32,9 @@ import { theme } from '../theme';
  */
 
 const PERIODE_DE_SYNCHRONISATION_MS = 30_000;
+
+/** Silence de frappe avant que la note en cours soit gardée au coffre (critère 4.5, ADR-0057). */
+const DELAI_DE_GARDE_DU_BROUILLON_MS = 800;
 
 interface Proprietes {
   readonly tournee: TourneeDeLAppareil;
@@ -178,7 +181,13 @@ function Visite({ paquet, visite, ouverte, basculer, tournee, apresSaisie }: Pro
           <Text style={styles.texteFort}>{libelles.plan}</Text>
           {dossier.plans.length === 0 ? <Text style={styles.texte}>{libelles.aucunPlan}</Text> : null}
           {dossier.plans.map((plan) => <Text key={plan} style={styles.texte}>{plan}</Text>)}
-          <Saisies visite={visite} listes={listesUtilisables(paquet)} tournee={tournee} apresSaisie={apresSaisie} />
+          <Saisies
+            visite={visite}
+            listes={listesUtilisables(paquet)}
+            expireA={paquet.expireA}
+            tournee={tournee}
+            apresSaisie={apresSaisie}
+          />
         </View>
       ) : null}
     </View>
@@ -188,11 +197,12 @@ function Visite({ paquet, visite, ouverte, basculer, tournee, apresSaisie }: Pro
 interface ProprietesDeSaisies {
   readonly visite: VisiteDeTournee;
   readonly listes: ListesDeSaisie | null;
+  readonly expireA: string | null;
   readonly tournee: TourneeDeLAppareil;
   readonly apresSaisie: () => Promise<void>;
 }
 
-function Saisies({ visite, listes, tournee, apresSaisie }: ProprietesDeSaisies) {
+function Saisies({ visite, listes, expireA, tournee, apresSaisie }: ProprietesDeSaisies) {
   const [statut, setStatut] = useState<string | null>(null);
   const [debut, setDebut] = useState(heureLocale(visite.jour, visite.debut));
   const [fin, setFin] = useState(heureLocale(visite.jour, visite.fin));
@@ -202,6 +212,42 @@ function Saisies({ visite, listes, tournee, apresSaisie }: ProprietesDeSaisies) 
   const [texte, setTexte] = useState('');
   const [duree, setDuree] = useState(String(dureeEnMinutes(visite.debut, visite.fin)));
   const [erreur, setErreur] = useState<string | null>(null);
+  const [brouillonLu, setBrouillonLu] = useState(false);
+  const garde = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Critère 4.5 (ADR-0057) : la note en cours se reprend après une fermeture de l'application.
+  useEffect(() => {
+    let vivant = true;
+    void tournee.brouillons.lire(visite.occurrence).then((brouillon) => {
+      if (vivant && brouillon) {
+        setType(brouillon.type);
+        setTexte(brouillon.texte);
+        setDuree(brouillon.duree);
+      }
+      if (vivant) {
+        setBrouillonLu(true);
+      }
+    });
+    return () => {
+      vivant = false;
+    };
+  }, [tournee, visite.occurrence]);
+
+  // Puis elle se garde au coffre — chiffrée, ou en mémoire seulement sans trousseau — après un silence de frappe.
+  useEffect(() => {
+    if (!brouillonLu) {
+      return undefined;
+    }
+    garde.current = setTimeout(
+      () => void tournee.brouillons.garder(visite.occurrence, { type, texte, duree }, expireA),
+      DELAI_DE_GARDE_DU_BROUILLON_MS,
+    );
+    return () => {
+      if (garde.current) {
+        clearTimeout(garde.current);
+      }
+    };
+  }, [brouillonLu, tournee, visite.occurrence, type, texte, duree, expireA]);
 
   if (!listes) {
     // Sans les listes de l'établissement, l'appareil ne fabrique aucun code : la saisie attend le réseau.
@@ -263,9 +309,19 @@ function Saisies({ visite, listes, tournee, apresSaisie }: ProprietesDeSaisies) 
         onPress={() => void mettreEnFile(
           construireNote(listes, { type, resume: texte, dureeMinutes: Number(duree),
             realiseeA: new Date().toISOString() }),
-          (contenu) => tournee.file.noter(visite, contenu),
+          async (contenu) => {
+            const trace = await tournee.file.noter(visite, contenu);
+            // La note est en file : son brouillon n'a plus à rester sur l'appareil.
+            setType(null);
+            setTexte('');
+            await tournee.brouillons.oublier(visite.occurrence, expireA);
+            return trace;
+          },
         )}
       />
+      <Text style={styles.aide} accessibilityLiveRegion="polite">
+        {tournee.brouillons.persistants ? libelles.brouillonChiffre : libelles.brouillonMemoire}
+      </Text>
       {erreur ? <Text style={styles.texteFort} accessibilityRole="alert">{erreur}</Text> : null}
     </View>
   );

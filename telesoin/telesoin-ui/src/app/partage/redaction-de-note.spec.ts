@@ -114,14 +114,14 @@ describe('Rédaction progressive d’une note', () => {
 
     saisir('#texte-de-note', 'Usager vu');
     expect(etat()).toBe('Modifications non enregistrées…');
-    expect(TestBed.inject(SaisiesProtegees).aDesModificationsNonEnregistrees()).toBeTrue();
+    expect(TestBed.inject(SaisiesProtegees)['resteAEnregistrer']()).toBeTrue();
     await new Promise((resolve) => setTimeout(resolve, DELAI_DE_SAUVEGARDE_DE_NOTE_MS + 50));
     const ecriture = await repondreALaPremiereSauvegarde({ texte: 'Usager vu', dureeMinutes: 10 });
 
     expect(ecriture.request.body).toEqual({ type: 't-1', texte: 'Usager vu', dureeMinutes: 10 });
     expect(etat()).toContain('Brouillon enregistré à');
     expect(racine().textContent).toContain('Mes brouillons');
-    expect(TestBed.inject(SaisiesProtegees).aDesModificationsNonEnregistrees()).toBeFalse();
+    expect(TestBed.inject(SaisiesProtegees)['resteAEnregistrer']()).toBeFalse();
   });
 
   it('enregistre à la sortie d’un champ; une durée hors bornes part vide; un échec garde le texte', async () => {
@@ -359,7 +359,7 @@ describe('Rédaction progressive d’une note', () => {
     expect(await protegees.confirmerLaSortie()).toBeTrue();
 
     fixture.destroy();
-    expect(protegees.aDesModificationsNonEnregistrees()).toBeFalse();
+    expect(protegees['resteAEnregistrer']()).toBeFalse();
   });
 
   it('une minuterie en attente est annulée quand l’écran disparaît', async () => {
