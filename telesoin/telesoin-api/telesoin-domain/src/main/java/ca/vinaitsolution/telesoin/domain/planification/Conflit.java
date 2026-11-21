@@ -9,10 +9,11 @@ import java.util.Set;
 /**
  * Un conflit relevé à l'assignation d'un intervenant (critère 5.3, ADR-0040) : sa nature, sa gravité
  * selon la règle de l'établissement, et ce qui le prouve — les périodes en cause (chevauchement,
- * indisponibilité) ou les compétences manquantes.
+ * indisponibilité), les compétences manquantes, ou les consignes de sécurité qui exigent deux intervenants
+ * (ADR-0055).
  */
 public record Conflit(String intervenant, NatureDeConflit nature, GraviteDeConflit gravite,
-                      List<Intervalle> periodes, Set<IdentifiantValeur> competences) {
+                      List<Intervalle> periodes, Set<IdentifiantValeur> competences, List<String> consignes) {
 
     public Conflit {
         if (intervenant == null || intervenant.isBlank() || nature == null || gravite == null) {
@@ -20,6 +21,19 @@ public record Conflit(String intervenant, NatureDeConflit nature, GraviteDeConfl
         }
         periodes = periodes == null ? List.of() : List.copyOf(periodes);
         competences = competences == null ? Set.of() : Set.copyOf(competences);
+        consignes = consignes == null ? List.of() : List.copyOf(consignes);
+    }
+
+    /** Un conflit sans consigne en cause : chevauchement, indisponibilité, compétence ou permission. */
+    public Conflit(String intervenant, NatureDeConflit nature, GraviteDeConflit gravite, List<Intervalle> periodes,
+                   Set<IdentifiantValeur> competences) {
+        this(intervenant, nature, gravite, periodes, competences, List.of());
+    }
+
+    /** Le conflit d'une nature, avec la preuve que sa vérification a relevée. */
+    public static Conflit prouve(String intervenant, NatureDeConflit nature, GraviteDeConflit gravite,
+                                 PreuveDeConflit preuve) {
+        return new Conflit(intervenant, nature, gravite, preuve.periodes(), preuve.competences(), preuve.consignes());
     }
 
     public boolean estBloquant() {

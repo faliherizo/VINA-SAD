@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation.Situation;
+import ca.vinaitsolution.telesoin.domain.planification.Effectif;
 import ca.vinaitsolution.telesoin.domain.planification.FenetreHoraire;
 import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
@@ -62,6 +63,8 @@ public class EtapesDeLaRecurrenceEtDesConflits {
     private List<Intervalle> disponibles = List.of(QUART);
     private Set<IdentifiantValeur> detenues = Set.of(PERMIS);
     private boolean permission = true;
+    private List<String> consignesADeux = List.of();
+    private int participants = 1;
     private List<Conflit> conflits;
     private Conflit aTrancher;
     private List<Conflit> acceptes;
@@ -120,6 +123,30 @@ public class EtapesDeLaRecurrenceEtDesConflits {
         disponibles = List.of(QUART);
         detenues = Set.of(PERMIS);
         permission = true;
+        consignesADeux = List.of();
+        participants = 1;
+    }
+
+    @Mais("son usager a la consigne {string}, d'une catégorie qui exige deux intervenants")
+    public void consigneADeux(String consigne) {
+        consignesADeux = List.of(consigne);
+    }
+
+    @Etantdonné("une autre intervenante est assignée avec elle")
+    public void aDeux() {
+        participants = 2;
+    }
+
+    @Quand("l'assignation est contrôlée selon une règle où la consigne à deux avertit")
+    public void controlerConsigneADeuxAvertie() {
+        controler(new RegleDesConflits(Map.of(NatureDeConflit.DEUX_INTERVENANTS_REQUIS,
+                GraviteDeConflit.AVERTISSEMENT)));
+    }
+
+    @Alors("le conflit dit la consigne {string}")
+    public void consigneDite(String consigne) {
+        assertThat(conflits).singleElement().satisfies(conflit -> assertThat(conflit.consignes())
+                .containsExactly(consigne));
     }
 
     @Mais("elle est déjà assignée à une visite qui chevauche")
@@ -156,7 +183,7 @@ public class EtapesDeLaRecurrenceEtDesConflits {
         DisponibiliteEffective disponibilite = new DisponibiliteEffective("inf.a", QUART, List.of(QUART),
                 disponibles, List.of());
         conflits = ControleDeLAssignation.controler(new Situation("inf.a", VISITE, occupations, disponibilite,
-                detenues, Set.of(PERMIS), permission), regleDesConflits);
+                detenues, Set.of(PERMIS), permission, new Effectif(participants, consignesADeux)), regleDesConflits);
     }
 
     @Alors("aucun conflit n'est relevé")
