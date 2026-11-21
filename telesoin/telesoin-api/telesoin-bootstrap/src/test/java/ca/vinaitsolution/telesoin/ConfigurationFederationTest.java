@@ -33,8 +33,8 @@ class ConfigurationFederationTest {
     @Test
     @DisplayName("la limitation de débit suit les propriétés de la plateforme")
     void debit() {
-        var frein = configuration.freinDesTentatives(configuration.compteurDeTentatives(Clock.systemUTC()), 1, 5, 9,
-                15);
+        var frein = configuration.freinDesTentatives(
+                new ConfigurationHauteDisponibilite().tentativesDeLInstance(Clock.systemUTC()), 1, 5, 9, 15);
         frein.exiger("10.0.0.1", "a");
         assertThatThrownBy(() -> frein.exiger("10.0.0.1", "b")).isInstanceOf(TropDeTentatives.class);
     }

@@ -1,0 +1,94 @@
+# Règles d'enregistrement et d'alerte des indicateurs de service de l'API (Devis 13.8, 14.4, 19.2;
+# ADR-0049). Les SLI sont ceux de 02_architecture/10 § 10.3 (source : performance/slo/slo.csv).
+#
+# Source unique : la métrique http.server.requests que Spring Boot publie à /actuator/prometheus, une
+# série par gabarit d'adresse (uri), méthode et statut, en histogramme (application.yml, seuils 200 ms,
+# 500 ms, 800 ms, 1,5 s, 2 s). Aucune règle ne suppose de donnée que l'API ne publie pas.
+#
+# Non vérifié par promtool (absent du poste de construction) : seule la syntaxe YAML l'est. À passer
+# dans `promtool check rules` à l'installation du Prometheus de l'hébergeur.
+groups:
+  - name: telesoin-sli
+    interval: 1m
+    rules:
+      # Débit et erreurs par point d'entrée (Devis 19.2 : « métriques par point d'entrée »).
+      - record: telesoin:requetes_api:taux5m
+        expr: sum by (uri, method) (rate(http_server_requests_seconds_count{application="telesoin-api", uri=~"/api/.*"}[5m]))
+      - record: telesoin:erreurs_serveur_api:taux5m
+        expr: sum by (uri, method) (rate(http_server_requests_seconds_count{application="telesoin-api", uri=~"/api/.*", status=~"5.."}[5m]))
+      - record: telesoin:latence_api_p95:5m
+        expr: histogram_quantile(0.95, sum by (le, uri, method) (rate(http_server_requests_seconds_bucket{application="telesoin-api", uri=~"/api/.*"}[5m])))
+      # Refus de quota (429), tous points d'entrée confondus : un refus par le filtre de quota précède
+      # le contrôleur, et n'a donc pas de gabarit d'adresse.
+      - record: telesoin:refus_de_quota:taux5m
+        expr: sum(rate(http_server_requests_seconds_count{application="telesoin-api", status="429"}[5m]))
+
+      # SLO-1 — disponibilité de l'API : requêtes /api/** à statut < 500 ÷ requêtes, 30 jours.
+      # Les fenêtres de maintenance annoncées se retranchent au rapport, depuis le registre des
+      # changements (ADR-0046), et non ici.
+      - record: telesoin:sli1_disponibilite_api:ratio30j
+        expr: |
+          1 - (
+            sum(increase(http_server_requests_seconds_count{application="telesoin-api", uri=~"/api/.*", status=~"5.."}[30d]))
+            /
+            sum(increase(http_server_requests_seconds_count{application="telesoin-api", uri=~"/api/.*"}[30d]))
+          )
+      # SLO-2 — disponibilité de bout en bout : sondes synthétiques réussies ÷ sondes, 30 jours.
+      - record: telesoin:sli2_sondes_reussies:ratio30j
+        expr: avg_over_time(telesoin_sonde_succes[30d])
+      # SLO-3 — lectures sous 800 ms ÷ lectures, 30 jours (objectif : p95 ≤ 800 ms, soit ≥ 95 %).
+      - record: telesoin:sli3_lectures_sous_800ms:ratio30j
+        expr: |
+          sum(increase(http_server_requests_seconds_bucket{application="telesoin-api", uri=~"/api/.*", method="GET", le="0.8"}[30d]))
+          /
+          sum(increase(http_server_requests_seconds_count{application="telesoin-api", uri=~"/api/.*", method="GET"}[30d]))
+      # SLO-4 — écritures sous 1,5 s ÷ écritures, 30 jours (objectif : p95 ≤ 1,5 s, soit ≥ 95 %).
+      - record: telesoin:sli4_ecritures_sous_1500ms:ratio30j
+        expr: |
+          sum(increase(http_server_requests_seconds_bucket{application="telesoin-api", uri=~"/api/.*", method=~"POST|PUT|PATCH|DELETE", le="1.5"}[30d]))
+          /
+          sum(increase(http_server_requests_seconds_count{application="telesoin-api", uri=~"/api/.*", method=~"POST|PUT|PATCH|DELETE"}[30d]))
+
+  - name: telesoin-alertes
+    rules:
+      # Consommation rapide du budget d'erreur de SLO-1 (99,9 %) : 14,4 fois le rythme admissible,
+      # sur une heure et sur cinq minutes — la règle à deux fenêtres évite d'alerter sur un pic isolé.
+      - alert: TelesoinBudgetDErreurConsommeVite
+        expr: |
+          (sum(rate(http_server_requests_seconds_count{application="telesoin-api", uri=~"/api/.*", status=~"5.."}[1h]))
+            / sum(rate(http_server_requests_seconds_count{application="telesoin-api", uri=~"/api/.*"}[1h]))) > (14.4 * 0.001)
+          and
+          (sum(rate(http_server_requests_seconds_count{application="telesoin-api", uri=~"/api/.*", status=~"5.."}[5m]))
+            / sum(rate(http_server_requests_seconds_count{application="telesoin-api", uri=~"/api/.*"}[5m]))) > (14.4 * 0.001)
+        labels:
+          gravite: P1
+        annotations:
+          resume: "Erreurs serveur de l'API au-dessus du rythme admissible du SLO-1."
+      - alert: TelesoinInstanceInjoignable
+        expr: up{job="telesoin-api"} == 0
+        for: 2m
+        labels:
+          gravite: P2
+        annotations:
+          resume: "Une instance de l'API ne répond plus au collecteur; les autres servent si elles sont prêtes."
+      - alert: TelesoinSondeSynthetiqueEnEchec
+        expr: avg_over_time(telesoin_sonde_succes[5m]) < 1
+        for: 5m
+        labels:
+          gravite: P1
+        annotations:
+          resume: "La sonde synthétique échoue depuis 5 minutes (SLO-2) : déclarer un incident P1 (08 § 8.4)."
+      - alert: TelesoinLatenceDeLectureHorsObjectif
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application="telesoin-api", uri=~"/api/.*", method="GET"}[15m]))) > 0.8
+        for: 15m
+        labels:
+          gravite: P3
+        annotations:
+          resume: "p95 des lectures au-dessus de 800 ms depuis 15 minutes (SLO-3)."
+      - alert: TelesoinRefusDeQuotaInhabituels
+        expr: telesoin:refus_de_quota:taux5m > 1
+        for: 10m
+        labels:
+          gravite: P3
+        annotations:
+          resume: "Plus d'un refus de quota par seconde depuis 10 minutes : client mal réglé ou abus."
