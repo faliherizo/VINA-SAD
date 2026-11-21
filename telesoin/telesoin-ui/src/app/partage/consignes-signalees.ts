@@ -9,7 +9,9 @@ export interface ConsigneSignalee {
 /**
  * Consignes de sécurité en vigueur de l'usager d'une intervention (critère 3.5 du Devis, ADR-0051), dans une
  * ligne de l'agenda ou du suivi des interventions. Comme le bandeau des dossiers, le mot « Attention », l'icône
- * et l'encadré portent le message autant que la couleur; rien ne s'affiche s'il n'y a rien à dire.
+ * et l'encadré portent le message autant que la couleur; rien ne s'affiche s'il n'y a rien à dire. Des
+ * paragraphes plutôt qu'une liste : la ligne qui l'accueille est déjà un élément de liste, et une liste imbriquée
+ * fausserait le décompte des interventions qu'annonce un lecteur d'écran.
  */
 @Component({
   selector: 'ts-consignes-signalees',
@@ -29,14 +31,8 @@ export interface ConsigneSignalee {
       font-weight: var(--ts-graisse-forte);
     }
 
-    .liste {
-      margin: 0;
-      padding-left: var(--ts-espace-5);
-      display: grid;
-      gap: var(--ts-espace-1);
-    }
-
-    .liste li {
+    .consigne {
+      margin: var(--ts-espace-1) 0 0;
       overflow-wrap: anywhere;
     }
   `,
@@ -44,11 +40,9 @@ export interface ConsigneSignalee {
     @if (consignes().length > 0) {
       <div class="ts-avis ts-avis--avertissement consignes">
         <p class="titre"><span aria-hidden="true">⚠</span> Attention — consignes de sécurité en vigueur</p>
-        <ul class="liste">
-          @for (consigne of consignes(); track $index) {
-            <li><strong>{{ consigne.categorie }}</strong> : {{ consigne.texte }}</li>
-          }
-        </ul>
+        @for (consigne of consignes(); track $index) {
+          <p class="consigne"><strong>{{ consigne.categorie }}</strong> : {{ consigne.texte }}</p>
+        }
       </div>
     }
   `,

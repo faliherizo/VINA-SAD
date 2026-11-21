@@ -67,27 +67,27 @@ test.describe('Suivi des interventions (critères 5.6, 3.5)', () => {
       await expect(decompte.getByRole('listitem').filter({ hasText: 'Non assignée' })).toContainText('1');
       await expect(decompte.getByRole('listitem').filter({ hasText: 'Reportée' })).toContainText('0');
       const interventions = page.getByRole('list', { name: 'Interventions suivies' });
-      await expect(interventions.getByRole('listitem')).toHaveCount(5);
+      await expect(interventions.locator(':scope > li')).toHaveCount(5);
       await expect(interventions).toContainText('État : Réalisée (constat : Réalisé)');
       await expect(interventions).toContainText('État : Refusée (constat : Refusé)');
       await expect(interventions).toContainText('10:00–10:45, déplacée');
       await expect(interventions).toContainText('Participants : Aucun intervenant assigné');
-      const premiere = interventions.getByRole('listitem').first();
+      const premiere = interventions.locator(':scope > li').first();
       await expect(premiere).toContainText('Attention — consignes de sécurité en vigueur');
       await expect(premiere).toContainText('Risque au domicile : Chien à attacher avant d\'entrer');
       await verifierLEtat(page, 'Suivi des interventions — affiché');
 
       await page.getByLabel('État', { exact: true }).selectOption({ label: 'Non assignée' });
       await page.getByRole('button', { name: 'Afficher' }).click();
-      await expect(interventions.getByRole('listitem')).toHaveCount(1);
+      await expect(interventions.locator(':scope > li')).toHaveCount(1);
       await expect(interventions).toContainText('État : Non assignée');
       await verifierLEtat(page, 'Suivi des interventions — filtré par état');
 
       await page.getByLabel('État', { exact: true }).selectOption({ label: 'Tous les états' });
       await page.getByLabel('Intervenant', { exact: true }).selectOption('inf.gagnon');
       await page.getByRole('button', { name: 'Afficher' }).click();
-      await expect(interventions.getByRole('listitem')).toHaveCount(2);
-      await expect(page.getByText('2 intervention(s).', { exact: false })).toBeVisible();
+      await expect(interventions.locator(':scope > li')).toHaveCount(2);
+      await expect(page.locator('.totaux')).toContainText('2 intervention(s).');
       await verifierLEtat(page, 'Suivi des interventions — filtré par intervenant');
 
       await page.getByLabel('Du', { exact: true }).fill('2026-11-25');

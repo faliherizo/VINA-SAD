@@ -74,6 +74,7 @@ ecran WEB /services-rendus
 ecran WEB /signatures
 ecran WEB /signatures/regles
 ecran WEB /soutien
+ecran WEB /suivi-des-interventions
 ecran WEB /tableau-bord
 ecran WEB /taches
 ecran WEB /utilisation
@@ -272,6 +273,7 @@ http GET /api/services-rendus/corrections
 http GET /api/services-rendus/ecarts
 http GET /api/services-rendus/occurrences/{occurrence}
 http GET /api/services-rendus/partenaire/occurrences
+http GET /api/services-rendus/suivi-des-interventions
 http GET /api/session
 http GET /api/session/federation
 http GET /api/session/federation/depart
