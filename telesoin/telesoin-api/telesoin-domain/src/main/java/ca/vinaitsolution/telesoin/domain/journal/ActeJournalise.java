@@ -533,7 +533,18 @@ public enum ActeJournalise {
      * la personne peut lire : c'est une lecture clinique, et une extraction au sens du critère 16.13.
      */
     EXPORTER_LE_DOSSIER_D_UN_USAGER("Export du dossier d'un usager : rubriques lisibles, document, contenu structuré "
-            + "et manifeste", true);
+            + "et manifeste", true),
+
+    /*
+     * Rédaction progressive des notes d'intervention et gabarits ciblés (critères 4.5 et 4.9 du Devis, ADR-0057).
+     * Le brouillon porte le texte d'une note en cours : l'ouvrir, l'enregistrer ou le supprimer est un acte
+     * clinique de son auteur; l'inscrire est une consignation (CONSIGNER_INTERVENTION).
+     */
+    REDIGER_UN_BROUILLON_DE_NOTE("Rédaction d'un brouillon de note d'intervention : ouverture, enregistrement ou "
+            + "suppression", true),
+    CONSULTER_LES_BROUILLONS_DE_NOTE("Consultation de ses brouillons de note et des gabarits proposés pour un usager",
+            true),
+    DEFINIR_UN_GABARIT_DE_NOTE("Gabarit de note d'intervention défini, ciblé ou retiré", false);
 
     private final String libelle;
     private final boolean clinique;

@@ -5,6 +5,7 @@ import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ModulesOfferts } from '../noyau/modules-offerts';
 import { ChargeurProgressif } from './chargeur-progressif';
 import { Dialogue } from './dialogue';
+import { RedactionDeNote } from './redaction-de-note';
 import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossier-clinique';
 
 /**
@@ -21,7 +22,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
   selector: 'ts-suivi-clinique',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ServiceDossierClinique],
-  imports: [ChargeurProgressif, DatePipe, Dialogue],
+  imports: [ChargeurProgressif, DatePipe, Dialogue, RedactionDeNote],
   template: `
     @if (vueProfessionnelle()) {
       <section class="ts-carte bloc" aria-label="Interventions réalisées">
@@ -46,51 +47,13 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
             documentation des actes cliniques revient à l'équipe intervenante.
           </p>
         } @else {
-        <div class="saisie">
-          <!-- Devis 4.1 : seuls les types que les champs d'exercice de la personne permettent; le
-               serveur le revérifie à la consignation. -->
-          <label class="ts-champ">
-            <span class="ts-champ__intitule">Nature</span>
-            <select
-              id="type-de-note"
-              class="ts-champ__controle"
-              aria-describedby="aide-types-permis"
-              (change)="choisirLeType($event)"
-            >
-              @for (type of typesPermis(); track type.identifiant) {
-                <option [value]="type.identifiant" [selected]="type.identifiant === typeChoisi()">
-                  {{ type.libelle }}
-                </option>
-              }
-            </select>
-          </label>
-
-          <label class="ts-champ large">
-            <span class="ts-champ__intitule">Ce qui a été fait</span>
-            <input #resume type="text" class="ts-champ__controle" autocomplete="off" />
-          </label>
-
-          <label class="ts-champ court">
-            <span class="ts-champ__intitule">Durée (min)</span>
-            <input #duree type="number" min="1" max="480" value="10" class="ts-champ__controle" />
-          </label>
-
-          <button
-            type="button"
-            class="ts-bouton ts-bouton--principal"
-            (click)="consigner(resume, duree)"
-          >
-            Consigner
-          </button>
-        </div>
-        <p id="aide-types-permis" class="precision">
-          @if (typesPermis().length === 0) {
-            Aucun type de note ne vous est permis : l’administration réserve chaque type à des champs
-            d’exercice.
-          } @else {
-            Seuls les types de note que votre champ d’exercice permet de consigner sont proposés.
-          }
-        </p>
+        <!-- Devis 4.5, 4.9 (ADR-0057) : la note se rédige dans un brouillon enregistré au serveur, repris
+             plus tard, amorcé au besoin par un gabarit ciblé, puis inscrite par un geste explicite. -->
+        <ts-redaction-de-note
+          [usager]="identifiantUsager()"
+          [typesPermis]="typesPermis()"
+          (inscrite)="service.rechargerLesNotes()"
+        />
         }
 
         @if (service.enChargement() && service.notes().length === 0) {
@@ -602,31 +565,9 @@ export class SuiviClinique {
     effect(() => {
       // Les types permis ne se demandent qu'à qui peut consigner : le serveur les refuserait aux autres.
       if (this.vueProfessionnelle() && this.peutConsigner()) {
-        void this.service.typesPermis().then((types) => {
-          this.typesPermis.set(types);
-          // Comme la liste de référentiel qu'elle remplace : la première valeur est choisie d'emblée.
-          this.typeChoisi.set(types[0]?.identifiant ?? null);
-        });
+        void this.service.typesPermis().then((types) => this.typesPermis.set(types));
       }
     });
-  }
-
-  /** Identifiant de la valeur choisie dans le référentiel des types d'intervention. */
-  protected readonly typeChoisi = signal<string | null>(null);
-
-  protected async consigner(
-    resume: HTMLInputElement,
-    duree: HTMLInputElement,
-  ): Promise<void> {
-    const minutes = Number.parseInt(duree.value, 10);
-    const type = this.typeChoisi();
-    if (!type || !resume.value.trim() || !Number.isFinite(minutes) || minutes < 1) {
-      return;
-    }
-    if (await this.service.consigner(type, resume.value.trim(), minutes)) {
-      resume.value = '';
-      duree.value = '10';
-    }
   }
 
   /** Note visée par le dialogue de rectification; une seule à la fois. */
@@ -668,10 +609,6 @@ export class SuiviClinique {
 
   /** Les types de note que la personne peut consigner (Devis 4.1). */
   protected readonly typesPermis = signal<readonly VueTypePermis[]>([]);
-
-  protected choisirLeType(evenement: Event): void {
-    this.typeChoisi.set((evenement.target as HTMLSelectElement).value);
-  }
 
   /** Le délai de consignation, en mots : heures au-delà d'une heure, jours au-delà de deux jours. */
   protected delai(note: VueNote): string {

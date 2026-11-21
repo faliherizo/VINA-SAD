@@ -127,6 +127,18 @@ public class DocumenterUneIntervention {
 
     @Journalise(ActeJournalise.CONSIGNER_INTERVENTION)
     public String consigner(ContexteAutorisation contexte, CommandeNote commande) {
+        NoteIntervention note = preparer(contexte, commande);
+        depot.consigner(note);
+        return note.identifiant().toString();
+    }
+
+    /**
+     * La note que la consignation écrirait, toutes les vérifications faites — permission, portée, suivi
+     * ouvert, type actif, champ d'exercice —, sans l'écrire. L'inscription d'un brouillon (critère 4.5,
+     * ADR-0057) passe par ici : une note rédigée progressivement obéit exactement aux mêmes règles qu'une
+     * note écrite d'un trait, et l'écrit en même temps qu'elle ferme le brouillon.
+     */
+    public NoteIntervention preparer(ContexteAutorisation contexte, CommandeNote commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         portee.exiger(contexte, CONSIGNER, commande.usager());
 
@@ -141,13 +153,18 @@ public class DocumenterUneIntervention {
                 NoteIntervention.REFERENTIEL_DU_TYPE, commande.type());
         regles.consignation().exigerOuverte(contexte, NatureDeConsignation.TYPE_DE_NOTE, reference(type.id()));
 
-        NoteIntervention note = NoteIntervention.consigner(commande.usager(),
+        return NoteIntervention.consigner(commande.usager(),
                 contexte.etablissement(), type.id(), commande.resume(),
                 Duration.ofMinutes(commande.dureeMinutes()), commande.alerteLiee(),
                 contexte.identifiantUtilisateur(), commande.realiseeA(), horloge.instant());
+    }
 
-        depot.consigner(note);
-        return note.identifiant().toString();
+    /**
+     * Ce type de note est-il ouvert à la personne (Devis 4.1)? Sert aux gabarits proposés : un gabarit dont
+     * le type ne s'inscrirait pas n'est pas offert.
+     */
+    public boolean typeOuvert(ContexteAutorisation contexte, IdentifiantValeur type) {
+        return regles.consignation().estOuverte(contexte, NatureDeConsignation.TYPE_DE_NOTE, reference(type));
     }
 
     /**

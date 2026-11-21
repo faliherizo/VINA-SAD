@@ -145,22 +145,10 @@ export class ServiceDossierClinique {
     await this.chargerLesNotes(this.dernierePage().numeroPage + 1);
   }
 
-  async consigner(type: string, resume: string, dureeMinutes: number): Promise<boolean> {
-    const usager = this.usagerCourant();
-    if (!usager) {
-      return false;
-    }
-    return this.agir(
-      () =>
-        firstValueFrom(
-          this.http.post(urlApi(`/api/interventions/usagers/${encodeURIComponent(usager)}`), {
-            type,
-            resume,
-            dureeMinutes,
-          }),
-        ) as Promise<unknown>,
-      'Intervention consignée.',
-    );
+  /** Relit les notes depuis la première page : une note vient d'être inscrite (ADR-0057). */
+  async rechargerLesNotes(): Promise<void> {
+    this.lignes.set([]);
+    await this.chargerLesNotes(0);
   }
 
   /**

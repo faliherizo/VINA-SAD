@@ -1,0 +1,149 @@
+package ca.vinaitsolution.telesoin.persistance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotBrouillonsDeNotes;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotGabaritsDeNotes;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
+import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
+import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.intervention.StatutDeBrouillon;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * Devis 4.5 et 4.9 — sur la vraie base (Liquibase 100, ADR-0057) : les adaptateurs relisent ce qu'ils écrivent,
+ * la version la plus récente d'un gabarit fait foi, l'inscription écrit la note et ferme le brouillon ensemble,
+ * et la base refuse de réécrire un brouillon clos, d'effacer un brouillon ou de réécrire une version de gabarit.
+ */
+@DisplayName("Brouillons de notes et gabarits sur PostgreSQL (Liquibase 100)")
+class NotesProgressivesSurPostgresTest extends SurPostgresReel {
+
+    @Autowired private DepotBrouillonsDeNotes brouillons;
+    @Autowired private DepotGabaritsDeNotes gabarits;
+    @Autowired private DepotInterventions interventions;
+    @Autowired private JdbcTemplate jdbc;
+
+    private final Instant t0 = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    private final IdentifiantUsager usager = new IdentifiantUsager(UUID.randomUUID());
+    private final IdentifiantValeur type = new IdentifiantValeur(UUID.randomUUID());
+    private IdentifiantEtablissement ici;
+    private ContexteAutorisation contexte;
+
+    @BeforeEach
+    void preparer() {
+        ici = nouvelEtablissement();
+        contexte = new ContexteAutorisation("inf.essai", ici, Set.of(), EnumSet.of(Role.ROLE_TS_INTERVENANT));
+    }
+
+    private BrouillonDeNote ouvert(String auteur, Instant le) {
+        BrouillonDeNote brouillon = BrouillonDeNote.ouvrir(new BrouillonDeNote.Ouverture(UUID.randomUUID(), ici, usager,
+                auteur, "VISITE", le), new BrouillonDeNote.Contenu(null, "Constat :", null, null));
+        brouillons.enregistrer(brouillon);
+        return brouillon;
+    }
+
+    @Test
+    @DisplayName("le brouillon se relit tel qu'enregistré; « mes brouillons » ne liste que ceux en cours de l'auteur")
+    void brouillonRelu() {
+        BrouillonDeNote premier = ouvert("inf.essai", t0);
+        BrouillonDeNote second = ouvert("inf.essai", t0.plusSeconds(5));
+        ouvert("autre.essai", t0);
+        premier.enregistrer("inf.essai", new BrouillonDeNote.Contenu(type, "Pansement refait", 20, t0.minusSeconds(60)),
+                t0.plusSeconds(10));
+        brouillons.enregistrer(premier);
+
+        assertThat(brouillons.parIdentifiant(contexte, premier.identifiant())).hasValueSatisfying(relu -> {
+            assertThat(relu.contenu()).isEqualTo(premier.contenu());
+            assertThat(relu.gabarit()).contains("VISITE");
+            assertThat(relu.modifieA()).isEqualTo(t0.plusSeconds(10));
+            assertThat(relu.statut()).isEqualTo(StatutDeBrouillon.EN_COURS);
+        });
+        assertThat(brouillons.enCoursDe(contexte, usager, "inf.essai", 10)).extracting(BrouillonDeNote::identifiant)
+                .containsExactly(premier.identifiant(), second.identifiant());
+        assertThat(brouillons.parIdentifiant(new ContexteAutorisation("x", nouvelEtablissement(), Set.of(),
+                EnumSet.of(Role.ROLE_TS_INTERVENANT)), premier.identifiant())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("l'inscription écrit la note et ferme le brouillon; clos, il ne se réécrit plus")
+    void inscription() {
+        BrouillonDeNote brouillon = ouvert("inf.essai", t0);
+        NoteIntervention note = NoteIntervention.consigner(usager, ici, type, "Pansement refait", Duration.ofMinutes(20),
+                null, "inf.essai", t0, t0.plusSeconds(30));
+        brouillon.marquerInscrit("inf.essai", note, t0.plusSeconds(30));
+
+        brouillons.inscrire(brouillon, note);
+
+        assertThat(interventions.note(contexte, note.identifiant())).isPresent();
+        assertThat(brouillons.parIdentifiant(contexte, brouillon.identifiant())).hasValueSatisfying(relu -> {
+            assertThat(relu.statut()).isEqualTo(StatutDeBrouillon.INSCRIT);
+            assertThat(relu.note()).contains(note.identifiant());
+            assertThat(relu.contenu().texte()).isEmpty();
+            assertThat(relu.closA()).contains(t0.plusSeconds(30));
+        });
+        assertThat(brouillons.enCoursDe(contexte, usager, "inf.essai", 10)).isEmpty();
+        assertThatThrownBy(() -> jdbc.update("update note_brouillon set modifie_a = modifie_a where identifiant = ?",
+                brouillon.identifiant())).hasMessageContaining("une fois clos");
+    }
+
+    @Test
+    @DisplayName("un brouillon en cours ne change pas d'auteur, et aucun brouillon ne s'efface")
+    void verrous() {
+        BrouillonDeNote brouillon = ouvert("inf.essai", t0);
+
+        assertThatThrownBy(() -> jdbc.update("update note_brouillon set auteur = 'autre' where identifiant = ?",
+                brouillon.identifiant())).hasMessageContaining("ne se supprime pas");
+        assertThatThrownBy(() -> jdbc.update("delete from note_brouillon where identifiant = ?",
+                brouillon.identifiant())).hasMessageContaining("ne se supprime pas");
+        assertThatThrownBy(() -> jdbc.update("update note_brouillon set statut = 'INSCRIT', clos_a = ? "
+                + "where identifiant = ?", java.sql.Timestamp.from(t0), brouillon.identifiant()))
+                .hasMessageContaining("ck_note_brouillon_cloture");
+    }
+
+    @Test
+    @DisplayName("la version la plus récente de chaque gabarit fait foi; aucune version ne se réécrit")
+    void gabaritsEnVersions() {
+        Applicabilite domicile = new Applicabilite(Set.of("INFIRMIERE"), Set.of(), Set.of(), Set.of(), Set.of("T1"),
+                Set.of("DOMICILE"));
+        GabaritDeNote v1 = GabaritDeNote.definir(UUID.randomUUID(), ici, "VISITE", new GabaritDeNote.Definition(
+                "Visite", type, "Constat :", domicile, true), Optional.empty(), "pilote", t0);
+        gabarits.definir(v1);
+        GabaritDeNote v2 = GabaritDeNote.definir(UUID.randomUUID(), ici, "VISITE", new GabaritDeNote.Definition(
+                "Visite à domicile", null, "Constat :\nSuite :", null, false), Optional.of(v1), "pilote",
+                t0.plusSeconds(5));
+        gabarits.definir(v2);
+        GabaritDeNote appel = GabaritDeNote.definir(UUID.randomUUID(), ici, "APPEL", new GabaritDeNote.Definition(
+                "Appel", null, "Motif :", null, true), Optional.empty(), "pilote", t0);
+        gabarits.definir(appel);
+
+        assertThat(gabarits.enVigueur(ici)).containsExactly(appel, v2);
+        assertThat(gabarits.enVigueur(ici, "VISITE")).contains(v2);
+        assertThat(gabarits.enVigueur(ici, "INCONNU")).isEmpty();
+        assertThat(gabarits.enVigueur(nouvelEtablissement())).isEmpty();
+        assertThat(jdbc.queryForObject("select applicabilite from gabarit_de_note where identifiant = ?", String.class,
+                v1.identifiant())).contains("DOMICILE", "INFIRMIERE", "T1");
+        assertThatThrownBy(() -> jdbc.update("update gabarit_de_note set libelle = 'x' where identifiant = ?",
+                v1.identifiant())).hasMessageContaining("immuable");
+        assertThatThrownBy(() -> jdbc.update("delete from gabarit_de_note where identifiant = ?", v1.identifiant()))
+                .hasMessageContaining("immuable");
+    }
+}

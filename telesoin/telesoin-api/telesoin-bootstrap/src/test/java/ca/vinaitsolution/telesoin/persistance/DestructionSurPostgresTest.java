@@ -166,6 +166,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         FormulairesEnrichisDEssai.peupler(jdbc, etablissement, usager, marque);
         // Lot D2 (085) : règle, champ d'exercice, addenda et correction de fiche, en ajout seul.
         ConsignationDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Lot D4 (100) : un brouillon de note inscrit, figé, et une version de gabarit, en ajout seul.
+        NotesProgressivesDEssai.peupler(jdbc, etablissement, usager, marque);
         // Lot E2 (086) : intervention planifiée de l'usager, occurrence, participant, avertissement accepté, et
         // compétence d'un intervenant — celle-ci ne nomme aucun usager.
         PlanificationDEssai.peupler(jdbc, etablissement, usager, marque);
@@ -394,6 +396,11 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isOne();
         }
         assertThat(lignes("regle_de_consignation", "etablissement", ici.code())).isEqualTo(2);
+        // Lot D4 (100) : le brouillon clos, verrouillé par déclencheur, part avec son usager; le gabarit, qui ne
+        // nomme aucun usager, reste.
+        assertThat(lignes("note_brouillon", "usager_id", vise)).as("brouillon de l'usager détruit").isZero();
+        assertThat(lignes("note_brouillon", "usager_id", garde)).as("celui d'un autre usager reste").isOne();
+        assertThat(lignes("gabarit_de_note", "etablissement", ici.code())).isEqualTo(2);
         assertThat(lignes("champ_d_exercice_mouvement", "etablissement", ici.code())).isEqualTo(2);
         assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
         assertThat(lignes("usager", "identifiant", garde)).isOne();
@@ -660,7 +667,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "retrait_participant", "suspension_de_services", "reprise_de_services", "occurrence_suspendue",
                         "transfert_de_charge", "element_transfere",
                         // Lot F (094) : journal des saisies de terrain, en ajout seul.
-                        "operation_de_terrain");
+                        "operation_de_terrain",
+                        // Lot D4 (100) : brouillons de notes figés une fois clos, versions de gabarits en ajout seul;
+                        // effacés avec l'établissement, ou avec l'usager qu'ils nomment.
+                        "note_brouillon", "gabarit_de_note");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -674,8 +684,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'complements_cliniques_en_ajout_seul', "
                 + "'planification_en_ajout_seul', 'signatures_en_ajout_seul', "
                 + "'services_rendus_en_ajout_seul', 'charges_de_cas_en_ajout_seul', 'partenaires_en_ajout_seul', "
-                + "'partenaires_clos_une_fois', 'continuite_en_ajout_seul', 'operations_de_terrain_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(28).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'partenaires_clos_une_fois', 'continuite_en_ajout_seul', 'operations_de_terrain_en_ajout_seul', "
+                + "'brouillon_de_note_clos_fige')", String.class);
+        assertThat(fonctions).hasSize(29).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test
