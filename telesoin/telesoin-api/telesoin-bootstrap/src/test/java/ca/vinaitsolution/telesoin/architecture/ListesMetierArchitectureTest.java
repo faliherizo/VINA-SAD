@@ -93,6 +93,9 @@ class ListesMetierArchitectureTest {
                     + " (notes, fiches, plans, demandes, interventions planifiées, consentements, santé, fiche)"),
             Map.entry("chronologie/Signalement", "signalements calculés par les sources (note tardive, correction,"
                     + " annulation), non saisis"),
+            // ADR-0054 : raisons constatées par le code de l'export (module, droit, rubrique non tenue).
+            Map.entry("chronologie/RaisonDExclusion", "raisons d'exclusion d'une rubrique de l'export du dossier,"
+                    + " constatées par le code, non saisies"),
             Map.entry("partage/ModeCollecte", "provenance d'une mesure, lue par le code"),
             Map.entry("tache/OrigineTache", "provenance d'une tâche, posée par le code qui la fait naître"
                     + " (questionnaire, aide à l'interprétation, saisie : MANUELLE par défaut) et lue par lui"
