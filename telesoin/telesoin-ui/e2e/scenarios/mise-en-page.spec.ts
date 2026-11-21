@@ -303,6 +303,15 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critères 2.7, 5.5, 5.11 et 5.12 — continuité des suivis : remplacer, suspendre, transférer (ADR-0044).
+    nom: 'Continuité des suivis',
+    compte: 'pilote' as const,
+    chemin: '/continuite',
+    pret: '.barre',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     // Critères 7.1 à 7.3 et 7.6 — confirmation d'un service par l'intervenante assignée (ADR-0043).
     nom: 'Service rendu d’une occurrence',
     compte: 'intervenant' as const,

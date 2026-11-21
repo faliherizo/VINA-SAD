@@ -96,6 +96,8 @@ public class ConfigurationNavigation {
                 web("/portail-partenaire", "partenaires", ROLE_TS_PARTENAIRE).ouvertPar("partenaires.portail.utiliser"),
                 web("/services-rendus", "services-rendus", ROLE_TS_PILOTAGE)
                         .ouvertPar("services-rendus.ecarts.consulter"),
+                // Lot E3 (critères 2.7, 5.5, 5.11 et 5.12, ADR-0044) : remplacer, suspendre et reprendre, transférer.
+                web("/continuite", "planification", ROLE_TS_PILOTAGE).ouvertPar("planification.continuite.gerer"),
                 // Lot E4 (critères 5.9 et 5.10, ADR-0045) : charge de travail des équipes, charge de cas.
                 web("/charge-de-travail", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.travail.consulter"),
                 web("/charges-de-cas", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.cas.consulter"),

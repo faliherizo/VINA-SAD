@@ -1,0 +1,212 @@
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../../noyau/configuration';
+import { Assignation, ChoixAffiche, Conflit, Occurrence } from './service-planification';
+
+/** Référentiels de la continuité (ADR-0044), administrés à l'écran Référentiels. */
+export const MOTIF_DE_TRANSFERT = 'motif-de-transfert';
+export const MOTIF_DE_SUSPENSION = 'motif-de-suspension';
+
+export interface OccurrenceARemplacer {
+  readonly occurrence: Occurrence;
+  /** L'intervenant est absent, hors horaire ou en pause à ce moment : à confier à quelqu'un d'autre. */
+  readonly indisponible: boolean;
+}
+
+export interface Remplacant {
+  readonly intervenant: string;
+  /** Faux si un conflit bloquant l'écarte; la décision reste humaine. */
+  readonly proposable: boolean;
+  readonly conflits: readonly Conflit[];
+}
+
+export interface Reprise {
+  readonly le: string;
+  readonly note: string | null;
+  readonly par: string;
+  readonly enregistreeA: string;
+}
+
+export interface Suspension {
+  readonly identifiant: string;
+  readonly usager: string;
+  readonly motif: ChoixAffiche;
+  readonly precision: string | null;
+  readonly du: string;
+  readonly au: string | null;
+  readonly services: readonly ChoixAffiche[];
+  readonly par: string;
+  readonly le: string;
+  readonly enCours: boolean;
+  readonly reprise: Reprise | null;
+  readonly nombreSuspendues: number;
+  readonly nombreReprises: number;
+  readonly occurrences: readonly Occurrence[];
+}
+
+export interface ElementDeCharge {
+  readonly nature: string;
+  readonly libelleNature: string;
+  readonly identifiant: string;
+  readonly usager: string | null;
+  readonly libelle: string;
+  readonly transferable: boolean;
+  /** Pourquoi l'élément reste en place, ou rien s'il passe. */
+  readonly empechement: string | null;
+  readonly avertissements: readonly Conflit[];
+}
+
+export interface ApercuDeTransfert {
+  readonly sortant: string;
+  readonly entrant: string;
+  readonly usager: string | null;
+  readonly dateDEffet: string;
+  readonly enBloc: boolean;
+  readonly elements: readonly ElementDeCharge[];
+  readonly transferables: number;
+  readonly laissesEnPlace: number;
+  readonly avertissements: number;
+  /** Ce que le transfert ne peut pas déplacer pour la personne, dit pour que rien ne paraisse oublié. */
+  readonly naturesNonOffertes: readonly string[];
+}
+
+export interface Transfert {
+  readonly identifiant: string;
+  readonly sortant: string;
+  readonly entrant: string;
+  readonly usager: string | null;
+  readonly dateDEffet: string;
+  readonly enBloc: boolean;
+  readonly motif: ChoixAffiche;
+  readonly precision: string | null;
+  readonly motifDAcceptation: string | null;
+  readonly par: string;
+  readonly le: string;
+  readonly transferes: number;
+  readonly laissesEnPlace: number;
+  readonly elements: readonly ElementDeCharge[];
+}
+
+export interface CommandeRemplacement {
+  readonly sortant: string;
+  readonly entrant: string;
+  readonly motif: string;
+  readonly precision: string | null;
+  readonly toutesLesOccurrencesAVenir: boolean;
+  readonly motifDAcceptation: string | null;
+}
+
+export interface CommandeSuspension {
+  readonly motif: string;
+  readonly precision: string | null;
+  readonly du: string;
+  readonly au: string | null;
+  /** Vide : tous les services de l'usager. */
+  readonly services: readonly string[];
+}
+
+export interface CommandeTransfert {
+  readonly sortant: string;
+  readonly entrant: string;
+  /** Rien : le transfert en bloc de toute la charge de l'intervenant. */
+  readonly usager: string | null;
+  readonly dateDEffet: string;
+  readonly motif: string;
+  readonly precision: string | null;
+  readonly motifDAcceptation: string | null;
+}
+
+/**
+ * Continuité des suivis (critères 2.7, 5.5, 5.11 et 5.12 du Devis, ADR-0044) : remplacer un intervenant
+ * sur ses interventions à venir, suspendre puis reprendre les services d'un usager, transférer une charge
+ * après en avoir vu l'aperçu. Chaque geste est motivé et s'ajoute à l'historique; rien ne s'efface.
+ */
+@Injectable({ providedIn: 'root' })
+export class ServiceContinuite {
+  private readonly http = inject(HttpClient);
+
+  aRemplacer(intervenant: string, du: string | null, au: string | null): Promise<OccurrenceARemplacer[]> {
+    let params = new HttpParams();
+    params = du ? params.set('du', du) : params;
+    params = au ? params.set('au', au) : params;
+    return firstValueFrom(this.http.get<OccurrenceARemplacer[]>(
+      urlApi(`/api/planification/intervenants/${encodeURIComponent(intervenant)}/occurrences-a-remplacer`),
+      { params },
+    ));
+  }
+
+  remplacants(occurrence: string, sortant: string): Promise<Remplacant[]> {
+    return firstValueFrom(this.http.get<Remplacant[]>(
+      urlApi(`/api/planification/occurrences/${encodeURIComponent(occurrence)}/remplacants`),
+      { params: new HttpParams().set('sortant', sortant) },
+    ));
+  }
+
+  remplacer(occurrence: string, commande: CommandeRemplacement): Promise<Assignation> {
+    return firstValueFrom(this.http.post<Assignation>(
+      urlApi(`/api/planification/occurrences/${encodeURIComponent(occurrence)}/remplacement`), commande,
+    ));
+  }
+
+  suspendre(usager: string, commande: CommandeSuspension): Promise<Suspension> {
+    return firstValueFrom(this.http.post<Suspension>(urlSuspensions(usager), commande));
+  }
+
+  suspensions(usager: string): Promise<Suspension[]> {
+    return firstValueFrom(this.http.get<Suspension[]>(urlSuspensions(usager)));
+  }
+
+  reprendre(suspension: string, le: string, note: string | null): Promise<Suspension> {
+    return firstValueFrom(this.http.post<Suspension>(
+      urlApi(`/api/planification/suspensions/${encodeURIComponent(suspension)}/reprise`), { le, note },
+    ));
+  }
+
+  /** L'aperçu d'un transfert : rien n'est écrit. */
+  apercu(commande: CommandeTransfert): Promise<ApercuDeTransfert> {
+    return firstValueFrom(this.http.post<ApercuDeTransfert>(urlApi('/api/planification/transferts/apercu'), commande));
+  }
+
+  transferer(commande: CommandeTransfert): Promise<Transfert> {
+    return firstValueFrom(this.http.post<Transfert>(urlApi('/api/planification/transferts'), commande));
+  }
+
+  /** Les transferts de l'établissement, ou ceux qui ont touché cet usager. */
+  transferts(usager?: string): Promise<Transfert[]> {
+    const params = usager ? new HttpParams().set('usager', usager) : new HttpParams();
+    return firstValueFrom(this.http.get<Transfert[]>(urlApi('/api/planification/transferts'), { params }));
+  }
+}
+
+function urlSuspensions(usager: string): string {
+  return urlApi(`/api/planification/usagers/${encodeURIComponent(usager)}/suspensions`);
+}
+
+/** Le refus du serveur en clair (« detail » d'un problem+json), ou un message de repli. */
+export function refusDeContinuite(erreur: unknown): string {
+  if (erreur instanceof HttpErrorResponse) {
+    const detail = erreur.error?.detail;
+    if (typeof detail === 'string' && detail.trim()) {
+      return detail;
+    }
+    if (erreur.status === 403) {
+      return 'Vous n’avez pas la permission de faire ce geste.';
+    }
+    if (erreur.status === 404) {
+      return 'Cet intervenant, cet usager ou cette intervention est introuvable.';
+    }
+  }
+  return 'Le serveur a refusé la demande.';
+}
+
+/** La période d'une suspension en clair : « du 2026-11-24 au 2026-11-30 », ou « à compter du … ». */
+export function periodeEnClair(suspension: Suspension): string {
+  return suspension.au ? `du ${suspension.du} au ${suspension.au}` : `à compter du ${suspension.du}, jusqu'à la reprise`;
+}
+
+/** Les avertissements que l'aperçu relève, à accepter avec un motif avant d'exécuter. */
+export function avertissementsDeLApercu(apercu: ApercuDeTransfert): Conflit[] {
+  return apercu.elements.filter((element) => element.transferable).flatMap((element) => element.avertissements);
+}

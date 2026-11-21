@@ -223,6 +223,13 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/planification/agenda').then((module) => module.Agenda),
   },
   {
+    // Critères 2.7, 5.5, 5.11 et 5.12 (ADR-0044) : remplacement, suspension et reprise, transfert de charge.
+    path: 'continuite',
+    title: 'Continuité des suivis — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/planification/continuite').then((module) => module.Continuite),
+  },
+  {
     // Critères 8.1 et 8.3 (ADR-0047) : répertoire des partenaires, ententes et comptes du portail.
     path: 'partenaires',
     title: 'Répertoire des partenaires — VINA TÉLÉSOIN',
