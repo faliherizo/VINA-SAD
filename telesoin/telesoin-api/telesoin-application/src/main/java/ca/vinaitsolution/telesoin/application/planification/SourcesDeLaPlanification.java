@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifi
 import ca.vinaitsolution.telesoin.domain.planification.PermissionsDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
+import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.UUID;
 import java.util.function.Function;
@@ -39,8 +40,13 @@ public record SourcesDeLaPlanification(DepotInterventionsPlanifiees intervention
                             Function<IdentifiantEtablissement, RegleDesConflits> regles) {
     }
 
-    /** L'usager d'une intervention, la portée d'équipe sur son dossier, sa demande et son plan. */
+    /**
+     * L'usager d'une intervention, la portée d'équipe sur son dossier, sa demande et son plan.
+     *
+     * @param consignes les consignes de sécurité en vigueur de ses usagers, signalées à l'agenda (critère 3.5,
+     *                  ADR-0051), lues en une fois par le port du module « usager »
+     */
     public record Dossiers(DepotUsagers usagers, PorteeDAccesAuDossier portee,
-                           RattachementsDeLUsager rattachements) {
+                           RattachementsDeLUsager rattachements, ConsignesEnVigueur consignes) {
     }
 }

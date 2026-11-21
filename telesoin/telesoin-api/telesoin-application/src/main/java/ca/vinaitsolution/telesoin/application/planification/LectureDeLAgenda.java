@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.planification;
 
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueChoix;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConflit;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConsigne;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueParticipant;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueRemplacement;
@@ -22,6 +23,7 @@ import ca.vinaitsolution.telesoin.domain.planification.Retrait;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import ca.vinaitsolution.telesoin.domain.usager.ConsigneSignalee;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
@@ -51,15 +53,22 @@ final class LectureDeLAgenda {
     private final Map<String, Referentiel> referentiels;
     private final Map<IdentifiantUsager, String> usagers;
     private final Map<IdentifiantEquipe, String> equipes;
+    private final Map<IdentifiantUsager, List<ConsigneSignalee>> consignes;
 
     private LectureDeLAgenda(ZoneId fuseau, Map<UUID, InterventionPlanifiee> interventions,
-                             Map<String, Referentiel> referentiels, Map<IdentifiantUsager, String> usagers,
+                             Map<String, Referentiel> referentiels, Usagers lus,
                              Map<IdentifiantEquipe, String> equipes) {
         this.fuseau = fuseau;
         this.interventions = interventions;
         this.referentiels = referentiels;
-        this.usagers = usagers;
+        this.usagers = lus.noms();
+        this.consignes = lus.consignes();
         this.equipes = equipes;
+    }
+
+    /** Le nom de chaque usager désigné, et ses consignes de sécurité en vigueur (critère 3.5, ADR-0051). */
+    private record Usagers(Map<IdentifiantUsager, String> noms,
+                           Map<IdentifiantUsager, List<ConsigneSignalee>> consignes) {
     }
 
     /** Ce qu'il faut pour dire ces occurrences, lu en une fois. */
@@ -73,6 +82,8 @@ final class LectureDeLAgenda {
         Map<IdentifiantUsager, String> usagers = designes.isEmpty() ? Map.of()
                 : sources.dossiers().usagers().parIdentifiants(contexte, designes).stream()
                         .collect(Collectors.toMap(Usager::identifiant, Usager::nomAffichage));
+        Map<IdentifiantUsager, List<ConsigneSignalee>> consignes = sources.dossiers().consignes()
+                .de(contexte, designes);
         Map<IdentifiantEquipe, String> equipes = sources.organisation().equipes(contexte, null).stream()
                 .collect(Collectors.toMap(Equipe::identifiant, Equipe::libelle));
         Map<String, Referentiel> referentiels = Map.of(
@@ -82,7 +93,8 @@ final class LectureDeLAgenda {
                 ReferentielsDeLaPlanification.COMPETENCE, referentiel(acces, contexte, ReferentielsDeLaPlanification.COMPETENCE),
                 ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT,
                 referentiel(acces, contexte, ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT));
-        return new LectureDeLAgenda(acces.fuseau(contexte), interventions, referentiels, usagers, equipes);
+        return new LectureDeLAgenda(acces.fuseau(contexte), interventions, referentiels,
+                new Usagers(usagers, consignes), equipes);
     }
 
     private static Referentiel referentiel(AccesALaPlanification acces, ContexteAutorisation contexte, String type) {
@@ -123,7 +135,9 @@ final class LectureDeLAgenda {
                 statut(occurrence), libelleStatut(occurrence),
                 occurrence.annulationEventuelle().map(annulation -> annulation.motif()).orElse(null),
                 intervention.recurrence().map(regle -> recurrenceEnClair(regle)).orElse("Intervention unique"),
-                occurrence.retraits().stream().map(this::vueRemplacement).toList());
+                occurrence.retraits().stream().map(this::vueRemplacement).toList(),
+                occurrence.usager().map(usager -> consignes.getOrDefault(usager, List.of())).orElse(List.of())
+                        .stream().map(consigne -> new VueConsigne(consigne.categorie(), consigne.texte())).toList());
     }
 
     private VueRemplacement vueRemplacement(Retrait retrait) {

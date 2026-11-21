@@ -51,6 +51,7 @@ import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
+import ca.vinaitsolution.telesoin.domain.usager.ConsigneSignalee;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
@@ -103,6 +104,7 @@ class PlanificationApplicationTest {
     private PlanificationEnMemoire.Interventions depot;
     private final Map<UUID, IdentifiantUsager> demandes = new HashMap<>();
     private final Map<UUID, IdentifiantUsager> plans = new HashMap<>();
+    private final Map<IdentifiantUsager, List<ConsigneSignalee>> consignes = new HashMap<>();
     private GererLesAbsences absences;
     private PlanifierLesInterventions planifier;
     private AssignerLesIntervenants assigner;
@@ -175,7 +177,9 @@ class PlanificationApplicationTest {
                     public boolean planDe(ContexteAutorisation contexte, UUID plan, IdentifiantUsager usager) {
                         return usager.equals(plans.get(plan));
                     }
-                }));
+                }, (contexte, lesUsagers) -> consignes.entrySet().stream()
+                        .filter(entree -> lesUsagers.contains(entree.getKey()))
+                        .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))));
         planifier = new PlanifierLesInterventions(sources);
         assigner = new AssignerLesIntervenants(sources);
         agenda = new ConsulterLAgenda(sources);
@@ -581,6 +585,27 @@ class PlanificationApplicationTest {
             assertThat(jour.jours()).singleElement().satisfies(un -> assertThat(un.occurrences()).hasSize(2));
             assertThat(agenda.monAgenda(infA, null, null).du()).as("par défaut : cette semaine").isEqualTo("2026-11-23");
             assertThatThrownBy(() -> agenda.monAgenda(parc, Etendue.JOUR, MARDI)).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("3.5 : l'occurrence signale les consignes de sécurité en vigueur de son usager, lues en une fois")
+        void consignesALAgenda() {
+            consignes.put(louise, List.of(new ConsigneSignalee("Risque au domicile", "Chien à attacher avant d'entrer")));
+            VueOccurrence visite = unique(MARDI, "09:00-11:00");
+            assigner.assigner(pilote, visite.identifiant(), pour(null, "inf.a"));
+            CommandeIntervention base = visite(MARDI, "13:00-14:00", null);
+            VueIntervention coordination = planifier.planifier(pilote, new CommandeIntervention(sad, null,
+                    base.service(), base.mode(), base.priorite(), "CLSC", 30, base.fenetreDebut(), base.fenetreFin(),
+                    MARDI, null, null, null, null));
+            assigner.assigner(pilote, coordination.occurrences().getFirst().identifiant(), pour(null, "inf.a"));
+
+            List<VueOccurrence> mardi = agenda.monAgenda(infA, Etendue.JOUR, MARDI).jours().getFirst().occurrences();
+
+            assertThat(mardi.getFirst().consignes()).singleElement().satisfies(consigne -> {
+                assertThat(consigne.categorie()).isEqualTo("Risque au domicile");
+                assertThat(consigne.texte()).isEqualTo("Chien à attacher avant d'entrer");
+            });
+            assertThat(mardi.get(1).consignes()).as("sans usager, aucune consigne").isEmpty();
         }
 
         @Test
