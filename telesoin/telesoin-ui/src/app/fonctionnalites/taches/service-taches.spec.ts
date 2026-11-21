@@ -18,8 +18,24 @@ import { ServiceTaches, VueHistorique, VueTache, VueTransition } from './service
  * qui doit <strong>remplacer</strong> l'accumulation. Empiler laisserait les résultats du filtre
  * précédent sous les nouveaux, et l'intervenante croirait voir le résultat de son filtre.
  */
-const DEMARRER: VueTransition = { code: 'DEMARRER', libelle: 'Démarrer', motifExige: false };
-const ANNULER: VueTransition = { code: 'ANNULER', libelle: 'Annuler', motifExige: true };
+const DEMARRER: VueTransition = {
+  code: 'DEMARRER',
+  libelle: 'Démarrer',
+  motifExige: false,
+  realisationExigee: false,
+};
+const ANNULER: VueTransition = {
+  code: 'ANNULER',
+  libelle: 'Annuler',
+  motifExige: true,
+  realisationExigee: false,
+};
+const TERMINER: VueTransition = {
+  code: 'TERMINER',
+  libelle: 'Terminer',
+  motifExige: false,
+  realisationExigee: true,
+};
 
 describe('ServiceTaches', () => {
   let service: ServiceTaches;
@@ -247,7 +263,7 @@ describe('ServiceTaches', () => {
     await repondre([tache]);
     await initial;
 
-    const attente = service.transiter('T-1', { code: 'TERMINER', libelle: 'Terminer', motifExige: false });
+    const attente = service.transiter('T-1', TERMINER);
     await laisserPartirLesRequetes();
     http.expectOne((appel) => appel.url.endsWith('/api/taches/T-1/transitions/TERMINER'))
       .flush('Refusé', { status: 403, statusText: 'Forbidden' });
@@ -293,19 +309,19 @@ describe('ServiceTaches', () => {
           nature: 'OUVERTURE', intervenantAvant: null, intervenantApres: null,
           de: null, libelleDe: null, vers: 'A_FAIRE', libelleVers: 'À faire', transition: null,
           libelleTransition: null, versionDuCycle: 1, auteur: 'inf.tremblay',
-          survenueA: '2027-11-15T12:00:00Z', motif: null,
+          survenueA: '2027-11-15T12:00:00Z', motif: null, realisation: null,
         },
         {
           nature: 'REASSIGNATION', intervenantAvant: 'inf.tremblay', intervenantApres: 'inf.lavoie',
           de: 'A_FAIRE', libelleDe: 'À faire', vers: 'A_FAIRE', libelleVers: 'À faire', transition: null,
           libelleTransition: null, versionDuCycle: 1, auteur: 'chef.equipe',
-          survenueA: '2027-11-15T12:30:00Z', motif: 'Absence',
+          survenueA: '2027-11-15T12:30:00Z', motif: 'Absence', realisation: null,
         },
         {
           nature: 'TRANSITION', intervenantAvant: null, intervenantApres: null,
           de: 'A_FAIRE', libelleDe: 'À faire', vers: 'ANNULEE', libelleVers: 'Annulée',
           transition: 'ANNULER', libelleTransition: 'Annuler', versionDuCycle: 1,
-          auteur: 'inf.tremblay', survenueA: '2027-11-15T13:00:00Z', motif: 'Doublon',
+          auteur: 'inf.tremblay', survenueA: '2027-11-15T13:00:00Z', motif: 'Doublon', realisation: null,
         },
       ],
     };
@@ -326,5 +342,66 @@ describe('ServiceTaches', () => {
       .flush('Refusé', { status: 403, statusText: 'Forbidden' });
 
     expect(await attente).toBeNull();
+  });
+
+  describe('achever en documentant la réalisation (Devis 5.7)', () => {
+    const realisation = {
+      constat: 'Usager joint, saturation stable',
+      dureeEnMinutes: 20,
+      realiseeLe: '2027-11-15T06:30',
+    };
+
+    it('envoie la note avec la transition, confirme et rafraîchit la file', async () => {
+      const attente = service.achever('T 1', TERMINER, realisation);
+      await laisserPartirLesRequetes();
+      const requete = http.expectOne((appel) =>
+        appel.url.endsWith('/api/taches/T%201/transitions/TERMINER'),
+      );
+      expect(requete.request.method).toBe('POST');
+      expect(requete.request.body).toEqual({ realisation });
+      requete.flush(null, { status: 204, statusText: 'No Content' });
+      await repondre([tache]);
+
+      expect(await attente).toBeNull();
+      expect(notifications.messages().map((message) => message.titre)).toEqual([
+        'Terminer : fait, réalisation consignée.',
+      ]);
+    });
+
+    it('rend en clair la raison du refus rédigée par le serveur, sans rien confirmer', async () => {
+      const attente = service.achever('T-1', TERMINER, realisation);
+      await laisserPartirLesRequetes();
+      http
+        .expectOne((appel) => appel.url.endsWith('/api/taches/T-1/transitions/TERMINER'))
+        .flush(
+          { detail: 'La réalisation ne peut pas être datée dans le futur.' },
+          { status: 422, statusText: 'Unprocessable Entity' },
+        );
+
+      expect(await attente).toBe('La réalisation ne peut pas être datée dans le futur.');
+      expect(notifications.messages()).toEqual([]);
+    });
+
+    it('à défaut de raison, dit quoi faire plutôt que de se taire', async () => {
+      for (const corps of [null, { detail: '   ' }, { detail: 12 }]) {
+        const attente = service.achever('T-1', TERMINER, realisation);
+        await laisserPartirLesRequetes();
+        http
+          .expectOne((appel) => appel.url.endsWith('/api/taches/T-1/transitions/TERMINER'))
+          .flush(corps, { status: 500, statusText: 'Server Error' });
+
+        expect(await attente).toContain('Vérifiez la saisie');
+      }
+    });
+
+    it('un échec sans réponse du serveur dit aussi quoi faire', async () => {
+      const attente = service.achever('T-1', TERMINER, realisation);
+      await laisserPartirLesRequetes();
+      http
+        .expectOne((appel) => appel.url.endsWith('/api/taches/T-1/transitions/TERMINER'))
+        .error(new ProgressEvent('error'));
+
+      expect(await attente).toContain('Vérifiez la saisie');
+    });
   });
 });

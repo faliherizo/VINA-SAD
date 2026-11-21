@@ -1017,6 +1017,11 @@ class ParcoursHttpCompletTest {
                     "{\"assigneA\":\"inf.lavoie\",\"motif\":\"Absence de l'infirmière\"}").getStatusCode())
                     .isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(post("/api/taches/" + identifiant + "/transitions/TERMINER", intervenant(), "")
+                    .getStatusCode())
+                    .as("Devis 5.7 : l'achèvement sans note de réalisation est refusé")
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(post("/api/taches/" + identifiant + "/transitions/TERMINER", intervenant(),
+                    "{\"realisation\":{\"constat\":\"Usager joint, saturation stable\",\"dureeEnMinutes\":15}}")
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
             assertThat(post("/api/taches/" + identifiant + "/transitions/DEMARRER", intervenant(), "")
@@ -1031,7 +1036,8 @@ class ParcoursHttpCompletTest {
             assertThat(historique.getBody()).contains("\"complet\":true")
                     .containsSubsequence("\"vers\":\"A_FAIRE\"", "\"transition\":\"DEMARRER\"",
                             "\"nature\":\"REASSIGNATION\"", "\"motif\":\"Absence de l'infirmière\"",
-                            "\"intervenantApres\":\"inf.lavoie\"", "\"libelleVers\":\"Faite\"");
+                            "\"intervenantApres\":\"inf.lavoie\"", "\"libelleVers\":\"Faite\"",
+                            "\"constat\":\"Usager joint, saturation stable\"", "\"dureeEnMinutes\":15");
             assertThat(historique.getBody().split("\"versionDuCycle\"")).hasSize(5);
             assertThat(get("/api/taches/" + UUID.randomUUID() + "/historique", intervenant()).getStatusCode())
                     .isEqualTo(HttpStatus.NOT_FOUND);

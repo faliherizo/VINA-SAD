@@ -22,6 +22,8 @@ import {
   VueTransition,
 } from './service-taches';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { Horloge } from '../../noyau/horloge';
+import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
 
 /**
  * File des tâches de suivi — section 8 de l'avis (lot G).
@@ -138,6 +140,81 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
       </section>
     }
 
+    @if (achevement(); as encours) {
+      <!--
+        Devis 5.7 : la réalisation se documente dans le flux de la page, au-dessus de la file, comme
+        l'ouverture d'une tâche — jamais dans un panneau qui recouvrirait la ligne qu'on achève.
+      -->
+      <section
+        id="realisation-tache"
+        class="ts-carte formulaire"
+        aria-labelledby="titre-realisation"
+      >
+        <h2 id="titre-realisation" tabindex="-1">Documenter la réalisation</h2>
+        <p class="formulaire__note">
+          {{ encours.tache.libelle }} — {{ encours.tache.nomUsager }}. La note est consignée à
+          l'historique de la tâche, avec votre nom ; elle ne se modifie plus ensuite.
+        </p>
+        <form class="formulaire__champs realisation" (submit)="achever($event)" novalidate>
+          <label class="ts-champ realisation__constat">
+            <span class="ts-champ__intitule">Constat (obligatoire)</span>
+            <textarea
+              id="constat-realisation"
+              class="ts-champ__controle"
+              name="constat"
+              rows="3"
+              maxlength="2000"
+              required
+              aria-describedby="aide-constat-realisation"
+              [attr.aria-invalid]="erreurDeRealisation() ? true : null"
+              [value]="constat()"
+              (input)="changerLeConstat($event)"
+            ></textarea>
+          </label>
+          <p id="aide-constat-realisation" class="realisation__aide">
+            Ce qui a été fait ou constaté, en 2000 caractères au plus.
+          </p>
+          <label class="ts-champ">
+            <span class="ts-champ__intitule">Durée réelle en minutes (facultative)</span>
+            <input
+              id="duree-realisation"
+              class="ts-champ__controle"
+              name="duree"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="1440"
+              step="1"
+              [value]="duree()"
+              (input)="changerLaDuree($event)"
+            />
+          </label>
+          <label class="ts-champ">
+            <span class="ts-champ__intitule">Réalisée le (heure de l'établissement)</span>
+            <input
+              id="moment-realisation"
+              class="ts-champ__controle"
+              name="realiseeLe"
+              type="datetime-local"
+              required
+              [max]="maintenantLocal()"
+              [value]="moment()"
+              (input)="changerLeMoment($event)"
+            />
+          </label>
+          @if (erreurDeRealisation(); as erreur) {
+            <p id="erreur-realisation" class="realisation__erreur" role="alert">{{ erreur }}</p>
+          }
+          <div class="formulaire__actions realisation__actions">
+            <button type="button" class="ts-bouton" (click)="fermerLAchevement()">Annuler</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="envoiEnCours()">
+              {{ encours.transition.libelle }} et consigner
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
     <section aria-label="File des tâches">
       @if (service.enChargement() && service.elements().length === 0) {
         @for (rang of squelettes; track rang) {
@@ -227,9 +304,14 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
                         <button
                           type="button"
                           class="ts-bouton ts-bouton--compact"
+                          [attr.aria-controls]="transition.realisationExigee ? 'realisation-tache' : null"
+                          [attr.aria-expanded]="
+                            transition.realisationExigee ? estEnCoursDAchevement(tache) : null
+                          "
                           (click)="transiter(tache, transition)"
                         >
-                          {{ transition.libelle }}{{ transition.motifExige ? '…' : ''
+                          {{ transition.libelle
+                          }}{{ transition.motifExige || transition.realisationExigee ? '…' : ''
                           }}<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
                         </button>
                       }
@@ -399,6 +481,21 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
                               </p>
                               @if (etape.motif) {
                                 <p class="historique__motif">Motif : {{ etape.motif }}</p>
+                              }
+                              @if (etape.realisation; as realisation) {
+                                <!-- Devis 5.7 : la note de réalisation, à l'heure de l'établissement. -->
+                                <div class="historique__realisation">
+                                  <p>
+                                    <strong>Réalisation</strong> le
+                                    <time [attr.datetime]="realisation.realiseeA">{{
+                                      realisation.realiseeLe | date: 'medium'
+                                    }}</time>
+                                    @if (realisation.dureeEnMinutes) {
+                                      — durée réelle : {{ realisation.dureeEnMinutes }} min
+                                    }
+                                  </p>
+                                  <p>Constat : {{ realisation.constat }}</p>
+                                </div>
                               }
                             </li>
                           }
@@ -623,6 +720,34 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
       border-left: 3px solid var(--ts-vigilance);
     }
 
+    /* Le constat et le message d'erreur prennent toute la largeur : une phrase ne tient pas dans un
+       demi-champ. */
+    .realisation__constat,
+    .realisation__aide,
+    .realisation__erreur,
+    .realisation__actions {
+      grid-column: 1 / -1;
+    }
+
+    .realisation__aide {
+      margin: 0;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
+
+    .realisation__erreur {
+      margin: 0;
+      padding: var(--ts-espace-2) var(--ts-espace-3);
+      border-left: 3px solid var(--ts-urgente);
+      overflow-wrap: anywhere;
+    }
+
+    .historique__realisation {
+      margin-top: var(--ts-espace-2);
+      padding-left: var(--ts-espace-3);
+      border-left: 2px solid var(--ts-succes);
+    }
+
     .squelette-ligne {
       height: 3rem;
       margin-bottom: var(--ts-espace-2);
@@ -787,8 +912,100 @@ export class Taches implements OnInit {
     this.historiqueLu.set(null);
   }
 
-  /** Une transition à motif le demande d'abord; sans motif, elle n'est pas envoyée. */
+  private readonly horloge = inject(Horloge);
+  private readonly achevementEnCours = signal<{ tache: VueTache; transition: VueTransition } | null>(
+    null,
+  );
+  private readonly constatSaisi = signal('');
+  private readonly dureeSaisie = signal('');
+  private readonly momentSaisi = signal('');
+  private readonly erreurSaisie = signal<string | null>(null);
+  private readonly envoi = signal(false);
+
+  /** La tâche qu'on achève et la transition retenue ; `null` quand la saisie est fermée. */
+  protected readonly achevement = this.achevementEnCours.asReadonly();
+  protected readonly constat = this.constatSaisi.asReadonly();
+  protected readonly duree = this.dureeSaisie.asReadonly();
+  protected readonly moment = this.momentSaisi.asReadonly();
+  protected readonly erreurDeRealisation = this.erreurSaisie.asReadonly();
+  protected readonly envoiEnCours = this.envoi.asReadonly();
+
+  /** Maintenant, au format du champ « date et heure » : borne haute de la saisie. */
+  protected maintenantLocal(): string {
+    return momentLocal(this.horloge.maintenant());
+  }
+
+  protected estEnCoursDAchevement(tache: VueTache): boolean {
+    return this.achevementEnCours()?.tache.identifiant === tache.identifiant;
+  }
+
+  /**
+   * Ouvre la saisie de la réalisation, préremplie à l'instant : le cas courant est la tâche qu'on
+   * vient de faire. Le focus va au titre, pour que la personne sache où la saisie s'est ouverte.
+   */
+  protected ouvrirLAchevement(tache: VueTache, transition: VueTransition): void {
+    this.achevementEnCours.set({ tache, transition });
+    this.constatSaisi.set('');
+    this.dureeSaisie.set('');
+    this.momentSaisi.set(this.maintenantLocal());
+    this.erreurSaisie.set(null);
+    setTimeout(() => document.getElementById('titre-realisation')?.focus());
+  }
+
+  protected fermerLAchevement(): void {
+    this.achevementEnCours.set(null);
+    this.erreurSaisie.set(null);
+  }
+
+  protected changerLeConstat(evenement: Event): void {
+    this.constatSaisi.set((evenement.target as HTMLTextAreaElement).value);
+  }
+
+  protected changerLaDuree(evenement: Event): void {
+    this.dureeSaisie.set((evenement.target as HTMLInputElement).value);
+  }
+
+  protected changerLeMoment(evenement: Event): void {
+    this.momentSaisi.set((evenement.target as HTMLInputElement).value);
+  }
+
+  /**
+   * Vérifie ce que l'écran peut dire avant l'envoi, en clair et à côté des champs ; le serveur refait
+   * tout, et son refus s'affiche au même endroit.
+   */
+  protected async achever(evenement: Event): Promise<void> {
+    evenement.preventDefault();
+    const encours = this.achevementEnCours();
+    if (!encours || this.envoi()) {
+      return;
+    }
+    const erreur = erreurDeSaisie(this.constatSaisi(), this.dureeSaisie(), this.momentSaisi(), this.maintenantLocal());
+    this.erreurSaisie.set(erreur);
+    if (erreur) {
+      return;
+    }
+    this.envoi.set(true);
+    const refus = await this.service.achever(encours.tache.identifiant, encours.transition, {
+      constat: this.constatSaisi().trim(),
+      dureeEnMinutes: this.dureeSaisie().trim() ? Number(this.dureeSaisie()) : null,
+      realiseeLe: this.momentSaisi(),
+    });
+    this.envoi.set(false);
+    this.erreurSaisie.set(refus);
+    if (!refus) {
+      this.achevementEnCours.set(null);
+    }
+  }
+
+  /**
+   * Une transition qui achève la tâche ouvre d'abord la saisie de sa réalisation (Devis 5.7) ; une
+   * transition à motif le demande ; sans motif, elle n'est pas envoyée.
+   */
   protected async transiter(tache: VueTache, transition: VueTransition): Promise<void> {
+    if (transition.realisationExigee) {
+      this.ouvrirLAchevement(tache, transition);
+      return;
+    }
     if (!transition.motifExige) {
       await this.service.transiter(tache.identifiant, transition);
       return;
@@ -808,3 +1025,4 @@ export class Taches implements OnInit {
     }[etat];
   }
 }
+

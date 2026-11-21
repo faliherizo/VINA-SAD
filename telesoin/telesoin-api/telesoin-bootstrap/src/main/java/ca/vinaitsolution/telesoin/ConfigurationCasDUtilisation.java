@@ -676,7 +676,7 @@ public class ConfigurationCasDUtilisation {
                                          DepotUsagers depotUsagers, CyclesDeVie cycles,
                                          ParametresDEtablissement parametres, Clock horloge) {
         return new GererLesTaches(depotTaches, depotEpisodes, depotOrganisation, depotUsagers,
-                new GererLesTaches.Regles(cycles, MotifDeReassignation.selon(parametres)), horloge);
+                new GererLesTaches.Regles(cycles, MotifDeReassignation.selon(parametres), parametres), horloge);
     }
 
     @Bean

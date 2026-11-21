@@ -106,8 +106,17 @@ public final class Tache {
         public static final Cloture AUCUNE = new Cloture(null, null, null);
     }
 
-    /** Une demande de transition : son code, le motif s'il est exigé, son auteur et son instant. */
-    public record Passage(String transition, String motif, String auteur, Instant maintenant) {
+    /**
+     * Une demande de transition : son code, le motif s'il est exigé, son auteur, son instant et, pour
+     * l'achèvement, la note de réalisation (Devis 5.7).
+     */
+    public record Passage(String transition, String motif, String auteur, Instant maintenant,
+                          NoteDeRealisation realisation) {
+
+        /** Un passage qui n'achève pas la tâche : aucune note de réalisation. */
+        public Passage(String transition, String motif, String auteur, Instant maintenant) {
+            this(transition, motif, auteur, maintenant, null);
+        }
     }
 
     /**
@@ -216,8 +225,10 @@ public final class Tache {
             throw new RegleMetierViolee(("« %s » exige un motif : sans lui, l'équipe ne saura pas si le travail "
                     + "a été écarté ou oublié.").formatted(transition.libelle()));
         }
+        NoteDeRealisation realisation = realisationDe(nature, transition, passage);
         transitionsEmpruntees.add(new TransitionDeTache(UUID.randomUUID(), position.etat(), transition.vers(),
-                transition.code(), position.version(), passage.auteur(), passage.maintenant(), motif));
+                transition.code(), position.version(), passage.auteur(), passage.maintenant(), motif, null,
+                realisation));
         position = new PositionDansLeCycle(transition.vers(), position.version());
         etat = nature;
         if (nature.estTerminale()) {
@@ -225,6 +236,35 @@ public final class Tache {
             cloturePar = passage.auteur();
             clotureeA = passage.maintenant();
         }
+    }
+
+    /**
+     * La note qui documente la réalisation (Devis 5.7, ADR-0052) : exigée de la transition qui achève
+     * la tâche — nature « Faite » —, refusée de toute autre.
+     *
+     * <p>Exigée parce qu'une tâche « Faite » sans rien dire de ce qui a été fait oblige la personne
+     * suivante à refaire l'appel pour le savoir; refusée ailleurs parce qu'une annulation ou un
+     * démarrage n'ont rien réalisé. La réalisation ne peut pas être datée après le passage : ce qui
+     * n'a pas encore eu lieu ne se documente pas.
+     */
+    private static NoteDeRealisation realisationDe(EtatTache nature, TransitionDuCycle transition,
+                                                   Passage passage) {
+        NoteDeRealisation note = passage.realisation();
+        if (nature != EtatTache.FAITE) {
+            if (note != null) {
+                throw new RegleMetierViolee("« %s » n'achève pas la tâche : seule la réalisation se documente."
+                        .formatted(transition.libelle()));
+            }
+            return null;
+        }
+        if (note == null) {
+            throw new RegleMetierViolee(("« %s » achève la tâche : documentez sa réalisation (constat, et au "
+                    + "besoin durée et moment).").formatted(transition.libelle()));
+        }
+        if (note.estPosterieureA(passage.maintenant())) {
+            throw new RegleMetierViolee("La réalisation ne peut pas être datée dans le futur.");
+        }
+        return note;
     }
 
     /**

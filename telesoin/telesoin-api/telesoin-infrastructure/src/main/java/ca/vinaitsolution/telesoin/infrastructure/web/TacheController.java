@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,8 +49,22 @@ public class TacheController {
                                    UUID faitDeclencheur) {
     }
 
-    /** Le motif, quand la transition en exige un; le domaine tranche. */
-    public record DemandeTransition(String motif) {
+    /**
+     * Le motif, quand la transition en exige un, et la réalisation, quand elle achève la tâche (Devis
+     * 5.7); le domaine tranche.
+     */
+    public record DemandeTransition(String motif, DemandeRealisation realisation) {
+    }
+
+    /**
+     * La note de réalisation : le constat, la durée réelle en minutes si elle a été notée, et la date et
+     * l'heure de la réalisation au fuseau de l'établissement — « à l'instant » si elles sont absentes.
+     */
+    public record DemandeRealisation(String constat, Integer dureeEnMinutes, LocalDateTime realiseeLe) {
+
+        GererLesTaches.Realisation versCommande() {
+            return new GererLesTaches.Realisation(constat, dureeEnMinutes, realiseeLe);
+        }
     }
 
     /**
@@ -91,13 +106,18 @@ public class TacheController {
         return new EspaceUsagerController.Accuse(identifiant, "Tâche ouverte.");
     }
 
-    /** DYN-08 : emprunte une transition du cycle de vie retenu par la tâche. */
+    /**
+     * DYN-08 : emprunte une transition du cycle de vie retenu par la tâche. Celle qui l'achève porte sa
+     * note de réalisation (Devis 5.7, ADR-0052).
+     */
     @PostMapping("/{identifiant}/transitions/{transition}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void transiter(HttpServletRequest requete, @PathVariable String identifiant,
                           @PathVariable String transition, @RequestBody(required = false) DemandeTransition demande) {
-        gererLesTaches.transiter(contexte(requete), identifiant,
-                new GererLesTaches.Passage(transition, demande == null ? null : demande.motif()));
+        gererLesTaches.transiter(contexte(requete), identifiant, demande == null
+                ? new GererLesTaches.Passage(transition, null)
+                : new GererLesTaches.Passage(transition, demande.motif(),
+                        demande.realisation() == null ? null : demande.realisation().versCommande()));
     }
 
     /** DYN-08 : chaque pas de la tâche, dans l'ordre, motif compris. */

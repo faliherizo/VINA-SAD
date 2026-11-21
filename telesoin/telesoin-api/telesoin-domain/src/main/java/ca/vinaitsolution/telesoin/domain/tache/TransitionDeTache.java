@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.tache;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -30,10 +31,12 @@ import java.util.UUID;
  * @param vers          code de l'état d'arrivée
  * @param transition    code de la transition empruntée; absent pour l'origine et la réassignation
  * @param reassignation le changement de porteur; présent pour la seule réassignation
+ * @param realisation   la note de réalisation (Devis 5.7, ADR-0052); présente sur la seule transition
+ *                      qui achève la tâche
  */
 public record TransitionDeTache(UUID identifiant, String de, String vers, String transition,
                                 int versionDuCycle, String auteur, Instant survenueA, String motif,
-                                ChangementDePorteur reassignation) {
+                                ChangementDePorteur reassignation, NoteDeRealisation realisation) {
 
     static final int MOTIF_MAXIMAL = 512;
 
@@ -44,6 +47,10 @@ public record TransitionDeTache(UUID identifiant, String de, String vers, String
             throw new RegleMetierViolee("Une ligne d'historique dit où la tâche est arrivée, sous quelle version.");
         }
         exigerUneNatureCoherente(de, vers, transition, reassignation);
+        // Une réassignation n'a jamais de transition (contrôlé ci-dessus) : l'absence de transition suffit.
+        if (realisation != null && transition == null) {
+            throw new RegleMetierViolee("Seule une transition du cycle porte une note de réalisation.");
+        }
         if (auteur == null || auteur.isBlank()) {
             throw new RegleMetierViolee("Chaque pas d'une tâche est imputable.");
         }
@@ -58,7 +65,13 @@ public record TransitionDeTache(UUID identifiant, String de, String vers, String
     /** Un pas du cycle de vie, ou l'ouverture : aucune réassignation. */
     public TransitionDeTache(UUID identifiant, String de, String vers, String transition, int versionDuCycle,
                              String auteur, Instant survenueA, String motif) {
-        this(identifiant, de, vers, transition, versionDuCycle, auteur, survenueA, motif, null);
+        this(identifiant, de, vers, transition, versionDuCycle, auteur, survenueA, motif, null, null);
+    }
+
+    /** Une réassignation, ou un pas sans note de réalisation. */
+    public TransitionDeTache(UUID identifiant, String de, String vers, String transition, int versionDuCycle,
+                             String auteur, Instant survenueA, String motif, ChangementDePorteur reassignation) {
+        this(identifiant, de, vers, transition, versionDuCycle, auteur, survenueA, motif, reassignation, null);
     }
 
     private static void exigerUneNatureCoherente(String de, String vers, String transition,
@@ -100,5 +113,10 @@ public record TransitionDeTache(UUID identifiant, String de, String vers, String
 
     public boolean estReassignation() {
         return reassignation != null;
+    }
+
+    /** La note de réalisation, présente sur la seule transition qui a achevé la tâche (Devis 5.7). */
+    public Optional<NoteDeRealisation> noteDeRealisation() {
+        return Optional.ofNullable(realisation);
     }
 }

@@ -188,3 +188,5 @@ databaseChangeLog:
       file: db/changelog/093-haute-disponibilite-de-l-api.sql
   - include:
       file: db/changelog/094-operations-de-terrain.sql
+  - include:
+      file: db/changelog/096-realisation-des-taches.sql

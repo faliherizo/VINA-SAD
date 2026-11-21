@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.domain.tache.DepotTaches;
+import ca.vinaitsolution.telesoin.domain.tache.NoteDeRealisation;
 import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
 import ca.vinaitsolution.telesoin.domain.tache.Tache;
 import ca.vinaitsolution.telesoin.domain.tache.TransitionDeTache;
@@ -132,7 +133,8 @@ class HistoriqueDesTachesSurPostgresTest extends SurPostgresReel {
         Tache premiere = taches.tache(contexte, tache.identifiant()).orElseThrow();
         Tache seconde = taches.tache(contexte, tache.identifiant()).orElseThrow();
         premiere.transiter(PAR_DEFAUT, new Tache.Passage("DEMARRER", null, "inf.tremblay", t0));
-        seconde.transiter(PAR_DEFAUT, new Tache.Passage("TERMINER", null, "inf.lavoie", t0));
+        seconde.transiter(PAR_DEFAUT, new Tache.Passage("TERMINER", null, "inf.lavoie", t0,
+                new NoteDeRealisation("Usager joint", null, t0)));
         taches.enregistrer(premiere);
 
         // La seconde ne relit pas l'historique de la première : elle voit un rang déjà pris. Le rang

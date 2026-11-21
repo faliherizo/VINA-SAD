@@ -156,7 +156,8 @@ class DefenseEnProfondeurTest {
         };
         GererLesTaches gerer = new GererLesTaches(quiFuit, new DepotsEnMemoire.Episodes(),
                 new DepotsEnMemoire.Organisation(), new DepotsEnMemoire.Usagers(),
-                new GererLesTaches.Regles(new CyclesDeVieDEssai().cycles(), etablissement -> true),
+                new GererLesTaches.Regles(new CyclesDeVieDEssai().cycles(), etablissement -> true,
+                        etablissement -> HORLOGE),
                 HORLOGE);
 
         assertThatThrownBy(() -> gerer.transiter(capitale(),
