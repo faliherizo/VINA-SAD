@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.doubles;
 
 import ca.vinaitsolution.telesoin.application.chronologie.ConsulterLeDossierChronologique;
+import ca.vinaitsolution.telesoin.application.chronologie.ExporterLeDossier;
 import ca.vinaitsolution.telesoin.application.consentement.ConsentementsAuDossier;
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.demande.DemandesAuDossier;
@@ -15,6 +16,7 @@ import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
 import ca.vinaitsolution.telesoin.application.sante.SanteAuDossier;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.usager.FicheAuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.DeclarationDeConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.FinaliteDeConsentement;
 import ca.vinaitsolution.telesoin.domain.demande.CycleDeVieDesDemandes;
@@ -83,6 +85,8 @@ public final class DossierChronologiqueDEssai {
     public final DepotsEnMemoire.Problemes problemes = new DepotsEnMemoire.Problemes();
     public final Set<CleDeModule> modulesInactifs = new HashSet<>();
     public final PorteeDuDossier portee = PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), horloge);
+    public final ConsulterLeDossierChronologique.Sources sources;
+    public final ConsulterLeDossierChronologique.Acces acces;
     public final ConsulterLeDossierChronologique dossier;
     private final GererLesDemandes gererLesDemandes;
     private final AtomicLong compteur = new AtomicLong();
@@ -109,7 +113,7 @@ public final class DossierChronologiqueDEssai {
                 (contexte, intervenant, permission) -> true, etablissement -> RegleDesConflits.parDefaut()),
                 new SourcesDeLaPlanification.Dossiers(banc.usagers, portee, aucunRattachement(),
                         (contexte, lesUsagers) -> java.util.Map.of()));
-        dossier = new ConsulterLeDossierChronologique(new ConsulterLeDossierChronologique.Sources(
+        sources = new ConsulterLeDossierChronologique.Sources(
                 List.of(new NotesAuDossier(banc.interventions, banc.referentiels.consultation(), portee,
                                 etablissement -> Duration.ofHours(24)),
                         new FichesAuDossier(banc.formulaires, banc.corrections),
@@ -128,9 +132,15 @@ public final class DossierChronologiqueDEssai {
                         new DemandesAuDossier(sourcesDesDemandes),
                         new InterventionsAuDossier(sourcesDeLaPlanification),
                         new ConsentementsAuDossier(declarations, banc.referentiels.consultation()),
-                        new FicheAuDossier(historiqueDeLaFiche))),
-                new ConsulterLeDossierChronologique.Acces(banc.usagers, portee, etablissement -> horloge,
-                        contexte -> module -> !modulesInactifs.contains(module)));
+                        new FicheAuDossier(historiqueDeLaFiche)));
+        acces = new ConsulterLeDossierChronologique.Acces(banc.usagers, portee, etablissement -> horloge,
+                contexte -> module -> !modulesInactifs.contains(module));
+        dossier = new ConsulterLeDossierChronologique(sources, acces);
+    }
+
+    /** L'export du dossier (lot B4, ADR-0054) sur les mêmes sources, mis en archive par ce producteur. */
+    public ExporterLeDossier exporter(ProducteurDuPaquetDuDossier producteur) {
+        return new ExporterLeDossier(sources, acces, producteur);
     }
 
     private UUID identifiant() {
