@@ -77,11 +77,31 @@ test.describe('Règles de consignation (critères 4.1 et 4.7)', () => {
     await verifierLEtat(page, 'Règles de consignation — lecture');
 
     await page.getByLabel('Type d\'information').selectOption('FICHE_DE_FORMULAIRE');
-    await page.getByLabel('Code du formulaire').fill('GRILLE-CHUTE');
+    await page.locator('#reference-de-la-regle').selectOption({ label: 'Grille retirée depuis la lecture' });
     await page.getByRole('checkbox', { name: 'Infirmière ou infirmier' }).check();
-    await verifierLEtat(page, 'Règles de consignation — définition d’un formulaire');
     await page.getByRole('button', { name: 'Enregistrer la règle' }).click();
-    await expect(regles).toContainText('GRILLE-CHUTE');
+    // Lot D3 (ADR-0056) : le code est vérifié contre le catalogue; le refus se lit sous le formulaire.
+    await expect(page.locator('.formulaire [role="alert"]')).toContainText('n\'existe pas au catalogue');
+    await verifierLEtat(page, 'Règles de consignation — formulaire refusé, refus en clair', 24);
+
+    await page.locator('#reference-de-la-regle').selectOption({ label: 'Grille de risque de chute' });
+    await verifierLEtat(page, 'Règles de consignation — définition d’un formulaire', 24);
+    await page.getByRole('button', { name: 'Enregistrer la règle' }).click();
+    await expect(regles).toContainText('Grille de risque de chute');
+
+    await page.getByLabel('Type d\'information').selectOption('TYPE_DE_PLAN');
+    await page.getByLabel('Type de plan d’intervention', { exact: true })
+      .selectOption({ label: 'Plan thérapeutique infirmier (PTI)' });
+    await page.getByRole('checkbox', { name: 'Infirmière ou infirmier' }).check();
+    await verifierLEtat(page, 'Règles de consignation — définition d’un type de plan', 24);
+    await page.getByRole('button', { name: 'Enregistrer la règle' }).click();
+    await expect(regles).toContainText('Plan thérapeutique infirmier (PTI)');
+
+    await page.getByLabel('Type d\'information').selectOption('PARAMETRE_DE_MESURE');
+    await page.getByLabel('Paramètre mesuré', { exact: true }).selectOption({ label: 'Glycémie capillaire' });
+    await page.getByRole('button', { name: 'Enregistrer la règle' }).click();
+    await expect(regles).toContainText('Glycémie capillaire');
+    await verifierLEtat(page, 'Règles de consignation — plan et paramètre réglés', 24);
 
     await page.getByLabel('Identifiant du compte').fill('inconnu.essai');
     await page.getByRole('button', { name: 'Afficher' }).click();

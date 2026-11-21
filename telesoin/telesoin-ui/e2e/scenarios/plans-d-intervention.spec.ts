@@ -138,6 +138,75 @@ test.describe('Plans d’intervention (critères 4.2 et 4.11)', () => {
     await expect(comparaison).toContainText('Motif de cessation — avant : (vide); après : Hébergement en CHSLD');
   });
 
+  test('n’offre que les types permis et ciblés, dit pourquoi les autres ne le sont pas (critères 4.1 et 4.9)',
+    async ({ page }) => {
+      await ouvrir(page, 'intervenant');
+      await page.getByRole('button', { name: 'Voir les plans de Boucher, Sophie' }).click();
+      await page.getByRole('button', { name: 'Ouvrir un plan' }).click();
+      const nonProposes = page.locator('.non-proposes');
+      await expect(nonProposes).toContainText('Plan d\'intervention (PI) : réservé par l\'établissement à d\'autres '
+        + 'champs d\'exercice');
+      await expect(nonProposes).toContainText('contexte d\'intervention hors de : DOMICILE');
+      await expect(page.getByLabel('Type de plan').locator('option', { hasText: 'Plan d\'intervention (PI)' }))
+        .toHaveCount(0);
+      await verifierLEtat(page, 'Plans — types non proposés expliqués');
+
+      await page.getByLabel('Contexte d\'intervention (facultatif)').selectOption({ label: 'Visite à domicile' });
+      await expect(nonProposes).not.toContainText('interdisciplinaire');
+      await expect(page.getByLabel('Type de plan').locator('option',
+        { hasText: 'Plan d\'intervention interdisciplinaire (PII)' })).toHaveCount(1);
+      await verifierLEtat(page, 'Plans — contexte déclaré');
+    });
+
+  test('un refus de champ d’exercice se lit sous le formulaire, qui garde la saisie', async ({ page }) => {
+    await ouvrir(page, 'intervenant');
+    await page.getByRole('button', { name: 'Voir les plans de Boucher, Sophie' }).click();
+    await page.getByRole('button', { name: 'Ouvrir un plan' }).click();
+    await page.getByLabel('Type de plan').selectOption({ label: 'Plan thérapeutique infirmier (PTI)' });
+    // Le type réservé n'est pas proposé : la doublure rejoue le refus que le serveur oppose à qui l'enverrait.
+    await page.evaluate(() => {
+      const liste = document.querySelector<HTMLSelectElement>('#plan-type')!;
+      const option = document.createElement('option');
+      option.value = '00000077-0000-4000-8000-000000000003';
+      option.textContent = 'PI (envoyé malgré tout)';
+      liste.append(option);
+      liste.value = option.value;
+      liste.dispatchEvent(new Event('change'));
+    });
+    await page.getByLabel('Titre du plan').fill('PI — retour à domicile');
+    await page.getByLabel('Problématique').fill('Isolement');
+    await page.getByLabel('Objectif', { exact: true }).fill('Briser l’isolement');
+    await page.getByLabel('Moyens et interventions').fill('Visites d’amitié');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.locator('form [role="alert"]')).toContainText('ne vous permet pas de rédiger ce type de plan');
+    await expect(page.getByLabel('Titre du plan')).toHaveValue('PI — retour à domicile');
+    await verifierLEtat(page, 'Plans — refus de champ d’exercice en clair', 24);
+  });
+
+  test('le pilotage cible un type de plan; un code inconnu est refusé en clair', async ({ page }) => {
+    await ouvrir(page, 'pilote');
+    const ciblage = page.getByRole('region', { name: 'Ciblage des types de plan' });
+    await expect(ciblage).toContainText('Contextes d’intervention : Visite à domicile');
+    await expect(ciblage).toContainText('Proposé à tous.');
+    await verifierLEtat(page, 'Plans — ciblage des types');
+
+    await ciblage.getByLabel('Type de plan').selectOption({ label: 'Plan thérapeutique infirmier (PTI)' });
+    await ciblage.getByRole('checkbox', { name: 'Infirmière ou infirmier' }).check();
+    await ciblage.getByRole('checkbox', { name: 'Téléconsultation' }).check();
+    await verifierLEtat(page, 'Plans — ciblage en saisie');
+    await ciblage.getByRole('button', { name: 'Enregistrer le ciblage' }).click();
+    await expect(ciblage.getByRole('list', { name: 'Ciblage de chaque type de plan' }))
+      .toContainText('Professions : Infirmière ou infirmier · Contextes d’intervention : Téléconsultation');
+
+    await page.route('**/api/plans-d-intervention/ciblages/*', async (route) => {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier',
+        status: 422, detail: 'Valeur(s) inconnue(s) de l\'établissement pour « professions » : PLOMBIER.' } });
+    });
+    await ciblage.getByRole('button', { name: 'Enregistrer le ciblage' }).click();
+    await expect(ciblage.getByRole('alert')).toContainText('PLOMBIER');
+    await verifierLEtat(page, 'Plans — ciblage refusé', 24);
+  });
+
   test('le pilotage lit sans ouvrir ni réviser', async ({ page }) => {
     await ouvrir(page, 'pilote');
     await lireLePti(page);

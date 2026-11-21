@@ -28,7 +28,7 @@
       "surface": "WEB",
       "chemin": "/plans-d-intervention",
       "titre": "Plans d'intervention",
-      "pourQui": "Intervenante (rédaction et lecture), pilote clinique (lecture)",
+      "pourQui": "Intervenante (rédaction et lecture), pilote clinique (lecture et ciblage des types)",
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
@@ -36,7 +36,7 @@
         },
         {
           "titre": "Ouvrir un plan",
-          "texte": "Recherchez l'usager, « Voir ses plans », puis « Ouvrir un plan ». Choisissez le type, donnez un titre et la date d'entrée en vigueur, puis décrivez au moins un élément. Une problématique peut être liée à un problème de la liste des problèmes du dossier. Les responsables se choisissent parmi les intervenants et les équipes de l'établissement; un PSI peut aussi nommer un partenaire (organisme, ressource) en texte libre."
+          "texte": "Recherchez l'usager, « Voir ses plans », puis « Ouvrir un plan ». Déclarez au besoin le contexte d'intervention, puis choisissez le type : seuls les types que votre champ d'exercice permet (règles de consignation) et que l'établissement a ciblés sur votre situation sont proposés; les autres sont nommés sous le titre, avec la raison. Donnez un titre et la date d'entrée en vigueur, puis décrivez au moins un élément. Une problématique peut être liée à un problème de la liste des problèmes du dossier. Les responsables se choisissent parmi les intervenants et les équipes de l'établissement; un PSI peut aussi nommer un partenaire (organisme, ressource) en texte libre."
         },
         {
           "titre": "Réviser",
@@ -53,6 +53,10 @@
         {
           "titre": "En cas de difficulté",
           "texte": "« Une autre version a été enregistrée » : quelqu'un a révisé le plan pendant votre saisie; rouvrez-le avant de recommencer. « … n'engage pas de partenaire » : seul un type intersectoriel (PSI) admet un partenaire. « … est interdisciplinaire » : chaque élément actif d'un PII ou d'un PSI nomme un responsable. Les types et leurs attributs se règlent à l'écran Référentiels (« type-de-plan »)."
+        },
+        {
+          "titre": "Cibler les types de plan",
+          "texte": "Le pilotage clinique trouve, au bas de l'écran, « Ciblage des types de plan » : chaque type actif s'y lit avec son ciblage (« Proposé à tous » ou les valeurs nommées). Choisissez un type : son ciblage actuel se coche; cochez les professions, rôles, services, programmes, territoires et contextes d'intervention auxquels il est proposé — aucune case cochée dans une dimension : elle ne restreint rien —, puis « Enregistrer le ciblage ». C'est une règle de pertinence : qui peut rédiger un type relève des règles de consignation. Un code inconnu est refusé, la raison s'affiche sous le formulaire."
         }
       ]
     },
