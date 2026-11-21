@@ -206,6 +206,15 @@ class SuiviDesInterventionsSurPostgresTest extends SurPostgresReel {
                 .andExpect(status().isNotFound());
         mvc.perform(comme(get(adresse), ici, INTERVENANTE, "ROLE_TS_INTERVENANT")).andExpect(status().isForbidden());
         mvc.perform(pilote(get(adresse), nouvelEtablissement())).andExpect(status().isNotFound());
+
+        UUID calme = UUID.randomUUID();
+        jdbc.update("insert into equipe (identifiant, etablissement, code_point_de_service, libelle, active) "
+                + "values (?, ?, 'CLSC', 'Équipe sans visite', true)", calme, ici.code());
+        jdbc.update("insert into equipe_membre (equipe_id, identifiant_utilisateur) values (?, ?)", calme, PILOTE);
+        JsonNode vide = lire(pilote(get("/api/services-rendus/suivi-des-interventions?equipe=" + calme + "&du="
+                + prevu.hier() + "&au=" + prevu.hier()), ici));
+        assertThat(vide.get("interventions")).isEmpty();
+        assertThat(nombre(vide, "PLANIFIEE")).isZero();
     }
 
     @Test
