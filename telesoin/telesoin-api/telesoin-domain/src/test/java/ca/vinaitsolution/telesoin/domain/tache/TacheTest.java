@@ -38,6 +38,11 @@ class TacheTest {
     private static final Instant MAINTENANT = Instant.parse("2026-08-18T12:00:00Z");
     private static final Instant DEMAIN = MAINTENANT.plus(Duration.ofDays(1));
 
+    /** La note qui documente une réalisation faite à cet instant (Devis 5.7). */
+    static NoteDeRealisation fait(Instant a) {
+        return new NoteDeRealisation("Usager joint, rendez-vous confirmé", 15, a);
+    }
+
     private static Tache ouvrir(String assigneA, IdentifiantEquipe equipe) {
         return Tache.ouvrir(new Tache.Ouverture(USAGER, SQ_CN, "Rappeler l'usager", DEMAIN,
                 assigneA, equipe, OrigineTache.MANUELLE, null, "inf.tremblay"), CYCLE, MAINTENANT);
@@ -155,7 +160,7 @@ class TacheTest {
             tache.transiter(CYCLE, new Tache.Passage("DEMARRER", null, "essai", java.time.Instant.EPOCH));
             assertThat(tache.etat()).isEqualTo(EtatTache.EN_COURS);
 
-            tache.transiter(CYCLE, new Tache.Passage("TERMINER", null,"inf.lavoie", DEMAIN));
+            tache.transiter(CYCLE, new Tache.Passage("TERMINER", null, "inf.lavoie", DEMAIN, fait(DEMAIN)));
             assertThat(tache.etat()).isEqualTo(EtatTache.FAITE);
             assertThat(tache.cloturePar()).contains("inf.lavoie");
             assertThat(tache.clotureeA()).contains(DEMAIN);
@@ -183,11 +188,11 @@ class TacheTest {
         @DisplayName("ne se rouvre pas une fois terminale")
         void etatTerminal() {
             Tache faite = ouvrir("inf.tremblay", null);
-            faite.transiter(CYCLE, new Tache.Passage("TERMINER", null,"inf.tremblay", MAINTENANT));
+            faite.transiter(CYCLE, new Tache.Passage("TERMINER", null, "inf.tremblay", MAINTENANT, fait(MAINTENANT)));
 
             assertThatThrownBy(() -> faite.transiter(CYCLE, new Tache.Passage("DEMARRER", null, "essai", MAINTENANT)))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("n'est pas possible depuis « Faite »");
-            assertThatThrownBy(() -> faite.transiter(CYCLE, new Tache.Passage("TERMINER", null,"inf.tremblay", MAINTENANT)))
+            assertThatThrownBy(() -> faite.transiter(CYCLE, new Tache.Passage("TERMINER", null, "inf.tremblay", MAINTENANT, fait(MAINTENANT))))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> faite.transiter(CYCLE, new Tache.Passage("ANNULER","Trop tard", "inf.tremblay", MAINTENANT)))
                     .isInstanceOf(RegleMetierViolee.class);
@@ -222,7 +227,7 @@ class TacheTest {
             assertThat(tache.estEnRetardA(MAINTENANT)).isFalse();
             assertThat(tache.estEnRetardA(DEMAIN.plus(Duration.ofHours(1)))).isTrue();
 
-            tache.transiter(CYCLE, new Tache.Passage("TERMINER", null,"inf.tremblay", DEMAIN));
+            tache.transiter(CYCLE, new Tache.Passage("TERMINER", null, "inf.tremblay", DEMAIN, fait(DEMAIN)));
             assertThat(tache.estEnRetardA(DEMAIN.plus(Duration.ofDays(10))))
                     .as("une tâche faite n'est plus en retard, elle est faite")
                     .isFalse();
@@ -311,7 +316,7 @@ class TacheTest {
             assertThat(tache.etat()).isEqualTo(EtatTache.EN_COURS);
             assertThat(tache.motifDeCloture()).as("un motif d'étape n'est pas un motif de clôture").isEmpty();
 
-            tache.transiter(avecValidation, new Tache.Passage("VALIDER", null, "dr.gagnon", DEMAIN));
+            tache.transiter(avecValidation, new Tache.Passage("VALIDER", null, "dr.gagnon", DEMAIN, fait(DEMAIN)));
             assertThat(tache.position().etat()).isEqualTo("VALIDEE");
             assertThat(tache.etat()).isEqualTo(EtatTache.FAITE);
             assertThat(tache.cloturePar()).contains("dr.gagnon");
@@ -350,7 +355,7 @@ class TacheTest {
             tache.transiter(avecValidation, new Tache.Passage("SOUMETTRE", "  Dose à revoir ", "inf.tremblay", MAINTENANT));
             assertThatThrownBy(() -> tache.transiter(avecValidation, new Tache.Passage("SOUMETTRE", "x", "inf.tremblay", DEMAIN)))
                     .as("un pas refusé n'écrit rien").isInstanceOf(CycleDeVieInvalide.class);
-            tache.transiter(avecValidation, new Tache.Passage("VALIDER", null, "dr.gagnon", DEMAIN));
+            tache.transiter(avecValidation, new Tache.Passage("VALIDER", null, "dr.gagnon", DEMAIN, fait(DEMAIN)));
 
             assertThat(tache.transitionsEmpruntees()).hasSize(3);
             assertThat(tache.transitionsEmpruntees().get(1)).satisfies(soumission -> {
@@ -475,7 +480,7 @@ class TacheTest {
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("512");
             assertThat(tache.assigneA()).contains("inf.gagnon");
 
-            tache.transiter(CYCLE, new Tache.Passage("TERMINER", null, "inf.gagnon", MAINTENANT));
+            tache.transiter(CYCLE, new Tache.Passage("TERMINER", null, "inf.gagnon", MAINTENANT, fait(MAINTENANT)));
             assertThatThrownBy(() -> tache.reassigner(vers("inf.lavoie", "Trop tard"), true))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("close");
             assertThat(tache.transitionsEmpruntees()).hasSize(2);
