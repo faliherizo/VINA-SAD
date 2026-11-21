@@ -83,7 +83,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-P07 | Notes évolutives, correction tracée | 🟡 | `DocumenterUneIntervention` : note non modifiable, correction ajoutée et liée (AD-24); signature, cosignature et approbation des plans et fiches livrées (lot A4, ADR-0041) | Signature, cosignature et verrouillage **des notes** : source « note » (notes et addenda du lot D2) à ajouter au registre des types signables | `sad.spec.ts` › P07 | US-408 |
 | FONC-P08 | Statistiques I-CLSC | ❌ | — | Tout | fixme | US-409 |
 | FONC-P09 | Services d'aide, équipements | 🟡 | Parc d'appareils (cycle logistique) | Services d'aide, EÉSAD, fournitures | `sad.spec.ts` › P09 | US-410 |
-| FONC-P10 | Fin d'épisode, transfert | 🟡 | Clôture d'épisode de suivi (`GererEpisodeSuivi`) | Transfert inter-équipe | `sad.spec.ts` › P10 | US-411 |
+| FONC-P10 | Fin d'épisode, transfert | 🟡 | Clôture d'épisode de suivi (`GererEpisodeSuivi`); transfert de charge entre intervenants après aperçu (lot E3, ADR-0044, `/continuite`) | Transfert d'un épisode entre équipes | `sad.spec.ts` › P10 | US-411 |
 | FONC-P11 | Messagerie, notifications | ✅ | Messagerie et temps réel, rappels réglables | — | `sad.spec.ts` › P11 | US-412 |
 | FONC-P12 | Tableaux de bord | 🟡 | File d'alertes, cohorte, rapports, volumétrie; rapports filtrés, triés, vues enregistrées et détail des délais des demandes (lot K1, ADR-0034) | Indicateurs SAD (visites, charge) | `sad.spec.ts` › P12, `rapports-et-vues.spec.ts` | US-413 |
 | FONC-P13 | Télésurveillance | ✅ | Ingestion, protocoles, alertes, questionnaires, objets connectés | — | `sad.spec.ts` › P13 | Existant |

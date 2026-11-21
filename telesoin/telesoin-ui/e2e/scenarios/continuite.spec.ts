@@ -112,8 +112,10 @@ test.describe('Continuité des suivis (critères 2.7, 5.5, 5.11, 5.12)', () => {
     await verifierLEtat(page, 'Continuité — suspension refusée');
 
     await page.locator('#suspension-du').fill('2026-11-25');
+    await page.getByRole('checkbox', { name: 'Soins infirmiers' }).check();
     await page.getByRole('button', { name: 'Suspendre les services' }).click();
-    await expect(historique).toContainText('Hospitalisation — à compter du 2026-11-25, jusqu\'à la reprise (en cours)');
+    await expect(historique).toContainText('Hospitalisation — à compter du 2026-11-25, jusqu\'à la reprise');
+    await expect(historique).toContainText('Soins infirmiers (en cours)');
     await expect(historique).toContainText('2 intervention(s) tenue(s) en attente');
 
     const reprise = page.getByRole('form', { name: 'Reprendre les services suspendus le 2026-11-25' });

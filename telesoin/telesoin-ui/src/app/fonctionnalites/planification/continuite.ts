@@ -17,7 +17,7 @@ import {
   periodeEnClair,
   refusDeContinuite,
 } from './service-continuite';
-import { Conflit, ServicePlanification, UsagerTrouve, participantsEnClair, refusDAssignation, texteOuRien } from './service-planification';
+import { Conflit, SERVICE_OFFERT, ServicePlanification, UsagerTrouve, participantsEnClair, refusDAssignation, texteOuRien } from './service-planification';
 
 /**
  * Continuité des suivis (critères 2.7, 5.5, 5.11 et 5.12 du Devis, ADR-0044). Le pilotage y remplace un
@@ -45,6 +45,19 @@ import { Conflit, ServicePlanification, UsagerTrouve, participantsEnClair, refus
 
       textarea.ts-champ__controle {
         min-height: 4rem;
+      }
+
+      .services {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        min-inline-size: 0;
+      }
+
+      .services legend {
+        padding: 0;
+        margin-bottom: var(--ts-espace-1);
+        font-weight: 600;
       }
 
       .sous-liste {
@@ -265,7 +278,17 @@ import { Conflit, ServicePlanification, UsagerTrouve, participantsEnClair, refus
                        [(ngModel)]="precisionDeSuspension" />
               </div>
             </div>
-            <p class="note">Tous les services de l'usager sont suspendus; ses interventions de la période sont tenues en attente.</p>
+            <fieldset class="services">
+              <legend>Services visés — aucun coché : tous les services de l'usager</legend>
+              @for (service of servicesOfferts(); track service.id) {
+                <label class="case" [for]="'suspension-service-' + service.id">
+                  <input [id]="'suspension-service-' + service.id" type="checkbox" [name]="'service-' + service.id"
+                         [checked]="servicesVises().includes(service.id)" (change)="basculer(service.id)" />
+                  {{ service.libelle }}
+                </label>
+              }
+            </fieldset>
+            <p class="note">Les interventions de la période pour ces services sont tenues en attente.</p>
             @if (erreurDeSuspension()) {
               <p class="erreur" role="alert">{{ erreurDeSuspension() }}</p>
             }
@@ -280,6 +303,7 @@ import { Conflit, ServicePlanification, UsagerTrouve, participantsEnClair, refus
                 <div class="ligne__principal">
                   <p class="ligne__titre">
                     {{ suspension.motif.libelle }} — {{ periode(suspension) }}
+                    — {{ suspension.services.length ? servicesEnClair(suspension) : 'tous les services' }}
                     {{ suspension.enCours ? '(en cours)' : '(reprise)' }}
                   </p>
                   <p class="detail">
@@ -466,6 +490,8 @@ export class Continuite {
   protected readonly membres = signal<readonly string[]>([]);
   protected readonly motifsDeTransfert = signal<readonly Choix[]>([]);
   protected readonly motifsDeSuspension = signal<readonly Choix[]>([]);
+  protected readonly servicesOfferts = signal<readonly Choix[]>([]);
+  protected readonly servicesVises = signal<readonly string[]>([]);
 
   protected readonly aRemplacer = signal<readonly OccurrenceARemplacer[] | null>(null);
   protected readonly sortantAffiche = signal('');
@@ -523,16 +549,27 @@ export class Continuite {
     return participantsEnClair(ligne.occurrence);
   }
 
+  protected servicesEnClair(suspension: Suspension): string {
+    return suspension.services.map((service) => service.libelle).join(', ');
+  }
+
+  protected basculer(service: string): void {
+    const vises = this.servicesVises();
+    this.servicesVises.set(vises.includes(service) ? vises.filter((id) => id !== service) : [...vises, service]);
+  }
+
   protected periode(suspension: Suspension): string {
     return periodeEnClair(suspension);
   }
 
   private async preparer(): Promise<void> {
-    const [equipes, transfert, suspension] = await Promise.all([
+    const [equipes, transfert, suspension, services] = await Promise.all([
       this.planification.equipes().catch(() => []),
       this.planification.referentiel(MOTIF_DE_TRANSFERT).catch(() => []),
       this.planification.referentiel(MOTIF_DE_SUSPENSION).catch(() => []),
+      this.planification.referentiel(SERVICE_OFFERT).catch(() => []),
     ]);
+    this.servicesOfferts.set(services.filter((choix) => choix.active !== false));
     this.membres.set([...new Set(equipes.flatMap((equipe) => equipe.membres))].sort());
     this.motifsDeTransfert.set(transfert.filter((choix) => choix.active !== false));
     this.motifsDeSuspension.set(suspension.filter((choix) => choix.active !== false));
@@ -621,7 +658,7 @@ export class Continuite {
     try {
       await this.service.suspendre(usager.identifiant, {
         motif: this.motifDeSuspension, precision: texteOuRien(this.precisionDeSuspension), du: this.suspenduDu,
-        au: this.suspenduAu || null, services: [],
+        au: this.suspenduAu || null, services: this.servicesVises(),
       });
       this.notifications.succes('Services suspendus.');
       this.annonce.set(`Les services de ${usager.nomAffichage} sont suspendus.`);

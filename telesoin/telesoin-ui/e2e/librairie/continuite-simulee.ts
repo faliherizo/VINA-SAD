@@ -1,5 +1,6 @@
 import { Page, Route } from '@playwright/test';
 
+import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import { identiteDuScenario } from './connexion';
 import { EQUIPE_DE_PLANIFICATION, SANS_HORAIRE } from './planification-simulee';
 
@@ -27,6 +28,9 @@ const MOTIFS_DE_SUSPENSION = [
   { id: 'e6100000-0000-4000-8000-000000000001', code: 'HOSPITALISATION', libelle: 'Hospitalisation', active: true },
   { id: 'e6100000-0000-4000-8000-000000000002', code: 'ABSENCE_DE_L_USAGER', libelle: 'Absence de l\'usager', active: true },
 ];
+
+type Valeur = { id: string; code: string; libelleFrancais: string };
+const SERVICES = (donneesReferentiels.valeurs as unknown as Record<string, Valeur[]>)['service-offert'];
 
 const choix = (valeur: { id: string; code: string; libelle: string }) =>
   ({ id: valeur.id, code: valeur.code, libelle: valeur.libelle });
@@ -182,9 +186,13 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
       }
       const au = (saisie['au'] as string | null) || null;
       if (au && au < du) return refus(route, 422, 'Le dernier jour suspendu ne précède pas le premier.');
-      const tenues = occurrences.filter((o) => o.jour >= du && (!au || o.jour <= au));
+      const vises = ((saisie['services'] ?? []) as string[]).map((id) => SERVICES.find((v) => v.id === id))
+        .filter((v): v is Valeur => v !== undefined);
+      const soins = !vises.length || vises.some((v) => v.code === 'SOINS_INFIRMIERS');
+      const tenues = soins ? occurrences.filter((o) => o.jour >= du && (!au || o.jour <= au)) : [];
       const suspension = { identifiant: nouvelId(), usager: suspensionsDe[1], motif: choix(motif),
-        precision: (saisie['precision'] as string | null) ?? null, du, au, services: [], par: moi(),
+        precision: (saisie['precision'] as string | null) ?? null, du, au,
+        services: vises.map((v) => ({ id: v.id, code: v.code, libelle: v.libelleFrancais })), par: moi(),
         le: `${AUJOURD_HUI}T15:00:00Z`, enCours: true, reprise: null, nombreSuspendues: tenues.length,
         nombreReprises: 0, occurrences: tenues.map(occurrence) };
       suspensions.push(suspension);
