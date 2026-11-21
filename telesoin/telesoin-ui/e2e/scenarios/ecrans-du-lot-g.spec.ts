@@ -462,7 +462,7 @@ test.describe('Réalisation documentée d’une tâche (Devis 5.7)', () => {
     const saisie = await ouvrirLaSaisie(page);
     await saisie.getByRole('button', { name: 'Annuler', exact: true }).click();
     await expect(saisie).toBeHidden();
-    expect(envoye).toBeFalse();
+    expect(envoye).toBe(false);
   });
 
   test('l’historique relit la note : constat, durée, heure de l’établissement et auteur', async ({ page }) => {
@@ -472,7 +472,7 @@ test.describe('Réalisation documentée d’une tâche (Devis 5.7)', () => {
     const achevement = dialogue.getByRole('listitem').nth(1);
     await expect(achevement).toContainText('Terminer');
     await expect(achevement).toContainText('Réalisation le');
-    await expect(achevement).toContainText('10:30');
+    await expect(achevement).toContainText('10 h 30');
     await expect(achevement).toContainText('durée réelle : 20 min');
     await expect(achevement).toContainText('Constat : Usager joint, saturation stable à 94 %');
     await expect(achevement).toContainText('inf.tremblay');
