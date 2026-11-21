@@ -49,13 +49,13 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 33 | 27 | 10 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 34 | 26 | 10 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 72 | 11 | 3 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 16 | 2 | 2 ⚪ hors logiciel |
 
 Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2, A4 et G
-(intégrés les 19 et 20 novembre 2026), puis les lots E4, TI 17, I, TI 13, E3 et F (2026-11-20). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **55** · 🔄 En intégration : **0** ·
-▶ En cours : **0** · ⏳ À traiter : **6** · ⛔ Bloqué : **9**.
+(intégrés les 19 et 20 novembre 2026), puis les lots E4, TI 17, I, TI 13, E3, F et E6 (2026-11-20). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **56** · 🔄 En intégration : **0** ·
+▶ En cours : **0** · ⏳ À traiter : **5** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -74,6 +74,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ✅ Fait | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
 | 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ✅ Fait | E1, C1, D1 | ADR-0040, Liquibase 086; module `planification`, écran `/agenda`, BDD US-405 (domaine, application, 40 scénarios d'adresses) |
 | 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.11 (5.12 : partiel; 5.6, 5.7 : hors du lot) | ✅ Fait | E2 | ADR-0044, Liquibase 090; écran `/continuite`; restent les plans d'intervention et épisodes au transfert en bloc |
+| — | **E6** Tâche ponctuelle : documenter la réalisation | US-411 | 5.7 | ✅ Fait | E3 | ADR-0052, Liquibase 096; aucune adresse nouvelle; reste le rattachement à l'intervention planifiée du jour (planification) |
 | 12 | **E4** Charges de travail et charges de cas | US-413 | 5.10 (5.9 : partiel) | ✅ Fait | E2, G | ADR-0045, Liquibase 091; port `ActivitesDeTravail` sur la planification et les services rendus; à valider : heures directes, rôles semés, territoire de résidence |
 | 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1, 7.2, 7.3, 7.5 (7.4, 7.6 : partiel; 9.1 : facturé à définir) | ✅ Fait | E2 | ADR-0043, Liquibase 089 |
 | 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 : partiel (saisie de 7.1) | ✅ Fait | E2, G | ADR-0050 (complète ADR-0012), Liquibase 094; espace intervenant dans `telesoin-mobile`; reste : trousseau et chiffrement natifs à installer, route (lot H), MDM (question 23.8), durée hors ligne (question 6.8) |
@@ -153,7 +154,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | 5.4 | Permet de recevoir ou d'identifier, lorsque l'interface est disponible, à partir des systèmes… | ❌ | J | US-409 | ⛔ Bloqué | « lorsque l'interface est disponible » : interface à identifier |
 | 5.5 | Permet de transférer ou réassigner une intervention ou une tâche ou rendez-vous à un autre… | ✅ | E3 | US-411, US-420 | ✅ Fait | Remplacement d'intervenant sur les occurrences, tâches et demandes transférées, tracés (ADR-0044) |
 | 5.6 | Permet de suivre les tâches planifiées, réalisées, partiellement réalisées, refusées,… | 🟡 | E3 | US-411 | ⏳ À traiter | États partiellement réalisé, reporté, refusé |
-| 5.7 | Permet d'ajouter une tâche ponctuelle, de préciser son échéance et d'en documenter la… | 🟡 | E3 | US-411 | ⏳ À traiter | Tâche ponctuelle documentée sur l'intervention |
+| 5.7 | Permet d'ajouter une tâche ponctuelle, de préciser son échéance et d'en documenter la… | 🟡 → ✅ | E6 | US-411 | ✅ Fait | Note de réalisation (constat, durée réelle, date et heure au fuseau de l'établissement, auteur) exigée à l'achèvement, en ajout seul sur l'historique de la tâche (ADR-0052, Liquibase 096); reste, hors critère : rattachement à l'intervention planifiée du jour; à valider : note exigée de tout achèvement |
 | 5.8 | Permet de planifier et suivre les visites à domicile, appels, téléconsultations, rencontres… | 🟡 | E2 | US-405 | ✅ Fait | Agenda unifié jour/semaine, intervenant et équipe, six modes en référentiel, participants multiples; suivi du réalisé : lot G |
 | 5.9 | Permet de visualiser la charge de travail d'une équipe et de chacun de ses intervenants selon… | 🟡 | E4 / K | US-413 | ✅ Fait | Planifié contre réalisé par équipe et par intervenant, période, territoire, type d'activité (ADR-0045); reste : heures directes et indirectes, qu'aucune donnée ne distingue (attribut du référentiel des modes à décider) |
 | 5.10 |  permet la gestion des charges de cas selon le programme, le territoire et les paramètres… | 🟡 → ✅ | E4 | US-413 | ✅ Fait | Attributions datées en ajout seul (pivot exclusif, professionnel), historique, charge par intervenant comparée à la cible du port d'attache, répartition par territoire et par programme (ADR-0045); pondération : non demandée |
