@@ -109,7 +109,9 @@ public class AdministrerLesReferentiels {
         return new VueType(type.cle(),
                 traduction.traduire("referentiel." + type.cle() + ".libelle").orElse(type.cle()),
                 type.module().valeur(), type.typeParent(),
-                VueChamp.de(type.attributs()), referentiel.valeurs().size(),
+                VueChamp.de(type.attributs(),
+                        cle -> traduction.traduire("attribut." + cle + ".libelle").orElse(cle)),
+                referentiel.valeurs().size(),
                 referentiel.proposees(java.util.Optional.empty()).size());
     }
 

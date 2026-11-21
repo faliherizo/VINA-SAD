@@ -111,7 +111,7 @@ export interface RapportDImport {
               </button>
               <label class="ts-bouton fichier">
                 Importer un fichier CSV…
-                <input type="file" accept=".csv,text/csv" class="ts-lecteur-ecran" (change)="choisirLeFichier($event)" />
+                <input type="file" accept=".csv,text/csv" (change)="choisirLeFichier($event)" />
               </label>
               <button type="button" class="ts-bouton ts-bouton--principal" (click)="ouvrirLAjout()">
                 Ajouter une valeur
@@ -278,10 +278,10 @@ export interface RapportDImport {
                     [checked]="saisie().attributs[champ.cle] === 'true'"
                     (change)="modifierAttribut(champ.cle, $any($event.target).checked ? 'true' : 'false')"
                   />
-                  {{ champ.cle }}
+                  {{ champ.libelle ?? champ.cle }}
                 </label>
               } @else {
-                <label class="ts-champ__intitule" [for]="'attribut-' + champ.cle">{{ champ.cle }}</label>
+                <label class="ts-champ__intitule" [for]="'attribut-' + champ.cle">{{ champ.libelle ?? champ.cle }}</label>
                 <input
                   class="ts-champ__controle"
                   [id]="'attribut-' + champ.cle"
@@ -395,13 +395,43 @@ export interface RapportDImport {
       display: flex;
       align-items: center;
       gap: var(--ts-espace-2);
-      min-height: 24px;
+      min-height: 44px;
     }
 
+    /* La case occupe 44 px de haut, comme toute cible de l'écran; elle se dessine centrée. */
     .case input {
       width: 24px;
-      height: 24px;
+      height: 44px;
+      margin: 0;
+      flex: none;
     }
+
+    /* Écran d'administration au tableau dense : ses boutons compacts gardent tout de même 44 px. */
+    .ts-bouton--compact {
+      min-height: 44px;
+    }
+
+    /* Le champ de fichier, invisible, couvre son bouton : la cible est le bouton entier, au clavier comme
+       au pointeur, et non un point d'un pixel. */
+    .fichier {
+      position: relative;
+      min-height: 44px;
+    }
+
+    .fichier input[type='file'] {
+      position: absolute;
+      /* -1px : le bloc de référence s'arrête à la bordure; le champ couvre le bouton bordure comprise. */
+      inset: -1px;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* Le champ est transparent : c'est son bouton qui montre le focus, comme partout ailleurs. */
+    .fichier:has(input:focus-visible) {
+      outline: 2px solid var(--ts-accent);
+      outline-offset: 2px;
+    }
+
 
     .echange {
       display: flex;
@@ -413,8 +443,9 @@ export interface RapportDImport {
       cursor: pointer;
     }
 
-    .fichier:focus-within {
-      outline: 3px solid var(--ts-focus, currentColor);
+    /* Le champ est transparent : c'est son bouton qui montre le focus, comme partout ailleurs. */
+    .fichier:has(input:focus-visible) {
+      outline: 2px solid var(--ts-accent);
       outline-offset: 2px;
     }
 

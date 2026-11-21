@@ -22,10 +22,21 @@ class VueChampTest {
                 ChampDeConfiguration.fuseau("fuseau", "America/Toronto"))));
 
         assertThat(champs).containsExactly(
-                new VueChamp("delai", "integer", true, "3", 1L, 9L, List.of()),
-                new VueChamp("actif", "boolean", true, "true", null, null, List.of()),
-                new VueChamp("signature", "string", false, null, null, null, List.of()),
-                new VueChamp("moteur", "string", true, "local", null, null, List.of("local")),
-                new VueChamp("fuseau", "string", true, "America/Toronto", null, null, List.of()));
+                new VueChamp("delai", "integer", true, "3", 1L, 9L, List.of(), "delai"),
+                new VueChamp("actif", "boolean", true, "true", null, null, List.of(), "actif"),
+                new VueChamp("signature", "string", false, null, null, null, List.of(), "signature"),
+                new VueChamp("moteur", "string", true, "local", null, null, List.of("local"), "moteur"),
+                new VueChamp("fuseau", "string", true, "America/Toronto", null, null, List.of(), "fuseau"));
+    }
+
+    @Test
+    @DisplayName("un champ se nomme par le libellé que la fonction donne à sa clé, sa clé sinon")
+    void libelle() {
+        SchemaDeConfiguration schema = new SchemaDeConfiguration(List.of(ChampDeConfiguration.booleen("actif", true),
+                ChampDeConfiguration.entier("rang", 1, 9, 3)));
+
+        assertThat(VueChamp.de(schema, cle -> cle.equals("actif") ? "Actif" : cle))
+                .extracting(VueChamp::libelle).containsExactly("Actif", "rang");
+        assertThat(VueChamp.de(schema)).extracting(VueChamp::libelle).containsExactly("actif", "rang");
     }
 }

@@ -77,7 +77,8 @@
           "defaut": "false",
           "minimum": null,
           "maximum": null,
-          "choix": []
+          "choix": [],
+          "libelle": "Exige deux intervenants"
         }
       ]
     },

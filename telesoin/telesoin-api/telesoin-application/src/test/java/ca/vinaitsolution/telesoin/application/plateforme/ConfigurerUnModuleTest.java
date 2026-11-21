@@ -87,7 +87,7 @@ class ConfigurerUnModuleTest {
         assertThat(vue.module()).isEqualTo("rapports");
         assertThat(vue.valeurs()).containsEntry("periodeJours", "30");
         assertThat(vue.champs()).containsExactly(
-                new VueChamp("periodeJours", "integer", true, "30", 7L, 366L, List.of()));
+                new VueChamp("periodeJours", "integer", true, "30", 7L, 366L, List.of(), "periodeJours"));
         assertThat(vue.historique()).as("rien de publié tant que rien n'est enregistré").isEmpty();
     }
 

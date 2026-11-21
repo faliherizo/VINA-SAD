@@ -136,7 +136,7 @@ class CatalogueDesModulesApplicationTest {
         assertThat(consulter.executer(exploitant)).containsExactly(new ConsulterLeCatalogue.VueModule(
                 "usager", "« module.usager.libelle »", "1.0", List.of(), false, T0, null,
                 List.of("usager.usagers.inscrire"), List.of("sexe"),
-                List.of(new VueChamp("delaiJours", "integer", true, "7", 1L, 30L, List.of()))));
+                List.of(new VueChamp("delaiJours", "integer", true, "7", 1L, 30L, List.of(), "delaiJours"))));
         assertThatThrownBy(() -> consulter.executer(administration)).isInstanceOf(AccesRefuse.class);
     }
 }

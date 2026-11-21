@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.plateforme;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.plateforme.SchemaDeConfiguration;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Un champ de configuration, tel que l'interface en génère le formulaire (DYN-SA-05).
@@ -12,19 +13,25 @@ import java.util.List;
  * domaine.
  */
 public record VueChamp(String cle, String type, boolean obligatoire, String defaut, Long minimum,
-                       Long maximum, List<String> choix) {
+                       Long maximum, List<String> choix, String libelle) {
 
-    static VueChamp depuis(ChampDeConfiguration champ) {
+    static VueChamp depuis(ChampDeConfiguration champ, Function<String, String> libelle) {
         String type = switch (champ.type()) {
             case ENTIER -> "integer";
             case BOOLEEN -> "boolean";
             case TEXTE, CHOIX, FUSEAU -> "string";
         };
         return new VueChamp(champ.cle(), type, champ.obligatoire(), champ.defaut(), champ.minimum(),
-                champ.maximum(), champ.choix());
+                champ.maximum(), champ.choix(), libelle.apply(champ.cle()));
     }
 
+    /** Les champs du schéma, chacun nommé par sa clé. */
     public static List<VueChamp> de(SchemaDeConfiguration schema) {
-        return schema.champs().stream().map(VueChamp::depuis).toList();
+        return de(schema, Function.identity());
+    }
+
+    /** Les champs du schéma, chacun nommé par ce que la fonction donne à sa clé — un libellé lisible. */
+    public static List<VueChamp> de(SchemaDeConfiguration schema, Function<String, String> libelle) {
+        return schema.champs().stream().map(champ -> depuis(champ, libelle)).toList();
     }
 }

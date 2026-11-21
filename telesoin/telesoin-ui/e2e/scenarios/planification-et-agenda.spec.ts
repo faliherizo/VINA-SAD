@@ -185,25 +185,17 @@ test.describe('Consigne qui exige deux intervenants (critère 3.5)', () => {
     await verifierLEtat(page, 'Agenda — consigne à deux, assignée à deux');
   });
 
-  test('la catégorie « Intervention à deux » porte sa case « exigeDeuxIntervenants » aux référentiels',
+  test('la catégorie « Intervention à deux » porte sa case « Exige deux intervenants » aux référentiels',
     async ({ page }) => {
       test.slow();
       await seConnecter(page, 'administration');
       await simulerLApi(page);
       await page.goto('/referentiels');
       await page.getByRole('button', { name: /Catégories de consigne de sécurité/ }).click();
+      await verifierLEtat(page, 'Référentiels — catégorie de consigne de sécurité');
       await page.getByRole('button', { name: 'Modifier — Intervention à deux' }).click();
-      await expect(page.getByRole('checkbox', { name: 'exigeDeuxIntervenants' })).toBeChecked();
-      // Écran d'administration existant, contrôlé ici dans le seul état que le lot touche : axe-core et mise en
-      // page. Ses cibles (boutons compacts de 32 px, champ de fichier masqué) relèvent d'un écart déjà présent,
-      // signalé à part, que ce lot ne corrige pas.
-      await fermerLesMessages(page);
-      await verifierLAccessibilite(page, 'Référentiels — catégorie de consigne à deux');
-      for (const { nom, largeur, hauteur } of LARGEURS) {
-        await page.setViewportSize({ width: largeur, height: hauteur });
-        await verifierAucunDebordement(page, `Référentiels — catégorie de consigne à deux — ${nom}`);
-        await verifierAucunRecouvrementGeneral(page, `Référentiels — catégorie de consigne à deux — ${nom}`);
-        await verifierAucunTexteRecouvert(page, `Référentiels — catégorie de consigne à deux — ${nom}`);
-      }
+      await expect(page.getByRole('checkbox', { name: 'Exige deux intervenants' })).toBeChecked();
+      await expect(page.getByText('exigeDeuxIntervenants')).toHaveCount(0);
+      await verifierLEtat(page, 'Référentiels — catégorie de consigne à deux');
     });
 });
