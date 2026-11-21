@@ -75,7 +75,7 @@ l'organisme (Q-18.10b); elle n'est pas présumée.
 |---|---|---|
 | Comptes du personnel (connexion institutionnelle) | Par l'administration de l'établissement | Aucun mot de passe local : géré par le service d'identités de l'établissement (ADR-0025) |
 | Comptes locaux (usagers, proches, milieux de vie, accès locaux autorisés) | Par l'administration de l'établissement | Mot de passe provisoire **à changer à la première connexion** (`CompteUtilisateur.motDePasseAChanger`), politique ≥ 12 caractères paramétrable (DYN-05) |
-| Exploitant de la plateforme | **Aucun mécanisme d'amorçage en production dans le dépôt** : le seul compte d'exploitation est inséré sous le contexte `demo` (Liquibase `028-compte-exploitant`) | À définir avec la procédure d'amorçage (Q-18.11a) |
+| Exploitant de la plateforme | Amorcé au premier démarrage depuis l'environnement (`TELESOIN_EXPLOITANT_INITIAL`, `TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE`) : idempotent, rôle d'exploitant seul, mot de passe provisoire soumis à la politique, journalisé (ADR-0053). Le compte du contexte `demo` (Liquibase `028-compte-exploitant`) n'existe pas en production | Retirer les variables du `.env` après la première connexion; second facteur à activer |
 | Comptes de démonstration | **Jamais en production** : contexte Liquibase `demo` seulement; `TELESOIN_CONTEXTES_BD` vide en production | Mot de passe commun connu (README) : n'existe que hors production |
 
 ### 2.2 Comptes techniques et secrets
@@ -102,7 +102,7 @@ Tous sont fournis par l'environnement; aucun n'est versionné (`.env` ignoré, `
    (`devkey`, sel de développement, valeurs « changez-moi » de `.env.exemple`).
 2. Vérifier le démarrage en profil `prod` (refus attendus sans secret média, sans adresse de retour
    fédérée, avec second facteur levé).
-3. Amorcer le compte d'exploitation selon la procédure retenue (Q-18.11a), avec second facteur.
+3. Amorcer le compte d'exploitation par l'environnement (ADR-0053; `docs/deploiement/01-ovh-vps.md`), changer le mot de passe provisoire à la première connexion, activer le second facteur, puis retirer les variables d'amorçage.
 4. Vérifier qu'aucun compte de démonstration n'existe (contexte `demo` absent).
 5. Consigner l'inventaire (comptes et secrets, date de génération, responsable) et le remettre à
    l'organisme.
@@ -144,7 +144,7 @@ Aucun document du dépôt ne remplace ces attestations : les deux critères rest
 | Q-18.10a | La seconde approbation d'un accès d'urgence peut-elle rester interne au soumissionnaire, ou l'organisme veut-il en être? | Organisme |
 | Q-18.10b | Ouverture avec approbation a posteriori en cas de niveau 1 sans approbateur joignable : acceptée? | Organisme |
 | Q-18.10c | Fréquence de revue des comptes privilégiés | Soumissionnaire (et organisme pour ses administrateurs) |
-| Q-18.11a | Procédure d'amorçage du premier compte d'exploitation en production (aucune dans le dépôt) | Soumissionnaire |
+| Q-18.11a | ~~Procédure d'amorçage du premier compte d'exploitation en production~~ — réglée par ADR-0053 (2026-11-20) | Soumissionnaire |
 | Q-18.11b | Séparer le compte propriétaire du schéma et le compte d'exécution de l'application | Soumissionnaire |
 | Q-16.6 | Destinataire et canal des avis de vulnérabilité chez l'organisme | Organisme |
 | Q-16.2 | Essai d'intrusion par un organisme qualifié, ou acceptation des essais de l'organisme | Soumissionnaire |

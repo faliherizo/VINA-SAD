@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.application.tenant.GererLesContrats;
 import ca.vinaitsolution.telesoin.domain.tenant.CompteurDeLicences;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
 
+import ca.vinaitsolution.telesoin.application.identite.AmorcerLeCompteDExploitation;
 import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 
@@ -718,6 +719,13 @@ public class ConfigurationCasDUtilisation {
                                              @Value("${telesoin.hebergement.regions:Canada — Québec,Canada — Ontario}")
                                              List<String> regions) {
         return new GererLesContrats(etablissements, contrats, compteur, regions);
+    }
+
+    @Bean
+    public AmorcerLeCompteDExploitation amorcerLeCompteDExploitation(
+            DepotEtablissements etablissements, DepotComptes depotComptes,
+            PolitiqueDesMotsDePasse politique, Clock horloge) {
+        return new AmorcerLeCompteDExploitation(etablissements, depotComptes, politique, horloge);
     }
 
     @Bean

@@ -53,19 +53,25 @@ class JournauxTechniquesArchitectureTest {
             Path.of("..", "telesoin-infrastructure", "src", "main", "resources"));
 
     /** Classe qui écrit au journal technique → ce qu'elle y écrit, et seulement cela. */
-    private static final Map<String, String> CLASSES_QUI_JOURNALISENT = Map.of(
-            "ConfigurationModules", "clé et date de retrait d'un module absent de la version déployée",
-            "OrdonnanceurEcheances", "nombres d'éléments traités par les tâches planifiées",
-            "OrdonnanceurDesEpurations", "nombre de propositions d'épuration faites (ADR-0036)",
-            "AspectJournalisation", "acte dont la trace n'a pu s'écrire, et l'exception de la base; aucun "
-                    + "argument de l'acte",
-            "JournalDesAuthentificationsAuJournal", "journal de sécurité : établissement, compte de connexion, "
-                    + "motif technique; ni mot de passe ni jeton",
-            "AnnuaireFhirDossierClinique", "adresse du serveur, nom du paramètre et nature de l'échec; jamais le "
-                    + "critère cherché",
-            "PasserelleJournalSeul", "canal et identifiant interne de l'usager; jamais le corps du message",
-            "PasserelleCourrielSmtp", "identifiant interne de l'usager et nature de l'échec; jamais l'adresse",
-            "RevalidationDesDiffusions", "identifiant de la connexion temps réel et motif du refus d'accès");
+    private static final Map<String, String> CLASSES_QUI_JOURNALISENT = Map.ofEntries(
+            Map.entry("ConfigurationModules", "clé et date de retrait d'un module absent de la version "
+                    + "déployée"),
+            Map.entry("AmorcageDeLExploitation", "identifiant du compte d'exploitation amorcé ou déjà présent; "
+                    + "jamais son mot de passe (ADR-0053)"),
+            Map.entry("OrdonnanceurEcheances", "nombres d'éléments traités par les tâches planifiées"),
+            Map.entry("OrdonnanceurDesEpurations", "nombre de propositions d'épuration faites (ADR-0036)"),
+            Map.entry("AspectJournalisation", "acte dont la trace n'a pu s'écrire, et l'exception de la base; aucun "
+                    + "argument de l'acte"),
+            Map.entry("JournalDesAuthentificationsAuJournal", "journal de sécurité : établissement, compte de "
+                    + "connexion, motif technique; ni mot de passe ni jeton"),
+            Map.entry("AnnuaireFhirDossierClinique", "adresse du serveur, nom du paramètre et nature de l'échec; "
+                    + "jamais le critère cherché"),
+            Map.entry("PasserelleJournalSeul", "canal et identifiant interne de l'usager; jamais le corps du "
+                    + "message"),
+            Map.entry("PasserelleCourrielSmtp", "identifiant interne de l'usager et nature de l'échec; jamais "
+                    + "l'adresse"),
+            Map.entry("RevalidationDesDiffusions", "identifiant de la connexion temps réel et motif du refus "
+                    + "d'accès"));
 
     /**
      * Argument d'appel admis malgré la liste des noms interdits (classe : argument) → motif. Les

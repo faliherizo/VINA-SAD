@@ -431,7 +431,7 @@ transmettre » distingue ce qui se pose à l'organisme de ce que le soumissionna
 | Q-18.10a | L'organisme veut-il être la seconde approbation de l'usage d'un compte racine ou d'urgence? | 18.10 | 13 § 1 | Oui | P1 |
 | Q-18.10b | Ouverture d'un accès d'urgence avec approbation a posteriori en cas de niveau 1 : acceptée? | 18.10 | 13 § 1 | Oui | P1 |
 | Q-18.10c | Fréquence de revue des comptes privilégiés | 18.10 | 13 § 1 | Oui (pour les administrateurs de l'organisme) | P1 |
-| Q-18.11a | Procédure d'amorçage du premier compte d'exploitation en production (aucune dans le dépôt) | 18.11 | 13 § 2 | Interne | P1 |
+| Q-18.11a | ~~Procédure d'amorçage du premier compte d'exploitation en production~~ — **réglée** : ADR-0053 (2026-11-20) | 18.11 | 13 § 2 | Interne | P1 |
 | Q-18.11b | Séparer le compte propriétaire du schéma du compte d'exécution de l'application | 18.11 | 13 § 2 | Interne | P1 |
 | Q-19.11 | Niveaux de service et coûts récurrents attendus par interface | 19.11 | 10 § 6 | Oui | P1 |
 | Q-20.5 | Délai de préavis et canal d'un changement de localisation ou de chaîne de service | 20.5 | 16 § 2 | Oui | P1 |

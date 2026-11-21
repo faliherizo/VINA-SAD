@@ -467,6 +467,12 @@ TELESOIN_FEDERATION_RETOUR=https://telesoin.vinaitsolution.com/api/session/feder
 # Secret et STABLE : ne jamais le changer une fois des extractions produites.
 TELESOIN_SEL_PSEUDONYMISATION=REMPLACER   # openssl rand -hex 32
 
+# ── Premier compte d'exploitation (premier démarrage seulement, ADR-0053) ──
+# Une base neuve n'a aucun compte. Renseignez ces deux lignes, démarrez, connectez-vous et changez le mot
+# de passe (exigé à la première connexion), puis RETIREZ-les du .env. Relancer avec elles ne change rien.
+TELESOIN_EXPLOITANT_INITIAL=exploitation
+TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE=REMPLACER   # 12 caractères au moins
+
 # ── Aide à l'interprétation (facultative) ──
 # VIDE = rédacteur LOCAL : aucun renseignement de santé ne quitte le parc.
 # C'est le réglage par défaut, et le bon (§1.3, §17).

@@ -336,6 +336,14 @@ telesoin:
     # Sans valeur de repli : une adresse de retour par défaut pointerait vers la machine locale, et
     # chaque fournisseur refuserait la connexion sans que rien ne dise pourquoi.
     retour: ${TELESOIN_FEDERATION_RETOUR}
+  exploitation:
+    # Premier compte d'exploitation d'une base neuve (Devis 18.11, ADR-0053). Vides : rien n'est amorcé — c'est
+    # le cas de tout démarrage après le premier. Mot de passe provisoire, à changer à la première connexion.
+    amorcage:
+      identifiant: ${TELESOIN_EXPLOITANT_INITIAL:}
+      nom: ${TELESOIN_EXPLOITANT_NOM:}
+      etablissement: ${TELESOIN_EXPLOITANT_ETABLISSEMENT:EXPLOITATION}
+      mot-de-passe: ${TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE:}
   evaluation:
     # Sans valeur de repli : le sel de développement est public (il est dans ce dépôt), et des
     # extractions pseudonymisées sous ce sel se réidentifieraient par simple recalcul (Devis 18.11).
