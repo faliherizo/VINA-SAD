@@ -52,7 +52,7 @@
         },
         {
           "titre": "Consignes de sécurité",
-          "texte": "« Ajouter une consigne » : catégorie, texte, date de début et, si on la connaît, date de fin. Une consigne en vigueur s'affiche en bandeau « Attention » en tête de la fiche, du dossier de télésuivi et du dossier de santé. Elle ne se supprime pas : « Retirer », avec un motif; elle reste lisible parmi les consignes de l'usager."
+          "texte": "« Ajouter une consigne » : catégorie, texte, date de début et, si on la connaît, date de fin. Une consigne en vigueur s'affiche en bandeau « Attention » en tête de la fiche, du dossier de télésuivi et du dossier de santé. Une consigne dont la catégorie exige deux intervenants (« Intervention à deux » par défaut) empêche aussi d'assigner un intervenant seul à ses interventions planifiées, tant qu'elle n'est pas retirée. Elle ne se supprime pas : « Retirer », avec un motif; elle reste lisible parmi les consignes de l'usager."
         },
         {
           "titre": "Règle",
