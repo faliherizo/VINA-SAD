@@ -7,6 +7,7 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
 import { BandeauConsignes } from '../../partage/bandeau-consignes';
+import { ExportDuDossier } from './export-du-dossier';
 import { DossierDeSante } from '../../partage/modeles-sante';
 import {
   CategorieDeConsigne,
@@ -38,7 +39,7 @@ import {
 @Component({
   selector: 'ts-fiche-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink, BandeauConsignes],
+  imports: [DatePipe, FormsModule, RouterLink, BandeauConsignes, ExportDuDossier],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -231,6 +232,9 @@ import {
             <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'sante']">
               Dossier de santé
             </a>
+          }
+          @if (peutExporter()) {
+            <ts-export-du-dossier [usager]="identifiant()" />
           }
         </div>
       </header>
@@ -693,6 +697,10 @@ export class FicheUsager {
   /** Recopie l'appel exigerPermission de la chronologie et de l'historique du dossier (ADR-0042). */
   protected readonly peutLireLaChronologie = computed(() =>
     this.contexte.possedeLaPermission('usager.chronologie.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
+  );
+  /** Recopie l'appel exigerPermission de l'export du dossier (ExporterLeDossier, ADR-0054). */
+  protected readonly peutExporter = computed(() =>
+    this.contexte.possedeLaPermission('usager.dossier.exporter', 'ROLE_TS_PILOTAGE'),
   );
   /** Recopie l'appel exigerPermission de la consultation du dossier de santé. */
   protected readonly peutLireLaSante = computed(() =>
