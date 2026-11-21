@@ -80,12 +80,21 @@ function heurePlus(heure: string, minutes: number): string {
   return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
+/**
+ * Consignes de sécurité en vigueur de l'usager simulé (critère 3.5, ADR-0051), que le serveur joint à chaque
+ * occurrence de l'agenda par le port de la fiche usager.
+ */
+export const CONSIGNES_DE_L_USAGER_SIMULE = [
+  { categorie: 'Risque au domicile', texte: 'Chien à attacher avant d\'entrer' },
+];
+
 function vue(occurrence: OccurrenceSimulee) {
   const libelles: Record<Statut, string> = { PREVUE: 'Prévue', DEPLACEE: 'Déplacée', ANNULEE: 'Annulée' };
   return {
     ...occurrence, debutLocal: `${occurrence.jour}T${occurrence.debut}`,
     equipe: { id: EQUIPE_DE_PLANIFICATION, code: null, libelle: 'Soutien à domicile Est' },
     libelleStatut: libelles[occurrence.statut],
+    consignes: occurrence.usager ? CONSIGNES_DE_L_USAGER_SIMULE : [],
   };
 }
 

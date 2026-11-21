@@ -26,6 +26,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.planification.DepotCompetencesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifiees;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
+import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.List;
 import java.util.UUID;
@@ -55,13 +56,14 @@ public class ConfigurationPlanification {
                                       DisponibilitesDesIntervenants disponibilites, ChargementDesRoles roles,
                                       DepotAttributionsDeRoles attributions, DepotComptes comptes,
                                       DepotUsagers usagers, PorteeDAccesAuDossier portee,
-                                      RattachementsDeLUsager rattachements, DepotContinuite depotContinuite,
+                                      RattachementsDeLUsager rattachements, ConsignesEnVigueur consignes,
+                                      DepotContinuite depotContinuite,
                                       List<ChargeDUnAutreModule> autresCharges, TransactionUnique transaction) {
         this.sources = new SourcesDeLaPlanification(interventions, competences, organisation, referentiels, parametres,
                 UUID::randomUUID, new SourcesDeLaPlanification.Controles(disponibilites,
                 new PermissionsConnuesDesComptes(roles, attributions, comptes),
                 RegleDesConflitsDeLEtablissement.selon(parametres)),
-                new SourcesDeLaPlanification.Dossiers(usagers, portee, rattachements));
+                new SourcesDeLaPlanification.Dossiers(usagers, portee, rattachements, consignes));
         this.continuite = new SourcesDeLaContinuite(depotContinuite, autresCharges, transaction);
     }
 

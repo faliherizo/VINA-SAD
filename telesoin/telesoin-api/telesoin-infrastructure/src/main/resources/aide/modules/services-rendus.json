@@ -27,6 +27,34 @@
           "texte": "Les paramètres du module « Services rendus » fixent les mécanismes de confirmation offerts, les statuts qui exigent une justification et la tolérance d'écart de durée, en minutes. Les statuts de réalisation, les motifs de non-réalisation et les tâches réalisées se règlent à l'écran Référentiels."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/suivi-des-interventions",
+      "titre": "Suivi des interventions",
+      "pourQui": "Pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Il montre, pour une équipe de votre portée et une période, chaque intervention planifiée avec son état : planifiée, non assignée, réalisée, partiellement réalisée, non réalisée, refusée, reportée, annulée, suspendue avec les services de l'usager ou remplacée. Un décompte donne le nombre d'interventions dans chaque état, zéro compris."
+        },
+        {
+          "titre": "D'où vient l'état",
+          "texte": "Rien ne le saisit : il se déduit. Le dernier constat en vigueur du service rendu fait l'état (réalisé, refusé, reporté…). Sans constat, une intervention annulée à la planification est annulée, une intervention tenue par une suspension des services est suspendue, une intervention prévue sans aucun intervenant est non assignée; les autres sont planifiées, avec la mention « déplacée » si elles ont changé d'heure. Une correction de service rendu qui attend son approbation ne change pas encore l'état."
+        },
+        {
+          "titre": "Choisir la période et les filtres",
+          "texte": "Choisissez l'équipe, la période (92 jours au plus; par défaut le mois en cours) et, au besoin, un état ou un intervenant, puis « Afficher ». Le décompte suit le filtre d'intervenant; le filtre d'état ne retient que les lignes de cet état. L'équipe voit ses interventions, assignées ou non, et celles où l'un de ses membres est assigné ailleurs."
+        },
+        {
+          "titre": "Consignes de sécurité",
+          "texte": "Sous l'usager, « Consignes de sécurité en vigueur » rappelle la catégorie et le texte de chaque consigne inscrite à sa fiche et en vigueur aujourd'hui (risque au domicile, consigne de déplacement, intervention à deux). Elles ne sont montrées qu'aux personnes qui peuvent lire les consignes."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« La période va du premier au dernier jour, 92 jours au plus » : raccourcissez la période. « Choisissez un état du suivi » : l'état demandé n'existe pas. « Équipe introuvable » : l'équipe n'est pas dans votre portée."
+        }
+      ]
     }
   ],
   "parcours": [

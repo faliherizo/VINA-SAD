@@ -15,6 +15,10 @@
           "texte": "« Jour » ou « Semaine », puis « Mon agenda », l'agenda d'un intervenant ou celui d'une équipe (ces deux derniers sont réservés au pilotage, dans la portée de vos équipes). « Précédent », « Aujourd'hui » et « Suivant » parcourent les jours ou les semaines. L'agenda d'une équipe montre aussi les interventions qui attendent encore leurs participants."
         },
         {
+          "titre": "Consignes de sécurité",
+          "texte": "Quand l'usager d'une intervention a des consignes de sécurité en vigueur aujourd'hui (risque au domicile, consigne de déplacement, intervention à deux), l'intervention les rappelle sous le titre « Consignes de sécurité en vigueur », avec leur catégorie et leur texte, encadrées et précédées du mot « Attention ». Elles se consignent et se retirent depuis la fiche de l'usager; seules les personnes qui peuvent lire les consignes les voient."
+        },
+        {
           "titre": "Planifier une intervention",
           "texte": "« Planifier une intervention » : l'équipe qui en répond, l'usager (facultatif pour une rencontre ou une coordination), le mode, le service, la priorité, le lieu, la durée en minutes et la fenêtre horaire où elle doit avoir lieu. Cochez les compétences requises. Pour une intervention récurrente, choisissez « Chaque jour » ou « Chaque semaine » (avec ses jours), l'intervalle, puis la date de fin ou le nombre d'occurrences : une série ne dépasse pas un an. Chaque occurrence est prévue au début de la fenêtre."
         },

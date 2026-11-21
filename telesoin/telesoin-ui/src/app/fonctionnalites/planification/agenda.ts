@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
+import { ConsignesSignalees } from '../../partage/consignes-signalees';
 import { Choix } from '../organisation/service-organisation';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import {
@@ -48,7 +49,7 @@ const JOURS_DE_LA_SEMAINE = [
 @Component({
   selector: 'ts-agenda',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, ConsignesSignalees],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -316,6 +317,7 @@ const JOURS_DE_LA_SEMAINE = [
                             {{ occ.priorite.libelle }} · {{ occ.lieu }}
                           </p>
                           <p class="detail">Équipe : {{ occ.equipe.libelle }} · participants : {{ participants(occ) }}</p>
+                          <ts-consignes-signalees [consignes]="occ.consignes ?? []" />
                           @if (occ.competencesRequises.length) {
                             <p class="detail">Compétences requises : {{ occ.competencesRequises.join(', ') }}</p>
                           }

@@ -1,10 +1,12 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.application.usager.ConsignesEnVigueurDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.GererLaFicheUsager;
 import ca.vinaitsolution.telesoin.application.usager.GererLesConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.application.usager.RechercherDesUsagers;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
@@ -39,5 +41,11 @@ public class ConfigurationFicheUsager {
                                                                    ConsulterLesReferentiels referentiels,
                                                                    CalendrierDesEtablissements calendrier) {
         return new GererLesConsignesDeSecurite(usagers, consignes, referentiels, calendrier, UUID::randomUUID);
+    }
+
+    /** Les consignes en vigueur, offertes à l'agenda et au suivi des interventions (critère 3.5, ADR-0051). */
+    @Bean
+    public ConsignesEnVigueur consignesEnVigueur(GererLesConsignesDeSecurite consignes) {
+        return new ConsignesEnVigueurDeLaFiche(consignes);
     }
 }

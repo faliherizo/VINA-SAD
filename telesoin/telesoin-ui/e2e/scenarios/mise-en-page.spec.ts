@@ -330,6 +330,15 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critères 5.6 et 3.5 — suivi des interventions, état dérivé, décompte et consignes (ADR-0051).
+    nom: 'Suivi des interventions',
+    compte: 'pilote' as const,
+    chemin: '/suivi-des-interventions',
+    pret: '.decompte',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     // Critère 5.9 — charge de travail planifiée et réalisée d'une équipe et de ses intervenants (ADR-0045).
     nom: 'Charge de travail',
     compte: 'pilote' as const,
