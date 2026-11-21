@@ -89,6 +89,54 @@ describe('Service des plans d’intervention', () => {
     expect(await aucun).toEqual([]);
   });
 
+  it('lit les types proposés, avec ou sans contexte, les contextes, les ciblages, et cible un type', async () => {
+    const sansContexte = service.typesProposes('u 1', '');
+    const premiere = http.expectOne((r) => r.url === `${plans}/types-proposes`);
+    expect(premiere.request.params.has('contexte')).toBeFalse();
+    premiere.flush([]);
+    expect(await sansContexte).toEqual([]);
+
+    const avecContexte = service.typesProposes('u 1', 'DOMICILE');
+    const seconde = http.expectOne((r) => r.url === `${plans}/types-proposes`);
+    expect(seconde.request.params.get('contexte')).toBe('DOMICILE');
+    seconde.flush([{ type: { identifiant: 't', libelle: 'PTI' }, propose: false, motifs: ['profession hors de : X'] }]);
+    expect((await avecContexte)[0].motifs).toEqual(['profession hors de : X']);
+
+    const contextes = service.contextes();
+    http.expectOne(urlApi('/api/referentiels/contexte-d-intervention')).flush([{ code: 'DOMICILE', libelle: 'Domicile' }]);
+    expect((await contextes)[0].code).toBe('DOMICILE');
+    const sansContextes = service.contextes();
+    http.expectOne(urlApi('/api/referentiels/contexte-d-intervention')).error(new ProgressEvent('panne'));
+    expect(await sansContextes).toEqual([]);
+
+    const ciblages = service.ciblages();
+    http.expectOne(urlApi('/api/plans-d-intervention/ciblages')).flush({ dimensions: {}, types: [] });
+    expect((await ciblages).types).toEqual([]);
+
+    const cible = service.cibler('t 1', { professions: ['INFIRMIERE'] });
+    const envoiDuCiblage = http.expectOne(urlApi('/api/plans-d-intervention/ciblages/t%201'));
+    expect(envoiDuCiblage.request.method).toBe('PUT');
+    expect(envoiDuCiblage.request.body).toEqual({ professions: ['INFIRMIERE'] });
+    envoiDuCiblage.flush({ type: 't 1', libelle: 'PTI', actif: true, dimensions: { professions: ['INFIRMIERE'] },
+      definiPar: 'pilote', definiA: '2026-11-21T12:00:00Z' });
+    expect((await cible).definiPar).toBe('pilote');
+  });
+
+  it('ouvre un plan en déclarant, ou non, son contexte d’intervention', async () => {
+    const contenu: ContenuSaisi = { enVigueurLe: '2027-03-01', motif: '', elements: [] };
+    const sans = service.ouvrir('u 1', 't', ' PTI ', contenu);
+    const premier = http.expectOne((r) => r.url === plans && r.method === 'POST');
+    expect(premier.request.body.contexteDIntervention).toBeUndefined();
+    premier.flush({ identifiant: 'p1' });
+    expect(await sans).toBe('p1');
+
+    const avec = service.ouvrir('u 1', 't', 'PTI', contenu, 'DOMICILE');
+    const second = http.expectOne((r) => r.url === plans && r.method === 'POST');
+    expect(second.request.body.contexteDIntervention).toBe('DOMICILE');
+    second.flush({ identifiant: 'p2' });
+    expect(await avec).toBe('p2');
+  });
+
   it('lit les plans, un plan, une version et une comparaison', async () => {
     const liste = service.plans('u 1');
     http.expectOne(plans).flush([]);

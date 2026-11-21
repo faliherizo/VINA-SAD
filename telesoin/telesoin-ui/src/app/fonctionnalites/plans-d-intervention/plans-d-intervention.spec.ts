@@ -14,6 +14,7 @@ describe('Plans d’intervention', () => {
   let serveur: HttpTestingController;
   let notifications: Notifications;
   let peutRediger: boolean;
+  let peutCibler: boolean;
   let ecran: {
     terme: string;
     typeChoisi: string;
@@ -91,7 +92,8 @@ describe('Plans d’intervention', () => {
     serveur = TestBed.inject(HttpTestingController);
     notifications = TestBed.inject(Notifications);
     spyOn(notifications, 'succes');
-    spyOn(TestBed.inject(ContexteUtilisateur), 'possedeLaPermission').and.callFake(() => peutRediger);
+    spyOn(TestBed.inject(ContexteUtilisateur), 'possedeLaPermission').and.callFake(
+      (permission: string) => permission === 'dossier-sante.plans.configurer' ? peutCibler : peutRediger);
     fixture = TestBed.createComponent(PlansDIntervention);
     ecran = fixture.componentInstance as never;
     fixture.detectChanges();
@@ -115,9 +117,17 @@ describe('Plans d’intervention', () => {
     await stabiliser();
   }
 
-  async function listes(): Promise<void> {
-    serveur.expectOne(urlApi('/api/plans-d-intervention/types')).flush([plan.type,
-      { identifiant: 't2', libelle: 'PSI', interdisciplinaire: true, intersectoriel: true }]);
+  async function listes(aLOuverture = true): Promise<void> {
+    if (aLOuverture) {
+      serveur.expectOne(urlApi('/api/referentiels/contexte-d-intervention')).flush([
+        { id: 'c1', code: 'DOMICILE', libelle: 'À domicile' }]);
+      serveur.expectOne((r) => r.url === `${plans}/types-proposes`).flush([
+        { type: plan.type, propose: true, motifs: [] },
+        { type: { identifiant: 't2', libelle: 'PSI', interdisciplinaire: true, intersectoriel: true }, propose: true,
+          motifs: [] },
+        { type: { identifiant: 't3', libelle: 'PII', interdisciplinaire: true, intersectoriel: false }, propose: false,
+          motifs: ['réservé par l’établissement à d’autres champs d’exercice', 'profession hors de : ERGO'] }]);
+    }
     serveur.expectOne(urlApi('/api/plans-d-intervention/responsables')).flush({
       equipes: [{ reference: 'q1', libelle: 'Soins infirmiers SAD' }],
       intervenants: [{ reference: 'inf.tremblay', libelle: 'Julie Tremblay' }],
@@ -130,6 +140,7 @@ describe('Plans d’intervention', () => {
 
   beforeEach(async () => {
     peutRediger = true;
+    peutCibler = false;
     creer();
     serveur.expectOne((r) => r.url === registre).flush({ elements: [usager], numeroPage: 0, taillePage: 25, total: 30 });
     await stabiliser();
@@ -215,6 +226,35 @@ describe('Plans d’intervention', () => {
     expect(texte()).toContain('Aucun élément n\'a changé');
   });
 
+  it('le pilotage voit le ciblage des types de plan sur le même écran', async () => {
+    peutCibler = true;
+    fixture = TestBed.createComponent(PlansDIntervention);
+    fixture.detectChanges();
+    serveur.expectOne((r) => r.url === registre).flush({ elements: [], numeroPage: 0, taillePage: 25, total: 0 });
+    serveur.expectOne(urlApi('/api/plans-d-intervention/types')).flush([plan.type]);
+    serveur.expectOne(urlApi('/api/plans-d-intervention/ciblages')).flush({ dimensions: {}, types: [] });
+    await stabiliser();
+    expect(texte()).toContain('Ciblage des types de plan');
+    expect(texte()).toContain('Proposé à tous.');
+  });
+
+  it('changer de contexte relit les types proposés et l’annonce', async () => {
+    await choisirLUsager();
+    const ouverture = ecran.preparerLOuverture();
+    await listes();
+    await ouverture;
+    await stabiliser();
+    const changement = (ecran as unknown as { changerDeContexte(code: string): Promise<void> })
+      .changerDeContexte('DOMICILE');
+    const relue = serveur.expectOne((r) => r.url === `${plans}/types-proposes`);
+    expect(relue.request.params.get('contexte')).toBe('DOMICILE');
+    relue.flush([{ type: plan.type, propose: true, motifs: [] }]);
+    await changement;
+    await stabiliser();
+    expect(texte()).toContain('1 type(s) de plan proposé(s) dans ce contexte.');
+    expect(texte()).not.toContain('Types non proposés');
+  });
+
   it('ouvre un plan : type, titre, éléments, responsables nommés ou partenaires, puis l’enregistre', async () => {
     await choisirLUsager();
     const ouverture = ecran.preparerLOuverture();
@@ -222,6 +262,10 @@ describe('Plans d’intervention', () => {
     await ouverture;
     await stabiliser();
     expect(ecran.mode()).toBe('ouverture');
+    expect(texte()).toContain('Types non proposés pour cet usager');
+    expect(texte()).toContain('PII : réservé par l’établissement à d’autres champs d’exercice; profession hors de : ERGO');
+    expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('#plan-type option'))
+      .map((option) => option.textContent?.trim())).toEqual(['—', 'Plan thérapeutique infirmier (PTI)', 'PSI']);
     expect(ecran.caracteresDuType()).toContain('Le type dit');
     ecran.typeChoisi = 't2';
     expect(ecran.caracteresDuType()).toContain('partenaires');
@@ -268,15 +312,22 @@ describe('Plans d’intervention', () => {
   it('un refus du serveur garde le formulaire ouvert; un second clic le referme', async () => {
     await choisirLUsager();
     const ouverture = ecran.preparerLOuverture();
-    serveur.expectOne(urlApi('/api/plans-d-intervention/types')).error(new ProgressEvent('panne'));
+    serveur.expectOne((r) => r.url === `${plans}/types-proposes`).error(new ProgressEvent('panne'));
+    serveur.expectOne(urlApi('/api/referentiels/contexte-d-intervention')).error(new ProgressEvent('panne'));
     serveur.expectOne(urlApi('/api/plans-d-intervention/responsables')).error(new ProgressEvent('panne'));
     serveur.expectOne(urlApi('/api/usagers/u1/sante')).error(new ProgressEvent('panne'));
     await ouverture;
+    await stabiliser();
+    expect(texte()).not.toContain('Types non proposés');
     const enregistrement = ecran.enregistrerLOuverture();
     serveur.expectOne((r) => r.url === plans && r.method === 'POST')
-      .flush({ detail: 'refusé' }, { status: 422, statusText: 'Unprocessable' });
+      .flush({ detail: 'Ce type de plan n’est pas proposé dans cette situation.' },
+        { status: 422, statusText: 'Unprocessable' });
     await enregistrement;
+    await stabiliser();
     expect(ecran.mode()).toBe('ouverture');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')!.textContent)
+      .toContain('n’est pas proposé dans cette situation');
     expect(notifications.succes).not.toHaveBeenCalled();
     await ecran.preparerLOuverture();
     expect(ecran.mode()).toBeNull();
@@ -288,7 +339,7 @@ describe('Plans d’intervention', () => {
     const revision = ecran.preparerLaRevision(plan);
     serveur.expectOne(`${plans}/p1/versions/2`).flush(plan.courante);
     await new Promise((resolution) => setTimeout(resolution, 0));
-    await listes();
+    await listes(false);
     await revision;
     await stabiliser();
     expect(ecran.mode()).toBe('revision');

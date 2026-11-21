@@ -6,9 +6,12 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
 import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
 import { PanneauDeSignature } from '../../partage/panneau-de-signature';
+import { refusEnClair } from '../../partage/refus-en-clair';
+import { CiblageDesTypesDePlan } from './ciblage-des-types-de-plan';
 import {
   Comparaison,
   ContenuSaisi,
+  ContexteDIntervention,
   ElementSaisi,
   EtatDeLElement,
   NatureDuResponsable,
@@ -17,7 +20,7 @@ import {
   ResponsablesPossibles,
   ResumeDuPlan,
   ServicePlansDIntervention,
-  TypeDePlan,
+  TypePropose,
   UsagerTrouve,
   VersionLue,
   bilanEnClair,
@@ -45,11 +48,15 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
  * <p>Réviser ajoute une version : rien ne s'efface. Un élément ne se retire pas, il cesse avec son motif
  * ou il est atteint. La comparaison dit « ajouté », « modifié », « atteint », « cessé » en mots, jamais
  * par la couleur seule. Les formulaires s'ouvrent dans le flux de la page, sans rien recouvrir.
+ *
+ * <p>À l'ouverture, seuls les types que la règle de consignation (Devis 4.1) et le ciblage (Devis 4.9)
+ * permettent sont proposés; les autres sont nommés avec leur raison, en clair (ADR-0056). Le pilotage cible
+ * les types de plan sur le même écran.
  */
 @Component({
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, NgTemplateOutlet, PanneauDeSignature],
+  imports: [CiblageDesTypesDePlan, DatePipe, FormsModule, NgTemplateOutlet, PanneauDeSignature],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -116,6 +123,38 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 
     .actions {
       margin-top: var(--ts-espace-3);
+    }
+
+    /* Le refus du serveur, sous le formulaire qui l'a provoqué : jamais un panneau qui recouvre. */
+    .erreur {
+      margin: var(--ts-espace-3) 0 0;
+      color: var(--ts-critique);
+      font-weight: var(--ts-graisse-moyenne);
+      overflow-wrap: anywhere;
+    }
+
+    .non-proposes {
+      margin-top: var(--ts-espace-3);
+      padding: var(--ts-espace-3);
+      border: 1px solid var(--ts-bordure);
+      border-radius: var(--ts-rayon-m);
+      min-width: 0;
+    }
+
+    .non-proposes h4 {
+      margin: 0 0 var(--ts-espace-2);
+      font-size: var(--ts-taille-s);
+    }
+
+    .non-proposes ul {
+      margin: 0;
+      padding-left: var(--ts-espace-4);
+      font-size: var(--ts-taille-s);
+      overflow-wrap: anywhere;
+    }
+
+    .non-proposes__type {
+      font-weight: var(--ts-graisse-moyenne);
     }
 
     .champ {
@@ -343,6 +382,17 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
               <h3 id="titre-ouverture">Nouveau plan</h3>
               <div class="grille">
                 <div class="champ">
+                  <label for="plan-contexte">Contexte d'intervention (facultatif)</label>
+                  <select id="plan-contexte" class="ts-champ__controle" name="contexte" [ngModel]="contexteChoisi"
+                          (ngModelChange)="changerDeContexte($event)" aria-describedby="plan-contexte-aide">
+                    <option value="">Non précisé</option>
+                    @for (contexte of contextes(); track contexte.code) {
+                      <option [value]="contexte.code">{{ contexte.libelle }}</option>
+                    }
+                  </select>
+                  <p class="aide" id="plan-contexte-aide">Certains types de plan ne sont proposés que dans un contexte.</p>
+                </div>
+                <div class="champ">
                   <label for="plan-type">Type de plan</label>
                   <select id="plan-type" class="ts-champ__controle" name="type" [(ngModel)]="typeChoisi" required
                           aria-describedby="plan-type-aide">
@@ -359,6 +409,16 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                          [(ngModel)]="titre" />
                 </div>
               </div>
+              @if (nonProposes().length > 0) {
+                <div class="non-proposes" aria-labelledby="titre-non-proposes">
+                  <h4 id="titre-non-proposes">Types non proposés pour cet usager</h4>
+                  <ul>
+                    @for (examen of nonProposes(); track examen.type.identifiant) {
+                      <li><span class="non-proposes__type">{{ examen.type.libelle }}</span> : {{ examen.motifs.join('; ') }}</li>
+                    }
+                  </ul>
+                </div>
+              }
               <ng-container *ngTemplateOutlet="editeur" />
             </form>
           }
@@ -529,6 +589,10 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
       </section>
     }
 
+    @if (peutCibler()) {
+      <ts-ciblage-des-types-de-plan />
+    }
+
     <ng-template #editeur>
       <div class="grille">
         <div class="champ">
@@ -663,6 +727,9 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
       <div class="actions">
         <button type="button" class="ts-bouton ts-bouton--discret" (click)="ajouterUnElement()">Ajouter un élément</button>
       </div>
+      @if (erreurDEnregistrement()) {
+        <p class="erreur" role="alert">{{ erreurDEnregistrement() }}</p>
+      }
       <div class="actions">
         <button type="submit" class="ts-bouton">Enregistrer</button>
         <button type="button" class="ts-bouton ts-bouton--discret" (click)="mode.set(null)">Annuler</button>
@@ -681,7 +748,13 @@ export class PlansDIntervention {
   protected readonly plan = signal<PlanLu | null>(null);
   protected readonly versionLue = signal<VersionLue | null>(null);
   protected readonly comparaison = signal<Comparaison | null>(null);
-  protected readonly types = signal<readonly TypeDePlan[]>([]);
+  protected readonly proposes = signal<readonly TypePropose[]>([]);
+  /** Les types qu'une ouverture peut viser : ceux que la règle et le ciblage permettent. */
+  protected readonly types = computed(() =>
+    this.proposes().filter((examen) => examen.propose).map((examen) => examen.type));
+  protected readonly nonProposes = computed(() => this.proposes().filter((examen) => !examen.propose));
+  protected readonly contextes = signal<readonly ContexteDIntervention[]>([]);
+  protected readonly erreurDEnregistrement = signal('');
   protected readonly problemes = signal<readonly ProblemeDuDossier[]>([]);
   protected readonly possibles = signal<ResponsablesPossibles>({ equipes: [], intervenants: [] });
   protected readonly mode = signal<'ouverture' | 'revision' | null>(null);
@@ -690,12 +763,16 @@ export class PlansDIntervention {
   protected readonly peutRediger = computed(() =>
     this.contexte.possedeLaPermission('dossier-sante.plans.rediger', 'ROLE_TS_INTERVENANT'),
   );
+  protected readonly peutCibler = computed(() =>
+    this.contexte.possedeLaPermission('dossier-sante.plans.configurer', 'ROLE_TS_PILOTAGE'),
+  );
   protected readonly etats = ETATS;
   private page = 0;
   private ajouts: AjoutDeResponsable[] = [];
 
   protected terme = '';
   protected typeChoisi = '';
+  protected contexteChoisi = '';
   protected titre = '';
   protected contenu: ContenuSaisi = { enVigueurLe: '', motif: '', elements: [] };
   protected de = 1;
@@ -808,11 +885,21 @@ export class PlansDIntervention {
       return;
     }
     this.typeChoisi = '';
+    this.contexteChoisi = '';
     this.titre = '';
     this.contenu = { enVigueurLe: aujourdhui(), motif: '', elements: [elementVierge()] };
     this.ajouts = [];
+    this.erreurDEnregistrement.set('');
     this.mode.set('ouverture');
-    await this.chargerLesListes();
+    await this.chargerLesListes(true);
+  }
+
+  /** Un autre contexte d'intervention change les types proposés : la liste se relit. */
+  protected async changerDeContexte(contexte: string): Promise<void> {
+    this.contexteChoisi = contexte;
+    this.typeChoisi = '';
+    await this.chargerLesTypesProposes();
+    this.annonce.set(`${this.types().length} type(s) de plan proposé(s) dans ce contexte.`);
   }
 
   protected async preparerLaRevision(lu: PlanLu): Promise<void> {
@@ -831,8 +918,9 @@ export class PlansDIntervention {
       return;
     }
     this.ajouts = [];
+    this.erreurDEnregistrement.set('');
     this.mode.set('revision');
-    await this.chargerLesListes();
+    await this.chargerLesListes(false);
   }
 
   protected ajouterUnElement(): void {
@@ -868,12 +956,15 @@ export class PlansDIntervention {
       return;
     }
     try {
-      const identifiant = await this.service.ouvrir(usager.identifiant, this.typeChoisi, this.titre, this.contenu);
+      const identifiant = await this.service.ouvrir(usager.identifiant, this.typeChoisi, this.titre, this.contenu,
+        this.contexteChoisi);
       this.succes('Plan ouvert, version 1 enregistrée.');
       await this.chargerLesPlans(usager);
       await this.lire(identifiant);
-    } catch {
-      // Le refus du serveur — type désactivé, partenaire hors d'un PSI — est affiché par l'intercepteur.
+    } catch (erreur) {
+      // Type désactivé, réservé à d'autres champs d'exercice, hors ciblage, partenaire hors d'un PSI : le refus
+      // se lit sous le formulaire, qui garde la saisie.
+      this.erreurDEnregistrement.set(refusEnClair(erreur));
     }
   }
 
@@ -888,13 +979,15 @@ export class PlansDIntervention {
       this.succes(`Version ${numero} enregistrée.`);
       await this.chargerLesPlans(usager);
       await this.lire(lu.identifiant);
-    } catch {
-      // Version dépassée, élément retiré, rien de changé : l'intercepteur dit quoi corriger.
+    } catch (erreur) {
+      // Version dépassée, élément retiré, rien de changé, type réservé : le refus dit quoi corriger.
+      this.erreurDEnregistrement.set(refusEnClair(erreur));
     }
   }
 
   private succes(message: string): void {
     this.mode.set(null);
+    this.erreurDEnregistrement.set('');
     this.notifications.succes(message);
     this.annonce.set(message);
   }
@@ -918,16 +1011,28 @@ export class PlansDIntervention {
     setTimeout(() => document.getElementById(identifiant)?.focus());
   }
 
-  private async chargerLesListes(): Promise<void> {
+  /** Les listes du formulaire; à l'ouverture seulement, les contextes et les types proposés. */
+  private async chargerLesListes(aLOuverture: boolean): Promise<void> {
     const usager = this.choisi();
-    const [types, possibles, problemes] = await Promise.allSettled([
-      this.service.types(),
+    const [possibles, problemes, contextes] = await Promise.allSettled([
       this.service.responsables(),
       usager ? this.service.problemes(usager.identifiant) : Promise.resolve([]),
+      aLOuverture ? this.service.contextes() : Promise.resolve([]),
+      aLOuverture ? this.chargerLesTypesProposes() : Promise.resolve(),
     ]);
-    this.types.set(types.status === 'fulfilled' ? types.value : []);
     this.possibles.set(possibles.status === 'fulfilled' ? possibles.value : { equipes: [], intervenants: [] });
     this.problemes.set(problemes.status === 'fulfilled' ? problemes.value.filter((probleme) => probleme.actif) : []);
+    this.contextes.set(contextes.status === 'fulfilled' ? contextes.value : []);
+  }
+
+  /** Les types examinés pour l'usager choisi, dans le contexte déclaré; aucun si la lecture échoue. */
+  private async chargerLesTypesProposes(): Promise<void> {
+    const usager = this.choisi();
+    try {
+      this.proposes.set(usager ? await this.service.typesProposes(usager.identifiant, this.contexteChoisi) : []);
+    } catch {
+      this.proposes.set([]);
+    }
   }
 
   private async chargerLesUsagers(): Promise<void> {

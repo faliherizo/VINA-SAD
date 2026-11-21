@@ -13,15 +13,12 @@ import ca.vinaitsolution.telesoin.domain.plan.CiblageDuTypeDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.DepotCiblagesDesTypesDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
-import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.time.Clock;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * Cibler les types de plan (critère 4.9 du Devis, ADR-0056) : à quelles professions, quels rôles, services,
@@ -48,17 +45,17 @@ public class CiblerLesTypesDePlan {
         this.horloge = horloge;
     }
 
-    /** Chaque type de plan avec son ciblage — vide s'il est proposé à tous —, et les valeurs offertes. */
+    /**
+     * Les ciblages que l'établissement a définis, un par type de plan, et les valeurs offertes. Un type absent est
+     * proposé à tous : l'écran le dit en lisant les types actifs.
+     */
     public VueCiblages ciblages(ContexteAutorisation contexte) {
         exigerLaPermission(contexte);
-        Map<IdentifiantValeur, CiblageDuTypeDePlan> definis = depot.enVigueur(contexte.etablissement()).stream()
-                .collect(Collectors.toMap(CiblageDuTypeDePlan::type, Function.identity(), (premier, second) -> second));
-        List<VueCiblage> types = referentiels.referentiel(contexte.etablissement(), TypeDePlan.REFERENTIEL).valeurs()
-                .stream()
-                .map(valeur -> vue(valeur, definis.getOrDefault(valeur.id(),
-                        CiblageDuTypeDePlan.universel(contexte.etablissement(), valeur.id()))))
+        Referentiel types = referentiels.referentiel(contexte.etablissement(), TypeDePlan.REFERENTIEL);
+        List<VueCiblage> definis = depot.enVigueur(contexte.etablissement()).stream()
+                .map(ciblage -> vue(types.valeur(ciblage.type()), ciblage))
                 .toList();
-        return new VueCiblages(dimensions.offertes(contexte), types);
+        return new VueCiblages(dimensions.offertes(contexte), definis);
     }
 
     /** Cible un type de plan actif, par une définition nouvelle qui remplace la précédente. */

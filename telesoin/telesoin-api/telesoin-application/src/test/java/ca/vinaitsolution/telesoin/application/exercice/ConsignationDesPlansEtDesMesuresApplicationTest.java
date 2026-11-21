@@ -198,11 +198,12 @@ class ConsignationDesPlansEtDesMesuresApplicationTest {
             VueCiblages vue = banc.cibler.ciblages(banc.pilotage);
             assertThat(vue.dimensions()).containsKeys("professions", "roles", "services", "programmes", "territoires",
                     "contextes");
-            assertThat(vue.types()).filteredOn(type -> type.type().equals(banc.typeDePlan("PTI").toString()))
-                    .singleElement().satisfies(pti -> assertThat(pti.definiPar()).isEqualTo("pilote.essai"));
-            assertThat(vue.types()).filteredOn(type -> type.definiPar() == null).isNotEmpty()
-                    .allSatisfy(type -> assertThat(type.dimensions().values()).allSatisfy(codes ->
-                            assertThat(codes).isEmpty()));
+            assertThat(vue.types()).singleElement().satisfies(pti -> {
+                assertThat(pti.type()).isEqualTo(banc.typeDePlan("PTI").toString());
+                assertThat(pti.libelle()).isEqualTo("Plan thérapeutique infirmier (PTI)");
+                assertThat(pti.actif()).isTrue();
+                assertThat(pti.definiPar()).isEqualTo("pilote.essai");
+            });
 
             banc.cibler.cibler(banc.pilotage, banc.typeDePlan("PTI"), Applicabilite.UNIVERSELLE);
             banc.situer("TRAVAILLEUR_SOCIAL", null);

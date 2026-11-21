@@ -36,7 +36,7 @@ public final class VuesDesPlans {
                              String definiPar, Instant definiA) {
     }
 
-    /** Ce que l'écran de ciblage lit : les valeurs que chaque dimension peut nommer, et chaque type. */
+    /** Ce que l'écran de ciblage lit : les valeurs que chaque dimension peut nommer, et les ciblages définis. */
     public record VueCiblages(Map<String, List<DimensionsDeCiblage.Option>> dimensions, List<VueCiblage> types) {
     }
 

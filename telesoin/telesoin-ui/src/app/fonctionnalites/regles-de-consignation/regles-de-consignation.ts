@@ -3,21 +3,32 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormsModule } from '@angular/forms';
 
 import { Notifications } from '../../noyau/notifications';
+import { refusEnClair } from '../../partage/refus-en-clair';
 import {
   ChampsDuCompte,
   NatureDeConsignation,
   OptionDeReferentiel,
+  ReferenceConsignable,
   RegleDeConsignation,
   ServiceReglesDeConsignation,
 } from './service-regles-de-consignation';
 
+/** Les catégories d'information clinique qu'une règle désigne, dans l'ordre du serveur (ADR-0039, ADR-0056). */
+const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libelle: string }[] = [
+  { valeur: 'TYPE_DE_NOTE', libelle: 'Type de note' },
+  { valeur: 'FICHE_DE_FORMULAIRE', libelle: 'Formulaire clinique' },
+  { valeur: 'TYPE_DE_PLAN', libelle: 'Type de plan d’intervention' },
+  { valeur: 'PARAMETRE_DE_MESURE', libelle: 'Paramètre mesuré' },
+];
+
 /**
- * Règles de consignation et champs d'exercice (Devis 4.1, 4.7; ADR-0039).
+ * Règles de consignation et champs d'exercice (Devis 4.1, 4.7; ADR-0039, ADR-0056).
  *
  * <p>Deux décisions de l'établissement, sur un même écran : quels champs d'exercice peuvent consigner
- * chaque type de note et chaque formulaire clinique, et si leur correction exige un motif; puis quels
- * champs d'exercice il reconnaît à chaque compte. Le serveur vérifie les deux à chaque consignation;
- * l'écran des notes ne propose que les types permis.
+ * chaque type de note, formulaire clinique, type de plan et paramètre mesuré, et si leur correction exige un
+ * motif; puis quels champs d'exercice il reconnaît à chaque compte. La référence d'une règle se choisit dans
+ * le catalogue de sa catégorie; un refus du serveur se lit sous le formulaire. Le serveur vérifie les règles à
+ * chaque consignation; les écrans des notes et des plans ne proposent que les types permis.
  *
  * <p>Les formulaires sont dans le flux, sans panneau superposé; chaque case et chaque bouton mesure au
  * moins 44 px.
@@ -31,8 +42,9 @@ import {
       <div class="ts-entete-page__titre">
         <h1>Règles de consignation</h1>
         <p class="ts-entete-page__precision">
-          Qui peut consigner chaque type de note et chaque formulaire clinique, selon son champ d'exercice, et si
-          leur correction exige un motif. Sans règle, la permission de consigner suffit et le motif est exigé.
+          Qui peut consigner chaque type de note, chaque formulaire clinique, chaque type de plan d'intervention et
+          chaque paramètre mesuré, selon son champ d'exercice, et si leur correction exige un motif. Sans règle, la
+          permission de consigner suffit et le motif est exigé.
         </p>
       </div>
     </header>
@@ -52,7 +64,7 @@ import {
               <li class="ligne">
                 <p class="ligne__titre">{{ libelleDe(regle) }}</p>
                 <p class="ligne__meta">
-                  {{ regle.nature === 'TYPE_DE_NOTE' ? 'Type de note' : 'Formulaire clinique' }} ·
+                  {{ libelleDeLaNature(regle.nature) }} ·
                   {{ regle.champs.length === 0 ? 'tous les champs d’exercice' : nomsDesChamps(regle) }} ·
                   motif de correction {{ regle.motifDeCorrectionExige ? 'exigé' : 'facultatif' }}
                 </p>
@@ -71,28 +83,28 @@ import {
               <label for="nature-de-la-regle">Type d'information</label>
               <select id="nature-de-la-regle" class="ts-champ__controle" name="nature" [ngModel]="nature"
                       (ngModelChange)="changerLaNature($event)">
-                <option value="TYPE_DE_NOTE">Type de note</option>
-                <option value="FICHE_DE_FORMULAIRE">Formulaire clinique</option>
+                @for (option of natures; track option.valeur) {
+                  <option [value]="option.valeur">{{ option.libelle }}</option>
+                }
               </select>
             </div>
-            @if (nature === 'TYPE_DE_NOTE') {
-              <div class="champ">
-                <label for="type-de-la-regle">Type de note</label>
-                <select id="type-de-la-regle" class="ts-champ__controle" name="type" required [(ngModel)]="reference">
-                  <option value="">Choisir…</option>
-                  @for (type of typesDeNote(); track type.id) {
-                    <option [value]="type.id">{{ type.libelle }}</option>
-                  }
-                </select>
-              </div>
-            } @else {
-              <div class="champ">
-                <label for="formulaire-de-la-regle">Code du formulaire</label>
-                <input id="formulaire-de-la-regle" class="ts-champ__controle" name="formulaire" maxlength="64"
-                       required autocomplete="off" aria-describedby="aide-code-formulaire" [(ngModel)]="reference" />
-                <p id="aide-code-formulaire" class="precision">Le code tel que l'éditeur de questionnaires l'affiche.</p>
-              </div>
-            }
+            <div class="champ">
+              <label for="reference-de-la-regle">{{ libelleDeLaNature(nature) }}</label>
+              <select id="reference-de-la-regle" class="ts-champ__controle" name="reference" required
+                      aria-describedby="aide-reference" [(ngModel)]="reference">
+                <option value="">Choisir…</option>
+                @for (offerte of referencesOffertes(); track offerte.reference) {
+                  <option [value]="offerte.reference">{{ offerte.libelle }}</option>
+                }
+              </select>
+              <p id="aide-reference" class="precision">
+                @if (referencesOffertes().length === 0) {
+                  Aucune valeur offerte pour cette catégorie : publiez d'abord le formulaire, ou activez le type.
+                } @else {
+                  Seules les valeurs du catalogue de l'établissement se règlent.
+                }
+              </p>
+            </div>
           </div>
           <fieldset class="champs">
             <legend>Champs d'exercice autorisés (aucun coché : tous)</legend>
@@ -108,6 +120,9 @@ import {
             <input type="checkbox" name="motif" [(ngModel)]="motifExige" />
             Toute correction exige un motif
           </label>
+          @if (erreurDeRegle()) {
+            <p class="erreur" role="alert">{{ erreurDeRegle() }}</p>
+          }
           <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!reference.trim()">
             Enregistrer la règle
           </button>
@@ -188,6 +203,13 @@ import {
       margin: 0;
       color: var(--ts-texte-attenue);
       max-width: 68ch;
+    }
+    .erreur {
+      margin: 0;
+      color: var(--ts-critique);
+      font-weight: var(--ts-graisse-moyenne);
+      max-width: 68ch;
+      overflow-wrap: anywhere;
     }
     .liste,
     .registre {
@@ -282,14 +304,23 @@ export class ReglesDeConsignation implements OnInit {
   private readonly service = inject(ServiceReglesDeConsignation);
   private readonly notifications = inject(Notifications);
 
+  protected readonly natures = NATURES;
   protected readonly regles = signal<readonly RegleDeConsignation[]>([]);
-  protected readonly typesDeNote = signal<readonly OptionDeReferentiel[]>([]);
+  protected readonly references = signal<readonly ReferenceConsignable[]>([]);
   protected readonly professions = signal<readonly OptionDeReferentiel[]>([]);
   protected readonly champsCoches = signal<ReadonlySet<string>>(new Set());
   protected readonly champsDuCompte = signal<ChampsDuCompte | null>(null);
   protected readonly annonce = signal('');
+  protected readonly erreurDeRegle = signal('');
+  private readonly natureChoisie = signal<NatureDeConsignation>('TYPE_DE_NOTE');
 
-  protected nature: NatureDeConsignation = 'TYPE_DE_NOTE';
+  /** Les valeurs actives que le catalogue de la nature choisie offre. */
+  protected readonly referencesOffertes = computed(() =>
+    this.references().filter((offerte) => offerte.nature === this.natureChoisie() && offerte.actif));
+
+  protected get nature(): NatureDeConsignation {
+    return this.natureChoisie();
+  }
   protected reference = '';
   protected motifExige = true;
   protected compte = '';
@@ -302,31 +333,34 @@ export class ReglesDeConsignation implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    const [types, professions] = await Promise.all([
-      this.service.options('type-d-intervention'),
+    const [references, professions] = await Promise.all([
+      this.service.references(),
       this.service.options('profession'),
     ]);
-    this.typesDeNote.set(types);
+    this.references.set(references);
     this.professions.set(professions);
     await this.rafraichir();
   }
 
-  /** Le libellé d'un type de note plutôt que son identifiant; le code d'un formulaire tel quel. */
+  /** Le libellé que le catalogue donne à la référence; à défaut — valeur retirée —, la référence telle quelle. */
   protected libelleDe(regle: RegleDeConsignation): string {
-    if (regle.nature === 'FICHE_DE_FORMULAIRE') {
-      return regle.reference;
-    }
-    return this.typesDeNote().find((type) => type.id === regle.reference)?.libelle ?? regle.reference;
+    return this.references().find((offerte) => offerte.nature === regle.nature
+      && offerte.reference === regle.reference)?.libelle ?? regle.reference;
+  }
+
+  protected libelleDeLaNature(nature: NatureDeConsignation): string {
+    return NATURES.find((option) => option.valeur === nature)?.libelle ?? nature;
   }
 
   protected nomsDesChamps(regle: RegleDeConsignation): string {
     return regle.champs.map((champ) => champ.libelle).join(', ');
   }
 
-  /** Un type de note se choisit dans une liste, un formulaire se nomme : la référence repart à vide. */
+  /** Chaque catégorie a son catalogue : la référence repart à vide. */
   protected changerLaNature(nature: NatureDeConsignation): void {
-    this.nature = nature;
+    this.natureChoisie.set(nature);
     this.reference = '';
+    this.erreurDeRegle.set('');
   }
 
   protected basculerLeChamp(identifiant: string): void {
@@ -344,9 +378,12 @@ export class ReglesDeConsignation implements OnInit {
     if (!reference) {
       return;
     }
+    this.erreurDeRegle.set('');
     try {
       await this.service.definir(this.nature, reference, [...this.champsCoches()], this.motifExige);
-    } catch {
+    } catch (erreur) {
+      // Le refus se lit dans le flux, sous le formulaire qui l'a provoqué; la saisie reste.
+      this.erreurDeRegle.set(refusEnClair(erreur));
       return;
     }
     this.notifications.succes('Règle de consignation enregistrée.');
