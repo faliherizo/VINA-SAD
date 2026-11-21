@@ -16,8 +16,8 @@ import java.util.Optional;
  *
  * <p>Il garde la <strong>session HTTP</strong> qui a ouvert la connexion. Une connexion WebSocket dure
  * des heures, bien au-delà de la requête de poignée de main : sans ce lien, se déconnecter, ou laisser
- * expirer sa session, laissait la voie ouverte (ADR-0022). La session n'est pas copiée : c'est l'objet
- * même du conteneur, qui refuse toute lecture une fois invalidé.
+ * expirer sa session, laissait la voie ouverte (ADR-0022). Sa validité se demande au magasin des
+ * sessions ({@link ValiditeDesSessions}) : en mémoire du conteneur ou partagé en base (ADR-0049).
  *
  * @param utilisateur l'identité, son établissement et ses rôles, tels que la session les porte
  * @param session     la session ouverte par connexion — elle désigne alors un compte, relu à chaque
@@ -49,23 +49,11 @@ record UtilisateurTempsReel(UtilisateurTelesoin utilisateur, Optional<HttpSessio
     }
 
     /**
-     * La session qui a ouvert la connexion est-elle encore en cours ?
-     *
-     * <p>Invalidée (déconnexion, compte refusé par {@code FiltreSessionEnVigueur}), le conteneur refuse
-     * toute lecture : c'est le contrat de l'API Servlet. Expirée, elle peut ne pas encore l'avoir été
-     * — le conteneur ne les ramasse que périodiquement —, d'où le calcul sur sa dernière requête.
+     * La session qui a ouvert la connexion est-elle encore en cours, au dire du magasin des sessions ?
+     * Une identité d'en-têtes de développement n'a pas de session à perdre.
      */
-    boolean sessionEnCours(Instant maintenant) {
-        if (session.isEmpty()) {
-            return true;
-        }
-        try {
-            long inactiviteMaximaleEnMs = session.get().getMaxInactiveInterval() * 1000L;
-            return inactiviteMaximaleEnMs <= 0
-                    || maintenant.toEpochMilli() - session.get().getLastAccessedTime() < inactiviteMaximaleEnMs;
-        } catch (IllegalStateException invalidee) {
-            return false;
-        }
+    boolean sessionEnCours(Instant maintenant, ValiditeDesSessions validite) {
+        return session.isEmpty() || validite.enCours(session.get(), maintenant);
     }
 
     /**

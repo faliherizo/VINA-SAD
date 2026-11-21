@@ -223,6 +223,39 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/planification/agenda').then((module) => module.Agenda),
   },
   {
+    // Critères 2.7, 5.5, 5.11 et 5.12 (ADR-0044) : remplacement, suspension et reprise, transfert de charge.
+    path: 'continuite',
+    title: 'Continuité des suivis — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/planification/continuite').then((module) => module.Continuite),
+  },
+  {
+    // Critères 8.1 et 8.3 (ADR-0047) : répertoire des partenaires, ententes et comptes du portail.
+    path: 'partenaires',
+    title: 'Répertoire des partenaires — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/partenaires/repertoire-des-partenaires').then(
+        (module) => module.RepertoireDesPartenaires,
+      ),
+  },
+  {
+    // Critères 8.4 et 8.5 (ADR-0047) : suivi des mandats confiés aux partenaires.
+    path: 'mandats-partenaires',
+    title: 'Mandats des partenaires — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/partenaires/mandats-des-partenaires').then((module) => module.MandatsDesPartenaires),
+  },
+  {
+    // Critères 2.4 et 8.2 à 8.6 (ADR-0047) : le portail du partenaire.
+    path: 'portail-partenaire',
+    title: 'Portail partenaire — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/partenaires/portail-partenaire').then((module) => module.PortailPartenaire),
+  },
+  {
     // Critères 7.4, 7.5 et 9.1 (ADR-0043) : file des écarts et corrections à approuver.
     path: 'services-rendus',
     title: 'Services rendus — VINA TÉLÉSOIN',

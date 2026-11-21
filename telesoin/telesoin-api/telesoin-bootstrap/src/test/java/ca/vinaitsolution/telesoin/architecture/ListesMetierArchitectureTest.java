@@ -65,6 +65,12 @@ class ListesMetierArchitectureTest {
             Map.entry("servicerendu/ModeDeConfirmation", "stratégies de confirmation codées (critère 7.6); l'établissement"
                     + " choisit celles qu'il offre"),
             Map.entry("servicerendu/NatureDEcart", "écarts calculés par le rapprochement (critère 7.4)"),
+            // ADR-0047 : le côté d'un message et la nature d'un avis sont lus par le code; les types de
+            // partenaires et les natures de signalement sont des référentiels de l'établissement.
+            Map.entry("partenaire/CoteDeLEchange", "côté de l'auteur d'un message sur un mandat : établissement ou"
+                    + " partenaire, lu pour dire à chacun ce qui lui est adressé"),
+            Map.entry("partenaire/NatureDAvis", "faits que le portail reconnaît et date pour aviser le partenaire"
+                    + " (critère 8.6)"),
             Map.entry("tournee/NatureDOperation", "saisies de terrain rejouées chacune par un cas d'utilisation codé "
                     + "(critère 6.9, ADR-0050)"),
             Map.entry("tournee/IssueDeLOperation", "issue d'une saisie de terrain, lue par l'appareil pour effacer sa "
@@ -197,6 +203,8 @@ class ListesMetierArchitectureTest {
                     + "cycle de vie configuré par l'établissement (DYN-08, ADR-0029)"),
             Map.entry("demande/StatutDOrientation", "proposée puis une réponse unique, dont l'acceptation seule "
                     + "change l'équipe de la demande (ADR-0029)"),
+            Map.entry("partenaire/StatutDuPartenaire", "actif ou suspendu, en versions de la fiche : la suspension"
+                    + " ferme le portail et les orientations (ADR-0047)"),
             Map.entry("tenant/EtatDuTenant", "US-208 — cycle de vie plateforme (DYN-SA-02)"),
             Map.entry("questionnaire/StatutDeSaisie", "en cours, puis finalisée en fiche ou abandonnée, une fois : "
                     + "transitions codées de la saisie progressive (critère 4.5, ADR-0032), verrouillées en base (079)"),

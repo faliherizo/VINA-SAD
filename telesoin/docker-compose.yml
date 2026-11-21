@@ -52,7 +52,7 @@ services:
       TELESOIN_MEDIA_ADRESSE: ${TELESOIN_MEDIA_ADRESSE:-ws://localhost:7980}
       # Origine publique de l'application, telle que le navigateur la demande — port compris.
       TELESOIN_ORIGINES_APPLICATION: ${TELESOIN_ORIGINES_APPLICATION:-http://localhost:4200,https://localhost:4200}
-      TELESOIN_MEDIA_CLE: ${TELESOIN_MEDIA_CLE:-devkey}
+      TELESOIN_MEDIA_CLE: ${TELESOIN_MEDIA_CLE:?la clé du serveur média doit être définie dans .env}
       TELESOIN_MEDIA_SECRET: ${TELESOIN_MEDIA_SECRET:?le secret du serveur média doit être défini dans .env}
       # Relais TURN sur 443/TLS (Devis 23.5, 23.10, ADR-0048). Vides : aucun relais n'est annoncé.
       # Renseignés, l'API remet à chaque participant admis des identifiants éphémères dérivés du
@@ -63,6 +63,9 @@ services:
       # chez chaque fournisseur d'identités. Les secrets de client, un par établissement, sont
       # désignés à l'écran d'exploitation par « env:NOM » et ajoutés ici depuis le .env.
       TELESOIN_FEDERATION_RETOUR: ${TELESOIN_FEDERATION_RETOUR:-http://localhost:4200/api/session/federation/retour}
+      # Sel des extractions pseudonymisées : secret, et stable dans le temps (deux extractions doivent se
+      # recouper). Sans valeur de repli : le profil prod refuse de démarrer plutôt que d'utiliser un sel connu.
+      TELESOIN_SEL_PSEUDONYMISATION: ${TELESOIN_SEL_PSEUDONYMISATION:?le sel de pseudonymisation doit être défini dans .env}
     restart: unless-stopped
     read_only: true
     tmpfs:
@@ -84,7 +87,7 @@ services:
     volumes:
       - ./media/livekit.yaml:/etc/livekit.yaml:ro
     environment:
-      LIVEKIT_KEYS: "${TELESOIN_MEDIA_CLE:-devkey}: ${TELESOIN_MEDIA_SECRET:?le secret du serveur média doit être défini dans .env}"
+      LIVEKIT_KEYS: "${TELESOIN_MEDIA_CLE:?la clé du serveur média doit être définie dans .env}: ${TELESOIN_MEDIA_SECRET:?le secret du serveur média doit être défini dans .env}"
     ports:
       # Le trafic média est établi de bout en bout entre les navigateurs : ces
       # ports sont donc publiés, contrairement à la base et à l'API.

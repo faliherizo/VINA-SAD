@@ -1,0 +1,627 @@
+package ca.vinaitsolution.telesoin.application.partenaire;
+
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.AUJOURDHUI;
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.ICI;
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.JULIE;
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.MAINTENANT;
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.NORD;
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.VOISIN;
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.administration;
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.coteEnEquipe;
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.duPartenaire;
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.intervenante;
+import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires.pilote;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai;
+import ca.vinaitsolution.telesoin.application.partenaire.CommandesDuRepertoire.CommandeEntente;
+import ca.vinaitsolution.telesoin.application.partenaire.CommandesDuRepertoire.CommandeFiche;
+import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueAvis;
+import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueDetailDuPartenaire;
+import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueMandat;
+import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VuePortail;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementManquant;
+import ca.vinaitsolution.telesoin.domain.demande.DemandeDeService;
+import ca.vinaitsolution.telesoin.domain.demande.OrientationDeDemande;
+import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires.PartenaireDestinataire;
+import ca.vinaitsolution.telesoin.domain.demande.StatutDOrientation;
+import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
+import ca.vinaitsolution.telesoin.domain.partenaire.NatureDAvis;
+import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+/** Critères 2.4 et 8.1 à 8.6 du Devis, par les cas d'utilisation des partenaires (ADR-0047). */
+@DisplayName("Partenaires, portail, mandats et échanges (critères 2.4, 8.1 à 8.6)")
+class PartenairesApplicationTest {
+
+    private MondeDesPartenaires monde;
+
+    @BeforeEach
+    void preparer() {
+        monde = new MondeDesPartenaires();
+    }
+
+    private VuePortail accepter(OrientationDeDemande orientation) {
+        return monde.portail.repondre(duPartenaire(JULIE), orientation.identifiant().toString(), "ACCEPTEE", null);
+    }
+
+    /** Un partenaire EÉSAD, son entente, Julie rattachée, et un mandat accepté sur la demande de Louise. */
+    private Mandat mandatDeLouise() {
+        UUID eesad = monde.partenaireAvecEntente("EÉSAD de la Côte", "EESAD");
+        monde.rattacher(eesad, JULIE);
+        accepter(monde.orienter(monde.demande(monde.louise, MAINTENANT.plus(Duration.ofDays(3))), eesad));
+        return monde.mandats.duPartenaire(pilote(), eesad).getFirst();
+    }
+
+    @Nested
+    @DisplayName("Répertoire (8.1, 8.3)")
+    class Repertoire {
+
+        @Test
+        @DisplayName("le pilotage inscrit un partenaire : fiche complète, version 1, lisible par l'intervenante")
+        void inscrire() {
+            VueDetailDuPartenaire detail = monde.repertoire.inscrire(pilote(),
+                    monde.fiche("EÉSAD de la Côte", "EESAD", null, null));
+
+            assertThat(detail.partenaire().fiche().nom()).isEqualTo("EÉSAD de la Côte");
+            assertThat(detail.partenaire().fiche().type().libelle()).contains("EÉSAD");
+            assertThat(detail.partenaire().fiche().territoires()).extracting(VuesDesPartenaires.VueChoix::libelle)
+                    .containsExactly("RLS de La Côte-de-Gaspé");
+            assertThat(detail.partenaire().fiche().services()).hasSize(2);
+            assertThat(detail.partenaire().fiche().responsables().getFirst().nom()).isEqualTo("Julie Cyr");
+            assertThat(detail.partenaire().fiche().statut()).isEqualTo("ACTIF");
+            assertThat(detail.partenaire().recoitDesOrientations()).isTrue();
+            assertThat(detail.partenaire().servicesCouverts()).isEmpty();
+            assertThat(detail.versions()).extracting(VuesDesPartenaires.VueVersion::numero).containsExactly(1);
+            assertThat(monde.repertoire.lister(intervenante())).hasSize(1);
+            assertThat(monde.repertoire.consulter(intervenante(), detail.partenaire().identifiant()).ententes())
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("le répertoire se lit par nom; l'intervenante ne l'écrit pas")
+        void droits() {
+            monde.repertoire.inscrire(pilote(), monde.fiche("Zénith", "RPA", null, null));
+            monde.repertoire.inscrire(administration(), monde.fiche("Alpha", "EESAD", null, null));
+
+            assertThat(monde.repertoire.lister(pilote())).extracting(p -> p.fiche().nom())
+                    .containsExactly("Alpha", "Zénith");
+            assertThatThrownBy(() -> monde.repertoire.inscrire(intervenante(), monde.fiche("X", "EESAD", null, null)))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> monde.repertoire.lister(duPartenaire(JULIE))).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("chaque valeur saisie est vérifiée : fiche, territoires, statut")
+        void validation() {
+            CommandeFiche base = monde.fiche("N", "EESAD", null, null);
+            assertThatThrownBy(() -> monde.repertoire.inscrire(pilote(), null)).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessage("Remplissez la fiche du partenaire.");
+            assertThatThrownBy(() -> monde.repertoire.inscrire(pilote(), avecTerritoires(base, List.of("NULLE_PART"))))
+                    .hasMessage("Territoire inconnu : « NULLE_PART ».");
+            assertThatThrownBy(() -> monde.repertoire.inscrire(pilote(), avecTerritoires(base, List.of("ROCHER"))))
+                    .hasMessageContaining("est désactivé");
+            assertThatThrownBy(() -> monde.repertoire.inscrire(pilote(), avecTerritoires(base, null)))
+                    .hasMessageContaining("au moins un territoire");
+            assertThatThrownBy(() -> monde.repertoire.inscrire(pilote(), monde.fiche("N", "EESAD", "FERME", null)))
+                    .hasMessageContaining("Statut inconnu");
+            CommandeFiche sansServicesNiResponsables = new CommandeFiche("N", base.type(), null, "1", null,
+                    List.of("GASPE"), null, null, null, " ", null);
+            assertThatThrownBy(() -> monde.repertoire.inscrire(pilote(), sansServicesNiResponsables))
+                    .hasMessageContaining("au moins un service");
+        }
+
+        private CommandeFiche avecTerritoires(CommandeFiche fiche, List<String> territoires) {
+            return new CommandeFiche(fiche.nom(), fiche.type(), fiche.adresse(), fiche.telephone(), fiche.courriel(),
+                    territoires, fiche.services(), fiche.capacite(), fiche.responsables(), fiche.statut(), fiche.motif());
+        }
+
+        @Test
+        @DisplayName("suspendre, c'est une version de plus; le partenaire suspendu ne reçoit plus d'orientation")
+        void suspendre() {
+            String id = monde.repertoire.inscrire(pilote(), monde.fiche("N", "EESAD", null, null))
+                    .partenaire().identifiant();
+
+            VueDetailDuPartenaire suspendu = monde.repertoire.modifier(pilote(), id,
+                    monde.fiche("N", "EESAD", "SUSPENDU", "Entente échue"));
+
+            assertThat(suspendu.versions()).extracting(VuesDesPartenaires.VueVersion::numero).containsExactly(2, 1);
+            assertThat(suspendu.partenaire().fiche().libelleStatut()).isEqualTo("Suspendu");
+            assertThat(suspendu.partenaire().recoitDesOrientations()).isFalse();
+            monde.partenaires.concurrence = true;
+            assertThatThrownBy(() -> monde.repertoire.modifier(pilote(), id, monde.fiche("N", "EESAD", "ACTIF", null)))
+                    .hasMessageContaining("vient d'être modifiée");
+        }
+
+        @Test
+        @DisplayName("un partenaire d'un autre établissement, ou mal désigné, est introuvable")
+        void introuvable() {
+            String id = monde.repertoire.inscrire(pilote(), monde.fiche("N", "EESAD", null, null))
+                    .partenaire().identifiant();
+            ContexteAutorisation ailleurs = new ContexteAutorisation("pilote", VOISIN, Set.of(),
+                    Set.of(Role.ROLE_TS_PILOTAGE));
+
+            assertThatThrownBy(() -> monde.repertoire.consulter(ailleurs, id)).isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> monde.repertoire.consulter(pilote(), "pas-un-uuid"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+        }
+
+        @Test
+        @DisplayName("une entente couvre des services offerts; elle fait recevoir les orientations pour eux")
+        void entente() {
+            UUID partenaire = monde.partenaireAvecEntente("N", "EESAD");
+            VueDetailDuPartenaire detail = monde.repertoire.consulter(pilote(), partenaire.toString());
+
+            assertThat(detail.ententes()).hasSize(1).first().satisfies(entente -> {
+                assertThat(entente.enVigueur()).isTrue();
+                assertThat(entente.fin()).isEqualTo(AUJOURDHUI.plusDays(20));
+            });
+            assertThat(detail.partenaire().servicesCouverts()).extracting(VuesDesPartenaires.VueChoix::libelle)
+                    .containsExactly("Aide à domicile");
+            assertThatThrownBy(() -> monde.repertoire.inscrireUneEntente(pilote(), partenaire.toString(), null))
+                    .hasMessageContaining("Décrivez l'entente");
+            UUID horsOffre = monde.referentiels.ajouter(ICI, ReferentielsDeLOrganisation.SERVICE_OFFERT, "REPAS",
+                    java.util.Map.of());
+            assertThatThrownBy(() -> monde.repertoire.inscrireUneEntente(pilote(), partenaire.toString(),
+                    new CommandeEntente("C-2", List.of(horsOffre), AUJOURDHUI, null)))
+                    .hasMessageContaining("que le partenaire offre");
+        }
+
+        @Test
+        @DisplayName("la capacité déclarée se compare aux mandats en cours")
+        void capacite() {
+            UUID partenaire = mandatDeLouise().partenaire();
+            accepter(monde.orienter(monde.demande(monde.louise, null), partenaire));
+
+            assertThat(monde.repertoire.consulter(pilote(), partenaire.toString()).partenaire())
+                    .satisfies(vue -> {
+                        assertThat(vue.mandatsEnCours()).isEqualTo(2);
+                        assertThat(vue.capaciteAtteinte()).isTrue();
+                    });
+        }
+    }
+
+    @Nested
+    @DisplayName("Comptes rattachés (8.2)")
+    class Comptes {
+
+        @Test
+        @DisplayName("l'administration rattache un compte au rôle partenaire, puis le retire, motivé")
+        void rattacherEtRetirer() {
+            UUID partenaire = monde.partenaireAvecEntente("N", "EESAD");
+            monde.rattacher(partenaire, JULIE);
+            VueDetailDuPartenaire rattache = monde.repertoire.consulter(pilote(), partenaire.toString());
+            String rattachement = rattache.comptes().getFirst().identifiant();
+
+            VueDetailDuPartenaire retire = monde.repertoire.retirer(administration(), partenaire.toString(),
+                    rattachement, "Départ de l'employée");
+
+            assertThat(rattache.comptes().getFirst().actif()).isTrue();
+            assertThat(retire.comptes().getFirst().actif()).isFalse();
+            assertThat(retire.comptes().getFirst().motifDuRetrait()).isEqualTo("Départ de l'employée");
+            assertThatThrownBy(() -> monde.repertoire.retirer(administration(), partenaire.toString(), rattachement, "x"))
+                    .hasMessageContaining("déjà plus rattaché");
+            assertThatThrownBy(() -> monde.repertoire.retirer(administration(), partenaire.toString(),
+                    UUID.randomUUID().toString(), "x")).isInstanceOf(RessourceIntrouvable.class);
+        }
+
+        @Test
+        @DisplayName("un compte inconnu, d'ailleurs, sans le rôle partenaire, ou déjà rattaché est refusé")
+        void refus() {
+            UUID partenaire = monde.partenaireAvecEntente("N", "EESAD");
+            String id = partenaire.toString();
+            monde.comptes.avec(MondeDesPartenaires.compte("voisin", VOISIN, Role.ROLE_TS_PARTENAIRE));
+            monde.comptes.avec(MondeDesPartenaires.compte("inf.gagnon", ICI, Role.ROLE_TS_INTERVENANT));
+            monde.rattacher(partenaire, JULIE);
+
+            assertThatThrownBy(() -> monde.repertoire.rattacher(administration(), id, "inconnu"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> monde.repertoire.rattacher(administration(), id, null))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> monde.repertoire.rattacher(administration(), id, "voisin"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> monde.repertoire.rattacher(administration(), id, "inf.gagnon"))
+                    .hasMessageContaining("ne porte pas le rôle partenaire");
+            assertThatThrownBy(() -> monde.repertoire.rattacher(administration(), id, JULIE))
+                    .hasMessageContaining("déjà rattaché à un partenaire");
+            assertThatThrownBy(() -> monde.repertoire.rattacher(pilote(), id, JULIE)).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("un retrait concurrent est signalé")
+        void retraitConcurrent() {
+            UUID partenaire = monde.partenaireAvecEntente("N", "EESAD");
+            monde.rattacher(partenaire, JULIE);
+            String rattachement = monde.repertoire.consulter(pilote(), partenaire.toString()).comptes().getFirst()
+                    .identifiant();
+            monde.partenaires.concurrence = true;
+
+            assertThatThrownBy(() -> monde.repertoire.retirer(administration(), partenaire.toString(), rattachement,
+                    "Départ")).hasMessageContaining("vient d'être retiré");
+        }
+    }
+
+    @Nested
+    @DisplayName("Portail (2.4, 8.2, 8.6)")
+    class Portail {
+
+        @Test
+        @DisplayName("le partenaire voit la demande qui lui est orientée, avec ce qu'il lui faut pour décider")
+        void orientationRecue() {
+            UUID eesad = monde.partenaireAvecEntente("EÉSAD de la Côte", "EESAD");
+            monde.rattacher(eesad, JULIE);
+            OrientationDeDemande orientation = monde.orienter(monde.demande(monde.louise, MAINTENANT.plus(
+                    Duration.ofDays(2))), eesad);
+
+            VuePortail portail = monde.portail.consulter(duPartenaire(JULIE));
+
+            assertThat(portail.partenaire().libelle()).isEqualTo("EÉSAD de la Côte");
+            assertThat(portail.confirmeLesServices()).isTrue();
+            assertThat(portail.naturesDeSignalement()).hasSize(2);
+            assertThat(portail.orientations()).singleElement().satisfies(recue -> {
+                assertThat(recue.nomUsager()).contains("Tremblay");
+                assertThat(recue.service().libelle()).isEqualTo("Aide à domicile");
+                assertThat(recue.objet()).isEqualTo("Aide au bain deux fois par semaine");
+                assertThat(recue.statut()).isEqualTo("PROPOSEE");
+                assertThat(recue.partageAdmis()).isTrue();
+            });
+            assertThat(portail.avis()).extracting(VueAvis::nature).containsExactly("NOUVELLE_DEMANDE", "FIN_D_ENTENTE");
+            assertThat(portail.avis().getFirst().reference()).isEqualTo(orientation.identifiant());
+            assertThat(portail.avis().getFirst().actionRequise()).isTrue();
+        }
+
+        @Test
+        @DisplayName("sans le consentement de l'usager au partage, la demande orientée ne dit rien de lui")
+        void consentementRetenu() {
+            UUID eesad = monde.partenaireAvecEntente("N", "EESAD");
+            monde.rattacher(eesad, JULIE);
+            OrientationDeDemande orientation = monde.orienter(monde.demande(monde.marc, null), eesad);
+
+            VuePortail portail = monde.portail.consulter(duPartenaire(JULIE));
+
+            assertThat(portail.orientations()).singleElement().satisfies(recue -> {
+                assertThat(recue.nomUsager()).startsWith("Renseignements retenus");
+                assertThat(recue.objet()).isNull();
+                assertThat(recue.motif()).isNull();
+                assertThat(recue.partageAdmis()).isFalse();
+            });
+            assertThatThrownBy(() -> accepter(orientation)).isInstanceOf(ConsentementManquant.class);
+            assertThatThrownBy(() -> monde.portail.commenter(duPartenaire(JULIE), orientation.identifiant().toString(),
+                    "Question")).isInstanceOf(ConsentementManquant.class);
+        }
+
+        @Test
+        @DisplayName("le portail reste fermé sans permission, sans rattachement, au partenaire suspendu ou d'un type fermé")
+        void portailFerme() {
+            UUID eesad = monde.partenaireAvecEntente("N", "EESAD");
+            UUID ferme = monde.partenaireAvecEntente("F", "FERME");
+            monde.rattacher(ferme, "ferme.paul");
+
+            assertThatThrownBy(() -> monde.portail.consulter(intervenante())).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> monde.portail.consulter(duPartenaire(JULIE)))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("aucun partenaire actif");
+            assertThatThrownBy(() -> monde.portail.consulter(duPartenaire("ferme.paul"))).isInstanceOf(AccesRefuse.class);
+            monde.rattacher(eesad, JULIE);
+            monde.repertoire.modifier(pilote(), eesad.toString(), monde.fiche("N", "EESAD", "SUSPENDU", "Litige"));
+            assertThatThrownBy(() -> monde.portail.consulter(duPartenaire(JULIE))).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("accepter confie un mandat sous l'entente qui couvre le service; la demande reste à l'équipe")
+        void acceptationConfieUnMandat() {
+            Mandat mandat = mandatDeLouise();
+            VuePortail portail = monde.portail.consulter(duPartenaire(JULIE));
+
+            assertThat(mandat.equipe()).isEqualTo(NORD);
+            assertThat(mandat.acceptePar()).isEqualTo(JULIE);
+            assertThat(mandat.estEnCours()).isTrue();
+            assertThat(monde.demandes.demande(pilote(), mandat.demande()).orElseThrow().equipe()).isEqualTo(NORD);
+            assertThat(portail.orientations().getFirst().statut()).isEqualTo("ACCEPTEE");
+            assertThat(portail.mandats()).singleElement().satisfies(vue -> {
+                assertThat(vue.nomUsager()).contains("Tremblay");
+                assertThat(vue.enCours()).isTrue();
+                assertThat(vue.echeance()).isEqualTo(MAINTENANT.plus(Duration.ofDays(3)));
+                assertThat(vue.equipe().libelle()).isEqualTo("Soutien à domicile Nord");
+            });
+            assertThat(portail.avis()).extracting(VueAvis::nature).containsExactly("ECHEANCE_DE_LA_DEMANDE",
+                    "FIN_D_ENTENTE");
+        }
+
+        @Test
+        @DisplayName("refuser exige un motif; une réponse inconnue, ou concurrente, est refusée")
+        void refuser() {
+            UUID eesad = monde.partenaireAvecEntente("N", "EESAD");
+            monde.rattacher(eesad, JULIE);
+            OrientationDeDemande orientation = monde.orienter(monde.demande(monde.louise, null), eesad);
+            String id = orientation.identifiant().toString();
+
+            assertThatThrownBy(() -> monde.portail.repondre(duPartenaire(JULIE), id, "RETIREE", "x"))
+                    .hasMessageContaining("Réponse inconnue");
+            assertThatThrownBy(() -> monde.portail.repondre(duPartenaire(JULIE), id, "REFUSEE", null))
+                    .hasMessageContaining("exige un motif");
+            monde.orientations.reponseConcurrente = true;
+            assertThatThrownBy(() -> monde.portail.repondre(duPartenaire(JULIE), id, "REFUSEE", "Pas de place"))
+                    .hasMessageContaining("vient de recevoir une autre réponse");
+            monde.orientations.reponseConcurrente = false;
+            VuePortail refusee = monde.portail.repondre(duPartenaire(JULIE), id, "REFUSEE", "Pas de place");
+            assertThat(refusee.orientations().getFirst().motifDeReponse()).isEqualTo("Pas de place");
+            assertThat(monde.mandats.duPartenaire(pilote(), eesad)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("sans entente en vigueur sur le service, accepter est refusé")
+        void sansEntente() {
+            UUID eesad = UUID.fromString(monde.repertoire.inscrire(pilote(), monde.fiche("N", "EESAD", null, null))
+                    .partenaire().identifiant());
+            monde.rattacher(eesad, JULIE);
+            OrientationDeDemande orientation = monde.orienter(monde.demande(monde.louise, null), eesad);
+
+            assertThatThrownBy(() -> accepter(orientation)).hasMessageContaining("Aucune entente en vigueur");
+        }
+
+        @Test
+        @DisplayName("l'orientation d'un autre partenaire, ou sans demande, est introuvable")
+        void introuvable() {
+            UUID eesad = monde.partenaireAvecEntente("N", "EESAD");
+            UUID autre = monde.partenaireAvecEntente("Autre", "EESAD");
+            monde.rattacher(eesad, JULIE);
+            OrientationDeDemande ailleurs = monde.orienter(monde.demande(monde.louise, null), autre);
+            DemandeDeService fantome = monde.demande(monde.louise, null);
+            OrientationDeDemande sansDemande = OrientationDeDemande.proposer(UUID.randomUUID(),
+                    DemandeDeService.reconstituer(new DemandeDeService.Reception(UUID.randomUUID(), monde.louise, ICI,
+                            fantome.rattachements(), new DemandeDeService.Priorisation(fantome.priorite(), null), "o", null,
+                            NORD, MAINTENANT), new DemandeDeService.EtatPersiste(new DemandeDeService.Priorisation(
+                            fantome.priorite(), null), NORD, null, null, fantome.nature(), fantome.position(), null)),
+                    new ca.vinaitsolution.telesoin.domain.demande.Destinataire.Partenaire(eesad), "m",
+                    new OrientationDeDemande.Proposition("inf.gagnon", MAINTENANT));
+            monde.orientations.proposer(sansDemande);
+
+            assertThatThrownBy(() -> accepter(ailleurs)).isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> accepter(sansDemande)).isInstanceOf(RessourceIntrouvable.class)
+                    .hasMessageContaining("Demande introuvable");
+            assertThatThrownBy(() -> monde.portail.repondre(duPartenaire(JULIE), "x", "ACCEPTEE", null))
+                    .isInstanceOf(RessourceIntrouvable.class);
+        }
+
+        @Test
+        @DisplayName("le partenaire commente l'orientation, écrit sur son mandat et signale un écart")
+        void echanger() {
+            Mandat mandat = mandatDeLouise();
+            String orientation = mandat.orientation().toString();
+            UUID ecart = monde.valeur(ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT, "ECART");
+
+            monde.portail.commenter(duPartenaire(JULIE), orientation, "Nous commençons lundi.");
+            monde.portail.ecrire(duPartenaire(JULIE), mandat.identifiant().toString(), "Première visite faite.");
+            VuePortail portail = monde.portail.signaler(duPartenaire(JULIE), mandat.identifiant().toString(), ecart,
+                    "Usager absent au domicile.");
+
+            assertThat(portail.orientations().getFirst().commentaires()).extracting(c -> c.texte())
+                    .containsExactly("Nous commençons lundi.");
+            assertThat(portail.mandats().getFirst().messages()).singleElement()
+                    .satisfies(message -> assertThat(message.cote()).isEqualTo("PARTENAIRE"));
+            assertThat(portail.mandats().getFirst().signalements()).singleElement()
+                    .satisfies(signalement -> assertThat(signalement.nature().libelle()).isEqualTo("Écart de service"));
+        }
+
+        @Test
+        @DisplayName("on n'écrit ni ne signale sur un mandat terminé, ni sur celui d'un autre partenaire")
+        void mandatFerme() {
+            Mandat mandat = mandatDeLouise();
+            String id = mandat.identifiant().toString();
+            monde.suivi.terminer(intervenante(), id, "Service terminé");
+            UUID ecart = monde.valeur(ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT, "ECART");
+            UUID autre = monde.partenaireAvecEntente("Autre", "EESAD");
+            monde.rattacher(autre, "autre.paul");
+
+            assertThatThrownBy(() -> monde.portail.ecrire(duPartenaire(JULIE), id, "x"))
+                    .hasMessageContaining("a pris fin");
+            assertThatThrownBy(() -> monde.portail.signaler(duPartenaire(JULIE), id, ecart, "x"))
+                    .hasMessageContaining("a pris fin");
+            assertThatThrownBy(() -> monde.portail.ecrire(duPartenaire("autre.paul"), id, "x"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+        }
+
+        @Test
+        @DisplayName("les avis disent les retraits, fins de mandat, messages, prises en charge des 30 derniers jours")
+        void avis() {
+            Mandat mandat = mandatDeLouise();
+            UUID eesad = mandat.partenaire();
+            OrientationDeDemande retiree = monde.orienter(monde.demande(monde.louise, null), eesad);
+            monde.orientations.repondre(retiree.repondre(new OrientationDeDemande.Reponse(StatutDOrientation.RETIREE,
+                    "inf.gagnon", MAINTENANT, "Usager hospitalisé")));
+            monde.suivi.ecrire(intervenante(), mandat.identifiant().toString(), "Pouvez-vous passer jeudi?");
+            UUID ecart = monde.valeur(ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT, "ECART");
+            monde.portail.signaler(duPartenaire(JULIE), mandat.identifiant().toString(), ecart, "Absent");
+            String signalement = monde.mandats.signalements(pilote(), List.of(mandat.identifiant())).getFirst()
+                    .identifiant().toString();
+            monde.suivi.prendreEnCharge(intervenante(), signalement, "Appel à la fille");
+            monde.suivi.terminer(intervenante(), mandat.identifiant().toString(), "Fin du service");
+
+            List<String> natures = monde.portail.consulter(duPartenaire(JULIE)).avis().stream().map(VueAvis::nature)
+                    .toList();
+
+            assertThat(natures).containsExactlyInAnyOrder(NatureDAvis.MESSAGE_RECU.name(),
+                    NatureDAvis.DEMANDE_RETIREE.name(), NatureDAvis.MANDAT_TERMINE.name(),
+                    NatureDAvis.SIGNALEMENT_PRIS_EN_CHARGE.name(), NatureDAvis.FIN_D_ENTENTE.name());
+            monde.avancer(Duration.ofDays(40));
+            assertThat(monde.portail.consulter(duPartenaire(JULIE)).orientations()).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("Suivi des mandats par l'établissement (8.4, 8.5)")
+    class Suivi {
+
+        @Test
+        @DisplayName("l'équipe qui a orienté suit le mandat, ses messages et ses signalements")
+        void suivre() {
+            Mandat mandat = mandatDeLouise();
+            UUID ecart = monde.valeur(ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT, "ECART");
+            monde.portail.signaler(duPartenaire(JULIE), mandat.identifiant().toString(), ecart, "Absent");
+
+            VueMandat vue = monde.suivi.ecrire(intervenante(), mandat.identifiant().toString(), "Merci");
+            List<VueMandat> mandats = monde.suivi.mandats(intervenante());
+
+            assertThat(vue.messages()).extracting(VuesDesPartenaires.VueMessage::cote).containsExactly("ETABLISSEMENT");
+            assertThat(mandats).singleElement().satisfies(un -> {
+                assertThat(un.partenaire().libelle()).isEqualTo("EÉSAD de la Côte");
+                assertThat(un.signalements()).hasSize(1);
+                assertThat(un.objet()).isEqualTo("Aide au bain deux fois par semaine");
+            });
+            assertThat(monde.suivi.mandats(coteEnEquipe())).isEmpty();
+            assertThatThrownBy(() -> monde.suivi.ecrire(coteEnEquipe(), mandat.identifiant().toString(), "x"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> monde.suivi.mandats(duPartenaire(JULIE))).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("un signalement se prend en charge une fois, dans la portée de l'équipe")
+        void prendreEnCharge() {
+            Mandat mandat = mandatDeLouise();
+            UUID ecart = monde.valeur(ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT, "ECART");
+            monde.portail.signaler(duPartenaire(JULIE), mandat.identifiant().toString(), ecart, "Absent");
+            String signalement = monde.mandats.signalements(pilote(), List.of(mandat.identifiant())).getFirst()
+                    .identifiant().toString();
+
+            assertThatThrownBy(() -> monde.suivi.prendreEnCharge(coteEnEquipe(), signalement, "Suite"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> monde.suivi.prendreEnCharge(intervenante(), UUID.randomUUID().toString(), "s"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            monde.mandats.concurrence = true;
+            assertThatThrownBy(() -> monde.suivi.prendreEnCharge(intervenante(), signalement, "Suite"))
+                    .hasMessageContaining("vient d'être pris en charge");
+            monde.mandats.concurrence = false;
+            VueMandat pris = monde.suivi.prendreEnCharge(intervenante(), signalement, "Appel à la fille");
+            assertThat(pris.signalements().getFirst().suite()).isEqualTo("Appel à la fille");
+            assertThatThrownBy(() -> monde.suivi.prendreEnCharge(intervenante(), signalement, "Encore"))
+                    .hasMessageContaining("déjà pris en charge");
+        }
+
+        @Test
+        @DisplayName("le mandat prend fin une fois, motivé; une fin concurrente est signalée")
+        void terminer() {
+            Mandat mandat = mandatDeLouise();
+            String id = mandat.identifiant().toString();
+            monde.mandats.concurrence = true;
+            assertThatThrownBy(() -> monde.suivi.terminer(intervenante(), id, "Fin"))
+                    .hasMessageContaining("vient de prendre fin");
+            monde.mandats.concurrence = false;
+
+            VueMandat termine = monde.suivi.terminer(intervenante(), id, "Fin du service");
+
+            assertThat(termine.enCours()).isFalse();
+            assertThat(termine.motifDeFin()).isEqualTo("Fin du service");
+            assertThatThrownBy(() -> monde.suivi.ecrire(intervenante(), id, "x")).hasMessageContaining("a pris fin");
+        }
+
+        @Test
+        @DisplayName("si l'usager retire son consentement au partage, seul le fait du mandat reste lisible")
+        void consentementRetire() {
+            Mandat mandat = mandatDeLouise();
+            monde.consentementsEnVigueur = ConsentementsParFinaliteDEssai.refuse(
+                    ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement.PARTENAIRES,
+                    monde.louise);
+
+            VueMandat vue = monde.suivi.mandats(intervenante()).getFirst();
+            VuePortail portail = monde.portail.consulter(duPartenaire(JULIE));
+
+            assertThat(vue.partageAdmis()).isFalse();
+            assertThat(vue.nomUsager()).startsWith("Renseignements retenus");
+            assertThat(vue.objet()).isNull();
+            assertThat(portail.mandats().getFirst().messages()).isEmpty();
+            assertThat(portail.avis()).extracting(VueAvis::nature).doesNotContain("ECHEANCE_DE_LA_DEMANDE");
+            assertThatThrownBy(() -> monde.suivi.ecrire(intervenante(), mandat.identifiant().toString(), "x"))
+                    .isInstanceOf(ConsentementManquant.class);
+            assertThatThrownBy(() -> monde.portail.ecrire(duPartenaire(JULIE), mandat.identifiant().toString(), "x"))
+                    .isInstanceOf(ConsentementManquant.class);
+        }
+
+        @Test
+        @DisplayName("les noms manquants se disent en clair : partenaire, équipe, valeur ou usager retirés")
+        void nomsManquants() {
+            Mandat orphelin = new Mandat(UUID.randomUUID(), ICI, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                    UUID.randomUUID(), new ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager(UUID.randomUUID()),
+                    new IdentifiantEquipe(UUID.randomUUID()), new IdentifiantValeur(UUID.randomUUID()), JULIE, MAINTENANT,
+                    Optional.empty());
+            monde.mandats.confier(orphelin);
+
+            VueMandat vue = monde.suivi.mandats(pilote()).getFirst();
+
+            assertThat(vue.partenaire().libelle()).isEqualTo("Partenaire");
+            assertThat(vue.equipe().libelle()).isEqualTo("Équipe retirée");
+            assertThat(vue.service().libelle()).isEqualTo("Valeur retirée");
+            assertThat(vue.nomUsager()).isEqualTo("Personne suivie");
+            assertThat(vue.objet()).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("Ports servis aux autres modules")
+    class Ports {
+
+        @Test
+        @DisplayName("l'orientation connaît le nom, l'accueil et les services couverts du partenaire")
+        void destinataire() {
+            UUID eesad = monde.partenaireAvecEntente("EÉSAD", "EESAD");
+            UUID ferme = monde.partenaireAvecEntente("Fermé", "FERME");
+
+            PartenaireDestinataire lu = monde.ports.destinataire(pilote(), eesad).orElseThrow();
+
+            assertThat(lu.nom()).isEqualTo("EÉSAD");
+            assertThat(lu.recoitDesOrientations()).isTrue();
+            assertThat(lu.servicesCouverts()).containsExactly(new IdentifiantValeur(monde.service("AIDE_A_DOMICILE")));
+            assertThat(monde.ports.destinataire(pilote(), ferme).orElseThrow().recoitDesOrientations()).isFalse();
+            assertThat(monde.ports.destinataire(pilote(), UUID.randomUUID())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("les mandats de la personne : son partenaire, si son type confirme, usagers consentants")
+        void mandatsDeLaPersonne() {
+            Mandat mandat = mandatDeLouise();
+            UUID rpa = monde.partenaireAvecEntente("RPA", "RPA");
+            monde.rattacher(rpa, "rpa.anne");
+            accepterParLaRpa(monde.orienter(monde.demande(monde.louise, null), rpa));
+
+            assertThat(monde.ports.mandatsDeLaPersonne(duPartenaire(JULIE))).containsExactly(mandat);
+            assertThat(monde.ports.mandatsDeLaPersonne(duPartenaire("rpa.anne"))).isEmpty();
+            assertThat(monde.ports.mandatsDeLaPersonne(intervenante())).isEmpty();
+            monde.consentementsEnVigueur = ConsentementsParFinaliteDEssai.refuse(
+                    ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement.PARTENAIRES,
+                    monde.louise);
+            assertThat(monde.ports.mandatsDeLaPersonne(duPartenaire(JULIE))).isEmpty();
+        }
+
+        private VuePortail accepterParLaRpa(OrientationDeDemande orientation) {
+            return monde.portail.repondre(duPartenaire("rpa.anne"), orientation.identifiant().toString(), "ACCEPTEE",
+                    null);
+        }
+    }
+
+    @Test
+    @DisplayName("une entente échue n'avise plus et ne couvre plus")
+    void ententeEchue() {
+        UUID eesad = monde.partenaireAvecEntente("N", "EESAD");
+        monde.rattacher(eesad, JULIE);
+        monde.avancer(Duration.ofDays(25));
+
+        assertThat(monde.portail.consulter(duPartenaire(JULIE)).avis()).isEmpty();
+        assertThat(monde.ports.destinataire(pilote(), eesad).orElseThrow().servicesCouverts()).isEmpty();
+    }
+}

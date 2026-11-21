@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.AutorisationsDesServices;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
+import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencesPrevues;
 import ca.vinaitsolution.telesoin.domain.servicerendu.PremieresInterventions;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
@@ -38,10 +39,11 @@ public class ConfigurationServicesRendus {
                                        AutorisationsDesServices autorisations,
                                        ConstaterLaPremiereIntervention constatation, GardeDesModules garde,
                                        DepotOrganisation organisation, DepotUsagers usagers,
-                                       ConsulterLesReferentiels referentiels, ParametresDEtablissement parametres) {
+                                       ConsulterLesReferentiels referentiels, ParametresDEtablissement parametres,
+                                       MandatsDesPartenaires mandats) {
         this.sources = new SourcesDesServicesRendus(services,
                 new SourcesDesServicesRendus.Ailleurs(occurrences, autorisations,
-                        premieresInterventions(constatation, garde), organisation, usagers),
+                        premieresInterventions(constatation, garde), organisation, usagers, mandats),
                 referentiels, parametres, UUID::randomUUID, ReglesDesServicesRendusDeLEtablissement.selon(parametres));
     }
 

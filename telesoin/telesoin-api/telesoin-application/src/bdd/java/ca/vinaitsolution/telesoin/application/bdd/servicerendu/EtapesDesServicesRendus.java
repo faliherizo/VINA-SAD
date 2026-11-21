@@ -107,7 +107,7 @@ public class EtapesDesServicesRendus {
         SourcesDesServicesRendus sources = new SourcesDesServicesRendus(new ServicesRendusEnMemoire.Services(),
                 new SourcesDesServicesRendus.Ailleurs(occurrences, new ServicesRendusEnMemoire.Autorisations()
                         .demande(demande, new Autorisation(true, Optional.of(soins))), premieres, organisation,
-                        new DepotsEnMemoire.Usagers()),
+                        new DepotsEnMemoire.Usagers(), new ServicesRendusEnMemoire.Mandats()),
                 referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
                 () -> new UUID(0xB2, compteur.incrementAndGet()), etablissement -> regles);
         confirmer = new ConfirmerLesServicesRendus(sources);

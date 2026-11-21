@@ -37,12 +37,16 @@ final class PresentationDeLOccurrence {
         boolean peutApprouver = service.flatMap(ServiceRendu::correctionEnAttente)
                 .filter(attente -> !attente.signature().auteur().equals(contexte.identifiantUtilisateur()))
                 .isPresent() && peutDecider(contexte, prevue);
+        // Le partenaire voit le minimum nécessaire à sa confirmation : ni les intervenants de l'établissement, ni
+        // le rapprochement avec ce qu'autorisent demandes et plans (critère 8.3, ADR-0047).
+        boolean partenaire = AccesAuxServicesRendus.agitPourUnPartenaire(contexte);
         return new VueOccurrence(prevue.identifiant().toString(), prevue.jour(), lecture.local(prevue.periode().debut()),
                 lecture.local(prevue.periode().fin()), lecture.usager(prevue), lecture.equipe(prevue),
                 lecture.service(prevue.service()), prevue.lieu(), prevue.duree().toMinutes(), prevue.annulee(),
-                prevue.intervenants().stream().sorted().toList(), offerts, peutProposer, peutApprouver,
-                service.map(lecture::service).orElse(null),
-                LectureDesServicesRendus.ecarts(new Rapprochements(acces, contexte).de(prevue, service)),
+                partenaire ? List.of() : prevue.intervenants().stream().sorted().toList(), offerts, peutProposer,
+                peutApprouver, service.map(lecture::service).orElse(null),
+                partenaire ? List.of()
+                        : LectureDesServicesRendus.ecarts(new Rapprochements(acces, contexte).de(prevue, service)),
                 lecture.choix(regles));
     }
 

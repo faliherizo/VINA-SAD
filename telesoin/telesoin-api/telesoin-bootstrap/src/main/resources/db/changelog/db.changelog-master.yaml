@@ -179,6 +179,12 @@ databaseChangeLog:
   - include:
       file: db/changelog/089-services-rendus.sql
   - include:
+      file: db/changelog/090-continuite-des-suivis.sql
+  - include:
       file: db/changelog/091-charges-de-cas.sql
+  - include:
+      file: db/changelog/092-partenaires-et-portail.sql
+  - include:
+      file: db/changelog/093-haute-disponibilite-de-l-api.sql
   - include:
       file: db/changelog/094-operations-de-terrain.sql

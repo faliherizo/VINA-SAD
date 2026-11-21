@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.modele.CiblesDesModeles;
@@ -148,8 +149,9 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleIdentite() {
         // Lot D2 (critères 4.1 et 4.7, ADR-0039) : les champs d'exercice sont des habilitations attribuées par
         // l'administration, comme les rôles; les règles de consignation s'appliquent à tout module clinique.
+        // Lot TI 13 (ADR-0049) : les quotas de requêtes comptent aussi les freins d'authentification.
         return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme", "referentiel"),
-                Set.of("identite", "profil", "exercice"), true)
+                Set.of("identite", "profil", "exercice", "debit"), true)
                 .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier", "licences.consulter",
                         "domicile.consulter", "exercice.administrer")
                 // Plancher de la plateforme : 12. Un établissement peut exiger plus, jamais moins.
@@ -263,9 +265,12 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer(RegleDesConflitsDeLEtablissement.MODULE, VERSION,
                         Set.of("organisation", "horaires", "usager"), Set.of("planification"), false)
                 .avecPermissions("agenda.consulter", "equipe.consulter", "interventions.planifier",
-                        "interventions.realiser", "competences.gerer")
+                        "interventions.realiser", "competences.gerer",
+                        // Continuité (critères 2.7, 5.5, 5.11, 5.12, ADR-0044) : remplacer, suspendre, transférer.
+                        "continuite.gerer")
                 .avecReferentiels(ReferentielsDeLaPlanification.MODE, ReferentielsDeLaPlanification.PRIORITE,
-                        ReferentielsDeLaPlanification.COMPETENCE)
+                        ReferentielsDeLaPlanification.COMPETENCE, ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT,
+                        ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION)
                 .avecParametres(java.util.Arrays.stream(NatureDeConflit.values())
                         .map(nature -> ChampDeConfiguration.choix(nature.parametre(), nature.parDefaut().name(),
                                 GraviteDeConflit.AVERTISSEMENT.name(), GraviteDeConflit.BLOCAGE.name()))
@@ -292,7 +297,8 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer(ReglesDesServicesRendusDeLEtablissement.MODULE, VERSION,
                         Set.of("organisation", "usager", "planification"), Set.of("servicerendu"), false)
                 .avecPermissions("services.consulter", "services.confirmer", "services.saisir",
-                        "corrections.proposer", "corrections.approuver", "ecarts.consulter")
+                        "corrections.proposer", "corrections.approuver", "ecarts.consulter",
+                        "services.confirmer-pour-un-partenaire")
                 .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
                         ReferentielsDesServicesRendus.TACHE)
                 .avecParametres(parametres.toArray(ChampDeConfiguration[]::new));
@@ -309,6 +315,20 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("charges", VERSION, Set.of("services-rendus"), Set.of("charge"), false)
                 .avecPermissions("travail.consulter", "cas.consulter", "cas.attribuer")
                 .avecReferentiels(ReferentielsDesCharges.ROLE);
+    }
+
+    /**
+     * Partenaires, portail partenaire et mandats (critères 2.4 et 8.1 à 8.6 du Devis, ADR-0047). Au-dessus des
+     * demandes : un mandat naît de l'acceptation d'une orientation, et les demandes confiées se lisent par leurs
+     * ports. Les types de prestataires et leurs règles (portail, confirmation des services) et les natures de
+     * signalement sont des référentiels de l'établissement.
+     */
+    @Bean
+    public DescripteurDeModule modulePartenaires() {
+        return DescripteurDeModule.declarer("partenaires", VERSION, Set.of("demandes"), Set.of("partenaire"), false)
+                .avecPermissions("repertoire.consulter", "repertoire.gerer", "comptes.rattacher", "mandats.consulter",
+                        "mandats.gerer", "portail.utiliser")
+                .avecReferentiels(ReferentielsDesPartenaires.TYPE, ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT);
     }
 
     /**

@@ -32,6 +32,7 @@ final class AccesALaPlanification {
     static final String PLANIFIER = "planification.interventions.planifier";
     static final String REALISER = "planification.interventions.realiser";
     static final String COMPETENCES = "planification.competences.gerer";
+    static final String CONTINUITE = "planification.continuite.gerer";
 
     private final SourcesDeLaPlanification sources;
 
@@ -53,6 +54,11 @@ final class AccesALaPlanification {
 
     static void exigerLaPlanification(ContexteAutorisation contexte) {
         contexte.exigerPermission("planification.interventions.planifier", Role.ROLE_TS_PILOTAGE);
+    }
+
+    /** Remplacer, suspendre et reprendre, transférer une charge (critères 2.7, 5.5, 5.11, 5.12, ADR-0044). */
+    static void exigerLaContinuite(ContexteAutorisation contexte) {
+        contexte.exigerPermission("planification.continuite.gerer", Role.ROLE_TS_PILOTAGE);
     }
 
     static void exigerLaGestionDesCompetences(ContexteAutorisation contexte) {

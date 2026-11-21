@@ -67,6 +67,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_USAGER', 'ROLE_TS_PROCHE', 'ROLE_TS_MILIEU_VIE'],
         precision: 'Vos échanges avec l’équipe de soins',
       },
+      {
+        libelle: 'Portail partenaire',
+        chemin: '/portail-partenaire',
+        roles: ['ROLE_TS_PARTENAIRE'],
+        precision: 'Demandes orientées, mandats, échanges et avis',
+      },
     ],
   },
   {
@@ -151,10 +157,28 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Visites, appels, rencontres : planifier et assigner',
       },
       {
+        libelle: 'Mandats des partenaires',
+        chemin: '/mandats-partenaires',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],
+        precision: 'Demandes confiées : échanges, signalements, fin',
+      },
+      {
+        libelle: 'Répertoire des partenaires',
+        chemin: '/partenaires',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'],
+        precision: 'EÉSAD, RPA, RI, RTF : desserte, ententes, comptes',
+      },
+      {
         libelle: 'Services rendus',
         chemin: '/services-rendus',
         roles: ['ROLE_TS_PILOTAGE'],
         precision: 'Écarts autorisé, planifié, rendu; corrections à approuver',
+      },
+      {
+        libelle: 'Continuité des suivis',
+        chemin: '/continuite',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Remplacer un intervenant, suspendre des services, transférer une charge',
       },
       {
         libelle: 'Charge de travail',

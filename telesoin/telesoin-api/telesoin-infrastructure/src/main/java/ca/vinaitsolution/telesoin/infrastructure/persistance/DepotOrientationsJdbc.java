@@ -23,15 +23,17 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Adaptateur JDBC des orientations de demandes (critère 2.4, Liquibase 076). Une orientation s'insère,
+ * Adaptateur JDBC des orientations de demandes (critère 2.4, Liquibase 076 et 092). Une orientation s'insère,
  * puis reçoit sa réponse une fois : la mise à jour ne touche que les colonnes de la réponse, sous
- * condition qu'elle soit encore proposée — et la base, sur PostgreSQL, refuse toute autre réécriture.
+ * condition qu'elle soit encore proposée — et la base, sur PostgreSQL, refuse toute autre réécriture. Le
+ * destinataire est une équipe ou un partenaire (ADR-0047), chacun dans sa colonne.
  */
 @Repository
 public class DepotOrientationsJdbc implements DepotOrientations {
 
     private static final String COLONNES = "select identifiant, demande_id, usager_id, equipe_emettrice, "
-            + "destinataire_equipe, motif, proposee_par, proposee_a, statut, repondue_par, repondue_a, motif_reponse "
+            + "destinataire_type, destinataire_equipe, destinataire_partenaire, motif, proposee_par, proposee_a, statut, "
+            + "repondue_par, repondue_a, motif_reponse "
             + "from demande_orientation ";
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -44,15 +46,23 @@ public class DepotOrientationsJdbc implements DepotOrientations {
     @Transactional
     public void proposer(OrientationDeDemande orientation) {
         jdbc.update("insert into demande_orientation (identifiant, demande_id, etablissement, usager_id, "
-                + "equipe_emettrice, destinataire_type, destinataire_equipe, motif, proposee_par, proposee_a, statut) "
-                + "values (:identifiant, :demande, :etablissement, :usager, :emettrice, :type, :destinataire, :motif, "
-                + ":par, :le, 'PROPOSEE')", new MapSqlParameterSource("identifiant", orientation.identifiant())
+                + "equipe_emettrice, destinataire_type, destinataire_equipe, destinataire_partenaire, motif, proposee_par, "
+                + "proposee_a, statut) values (:identifiant, :demande, :etablissement, :usager, :emettrice, :type, "
+                + ":equipe, :partenaire, :motif, :par, :le, 'PROPOSEE')",
+                new MapSqlParameterSource("identifiant", orientation.identifiant())
                 .addValue("demande", orientation.demande())
                 .addValue("etablissement", orientation.etablissement().code())
                 .addValue("usager", orientation.usager().valeur())
                 .addValue("emettrice", orientation.emettrice().valeur())
                 .addValue("type", orientation.destinataire().type())
-                .addValue("destinataire", equipeDestinataire(orientation).valeur())
+                .addValue("equipe", switch (orientation.destinataire()) {
+                    case Destinataire.Equipe equipe -> equipe.equipe().valeur();
+                    case Destinataire.Partenaire partenaire -> null;
+                })
+                .addValue("partenaire", switch (orientation.destinataire()) {
+                    case Destinataire.Equipe equipe -> null;
+                    case Destinataire.Partenaire partenaire -> partenaire.partenaire();
+                })
                 .addValue("motif", orientation.motif()).addValue("par", orientation.proposition().par())
                 .addValue("le", InstantsEnBase.versBase(orientation.proposition().le())));
     }
@@ -102,11 +112,20 @@ public class DepotOrientationsJdbc implements DepotOrientations {
     @Transactional(readOnly = true)
     public List<OrientationDeDemande> enAttente(ContexteAutorisation contexte, PorteeDeLecture portee) {
         return jdbc.query(COLONNES + "where etablissement = :etablissement and statut = 'PROPOSEE' "
-                + "and (:tous = true or destinataire_equipe in (:equipes)) order by proposee_a, identifiant",
+                + "and destinataire_type = 'EQUIPE' and (:tous = true or destinataire_equipe in (:equipes)) "
+                + "order by proposee_a, identifiant",
                 parametres(contexte).addValue("tous", !portee.limiteeAuxEquipes())
                         .addValue("equipes", DepotDemandesJdbc.ouAucune(portee.equipes().stream()
                                 .map(IdentifiantEquipe::valeur).toList())),
                 lecture(contexte.etablissement()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrientationDeDemande> duPartenaire(ContexteAutorisation contexte, UUID partenaire) {
+        return jdbc.query(COLONNES + "where etablissement = :etablissement and destinataire_type = 'PARTENAIRE' "
+                + "and destinataire_partenaire = :partenaire order by proposee_a desc, identifiant",
+                parametres(contexte).addValue("partenaire", partenaire), lecture(contexte.etablissement()));
     }
 
     @Override
@@ -121,12 +140,6 @@ public class DepotOrientationsJdbc implements DepotOrientations {
                         InstantsEnBase.lire(ligne, "ecrit_a"), ligne.getString("texte")));
     }
 
-    private static IdentifiantEquipe equipeDestinataire(OrientationDeDemande orientation) {
-        return switch (orientation.destinataire()) {
-            case Destinataire.Equipe equipe -> equipe.equipe();
-        };
-    }
-
     private static MapSqlParameterSource parametres(ContexteAutorisation contexte) {
         return new MapSqlParameterSource("etablissement", contexte.etablissement().code());
     }
@@ -136,9 +149,15 @@ public class DepotOrientationsJdbc implements DepotOrientations {
                 ligne.getObject("demande_id", UUID.class), etablissement,
                 new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
                 new IdentifiantEquipe(ligne.getObject("equipe_emettrice", UUID.class)),
-                new Destinataire.Equipe(new IdentifiantEquipe(ligne.getObject("destinataire_equipe", UUID.class))),
+                destinataire(ligne),
                 ligne.getString("motif"), new OrientationDeDemande.Proposition(ligne.getString("proposee_par"),
                 InstantsEnBase.lire(ligne, "proposee_a")), reponse(ligne));
+    }
+
+    private static Destinataire destinataire(ResultSet ligne) throws SQLException {
+        return Destinataire.Partenaire.TYPE.equals(ligne.getString("destinataire_type"))
+                ? new Destinataire.Partenaire(ligne.getObject("destinataire_partenaire", UUID.class))
+                : new Destinataire.Equipe(new IdentifiantEquipe(ligne.getObject("destinataire_equipe", UUID.class)));
     }
 
     private static OrientationDeDemande.Reponse reponse(ResultSet ligne) throws SQLException {

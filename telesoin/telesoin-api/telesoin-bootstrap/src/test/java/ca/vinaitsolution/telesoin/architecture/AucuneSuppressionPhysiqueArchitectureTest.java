@@ -73,35 +73,38 @@ class AucuneSuppressionPhysiqueArchitectureTest {
      * est la seule suppression que le contrat <em>exige</em> (10.23.06) : elle est admise ici, dans sa
      * seule classe, et son cloisonnement est prouvé sur PostgreSQL.
      */
-    private static final Map<String, String> SUPPRESSIONS_ECRITES_ADMISES = Map.of(
-            "Repositories", "requêtes JPQL des dépôts, nommées en « delete » : leurs appelants passent par la "
-                    + "première vérification",
-            "DepotPortsDAttacheJdbc", "port d'attache d'un intervenant retiré : rattachement administratif, non "
-                    + "clinique; l'acte est journalisé (RATTACHER_UN_INTERVENANT)",
-            "DepotFichesUsagerJdbc", "adresses, personnes-ressources et identifiants sources d'une fiche remplacés "
+    private static final Map<String, String> SUPPRESSIONS_ECRITES_ADMISES = Map.ofEntries(
+            Map.entry("Repositories", "requêtes JPQL des dépôts, nommées en « delete » : leurs appelants passent par la "
+                    + "première vérification"),
+            Map.entry("DepotPortsDAttacheJdbc", "port d'attache d'un intervenant retiré : rattachement administratif, non "
+                    + "clinique; l'acte est journalisé (RATTACHER_UN_INTERVENANT)"),
+            Map.entry("DepotFichesUsagerJdbc", "adresses, personnes-ressources et identifiants sources d'une fiche remplacés "
                     + "en bloc : coordonnées, non clinique; l'état précédent reste en clair à l'historique de la fiche, "
-                    + "en ajout seul (Liquibase 073), et l'acte est journalisé (MODIFIER_LA_FICHE_USAGER)",
-            "DepotRattachementsDesUsagersJdbc", "programmes d'un usager remplacés en bloc : rattachement "
+                    + "en ajout seul (Liquibase 073), et l'acte est journalisé (MODIFIER_LA_FICHE_USAGER)"),
+            Map.entry("DepotRattachementsDesUsagersJdbc", "programmes d'un usager remplacés en bloc : rattachement "
                     + "administratif, non clinique, sans rien d'écrit au dossier; l'acte est journalisé "
-                    + "(RATTACHER_UN_USAGER)",
-            "DepotNotesDeVersionJdbc", "Devis 15.3 (ADR-0038) : éléments d'un brouillon de note de version "
+                    + "(RATTACHER_UN_USAGER)"),
+            Map.entry("DepotNotesDeVersionJdbc", "Devis 15.3 (ADR-0038) : éléments d'un brouillon de note de version "
                     + "remplacés en bloc; documentation de la plateforme, non clinique; la base refuse de toucher aux "
                     + "éléments d'une note publiée (Liquibase 084), et la rédaction est journalisée "
-                    + "(REDIGER_UNE_NOTE_DE_VERSION)",
-            "EpurateurDuJournalJdbc", "Devis 16.14, 16.19 (ADR-0036) : épuration approuvée du début du journal "
+                    + "(REDIGER_UNE_NOTE_DE_VERSION)"),
+            Map.entry("CompteurParFenetreJdbc", "Devis 19.2 (ADR-0049) : fenêtres de quota closes oubliées chaque minute; "
+                    + "compteurs techniques (empreinte d'un client et nombre de requêtes), sans usager ni donnée "
+                    + "clinique"),
+            Map.entry("EpurateurDuJournalJdbc", "Devis 16.14, 16.19 (ADR-0036) : épuration approuvée du début du journal "
                     + "d'utilisation, au-delà de sa durée de conservation (au moins 12 mois); la base n'ouvre que les "
                     + "entrées antérieures au seuil et de rang au plus celui de l'ancre posée dans la même "
-                    + "transaction (Liquibase 082), et la chaîne restante se vérifie depuis cette ancre",
-            "DepotCompetencesDesIntervenantsJdbc", "compétence retirée à un intervenant par la gestion de la "
+                    + "transaction (Liquibase 082), et la chaîne restante se vérifie depuis cette ancre"),
+            Map.entry("DepotCompetencesDesIntervenantsJdbc", "compétence retirée à un intervenant par la gestion de la "
                     + "planification (ADR-0040) : qualification administrative, sans usager ni donnée clinique; "
-                    + "l'acte est journalisé (GERER_LES_COMPETENCES)",
-            "DepotVuesEnregistreesJdbc", "vue de rapport supprimée par son auteur, et ses filtres réécrits en bloc : "
+                    + "l'acte est journalisé (GERER_LES_COMPETENCES)"),
+            Map.entry("DepotVuesEnregistreesJdbc", "vue de rapport supprimée par son auteur, et ses filtres réécrits en bloc : "
                     + "paramètres d'affichage, sans résultat ni donnée d'usager (ADR-0034); l'acte est journalisé "
-                    + "(ENREGISTRER_UNE_VUE_DE_RAPPORT)",
-            "EffaceurDeDonneesJdbc", "Contrat 10.23.06 a) et b), annexe A : destruction sur instruction de "
+                    + "(ENREGISTRER_UNE_VUE_DE_RAPPORT)"),
+            Map.entry("EffaceurDeDonneesJdbc", "Contrat 10.23.06 a) et b), annexe A : destruction sur instruction de "
                     + "l'organisme, ou de tout l'établissement clôturé au terme du contrat; chaque sélection est "
                     + "ancrée sur l'établissement (DestructionSurPostgresTest prouve qu'un voisin est intact), et "
-                    + "les verrous en ajout seul ne cèdent qu'à une instruction de fin de contrat (Liquibase 051)");
+                    + "les verrous en ajout seul ne cèdent qu'à une instruction de fin de contrat (Liquibase 051)"));
 
     private static final List<Path> SOURCES = List.of(
             Path.of("..", "telesoin-domain", "src", "main", "java"),

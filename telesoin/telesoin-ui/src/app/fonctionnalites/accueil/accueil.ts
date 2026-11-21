@@ -162,6 +162,13 @@ export class Accueil {
       chemin: '/mes-acces',
       roles: ['ROLE_TS_PROCHE', 'ROLE_TS_MILIEU_VIE'],
     },
+    {
+      // ADR-0047 : la personne d'un partenaire n'a que son portail.
+      titre: 'Portail partenaire',
+      description: 'Les demandes que l’établissement vous oriente, vos mandats, vos échanges et vos avis.',
+      chemin: '/portail-partenaire',
+      roles: ['ROLE_TS_PARTENAIRE'],
+    },
   ];
 
   /**

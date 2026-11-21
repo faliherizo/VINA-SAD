@@ -1,0 +1,97 @@
+package ca.vinaitsolution.telesoin;
+
+import ca.vinaitsolution.telesoin.application.partenaire.GererLeRepertoireDesPartenaires;
+import ca.vinaitsolution.telesoin.application.partenaire.PartenairesPourLesAutresModules;
+import ca.vinaitsolution.telesoin.application.partenaire.PortailDuPartenaire;
+import ca.vinaitsolution.telesoin.application.partenaire.SourcesDesPartenaires;
+import ca.vinaitsolution.telesoin.application.partenaire.SuivreLesMandatsDesPartenaires;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.demande.DepotDemandes;
+import ca.vinaitsolution.telesoin.domain.demande.DepotOrientations;
+import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
+import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotMandats;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Partenaires, portail partenaire et mandats (critères 2.4 et 8.1 à 8.6 du Devis, ADR-0047). Le calendrier est
+ * celui de l'établissement, les identifiants aléatoires : les essais les remplacent.
+ *
+ * <p>Le module répond aussi aux ports que déclarent les demandes (le partenaire destinataire d'une orientation)
+ * et les services rendus (les mandats de la personne), s'il est actif dans l'établissement : sans lui, aucun
+ * partenaire n'est connu et personne n'a de mandat.
+ */
+@Configuration
+public class ConfigurationPartenaires {
+
+    static final CleDeModule MODULE = new CleDeModule("partenaires");
+
+    private final SourcesDesPartenaires sources;
+
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
+    public ConfigurationPartenaires(DepotPartenaires partenaires, DepotMandats mandats, DepotDemandes demandes,
+                                    DepotOrientations orientations, DepotUsagers usagers, DepotOrganisation organisation,
+                                    DepotComptes comptes, ConsentementsParFinalite consentements,
+                                    ConsulterLesReferentiels referentiels, CalendrierDesEtablissements calendrier) {
+        this.sources = new SourcesDesPartenaires(partenaires, mandats, new SourcesDesPartenaires.Ailleurs(demandes,
+                orientations, usagers, organisation, comptes, consentements), referentiels, calendrier,
+                UUID::randomUUID);
+    }
+
+    @Bean
+    public GererLeRepertoireDesPartenaires gererLeRepertoireDesPartenaires() {
+        return new GererLeRepertoireDesPartenaires(sources);
+    }
+
+    @Bean
+    public SuivreLesMandatsDesPartenaires suivreLesMandatsDesPartenaires() {
+        return new SuivreLesMandatsDesPartenaires(sources);
+    }
+
+    @Bean
+    public PortailDuPartenaire portailDuPartenaire() {
+        return new PortailDuPartenaire(sources);
+    }
+
+    /** Le partenaire destinataire d'une orientation de demande (critère 2.4). */
+    @Bean
+    public PartenairesDestinataires partenairesDestinataires(GardeDesModules garde) {
+        return partenairesDestinataires(new PartenairesPourLesAutresModules(sources), garde);
+    }
+
+    static PartenairesDestinataires partenairesDestinataires(PartenairesPourLesAutresModules repertoire,
+                                                             GardeDesModules garde) {
+        return (contexte, partenaire) -> garde.estActif(contexte, MODULE)
+                ? repertoire.destinataire(contexte, partenaire) : Optional.empty();
+    }
+
+    /** Les mandats de la personne, pour la confirmation d'un service par le partenaire (critère 8.5). */
+    @Bean
+    public MandatsDesPartenaires mandatsDesPartenaires(GardeDesModules garde) {
+        return mandatsDesPartenaires(new PartenairesPourLesAutresModules(sources), garde);
+    }
+
+    static MandatsDesPartenaires mandatsDesPartenaires(PartenairesPourLesAutresModules repertoire,
+                                                       GardeDesModules garde) {
+        return contexte -> garde.estActif(contexte, MODULE) ? repertoire.mandatsDeLaPersonne(contexte).stream()
+                .map(ConfigurationPartenaires::confie).toList() : List.of();
+    }
+
+    private static MandatsDesPartenaires.MandatConfie confie(Mandat mandat) {
+        return new MandatsDesPartenaires.MandatConfie(mandat.demande(), mandat.equipe(), mandat.confieLe(),
+                mandat.fin().map(Mandat.Fin::le));
+    }
+}

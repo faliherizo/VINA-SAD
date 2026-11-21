@@ -50,6 +50,12 @@ public class ServicesRendusController {
         return confirmer.consulter(contexte(requete), occurrence);
     }
 
+    /** Les occurrences que couvrent les mandats du partenaire de la personne (critère 8.5, ADR-0047). */
+    @GetMapping("/partenaire/occurrences")
+    public List<VuesDesServicesRendus.VueOccurrenceDuMandat> occurrencesDuPartenaire(HttpServletRequest requete) {
+        return confirmer.occurrencesDuPartenaire(contexte(requete));
+    }
+
     @PostMapping("/occurrences/{occurrence}")
     @ResponseStatus(HttpStatus.CREATED)
     public VuesDesServicesRendus.VueOccurrence confirmer(HttpServletRequest requete, @PathVariable String occurrence,

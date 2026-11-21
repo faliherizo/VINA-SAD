@@ -475,6 +475,43 @@ public enum ActeJournalise {
     TERMINER_UNE_ATTRIBUTION_DE_CAS("Attribution de cas terminée, avec sa date et son motif", false),
 
     /*
+     * Partenaires, portail, mandats et échanges (critères 2.4 et 8.1 à 8.6 du Devis, ADR-0047). Coordonner un
+     * partenaire n'est pas un acte clinique; les messages et signalements restent en plus dans leurs tables,
+     * en ajout seul.
+     */
+    CONSULTER_LE_REPERTOIRE_DES_PARTENAIRES("Consultation du répertoire des partenaires", false),
+    INSCRIRE_UN_PARTENAIRE("Partenaire inscrit au répertoire", false),
+    MODIFIER_UN_PARTENAIRE("Nouvelle version de la fiche d'un partenaire (coordonnées, desserte, statut)", false),
+    INSCRIRE_UNE_ENTENTE_DE_PARTENARIAT("Entente de base inscrite avec un partenaire", false),
+    RATTACHER_UN_COMPTE_A_UN_PARTENAIRE("Compte rattaché à un partenaire pour son portail", false),
+    RETIRER_UN_COMPTE_D_UN_PARTENAIRE("Rattachement d'un compte à un partenaire retiré, motif à l'appui", false),
+    CONSULTER_LES_MANDATS_DES_PARTENAIRES("Consultation des mandats confiés aux partenaires et de leurs échanges",
+            false),
+    ECRIRE_A_UN_PARTENAIRE("Message de l'établissement à un partenaire sur un mandat", false),
+    PRENDRE_EN_CHARGE_UN_SIGNALEMENT("Signalement d'un partenaire pris en charge, suite à l'appui", false),
+    TERMINER_UN_MANDAT("Mandat d'un partenaire terminé, motif à l'appui", false),
+    CONSULTER_LE_PORTAIL_PARTENAIRE("Consultation du portail par un partenaire", false),
+    REPONDRE_A_UNE_ORIENTATION_PAR_LE_PARTENAIRE("Orientation acceptée ou refusée par le partenaire", false),
+    COMMENTER_UNE_ORIENTATION_PAR_LE_PARTENAIRE("Commentaire d'un partenaire sur une orientation", false),
+    ECRIRE_A_L_ETABLISSEMENT("Message d'un partenaire à l'établissement sur un mandat", false),
+    SIGNALER_UN_ECART_OU_UN_EVENEMENT("Écart ou événement signalé par un partenaire sur un mandat", false),
+
+    /*
+     * Continuité des suivis (critères 2.7, 5.5, 5.11 et 5.12 du Devis, ADR-0044) : remplacements,
+     * suspensions et reprises des services, transferts de charge, et leurs lectures, qui nomment des usagers.
+     */
+    CONSULTER_LES_OCCURRENCES_A_REMPLACER("Consultation des interventions à venir d'un intervenant à remplacer",
+            false),
+    PROPOSER_DES_REMPLACANTS("Consultation des remplaçants possibles pour une intervention planifiée", false),
+    REMPLACER_UN_INTERVENANT("Intervenant remplacé sur une intervention planifiée, avec motif", false),
+    SUSPENDRE_LES_SERVICES("Services d'un usager suspendus, avec motif", false),
+    REPRENDRE_LES_SERVICES("Services suspendus d'un usager repris", false),
+    CONSULTER_LES_SUSPENSIONS("Consultation des suspensions des services d'un usager", false),
+    APERCEVOIR_UN_TRANSFERT("Aperçu d'un transfert de charge avant exécution", false),
+    TRANSFERER_UNE_CHARGE("Charge d'un intervenant transférée à un autre, avec motif", false),
+    CONSULTER_LES_TRANSFERTS("Consultation des transferts de charge", false),
+
+    /*
      * Tournée hors ligne de l'intervenant (critères 6.4, 6.8 et 6.9 du Devis, ADR-0050). Le paquet emporte
      * des usagers, leurs consignes et leurs plans : son téléchargement est une lecture clinique. Chaque saisie
      * rejouée laisse en plus la trace de son propre acte (confirmation, note, tâche de réconciliation).

@@ -2,14 +2,19 @@ package ca.vinaitsolution.telesoin.application.demande;
 
 import ca.vinaitsolution.telesoin.application.demande.VuesDesDemandes.VueEquipe;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement;
 import ca.vinaitsolution.telesoin.domain.demande.CommentaireDOrientation;
 import ca.vinaitsolution.telesoin.domain.demande.DemandeDeService;
 import ca.vinaitsolution.telesoin.domain.demande.DepotOrientations;
 import ca.vinaitsolution.telesoin.domain.demande.Destinataire;
 import ca.vinaitsolution.telesoin.domain.demande.OrientationDeDemande;
+import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
+import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires.PartenaireDestinataire;
 import ca.vinaitsolution.telesoin.domain.demande.StatutDOrientation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -28,24 +33,44 @@ import java.util.stream.Collectors;
  * <p>L'équipe qui porte la demande l'oriente; l'équipe destinataire accepte ou refuse, avec motif pour
  * un refus; l'émettrice peut la retirer tant qu'aucune réponse n'est venue. Les deux équipes lisent et
  * commentent l'orientation. L'acceptation confie la demande au destinataire, ce que l'historique de la
- * demande consigne. Le partenaire externe viendra comme une autre forme de destinataire (lot des
- * partenaires), sans changer ce suivi.
+ * demande consigne.
+ *
+ * <p>Une demande s'oriente aussi vers un partenaire autorisé du répertoire (lot I, ADR-0047) : actif, d'un type
+ * qui ouvre le portail, sous une entente en vigueur qui couvre le service demandé, et si l'usager admet le
+ * partage avec les partenaires. Le partenaire seul accepte ou refuse, depuis son portail; l'émettrice peut
+ * retirer l'orientation tant qu'il n'a pas répondu, et garde la demande.
  */
 public class OrienterLesDemandes {
 
     private final AccesAuxDemandes acces;
     private final DepotOrientations orientations;
+    private final PartenairesDestinataires partenaires;
+    private final ConsentementsParFinalite consentements;
 
-    public OrienterLesDemandes(SourcesDesDemandes sources, DepotOrientations orientations) {
+    public OrienterLesDemandes(SourcesDesDemandes sources, DepotOrientations orientations,
+                               PartenairesDestinataires partenaires, ConsentementsParFinalite consentements) {
         this.acces = new AccesAuxDemandes(sources);
         this.orientations = orientations;
+        this.partenaires = partenaires;
+        this.consentements = consentements;
     }
 
     public record VueCommentaire(String auteur, Instant ecritA, String texte) {
     }
 
+    /** Le partenaire destinataire d'une orientation, nommé. */
+    public record VuePartenaire(String identifiant, String nom) {
+    }
+
+    /**
+     * Une orientation et son suivi.
+     *
+     * @param destinataire l'équipe destinataire; {@code null} pour un partenaire
+     * @param partenaire   le partenaire destinataire; {@code null} pour une équipe
+     */
     public record VueOrientation(String identifiant, String demande, String nomUsager, VueEquipe emettrice,
-                                 String typeDeDestinataire, VueEquipe destinataire, String motif, String statut,
+                                 String typeDeDestinataire, VueEquipe destinataire, VuePartenaire partenaire,
+                                 String motif, String statut,
                                  String libelleStatut, String proposeePar, Instant proposeeA, String reponduePar,
                                  Instant reponduA, String motifDeReponse, boolean peutRepondre, boolean peutRetirer,
                                  List<VueCommentaire> commentaires) {
@@ -56,12 +81,37 @@ public class OrienterLesDemandes {
         AccesAuxDemandes.exigerLOrientation(contexte);
         DemandeDeService orientee = acces.demande(contexte, demande, AccesAuxDemandes.ORIENTER);
         Equipe destinataire = acces.equipeActive(contexte, equipe);
+        return proposer(contexte, orientee, new Destinataire.Equipe(destinataire.identifiant()), motif);
+    }
+
+    /**
+     * Oriente la demande vers un partenaire autorisé du répertoire (critère 2.4, ADR-0047) : actif, d'un type qui
+     * ouvre le portail, sous une entente en vigueur qui couvre le service demandé — et seulement si l'usager
+     * admet le partage avec les partenaires.
+     */
+    @Journalise(ActeJournalise.ORIENTER_UNE_DEMANDE)
+    public VueOrientation orienterVersUnPartenaire(ContexteAutorisation contexte, String demande, UUID partenaire,
+                                                   String motif) {
+        AccesAuxDemandes.exigerLOrientation(contexte);
+        DemandeDeService orientee = acces.demande(contexte, demande, AccesAuxDemandes.ORIENTER);
+        if (partenaire == null) {
+            throw new RegleMetierViolee("Choisissez le partenaire vers qui orienter la demande.");
+        }
+        PartenaireDestinataire destinataire = partenaires.partenaire(contexte, partenaire)
+                .orElseThrow(() -> new RessourceIntrouvable("Partenaire introuvable : " + partenaire));
+        destinataire.exigerPour(orientee.rattachements().service());
+        consentements.exiger(contexte.etablissement(), orientee.usager(), TraitementSoumisAuConsentement.PARTENAIRES);
+        return proposer(contexte, orientee, new Destinataire.Partenaire(destinataire.identifiant()), motif);
+    }
+
+    private VueOrientation proposer(ContexteAutorisation contexte, DemandeDeService orientee, Destinataire destinataire,
+                                    String motif) {
         if (orientations.deLaDemande(contexte, orientee.identifiant()).stream()
                 .anyMatch(OrientationDeDemande::estEnAttenteDeReponse)) {
             throw new RegleMetierViolee("Une orientation de cette demande attend déjà sa réponse.");
         }
         OrientationDeDemande orientation = OrientationDeDemande.proposer(acces.sources().identifiants().get(), orientee,
-                new Destinataire.Equipe(destinataire.identifiant()), motif,
+                destinataire, motif,
                 new OrientationDeDemande.Proposition(contexte.identifiantUtilisateur(), acces.maintenant(contexte)));
         orientations.proposer(orientation);
         return vues(contexte, List.of(orientation)).getFirst();
@@ -69,7 +119,8 @@ public class OrienterLesDemandes {
 
     /**
      * Accepte ou refuse l'orientation, au nom de l'équipe destinataire; ou la retire, au nom de
-     * l'émettrice. Une seule réponse : une orientation déjà répondue ne se répond plus.
+     * l'émettrice. Une seule réponse : une orientation déjà répondue ne se répond plus. Un partenaire répond
+     * depuis son portail, jamais l'établissement à sa place.
      *
      * @param statut {@code ACCEPTEE}, {@code REFUSEE} ou {@code RETIREE}
      */
@@ -78,7 +129,9 @@ public class OrienterLesDemandes {
         AccesAuxDemandes.exigerLOrientation(contexte);
         OrientationDeDemande lue = charger(contexte, orientation);
         StatutDOrientation decision = decision(statut);
-        IdentifiantEquipe repondante = decision == StatutDOrientation.RETIREE ? lue.emettrice() : destinataire(lue);
+        IdentifiantEquipe repondante = decision == StatutDOrientation.RETIREE ? lue.emettrice()
+                : equipeDestinataire(lue).orElseThrow(() -> new AccesRefuse("Seul le partenaire accepte ou refuse une "
+                        + "orientation qui lui est adressée, depuis son portail; votre équipe peut la retirer."));
         acces.exigerLaPortee(contexte, AccesAuxDemandes.ORIENTER, repondante);
         OrientationDeDemande repondue = lue.repondre(new OrientationDeDemande.Reponse(decision,
                 contexte.identifiantUtilisateur(), acces.maintenant(contexte), motif));
@@ -125,16 +178,26 @@ public class OrienterLesDemandes {
     private OrientationDeDemande charger(ContexteAutorisation contexte, String identifiant) {
         OrientationDeDemande lue = orientations.orientation(contexte, AccesAuxDemandes.cle(identifiant))
                 .orElseThrow(() -> new RessourceIntrouvable("Orientation introuvable : " + identifiant));
-        if (!acces.couvre(contexte, AccesAuxDemandes.ORIENTER, lue.emettrice())
-                && !acces.couvre(contexte, AccesAuxDemandes.ORIENTER, destinataire(lue))) {
+        if (!acces.couvre(contexte, AccesAuxDemandes.ORIENTER, lue.emettrice()) && equipeDestinataire(lue)
+                .filter(equipe -> acces.couvre(contexte, AccesAuxDemandes.ORIENTER, equipe)).isEmpty()) {
             throw new RessourceIntrouvable("Orientation introuvable : " + identifiant);
         }
         return lue;
     }
 
-    private static IdentifiantEquipe destinataire(OrientationDeDemande orientation) {
+    private static Optional<IdentifiantEquipe> equipeDestinataire(OrientationDeDemande orientation) {
         return switch (orientation.destinataire()) {
-            case Destinataire.Equipe equipe -> equipe.equipe();
+            case Destinataire.Equipe equipe -> Optional.of(equipe.equipe());
+            case Destinataire.Partenaire partenaire -> Optional.empty();
+        };
+    }
+
+    private VuePartenaire partenaire(ContexteAutorisation contexte, OrientationDeDemande orientation) {
+        return switch (orientation.destinataire()) {
+            case Destinataire.Equipe equipe -> null;
+            case Destinataire.Partenaire partenaire -> new VuePartenaire(partenaire.partenaire().toString(),
+                    partenaires.partenaire(contexte, partenaire.partenaire()).map(PartenaireDestinataire::nom)
+                            .orElse("Partenaire retiré du répertoire"));
         };
     }
 
@@ -165,12 +228,14 @@ public class OrienterLesDemandes {
         var reponse = o.reponseDonnee();
         boolean enAttente = o.estEnAttenteDeReponse();
         return new VueOrientation(o.identifiant().toString(), o.demande().toString(), redaction.nomDe(o.usager()),
-                redaction.equipe(o.emettrice()), o.destinataire().type(), redaction.equipe(destinataire(o)), o.motif(),
+                redaction.equipe(o.emettrice()), o.destinataire().type(),
+                equipeDestinataire(o).map(redaction::equipe).orElse(null), partenaire(contexte, o), o.motif(),
                 o.statut().name(), o.statut().libelle(), o.proposition().par(), o.proposition().le(),
                 reponse.map(OrientationDeDemande.Reponse::par).orElse(null),
                 reponse.map(OrientationDeDemande.Reponse::le).orElse(null),
                 reponse.map(OrientationDeDemande.Reponse::motif).orElse(null),
-                enAttente && acces.couvre(contexte, AccesAuxDemandes.ORIENTER, destinataire(o)),
+                enAttente && equipeDestinataire(o)
+                        .filter(equipe -> acces.couvre(contexte, AccesAuxDemandes.ORIENTER, equipe)).isPresent(),
                 enAttente && acces.couvre(contexte, AccesAuxDemandes.ORIENTER, o.emettrice()), commentaires);
     }
 }

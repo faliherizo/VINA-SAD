@@ -1,0 +1,596 @@
+package ca.vinaitsolution.telesoin.application.planification;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.HorairesEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.PlanificationEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.SocleOrganisationnelEnMemoire;
+import ca.vinaitsolution.telesoin.application.horaire.CalculerLesDisponibilites;
+import ca.vinaitsolution.telesoin.application.horaire.GererLesAbsences;
+import ca.vinaitsolution.telesoin.application.horaire.GererLesHoraires;
+import ca.vinaitsolution.telesoin.application.horaire.GererLesHoraires.CommandeHoraire;
+import ca.vinaitsolution.telesoin.application.horaire.GererLesHoraires.CommandeQuart;
+import ca.vinaitsolution.telesoin.application.horaire.SourcesDesHoraires;
+import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervenants.CommandeAssignation;
+import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions.CommandeIntervention;
+import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions.CommandeRecurrence;
+import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervenant.CommandeRemplacement;
+import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices.CommandeReprise;
+import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices.CommandeSuspension;
+import ca.vinaitsolution.telesoin.application.planification.TransfererLaCharge.CommandeTransfert;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueApercu;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueElement;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueOccurrenceARemplacer;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueRemplacant;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueSuspension;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueTransfert;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueAssignation;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueParticipant;
+import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.continuite.ElementDeCharge;
+import ca.vinaitsolution.telesoin.domain.continuite.NatureDeCharge;
+import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
+import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
+import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
+import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
+import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
+import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
+import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Critères 2.7, 5.5, 5.11 et 5.12 — remplacer un intervenant absent, suspendre et reprendre les services
+ * d'un usager, transférer le suivi d'un usager ou toute une charge, après aperçu (ADR-0044). Aujourd'hui :
+ * lundi 23 novembre 2026, 10 h, à Toronto. L'équipe SAD compte inf.a (horaire de semaine, 8 h à 16 h),
+ * inf.b (sans horaire) et le pilote; l'équipe de nuit compte inf.c.
+ */
+@DisplayName("Continuité des suivis (critères 2.7, 5.5, 5.11, 5.12)")
+class ContinuiteApplicationTest {
+
+    private static final IdentifiantEtablissement ICI = IdentifiantEtablissement.capitaleNationale();
+    private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
+    private static final Instant MAINTENANT = Instant.parse("2026-11-23T15:00:00Z");
+    private static final LocalDate LUNDI = LocalDate.of(2026, 11, 23);
+    private static final LocalDate MARDI = LUNDI.plusDays(1);
+    private static final LocalDate MERCREDI = LUNDI.plusDays(2);
+    private static final LocalDate JEUDI = LUNDI.plusDays(3);
+    private static final String ACCEPTE = "Seule disponible";
+
+    private final ContexteAutorisation pilote = en("pilote", Role.ROLE_TS_PILOTAGE);
+    private final ContexteAutorisation infA = en("inf.a", Role.ROLE_TS_INTERVENANT);
+    private final ContexteAutorisation piloteDeNuit = en("pilote.nuit", Role.ROLE_TS_PILOTAGE)
+            .avecPermissions(Set.of(AccesALaPlanification.CONTINUITE, AccesALaPlanification.PLANIFIER))
+            .avecPortee(Set.of(AccesALaPlanification.CONTINUITE));
+
+    private ReferentielsDEssai referentiels;
+    private PlanificationEnMemoire.Interventions depot;
+    private PlanificationEnMemoire.Competences competencesDetenues;
+    private ContinuiteEnMemoire.Depot continuite;
+    private ContinuiteEnMemoire.Transaction transaction;
+    private ContinuiteEnMemoire.Charge taches;
+    private ContinuiteEnMemoire.Charge demandes;
+    private GererLesAbsences absences;
+    private PlanifierLesInterventions planifier;
+    private AssignerLesIntervenants assigner;
+    private ConsulterLAgenda agenda;
+    private GererLesCompetences competencesGerees;
+    private RemplacerUnIntervenant remplacer;
+    private SuspendreLesServices suspendre;
+    private TransfererLaCharge transferer;
+    private final Set<IdentifiantUsager> horsPortee = new HashSet<>();
+    private UUID sad;
+    private IdentifiantUsager louise;
+    private IdentifiantUsager paul;
+
+    private static ContexteAutorisation en(String identifiant, Role role) {
+        return new ContexteAutorisation(identifiant, ICI, Set.of(), EnumSet.of(role));
+    }
+
+    @BeforeEach
+    void preparer() {
+        DepotsEnMemoire.Organisation organisation = new DepotsEnMemoire.Organisation();
+        referentiels = new ReferentielsDEssai();
+        sad = UUID.randomUUID();
+        organisation.enregistrerEquipe(Equipe.constituer(new IdentifiantEquipe(sad), ICI, "UNITE-1", "Équipe SAD",
+                Set.of("inf.a", "inf.b", "pilote")));
+        organisation.enregistrerEquipe(Equipe.constituer(new IdentifiantEquipe(UUID.randomUUID()), ICI, "UNITE-1",
+                "Nuit", Set.of("inf.c", "pilote.nuit")));
+        DepotsEnMemoire.Usagers usagers = new DepotsEnMemoire.Usagers();
+        louise = inscrire(usagers, "TREL48031212", "Tremblay", "Louise");
+        paul = inscrire(usagers, "GAGP48531216", "Gagnon", "Paul");
+        AtomicLong compteur = new AtomicLong();
+        SourcesDesHoraires horaires = new SourcesDesHoraires(new HorairesEnMemoire.Horaires(),
+                new HorairesEnMemoire.Exceptions(), new HorairesEnMemoire.Absences(), organisation,
+                new SocleOrganisationnelEnMemoire.Ports(), referentiels.consultation(),
+                etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xE1, compteur.incrementAndGet()));
+        new GererLesHoraires(horaires).fixerLHoraire(pilote, "inf.a", new CommandeHoraire(LUNDI,
+                List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY,
+                        DayOfWeek.FRIDAY).stream().map(jour -> new CommandeQuart(jour, LocalTime.of(8, 0),
+                        LocalTime.of(16, 0), List.of())).toList(), List.of()));
+        absences = new GererLesAbsences(horaires);
+        depot = new PlanificationEnMemoire.Interventions();
+        competencesDetenues = new PlanificationEnMemoire.Competences();
+        PorteeDAccesAuDossier portee = new PorteeDAccesAuDossier() {
+            @Override
+            public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                     AccesAuDossier.Action action) {
+                exiger(contexte, action.permission(), usager);
+            }
+
+            @Override
+            public void exiger(ContexteAutorisation contexte, String permission, IdentifiantUsager usager) {
+                if (horsPortee.contains(usager)) {
+                    throw new AccesRefuse("Usager hors de vos équipes.");
+                }
+            }
+        };
+        SourcesDeLaPlanification sources = new SourcesDeLaPlanification(depot, competencesDetenues, organisation,
+                referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
+                () -> new UUID(0xE2, compteur.incrementAndGet()),
+                new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
+                        (contexte, intervenant, permission) -> true, etab -> RegleDesConflits.parDefaut()),
+                new SourcesDeLaPlanification.Dossiers(usagers, portee, new RattachementsDeLUsager() {
+                    @Override
+                    public boolean demandeDe(ContexteAutorisation contexte, UUID demande, IdentifiantUsager usager) {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean planDe(ContexteAutorisation contexte, UUID plan, IdentifiantUsager usager) {
+                        return false;
+                    }
+                }));
+        continuite = new ContinuiteEnMemoire.Depot();
+        transaction = new ContinuiteEnMemoire.Transaction();
+        taches = new ContinuiteEnMemoire.Charge(NatureDeCharge.TACHE);
+        demandes = new ContinuiteEnMemoire.Charge(NatureDeCharge.DEMANDE);
+        SourcesDeLaContinuite sourcesDeLaContinuite = new SourcesDeLaContinuite(continuite, List.of(taches, demandes),
+                transaction);
+        planifier = new PlanifierLesInterventions(sources);
+        assigner = new AssignerLesIntervenants(sources);
+        agenda = new ConsulterLAgenda(sources);
+        competencesGerees = new GererLesCompetences(sources);
+        remplacer = new RemplacerUnIntervenant(sources);
+        suspendre = new SuspendreLesServices(sources, sourcesDeLaContinuite);
+        transferer = new TransfererLaCharge(sources, sourcesDeLaContinuite);
+    }
+
+    private static IdentifiantUsager inscrire(DepotsEnMemoire.Usagers usagers, String nam, String nom, String prenom) {
+        Usager usager = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie(nam), nom, prenom,
+                LocalDate.of(1948, 3, 12), "418-555-0100", null), SourceUsager.SAISIE_MANUELLE, MAINTENANT, "agent");
+        usagers.enregistrer(usager);
+        return usager.identifiant();
+    }
+
+    private UUID valeur(String type, String code) {
+        return referentiels.valeur(ICI, type, code);
+    }
+
+    private UUID motif(String code) {
+        return valeur(ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, code);
+    }
+
+    private UUID motifDeSuspension(String code) {
+        return valeur(ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION, code);
+    }
+
+    private CommandeIntervention visite(IdentifiantUsager usager, String service, LocalDate jour,
+                                        CommandeRecurrence recurrence, String... competences) {
+        return new CommandeIntervention(sad, usager.valeur(), valeur(ReferentielsDeLOrganisation.SERVICE_OFFERT, service),
+                valeur(ReferentielsDeLaPlanification.MODE, "VISITE_A_DOMICILE"),
+                valeur(ReferentielsDeLaPlanification.PRIORITE, "REGULIERE"), "12, rue des Érables", 45,
+                LocalTime.of(9, 0), LocalTime.of(11, 0), jour, recurrence,
+                List.of(competences).stream().map(code -> valeur(ReferentielsDeLaPlanification.COMPETENCE, code))
+                        .toList(), null, null);
+    }
+
+    /** Une visite à l'usager ce jour-là, à 9 h, assignée à inf.a. */
+    private VueOccurrence visiteDeInfA(IdentifiantUsager usager, LocalDate jour, String... competences) {
+        for (String code : competences) {
+            UUID competence = valeur(ReferentielsDeLaPlanification.COMPETENCE, code);
+            if (competencesDetenues.de(pilote, "inf.a").stream()
+                    .noneMatch(detenue -> detenue.competence().valeur().equals(competence))) {
+                competencesGerees.attribuer(pilote, "inf.a", competence);
+            }
+        }
+        VueOccurrence occurrence = planifier.planifier(pilote, visite(usager, "SOINS_INFIRMIERS", jour, null,
+                competences)).occurrences().getFirst();
+        return assigner.assigner(pilote, occurrence.identifiant(), new CommandeAssignation(List.of("inf.a"), false,
+                ACCEPTE)).occurrences().getFirst();
+    }
+
+    private static AssignationRefusee refus(Runnable geste) {
+        try {
+            geste.run();
+        } catch (AssignationRefusee refus) {
+            return refus;
+        }
+        throw new AssertionError("un refus était attendu");
+    }
+
+    private CommandeRemplacement versInfB(String motifDAcceptation, boolean suite) {
+        return new CommandeRemplacement("inf.a", "inf.b", motif("ABSENCE_DE_L_INTERVENANT"), "Congé de maladie", suite,
+                motifDAcceptation);
+    }
+
+    private OccurrenceDuDepot lire(String identifiant) {
+        return new OccurrenceDuDepot(depot.occurrences.get(UUID.fromString(identifiant)));
+    }
+
+    private record OccurrenceDuDepot(ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention o) {
+    }
+
+    @Nested
+    @DisplayName("Remplacer un intervenant absent (2.7, 5.5)")
+    class Remplacer {
+
+        @Test
+        @DisplayName("les interventions à venir de l'absente, chacune dite indisponible ou non")
+        void aRemplacer() {
+            VueOccurrence mardi = visiteDeInfA(louise, MARDI);
+            VueOccurrence mercredi = visiteDeInfA(paul, MERCREDI);
+            absences.declarer(pilote, "inf.a", new GererLesAbsences.CommandeAbsence(
+                    valeur(ReferentielsDesHoraires.TYPE_D_ABSENCE, "MALADIE"), LocalDateTime.of(2026, 11, 24, 8, 0),
+                    LocalDateTime.of(2026, 11, 24, 16, 0), null));
+            List<VueOccurrenceARemplacer> lues = remplacer.occurrencesARemplacer(pilote, "inf.a", null, null);
+            assertThat(lues).extracting(lue -> lue.occurrence().identifiant())
+                    .containsExactly(mardi.identifiant(), mercredi.identifiant());
+            assertThat(lues).extracting(VueOccurrenceARemplacer::indisponible).containsExactly(true, false);
+            assertThat(remplacer.occurrencesARemplacer(pilote, "inf.a", MERCREDI, MERCREDI)).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("une période d'au plus un trimestre, qui finit après son début; un intervenant connu")
+        void periode() {
+            assertThatThrownBy(() -> remplacer.occurrencesARemplacer(pilote, "inf.a", MARDI, LUNDI))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> remplacer.occurrencesARemplacer(pilote, "inf.a", LUNDI, LUNDI.plusDays(90)))
+                    .hasMessageContaining("90 jours");
+            assertThatThrownBy(() -> remplacer.occurrencesARemplacer(pilote, "inconnu", null, null))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> remplacer.occurrencesARemplacer(infA, "inf.a", null, null))
+                    .isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("les remplaçants de l'équipe, passés aux contrôles : un conflit bloquant ne se propose pas")
+        void remplacants() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            List<VueRemplacant> proposes = remplacer.remplacants(pilote, occurrence.identifiant(), "inf.a");
+            assertThat(proposes).extracting(VueRemplacant::intervenant).containsExactlyInAnyOrder("inf.b", "pilote");
+            assertThat(proposes).allMatch(VueRemplacant::proposable);
+            assertThat(proposes.getFirst().conflits()).extracting(conflit -> conflit.nature())
+                    .containsExactly("INDISPONIBILITE");
+            VueOccurrence permis = visiteDeInfA(paul, MERCREDI, "PERMIS_DE_CONDUIRE");
+            assertThat(remplacer.remplacants(pilote, permis.identifiant(), "inf.a"))
+                    .noneMatch(VueRemplacant::proposable);
+            assertThatThrownBy(() -> remplacer.remplacants(pilote, occurrence.identifiant(), "inf.b"))
+                    .hasMessageContaining("participe à cette occurrence");
+            assertThatThrownBy(() -> remplacer.remplacants(pilote, occurrence.identifiant(), null))
+                    .hasMessageContaining("participe à cette occurrence");
+        }
+
+        @Test
+        @DisplayName("des avertissements sans motif refusent (409); avec un motif, le remplacement est tracé")
+        void remplacer() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            assertThat(refus(() -> remplacer.remplacer(pilote, occurrence.identifiant(), versInfB(null, false)))
+                    .estBloquee()).isFalse();
+            VueAssignation faite = remplacer.remplacer(pilote, occurrence.identifiant(), versInfB(ACCEPTE, false));
+            VueOccurrence remplacee = faite.occurrences().getFirst();
+            assertThat(remplacee.participants()).extracting(VueParticipant::intervenant).containsExactly("inf.b");
+            assertThat(remplacee.remplacements()).singleElement().satisfies(remplacement -> {
+                assertThat(remplacement.intervenant()).isEqualTo("inf.a");
+                assertThat(remplacement.remplacant()).isEqualTo("inf.b");
+                assertThat(remplacement.motif()).isEqualTo("Absence de l'intervenant");
+                assertThat(remplacement.precision()).isEqualTo("Congé de maladie");
+                assertThat(remplacement.par()).isEqualTo("pilote");
+                assertThat(remplacement.le()).isEqualTo("2026-11-23 10:00");
+            });
+            assertThat(faite.avertissementsAcceptes()).extracting(conflit -> conflit.nature())
+                    .containsExactly("INDISPONIBILITE");
+            assertThat(agenda.agendaDe(pilote, "inf.a", ConsulterLAgenda.Etendue.SEMAINE, MARDI).jours().stream()
+                    .flatMap(jour -> jour.occurrences().stream()).toList()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("toute la suite de la série où l'intervenant figure, d'un seul geste")
+        void suite() {
+            VueOccurrence premiere = planifier.planifier(pilote, visite(louise, "SOINS_INFIRMIERS", MARDI,
+                    new CommandeRecurrence(FrequenceDeRecurrence.QUOTIDIENNE, 1, null, null, 3)))
+                    .occurrences().getFirst();
+            assigner.assigner(pilote, premiere.identifiant(), new CommandeAssignation(List.of("inf.a"), true, ACCEPTE));
+            VueAssignation faite = remplacer.remplacer(pilote, premiere.identifiant(), versInfB(ACCEPTE, true));
+            assertThat(faite.occurrences()).hasSize(3).allSatisfy(remplacee -> assertThat(remplacee.participants())
+                    .extracting(VueParticipant::intervenant).containsExactly("inf.b"));
+        }
+
+        @Test
+        @DisplayName("un conflit bloquant refuse (422); motif et intervenants exigés; occurrence prévue seulement")
+        void refusDuGeste() {
+            VueOccurrence permis = visiteDeInfA(paul, MERCREDI, "PERMIS_DE_CONDUIRE");
+            assertThat(refus(() -> remplacer.remplacer(pilote, permis.identifiant(),
+                    versInfB(ACCEPTE, false))).estBloquee()).isTrue();
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            assertThatThrownBy(() -> remplacer.remplacer(pilote, occurrence.identifiant(), null))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> remplacer.remplacer(pilote, occurrence.identifiant(), new CommandeRemplacement(
+                    "inf.a", "inf.b", null, null, false, ACCEPTE))).hasMessageContaining("motif-de-transfert");
+            assertThatThrownBy(() -> remplacer.remplacer(pilote, occurrence.identifiant(), new CommandeRemplacement(
+                    "inf.a", "inconnu", motif("AUTRE"), null, false, ACCEPTE)))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> remplacer.remplacer(infA, occurrence.identifiant(), versInfB(ACCEPTE, false)))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> remplacer.remplacer(piloteDeNuit, occurrence.identifiant(),
+                    versInfB(ACCEPTE, false))).isInstanceOf(AccesRefuse.class);
+            planifier.annuler(pilote, occurrence.identifiant(), "Usager décédé");
+            assertThatThrownBy(() -> remplacer.remplacer(pilote, occurrence.identifiant(), versInfB(ACCEPTE, false)))
+                    .hasMessageContaining("prévue");
+            assertThatThrownBy(() -> remplacer.remplacer(pilote, UUID.randomUUID().toString(),
+                    versInfB(ACCEPTE, false))).isInstanceOf(RessourceIntrouvable.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Suspendre et reprendre les services (5.11)")
+    class Suspendre {
+
+        private CommandeSuspension hospitalisation(LocalDate du, LocalDate au, List<UUID> services) {
+            return new CommandeSuspension(motifDeSuspension("HOSPITALISATION"), "Hôpital de l'Enfant-Jésus", du, au,
+                    services);
+        }
+
+        @Test
+        @DisplayName("les occurrences à venir de l'usager sont suspendues, gardées et listées; l'agenda le dit")
+        void suspendre() {
+            VueOccurrence mardi = visiteDeInfA(louise, MARDI);
+            VueOccurrence jeudi = visiteDeInfA(louise, JEUDI);
+            VueOccurrence autre = visiteDeInfA(paul, MARDI.plusWeeks(1));
+            VueSuspension suspension = suspendre.suspendre(pilote, louise.valeur(), hospitalisation(MARDI, null, null));
+            assertThat(suspension.nombreSuspendues()).isEqualTo(2);
+            assertThat(suspension.enCours()).isTrue();
+            assertThat(suspension.au()).isNull();
+            assertThat(suspension.motif().libelle()).isEqualTo("Hospitalisation");
+            assertThat(suspension.precision()).isEqualTo("Hôpital de l'Enfant-Jésus");
+            assertThat(suspension.par()).isEqualTo("pilote");
+            assertThat(suspension.le()).isEqualTo("2026-11-23 10:00");
+            assertThat(suspension.occurrences()).extracting(VueOccurrence::identifiant)
+                    .containsExactly(mardi.identifiant(), jeudi.identifiant());
+            assertThat(suspension.occurrences()).extracting(VueOccurrence::statut).containsOnly("SUSPENDUE");
+            assertThat(suspension.occurrences().getFirst().participants()).extracting(VueParticipant::intervenant)
+                    .containsExactly("inf.a");
+            assertThat(lire(autre.identifiant()).o().estPrevue()).isTrue();
+            assertThat(transaction.ouvertes).isEqualTo(1);
+            assertThatThrownBy(() -> assigner.assigner(pilote, mardi.identifiant(),
+                    new CommandeAssignation(List.of("inf.b"), false, ACCEPTE))).hasMessageContaining("suspendue");
+            assertThat(remplacer.occurrencesARemplacer(pilote, "inf.a", null, null))
+                    .extracting(lue -> lue.occurrence().identifiant()).containsExactly(autre.identifiant());
+        }
+
+        @Test
+        @DisplayName("certains services seulement, sur une période bornée")
+        void services() {
+            VueOccurrence soins = visiteDeInfA(louise, MARDI);
+            VueOccurrence aide = planifier.planifier(pilote, visite(louise, "AIDE_A_DOMICILE", MARDI, null))
+                    .occurrences().getFirst();
+            VueOccurrence apres = visiteDeInfA(louise, JEUDI);
+            VueSuspension suspension = suspendre.suspendre(pilote, louise.valeur(), hospitalisation(MARDI, MERCREDI,
+                    List.of(valeur(ReferentielsDeLOrganisation.SERVICE_OFFERT, "SOINS_INFIRMIERS"))));
+            assertThat(suspension.occurrences()).extracting(VueOccurrence::identifiant)
+                    .containsExactly(soins.identifiant());
+            assertThat(suspension.services()).extracting(choix -> choix.libelle()).containsExactly("Soins infirmiers");
+            assertThat(suspension.au()).isEqualTo(MERCREDI.toString());
+            assertThat(lire(aide.identifiant()).o().estPrevue()).isTrue();
+            assertThat(lire(apres.identifiant()).o().estPrevue()).isTrue();
+        }
+
+        @Test
+        @DisplayName("la reprise rend les occurrences à compter de son jour; celles d'avant restent suspendues")
+        void reprendre() {
+            VueOccurrence mardi = visiteDeInfA(louise, MARDI);
+            VueOccurrence jeudi = visiteDeInfA(louise, JEUDI);
+            VueSuspension suspension = suspendre.suspendre(pilote, louise.valeur(), hospitalisation(MARDI, null, null));
+            VueSuspension reprise = suspendre.reprendre(pilote, suspension.identifiant(),
+                    new CommandeReprise(MERCREDI, "Retour à domicile"));
+            assertThat(reprise.enCours()).isFalse();
+            assertThat(reprise.reprise().le()).isEqualTo(MERCREDI.toString());
+            assertThat(reprise.reprise().note()).isEqualTo("Retour à domicile");
+            assertThat(reprise.nombreReprises()).isEqualTo(1);
+            assertThat(lire(mardi.identifiant()).o().estSuspendue()).isTrue();
+            assertThat(lire(jeudi.identifiant()).o().estPrevue()).isTrue();
+            assertThatThrownBy(() -> suspendre.reprendre(pilote, suspension.identifiant(),
+                    new CommandeReprise(JEUDI, null))).hasMessageContaining("déjà repris");
+            assertThat(suspendre.suspensionsDe(pilote, louise.valeur())).singleElement()
+                    .satisfies(lue -> assertThat(lue.reprise()).isNotNull());
+            assertThat(suspendre.suspensionsDe(pilote, paul.valeur())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("refus : passé, sans jour, sans motif, usager inconnu ou hors portée, droit absent")
+        void refusDuGeste() {
+            UUID usager = louise.valeur();
+            assertThatThrownBy(() -> suspendre.suspendre(pilote, usager, hospitalisation(LUNDI.minusDays(1), null,
+                    null))).hasMessageContaining("passé");
+            assertThatThrownBy(() -> suspendre.suspendre(pilote, usager, hospitalisation(null, null, null)))
+                    .hasMessageContaining("quel jour");
+            assertThatThrownBy(() -> suspendre.suspendre(pilote, usager, null)).hasMessageContaining("quel jour");
+            assertThatThrownBy(() -> suspendre.suspendre(pilote, usager, new CommandeSuspension(null, null, MARDI,
+                    null, null))).hasMessageContaining("motif-de-suspension");
+            assertThatThrownBy(() -> suspendre.suspendre(pilote, UUID.randomUUID(), hospitalisation(MARDI, null,
+                    null))).isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> suspendre.suspendre(infA, usager, hospitalisation(MARDI, null, null)))
+                    .isInstanceOf(AccesRefuse.class);
+            horsPortee.add(louise);
+            assertThatThrownBy(() -> suspendre.suspendre(pilote, usager, hospitalisation(MARDI, null, null)))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> suspendre.suspensionsDe(pilote, usager)).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("refus de reprise : suspension inconnue ou illisible, jour absent")
+        void refusDeReprise() {
+            VueSuspension suspension = suspendre.suspendre(pilote, louise.valeur(), hospitalisation(MARDI, null, null));
+            assertThat(suspension.nombreSuspendues()).isZero();
+            assertThatThrownBy(() -> suspendre.reprendre(pilote, UUID.randomUUID().toString(),
+                    new CommandeReprise(MERCREDI, null))).isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> suspendre.reprendre(pilote, "illisible", new CommandeReprise(MERCREDI, null)))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> suspendre.reprendre(pilote, suspension.identifiant(), null))
+                    .hasMessageContaining("quel jour");
+            assertThatThrownBy(() -> suspendre.reprendre(pilote, suspension.identifiant(), new CommandeReprise(null,
+                    null))).hasMessageContaining("quel jour");
+        }
+    }
+
+    @Nested
+    @DisplayName("Transférer une charge, après aperçu (2.7, 5.12)")
+    class Transferer {
+
+        private CommandeTransfert enBloc(String motifDAcceptation) {
+            return new CommandeTransfert("inf.a", "inf.b", null, MARDI, motif("DEPART_DE_L_INTERVENANT"),
+                    "Retraite", motifDAcceptation);
+        }
+
+        private ElementDeCharge tache(IdentifiantUsager usager, String libelle) {
+            return new ElementDeCharge(NatureDeCharge.TACHE, UUID.randomUUID(), Optional.of(usager), libelle,
+                    Optional.empty());
+        }
+
+        @Test
+        @DisplayName("l'aperçu nomme tout ce qui passe, ce qui reste et pourquoi, sans rien écrire")
+        void apercu() {
+            visiteDeInfA(louise, MARDI);
+            visiteDeInfA(paul, MERCREDI, "PERMIS_DE_CONDUIRE");
+            taches.elements.add(tache(louise, "Rappeler Louise"));
+            demandes.offerte = false;
+            VueApercu apercu = transferer.apercu(pilote, enBloc(null));
+            assertThat(apercu.enBloc()).isTrue();
+            assertThat(apercu.elements()).extracting(VueElement::nature)
+                    .containsExactly("OCCURRENCE", "OCCURRENCE", "TACHE");
+            assertThat(apercu.transferables()).isEqualTo(2);
+            assertThat(apercu.laissesEnPlace()).isEqualTo(1);
+            assertThat(apercu.avertissements()).isEqualTo(1);
+            assertThat(apercu.elements().get(1).empechement()).contains("Compétence ou qualification manquante");
+            assertThat(apercu.elements().get(0).avertissements()).extracting(conflit -> conflit.nature())
+                    .containsExactly("INDISPONIBILITE");
+            assertThat(apercu.naturesNonOffertes()).containsExactly("Demande de services");
+            assertThat(continuite.transferts).isEmpty();
+            assertThat(taches.transferes).isEmpty();
+        }
+
+        @Test
+        @DisplayName("l'exécution en une transaction : chaque élément passe par son module, le rapport reste")
+        void executer() {
+            VueOccurrence mardi = visiteDeInfA(louise, MARDI);
+            VueOccurrence permis = visiteDeInfA(paul, MERCREDI, "PERMIS_DE_CONDUIRE");
+            taches.elements.add(tache(louise, "Rappeler Louise"));
+            assertThat(refus(() -> transferer.transferer(pilote, enBloc(null))).estBloquee()).isFalse();
+            assertThat(continuite.transferts).isEmpty();
+            VueTransfert transfert = transferer.transferer(pilote, enBloc(ACCEPTE));
+            assertThat(transfert.transferes()).isEqualTo(2);
+            assertThat(transfert.laissesEnPlace()).isEqualTo(1);
+            assertThat(transfert.motif().libelle()).isEqualTo("Départ de l'intervenant");
+            assertThat(transfert.precision()).isEqualTo("Retraite");
+            assertThat(transfert.motifDAcceptation()).isEqualTo(ACCEPTE);
+            assertThat(transfert.le()).isEqualTo("2026-11-23 10:00");
+            assertThat(taches.transferes).containsExactly("Rappeler Louise → inf.b : Départ de l'intervenant — Retraite");
+            var remplacee = lire(mardi.identifiant()).o();
+            assertThat(remplacee.intervenants()).containsExactly("inf.b");
+            assertThat(remplacee.retraits().getFirst().transfert()).contains(UUID.fromString(transfert.identifiant()));
+            assertThat(lire(permis.identifiant()).o().intervenants()).containsExactly("inf.a");
+            assertThat(transferer.transferts(pilote, null)).hasSize(1);
+            assertThat(transferer.transferts(pilote, louise.valeur())).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("le suivi d'un seul usager; sans motif d'acceptation s'il n'y a aucun avertissement")
+        void suivi() {
+            visiteDeInfA(louise, MARDI);
+            VueOccurrence dePaul = visiteDeInfA(paul, MERCREDI);
+            taches.elements.add(tache(louise, "Rappeler Louise"));
+            taches.elements.add(tache(paul, "Rappeler Paul"));
+            CommandeTransfert suivi = new CommandeTransfert("inf.a", "pilote", paul.valeur(), MARDI, motif("AUTRE"),
+                    null, null);
+            assertThat(refus(() -> transferer.transferer(pilote, suivi)).conflits()).isNotEmpty();
+            VueTransfert transfert = transferer.transferer(pilote, new CommandeTransfert("inf.a", "pilote",
+                    paul.valeur(), MARDI, motif("AUTRE"), null, ACCEPTE));
+            assertThat(transfert.enBloc()).isFalse();
+            assertThat(transfert.usager()).isEqualTo(paul.toString());
+            assertThat(transfert.elements()).extracting(VueElement::libelle)
+                    .contains("Rappeler Paul").doesNotContain("Rappeler Louise");
+            assertThat(lire(dePaul.identifiant()).o().intervenants()).containsExactly("pilote");
+            assertThat(transferer.transferts(pilote, louise.valeur())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("refus : rien à transférer, date passée, même intervenant, hors portée, droit absent")
+        void refusDuGeste() {
+            assertThatThrownBy(() -> transferer.transferer(pilote, enBloc(ACCEPTE)))
+                    .hasMessageContaining("Rien à transférer");
+            assertThat(transferer.apercu(pilote, enBloc(null)).elements()).isEmpty();
+            assertThatThrownBy(() -> transferer.apercu(pilote, new CommandeTransfert("inf.a", "inf.b", null,
+                    LUNDI.minusDays(1), motif("AUTRE"), null, null))).hasMessageContaining("aujourd'hui");
+            assertThatThrownBy(() -> transferer.apercu(pilote, new CommandeTransfert("inf.a", "inf.a", null, MARDI,
+                    motif("AUTRE"), null, null))).hasMessageContaining("à un autre");
+            assertThatThrownBy(() -> transferer.apercu(pilote, null)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> transferer.apercu(pilote, new CommandeTransfert("inf.a", "inf.b", null, MARDI,
+                    null, null, null))).hasMessageContaining("motif-de-transfert");
+            assertThatThrownBy(() -> transferer.apercu(pilote, new CommandeTransfert("inf.a", "inconnu", null, MARDI,
+                    motif("AUTRE"), null, null))).isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> transferer.apercu(infA, enBloc(null))).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> transferer.apercu(piloteDeNuit, enBloc(null))).isInstanceOf(AccesRefuse.class);
+            horsPortee.add(louise);
+            assertThatThrownBy(() -> transferer.apercu(pilote, new CommandeTransfert("inf.a", "inf.b",
+                    louise.valeur(), MARDI, motif("AUTRE"), null, null))).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> transferer.transferts(pilote, louise.valeur())).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("une occurrence où l'intervenant qui reçoit figure déjà reste en place")
+        void dejaPresent() {
+            VueOccurrence conjointe = visiteDeInfA(louise, MARDI);
+            assigner.assigner(pilote, conjointe.identifiant(), new CommandeAssignation(List.of("inf.b"), false,
+                    ACCEPTE));
+            VueApercu apercu = transferer.apercu(pilote, enBloc(null));
+            assertThat(apercu.elements()).singleElement().satisfies(element -> {
+                assertThat(element.transferable()).isFalse();
+                assertThat(element.empechement()).contains("y figure déjà");
+                assertThat(element.avertissements()).isEmpty();
+            });
+        }
+    }
+}

@@ -45,11 +45,14 @@ public class IdentiteDeLaSessionStomp implements ChannelInterceptor {
     private final ComptesEnVigueur comptes;
     private final ConnexionsTempsReel connexions;
     private final Clock horloge;
+    private final ValiditeDesSessions validite;
 
-    public IdentiteDeLaSessionStomp(ComptesEnVigueur comptes, ConnexionsTempsReel connexions, Clock horloge) {
+    public IdentiteDeLaSessionStomp(ComptesEnVigueur comptes, ConnexionsTempsReel connexions, Clock horloge,
+                                    ValiditeDesSessions validite) {
         this.comptes = comptes;
         this.connexions = connexions;
         this.horloge = horloge;
+        this.validite = validite;
     }
 
     @Override
@@ -76,7 +79,7 @@ public class IdentiteDeLaSessionStomp implements ChannelInterceptor {
         if (!identite.issuDUneSession()) {
             return;
         }
-        if (!identite.sessionEnCours(horloge.instant())) {
+        if (!identite.sessionEnCours(horloge.instant(), validite)) {
             throw new AccesRefuse("La session qui a ouvert cette connexion est close.");
         }
         if (!comptes.enVigueur(identite.utilisateur().identifiant(), identite.utilisateur().etablissement())) {

@@ -51,17 +51,18 @@ class GuideDuFormateurTest {
      * Libellés des rôles : ceux de l'écran des comptes (fonctionnalites/administration) pour les
      * rôles qu'une administration accorde, et les métiers du domicile et de l'exploitation.
      */
-    private static final Map<Role, String> ROLES = new EnumMap<>(Map.of(
-            Role.ROLE_TS_INTERVENANT, "Intervenant clinique",
-            Role.ROLE_TS_INSCRIPTION, "Inscription au suivi",
-            Role.ROLE_TS_PILOTAGE, "Pilotage clinique",
-            Role.ROLE_TS_PARC, "Gestion du parc",
-            Role.ROLE_TS_EXTRACTION, "Extraction des données",
-            Role.ROLE_TS_MILIEU_VIE, "Personnel de milieu de vie",
-            Role.ROLE_TS_ADMINISTRATION, "Administration des comptes",
-            Role.ROLE_TS_USAGER, "Personne suivie",
-            Role.ROLE_TS_PROCHE, "Proche aidant",
-            Role.ROLE_TS_SUPER_ADMIN, "Exploitation de la plateforme"));
+    private static final Map<Role, String> ROLES = new EnumMap<>(Map.ofEntries(
+            Map.entry(Role.ROLE_TS_INTERVENANT, "Intervenant clinique"),
+            Map.entry(Role.ROLE_TS_INSCRIPTION, "Inscription au suivi"),
+            Map.entry(Role.ROLE_TS_PILOTAGE, "Pilotage clinique"),
+            Map.entry(Role.ROLE_TS_PARC, "Gestion du parc"),
+            Map.entry(Role.ROLE_TS_EXTRACTION, "Extraction des données"),
+            Map.entry(Role.ROLE_TS_MILIEU_VIE, "Personnel de milieu de vie"),
+            Map.entry(Role.ROLE_TS_PARTENAIRE, "Partenaire du réseau"),
+            Map.entry(Role.ROLE_TS_ADMINISTRATION, "Administration des comptes"),
+            Map.entry(Role.ROLE_TS_USAGER, "Personne suivie"),
+            Map.entry(Role.ROLE_TS_PROCHE, "Proche aidant"),
+            Map.entry(Role.ROLE_TS_SUPER_ADMIN, "Exploitation de la plateforme")));
 
     @Test
     @DisplayName("chaque rôle a son libellé")

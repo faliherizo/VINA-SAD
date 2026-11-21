@@ -60,6 +60,11 @@ public final class VuesDesServicesRendus {
                                 String equipe, VueVersion enVigueur, VueVersion proposee, boolean peutDecider) {
     }
 
+    /** Une occurrence d'un mandat du partenaire, à confirmer ou déjà confirmée (critère 8.5, ADR-0047). */
+    public record VueOccurrenceDuMandat(String occurrence, LocalDate jour, LocalDateTime debut, String usager,
+                                        VueValeur service, boolean confirmee) {
+    }
+
     /** Un écart signalé par le rapprochement. */
     public record VueEcart(String nature, String libelle) {
     }

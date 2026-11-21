@@ -52,5 +52,38 @@ final class PlanificationDEssai {
         jdbc.update("insert into competence_intervenant (identifiant, etablissement, intervenant, competence_valeur_id, "
                 + "attribuee_par, attribuee_a) values (?, ?, ?, ?, ?, ?)", UUID.randomUUID(), ici,
                 "intervenant-" + marque, valeur, "planificateur-" + marque, planifiee);
+        continuite(jdbc, ici, usager, occurrence, valeur, marque);
+    }
+
+    /**
+     * Une ligne dans chaque table de la continuité (Liquibase 090, ADR-0044) sur cette occurrence : un retrait,
+     * une suspension et sa reprise avec les occurrences touchées, un transfert du suivi de l'usager et son
+     * rapport. Toutes nomment l'usager.
+     */
+    private static void continuite(JdbcTemplate jdbc, String ici, UUID usager, UUID occurrence, UUID motif,
+                                   String marque) {
+        LocalDateTime le = LocalDateTime.of(2027, 1, 11, 9, 0);
+        UUID transfert = UUID.randomUUID();
+        jdbc.update("insert into transfert_de_charge (identifiant, etablissement, usager_id, sortant, entrant, "
+                + "date_effet, motif_valeur_id, precision_motif, transfere_par, transfere_a) values (?, ?, ?, ?, ?, ?, ?, "
+                + "?, ?, ?)", transfert, ici, usager, "intervenant-" + marque, "remplacant-" + marque,
+                LocalDate.of(2027, 1, 12), motif, "transfert-" + marque, "planificateur-" + marque, le);
+        jdbc.update("insert into element_transfere (identifiant, transfert_id, etablissement, usager_id, rang, nature, "
+                + "element_id, libelle) values (?, ?, ?, ?, 1, 'OCCURRENCE', ?, ?)", UUID.randomUUID(), transfert, ici,
+                usager, occurrence, "element-transfere-" + marque);
+        jdbc.update("insert into retrait_participant (identifiant, occurrence_id, etablissement, usager_id, intervenant, "
+                + "remplacant, motif_valeur_id, retire_par, retire_a, transfert_id) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                UUID.randomUUID(), occurrence, ici, usager, "retire-" + marque, "remplacant-" + marque, motif,
+                "planificateur-" + marque, le, transfert);
+        UUID suspension = UUID.randomUUID();
+        jdbc.update("insert into suspension_de_services (identifiant, etablissement, usager_id, motif_valeur_id, "
+                + "precision_motif, du, suspendue_par, suspendue_a) values (?, ?, ?, ?, ?, ?, ?, ?)", suspension, ici,
+                usager, motif, "suspension-" + marque, LocalDate.of(2027, 1, 12), "planificateur-" + marque, le);
+        jdbc.update("insert into reprise_de_services (identifiant, suspension_id, etablissement, usager_id, le, note, "
+                + "reprise_par, reprise_a) values (?, ?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), suspension, ici, usager,
+                LocalDate.of(2027, 1, 12), "reprise-" + marque, "planificateur-" + marque, le);
+        jdbc.update("insert into occurrence_suspendue (identifiant, suspension_id, occurrence_id, etablissement, "
+                + "usager_id, geste) values (?, ?, ?, ?, ?, 'SUSPENSION')", UUID.randomUUID(), suspension, occurrence, ici,
+                usager);
     }
 }

@@ -119,6 +119,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         SignaturesDEssai.peupler(jdbc, etablissement, usager, marque);
         ServicesRendusDEssai.peupler(jdbc, etablissement, usager, marque);
         ChargesDeCasDEssai.peupler(jdbc, etablissement, usager, marque);
+        PartenairesDEssai.peupler(jdbc, etablissement, usager, marque);
         OperationsDeTerrainDEssai.peupler(jdbc, etablissement, usager, marque);
     }
 
@@ -230,6 +231,16 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/participant_occurrence.csv")).contains("acceptation-" + marqueIci);
         assertThat(texte(paquet, "donnees/avertissement_accepte.csv")).contains("INDISPONIBILITE");
         assertThat(texte(paquet, "donnees/competence_intervenant.csv")).contains("planificateur-" + marqueIci);
+        // Lot E3 (090) : remplacements, suspensions, reprises, occurrences touchées et transferts partent avec
+        // l'établissement, et seulement les siens.
+        assertThat(texte(paquet, "donnees/retrait_participant.csv")).contains("retire-" + marqueIci)
+                .doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "donnees/suspension_de_services.csv")).contains("suspension-" + marqueIci);
+        assertThat(texte(paquet, "donnees/reprise_de_services.csv")).contains("reprise-" + marqueIci);
+        assertThat(texte(paquet, "donnees/occurrence_suspendue.csv")).contains("SUSPENSION");
+        assertThat(texte(paquet, "donnees/transfert_de_charge.csv")).contains("transfert-" + marqueIci)
+                .doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "donnees/element_transfere.csv")).contains("element-transfere-" + marqueIci);
         // Lot K1 (081) : vues de rapport, filtres, fiches du dictionnaire et correspondances partent avec l'établissement.
         assertThat(texte(paquet, "donnees/vue_de_rapport.csv")).contains("vue-" + marqueIci).doesNotContain(marqueVoisin);
         assertThat(texte(paquet, "donnees/vue_de_rapport_filtre.csv")).contains("filtre-" + marqueIci);

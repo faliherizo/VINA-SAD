@@ -9,10 +9,13 @@ import { Choix, Equipe } from '../organisation/service-organisation';
 import {
   DetailDeDemande,
   Orientation,
+  PREFIXE_PARTENAIRE,
   PRIORITE,
+  PartenaireDestinataire,
   ServiceDemandes,
   TransitionOfferte,
   delaiEnClair,
+  destinataireEnClair,
   natureEnClair,
 } from './service-demandes';
 import { STYLES_DES_DEMANDES } from './styles-demandes';
@@ -177,11 +180,20 @@ type Geste =
                   }
                   @case ('orientation') {
                     <div class="champ">
-                      <label for="geste-equipe">Équipe destinataire</label>
+                      <label for="geste-equipe">Équipe destinataire, ou partenaire du réseau</label>
                       <select id="geste-equipe" class="ts-champ__controle" name="equipe" [(ngModel)]="valeur" required>
                         <option value="">—</option>
-                        @for (equipe of autresEquipes(); track equipe.identifiant) {
-                          <option [value]="equipe.identifiant">{{ equipe.libelle }}</option>
+                        <optgroup label="Équipes">
+                          @for (equipe of autresEquipes(); track equipe.identifiant) {
+                            <option [value]="equipe.identifiant">{{ equipe.libelle }}</option>
+                          }
+                        </optgroup>
+                        @if (partenaires().length > 0) {
+                          <optgroup label="Partenaires du réseau">
+                            @for (partenaire of partenaires(); track partenaire.identifiant) {
+                              <option [value]="prefixePartenaire + partenaire.identifiant">{{ partenaire.nom }}</option>
+                            }
+                          </optgroup>
                         }
                       </select>
                     </div>
@@ -212,7 +224,7 @@ type Geste =
             @for (orientation of orientations(); track orientation.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <p class="ligne__titre">{{ orientation.libelleStatut }} — vers {{ orientation.destinataire.libelle }}</p>
+                  <p class="ligne__titre">{{ orientation.libelleStatut }} — vers {{ versQui(orientation) }}</p>
                   <p class="ligne__meta">
                     Par {{ orientation.proposeePar }}, le {{ orientation.proposeeA | date: 'short' }} : {{ orientation.motif }}
                   </p>
@@ -222,7 +234,7 @@ type Geste =
                     </p>
                   }
                   @if (orientation.commentaires.length > 0) {
-                    <ul class="commentaires" [attr.aria-label]="'Commentaires sur l’orientation vers ' + orientation.destinataire.libelle">
+                    <ul class="commentaires" [attr.aria-label]="'Commentaires sur l’orientation vers ' + versQui(orientation)">
                       @for (commentaire of orientation.commentaires; track $index) {
                         <li>{{ commentaire.auteur }} ({{ commentaire.ecritA | date: 'short' }}) : {{ commentaire.texte }}</li>
                       }
@@ -241,19 +253,19 @@ type Geste =
                 </div>
                 <div class="actions">
                   @if (orientation.peutRepondre) {
-                    <button type="button" class="ts-bouton" [attr.aria-label]="'Accepter l’orientation vers ' + orientation.destinataire.libelle"
+                    <button type="button" class="ts-bouton" [attr.aria-label]="'Accepter l’orientation vers ' + versQui(orientation)"
                             (click)="ouvrir({ nature: 'reponse', orientation, statut: 'ACCEPTEE' })">Accepter</button>
-                    <button type="button" class="ts-bouton" [attr.aria-label]="'Refuser l’orientation vers ' + orientation.destinataire.libelle"
+                    <button type="button" class="ts-bouton" [attr.aria-label]="'Refuser l’orientation vers ' + versQui(orientation)"
                             (click)="ouvrir({ nature: 'reponse', orientation, statut: 'REFUSEE' })">Refuser</button>
                   }
                   @if (orientation.peutRetirer) {
-                    <button type="button" class="ts-bouton" [attr.aria-label]="'Retirer l’orientation vers ' + orientation.destinataire.libelle"
+                    <button type="button" class="ts-bouton" [attr.aria-label]="'Retirer l’orientation vers ' + versQui(orientation)"
                             (click)="ouvrir({ nature: 'reponse', orientation, statut: 'RETIREE' })">Retirer</button>
                   }
                 </div>
                 @if (reponseA(orientation); as ouvert) {
                   <form class="formulaire" (ngSubmit)="confirmer(ouvert)">
-                    <p class="aide">{{ libelleReponse(ouvert) }} l'orientation vers {{ orientation.destinataire.libelle }}.</p>
+                    <p class="aide">{{ libelleReponse(ouvert) }} l'orientation vers {{ versQui(orientation) }}.</p>
                     <div class="champ">
                       <label [for]="'reponse-motif-' + orientation.identifiant">Motif</label>
                       <input [id]="'reponse-motif-' + orientation.identifiant" class="ts-champ__controle" name="motif"
@@ -330,6 +342,10 @@ export class DemandeDeServices {
   protected readonly orientations = signal<readonly Orientation[]>([]);
   protected readonly equipes = signal<readonly Equipe[]>([]);
   protected readonly priorites = signal<readonly Choix[]>([]);
+  /** Les partenaires qui reçoivent une orientation pour le service de la demande (ADR-0047). */
+  protected readonly partenaires = signal<readonly PartenaireDestinataire[]>([]);
+  protected readonly prefixePartenaire = PREFIXE_PARTENAIRE;
+  protected readonly versQui = destinataireEnClair;
   protected readonly geste = signal<Geste | null>(null);
   protected readonly annonce = signal('');
   protected valeur = '';
@@ -489,9 +505,11 @@ export class DemandeDeServices {
     }
     if (this.peutTraiter() && this.equipes().length === 0) {
       try {
-        const [equipes, priorites] = await Promise.all([this.service.equipes(), this.service.options(PRIORITE)]);
+        const [equipes, priorites, partenaires] = await Promise.all([this.service.equipes(),
+          this.service.options(PRIORITE), this.service.partenairesPour(this.detail()?.demande.service.id ?? '')]);
         this.equipes.set(equipes);
         this.priorites.set(priorites);
+        this.partenaires.set(partenaires);
       } catch {
         // Sans les équipes, l'assignation et l'orientation proposent des listes vides; le reste suit.
       }

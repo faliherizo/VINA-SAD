@@ -38,16 +38,24 @@ public class PerimetreDeLExport {
     private static final String QUESTIONNAIRE_SANS_AUTRE_PROPRIETAIRE =
             " not in (select code from questionnaire_brouillon where etablissement <> :etablissement)";
 
-    private static final Map<String, String> TABLES_EXCLUES = Map.of(
-            "databasechangelog", "Historique technique des migrations; sa dernière entrée est la version "
-                    + "du schéma inscrite au manifeste.",
-            "databasechangeloglock", "Verrou technique des migrations.",
-            "code_de_secours", SECRETS,
-            "second_facteur", SECRETS,
-            "question_de_recuperation", SECRETS,
-            "recuperation_par_questions", SECRETS,
-            "modele_parametrage", "Modèle de paramétrage de la plateforme, propriété de l'exploitation; "
-                    + "son application à l'établissement est exportée (rapport_application_modele).");
+    private static final String ETAT_TECHNIQUE_EPHEMERE = "État technique éphémère du fonctionnement à plusieurs "
+            + "instances (ADR-0049) : sessions, verrous des tâches planifiées ou compteurs de quotas, effacés "
+            + "d'eux-mêmes en quelques minutes ou heures; ni donnée de l'établissement ni preuve à remettre.";
+
+    private static final Map<String, String> TABLES_EXCLUES = Map.ofEntries(
+            Map.entry("databasechangelog", "Historique technique des migrations; sa dernière entrée est la version "
+                    + "du schéma inscrite au manifeste."),
+            Map.entry("databasechangeloglock", "Verrou technique des migrations."),
+            Map.entry("code_de_secours", SECRETS),
+            Map.entry("second_facteur", SECRETS),
+            Map.entry("question_de_recuperation", SECRETS),
+            Map.entry("recuperation_par_questions", SECRETS),
+            Map.entry("modele_parametrage", "Modèle de paramétrage de la plateforme, propriété de l'exploitation; "
+                    + "son application à l'établissement est exportée (rapport_application_modele)."),
+            Map.entry("spring_session", ETAT_TECHNIQUE_EPHEMERE),
+            Map.entry("spring_session_attributes", ETAT_TECHNIQUE_EPHEMERE),
+            Map.entry("verrou_ordonnanceur", ETAT_TECHNIQUE_EPHEMERE),
+            Map.entry("compteur_de_debit", ETAT_TECHNIQUE_EPHEMERE));
 
     private static final Map<String, String> COLONNES_EXCLUES = Map.of(
             "compte_utilisateur.empreinte_mot_de_passe", SECRETS);

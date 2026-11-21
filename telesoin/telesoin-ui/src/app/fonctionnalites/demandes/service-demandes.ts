@@ -102,7 +102,10 @@ export interface Orientation {
   readonly nomUsager: string;
   readonly emettrice: EquipeCitee;
   readonly typeDeDestinataire: string;
-  readonly destinataire: EquipeCitee;
+  /** L'équipe destinataire; nulle pour un partenaire (ADR-0047). */
+  readonly destinataire: EquipeCitee | null;
+  /** Le partenaire destinataire; nul pour une équipe. */
+  readonly partenaire: { readonly identifiant: string; readonly nom: string } | null;
   readonly motif: string;
   readonly statut: 'PROPOSEE' | 'ACCEPTEE' | 'REFUSEE' | 'RETIREE';
   readonly libelleStatut: string;
@@ -114,6 +117,27 @@ export interface Orientation {
   readonly peutRepondre: boolean;
   readonly peutRetirer: boolean;
   readonly commentaires: readonly Commentaire[];
+}
+
+/** Valeur d'une option de destinataire qui désigne un partenaire plutôt qu'une équipe. */
+export const PREFIXE_PARTENAIRE = 'partenaire:';
+
+export interface PartenaireDestinataire {
+  readonly identifiant: string;
+  readonly nom: string;
+}
+
+/** Ce que l'orientation lit du répertoire des partenaires. */
+interface PartenaireDuRepertoire {
+  readonly identifiant: string;
+  readonly fiche: { readonly nom: string };
+  readonly recoitDesOrientations: boolean;
+  readonly servicesCouverts: readonly { readonly identifiant: string }[];
+}
+
+/** À qui l'orientation est adressée, en clair. */
+export function destinataireEnClair(orientation: Orientation): string {
+  return orientation.destinataire?.libelle ?? orientation.partenaire?.nom ?? 'Destinataire retiré';
 }
 
 export interface Inscription {
@@ -255,13 +279,32 @@ export class ServiceDemandes {
     );
   }
 
-  orienter(demande: string, equipe: string, motif: string): Promise<Orientation> {
+  /** Oriente vers une équipe, ou vers un partenaire du répertoire (valeur « partenaire:… », ADR-0047). */
+  orienter(demande: string, destinataire: string, motif: string): Promise<Orientation> {
+    const partenaire = destinataire.startsWith(PREFIXE_PARTENAIRE)
+      ? destinataire.slice(PREFIXE_PARTENAIRE.length) : null;
     return firstValueFrom(
       this.http.post<Orientation>(urlApi(`/api/demandes/${encodeURIComponent(demande)}/orientations`), {
-        equipe,
+        equipe: partenaire ? null : destinataire,
+        partenaire,
         motif: texteOuRien(motif),
       }),
     );
+  }
+
+  /**
+   * Les partenaires qui reçoivent une orientation pour ce service : actifs, d'un type qui ouvre le portail, sous
+   * une entente en vigueur. Sans le module ni la permission de lire le répertoire, aucun.
+   */
+  async partenairesPour(service: string): Promise<PartenaireDestinataire[]> {
+    try {
+      const partenaires = await firstValueFrom(this.http.get<PartenaireDuRepertoire[]>(urlApi('/api/partenaires')));
+      return partenaires
+        .filter((p) => p.recoitDesOrientations && p.servicesCouverts.some((s) => s.identifiant === service))
+        .map((p) => ({ identifiant: p.identifiant, nom: p.fiche.nom }));
+    } catch {
+      return [];
+    }
   }
 
   aRepondre(): Promise<Orientation[]> {
