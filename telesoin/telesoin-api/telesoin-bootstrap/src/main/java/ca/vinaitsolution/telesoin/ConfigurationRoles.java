@@ -150,6 +150,7 @@ public class ConfigurationRoles {
      */
     private static final List<String> CHARGES_DES_EQUIPES = List.of("charges.travail.consulter",
             "charges.cas.consulter", "charges.cas.attribuer");
+    /*
      * Partenaires et mandats (critères 8.1 à 8.6, ADR-0047) : l'intervenant lit le répertoire pour orienter, et
      * suit avec le pilotage les mandats de ses équipes; le pilotage et l'administration tiennent le répertoire;
      * seule l'administration, qui tient les comptes, en rattache un à un partenaire.
