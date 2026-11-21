@@ -49,13 +49,13 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 28 | 24 | 18 | — |
-| Devis — technologique (13.1 à 23.12) | 111 | 14 | 33 | 12 | 41 📄 livrables, 11 🏗️ hébergement |
-| Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 15 | 3 | 2 ⚪ hors logiciel |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 28 | 27 | 15 | — |
+| Devis — technologique (13.1 à 23.12) | 111 | 14 | 34 | 11 | 41 📄 livrables, 11 🏗️ hébergement |
+| Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 16 | 2 | 2 ⚪ hors logiciel |
 
 Chiffres du Devis après les lots C1, D1, E1, K1 et A3 et les lots TI 9, 11, 12 et 16 (intégrés le 2026-11-19), puis les lots D2, E2, B2, A4 et G
-(intégrés les 19 et 20 novembre 2026), puis les lots E4 et TI 17 (2026-11-20). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **42** · 🔄 En intégration : **0** ·
-▶ En cours : **0** · ⏳ À traiter : **19** · ⛔ Bloqué : **9**.
+(intégrés les 19 et 20 novembre 2026), puis les lots E4 et TI 17 (2026-11-20), puis le lot F (2026-11-20, agent). Statuts d'exécution des 70 critères fonctionnels : ✅ Fait : **45** · 🔄 En intégration : **0** ·
+▶ En cours : **0** · ⏳ À traiter : **16** · ⛔ Bloqué : **9**.
 
 ## Plan par lot et par story (grille fonctionnelle du Devis)
 
@@ -76,7 +76,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.6, 5.7, 5.11, 5.12 | ⏳ À traiter | E2 | Étend ADR-0023 |
 | 12 | **E4** Charges de travail et charges de cas | US-413 | 5.10 (5.9 : partiel) | ✅ Fait | E2, G | ADR-0045, Liquibase 091; port `ActivitesDeTravail` sur la planification et les services rendus; à valider : heures directes, rôles semés, territoire de résidence |
 | 13 | **G** Services rendus, justification, comparaison autorisé/planifié/rendu/facturé, conciliation | US-422, US-410 | 7.1, 7.2, 7.3, 7.5 (7.4, 7.6 : partiel; 9.1 : facturé à définir) | ✅ Fait | E2 | ADR-0043, Liquibase 089 |
-| 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 (saisie de 7.1) | ⏳ À traiter | E2, G, TI 4 | ADR-0012; question MDM et cache |
+| 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 : partiel (saisie de 7.1) | ✅ Fait | E2, G | ADR-0050 (complète ADR-0012), Liquibase 094; espace intervenant dans `telesoin-mobile`; reste : trousseau et chiffrement natifs à installer, route (lot H), MDM (question 23.8), durée hors ligne (question 6.8) |
 | 15 | **I** Partenaires, portail, prestataires, échanges et notifications | US-424 | 8.1 à 8.6 (achève 2.4) | ⏳ À traiter | C1, G | — |
 | 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.4 (11.3 : partiel; 5.9) | ✅ K1 fait (K continu) | C1, E, G | ADR-0034, Liquibase 081; question 11.3 |
 | 17 | **B3** Pièces jointes au dossier | US-418 | 3.7 | ⏳ À traiter | TI 3 (chiffrement) | QR-19 |
@@ -167,12 +167,12 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | 6.1 | Génère et optimise les routes par professions, catégories d'intervenants et prestataires… | ❌ | H | US-423 | ⛔ Bloqué | Moteur de routes et carte (service cartographique à choisir; critères minimaux à confirmer) |
 | 6.2 | Le répartiteur peut modifier une route, verrouiller certaines interventions et relancer… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
 | 6.3 | Affiche les routes sur une carte avec la séquence, les distances et les temps de déplacement… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
-| 6.4 | Transmet à l'intervenant son horaire, sa route et les renseignements nécessaires à chaque… | ❌ | F | US-406 | ⏳ À traiter | Horaire et route transmis à l'intervenant; dépend des lots E et TI 4 |
+| 6.4 | Transmet à l'intervenant son horaire, sa route et les renseignements nécessaires à chaque… | ❌ → 🟡 | F | US-406 | ✅ Fait | Paquet de tournée : visites du jour, nom, lieu de prestation, consignes et plans en vigueur (ADR-0050); reste : route (lot H, bloqué), démonstration sur appareil |
 | 6.5 | Permet la réaffectation rapide d'une route ou d'interventions en cas d'absence, d'urgence ou… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
 | 6.6 | Conserve la route planifiée, la route exécutée et les motifs des écarts. | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
 | 6.7 | Détecte les interventions impossibles à planifier, demeurées non assignées ou avec… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
-| 6.8 | Fonctionne en mode hors ligne sécurisé pour consulter l'horaire et les renseignements… | ❌ | F | US-406 | ⏳ À traiter | Hors ligne sécurisé; MDM et durée de cache à confirmer; dépend du lot TI 4 |
-| 6.9 | Les données saisies ou modifiées hors ligne sont synchronisées automatiquement au retour de la… | ❌ | F | US-407 | ⏳ À traiter | Synchronisation sans perte |
+| 6.8 | Fonctionne en mode hors ligne sécurisé pour consulter l'horaire et les renseignements… | ❌ → 🟡 | F | US-406 | ✅ Fait | Consultation et saisie (confirmation, note) hors ligne, coffre AES-GCM à clé au trousseau, échéance réglée, refus par défaut sans trousseau (ADR-0050); reste : `expo-secure-store` et chiffrement natif à installer, formulaires, MDM et durée (questions 6.8, 23.8) |
+| 6.9 | Les données saisies ou modifiées hors ligne sont synchronisées automatiquement au retour de la… | ❌ → 🟡 | F | US-407 | ✅ Fait | Lot idempotent par identifiant client, version optimiste, conflit conservé avec tâche de réconciliation (ADR-0050, Liquibase 094); reste : détection du réseau, persistance chiffrée sur appareil réel, écran de réconciliation |
 
 #### 7. Services rendus
 
@@ -233,7 +233,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 1 | SSO institutionnel, comptes locaux limités | 18.1, 18.2, 18.3, 18.6, 18.7, 18.12 | ✅ Fait (ADR-0025, Liquibase 072) — essai contre l'IdP réel : QR-29 |
 | 2 | MFA imposée, verrouillage, inactivité, réauthentification | 18.4, 18.5, 18.9, 18.14 | ✅ Fait (avec le lot 1) |
 | 3 | Chiffrement au repos et cycle de vie des clés | 16.8, 16.10, 22.4, 20.2 | ⛔ Bloqué — choix du KMS (QR-19) |
-| 4 | Mobile : stockage chiffré, effacement, MDM | 16.11, 23.8, 23.9, 23.6 | ⏳ À traiter — après le lot 3 |
+| 4 | Mobile : stockage chiffré, effacement, MDM | 16.11, 23.8, 23.9, 23.6 | 🟡 En partie par le lot F (ADR-0050) — coffre chiffré de l'intervenant (refus par défaut sans trousseau), minimisation, échéance et effacement à la déconnexion et après accusé; 16.11 ❌ → 🟡, 23.9 reste 🟡; reste : modules natifs à installer, file de l'usager, MDM et effacement à distance (23.8 reste ❌, question ouverte), paysage (23.6) |
 | 5 | Moteur d'interface HL7 v2 / SFTP | 19.3-19.6, 19.14, 19.12, 19.2, 13.8 | ⛔ Bloqué — spécifications (QR-24) |
 | 6 | Index patient, fusion et annulation | 19.7, 19.9, 16.17 | ⛔ Bloqué — après le lot 5 |
 | 7 | I-CLSC | 19.8 | ⛔ Bloqué — après les lots 5, 6 |
@@ -297,7 +297,7 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 20 | **FONC-P03** Évaluations standardisées | ❌ | OEMC / ISO-SMAF | Évaluation = formulaire versionné (item 8) signé | Saisie, signature, historique | Saisie à domicile (via l'item 23) | US-403 | Lot A3 🔄 (formulaires) puis A4 (signature) |
 | 21 | **FONC-P04** PI / PII / PSI | ❌ | Tout | Plan (objectifs, moyens, responsables, révisions) | Élaboration et révision du plan | Consultation du plan par l'usager | US-404 | Lot D1 ✅ (plans versionnés) |
 | 22 | **FONC-P05** Planification des visites | ❌ → 🟡 | Tout | Agenda, récurrence, réaffectation, détection des conflits | Agenda du coordonnateur | — | US-405 | E1 ✅ (disponibilités, ADR-0033); E2 ✅ (agenda, récurrence, conflits, ADR-0040); réaffectation : E3 ⏳ |
-| 23 | **FONC-P06** Terrain hors ligne | ❌ | Tout | API de synchronisation par lots idempotents (SLO-5) | — | **Application intervenant** : tournée du jour, documentation de visite hors ligne chiffrée, synchronisation sans perte | US-406, US-407 | Lot F ⏳ (après TI 4) |
+| 23 | **FONC-P06** Terrain hors ligne | ❌ → 🟡 | Chiffrement natif sur appareil, formulaires hors ligne, MDM | API de synchronisation par lots idempotents (SLO-5) | — | **Application intervenant** : tournée du jour, documentation de visite hors ligne chiffrée, synchronisation sans perte | US-406, US-407 | Lot F ✅ (ADR-0050) |
 | 24 | **FONC-P07** Notes : signature, cosignature, verrouillage | 🟡 | Signature, cosignature, verrouillage | Signature et cosignature selon le rôle exigé par la règle du type de document (ADR-0041 : la profession est consignée, non décisive); verrouillage par empreinte | Signature et cosignature à l'écran | Signature de la note de visite | US-408 | Lot A4 ✅ (plans, fiches); D2 ✅ (addenda, corrections); source « note » à ajouter au registre des types signables |
 | 25 | **FONC-P10** Fin d'épisode, transfert | 🟡 | Transfert inter-équipe | Transfert d'épisode (workflow), motif référentiel | Action de transfert | — | US-411 | Lot E3 ⏳ |
 | 26 | **FONC-P08** Statistiques I-CLSC | ❌ | Tout | Saisie des statistiques; extraction au format I-CLSC | Saisie et lot de transmission | Saisie en fin de visite | US-409 | Lot J ⛔ (QR-24) |
@@ -370,3 +370,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-20 | Lot TI 14 — Devis 13.11, 16.3, 16.4, 16.5, 14.7 | (agent) Nomenclature CycloneDX 1.6 : profil Maven `sbom` (cyclonedx-maven-plugin 2.9.1), scripts npm `sbom` (cyclonedx-npm 7.0.1, verrou seul), repli hors ligne testé (19 essais, 100 % des lignes) et `outils/produire-sbom.sh [--reseau]`; profil `vulnerabilites` (Dependency-Check 12.1.3, CVSS ≥ 7 : 0 sur l'API), `audit:vulnerabilites` (npm : 1 paquet élevé interface, 15 mobile), `.github/dependabot.yml`, workflow `securite-chaine-de-livraison.yml` (Trivy); politique des vulnérabilités et correctifs (≤ 21 jours, mesure compensatoire), registre avec exemple de rapport, processus de changement (ADR-0046). 13.11, 14.7, 16.3, 16.4, 16.5 📄 → 🟡. Vérifié : `mvn -o -q clean verify` vert (836 essais du démarrage), Karma 867/867 (lignes 97,5 %), générateur 19/19 |
 | 2026-11-20 | Lot E4 (US-413) — Devis 5.9, 5.10 | (agent) Charge de travail planifiée contre réalisée par équipe et par intervenant (période ≤ 92 jours, territoire de résidence, type d'activité), lue par un port sur la planification et les services rendus; attributions datées d'un usager à un intervenant en ajout seul (rôle `role-aupres-de-l-usager`, pivot exclusif), historique, charge par intervenant comparée à la cible du port d'attache, répartition par territoire et par programme (ADR-0045, Liquibase 091). 5.10 🟡 → ✅; 5.9 reste 🟡 (heures directes non distinguées : aucune donnée) |
 | 2026-11-20 | Lot TI 17 — Devis 23.5, 23.10 | (agent) Relais TURN sur 443/TLS : coturn distinct, TLS seul, borné au seul serveur média (`docker-compose.relais.yml`, hors pile par défaut); identifiants éphémères (HMAC-SHA1, 4 h, propres au participant) calculés par l'API sous `TELESOIN_RELAIS_SECRET` et remis avec le jeton d'appel au seul participant admis (`RelaisTurn`, `EmetteurJetonAvecRelais`, `AccesRelaisMedia`), démarrage refusé sans adresse `turns:…:443`; le client web les passe en `rtcConfig.iceServers`, rien sinon. Fiche réseau et déclaration 23.5 (`02_architecture/11_fiche_reseau_et_securite_des_postes.md`), ADR-0048. 23.5, 23.10 📄 → 🟡 : aucun essai réel derrière un pare-feu 443 possible ici; 443 public du relais, domaine et certificat dépendent de l'hébergeur |
+| 2026-11-20 | Lot F (US-406, US-407) — Devis 6.4, 6.8, 6.9 (16.11, 23.9) | (agent) Module « terrain » : `GET /api/terrain/tournee` (paquet minimisé : visites du jour et des jours réglés, nom, lieu de prestation, consignes et plans en vigueur, listes de saisie, échéance `expireA`) et `POST /api/terrain/synchronisations` (lot de 1 à 100, idempotent par identifiant client, version optimiste; conflit conservé au serveur avec tâche `SYNCHRONISATION` pour l'équipe; rejeu par les cas d'utilisation des services rendus et des notes, dans une transaction), Liquibase 094 `operation_de_terrain` en ajout seul, ADR-0050. Mobile : onglet « Ma tournée » (rôle intervenant), coffre AES-GCM à clé au trousseau avec refus par défaut, file persistée, états visibles, effacement à l'échéance, à la déconnexion et après accusé. 6.4, 6.8, 6.9 ❌ → 🟡; 16.11 ❌ → 🟡; 23.8 reste ❌ (MDM, question ouverte), 23.9 et 23.6 restent 🟡; FONC-P06 ❌ → 🟡 |

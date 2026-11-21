@@ -511,7 +511,7 @@
     {
       "id": "FONC-P06",
       "titre": "Terrain hors ligne",
-      "statut": "manquante",
+      "statut": "partielle",
       "story": "US-406, US-407",
       "critere": "L'intervenant documente sa tournée hors ligne et synchronise au retour."
     },

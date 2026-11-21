@@ -24,9 +24,9 @@
 |---|---:|---:|---:|---:|---:|
 | SOURCE (FONC-S) | 16 | 12 | 2 | 0 | 2 |
 | MANDAT (DYN) | 9 | 6 | 3 | 0 | 0 |
-| PROPOSITION SAD (FONC-P) | 14 | 4 | 7 | 3 | 0 |
+| PROPOSITION SAD (FONC-P) | 14 | 4 | 8 | 2 | 0 |
 | Transversales (FONC-T) | 7 | 4 | 3 | 0 | 0 |
-| **Total** | **46** | **26** | **15** | **3** | **2** |
+| **Total** | **46** | **26** | **16** | **2** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -79,7 +79,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-P03 | Évaluations standardisées | ❌ | — | OEMC / ISO-SMAF | fixme | US-403 |
 | FONC-P04 | Plan d'intervention / PSI | ✅ | **Lot D1 (2026-11-19, ADR-0030, Liquibase 077)** : plans typés par le référentiel `type-de-plan` (PTI, plan de soins, PI, PII, PSI semés); éléments (problématique liée ou non à la liste des problèmes, objectif, moyens, responsables — intervenant, équipe ou partenaire nommé —, échéance, résultats attendu et atteint, état actif/atteint/cessé avec motif); révisions en versions complètes en ajout seul (déclencheurs), date d'entrée en vigueur, auteur, chronologie et comparaison de deux versions; écran `/plans-d-intervention` | Signature et cosignature des versions livrées (lot A4, ADR-0041; niveau LCCJTI à décider); lecture mobile (lot F); gabarits normés (point ambigu 4.2); lien effectif à la demande de services (lot C) | `sad.spec.ts` › P04; `scenarios/plans-d-intervention.spec.ts`; `PlansDInterventionSurPostgresTest` | US-404 |
 | FONC-P05 | Planification des visites | 🟡 | **Lot E2 (2026-11-19, ADR-0040, Liquibase 086)** : interventions uniques ou récurrentes (règle bornée), occurrences matérialisées, conflits à l'assignation (chevauchement, indisponibilité, compétence, permission) avertis ou bloqués selon la règle de l'établissement, agenda unifié multimode par intervenant et par équipe (`/agenda`) | Réaffectation et transfert (lot E3); suivi du réalisé (lot G) | `scenarios/planification-et-agenda.spec.ts` | US-405 |
-| FONC-P06 | Terrain hors ligne | ❌ | — (l'application mobile est celle de l'usager) | Tout | fixme | US-406, US-407 |
+| FONC-P06 | Terrain hors ligne | 🟡 | **Lot F (2026-11-20, ADR-0050, Liquibase 094)** : `GET /api/terrain/tournee` (visites du jour, nom, lieu de prestation, consignes et plans en vigueur, listes de saisie, échéance) et `POST /api/terrain/synchronisations` (lot idempotent par identifiant client, version optimiste, conflit conservé avec tâche de réconciliation); onglet mobile « Ma tournée » (`telesoin-mobile/src/ecrans/MaTournee.tsx`), coffre AES-GCM à clé au trousseau avec refus par défaut, file persistée et états visibles. Tests : `TourneeTest`, `TourneeApplicationTest`, `TourneeSurPostgresTest`, BDD des trois modules, `npm test` du mobile. | Trousseau (`expo-secure-store`) et chiffrement natifs à installer — d'ici là mémoire seule; formulaires hors ligne; détection du réseau; écran de réconciliation; MDM (question 23.8) | `npm test` (mobile); aucun écran web | US-406, US-407 |
 | FONC-P07 | Notes évolutives, correction tracée | 🟡 | `DocumenterUneIntervention` : note non modifiable, correction ajoutée et liée (AD-24); signature, cosignature et approbation des plans et fiches livrées (lot A4, ADR-0041) | Signature, cosignature et verrouillage **des notes** : source « note » (notes et addenda du lot D2) à ajouter au registre des types signables | `sad.spec.ts` › P07 | US-408 |
 | FONC-P08 | Statistiques I-CLSC | ❌ | — | Tout | fixme | US-409 |
 | FONC-P09 | Services d'aide, équipements | 🟡 | Parc d'appareils (cycle logistique) | Services d'aide, EÉSAD, fournitures | `sad.spec.ts` › P09 | US-410 |

@@ -36,12 +36,19 @@ public class EtablissementsDEssai {
     }
 
     public IdentifiantEtablissement nouveau() {
+        return nouveauSans(null);
+    }
+
+    /** Un établissement neuf où tous les modules sont actifs, sauf celui-ci (et ceux qui le requièrent). */
+    public IdentifiantEtablissement nouveauSans(String moduleEteint) {
         IdentifiantEtablissement code =
                 new IdentifiantEtablissement("B-" + UUID.randomUUID().toString().substring(0, 8));
         etablissements.enregistrer(Etablissement.inscrire(code, "Établissement de scénario " + code,
                 "essai.bdd", Instant.now()));
         Map<CleDeModule, ActivationDeModule> tous = new TreeMap<>();
-        catalogue.modules().stream().filter(module -> !module.socle()).forEach(module ->
+        catalogue.modules().stream().filter(module -> !module.socle())
+                .filter(module -> !module.cle().equals(moduleEteint == null ? null : new CleDeModule(moduleEteint)))
+                .forEach(module ->
                 tous.put(module.cle(), new ActivationDeModule(module.cle(), LocalDate.of(2000, 1, 1), null)));
         modulesDuTenant.enregistrer(new ModulesDuTenant(code, tous));
         return code;
