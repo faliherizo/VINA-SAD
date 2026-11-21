@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.domain.tache.NoteDeRealisation;
 import ca.vinaitsolution.telesoin.domain.tache.Tache;
 import ca.vinaitsolution.telesoin.domain.tache.TransitionDeTache;
 import jakarta.persistence.Column;
@@ -68,6 +69,16 @@ public class TransitionDeTacheJpa {
     @Column(name = "intervenant_apres", length = 128)
     private String intervenantApres;
 
+    /** Liquibase 096 : la note de réalisation, sur la seule transition qui achève la tâche (Devis 5.7). */
+    @Column(name = "realisation_constat", length = NoteDeRealisation.CONSTAT_MAXIMAL)
+    private String realisationConstat;
+
+    @Column(name = "realisation_duree_minutes")
+    private Integer realisationDureeMinutes;
+
+    @Column(name = "realisation_realisee_a")
+    private Instant realisationRealiseeA;
+
     /** Pour Hibernate : une ligne relue n'est jamais construite autrement. */
     protected TransitionDeTacheJpa() {
     }
@@ -91,10 +102,18 @@ public class TransitionDeTacheJpa {
             this.intervenantAvant = pas.reassignation().intervenantAvant();
             this.intervenantApres = pas.reassignation().intervenantApres();
         }
+        pas.noteDeRealisation().ifPresent(note -> {
+            this.realisationConstat = note.constat();
+            this.realisationDureeMinutes = note.dureeEnMinutes();
+            this.realisationRealiseeA = note.realiseeA();
+        });
     }
 
     TransitionDeTache versDomaine() {
         return new TransitionDeTache(identifiant, de, vers, transition, versionDuCycle, auteur, survenueA, motif,
-                estReassignation ? new TransitionDeTache.ChangementDePorteur(intervenantAvant, intervenantApres) : null);
+                estReassignation ? new TransitionDeTache.ChangementDePorteur(intervenantAvant, intervenantApres) : null,
+                // La base garantit la note entière ou absente (Liquibase 096) : le constat suffit à la reconnaître.
+                realisationConstat == null ? null
+                        : new NoteDeRealisation(realisationConstat, realisationDureeMinutes, realisationRealiseeA));
     }
 }

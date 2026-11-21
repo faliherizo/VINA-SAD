@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -61,7 +61,31 @@ export interface VueTransition {
   readonly code: string;
   readonly libelle: string;
   readonly motifExige: boolean;
+  /** Vrai si elle achève la tâche : l'écran demande alors la note de réalisation (Devis 5.7). */
+  readonly realisationExigee: boolean;
 }
+
+/**
+ * La note de réalisation saisie à l'achèvement (Devis 5.7, ADR-0052). La date et l'heure sont celles
+ * de l'établissement (« AAAA-MM-JJTHH:MM »), que le serveur lit à son fuseau.
+ */
+export interface Realisation {
+  readonly constat: string;
+  readonly dureeEnMinutes: number | null;
+  readonly realiseeLe: string;
+}
+
+/** La note de réalisation relue à l'historique : date et heure au fuseau de l'établissement. */
+export interface VueRealisation {
+  readonly constat: string;
+  readonly dureeEnMinutes: number | null;
+  readonly realiseeLe: string;
+  readonly fuseau: string;
+  readonly realiseeA: string;
+}
+
+/** Ce que dit le serveur d'un refus, en clair; à défaut, une phrase qui dit quoi faire. */
+const REFUS_SANS_DETAIL = 'La réalisation n’a pas pu être consignée. Vérifiez la saisie, puis réessayez.';
 
 /** Nature d'un pas d'historique : l'écran ne la devine pas à partir de champs absents. */
 export type NatureDEtape = 'OUVERTURE' | 'TRANSITION' | 'REASSIGNATION';
@@ -86,6 +110,8 @@ export interface VueEtapeDeTache {
   readonly auteur: string;
   readonly survenueA: string;
   readonly motif: string | null;
+  /** La note de réalisation, sur la seule étape qui a achevé la tâche (Devis 5.7). */
+  readonly realisation: VueRealisation | null;
 }
 
 /** L'historique conservé d'une tâche, et s'il est complet — une tâche reprise ne l'est pas. */
@@ -171,6 +197,34 @@ export class ServiceTaches {
       `${transition.libelle} : fait.`,
       motif ? { motif } : {},
     );
+  }
+
+  /**
+   * Achève la tâche en documentant sa réalisation (Devis 5.7). Rend `null` si elle est consignée, ou
+   * la raison du refus telle que le serveur l'a rédigée : l'écran l'affiche à côté de la saisie, que
+   * la personne n'a pas à retaper.
+   */
+  async achever(
+    identifiant: string,
+    transition: VueTransition,
+    realisation: Realisation,
+  ): Promise<string | null> {
+    try {
+      await firstValueFrom(
+        this.http.post(
+          urlApi(
+            `/api/taches/${encodeURIComponent(identifiant)}/transitions/${encodeURIComponent(transition.code)}`,
+          ),
+          { realisation },
+        ),
+      );
+    } catch (erreur) {
+      const detail = erreur instanceof HttpErrorResponse ? erreur.error?.detail : null;
+      return typeof detail === 'string' && detail.trim() ? detail : REFUS_SANS_DETAIL;
+    }
+    this.notifications.succes(`${transition.libelle} : fait, réalisation consignée.`);
+    await this.rafraichir();
+    return null;
   }
 
   /**
