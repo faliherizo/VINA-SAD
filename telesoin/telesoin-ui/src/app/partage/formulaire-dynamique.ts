@@ -133,7 +133,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
                 }
                 <button
                   type="button"
-                  class="ts-bouton ts-bouton--secondaire"
+                  class="ts-bouton"
                   (click)="retirerLaLigne(bloc.section, rang)"
                 >
                   Retirer la ligne {{ rang }}
@@ -142,7 +142,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
             }
             <button
               type="button"
-              class="ts-bouton ts-bouton--secondaire"
+              class="ts-bouton"
               [disabled]="rangsDe(bloc.section).length >= bloc.section.maximum"
               (click)="ajouterUneLigne(bloc.section)"
             >
@@ -344,7 +344,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
       color: var(--ts-texte-attenue);
     }
     .erreur {
-      color: var(--ts-danger, #b3261e);
+      color: var(--ts-critique);
       font-weight: 600;
     }
     .calcul output {
@@ -352,7 +352,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
       overflow-wrap: anywhere;
     }
     .erreurs {
-      border: 2px solid var(--ts-danger, #b3261e);
+      border: 2px solid var(--ts-critique);
       border-radius: 0.5rem;
       padding: var(--ts-espace-3);
       overflow-wrap: anywhere;

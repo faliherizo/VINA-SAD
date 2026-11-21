@@ -214,7 +214,7 @@ const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
     .choix { inline-size: 1.5rem; block-size: 1.5rem; }
     fieldset > button { justify-self: start; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
-    .refus { border: 2px solid var(--ts-danger, #b3261e); border-radius: 0.5rem; padding: var(--ts-espace-3); margin: 0 0 var(--ts-espace-3); }
+    .refus { border: 2px solid var(--ts-critique); border-radius: 0.5rem; padding: var(--ts-espace-3); margin: 0 0 var(--ts-espace-3); }
   `,
 })
 export class CyclesDeVie implements OnInit {

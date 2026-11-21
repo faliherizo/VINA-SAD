@@ -907,7 +907,7 @@ interface QuestionEditable {
       flex-wrap: wrap;
       gap: var(--ts-espace-3);
       border: 1px solid var(--ts-bordure);
-      border-radius: var(--ts-rayon, 0.5rem);
+      border-radius: var(--ts-rayon-m);
       padding: var(--ts-espace-3);
       margin: var(--ts-espace-3) 0 0;
     }

@@ -65,7 +65,7 @@ let compteur = 0;
 
     .erreur {
       margin: var(--ts-espace-1) 0 0;
-      color: var(--ts-texte-erreur, var(--ts-danger));
+      color: var(--ts-critique);
       font-size: var(--ts-taille-s);
     }
   `,

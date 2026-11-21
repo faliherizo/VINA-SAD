@@ -204,7 +204,7 @@ export class ServiceRapports {
     this.relire();
   }
 
-  async produire(code: string): Promise<void> {
+  private async produire(code: string): Promise<void> {
     this.chargementEnCours.set(true);
     this.detailCourant.set(null);
     try {

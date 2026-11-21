@@ -158,7 +158,7 @@ import {
     }
 
     .alerte {
-      color: var(--ts-texte-erreur, var(--ts-danger));
+      color: var(--ts-critique);
       font-weight: var(--ts-graisse-moyenne);
     }
   `,

@@ -338,7 +338,7 @@ export interface RapportDImport {
       min-height: 44px;
       padding: var(--ts-espace-2);
       border: 1px solid transparent;
-      border-radius: var(--ts-rayon, 6px);
+      border-radius: var(--ts-rayon-m);
       background: none;
       color: inherit;
       font: inherit;
@@ -454,7 +454,7 @@ export interface RapportDImport {
     }
 
     .refus {
-      border: 2px solid var(--ts-danger, #b3261e);
+      border: 2px solid var(--ts-critique);
       border-radius: 0.5rem;
       padding: var(--ts-espace-3);
     }

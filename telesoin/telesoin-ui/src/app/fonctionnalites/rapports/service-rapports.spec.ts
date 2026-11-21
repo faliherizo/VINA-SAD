@@ -112,7 +112,7 @@ describe('Rapports, vues et détail', () => {
     await charge;
     expect(service.catalogue()).toEqual([]);
 
-    const produit = service.produire('parc');
+    const produit = service.choisir('parc');
     http.expectOne((r) => r.url === urlApi('/api/rapports/parc')).flush('non', { status: 403, statusText: 'Refusé' });
     await produit;
     expect(service.rapport()).toBeNull();

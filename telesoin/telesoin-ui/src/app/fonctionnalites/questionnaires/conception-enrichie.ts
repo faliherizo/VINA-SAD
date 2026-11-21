@@ -121,14 +121,14 @@ const AUCUNE: Selection = {
               />
             </div>
           }
-          <button type="button" class="ts-bouton ts-bouton--secondaire" (click)="retirerSection(rang)">
+          <button type="button" class="ts-bouton" (click)="retirerSection(rang)">
             Retirer la section {{ rang + 1 }}
           </button>
         </fieldset>
       }
       <button
         type="button"
-        class="ts-bouton ts-bouton--secondaire"
+        class="ts-bouton"
         [id]="p() + '-ajouter-section'"
         (click)="ajouterSection()"
       >
@@ -193,7 +193,7 @@ const AUCUNE: Selection = {
               }
             </select>
           </div>
-          <button type="button" class="ts-bouton ts-bouton--secondaire" (click)="retirerValidation(rang)">
+          <button type="button" class="ts-bouton" (click)="retirerValidation(rang)">
             Retirer la validation {{ rang + 1 }}
           </button>
         </fieldset>
@@ -201,7 +201,7 @@ const AUCUNE: Selection = {
       <div class="actions">
         <button
           type="button"
-          class="ts-bouton ts-bouton--secondaire"
+          class="ts-bouton"
           [id]="p() + '-ajouter-validation'"
           (click)="ajouterValidation()"
         >
@@ -279,7 +279,7 @@ const AUCUNE: Selection = {
           />
           <button
             type="button"
-            class="ts-bouton ts-bouton--secondaire"
+            class="ts-bouton"
             [id]="p() + '-verifier'"
             (click)="verifier(reponsesEssai())"
           >

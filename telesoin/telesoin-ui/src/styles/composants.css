@@ -307,6 +307,14 @@ textarea.ts-champ__controle {
   color: var(--ts-texte-attenue);
 }
 
+/* Les gestes de la page, à droite du titre; ils passent dessous quand la largeur manque. */
+.ts-entete-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ts-espace-2);
+}
+
 /* --------------------------------------------------------------------- Onglets
 
    Jeu d'onglets conforme au motif ARIA : un seul est atteignable à la

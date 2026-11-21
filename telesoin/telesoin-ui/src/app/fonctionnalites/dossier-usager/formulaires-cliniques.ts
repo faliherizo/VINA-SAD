@@ -100,7 +100,7 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                 </span>
                 <button
                   type="button"
-                  class="ts-bouton ts-bouton--secondaire"
+                  class="ts-bouton"
                   [attr.aria-label]="'Reprendre la saisie ' + titreDe(brouillon.codeFormulaire)"
                   (click)="reprendre(brouillon.identifiant)"
                 >
@@ -128,7 +128,7 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
               <button
                 id="enregistrer-brouillon"
                 type="button"
-                class="ts-bouton ts-bouton--secondaire"
+                class="ts-bouton"
                 (click)="enregistrerMaintenant(courante)"
               >
                 Enregistrer le brouillon
@@ -136,7 +136,7 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
               <button
                 id="abandonner-saisie"
                 type="button"
-                class="ts-bouton ts-bouton--secondaire"
+                class="ts-bouton"
                 (click)="abandonner(courante)"
               >
                 Abandonner la saisie
@@ -250,14 +250,14 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                         libelleEnvoi="Enregistrer la correction"
                         (soumis)="corriger(fiche, $event)"
                       />
-                      <button type="button" class="ts-bouton ts-bouton--secondaire" (click)="fermerLaCorrection()">
+                      <button type="button" class="ts-bouton" (click)="fermerLaCorrection()">
                         Renoncer à la correction
                       </button>
                     </div>
                   } @else {
                     <button
                       type="button"
-                      class="ts-bouton ts-bouton--secondaire"
+                      class="ts-bouton"
                       [attr.aria-label]="'Corriger la fiche ' + fiche.titre + ' du ' + (fiche.rempliA | date: 'd MMM y, HH:mm')"
                       (click)="ouvrirLaCorrection(fiche)"
                     >

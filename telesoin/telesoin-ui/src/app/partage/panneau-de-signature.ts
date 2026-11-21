@@ -123,7 +123,7 @@ const MESSAGES: Readonly<Record<ActionDeSignature, string>> = {
       font-size: var(--ts-taille-s);
     }
     .empreinte {
-      font-family: var(--ts-police-chasse-fixe, monospace);
+      font-family: var(--ts-police-chiffres);
     }
     .erreur {
       color: var(--ts-critique);
