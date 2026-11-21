@@ -50,11 +50,21 @@ public class PerimetreDeLaDestruction {
             "journal_effacement", CONSERVATION_DES_PREUVES,
             "journal_effacement_table", CONSERVATION_DES_PREUVES);
 
+    private static final String SESSIONS = "Sessions HTTP partagées (ADR-0049) : éphémères, expirées au plus tard après 8 h "
+            + "d'inactivité et effacées dans la minute; un compte détruit ne peut plus rien faire de la sienne, "
+            + "FiltreSessionEnVigueur la ferme à la requête suivante.";
+
     private static final Map<String, String> HORS_DES_DONNEES = Map.of(
             "databasechangelog", "Historique technique des migrations du schéma, commun à la plateforme.",
             "databasechangeloglock", "Verrou technique des migrations.",
             "modele_parametrage", "Modèle de paramétrage de l'exploitation, sans renseignement personnel; son application "
-                    + "à l'établissement (rapport_application_modele) est effacée.");
+                    + "à l'établissement (rapport_application_modele) est effacée.",
+            "spring_session", SESSIONS,
+            "spring_session_attributes", SESSIONS,
+            "verrou_ordonnanceur", "Verrou des tâches planifiées de la plateforme (ADR-0049) : un nom de tâche, des "
+                    + "instants et un nom d'hôte, sans renseignement personnel.",
+            "compteur_de_debit", "Compteurs de quotas (ADR-0049) : empreintes de clients, jamais en clair, et nombres "
+                    + "de requêtes; chaque fenêtre est effacée dans la minute qui suit sa fin.");
 
     private static final String COMMUNE = "Référentiel commun à tous les établissements, sans ligne propre à celui-ci.";
 

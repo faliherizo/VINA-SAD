@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.mesure.EchoirOccurrencesAttendues;
 import ca.vinaitsolution.telesoin.application.securite.DetecterLesEvenementsDeSecurite;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +16,11 @@ import org.springframework.stereotype.Component;
  * <p>C'est ce traitement qui fait apparaître le statut « non prise ». Une mesure retransmise plus
  * tard, portant une heure de prise dans la fenêtre, fera ensuite basculer l'occurrence en « prise
  * mais non transmise » — la distinction demandée à la question 5 de l'avis.
+ *
+ * <p>Plusieurs instances de l'API peuvent tourner ensemble (Devis 17.5, ADR-0049) : chaque passage
+ * est pris sous un verrou en base, tenu au moins jusqu'à peu avant le passage suivant. Une seule
+ * instance l'exécute, et deux instances déphasées ne le doublent pas — un rappel n'est pas envoyé
+ * deux fois parce que la plateforme a été mise à l'échelle.
  */
 @Component
 public class OrdonnanceurEcheances {
@@ -43,6 +49,8 @@ public class OrdonnanceurEcheances {
      * s'efface à la connexion suivante; un passage plus espacé que lui laisserait filer des verrouillages.
      */
     @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.securite-ms:300000}")
+    @SchedulerLock(name = "detecter-les-evenements-de-securite",
+            lockAtLeastFor = "${telesoin.ordonnanceur.securite-verrou:PT4M}")
     public void detecterLesEvenementsDeSecurite() {
         int proposees = detecterLesEvenementsDeSecurite.executer();
         if (proposees > 0) {
@@ -51,6 +59,8 @@ public class OrdonnanceurEcheances {
     }
 
     @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.echeances-ms:300000}")
+    @SchedulerLock(name = "faire-echoir-les-occurrences",
+            lockAtLeastFor = "${telesoin.ordonnanceur.echeances-verrou:PT4M}")
     public void faireEchoirLesOccurrences() {
         int basculees = echoirOccurrencesAttendues.executer();
         if (basculees > 0) {
@@ -81,6 +91,8 @@ public class OrdonnanceurEcheances {
      * n'avancerait rien et multiplierait les lectures de la table pour rien.
      */
     @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.notifications-ms:900000}")
+    @SchedulerLock(name = "notifier-les-mesures-manquees",
+            lockAtLeastFor = "${telesoin.ordonnanceur.notifications-verrou:PT14M}")
     public void notifierLesMesuresManquees() {
         int remises = notifierLesMesuresManquees.executer();
         if (remises > 0) {
@@ -89,6 +101,8 @@ public class OrdonnanceurEcheances {
     }
 
     @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.appels-ms:60000}")
+    @SchedulerLock(name = "clore-les-appels-sans-reponse",
+            lockAtLeastFor = "${telesoin.ordonnanceur.appels-verrou:PT50S}")
     public void cloreLesAppelsSansReponse() {
         int clos = passerUnAppel.cloreLesAppelsSansReponse();
         if (clos > 0) {

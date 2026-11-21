@@ -1,0 +1,120 @@
+package ca.vinaitsolution.telesoin;
+
+import ca.vinaitsolution.telesoin.application.debit.CompteurDeTentativesParQuota;
+import ca.vinaitsolution.telesoin.application.debit.CompteurParFenetre;
+import ca.vinaitsolution.telesoin.application.debit.ConsommerUnQuota;
+import ca.vinaitsolution.telesoin.application.identite.CompteurDeTentatives;
+import ca.vinaitsolution.telesoin.domain.debit.Quota;
+import ca.vinaitsolution.telesoin.domain.journal.FonctionDEmpreinte;
+import ca.vinaitsolution.telesoin.infrastructure.debit.CompteurParFenetreEnMemoire;
+import ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.ValiditeDesSessions;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.ValiditeDesSessionsDuConteneur;
+import java.time.Clock;
+import java.time.Duration;
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
+import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
+import org.springframework.session.jdbc.PostgreSqlJdbcIndexedSessionRepositoryCustomizer;
+
+/**
+ * Haute disponibilité de l'API (Devis 17.5, 19.2; ADR-0049) : ce qu'il faut pour que plusieurs
+ * instances servent ensemble sans se contredire.
+ *
+ * <ul>
+ *   <li><strong>Sessions</strong> — en base (Spring Session JDBC, Liquibase 093), réglées par
+ *       {@code application.yml} : une instance qui tombe ne déconnecte personne;</li>
+ *   <li><strong>tâches planifiées</strong> — chacune sous un verrou en base (ShedLock) : une seule
+ *       instance l'exécute à la fois, à l'horloge de la base;</li>
+ *   <li><strong>quotas et freins d'authentification</strong> — comptés en base pour toutes les
+ *       instances ({@code telesoin.debit.compteur=partage}, défaut), ou par instance sur le poste de
+ *       développement et dans les essais ({@code instance}).</li>
+ * </ul>
+ */
+@Configuration
+@EnableSchedulerLock(defaultLockAtMostFor = "PT30M")
+public class ConfigurationHauteDisponibilite {
+
+    static final String COMPTEUR = "telesoin.debit.compteur";
+
+    @Bean
+    public LockProvider verrouDesTachesPlanifiees(JdbcTemplate jdbc) {
+        return new JdbcTemplateLockProvider(JdbcTemplateLockProvider.Configuration.builder()
+                .withJdbcTemplate(jdbc)
+                .withTableName("verrou_ordonnanceur")
+                .withColumnNames(new JdbcTemplateLockProvider.ColumnNames(
+                        "nom", "verrouille_jusqua", "verrouille_a", "verrouille_par"))
+                .usingDbTime()
+                .build());
+    }
+
+    /**
+     * Écriture des attributs de session par {@code insert … on conflict} : deux requêtes simultanées
+     * d'une même session ne se heurtent plus sur la clé de l'attribut. Sans effet hors PostgreSQL :
+     * le poste de développement garde la session en mémoire.
+     */
+    @Bean
+    public PostgreSqlJdbcIndexedSessionRepositoryCustomizer sessionsSurPostgres() {
+        return new PostgreSqlJdbcIndexedSessionRepositoryCustomizer();
+    }
+
+    /**
+     * Validité des sessions des connexions temps réel : relue en base quand les sessions y sont
+     * partagées, demandée au conteneur sinon.
+     */
+    @Bean
+    public ValiditeDesSessions validiteDesSessions(ObjectProvider<SessionRepository<? extends Session>> magasin) {
+        SessionRepository<? extends Session> partage = magasin.getIfAvailable();
+        return partage == null ? new ValiditeDesSessionsDuConteneur() : new ValiditeDesSessionsPartagees(partage);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = COMPTEUR, havingValue = "partage", matchIfMissing = true)
+    public CompteurParFenetre compteurPartage(JdbcTemplate jdbc) {
+        return new CompteurParFenetreJdbc(jdbc);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = COMPTEUR, havingValue = "instance")
+    public CompteurParFenetre compteurDeLInstance() {
+        return new CompteurParFenetreEnMemoire();
+    }
+
+    @Bean
+    public ConsommerUnQuota consommerUnQuota(CompteurParFenetre compteur, FonctionDEmpreinte empreintes,
+                                             Clock horloge) {
+        return new ConsommerUnQuota(compteur, empreintes, horloge);
+    }
+
+    @Bean
+    public ReglesDeQuota reglesDeQuota(
+            @Value("${telesoin.quota.compte-requetes:1200}") int parCompte,
+            @Value("${telesoin.quota.adresse-requetes:600}") int parAdresse,
+            @Value("${telesoin.quota.fenetre-secondes:60}") long fenetre) {
+        Duration duree = Duration.ofSeconds(fenetre);
+        return new ReglesDeQuota(new Quota(parCompte, duree), new Quota(parAdresse, duree));
+    }
+
+    /** Frein des tentatives d'authentification compté pour toutes les instances (Devis 18.14). */
+    @Bean
+    @ConditionalOnProperty(name = COMPTEUR, havingValue = "partage", matchIfMissing = true)
+    public CompteurDeTentatives tentativesPartagees(ConsommerUnQuota quotas) {
+        return new CompteurDeTentativesParQuota(quotas);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = COMPTEUR, havingValue = "instance")
+    public CompteurDeTentatives tentativesDeLInstance(Clock horloge) {
+        return new CompteurDeTentativesEnMemoire(horloge);
+    }
+}

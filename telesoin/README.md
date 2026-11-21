@@ -13,6 +13,7 @@ lots 0 à 3 de la [feuille de route](../docs/roadmap-implantation.md).
 | [`telesoin-mobile/`](telesoin-mobile/) | React Native 0.86 · Expo 57 · TypeScript strict | Application du domicile — connexion par mot de passe, file d'envoi hors connexion, six écrans |
 | [`simulateur-objets/`](simulateur-objets/) | Python 3.11, sans dépendance | Objets connectés simulés — protocoles et formats réels |
 | [`docker-compose.yml`](docker-compose.yml) | PostgreSQL 16 · JRE 21 · nginx non privilégié · LiveKit | Pile complète en conteneurs |
+| [`docker-compose.relais.yml`](docker-compose.relais.yml) | coturn 4.6 · TLS seul | Relais TURN sur 443/TLS des appels, ajouté à la pile en production (ADR-0048) |
 
 **État vérifié** — **786 essais côté serveur**, couverture agrégée **94,4 % de lignes** sous porte
 de qualité automatisée ; **553 scénarios de bout en bout** sur interface simulée, dont
@@ -113,6 +114,9 @@ cd telesoin-ui     && npm run verifier-jetons   # aucun jeton de conception invo
 cd telesoin-ui     && npm run verifier-classes  # aucune classe du système de conception employée sans être définie
 cd telesoin-ui     && npm run verifier-adresses # aucune adresse d'API orpheline
 cd telesoin-ui     && npm run verifier-methodes # aucune méthode de service qu'aucun écran n'appelle
+outils/produire-sbom.sh [--reseau]               # nomenclature CycloneDX → livrables/sbom (ADR-0046)
+cd telesoin-api    && mvn -P vulnerabilites -DskipTests verify   # OWASP Dependency-Check, échec à CVSS ≥ 7
+cd telesoin-ui     && npm run audit:vulnerabilites               # npm audit (idem dans telesoin-mobile)
 ```
 
 Les scénarios de bout en bout répondent sur des **fixtures JSON** (`telesoin-ui/e2e/donnees`) plutôt

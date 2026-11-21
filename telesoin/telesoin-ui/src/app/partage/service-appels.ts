@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Room, RoomEvent, Track } from 'livekit-client';
+import { Room, RoomConnectOptions, RoomEvent, Track } from 'livekit-client';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
@@ -39,6 +39,18 @@ export interface VueAppel {
   readonly enregistre: boolean;
 }
 
+/**
+ * Accès au relais média (TURN) remis avec le jeton d'entrée (ADR-0048).
+ *
+ * <p>Ses identifiants sont éphémères et propres à la personne : le secret du relais reste au
+ * serveur. C'est par lui qu'un poste dont le pare-feu n'ouvre que le 443 sortant joint l'appel.
+ */
+interface AccesRelais {
+  readonly adresses: readonly string[];
+  readonly utilisateur: string;
+  readonly motDePasse: string;
+}
+
 interface VueAcces {
   readonly appel: VueAppel;
   readonly jeton: string;
@@ -46,6 +58,31 @@ interface VueAcces {
   readonly adresseServeur: string;
   readonly expireA: string;
   readonly peutPublier: boolean;
+  readonly relais?: readonly AccesRelais[];
+}
+
+/**
+ * Options de connexion à la salle : les relais annoncés par le serveur, ou aucune option.
+ *
+ * <p>Sans relais, rien n'est transmis — pas même une liste vide : la bibliothèque du serveur média
+ * ne retient les serveurs ICE annoncés par celui-ci que si le client n'en a fourni aucune liste, et
+ * une liste vide l'en priverait.
+ */
+function optionsDeConnexion(
+  relais: readonly AccesRelais[] | undefined,
+): RoomConnectOptions | undefined {
+  if (!relais?.length) {
+    return undefined;
+  }
+  return {
+    rtcConfig: {
+      iceServers: relais.map((acces) => ({
+        urls: [...acces.adresses],
+        username: acces.utilisateur,
+        credential: acces.motDePasse,
+      })),
+    },
+  };
 }
 
 /** Piste distante rattachée à un participant, telle que l'écran doit l'afficher. */
@@ -227,7 +264,7 @@ export class ServiceAppels {
       const salle = this.fabriqueDeSalle();
       this.brancherLesEvenements(salle);
 
-      await salle.connect(acces.adresseServeur, acces.jeton);
+      await salle.connect(acces.adresseServeur, acces.jeton, optionsDeConnexion(acces.relais));
       this.salle = salle;
 
       // Le micro d'abord : un appel sans micro n'est pas un appel, et son échec est le seul qui

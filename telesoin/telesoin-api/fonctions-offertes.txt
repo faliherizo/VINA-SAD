@@ -17,6 +17,8 @@ ecran MOBILE sante
 ecran MOBILE taches
 ecran WEB /administration
 ecran WEB /agenda
+ecran WEB /charge-de-travail
+ecran WEB /charges-de-cas
 ecran WEB /cohorte
 ecran WEB /consentements
 ecran WEB /conservation
@@ -44,6 +46,7 @@ ecran WEB /integration
 ecran WEB /interpretations
 ecran WEB /journal
 ecran WEB /listes-d-attente
+ecran WEB /mandats-partenaires
 ecran WEB /mes-acces
 ecran WEB /messagerie
 ecran WEB /mon-horaire
@@ -54,7 +57,9 @@ ecran WEB /organisation
 ecran WEB /parametres
 ecran WEB /parametres-locaux
 ecran WEB /parc
+ecran WEB /partenaires
 ecran WEB /plans-d-intervention
+ecran WEB /portail-partenaire
 ecran WEB /protocoles
 ecran WEB /questionnaires
 ecran WEB /rapports
@@ -106,6 +111,9 @@ http GET /api/appels/compteurs
 http GET /api/appels/usagers/{identifiantUsager}
 http GET /api/appels/usagers/{identifiantUsager}/correspondants
 http GET /api/appels/usagers/{identifiantUsager}/ouverts
+http GET /api/charges/cas
+http GET /api/charges/cas/usagers/{usager}
+http GET /api/charges/travail
 http GET /api/communication/mes-conversations
 http GET /api/communication/reglage-des-rappels
 http GET /api/communication/usagers/{identifiantUsager}/messages
@@ -179,6 +187,7 @@ http GET /api/interpretations/{identifiant}
 http GET /api/interventions/charge
 http GET /api/interventions/types-permis
 http GET /api/interventions/usagers/{identifiantUsager}
+http GET /api/mandats-partenaires
 http GET /api/mon-compte
 http GET /api/navigation
 http GET /api/navigation/modules
@@ -198,6 +207,8 @@ http GET /api/organisation/territoires
 http GET /api/parc
 http GET /api/parc/compteurs
 http GET /api/parc/usagers/{identifiantUsager}
+http GET /api/partenaires
+http GET /api/partenaires/{partenaire}
 http GET /api/planification/agenda
 http GET /api/planification/equipes
 http GET /api/planification/equipes/{equipe}/agenda
@@ -208,6 +219,7 @@ http GET /api/plans-d-intervention/usagers/{usager}
 http GET /api/plans-d-intervention/usagers/{usager}/{plan}
 http GET /api/plans-d-intervention/usagers/{usager}/{plan}/comparaison
 http GET /api/plans-d-intervention/usagers/{usager}/{plan}/versions/{numero}
+http GET /api/portail-partenaire
 http GET /api/profils/moi
 http GET /api/profils/{identifiant}
 http GET /api/profils/{identifiant}/photo
@@ -253,6 +265,7 @@ http GET /api/second-facteur
 http GET /api/services-rendus/corrections
 http GET /api/services-rendus/ecarts
 http GET /api/services-rendus/occurrences/{occurrence}
+http GET /api/services-rendus/partenaire/occurrences
 http GET /api/session
 http GET /api/session/federation
 http GET /api/session/federation/depart
@@ -307,6 +320,8 @@ http POST /api/appels/{identifiant}/entree
 http POST /api/appels/{identifiant}/fin
 http POST /api/appels/{identifiant}/sortie
 http POST /api/assistant/usagers/{identifiantUsager}/questions
+http POST /api/charges/cas/attributions
+http POST /api/charges/cas/attributions/{attribution}/fin
 http POST /api/communication/messages/{identifiantMessage}/lecture
 http POST /api/communication/usagers/{identifiantUsager}/messages
 http POST /api/conservation/calendrier
@@ -390,6 +405,9 @@ http POST /api/interpretations/{identifiant}/revue
 http POST /api/interventions/usagers/{identifiantUsager}
 http POST /api/interventions/{identifiant}/addenda
 http POST /api/interventions/{identifiant}/rectification
+http POST /api/mandats-partenaires/signalements/{signalement}/prise-en-charge
+http POST /api/mandats-partenaires/{mandat}/fin
+http POST /api/mandats-partenaires/{mandat}/messages
 http POST /api/objets-connectes/appairages
 http POST /api/objets-connectes/appairages/{numeroDeSerie}/cloture
 http POST /api/objets-connectes/banc-essai
@@ -407,6 +425,11 @@ http POST /api/parc/{numeroDeSerie}/defaut
 http POST /api/parc/{numeroDeSerie}/desinfection
 http POST /api/parc/{numeroDeSerie}/recuperation
 http POST /api/parc/{numeroDeSerie}/remise-en-stock
+http POST /api/partenaires
+http POST /api/partenaires/{partenaire}/comptes
+http POST /api/partenaires/{partenaire}/comptes/{rattachement}/retrait
+http POST /api/partenaires/{partenaire}/ententes
+http POST /api/partenaires/{partenaire}/versions
 http POST /api/planification/intervenants/{intervenant}/competences
 http POST /api/planification/interventions
 http POST /api/planification/occurrences/{occurrence}/annulation
@@ -414,6 +437,10 @@ http POST /api/planification/occurrences/{occurrence}/assignation
 http POST /api/planification/occurrences/{occurrence}/deplacement
 http POST /api/plans-d-intervention/usagers/{usager}
 http POST /api/plans-d-intervention/usagers/{usager}/{plan}/versions
+http POST /api/portail-partenaire/mandats/{mandat}/messages
+http POST /api/portail-partenaire/mandats/{mandat}/signalements
+http POST /api/portail-partenaire/orientations/{orientation}/commentaires
+http POST /api/portail-partenaire/orientations/{orientation}/reponse
 http POST /api/profils/moi/photo
 http POST /api/protocoles
 http POST /api/protocoles/{code}/publication
@@ -496,6 +523,7 @@ http PUT /api/rapports/vues/{identifiant}
 http PUT /api/registre-usagers/{identifiant}/fiche
 http PUT /api/registre-usagers/{identifiant}/rattachement
 
+module charges
 module communication
 module conservation
 module demandes
@@ -508,6 +536,7 @@ module identite
 module modele
 module objets-connectes
 module organisation
+module partenaires
 module planification
 module plateforme
 module questionnaires

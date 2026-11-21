@@ -6,6 +6,7 @@ import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_EXTRACTION;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_INSCRIPTION;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_INTERVENANT;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_MILIEU_VIE;
+import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PARTENAIRE;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PARC;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PILOTAGE;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PROCHE;
@@ -87,8 +88,17 @@ public class ConfigurationNavigation {
                 web("/agenda", "planification", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("planification.agenda.consulter"),
                 // Lot G (critères 7.4, 7.5 et 9.1, ADR-0043) : la file des écarts et les corrections à approuver.
+                // Lot I (critères 8.1 à 8.6, ADR-0047) : le répertoire, le suivi des mandats et le portail partenaire.
+                web("/partenaires", "partenaires", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("partenaires.repertoire.consulter"),
+                web("/mandats-partenaires", "partenaires", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
+                        .ouvertPar("partenaires.mandats.consulter"),
+                web("/portail-partenaire", "partenaires", ROLE_TS_PARTENAIRE).ouvertPar("partenaires.portail.utiliser"),
                 web("/services-rendus", "services-rendus", ROLE_TS_PILOTAGE)
                         .ouvertPar("services-rendus.ecarts.consulter"),
+                // Lot E4 (critères 5.9 et 5.10, ADR-0045) : charge de travail des équipes, charge de cas.
+                web("/charge-de-travail", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.travail.consulter"),
+                web("/charges-de-cas", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.cas.consulter"),
                 web("/horaire-des-rappels", "communication", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
                         ROLE_TS_INSCRIPTION).ouvertPar("communication.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,

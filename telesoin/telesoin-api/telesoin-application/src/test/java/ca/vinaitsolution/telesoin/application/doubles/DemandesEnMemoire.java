@@ -163,8 +163,17 @@ public final class DemandesEnMemoire {
         public List<OrientationDeDemande> enAttente(ContexteAutorisation contexte, PorteeDeLecture portee) {
             return contenu.values().stream().filter(o -> o.etablissement().equals(contexte.etablissement()))
                     .filter(OrientationDeDemande::estEnAttenteDeReponse)
-                    .filter(o -> portee.couvre(Optional.of(((Destinataire.Equipe) o.destinataire()).equipe())))
+                    .filter(o -> o.destinataire() instanceof Destinataire.Equipe equipe
+                            && portee.couvre(Optional.of(equipe.equipe())))
                     .sorted(Comparator.comparing(o -> o.proposition().le())).toList();
+        }
+
+        @Override
+        public List<OrientationDeDemande> duPartenaire(ContexteAutorisation contexte, UUID partenaire) {
+            Destinataire attendu = new Destinataire.Partenaire(partenaire);
+            return contenu.values().stream().filter(o -> o.etablissement().equals(contexte.etablissement()))
+                    .filter(o -> o.destinataire().equals(attendu))
+                    .sorted(Comparator.comparing((OrientationDeDemande o) -> o.proposition().le()).reversed()).toList();
         }
 
         @Override

@@ -66,9 +66,12 @@ test.describe('Navigation par ancre', () => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     await page.goto('/taches');
+    // La première tabulation ne vaut qu'une fois la coquille rendue : avant, le focus n'a rien où aller.
+    const evitement = page.getByRole('link', { name: /Aller au contenu principal/ });
+    await expect(evitement).toBeAttached();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
     await page.keyboard.press('Tab');
-    const evitement = page.getByRole('link', { name: /Aller au contenu principal/ });
     await expect(evitement).toBeFocused();
     await evitement.press('Enter');
 

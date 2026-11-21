@@ -321,6 +321,51 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critère 5.9 — charge de travail planifiée et réalisée d'une équipe et de ses intervenants (ADR-0045).
+    nom: 'Charge de travail',
+    compte: 'pilote' as const,
+    chemin: '/charge-de-travail',
+    pret: '.ts-tableau',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critères 8.1 et 8.3 — répertoire des partenaires, ententes et comptes (ADR-0047).
+    nom: 'Répertoire des partenaires',
+    compte: 'pilote' as const,
+    chemin: '/partenaires',
+    pret: '.ligne__titre',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critère 5.10 — charges de cas, répartition et attributions (ADR-0045).
+    nom: 'Charges de cas',
+    compte: 'pilote' as const,
+    chemin: '/charges-de-cas',
+    pret: '.ts-tableau',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critères 8.4 et 8.5 — mandats confiés aux partenaires (ADR-0047).
+    nom: 'Mandats des partenaires',
+    compte: 'intervenant' as const,
+    chemin: '/mandats-partenaires',
+    pret: '.ligne__titre',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
+    // Critères 2.4 et 8.2 à 8.6 — portail du partenaire (ADR-0047).
+    nom: 'Portail partenaire',
+    compte: 'partenaire' as const,
+    chemin: '/portail-partenaire',
+    pret: '.ligne__titre',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     // Critère 5.1 — horaire type daté, exceptions et absences des intervenants.
     nom: 'Gestion des horaires',
     compte: 'pilote' as const,

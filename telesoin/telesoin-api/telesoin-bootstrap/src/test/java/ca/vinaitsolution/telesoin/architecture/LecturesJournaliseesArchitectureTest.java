@@ -71,6 +71,8 @@ class LecturesJournaliseesArchitectureTest {
     private static final Map<String, String> CONTEXTES_DE_SANTE = Map.ofEntries(
             Map.entry("alerte", "alertes cliniques d'un usager"),
             Map.entry("assistance", "questions posées à l'assistant, qui portent souvent le symptôme"),
+            Map.entry("charge", "charges de travail et de cas : visites planifiées et rendues, usagers attribués à "
+                    + "chaque intervenant et leur historique (ADR-0045)"),
             Map.entry("chronologie", "chronologie unifiée et historique du dossier d'un usager : notes, fiches, "
                     + "plans, demandes, interventions, consentements, santé (ADR-0042)"),
             Map.entry("cohorte", "usagers suivis et leur état"),
@@ -88,6 +90,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("intervention", "notes d'intervention"),
             Map.entry("mesure", "mesures reçues"),
             Map.entry("objetconnecte", "trames reçues des objets connectés"),
+            Map.entry("partenaire", "mandats confiés aux partenaires : usagers, demandes, messages et signalements "
+                    + "(ADR-0047)"),
             Map.entry("plan", "plans d'intervention : problématiques, objectifs, moyens et résultats d'un usager"),
             Map.entry("planification", "interventions planifiées d'un usager : service, lieu, mode, participants "
                     + "(ADR-0040)"),
@@ -130,6 +134,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("protocole", "définition des protocoles, sans usager"),
             Map.entry("referentiel", "valeurs des référentiels"),
             Map.entry("securite", "registre des événements de sécurité, journalisé à part"),
+            Map.entry("debit", "compteurs de quotas de requêtes (ADR-0049) : empreintes de clients et nombres, "
+                    + "sans usager"),
             Map.entry("soutien", "accès de soutien de la plateforme : demandes, décisions, paramètres et journal "
                     + "lus sans l'usager concerné (ADR-0037); chaque lecture est journalisée chez l'établissement"),
             Map.entry("tenant", "registre des établissements et de leurs contrats"),
@@ -215,6 +221,12 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("GererLesTaches.compteurs", DENOMBREMENT),
             Map.entry("ConsulterLaChargeDesTerritoires.consulter", DENOMBREMENT),
             Map.entry("GererLesUsagers.colonnesDImport", "description du format d'import"),
+            // ADR-0047 : ports que le module des partenaires sert aux demandes et aux services rendus; l'appelant
+            // exige la permission et journalise son propre acte.
+            Map.entry("PartenairesPourLesAutresModules.destinataire", "nom, statut et services couverts d'un "
+                    + "partenaire, sans usager; l'orientation qui le lit est journalisée (ORIENTER_UNE_DEMANDE)"),
+            Map.entry("PartenairesPourLesAutresModules.mandatsDeLaPersonne", "demandes et dates des mandats de la "
+                    + "personne, sans contenu; la confirmation qui les lit est journalisée (CONSULTER_UN_SERVICE_RENDU)"),
             Map.entry("GererLeParc.chezLUsager", "appareils prêtés : modèle et numéro de série, sans mesure; "
                     + "l'attribution est journalisée (ADMINISTRER_LE_PARC)"));
 

@@ -1,0 +1,137 @@
+# Sécurité de la chaîne de livraison (Devis 13.11, 16.3, 16.4, 16.5 — ADR-0046).
+#
+# Produit la nomenclature CycloneDX (API, interface, mobile, images) et bloque toute vulnérabilité
+# critique ou élevée non traitée dans les dépendances et les images. Exécuté à chaque demande de
+# fusion, à chaque fusion et chaque lundi : une dépendance inchangée peut devenir vulnérable.
+#
+# Aucun secret dans ce fichier. NVD_API_KEY (facultative, accélère la mise à jour de la base NVD)
+# vit dans les secrets du dépôt; sans elle l'analyse fonctionne, plus lentement.
+name: Sécurité de la chaîne de livraison
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+    tags: ["v*"]
+  schedule:
+    - cron: "0 10 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: securite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nomenclature:
+    name: Nomenclature CycloneDX (API, interface, mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Essais du générateur de repli
+        working-directory: telesoin
+        run: node --test --experimental-test-coverage --test-coverage-include='outils/sbom/nomenclature-hors-ligne.mjs' --test-coverage-lines=96 --test-coverage-branches=92 'outils/sbom/*.test.mjs'
+      - name: Nomenclatures de référence
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          telesoin/outils/produire-sbom.sh --reseau
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ github.sha }}
+          path: telesoin/livrables/sbom/
+          retention-days: 400
+
+  dependances-api:
+    name: Vulnérabilités des dépendances Maven (OWASP Dependency-Check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+      - name: Base NVD conservée entre les exécutions
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-${{ github.run_id }}
+          restore-keys: nvd-
+      - name: Analyse (échec à CVSS ≥ 7)
+        working-directory: telesoin/telesoin-api
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: mvn -B -P vulnerabilites -DskipTests verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-check-${{ github.sha }}
+          path: telesoin/telesoin-api/target/dependency-check-report.*
+
+  dependances-npm:
+    name: Vulnérabilités npm (${{ matrix.application }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        application: [telesoin-ui, telesoin-mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: npm audit (échec à « high » sur les dépendances livrées)
+        working-directory: telesoin/${{ matrix.application }}
+        run: npm run -s audit:vulnerabilites
+
+  images:
+    name: Image ${{ matrix.image }} (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [telesoin-api, telesoin-ui]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construction de l'image
+        run: docker build -t ${{ matrix.image }}:ci telesoin/${{ matrix.image }}
+      - name: Vulnérabilités critiques et élevées corrigeables
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ matrix.image }}:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+      - name: Nomenclature de l'image
+        if: always()
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ matrix.image }}:ci
+          format: cyclonedx
+          output: image-${{ matrix.image }}.cdx.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sbom-image-${{ matrix.image }}-${{ github.sha }}
+          path: image-${{ matrix.image }}.cdx.json
+          retention-days: 400

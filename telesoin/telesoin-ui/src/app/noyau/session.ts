@@ -356,6 +356,7 @@ export const ROLES_CONNUS: readonly Role[] = [
   'ROLE_TS_PARC',
   'ROLE_TS_EXTRACTION',
   'ROLE_TS_MILIEU_VIE',
+  'ROLE_TS_PARTENAIRE',
   'ROLE_TS_PROCHE',
   'ROLE_TS_USAGER',
 ];

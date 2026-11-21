@@ -1,0 +1,61 @@
+# Veille des dépendances (Devis 16.4 — ADR-0046). Dependabot ouvre une demande de fusion par
+# groupe; elle passe les mêmes portes que tout changement (construction, couverture, E2E, analyse de
+# vulnérabilités) puis suit le processus de changement (docs/XX977349-261102/analyse/05_gouvernance/
+# 05_processus_de_changement.md). Les alertes de sécurité n'attendent pas ce calendrier : Dependabot
+# ouvre la correction dès la publication de l'avis (« security updates », à activer dans le dépôt).
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /telesoin/telesoin-api
+    target-branch: develop
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Toronto }
+    open-pull-requests-limit: 10
+    labels: [dependances, api]
+    groups:
+      spring:
+        patterns: ["org.springframework*"]
+      correctifs-api:
+        update-types: [patch]
+
+  - package-ecosystem: npm
+    directory: /telesoin/telesoin-ui
+    target-branch: develop
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Toronto }
+    open-pull-requests-limit: 10
+    labels: [dependances, interface]
+    groups:
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*", "@schematics/angular"]
+      correctifs-interface:
+        update-types: [patch]
+
+  - package-ecosystem: npm
+    directory: /telesoin/telesoin-mobile
+    target-branch: develop
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Toronto }
+    open-pull-requests-limit: 10
+    labels: [dependances, mobile]
+    groups:
+      # Expo fixe les versions compatibles de React Native : elles évoluent ensemble.
+      expo:
+        patterns: ["expo", "expo-*", "@expo/*", "react-native", "react-native-*", "react", "react-dom"]
+      correctifs-mobile:
+        update-types: [patch]
+
+  - package-ecosystem: docker
+    directory: /telesoin/telesoin-api
+    target-branch: develop
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Toronto }
+    labels: [dependances, images]
+
+  - package-ecosystem: docker
+    directory: /telesoin/telesoin-ui
+    target-branch: develop
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Toronto }
+    labels: [dependances, images]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule: { interval: monthly }
+    labels: [dependances, ci]

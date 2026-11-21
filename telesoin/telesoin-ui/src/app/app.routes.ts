@@ -223,12 +223,54 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/planification/agenda').then((module) => module.Agenda),
   },
   {
+    // Critères 8.1 et 8.3 (ADR-0047) : répertoire des partenaires, ententes et comptes du portail.
+    path: 'partenaires',
+    title: 'Répertoire des partenaires — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/partenaires/repertoire-des-partenaires').then(
+        (module) => module.RepertoireDesPartenaires,
+      ),
+  },
+  {
+    // Critères 8.4 et 8.5 (ADR-0047) : suivi des mandats confiés aux partenaires.
+    path: 'mandats-partenaires',
+    title: 'Mandats des partenaires — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/partenaires/mandats-des-partenaires').then((module) => module.MandatsDesPartenaires),
+  },
+  {
+    // Critères 2.4 et 8.2 à 8.6 (ADR-0047) : le portail du partenaire.
+    path: 'portail-partenaire',
+    title: 'Portail partenaire — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/partenaires/portail-partenaire').then((module) => module.PortailPartenaire),
+  },
+  {
     // Critères 7.4, 7.5 et 9.1 (ADR-0043) : file des écarts et corrections à approuver.
     path: 'services-rendus',
     title: 'Services rendus — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/services-rendus/services-rendus').then((module) => module.ServicesRendus),
+  },
+  {
+    // Critère 5.9 (ADR-0045) : charge de travail planifiée et réalisée d'une équipe et de ses intervenants.
+    path: 'charge-de-travail',
+    title: 'Charge de travail — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/charges/charge-de-travail').then((module) => module.ChargeDeTravailEcran),
+  },
+  {
+    // Critère 5.10 (ADR-0045) : charges de cas, attribution des usagers aux intervenants et historique.
+    path: 'charges-de-cas',
+    title: 'Charges de cas — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/charges/charges-de-cas').then((module) => module.ChargesDeCasEcran),
   },
   {
     // Critères 7.1 à 7.6 (ADR-0043) : le service rendu d'une occurrence, ouvert depuis l'agenda.

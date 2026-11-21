@@ -2,15 +2,26 @@ package ca.vinaitsolution.telesoin.application.servicerendu;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueOccurrence;
+import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueOccurrenceDuMandat;
+import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ConstatDuService;
+import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Realisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceRendu;
 import ca.vinaitsolution.telesoin.domain.servicerendu.VersionDuServiceRendu;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Lire une occurrence planifiée et ce qui en a été rendu, puis confirmer le service (critères 7.1 à 7.3 et
@@ -21,6 +32,8 @@ import java.util.Optional;
  * première intervention de cette demande (critère 2.3).
  */
 public class ConfirmerLesServicesRendus {
+
+    static final int JOURS_DU_PARTENAIRE = 31;
 
     private final AccesAuxServicesRendus acces;
     private final MecanismesDeConfirmation mecanismes;
@@ -34,8 +47,12 @@ public class ConfirmerLesServicesRendus {
         this.presentation = new PresentationDeLOccurrence(acces, mecanismes);
     }
 
+    /** L'occurrence et son service rendu; au nom d'un partenaire, seulement si un de ses mandats la couvre. */
     @Journalise(ActeJournalise.CONSULTER_UN_SERVICE_RENDU)
     public VueOccurrence consulter(ContexteAutorisation contexte, String occurrence) {
+        if (AccesAuxServicesRendus.agitPourUnPartenaire(contexte)) {
+            return presentation.vue(contexte, acces.occurrenceDuPartenaire(contexte, occurrence));
+        }
         AccesAuxServicesRendus.exigerLaConsultation(contexte);
         return presentation.vue(contexte, acces.occurrence(contexte, occurrence, AccesAuxServicesRendus.CONSULTER));
     }
@@ -46,7 +63,9 @@ public class ConfirmerLesServicesRendus {
         if (commande == null || commande.mode() == null) {
             throw new RegleMetierViolee("Choisissez le mécanisme de confirmation.");
         }
-        OccurrencePrevue prevue = acces.occurrence(contexte, occurrence, AccesAuxServicesRendus.SAISIR);
+        OccurrencePrevue prevue = commande.mode() == ModeDeConfirmation.PAR_LE_PARTENAIRE
+                ? acces.occurrenceDuPartenaire(contexte, occurrence)
+                : acces.occurrence(contexte, occurrence, AccesAuxServicesRendus.SAISIR);
         mecanismes.exiger(commande.mode(), contexte, prevue, acces, acces.regles(contexte));
         prevue.exigerActive();
         if (acces.sources().services().deLOccurrence(contexte, prevue.identifiant()).isPresent()) {
@@ -61,6 +80,30 @@ public class ConfirmerLesServicesRendus {
         acces.sources().services().confirmer(service);
         constaterLaPremiereIntervention(acces, contexte, prevue, constat);
         return presentation.vue(contexte, prevue);
+    }
+
+    /**
+     * Les occurrences des {@value #JOURS_DU_PARTENAIRE} derniers jours, jusqu'à maintenant, que couvrent les
+     * mandats de la personne au nom de son partenaire (critère 8.5, ADR-0047) : celles à confirmer d'abord.
+     */
+    @Journalise(ActeJournalise.CONSULTER_UN_SERVICE_RENDU)
+    public List<VueOccurrenceDuMandat> occurrencesDuPartenaire(ContexteAutorisation contexte) {
+        contexte.exigerPermission("services-rendus.services.confirmer-pour-un-partenaire", Role.ROLE_TS_PARTENAIRE);
+        List<MandatsDesPartenaires.MandatConfie> mandats = acces.sources().ailleurs().mandats().deLaPersonne(contexte);
+        Instant maintenant = acces.maintenant(contexte);
+        Intervalle periode = new Intervalle(maintenant.minus(Duration.ofDays(JOURS_DU_PARTENAIRE)), maintenant);
+        List<OccurrencePrevue> prevues = mandats.stream().map(MandatsDesPartenaires.MandatConfie::equipe).distinct()
+                .flatMap(equipe -> acces.sources().ailleurs().occurrences().deLEquipe(contexte, equipe, periode).stream())
+                .filter(prevue -> !prevue.annulee() && !prevue.periode().debut().isAfter(maintenant))
+                .filter(prevue -> mandats.stream().anyMatch(mandat -> mandat.couvre(prevue)))
+                .sorted(Comparator.comparing((OccurrencePrevue prevue) -> prevue.periode().debut())).toList();
+        Map<UUID, ServiceRendu> confirmes = acces.sources().services().desOccurrences(contexte,
+                prevues.stream().map(OccurrencePrevue::identifiant).toList());
+        LectureDesServicesRendus lecture = LectureDesServicesRendus.pour(acces, contexte, prevues);
+        return prevues.stream().map(prevue -> new VueOccurrenceDuMandat(prevue.identifiant().toString(), prevue.jour(),
+                        lecture.local(prevue.periode().debut()), lecture.usager(prevue), lecture.service(prevue.service()),
+                        confirmes.containsKey(prevue.identifiant())))
+                .sorted(Comparator.comparing(VueOccurrenceDuMandat::confirmee)).toList();
     }
 
     /** Signale la première intervention à la demande d'où découle l'intervention, si le service a été rendu. */

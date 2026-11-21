@@ -22,6 +22,14 @@ spring:
     contexts: ${TELESOIN_CONTEXTES_BD:}   # vide en production : structure seule, aucune donnée de démonstration
   jackson:
     default-property-inclusion: non_null
+  # Devis 17.5 (ADR-0049) : sessions HTTP en base, partagées par toutes les instances de l'API. Une
+  # instance qui tombe ou qu'on remplace ne déconnecte personne, et un répartiteur peut envoyer chaque
+  # requête à n'importe quelle instance. Les tables viennent de Liquibase (093), jamais du démarrage.
+  # Le poste de développement et les essais les gardent en mémoire (profils « dev », « test-postgres »).
+  session:
+    jdbc:
+      initialize-schema: never
+      table-name: spring_session
 
 server:
   port: 8080
@@ -39,19 +47,54 @@ server:
       # contrôlée par FiltreDureeDeSession. Le délai du conteneur n'est plus que la borne haute :
       # laissé à 30 min par défaut, il fermerait la session avant le délai choisi.
       timeout: 8h
+      cookie:
+        # Le nom historique est gardé avec les sessions partagées (ADR-0049) : l'interface, le
+        # simulateur d'objets et la description OpenAPI le connaissent sous ce nom.
+        name: JSESSIONID
 
 management:
   endpoints:
     web:
       exposure:
-        include: health, info    # rien d'autre n'est exposé : surface d'attaque minimale
+        # Rien d'autre n'est exposé : surface d'attaque minimale. « prometheus » n'est servi qu'au
+        # porteur du jeton de supervision (ConfigurationSupervision, ADR-0049).
+        include: health, info, prometheus
   endpoint:
     health:
       probes:
         enabled: true          # /actuator/health/liveness et /readiness, utilisés par Docker
       show-details: never
+      group:
+        # Une instance sans base ne sert rien : elle sort de la rotation du répartiteur (readiness)
+        # sans être redémarrée pour autant (liveness), puisque le défaut n'est pas le sien.
+        readiness:
+          include: readinessState, db
+  metrics:
+    tags:
+      application: telesoin-api
+    distribution:
+      # Devis 13.8, 14.4, 19.2 : latence par point d'entrée (http.server.requests, étiqueté par
+      # gabarit d'adresse, méthode et statut), en histogramme pour calculer les centiles côté
+      # Prometheus, et seuils de service pour compter les requêtes sous l'objectif (08 §8.2).
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 200ms, 500ms, 800ms, 1500ms, 2s
 
 telesoin:
+  # Devis 19.2 (ADR-0049) : quota de requêtes par client, sur une fenêtre fixe. Un client connecté est
+  # compté par son compte, un client anonyme par son adresse.
+  quota:
+    compte-requetes: ${TELESOIN_QUOTA_COMPTE:1200}
+    adresse-requetes: ${TELESOIN_QUOTA_ADRESSE:600}
+    fenetre-secondes: 60
+  debit:
+    # « partage » : quotas et freins d'authentification comptés en base pour toutes les instances.
+    # « instance » : comptés en mémoire, chacune pour soi — poste de développement et essais.
+    compteur: ${TELESOIN_DEBIT_COMPTEUR:partage}
+  supervision:
+    # Jeton du collecteur de métriques (/actuator/prometheus). Sans valeur, l'adresse reste fermée.
+    jeton: ${TELESOIN_SUPERVISION_JETON:}
   securite:
     # Devis 18.5 (ADR-0025) : second facteur imposé aux comptes privilégiés et aux accès locaux
     # autorisés. Seuls les profils de développement et d'essai le lèvent, pour les comptes de
@@ -190,6 +233,12 @@ telesoin:
     adresse: ${TELESOIN_MEDIA_ADRESSE:ws://localhost:7980}
     cle-api: ${TELESOIN_MEDIA_CLE:devkey}
     secret-api: ${TELESOIN_MEDIA_SECRET:secret-de-developpement-non-destine-a-la-production}
+    # Relais TURN sur 443/TLS (Devis 23.5, 23.10, ADR-0048). Vide : aucun relais n'est annoncé, et
+    # les postes joignent le serveur média par ses ports directs. Renseigné, le secret est exigé et
+    # au moins une adresse « turns:<domaine>:443?transport=tcp » aussi.
+    relais:
+      adresses: ${TELESOIN_RELAIS_ADRESSES:}
+      secret: ${TELESOIN_RELAIS_SECRET:}
 
 logging:
   level:
@@ -208,8 +257,17 @@ spring:
     driver-class-name: org.h2.Driver
   liquibase:
     contexts: demo          # la cohorte de démonstration n'existe que sous ce profil
+  # Sessions en mémoire du serveur : une seule instance, et les essais y déposent des sessions
+  # simulées que le magasin partagé ne connaîtrait pas (ADR-0049).
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.session.SessionAutoConfiguration
 
 telesoin:
+  debit:
+    compteur: instance
+  quota:
+    compte-requetes: 1000000
+    adresse-requetes: 1000000
   securite:
     # Les en-têtes « X-Telesoin-* » n'authentifient qu'ici, et il faut dire pourquoi : ils
     # acceptent l'identité — et surtout l'établissement — telle que l'appelant la déclare. Le
@@ -232,8 +290,15 @@ spring:
       on-profile: test-postgres
   liquibase:
     contexts: demo
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.session.SessionAutoConfiguration
 
 telesoin:
+  debit:
+    compteur: instance
+  quota:
+    compte-requetes: 1000000
+    adresse-requetes: 1000000
   securite:
     entetes-de-developpement: true
     second-facteur-impose: false
@@ -262,6 +327,11 @@ telesoin:
     adresse: ${TELESOIN_MEDIA_ADRESSE}
     cle-api: ${TELESOIN_MEDIA_CLE}
     secret-api: ${TELESOIN_MEDIA_SECRET}
+    # Facultatif comme en développement : son absence se lit au démarrage (aucun relais annoncé),
+    # sa présence sans secret ou sans adresse sur 443/TLS fait échouer le démarrage.
+    relais:
+      adresses: ${TELESOIN_RELAIS_ADRESSES:}
+      secret: ${TELESOIN_RELAIS_SECRET:}
   federation:
     # Sans valeur de repli : une adresse de retour par défaut pointerait vers la machine locale, et
     # chaque fournisseur refuserait la connexion sans que rien ne dise pourquoi.

@@ -35,3 +35,8 @@ telesoin/performance/resultats/*/rapport/
 .claude/worktrees/
 .claude/outils/journaux/
 __pycache__/
+
+# Nomenclatures logicielles produites (outils/produire-sbom.sh) : livrées par la CI, jamais versionnées
+telesoin/livrables/
+*.cdx.json
+*.cdx.xml

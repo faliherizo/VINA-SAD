@@ -1,0 +1,260 @@
+import { Page, Route } from '@playwright/test';
+
+import { identiteDuScenario } from './connexion';
+import { SOINS_INFIRMIERS } from './demandes-simulees';
+import { VISITE } from './services-rendus-simules';
+
+/**
+ * Doublure des partenaires, du portail et des mandats (lot I, critères 2.4 et 8.1 à 8.6, ADR-0047), avec un état
+ * propre à la page que les écritures modifient et que les lectures relisent — comme le serveur.
+ *
+ * <p>Reprend les règles du serveur qui se voient à l'écran : une fiche nomme son partenaire, son type, un
+ * territoire, un service, un responsable et un moyen de le joindre; une suspension est motivée; une entente couvre
+ * au moins un service; un retrait de compte, un refus, une fin de mandat et une prise en charge sont motivés; un
+ * mandat terminé ne reçoit plus rien. Le portail ne s'ouvre qu'au compte partenaire.
+ */
+
+export const EESAD = 'p0000001-0000-4000-8000-000000000001';
+export const PHARE = 'p0000001-0000-4000-8000-000000000002';
+export const ORIENTATION_RECUE = 'o0000009-0000-4000-8000-000000000001';
+export const MANDAT_EN_COURS = 'm0000001-0000-4000-8000-000000000001';
+export const SIGNALEMENT_A_PRENDRE = 's0000001-0000-4000-8000-000000000001';
+
+type Choix = { identifiant: string; libelle: string };
+
+const TYPES = [
+  { id: 'a7000000-0000-4000-8000-000000000001', code: 'EESAD', libelle: 'Entreprise d’économie sociale en aide à domicile (EÉSAD)', active: true },
+  { id: 'a7000000-0000-4000-8000-000000000002', code: 'RPA', libelle: 'Résidence privée pour aînés (RPA)', active: true },
+];
+const NATURES: Choix[] = [
+  { identifiant: 'a7100000-0000-4000-8000-000000000001', libelle: 'Écart de service' },
+  { identifiant: 'a7100000-0000-4000-8000-000000000002', libelle: 'Événement nécessitant un suivi' },
+];
+const SOINS: Choix = { identifiant: SOINS_INFIRMIERS, libelle: 'Soins infirmiers' };
+const GASPE: Choix = { identifiant: 'GASPE', libelle: 'RLS de La Côte-de-Gaspé' };
+const MAINTENANT = '2026-11-20T15:00:00Z';
+
+function probleme(route: Route, statut: number, detail: string) {
+  return route.fulfill({ status: statut, contentType: 'application/problem+json', json: { status: statut, detail } });
+}
+
+function fiche(nom: string, type: (typeof TYPES)[number], statut: 'ACTIF' | 'SUSPENDU', motif: string | null) {
+  return {
+    nom, type: { identifiant: type.id, libelle: type.libelle }, adresse: '12, rue de la Mer, Gaspé',
+    telephone: '418-555-0101', courriel: 'accueil@eesad.ca', territoires: [GASPE], services: [SOINS], capacite: 10,
+    responsables: [{ nom: 'Julie Cyr', fonction: 'Directrice', telephone: '418-555-0102', courriel: null }],
+    statut, libelleStatut: statut === 'ACTIF' ? 'Actif' : 'Suspendu', motif,
+  };
+}
+
+export async function simulerLesPartenaires(page: Page): Promise<void> {
+  const estPartenaire = () => (identiteDuScenario()?.roles ?? []).includes('ROLE_TS_PARTENAIRE');
+  const moi = () => identiteDuScenario()?.identifiant ?? 'inf.tremblay';
+  const corps = (route: Route) => (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+
+  const partenaires = [
+    {
+      identifiant: EESAD, versions: [{ numero: 1, auteur: 'pilote.clinique', inscriteLe: MAINTENANT,
+        fiche: fiche('EÉSAD de la Côte', TYPES[0], 'ACTIF', null) }],
+      ententes: [{ identifiant: 'n0000001-0000-4000-8000-000000000001', reference: 'C-2027-01', services: [SOINS],
+        debut: '2026-01-01', fin: '2027-12-31', enVigueur: true, inscritePar: 'pilote.clinique', inscriteLe: MAINTENANT }],
+      comptes: [{ identifiant: 'c0000001-0000-4000-8000-000000000001', compte: 'eesad.julie', rattachePar: 'admin.capitale',
+        rattacheLe: MAINTENANT, actif: true, retirePar: null as string | null, retireLe: null as string | null,
+        motifDuRetrait: null as string | null }],
+    },
+    {
+      identifiant: PHARE, versions: [{ numero: 1, auteur: 'pilote.clinique', inscriteLe: MAINTENANT,
+        fiche: fiche('Résidence du Phare', TYPES[1], 'SUSPENDU', 'Vérification annuelle') }],
+      ententes: [] as Record<string, unknown>[], comptes: [] as Record<string, unknown>[],
+    },
+  ];
+  const mandats = [{
+    identifiant: MANDAT_EN_COURS, partenaire: { identifiant: EESAD, libelle: 'EÉSAD de la Côte' },
+    nomUsager: 'Tremblay, Louise', demande: 'd0000001-0000-4000-8000-000000000002', objet: 'Aide au bain deux fois par semaine',
+    service: SOINS, equipe: { identifiant: 'e1', libelle: 'Soutien à domicile Nord' }, acceptePar: 'eesad.julie',
+    confieLe: MAINTENANT, echeance: '2026-11-24T15:00:00Z', enCours: true, terminePar: null as string | null,
+    termineLe: null as string | null, motifDeFin: null as string | null, partageAdmis: true,
+    messages: [{ auteur: 'eesad.julie', cote: 'PARTENAIRE', ecritLe: MAINTENANT, texte: 'Première visite faite.' }],
+    signalements: [{ identifiant: SIGNALEMENT_A_PRENDRE, nature: NATURES[0], description: 'Usager absent au domicile',
+      signalePar: 'eesad.julie', signaleLe: MAINTENANT, prisEnChargePar: null as string | null,
+      prisEnChargeLe: null as string | null, suite: null as string | null }],
+  }];
+  const orientations = [{
+    identifiant: ORIENTATION_RECUE, nomUsager: 'Gagnon, Paul', service: SOINS, objet: 'Soins de plaie après chirurgie',
+    motif: 'Aide au bain par l’EÉSAD', proposeeLe: MAINTENANT, echeance: '2026-11-27T15:00:00Z', statut: 'PROPOSEE',
+    libelleStatut: 'Proposée', motifDeReponse: null as string | null, partageAdmis: true,
+    commentaires: [] as { auteur: string; ecritLe: string; texte: string }[],
+  }];
+
+  const vuePartenaire = (p: (typeof partenaires)[number]) => {
+    const actuelle = p.versions[p.versions.length - 1].fiche;
+    const enCours = mandats.filter((m) => m.partenaire.identifiant === p.identifiant && m.enCours).length;
+    return {
+      identifiant: p.identifiant, fiche: actuelle, recoitDesOrientations: actuelle.statut === 'ACTIF',
+      servicesCouverts: p.ententes.length > 0 ? [SOINS] : [], mandatsEnCours: enCours,
+      capaciteAtteinte: actuelle.capacite !== null && enCours >= actuelle.capacite,
+    };
+  };
+  const detail = (p: (typeof partenaires)[number]) => ({
+    partenaire: vuePartenaire(p), versions: [...p.versions].reverse(), ententes: p.ententes, comptes: p.comptes,
+  });
+  const avis = () => [
+    ...orientations.filter((o) => o.statut === 'PROPOSEE').map((o) => ({ nature: 'NOUVELLE_DEMANDE',
+      libelle: 'Nouvelle demande à accepter ou à refuser', actionRequise: true, le: o.proposeeLe, reference: o.identifiant })),
+    ...mandats.filter((m) => m.enCours).map((m) => ({ nature: 'ECHEANCE_DE_LA_DEMANDE',
+      libelle: 'Échéance d’une demande confiée', actionRequise: true, le: m.echeance, reference: m.identifiant })),
+    ...mandats.flatMap((m) => m.signalements.filter((s) => s.prisEnChargeLe).map((s) => ({
+      nature: 'SIGNALEMENT_PRIS_EN_CHARGE', libelle: 'Signalement pris en charge par l’établissement', actionRequise: false,
+      le: s.prisEnChargeLe, reference: m.identifiant }))),
+  ];
+  const portail = () => ({
+    partenaire: { identifiant: EESAD, libelle: 'EÉSAD de la Côte' }, confirmeLesServices: true, avis: avis(),
+    orientations, mandats, naturesDeSignalement: NATURES,
+  });
+
+  /** La fiche saisie, vérifiée comme le serait le domaine : le premier défaut est dit en clair. */
+  const refusDeFiche = (saisie: Record<string, unknown>): string | null => {
+    const liste = (cle: string) => (saisie[cle] as unknown[] | undefined) ?? [];
+    if (!String(saisie['nom'] ?? '').trim()) return 'Un partenaire est nommé.';
+    if (!saisie['type']) return 'Une valeur de « type-de-partenaire » est obligatoire.';
+    if (!saisie['telephone'] && !saisie['courriel']) return 'Donnez au moins un téléphone ou un courriel pour joindre le partenaire.';
+    if (liste('territoires').length === 0) return 'Nommez au moins un territoire desservi par le partenaire.';
+    if (liste('services').length === 0) return 'Nommez au moins un service offert par le partenaire.';
+    if (liste('responsables').length === 0) return 'Nommez au moins un responsable chez le partenaire.';
+    if (saisie['statut'] === 'SUSPENDU' && !saisie['motif']) return 'Une suspension dit pourquoi le partenaire est suspendu.';
+    return null;
+  };
+  const versFiche = (saisie: Record<string, unknown>) => {
+    const type = TYPES.find((t) => t.id === saisie['type']) ?? TYPES[0];
+    const statut = saisie['statut'] === 'SUSPENDU' ? 'SUSPENDU' : 'ACTIF';
+    return { ...fiche(String(saisie['nom']), type, statut, (saisie['motif'] as string | null) ?? null),
+      telephone: (saisie['telephone'] as string | null) ?? null, courriel: (saisie['courriel'] as string | null) ?? null,
+      responsables: saisie['responsables'] as ReturnType<typeof fiche>['responsables'] };
+  };
+
+  await page.route('**/api/referentiels/type-de-partenaire', (route) => route.fulfill({ json: TYPES }));
+
+  await page.route('**/api/partenaires**', async (route) => {
+    const morceaux = new URL(route.request().url()).pathname.split('/').slice(3);
+    const methode = route.request().method();
+    if (estPartenaire()) return probleme(route, 403, 'Permission requise absente : partenaires.repertoire.consulter');
+    if (morceaux.length === 0) {
+      if (methode === 'GET') return route.fulfill({ json: partenaires.map(vuePartenaire) });
+      const refus = refusDeFiche(corps(route));
+      if (refus) return probleme(route, 422, refus);
+      const nouveau = { identifiant: `p0000001-0000-4000-8000-${String(partenaires.length + 1).padStart(12, '0')}`,
+        versions: [{ numero: 1, auteur: moi(), inscriteLe: MAINTENANT, fiche: versFiche(corps(route)) }],
+        ententes: [] as Record<string, unknown>[], comptes: [] as Record<string, unknown>[] };
+      partenaires.push(nouveau as (typeof partenaires)[number]);
+      return route.fulfill({ status: 201, json: detail(nouveau as (typeof partenaires)[number]) });
+    }
+    const partenaire = partenaires.find((p) => p.identifiant === morceaux[0]);
+    if (!partenaire) return probleme(route, 404, `Partenaire introuvable : ${morceaux[0]}`);
+    const geste = morceaux[1];
+    if (!geste) return route.fulfill({ json: detail(partenaire) });
+    const saisie = corps(route);
+    if (geste === 'versions') {
+      const refus = refusDeFiche(saisie);
+      if (refus) return probleme(route, 422, refus);
+      partenaire.versions.push({ numero: partenaire.versions.length + 1, auteur: moi(), inscriteLe: MAINTENANT,
+        fiche: versFiche(saisie) as (typeof partenaire.versions)[number]['fiche'] });
+      return route.fulfill({ json: detail(partenaire) });
+    }
+    if (geste === 'ententes') {
+      if (!saisie['reference'] || ((saisie['services'] as unknown[] | undefined) ?? []).length === 0) {
+        return probleme(route, 422, 'Une entente couvre au moins un service.');
+      }
+      partenaire.ententes.push({ identifiant: `n${partenaire.ententes.length + 2}`, reference: saisie['reference'],
+        services: [SOINS], debut: saisie['debut'], fin: saisie['fin'] ?? null, enVigueur: true, inscritePar: moi(),
+        inscriteLe: MAINTENANT });
+      return route.fulfill({ status: 201, json: detail(partenaire) });
+    }
+    if (morceaux[3] === 'retrait') {
+      const compte = partenaire.comptes.find((c) => c['identifiant'] === morceaux[2]);
+      if (!compte) return probleme(route, 404, 'Rattachement introuvable.');
+      if (!String(saisie['motif'] ?? '').trim()) return probleme(route, 422, 'Un retrait de compte dit qui l’a retiré, quand et pourquoi.');
+      Object.assign(compte, { actif: false, retirePar: moi(), retireLe: MAINTENANT, motifDuRetrait: saisie['motif'] });
+      return route.fulfill({ json: detail(partenaire) });
+    }
+    if (!String(saisie['compte'] ?? '').trim()) return probleme(route, 404, 'Compte introuvable.');
+    partenaire.comptes.push({ identifiant: `c${partenaire.comptes.length + 2}`, compte: saisie['compte'], rattachePar: moi(),
+      rattacheLe: MAINTENANT, actif: true, retirePar: null, retireLe: null, motifDuRetrait: null } as never);
+    return route.fulfill({ status: 201, json: detail(partenaire) });
+  });
+
+  await page.route('**/api/mandats-partenaires**', async (route) => {
+    const morceaux = new URL(route.request().url()).pathname.split('/').slice(3);
+    if (estPartenaire()) return probleme(route, 403, 'Permission requise absente : partenaires.mandats.consulter');
+    if (morceaux.length === 0) return route.fulfill({ json: mandats });
+    const saisie = corps(route);
+    if (morceaux[0] === 'signalements') {
+      const mandat = mandats.find((m) => m.signalements.some((s) => s.identifiant === morceaux[1]));
+      const signalement = mandat?.signalements.find((s) => s.identifiant === morceaux[1]);
+      if (!mandat || !signalement) return probleme(route, 404, 'Signalement introuvable.');
+      if (!String(saisie['suite'] ?? '').trim()) return probleme(route, 422, 'Une prise en charge dit qui l’a faite, quand et quelle suite elle donne.');
+      Object.assign(signalement, { prisEnChargePar: moi(), prisEnChargeLe: MAINTENANT, suite: saisie['suite'] });
+      return route.fulfill({ json: mandat });
+    }
+    const mandat = mandats.find((m) => m.identifiant === morceaux[0]);
+    if (!mandat) return probleme(route, 404, 'Mandat introuvable.');
+    if (!mandat.enCours) return probleme(route, 422, 'Ce mandat a pris fin : il ne s’y échange plus rien.');
+    if (morceaux[1] === 'fin') {
+      if (!String(saisie['motif'] ?? '').trim()) return probleme(route, 422, 'La fin d’un mandat dit qui y a mis fin, quand et pourquoi.');
+      Object.assign(mandat, { enCours: false, terminePar: moi(), termineLe: MAINTENANT, motifDeFin: saisie['motif'] });
+      return route.fulfill({ json: mandat });
+    }
+    if (!String(saisie['texte'] ?? '').trim()) return probleme(route, 422, 'Un message porte un texte.');
+    mandat.messages.push({ auteur: moi(), cote: 'ETABLISSEMENT', ecritLe: MAINTENANT, texte: String(saisie['texte']) });
+    return route.fulfill({ json: mandat });
+  });
+
+  await page.route('**/api/portail-partenaire**', async (route) => {
+    const morceaux = new URL(route.request().url()).pathname.split('/').slice(3);
+    if (!estPartenaire()) return probleme(route, 403, 'Permission requise absente : partenaires.portail.utiliser');
+    if (morceaux.length === 0) return route.fulfill({ json: portail() });
+    const saisie = corps(route);
+    if (morceaux[0] === 'orientations') {
+      const orientation = orientations.find((o) => o.identifiant === morceaux[1]);
+      if (!orientation) return probleme(route, 404, 'Orientation introuvable.');
+      if (morceaux[2] === 'commentaires') {
+        if (!String(saisie['texte'] ?? '').trim()) return probleme(route, 422, 'Un commentaire porte un texte.');
+        orientation.commentaires.push({ auteur: moi(), ecritLe: MAINTENANT, texte: String(saisie['texte']) });
+        return route.fulfill({ json: portail() });
+      }
+      if (saisie['statut'] === 'REFUSEE' && !String(saisie['motif'] ?? '').trim()) {
+        return probleme(route, 422, 'Un refus ou un retrait d’orientation exige un motif.');
+      }
+      const accepte = saisie['statut'] === 'ACCEPTEE';
+      Object.assign(orientation, { statut: accepte ? 'ACCEPTEE' : 'REFUSEE', libelleStatut: accepte ? 'Acceptée' : 'Refusée',
+        motifDeReponse: (saisie['motif'] as string | null) ?? null });
+      if (accepte) {
+        mandats.push({ ...mandats[0], identifiant: 'm0000001-0000-4000-8000-000000000002', nomUsager: orientation.nomUsager,
+          objet: orientation.objet, messages: [], signalements: [], enCours: true, terminePar: null, termineLe: null,
+          motifDeFin: null });
+      }
+      return route.fulfill({ json: portail() });
+    }
+    const mandat = mandats.find((m) => m.identifiant === morceaux[1]);
+    if (!mandat) return probleme(route, 404, 'Mandat introuvable.');
+    if (!mandat.enCours) return probleme(route, 422, 'Ce mandat a pris fin : il ne s’y échange plus rien.');
+    if (morceaux[2] === 'signalements') {
+      if (!saisie['nature'] || !String(saisie['description'] ?? '').trim()) {
+        return probleme(route, 422, 'Un signalement a une nature et une description.');
+      }
+      mandat.signalements.unshift({ identifiant: `s${mandat.signalements.length + 2}`,
+        nature: NATURES.find((n) => n.identifiant === saisie['nature']) ?? NATURES[0], description: String(saisie['description']),
+        signalePar: moi(), signaleLe: MAINTENANT, prisEnChargePar: null, prisEnChargeLe: null, suite: null });
+      return route.fulfill({ status: 201, json: portail() });
+    }
+    if (!String(saisie['texte'] ?? '').trim()) return probleme(route, 422, 'Un message porte un texte.');
+    mandat.messages.push({ auteur: moi(), cote: 'PARTENAIRE', ecritLe: MAINTENANT, texte: String(saisie['texte']) });
+    return route.fulfill({ json: portail() });
+  });
+
+  // Après la doublure des services rendus, dont le motif couvre cette adresse : celle-ci la précise.
+  await page.route('**/api/services-rendus/partenaire/occurrences', async (route) => {
+    if (!estPartenaire()) return probleme(route, 403, 'Permission requise absente : services-rendus.services.confirmer-pour-un-partenaire');
+    return route.fulfill({ json: [{ occurrence: VISITE, jour: '2026-11-19', debut: '2026-11-19T09:00:00',
+      usager: 'Tremblay, Louise', service: { id: SOINS_INFIRMIERS, libelle: 'Soins infirmiers' }, confirmee: false }] });
+  });
+}

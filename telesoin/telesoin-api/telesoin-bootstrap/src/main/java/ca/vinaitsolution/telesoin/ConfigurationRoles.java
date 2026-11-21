@@ -7,6 +7,7 @@ import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_INSCRIPTION
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_INTERVENANT;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_MILIEU_VIE;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PARC;
+import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PARTENAIRE;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PILOTAGE;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PROCHE;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_USAGER;
@@ -145,6 +146,21 @@ public class ConfigurationRoles {
     private static final List<String> SERVICES_RENDUS_DES_EQUIPES = List.of("services-rendus.services.consulter",
             "services-rendus.services.saisir", "services-rendus.corrections.proposer",
             "services-rendus.corrections.approuver", "services-rendus.ecarts.consulter");
+    /*
+     * Charges de travail et charges de cas (critères 5.9 et 5.10, ADR-0045) : le pilotage lit la charge de ses
+     * équipes et attribue les usagers aux intervenants.
+     */
+    private static final List<String> CHARGES_DES_EQUIPES = List.of("charges.travail.consulter",
+            "charges.cas.consulter", "charges.cas.attribuer");
+    /*
+     * Partenaires et mandats (critères 8.1 à 8.6, ADR-0047) : l'intervenant lit le répertoire pour orienter, et
+     * suit avec le pilotage les mandats de ses équipes; le pilotage et l'administration tiennent le répertoire;
+     * seule l'administration, qui tient les comptes, en rattache un à un partenaire.
+     */
+    private static final String REPERTOIRE_CONSULTER = "partenaires.repertoire.consulter";
+    private static final String REPERTOIRE_GERER = "partenaires.repertoire.gerer";
+    private static final List<String> MANDATS_DES_PARTENAIRES = List.of("partenaires.mandats.consulter",
+            "partenaires.mandats.gerer");
     private static final String APPAIRER = "objets-connectes.appareils.appairer";
     private static final String APPAREILS_CONSULTER = "objets-connectes.appareils.consulter";
     private static final String PARC_CONSULTER = "objets-connectes.parc.consulter";
@@ -188,7 +204,8 @@ public class ConfigurationRoles {
     public static List<ModeleDeRole> modeles() {
         return List.of(
                 de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(Stream.of(ACTES_DE_SOIN, DEMANDES,
-                                MON_HORAIRE, MON_AGENDA, SIGNATURES_DECIDER, MES_SERVICES_RENDUS).flatMap(List::stream).toList(), PROFIL, MESSAGES,
+                                MON_HORAIRE, MON_AGENDA, SIGNATURES_DECIDER, MES_SERVICES_RENDUS, MANDATS_DES_PARTENAIRES)
+                                .flatMap(List::stream).toList(), PROFIL, MESSAGES, REPERTOIRE_CONSULTER,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
@@ -212,7 +229,9 @@ public class ConfigurationRoles {
                         APPAIRER, APPAREILS_CONSULTER, "objets-connectes.parc.attribuer", CATALOGUE)),
                 de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, avec(Stream.of(DEMANDES, MON_HORAIRE,
                         HORAIRES_DES_EQUIPES, MON_AGENDA, PLANIFICATION_DES_EQUIPES, SIGNATURES_DECIDER,
-                        SERVICES_RENDUS_DES_EQUIPES).flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL,
+                        SERVICES_RENDUS_DES_EQUIPES, CHARGES_DES_EQUIPES, MANDATS_DES_PARTENAIRES)
+                        .flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL, REPERTOIRE_CONSULTER,
+                        REPERTOIRE_GERER,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,
@@ -255,13 +274,18 @@ public class ConfigurationRoles {
                         // ADR-0039 : règles de consignation et champs d'exercice des comptes, comme les rôles.
                         "identite.exercice.administrer",
                         // ADR-0041 : les règles de signature de l'établissement.
-                        "dossier-sante.signatures.configurer"),
+                        "dossier-sante.signatures.configurer",
+                        // ADR-0047 : le répertoire des partenaires, et le rattachement des comptes partenaires.
+                        REPERTOIRE_CONSULTER, REPERTOIRE_GERER, "partenaires.comptes.rattacher"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),
                 de(ROLE_TS_PROCHE, "Proche aidant", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE)),
                 de(ROLE_TS_MILIEU_VIE, "Milieu de vie", true, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
-                        "telesurveillance.mesures.saisir")));
+                        "telesurveillance.mesures.saisir")),
+                // ADR-0047 : le portail, et la confirmation des services rendus sous mandat; rien d'autre.
+                de(ROLE_TS_PARTENAIRE, "Partenaire", true, PROFIL, "partenaires.portail.utiliser",
+                        "services-rendus.services.confirmer-pour-un-partenaire"));
     }
 
     private static String[] avec(List<String> communes, String... propres) {

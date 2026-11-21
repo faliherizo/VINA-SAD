@@ -311,6 +311,45 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Compétences d'un intervenant** — En consultant l'agenda d'un intervenant, la section « Compétences reconnues » permet au pilotage de reconnaître ou de retirer une compétence. La liste des compétences, des modes et des priorités se règle à l'écran Référentiels.
 - **En cas de difficulté** — « La durée de l'intervention dépasse sa fenêtre horaire » : élargissez la fenêtre ou raccourcissez la durée. « Une intervention se planifie à compter d'aujourd'hui » : choisissez un premier jour à venir. « Cet intervenant n'est membre d'aucune de vos équipes » : votre rôle limite la planification à vos équipes.
 
+## Partenaires, portail partenaire et mandats (module `partenaires`)
+
+### Écran « Répertoire des partenaires » — web, `/partenaires`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique, Administration des comptes
+- **À quoi sert l'écran** — Il tient les partenaires et prestataires du réseau à qui l'établissement peut orienter une demande : EÉSAD, résidences privées pour aînés, ressources intermédiaires et de type familial, autres fournisseurs autorisés. Chaque partenaire a ses coordonnées, les territoires qu'il dessert, les services qu'il offre, sa capacité, ses responsables et son statut.
+- **Inscrire ou modifier un partenaire** — « Inscrire un partenaire » ouvre la fiche : nom, type, téléphone ou courriel, au moins un territoire desservi, au moins un service offert, au moins un responsable. La capacité (le nombre de mandats qu'il tient en même temps) est facultative; elle se compare aux mandats en cours, sans rien bloquer. Chaque modification ajoute une version de la fiche : l'historique dit ce qu'était le partenaire à chaque moment.
+- **Suspendre un partenaire** — Choisissez le statut « Suspendu » et dites pourquoi. Un partenaire suspendu ne reçoit plus d'orientation et son portail se ferme; ses mandats et ses échanges restent lisibles.
+- **Ententes de base** — Une entente dit quels services l'établissement peut confier au partenaire, et pendant quelle période. On n'oriente une demande vers un partenaire que si une entente en vigueur couvre le service demandé. Une entente ne se modifie pas : une entente révisée s'inscrit comme une nouvelle. Les tarifs ne sont pas tenus ici.
+- **Comptes du portail** — L'administration rattache au partenaire le compte d'une personne qui porte le rôle « Partenaire » : c'est ce compte qui ouvre le portail au nom du partenaire. Un compte n'est rattaché qu'à un seul partenaire. Le retrait d'un rattachement est motivé et ferme aussitôt le portail à la personne.
+- **Règles par type de partenaire** — À l'écran Référentiels, chaque type de partenaire dit si ses partenaires ouvrent le portail (et reçoivent des orientations) et s'ils confirment les services qu'ils rendent. Les natures de signalement s'y règlent aussi.
+
+### Écran « Mandats confiés aux partenaires » — web, `/mandats-partenaires`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique
+- **À quoi sert l'écran** — Il réunit les mandats que les partenaires ont acceptés sur les demandes de vos équipes : l'usager, le service confié, l'échéance de la demande, les messages échangés et les écarts ou événements signalés par le partenaire.
+- **Orienter une demande vers un partenaire** — Depuis la demande, « Orienter vers un partenaire » propose les partenaires actifs dont une entente couvre le service demandé. L'usager doit admettre le partage avec les partenaires du réseau (consentement par finalité). Le partenaire accepte ou refuse depuis son portail; tant qu'il n'a pas répondu, votre équipe peut retirer l'orientation. Accepter lui confie un mandat; la demande reste à votre équipe.
+- **Échanger avec le partenaire** — Écrivez au partenaire sous le mandat. Les messages ne se modifient pas. Les pièces jointes ne sont pas encore offertes.
+- **Prendre en charge un signalement** — Un écart ou un événement signalé par le partenaire attend votre prise en charge : dites la suite que vous y donnez. Le partenaire en est avisé dans son portail.
+- **Mettre fin au mandat** — « Mettre fin au mandat » exige un motif. Le partenaire ne peut plus y écrire ni y signaler; ce qui a été échangé reste lisible.
+- **Consentement retiré** — Si l'usager retire son consentement au partage avec les partenaires, le mandat ne montre plus son nom ni les échanges, ni à vous ni au partenaire, et rien ne s'y écrit plus.
+
+### Écran « Portail du partenaire » — web, `/portail-partenaire`
+
+- **Ouvert à** : Partenaire du réseau
+- **À quoi sert l'écran** — Il vous montre ce que l'établissement vous confie, et rien d'autre : vos avis, les demandes qui vous sont orientées et vos mandats.
+- **Vos avis** — Les avis disent ce qui attend un geste de votre part (nouvelle demande à accepter ou refuser, message de l'établissement, échéance prochaine d'une demande), puis ce qui a changé (demande retirée, mandat terminé, signalement pris en charge, fin prochaine d'une entente). Ils sont dans le portail; aucun courriel n'est envoyé.
+- **Accepter ou refuser une demande** — « Accepter » vous confie un mandat sur la demande. « Refuser » exige un motif. Vous pouvez commenter la demande avant de répondre. Si aucune entente en vigueur ne couvre le service, l'établissement doit d'abord la renouveler.
+- **Échanger, signaler, confirmer** — Sous chaque mandat, écrivez à l'équipe qui le suit et signalez un écart ou un événement qui demande un suivi. Les visites planifiées sur la demande paraissent sous « Visites à confirmer » : ouvrez-en une pour confirmer le service rendu, par le mécanisme « Confirmation par le partenaire ».
+- **Ce que vous ne voyez pas** — Le dossier de l'usager ne vous est pas ouvert. Si l'usager n'admet pas le partage avec les partenaires, son nom et les échanges sont retenus. Un mandat terminé reste lisible, sans plus rien y écrire.
+
+### Parcours : Confier une demande à un partenaire
+
+- **Pour** : Intervenante, pilote clinique, partenaire
+- **Orienter** — Sur la demande, choisissez le partenaire et dites pourquoi vous orientez la demande.
+- **Le partenaire répond** — Dans son portail, le partenaire accepte, ou refuse en donnant un motif. L'acceptation lui confie un mandat.
+- **Suivre le mandat** — À l'écran « Mandats des partenaires », lisez les messages, prenez en charge les signalements et, le moment venu, mettez fin au mandat.
+- **En cas de difficulté** — « Aucune entente en vigueur avec ce partenaire ne couvre le service demandé » : inscrivez ou renouvelez l'entente au répertoire. « L'usager a refusé de consentir… » : le consentement au partage avec les partenaires se recueille à l'écran Consentements. « Votre compte n'est rattaché à aucun partenaire actif » : l'administration doit rattacher votre compte.
+
 ## Services rendus, corrections et rapprochement (module `services-rendus`)
 
 ### Écran « Services rendus : écarts et corrections à approuver » — web, `/services-rendus`
@@ -332,6 +371,26 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Corriger** — Un service confirmé ne se modifie pas : « Proposer une correction » ajoute une nouvelle version, avec le motif de la correction. Elle attend l'approbation d'une autre personne; d'ici là, la version précédente reste en vigueur. Une seule correction attend à la fois.
 - **Première intervention d'une demande** — Quand l'intervention découle d'une demande de services, le premier service rendu, même en partie, constate la première intervention de la demande : il n'est plus nécessaire de la déclarer à la main.
 - **En cas de difficulté** — « Ce service n'a pas été entièrement réalisé : choisissez le motif qui le justifie » : choisissez un motif. « Un service se confirme une fois rendu » : sa fin est encore à venir. « Ce service est déjà confirmé » : proposez plutôt une correction. « On n'approuve pas sa propre correction » : une autre personne en décide.
+
+## Charges de travail et charges de cas (module `charges`)
+
+### Écran « Charge de travail d'une équipe et de ses intervenants » — web, `/charge-de-travail`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Il compare, sur une période, les heures planifiées (les interventions de l'agenda) aux heures réalisées (la durée des services rendus confirmés), pour l'équipe et pour chacun de ses intervenants, puis par type d'activité (visite à domicile, appel, téléconsultation, rencontre, coordination…).
+- **Choisir l'équipe, la période et les filtres** — Choisissez l'équipe (celles de votre portée), la période — 92 jours au plus; par défaut, le mois en cours —, puis, au besoin, le territoire de résidence de l'usager et le type d'activité, et « Afficher ». Une activité sans usager (rencontre, coordination) ne réside dans aucun territoire : un filtre de territoire l'écarte.
+- **Lire les heures** — L'équipe compte chacune de ses activités une fois, assignées ou non; les activités sans intervenant assigné sont comptées à part. Chaque intervenant compte toutes les activités où il est assigné, celles d'une autre équipe à laquelle il prête main-forte comprises : une intervention conjointe compte pour chacun. Une occurrence annulée ne compte plus au planifié. Le réalisé est la durée de la version en vigueur du service rendu; une correction en attente n'y compte pas encore.
+- **Heures directes et indirectes** — Elles ne sont pas encore distinguées : aucune donnée de la plateforme ne qualifie un type d'activité de direct ou d'indirect auprès de l'usager. L'écran le dit plutôt que de le supposer.
+
+### Écran « Charges de cas et attribution des usagers » — web, `/charges-de-cas`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Il montre, aujourd'hui, combien d'usagers chaque intervenant suit, comparé à la charge de cas cible de son port d'attache, puis la répartition par territoire de résidence et par programme : usagers rattachés, usagers qui ont un intervenant, capacité des intervenants attachés au territoire. On y attribue un usager à un intervenant et on termine une attribution.
+- **La cible** — La cible est le paramètre « charge de cas cible par intervenant » du module Usagers : fixé pour l'établissement, il se surcharge par territoire ou par unité à l'écran « Paramètres par territoire ». Il vaut au port d'attache de l'intervenant; sans port d'attache, c'est la valeur de l'établissement. Zéro veut dire qu'aucune cible n'est fixée : l'écran ne dit alors ni dépassement ni place libre.
+- **Filtrer par territoire ou par programme** — Les filtres portent sur l'usager. Avec un filtre, chaque intervenant montre ses usagers retenus sur l'ensemble de ses usagers, et seuls paraissent ceux qui en ont, ou qui ont leur port d'attache dans le territoire choisi.
+- **Attribuer un usager** — Cherchez l'usager par son nom ou son NAM, ouvrez ses attributions, choisissez l'intervenant, son rôle auprès de l'usager et, au besoin, le jour à compter duquel l'attribution vaut (aujourd'hui par défaut, jamais à venir), puis « Attribuer ». Un rôle exclusif, comme l'intervenant pivot, n'a qu'un titulaire à la fois : terminez d'abord l'attribution en cours. Les rôles se règlent à l'écran Référentiels (« Rôles auprès de l'usager »).
+- **Terminer une attribution** — Une attribution ne se modifie pas : elle se termine, à compter d'un jour, avec un motif (départ, réorientation, erreur d'attribution). Elle reste à l'historique de l'usager, avec qui l'a attribuée et qui l'a terminée. Changer d'intervenant, c'est terminer l'une et en ajouter une autre.
+- **En cas de difficulté** — « Ce rôle n'a qu'un titulaire à la fois » : terminez l'attribution de son titulaire. « Cet usager est déjà attribué à… » : il l'est déjà à cet intervenant. « Choisissez un intervenant membre d'une équipe active de votre portée » : l'intervenant n'est membre d'aucune de vos équipes. « Dites pourquoi l'attribution prend fin » : le motif est obligatoire.
 
 ## Organisation : territoires, points de service, équipes (module `organisation`)
 
@@ -530,7 +589,7 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 
 ### Écran « Nouveautés » — web, `/nouveautes`
 
-- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Gestion du parc, Extraction des données, Personnel de milieu de vie, Proche aidant, Personne suivie, Administration des comptes, Exploitation de la plateforme
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Gestion du parc, Extraction des données, Personnel de milieu de vie, Partenaire du réseau, Proche aidant, Personne suivie, Administration des comptes, Exploitation de la plateforme
 - **À quoi sert l'écran** — Il dit quelle version de la plateforme est en service, ce que la prochaine mise à jour va changer pour vous, et ce qui a été livré.
 - **Version en service** — La carte « Version en service » donne la version, le commit et la date de construction. « Inconnu : construite hors du dépôt git » signifie que la version a été construite sans historique : donnez alors la version et la date.
 - **Notes de version** — La carte « Notes de version » présente chaque mise à jour annoncée, avec sa date d'effet : « À venir » tant qu'elle n'est pas déployée, « En vigueur » ensuite. Chaque note est publiée avant son déploiement et se lit par rubrique — nouveautés, modifications, impacts connus, actions attendues — avec le public visé : utilisateurs ou administrateurs. Lisez les actions attendues avant la date d'effet.

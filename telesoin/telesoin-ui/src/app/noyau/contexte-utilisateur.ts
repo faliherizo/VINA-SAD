@@ -8,6 +8,8 @@ export type Role =
   | 'ROLE_TS_PARC'
   | 'ROLE_TS_EXTRACTION'
   | 'ROLE_TS_MILIEU_VIE'
+  /** Personne d'un partenaire du réseau : son portail, et rien d'autre (ADR-0047). */
+  | 'ROLE_TS_PARTENAIRE'
   | 'ROLE_TS_PROCHE'
   /** Usager suivi, dans son propre espace : ni alerte, ni protocole, ni seuil. */
   | 'ROLE_TS_USAGER'

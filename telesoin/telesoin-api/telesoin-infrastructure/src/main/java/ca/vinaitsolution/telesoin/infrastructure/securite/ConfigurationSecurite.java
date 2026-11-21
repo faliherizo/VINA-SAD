@@ -70,7 +70,9 @@ public class ConfigurationSecurite {
     }
 
     @Bean
-    public SecurityFilterChain chaineDeSecurite(HttpSecurity http) throws Exception {
+    public SecurityFilterChain chaineDeSecurite(HttpSecurity http,
+            ca.vinaitsolution.telesoin.application.debit.ConsommerUnQuota quotas,
+            ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota regles) throws Exception {
         return http
                 /*
                  * Anti-rejeu de formulaire, conditionné au mode d'authentification.
@@ -303,6 +305,12 @@ public class ConfigurationSecurite {
                                 // Lot G (ADR-0043) : services rendus, corrections et écarts décident par
                                 // permission, mécanisme de confirmation et portée d'équipe.
                                 "/api/services-rendus/**",
+                                // Lot E4 (ADR-0045) : charges de travail et de cas décident par permission
+                                // et portée d'équipe.
+                                "/api/charges/**",
+                                // Lot I (ADR-0047) : répertoire, mandats et portail des partenaires décident par
+                                // permission, partenaire rattaché, mandat et portée d'équipe.
+                                "/api/partenaires/**", "/api/mandats-partenaires/**", "/api/portail-partenaire/**",
                                 // Lot K1 (ADR-0034) : le dictionnaire des interventions et des services décide
                                 // par permission dans son cas d'utilisation.
                                 "/api/dictionnaire-des-interventions/**",
@@ -440,6 +448,12 @@ public class ConfigurationSecurite {
                 .addFilterAfter(new FiltreProtectionDesActions(horloge), FiltreDureeDeSession.class)
                 .addFilterBefore(new FiltreIdentite(entetesDeDeveloppement),
                         UsernamePasswordAuthenticationFilter.class)
+                // Devis 19.2 (ADR-0049) : la version de l'API se vérifie avant l'identité, le quota
+                // après elle — un client connecté est compté par son compte, non par son adresse.
+                .addFilterBefore(new ca.vinaitsolution.telesoin.infrastructure.web.FiltreVersionDeLApi(),
+                        FiltreIdentite.class)
+                .addFilterAfter(new ca.vinaitsolution.telesoin.infrastructure.debit.FiltreDeQuota(quotas, regles),
+                        FiltreIdentite.class)
                 // Après le filtre d'anti-rejeu, qui a posé le jeton en attribut de requête : lu
                 // ici, il est enfin écrit dans le témoin que le client renverra.
                 .addFilterAfter(new FiltreJetonAntiRejeu(),

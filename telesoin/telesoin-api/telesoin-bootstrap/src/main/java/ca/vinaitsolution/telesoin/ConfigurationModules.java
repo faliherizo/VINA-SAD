@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.modele.CiblesDesModeles;
@@ -22,6 +23,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
+import ca.vinaitsolution.telesoin.domain.charge.ReferentielsDesCharges;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
@@ -145,8 +147,9 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleIdentite() {
         // Lot D2 (critères 4.1 et 4.7, ADR-0039) : les champs d'exercice sont des habilitations attribuées par
         // l'administration, comme les rôles; les règles de consignation s'appliquent à tout module clinique.
+        // Lot TI 13 (ADR-0049) : les quotas de requêtes comptent aussi les freins d'authentification.
         return DescripteurDeModule.declarer("identite", VERSION, Set.of("plateforme", "referentiel"),
-                Set.of("identite", "profil", "exercice"), true)
+                Set.of("identite", "profil", "exercice", "debit"), true)
                 .avecPermissions("comptes.gerer", "roles.administrer", "profil.modifier", "licences.consulter",
                         "domicile.consulter", "exercice.administrer")
                 // Plancher de la plateforme : 12. Un établissement peut exiger plus, jamais moins.
@@ -292,10 +295,38 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer(ReglesDesServicesRendusDeLEtablissement.MODULE, VERSION,
                         Set.of("organisation", "usager", "planification"), Set.of("servicerendu"), false)
                 .avecPermissions("services.consulter", "services.confirmer", "services.saisir",
-                        "corrections.proposer", "corrections.approuver", "ecarts.consulter")
+                        "corrections.proposer", "corrections.approuver", "ecarts.consulter",
+                        "services.confirmer-pour-un-partenaire")
                 .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
                         ReferentielsDesServicesRendus.TACHE)
                 .avecParametres(parametres.toArray(ChampDeConfiguration[]::new));
+    }
+
+    /**
+     * Charges de travail et charges de cas (critères 5.9 et 5.10 du Devis, ADR-0045). Au-dessus des services
+     * rendus : la charge de travail compare le planifié (planification) au réalisé (services rendus), lus par un
+     * port; la charge de cas confie des usagers aux intervenants et la compare à la cible du module « usager »,
+     * résolue au port d'attache (ADR-0024). Le rôle auprès de l'usager est un référentiel de l'établissement.
+     */
+    @Bean
+    public DescripteurDeModule moduleCharges() {
+        return DescripteurDeModule.declarer("charges", VERSION, Set.of("services-rendus"), Set.of("charge"), false)
+                .avecPermissions("travail.consulter", "cas.consulter", "cas.attribuer")
+                .avecReferentiels(ReferentielsDesCharges.ROLE);
+    }
+
+    /**
+     * Partenaires, portail partenaire et mandats (critères 2.4 et 8.1 à 8.6 du Devis, ADR-0047). Au-dessus des
+     * demandes : un mandat naît de l'acceptation d'une orientation, et les demandes confiées se lisent par leurs
+     * ports. Les types de prestataires et leurs règles (portail, confirmation des services) et les natures de
+     * signalement sont des référentiels de l'établissement.
+     */
+    @Bean
+    public DescripteurDeModule modulePartenaires() {
+        return DescripteurDeModule.declarer("partenaires", VERSION, Set.of("demandes"), Set.of("partenaire"), false)
+                .avecPermissions("repertoire.consulter", "repertoire.gerer", "comptes.rattacher", "mandats.consulter",
+                        "mandats.gerer", "portail.utiliser")
+                .avecReferentiels(ReferentielsDesPartenaires.TYPE, ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT);
     }
 
     @Bean

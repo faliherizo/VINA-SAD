@@ -1,0 +1,20 @@
+package ca.vinaitsolution.telesoin.domain.partenaire;
+
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+
+/** Une personne responsable chez le partenaire (critère 8.1) : son nom, sa fonction et comment la joindre. */
+public record Responsable(String nom, String fonction, Coordonnees coordonnees) {
+
+    static final int NOM_MAXIMAL = 200;
+
+    public Responsable {
+        nom = Coordonnees.nettoyer(nom, NOM_MAXIMAL, "Le nom du responsable");
+        fonction = Coordonnees.nettoyer(fonction, NOM_MAXIMAL, "La fonction du responsable");
+        if (nom == null) {
+            throw new RegleMetierViolee("Un responsable est nommé.");
+        }
+        if (coordonnees == null) {
+            throw new RegleMetierViolee("Donnez un téléphone ou un courriel pour joindre « %s ».".formatted(nom));
+        }
+    }
+}

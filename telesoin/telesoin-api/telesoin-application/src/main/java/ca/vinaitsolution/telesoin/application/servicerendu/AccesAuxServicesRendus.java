@@ -33,6 +33,7 @@ final class AccesAuxServicesRendus {
     static final String PROPOSER = "services-rendus.corrections.proposer";
     static final String APPROUVER = "services-rendus.corrections.approuver";
     static final String ECARTS = "services-rendus.ecarts.consulter";
+    static final String CONFIRMER_POUR_UN_PARTENAIRE = "services-rendus.services.confirmer-pour-un-partenaire";
 
     private final SourcesDesServicesRendus sources;
 
@@ -73,6 +74,29 @@ final class AccesAuxServicesRendus {
         return sources.ailleurs().occurrences().occurrence(contexte, occurrence)
                 .filter(trouvee -> trouvee.etablissement().equals(contexte.etablissement()))
                 .filter(trouvee -> participe(contexte, trouvee) || couvre(contexte, permission, trouvee.equipe()));
+    }
+
+    /**
+     * Vrai si la personne agit au nom d'un partenaire (critère 8.5, ADR-0047) : elle ne voit alors que les
+     * occurrences de ses mandats, par {@link #occurrenceDuPartenaire}.
+     */
+    static boolean agitPourUnPartenaire(ContexteAutorisation contexte) {
+        return contexte.possedePermission("services-rendus.services.confirmer-pour-un-partenaire",
+                Role.ROLE_TS_PARTENAIRE);
+    }
+
+    /** Vrai si un mandat de la personne, au nom de son partenaire, couvre l'occurrence. */
+    boolean mandatCouvre(ContexteAutorisation contexte, OccurrencePrevue prevue) {
+        return agitPourUnPartenaire(contexte) && sources.ailleurs().mandats().deLaPersonne(contexte).stream()
+                .anyMatch(mandat -> mandat.couvre(prevue));
+    }
+
+    /** L'occurrence, si un mandat de la personne la couvre; « introuvable » sinon. */
+    OccurrencePrevue occurrenceDuPartenaire(ContexteAutorisation contexte, String identifiant) {
+        return sources.ailleurs().occurrences().occurrence(contexte, cle(identifiant, "Occurrence"))
+                .filter(trouvee -> trouvee.etablissement().equals(contexte.etablissement()))
+                .filter(trouvee -> mandatCouvre(contexte, trouvee))
+                .orElseThrow(() -> new RessourceIntrouvable("Occurrence introuvable : " + identifiant));
     }
 
     /** Un service rendu et l'occurrence qu'il confirme. */

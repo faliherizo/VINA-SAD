@@ -66,7 +66,8 @@ public class DemandesController {
     public record DemandePremiereIntervention(Instant le) {
     }
 
-    public record DemandeOrientation(UUID equipe, String motif) {
+    /** Une orientation vers une équipe, ou vers un partenaire du répertoire (ADR-0047). */
+    public record DemandeOrientation(UUID equipe, UUID partenaire, String motif) {
     }
 
     public record DemandeReponse(String statut, String motif) {
@@ -151,6 +152,10 @@ public class DemandesController {
     @ResponseStatus(HttpStatus.CREATED)
     public OrienterLesDemandes.VueOrientation orienter(HttpServletRequest requete, @PathVariable String identifiant,
                                                        @RequestBody DemandeOrientation demande) {
+        if (demande.partenaire() != null) {
+            return orienter.orienterVersUnPartenaire(contexte(requete), identifiant, demande.partenaire(),
+                    demande.motif());
+        }
         return orienter.orienter(contexte(requete), identifiant, demande.equipe(), demande.motif());
     }
 
