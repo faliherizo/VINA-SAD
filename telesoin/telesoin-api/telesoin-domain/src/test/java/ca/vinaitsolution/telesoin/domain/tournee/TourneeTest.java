@@ -186,6 +186,9 @@ class TourneeTest {
             assertThat(issue.motif()).isEmpty();
             assertThat(issue.tache()).isEmpty();
             assertThat(issue.contenu()).isEmpty();
+            assertThat(new Issue(IssueDeLOperation.APPLIQUEE, null, null, null)).isEqualTo(issue);
+            assertThatThrownBy(() -> new Issue(IssueDeLOperation.EN_CONFLIT, Optional.of("motif"), Optional.empty(),
+                    Optional.of(" "))).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("conserve");
             assertThatThrownBy(() -> new Issue(IssueDeLOperation.APPLIQUEE, Optional.of("motif"), Optional.empty(),
                     Optional.empty())).isInstanceOf(RegleMetierViolee.class);
         }
