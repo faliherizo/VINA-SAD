@@ -660,7 +660,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "retrait_participant", "suspension_de_services", "reprise_de_services", "occurrence_suspendue",
                         "transfert_de_charge", "element_transfere",
                         // Lot F (094) : journal des saisies de terrain, en ajout seul.
-                        "operation_de_terrain");
+                        "operation_de_terrain",
+                        // Lot D3 (099) : ciblages des types de plan, effacés avec l'établissement seulement.
+                        "type_de_plan_ciblage", "type_de_plan_ciblage_code");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -674,8 +676,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'complements_cliniques_en_ajout_seul', "
                 + "'planification_en_ajout_seul', 'signatures_en_ajout_seul', "
                 + "'services_rendus_en_ajout_seul', 'charges_de_cas_en_ajout_seul', 'partenaires_en_ajout_seul', "
-                + "'partenaires_clos_une_fois', 'continuite_en_ajout_seul', 'operations_de_terrain_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(28).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'partenaires_clos_une_fois', 'continuite_en_ajout_seul', 'operations_de_terrain_en_ajout_seul', "
+                + "'ciblages_des_types_de_plan_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(29).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

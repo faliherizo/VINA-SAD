@@ -376,8 +376,14 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public SaisirMesureParUsager saisirMesureParUsager(EnregistrerMesureRecue enregistrerMesureRecue,
                                                        PorteeDuDossier porteeDuDossier,
+                                                       ca.vinaitsolution.telesoin.domain.exercice
+                                                               .DepotReglesDeConsignation regles,
+                                                       ca.vinaitsolution.telesoin.domain.exercice
+                                                               .DepotChampsDExercice champs,
                                                        Clock horloge) {
-        return new SaisirMesureParUsager(enregistrerMesureRecue, porteeDuDossier, horloge);
+        // Lot D3 (critère 4.1; ADR-0056) : la saisie d'un intervenant suit la règle de consignation du paramètre.
+        return new SaisirMesureParUsager(enregistrerMesureRecue, porteeDuDossier,
+                ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation.depuis(regles, champs), horloge);
     }
 
     @Bean

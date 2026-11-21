@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.questionnaire.CiblerUnFormulaire;
+import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
 import ca.vinaitsolution.telesoin.application.questionnaire.RetirerUneVersion;
 import ca.vinaitsolution.telesoin.application.questionnaire.SourcesDuDossier;
 import ca.vinaitsolution.telesoin.application.questionnaire.StructurerUnFormulaire;
@@ -88,7 +89,7 @@ public class FormulairesEnrichisController {
     }
 
     @GetMapping("/applicabilite/dimensions")
-    public Map<String, List<CiblerUnFormulaire.Option>> dimensions(HttpServletRequest requete) {
+    public Map<String, List<DimensionsDeCiblage.Option>> dimensions(HttpServletRequest requete) {
         return cibler.dimensions(fournisseurContexte.depuis(requete));
     }
 

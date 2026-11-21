@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.plan;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueOption;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueResponsablesPossibles;
+import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueTypePropose;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
@@ -30,6 +31,9 @@ import java.util.function.Supplier;
  * nommés se vérifient dans l'établissement — un compte actif, une équipe active — et leur nom est
  * conservé tel qu'on le lit au moment de la version; un responsable déjà nommé dans la version
  * précédente se reconduit tel quel, même si son compte a été désactivé depuis.
+ *
+ * <p>Le type de plan est soumis à sa règle de consignation (critère 4.1) à l'ouverture et à chaque révision,
+ * et à son ciblage (critère 4.9) à l'ouverture ({@link TypesDePlanProposes}, ADR-0056).
  */
 public class RedigerLesPlansDIntervention {
 
@@ -37,6 +41,7 @@ public class RedigerLesPlansDIntervention {
 
     private final AccesAuxPlans acces;
     private final SaisieDesPlans saisie;
+    private final TypesDePlanProposes proposes;
     private final Clock horloge;
     private final Supplier<UUID> identifiants;
 
@@ -48,11 +53,22 @@ public class RedigerLesPlansDIntervention {
     public record Sources(Clock horloge, Supplier<UUID> identifiants) {
     }
 
+    /** La portée d'équipe et ce qui décide des types proposés, regroupées pour garder un constructeur court. */
+    public record Encadrement(PorteeDuDossier portee, TypesDePlanProposes proposes) {
+    }
+
+    /** Sans règle de consignation ni ciblage : la permission seule décide, comme avant ADR-0056. */
     public RedigerLesPlansDIntervention(AccesAuxPlans.Dependances dependances, PorteeDuDossier portee,
                                         Annuaires annuaires, Sources sources) {
+        this(dependances, annuaires, sources, new Encadrement(portee, TypesDePlanProposes.SANS_REGLE));
+    }
+
+    public RedigerLesPlansDIntervention(AccesAuxPlans.Dependances dependances, Annuaires annuaires, Sources sources,
+                                        Encadrement encadrement) {
         CalendrierDesEtablissements calendrier = etablissement -> sources.horloge();
-        this.acces = new AccesAuxPlans(dependances, portee, calendrier);
+        this.acces = new AccesAuxPlans(dependances, encadrement.portee(), calendrier);
         this.saisie = new SaisieDesPlans(acces, annuaires, sources.identifiants());
+        this.proposes = encadrement.proposes();
         this.horloge = sources.horloge();
         this.identifiants = sources.identifiants();
     }
@@ -60,10 +76,18 @@ public class RedigerLesPlansDIntervention {
     /**
      * Ouvrir un plan.
      *
-     * @param type             identifiant d'une valeur active du référentiel « type-de-plan »
-     * @param demandeDeService demande de services d'où le plan découle (lot C), identifiant opaque facultatif
+     * @param type                  identifiant d'une valeur active du référentiel « type-de-plan »
+     * @param demandeDeService      demande de services d'où le plan découle (lot C), identifiant opaque facultatif
+     * @param contexteDIntervention code du référentiel « contexte-d-intervention » que la personne déclare, ou
+     *                              {@code null} (critère 4.9)
      */
-    public record Ouverture(UUID type, String titre, UUID demandeDeService, SaisieDesPlans.Contenu contenu) {
+    public record Ouverture(UUID type, String titre, UUID demandeDeService, SaisieDesPlans.Contenu contenu,
+                            String contexteDIntervention) {
+
+        /** Une ouverture sans contexte d'intervention déclaré. */
+        public Ouverture(UUID type, String titre, UUID demandeDeService, SaisieDesPlans.Contenu contenu) {
+            this(type, titre, demandeDeService, contenu, null);
+        }
     }
 
     /** Réviser un plan : la version sur laquelle la personne a travaillé, et le nouveau contenu complet. */
@@ -87,11 +111,28 @@ public class RedigerLesPlansDIntervention {
         return new VueResponsablesPossibles(equipes, intervenants);
     }
 
+    /**
+     * Les types actifs qu'une ouverture pourrait viser pour cet usager, chacun proposé ou non, avec la raison
+     * en clair (critères 4.1 et 4.9) : l'écran ne propose que les premiers et explique les autres.
+     */
+    @Journalise(ActeJournalise.CONSULTER_LES_TYPES_DE_PLAN_PROPOSES)
+    public List<VueTypePropose> typesProposes(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                              String contexteDIntervention) {
+        exigerLaRedaction(contexte, usager);
+        LectureDesPlans lecture = acces.lectureDesTypes(contexte);
+        List<TypeDePlan> actifs = acces.types(contexte).valeurs().stream()
+                .map(TypeDePlan::depuis).filter(TypeDePlan::estActif).toList();
+        return proposes.examiner(contexte, usager, contexteDIntervention, actifs).stream()
+                .map(examen -> new VueTypePropose(lecture.type(examen.type()), examen.estPropose(), examen.motifs()))
+                .toList();
+    }
+
     @Journalise(ActeJournalise.OUVRIR_UN_PLAN_D_INTERVENTION)
     public UUID ouvrir(ContexteAutorisation contexte, IdentifiantUsager usager, Ouverture ouverture) {
         exigerLaRedaction(contexte, usager);
         TypeDePlan type = TypeDePlan.depuis(acces.referentiels().exigerActive(contexte.etablissement(),
                 TypeDePlan.REFERENTIEL, ouverture.type()));
+        proposes.exigerALOuverture(contexte, usager, ouverture.contexteDIntervention(), type);
         PlanDIntervention.EnteteDuPlan entete = new PlanDIntervention.EnteteDuPlan(identifiants.get(),
                 contexte.etablissement(), usager, new PlanDIntervention.Designation(type.id(), ouverture.titre(),
                         Optional.ofNullable(ouverture.demandeDeService())));
@@ -107,6 +148,7 @@ public class RedigerLesPlansDIntervention {
         exigerLaRedaction(contexte, usager);
         PlanDIntervention plan = acces.plan(contexte, usager, identifiant);
         TypeDePlan type = TypeDePlan.depuis(acces.types(contexte).valeur(plan.entete().designation().type()));
+        proposes.exigerALaRedaction(contexte, type);
         VersionDuPlan version = plan.reviser(type, revision.versionLue(),
                 saisie.contenu(contexte, usager, Optional.of(plan.derniere()), revision.contenu()), auteur(contexte));
         acces.depot().ajouterVersion(plan, version);

@@ -396,7 +396,8 @@ public class ConfigurationModules {
                 .avecPermissions("dossier.consulter", "dossier.consigner", "allergies.consigner",
                         "interpretations.consulter", "interpretations.statuer", "interpretations.demander",
                         "interventions.compter", "consentement-aide.gerer", "domicile.consulter",
-                        "plans.consulter", "plans.rediger", "signatures.consulter", "signatures.signer",
+                        "plans.consulter", "plans.rediger", "plans.configurer", "signatures.consulter",
+                        "signatures.signer",
                         "signatures.cosigner", "signatures.approuver", "signatures.configurer")
                 .avecReferentiels("type-d-intervention", "voie-d-administration", "type-de-consultation",
                         "voie-de-temperature", "source-de-la-medication", "categorie-d-allergie",

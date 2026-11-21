@@ -533,7 +533,18 @@ public enum ActeJournalise {
      * la personne peut lire : c'est une lecture clinique, et une extraction au sens du critère 16.13.
      */
     EXPORTER_LE_DOSSIER_D_UN_USAGER("Export du dossier d'un usager : rubriques lisibles, document, contenu structuré "
-            + "et manifeste", true);
+            + "et manifeste", true),
+
+    /*
+     * Types de plan proposés à l'ouverture (critères 4.1 et 4.9 du Devis, ADR-0056). L'examen lit la situation de
+     * l'usager — territoire, programmes — : une lecture nominative, sans être un acte clinique.
+     */
+    CONSULTER_LES_TYPES_DE_PLAN_PROPOSES("Consultation des types de plan proposés pour un usager, selon le champ "
+            + "d'exercice et le ciblage", false),
+
+    /* Ciblage d'un type de plan (critère 4.9 du Devis, ADR-0056) : configuration, aucun usager. */
+    CIBLER_UN_TYPE_DE_PLAN("Ciblage d'un type de plan d'intervention par profession, rôle, service, programme, "
+            + "territoire ou contexte", false);
 
     private final String libelle;
     private final boolean clinique;

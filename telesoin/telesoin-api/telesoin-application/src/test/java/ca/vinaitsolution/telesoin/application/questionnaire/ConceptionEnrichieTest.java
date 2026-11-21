@@ -113,12 +113,12 @@ class ConceptionEnrichieTest {
     @Test
     @DisplayName("offre les dimensions de l'établissement et refuse un code qu'il ne connaît pas")
     void applicabilite() {
-        Map<String, List<CiblerUnFormulaire.Option>> dimensions = cibler.dimensions(PILOTE);
+        Map<String, List<DimensionsDeCiblage.Option>> dimensions = cibler.dimensions(PILOTE);
 
         assertThat(dimensions).containsOnlyKeys("professions", "roles", "services", "programmes", "territoires",
                 "contextes");
-        assertThat(dimensions.get("contextes")).extracting(CiblerUnFormulaire.Option::code).contains("DOMICILE");
-        assertThat(dimensions.get("territoires")).extracting(CiblerUnFormulaire.Option::code).containsExactly("T1");
+        assertThat(dimensions.get("contextes")).extracting(DimensionsDeCiblage.Option::code).contains("DOMICILE");
+        assertThat(dimensions.get("territoires")).extracting(DimensionsDeCiblage.Option::code).containsExactly("T1");
 
         cibler.rendreApplicable(PILOTE, "EVAL", new Applicabilite(Set.of("INFIRMIERE"), Set.of("ROLE_TS_INTERVENANT"),
                 Set.of("SOINS_INFIRMIERS"), Set.of("SAPA"), Set.of("T1"), Set.of("DOMICILE")));

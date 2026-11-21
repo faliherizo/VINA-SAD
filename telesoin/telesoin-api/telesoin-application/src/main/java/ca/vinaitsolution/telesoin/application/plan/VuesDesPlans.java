@@ -1,8 +1,11 @@
 package ca.vinaitsolution.telesoin.application.plan;
 
+import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Ce que les écrans lisent d'un plan d'intervention (critères 4.2 et 4.11). Tout y est dit en clair —
@@ -16,6 +19,25 @@ public final class VuesDesPlans {
     /** Un type de plan proposé à l'ouverture, avec ce que ses attributs décident. */
     public record VueTypeDePlan(String identifiant, String libelle, boolean interdisciplinaire, boolean intersectoriel,
                                 String professionResponsable) {
+    }
+
+    /**
+     * Un type de plan examiné à l'ouverture pour une personne et un usager (ADR-0056) : proposé, ou non et
+     * pourquoi — champ d'exercice (critère 4.1) ou ciblage (critère 4.9) —, en clair.
+     */
+    public record VueTypePropose(VueTypeDePlan type, boolean propose, List<String> motifs) {
+    }
+
+    /**
+     * Le ciblage d'un type de plan (critère 4.9, ADR-0056) : les codes nommés par dimension, vides s'il est
+     * proposé à tous, et qui l'a défini.
+     */
+    public record VueCiblage(String type, String libelle, boolean actif, Map<String, Set<String>> dimensions,
+                             String definiPar, Instant definiA) {
+    }
+
+    /** Ce que l'écran de ciblage lit : les valeurs que chaque dimension peut nommer, et chaque type. */
+    public record VueCiblages(Map<String, List<DimensionsDeCiblage.Option>> dimensions, List<VueCiblage> types) {
     }
 
     public record VueResponsable(String nature, String natureEnClair, String reference, String libelle) {

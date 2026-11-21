@@ -1,14 +1,22 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
 import ca.vinaitsolution.telesoin.application.plan.AccesAuxPlans;
+import ca.vinaitsolution.telesoin.application.plan.CiblerLesTypesDePlan;
 import ca.vinaitsolution.telesoin.application.plan.ConsulterLesPlansDIntervention;
 import ca.vinaitsolution.telesoin.application.plan.RedigerLesPlansDIntervention;
+import ca.vinaitsolution.telesoin.application.plan.TypesDePlanProposes;
+import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
+import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.sante.ProblemesPourLesPlans;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
+import ca.vinaitsolution.telesoin.domain.exercice.DepotChampsDExercice;
+import ca.vinaitsolution.telesoin.domain.exercice.DepotReglesDeConsignation;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.plan.DepotCiblagesDesTypesDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
 import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
@@ -40,16 +48,35 @@ public class ConfigurationPlansDIntervention {
                 new ProblemesPourLesPlans(problemes), referentiels), portee, calendrier);
     }
 
+    /*
+     * Lot D3 (critères 4.1 et 4.9, ADR-0056) : chaque type de plan suit sa règle de consignation, à l'ouverture
+     * et à chaque révision, et son ciblage à l'ouverture, lu dans la situation des formulaires enrichis.
+     */
     @Bean
     public RedigerLesPlansDIntervention redigerLesPlansDIntervention(DepotPlansDIntervention plans,
                                                                      DepotUsagers usagers, DepotProblemes problemes,
                                                                      ConsulterLesReferentiels referentiels,
                                                                      PorteeDuDossier portee,
                                                                      DepotOrganisation organisation,
-                                                                     DepotComptes comptes, Clock horloge) {
+                                                                     DepotComptes comptes,
+                                                                     DepotReglesDeConsignation regles,
+                                                                     DepotChampsDExercice champs,
+                                                                     DepotCiblagesDesTypesDePlan ciblages,
+                                                                     SituationsDeSaisie situations, Clock horloge) {
+        TypesDePlanProposes proposes = new TypesDePlanProposes(ReglesDeConsignation.depuis(regles, champs), ciblages,
+                situations);
         return new RedigerLesPlansDIntervention(new AccesAuxPlans.Dependances(plans, usagers,
-                new ProblemesPourLesPlans(problemes), referentiels), portee,
+                new ProblemesPourLesPlans(problemes), referentiels),
                 new RedigerLesPlansDIntervention.Annuaires(organisation, comptes),
-                new RedigerLesPlansDIntervention.Sources(horloge, UUID::randomUUID));
+                new RedigerLesPlansDIntervention.Sources(horloge, UUID::randomUUID),
+                new RedigerLesPlansDIntervention.Encadrement(portee, proposes));
+    }
+
+    @Bean
+    public CiblerLesTypesDePlan ciblerLesTypesDePlan(DepotCiblagesDesTypesDePlan ciblages,
+                                                     ConsulterLesReferentiels referentiels,
+                                                     DepotOrganisation organisation, Clock horloge) {
+        return new CiblerLesTypesDePlan(ciblages, referentiels, new DimensionsDeCiblage(referentiels, organisation),
+                horloge);
     }
 }

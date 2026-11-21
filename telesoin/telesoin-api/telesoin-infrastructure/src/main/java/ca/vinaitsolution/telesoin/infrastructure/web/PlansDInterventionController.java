@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.application.plan.CiblerLesTypesDePlan;
 import ca.vinaitsolution.telesoin.application.plan.ConsulterLesPlansDIntervention;
 import ca.vinaitsolution.telesoin.application.plan.RedigerLesPlansDIntervention;
 import ca.vinaitsolution.telesoin.application.plan.SaisieDesPlans;
@@ -8,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.plan.EtatDeLElement;
 import ca.vinaitsolution.telesoin.domain.plan.Responsable;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -23,6 +25,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,6 +37,9 @@ import org.springframework.web.bind.annotation.RestController;
  * un, le réviser par une nouvelle version, lire une version et comparer deux versions. Il n'y a ni
  * modification ni suppression : la base ne les admet pas. Les droits se décident par permission dans les
  * cas d'utilisation; les entrées sont bornées ici, à la frontière, comme dans la base.
+ *
+ * <p>Les types proposés à l'ouverture suivent la règle de consignation de chaque type (critère 4.1) et son
+ * ciblage (critère 4.9), que l'établissement définit ici (ADR-0056).
  */
 @RestController
 @Validated
@@ -42,12 +48,14 @@ public class PlansDInterventionController {
 
     private final ConsulterLesPlansDIntervention consulter;
     private final RedigerLesPlansDIntervention rediger;
+    private final CiblerLesTypesDePlan cibler;
     private final FournisseurContexte fournisseurContexte;
 
     public PlansDInterventionController(ConsulterLesPlansDIntervention consulter, RedigerLesPlansDIntervention rediger,
-                                        FournisseurContexte fournisseurContexte) {
+                                        CiblerLesTypesDePlan cibler, FournisseurContexte fournisseurContexte) {
         this.consulter = consulter;
         this.rediger = rediger;
+        this.cibler = cibler;
         this.fournisseurContexte = fournisseurContexte;
     }
 
@@ -71,10 +79,12 @@ public class PlansDInterventionController {
 
     /**
      * {@code type} : identifiant d'une valeur du référentiel « type-de-plan »; {@code demandeDeService} :
-     * demande de services d'où découle le plan, facultative.
+     * demande de services d'où découle le plan, facultative; {@code contexteDIntervention} : code du
+     * référentiel « contexte-d-intervention » déclaré, facultatif (critère 4.9).
      */
     public record DemandeDOuverture(@NotNull UUID type, @NotBlank @Size(max = 200) String titre, UUID demandeDeService,
-                                    @NotNull @Valid DemandeDeContenu contenu) {
+                                    @NotNull @Valid DemandeDeContenu contenu,
+                                    @Size(max = 64) String contexteDIntervention) {
     }
 
     /** {@code versionLue} : numéro de la version sur laquelle la révision a été préparée. */
@@ -87,6 +97,27 @@ public class PlansDInterventionController {
     @GetMapping("/types")
     public List<VuesDesPlans.VueTypeDePlan> types(HttpServletRequest requete) {
         return consulter.types(contexte(requete));
+    }
+
+    /** Le ciblage de chaque type de plan, et les valeurs que chaque dimension peut nommer (critère 4.9). */
+    @GetMapping("/ciblages")
+    public VuesDesPlans.VueCiblages ciblages(HttpServletRequest requete) {
+        return cibler.ciblages(contexte(requete));
+    }
+
+    @PutMapping("/ciblages/{type}")
+    public VuesDesPlans.VueCiblage cibler(HttpServletRequest requete, @PathVariable UUID type,
+                                          @Valid @RequestBody QuestionnaireController.ApplicabiliteSaisie demande) {
+        return cibler.cibler(contexte(requete), type, new Applicabilite(demande.professions(), demande.roles(),
+                demande.services(), demande.programmes(), demande.territoires(), demande.contextes()));
+    }
+
+    /** Les types actifs, proposés ou non à la personne pour cet usager, et pourquoi (critères 4.1 et 4.9). */
+    @GetMapping("/usagers/{usager}/types-proposes")
+    public List<VuesDesPlans.VueTypePropose> typesProposes(HttpServletRequest requete, @PathVariable UUID usager,
+                                                           @RequestParam(required = false) @Size(max = 64)
+                                                           String contexte) {
+        return rediger.typesProposes(contexte(requete), new IdentifiantUsager(usager), contexte);
     }
 
     @GetMapping("/responsables")
@@ -105,7 +136,7 @@ public class PlansDInterventionController {
                                                 @Valid @RequestBody DemandeDOuverture demande) {
         UUID plan = rediger.ouvrir(contexte(requete), new IdentifiantUsager(usager),
                 new RedigerLesPlansDIntervention.Ouverture(demande.type(), demande.titre(), demande.demandeDeService(),
-                        contenu(demande.contenu())));
+                        contenu(demande.contenu()), demande.contexteDIntervention()));
         return new EspaceUsagerController.Accuse(plan.toString(), "Plan ouvert, version 1 enregistrée.");
     }
 
