@@ -71,6 +71,8 @@ class ListesMetierArchitectureTest {
                     + " partenaire, lu pour dire à chacun ce qui lui est adressé"),
             Map.entry("partenaire/NatureDAvis", "faits que le portail reconnaît et date pour aviser le partenaire"
                     + " (critère 8.6)"),
+            Map.entry("continuite/NatureDeCharge", "nature de la charge d'un intervenant, une par module qui offre "
+                    + "son adaptateur au transfert (critère 5.12, ADR-0044)"),
             Map.entry("tournee/NatureDOperation", "saisies de terrain rejouées chacune par un cas d'utilisation codé "
                     + "(critère 6.9, ADR-0050)"),
             Map.entry("tournee/IssueDeLOperation", "issue d'une saisie de terrain, lue par l'appareil pour effacer sa "

@@ -24,6 +24,7 @@ ecran WEB /cohorte
 ecran WEB /consentements
 ecran WEB /conservation
 ecran WEB /console-objets
+ecran WEB /continuite
 ecran WEB /cycles-de-vie
 ecran WEB /demandes
 ecran WEB /destructions
@@ -214,6 +215,10 @@ http GET /api/planification/agenda
 http GET /api/planification/equipes
 http GET /api/planification/equipes/{equipe}/agenda
 http GET /api/planification/intervenants/{intervenant}/competences
+http GET /api/planification/intervenants/{intervenant}/occurrences-a-remplacer
+http GET /api/planification/occurrences/{occurrence}/remplacants
+http GET /api/planification/transferts
+http GET /api/planification/usagers/{usager}/suspensions
 http GET /api/plans-d-intervention/responsables
 http GET /api/plans-d-intervention/types
 http GET /api/plans-d-intervention/usagers/{usager}
@@ -437,6 +442,11 @@ http POST /api/planification/interventions
 http POST /api/planification/occurrences/{occurrence}/annulation
 http POST /api/planification/occurrences/{occurrence}/assignation
 http POST /api/planification/occurrences/{occurrence}/deplacement
+http POST /api/planification/occurrences/{occurrence}/remplacement
+http POST /api/planification/suspensions/{suspension}/reprise
+http POST /api/planification/transferts
+http POST /api/planification/transferts/apercu
+http POST /api/planification/usagers/{usager}/suspensions
 http POST /api/plans-d-intervention/usagers/{usager}
 http POST /api/plans-d-intervention/usagers/{usager}/{plan}/versions
 http POST /api/portail-partenaire/mandats/{mandat}/messages
