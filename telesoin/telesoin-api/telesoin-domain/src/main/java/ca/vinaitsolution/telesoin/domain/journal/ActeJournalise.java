@@ -519,7 +519,14 @@ public enum ActeJournalise {
     TELECHARGER_LA_TOURNEE("Téléchargement du paquet de tournée : visites, usagers, consignes et plans en vigueur",
             true),
     SYNCHRONISER_LES_SAISIES_DE_TERRAIN("Synchronisation d'un lot de saisies faites hors ligne par l'intervenant",
-            true);
+            true),
+
+    /*
+     * Suivi des interventions (critères 5.6 et 3.5 du Devis, ADR-0051). La vue nomme les usagers visités et leurs
+     * consignes de sécurité en vigueur : c'est une lecture nominative, sans être un acte clinique.
+     */
+    SUIVRE_LES_INTERVENTIONS("Consultation du suivi des interventions d'une équipe : états, usagers et consignes",
+            false);
 
     private final String libelle;
     private final boolean clinique;
