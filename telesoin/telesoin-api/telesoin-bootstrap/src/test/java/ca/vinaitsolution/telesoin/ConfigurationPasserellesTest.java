@@ -105,4 +105,15 @@ class ConfigurationPasserellesTest {
         assertThat(configuration.passerelleDEnvoi("courriels", "telesoin@sq-cn.ca",
                 fournisseur(new JavaMailSenderImpl()))).isInstanceOf(PasserelleJournalSeul.class);
     }
+
+    @Test
+    @DisplayName("le courrier des partenaires suit le même canal : indisponible sans courriel, SMTP sinon (8.6)")
+    void courrierDesPartenaires() {
+        assertThat(configuration.courrierDesPartenaires("aucun", "telesoin@sq-cn.ca",
+                fournisseur(new JavaMailSenderImpl())).estDisponible()).isFalse();
+        assertThat(configuration.courrierDesPartenaires("courriel", "telesoin@sq-cn.ca",
+                fournisseur(new JavaMailSenderImpl())).estDisponible()).isTrue();
+        assertThat(configuration.courrierDesPartenaires("courriel", "telesoin@sq-cn.ca", fournisseur(null))
+                .estDisponible()).isFalse();
+    }
 }

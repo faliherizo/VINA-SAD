@@ -62,3 +62,16 @@ Fonctionnalité: Répertoire, portail du partenaire et suivi des mandats (Devis 
     Et l'équipe Nord met fin au mandat
     Quand Julie écrit "Visite faite" sur le mandat
     Alors côté partenaires, le geste est refusé par la règle "a pris fin"
+
+  Scénario: CE-11 — une demande orientée invite le partenaire par courriel, une seule fois
+    Étant donné l'EÉSAD de la Côte au répertoire, avec une entente sur l'aide à domicile
+    Et Julie rattachée à l'EÉSAD de la Côte
+    Et une demande de Louise orientée vers l'EÉSAD de la Côte
+    Quand le traitement des invitations au portail passe deux fois
+    Alors l'EÉSAD de la Côte reçoit une seule invitation, au texte neutre, qui signale la nouvelle demande
+
+  Scénario: CE-12 — sans compte de portail, aucune invitation
+    Étant donné l'EÉSAD de la Côte au répertoire, avec une entente sur l'aide à domicile
+    Et une demande de Louise orientée vers l'EÉSAD de la Côte
+    Quand le traitement des invitations au portail passe deux fois
+    Alors aucune invitation au portail ne part

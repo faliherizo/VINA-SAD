@@ -307,6 +307,7 @@ telesoin:
       identifiant-tentatives: 100000
   ordonnanceur:
     echeances-ms: 3600000     # l'ordonnanceur ne doit pas interférer avec les assertions
+    invitations-delai-ms: 3600000
 
 ---
 # Production : PostgreSQL en région souveraine du Québec. Aucun secret dans le dépôt.

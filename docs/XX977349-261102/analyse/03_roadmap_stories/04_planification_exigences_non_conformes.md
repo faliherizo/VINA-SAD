@@ -49,7 +49,7 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 38 | 22 | 10 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 39 | 21 | 10 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 72 | 11 | 3 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 16 | 2 | 2 ⚪ hors logiciel |
 
@@ -199,7 +199,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | 8.3 | Permet de gèrer différents types de prestataires du continuum SAD, dont les EÉSAD, RPA, RI,… | 🟡 | I | US-424, US-410 | ✅ Fait | Types et règles par type, mandat comme titre d'accès; reste règles complètes par type, essai d'architecture d'isolement |
 | 8.4 | Permet des échanges bidirectionnels avec les partenaires autorisés relativement aux demandes… | 🟡 | I | US-424 | ✅ Fait | Orientation, réponse, commentaires, messages; reste pièces jointes (stockage chiffré), disponibilités |
 | 8.5 | Permet aux partenaires de confirmer les services dispensés et de signaler les écarts ou… | 🟡 | I | US-424 | ✅ Fait | Mécanisme `PAR_LE_PARTENAIRE` et signalements; reste services non planifiés dans la plateforme (Q-7.6) |
-| 8.6 | Notifie les partenaires des nouvelles demandes, modifications, échéances et actions requises. | 🟡 | I | US-424 | ✅ Fait | Avis du portail; reste l'envoi externe (courriel neutre) |
+| 8.6 | Notifie les partenaires des nouvelles demandes, modifications, échéances et actions requises. | ✅ | I | US-424 | ✅ Fait | Avis du portail; invitation neutre par courriel quand un avis nouveau attend (ADR-0059, Liquibase 103) |
 
 #### 9. Ententes et conciliation financière
 
@@ -389,3 +389,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-21 | Critère 2.3 — preuve du filtre par territoire | L'écart restant de 2.3 était déjà comblé : première intervention constatée d'après le premier service rendu (lot G), filtre de colonne des rapports (lot K1). Ajout de la preuve à l'écran (`rapports-et-vues.spec.ts` › 2.3 : délais d'un territoire, axe-core et quatre largeurs). 2.3 🟡 → ✅ |
 | 2026-11-21 | Lot D3 (US-421, US-404) — Devis 4.1, 4.9 | (agent) Natures `TYPE_DE_PLAN` et `PARAMETRE_DE_MESURE` des règles de consignation (Liquibase 099) : rédaction d'un plan (ouverture, révision) et saisie d'une mesure par un intervenant vérifiées au serveur, refus 403 qui nomme le geste; catalogue par nature (`CatalogueDeConsignation`, un par module) qui vérifie la référence d'une règle — formulaire inconnu ou non publié refusé en 422 —, `GET /api/consignation/references`; ciblage des types de plan par la règle d'applicabilité des formulaires (`dossier-sante.plans.configurer`, `PUT /api/plans-d-intervention/ciblages/{type}`), types proposés avec motifs (`GET …/usagers/{u}/types-proposes`). Écrans des règles et des plans : catalogue en liste, refus et ciblage en clair dans le flux. 4.1 et 4.9 restent 🟡 (dossier de santé; gabarits de notes); compteurs inchangés. ADR-0056 |
 | 2026-11-22 | Lot E3, suite (US-420) — Devis 5.12 | Le transfert de charge emporte les plans d'intervention dont un élément actif est confié à l'intervenant qui part (nouvelle version motivée, éléments atteints ou cessés intacts) et, pour le suivi d'un usager, son épisode de suivi, qui passe à l'équipe de l'intervenant qui reçoit; permissions propres `dossier-sante.plans.confier` et `telesurveillance.suivis.reattribuer` au pilotage clinique; natures `PLAN` et `SUIVI` au rapport (ADR-0058, Liquibase 102). 5.12 🟡 → ✅. |
+| 2026-11-22 | Lot I, suite (US-424) — Devis 8.6 | Invitation neutre par courriel au partenaire (texte fixe, courriel de sa fiche, partenaire actif doté d'un compte de portail) quand un avis du portail jamais signalé l'attend; traitement horaire sous verrou; avis signalés consignés en ajout seul, invitation rejetée retentée; port `CourrierDesPartenaires` distinct de la passerelle des usagers (ADR-0059, Liquibase 103). 8.6 🟡 → ✅. |

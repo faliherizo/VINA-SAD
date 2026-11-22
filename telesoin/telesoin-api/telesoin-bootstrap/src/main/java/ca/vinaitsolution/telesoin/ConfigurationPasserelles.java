@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.domain.communication.CanalCommunication;
 import ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi;
+import ca.vinaitsolution.telesoin.domain.partenaire.CourrierDesPartenaires;
+import ca.vinaitsolution.telesoin.infrastructure.communication.CourrierDesPartenairesSmtp;
 import ca.vinaitsolution.telesoin.infrastructure.communication.PasserelleCourrielSmtp;
 import ca.vinaitsolution.telesoin.infrastructure.communication.PasserelleJournalSeul;
 import org.springframework.beans.factory.ObjectProvider;
@@ -51,5 +53,20 @@ public class ConfigurationPasserelles {
                             + "par un appel.");
         }
         return new PasserelleCourrielSmtp(relaisConfigure, expediteur);
+    }
+
+    /**
+     * Le courrier des invitations au portail partenaire (critère 8.6, ADR-0059), sur le même relais que les
+     * usagers. Sans canal « courriel », il se dit indisponible : rien n'est tenté ni consigné.
+     */
+    @Bean
+    public CourrierDesPartenaires courrierDesPartenaires(
+            @Value("${telesoin.notifications.canal:aucun}") String canal,
+            @Value("${telesoin.notifications.expediteur:}") String expediteur,
+            ObjectProvider<JavaMailSender> relais) {
+        if (!"courriel".equalsIgnoreCase(canal.strip())) {
+            return new CourrierDesPartenairesSmtp(null, null);
+        }
+        return new CourrierDesPartenairesSmtp(relais.getIfAvailable(), expediteur);
     }
 }

@@ -75,6 +75,7 @@ public final class MondeDesPartenaires {
     public final SuivreLesMandatsDesPartenaires suivi;
     public final PortailDuPartenaire portail;
     public final PartenairesPourLesAutresModules ports;
+    public final SourcesDesPartenaires sources;
     /** Le consentement au partage en vigueur : Marc l'a refusé; un essai peut le changer. */
     public ConsentementsParFinalite consentementsEnVigueur;
     private Instant maintenant = MAINTENANT;
@@ -91,7 +92,7 @@ public final class MondeDesPartenaires {
         marc = inscrire("LAVJ50010111", "Lavoie", "Marc");
         consentementsEnVigueur = ConsentementsParFinaliteDEssai.refuse(TraitementSoumisAuConsentement.PARTENAIRES, marc);
         CalendrierDesEtablissements calendrier = etablissement -> Clock.fixed(maintenant, ZoneOffset.UTC);
-        SourcesDesPartenaires sources = new SourcesDesPartenaires(partenaires, mandats,
+        sources = new SourcesDesPartenaires(partenaires, mandats,
                 new SourcesDesPartenaires.Ailleurs(demandes, orientations, usagers, organisation, comptes,
                         (etablissement, usager, traitement) -> consentementsEnVigueur.verifier(etablissement, usager,
                                 traitement)),

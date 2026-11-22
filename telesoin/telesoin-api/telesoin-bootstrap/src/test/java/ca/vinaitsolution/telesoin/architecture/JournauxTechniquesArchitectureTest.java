@@ -70,6 +70,10 @@ class JournauxTechniquesArchitectureTest {
                     + "message"),
             Map.entry("PasserelleCourrielSmtp", "identifiant interne de l'usager et nature de l'échec; jamais "
                     + "l'adresse"),
+            Map.entry("CourrierDesPartenairesSmtp", "identifiant interne du partenaire et nature de l'échec; jamais "
+                    + "l'adresse (ADR-0059)"),
+            Map.entry("OrdonnanceurDesInvitationsAuPortail", "nombre d'invitations au portail partenaire remises "
+                    + "(ADR-0059)"),
             Map.entry("RevalidationDesDiffusions", "identifiant de la connexion temps réel et motif du refus "
                     + "d'accès"));
 

@@ -20,3 +20,5 @@
 | CE-08 | Un mandat en cours | Julie signale un écart; l'équipe Nord le prend en charge | Le portail de Julie l'en avise | 8.5, 8.6 |
 | CE-09 | Un mandat suivi par l'équipe Nord | L'infirmière Côté, de l'équipe Sud, lit les mandats | Aucun | Portée d'équipe |
 | CE-10 | Un mandat terminé par l'équipe | Julie y écrit | Refus « a pris fin » | Plus d'échange sur un mandat terminé |
+| CE-11 | Julie rattachée à l'EÉSAD; une demande de Louise orientée vers l'EÉSAD | Le traitement des invitations passe deux fois | Une seule invitation, au courriel de la fiche, au texte neutre | 8.6 : notifier hors de la plateforme, sans contenu clinique, sans doublon (ADR-0059) |
+| CE-12 | Aucun compte rattaché à l'EÉSAD; une demande orientée vers lui | Le traitement des invitations passe | Aucune invitation | Inviter seulement qui peut ouvrir le portail |

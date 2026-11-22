@@ -109,7 +109,8 @@ avec la suite donnée.
 
 **Avis (C1, 8.6).** `FilDesAvis` (domaine) : demandes en attente (tant qu'elles attendent), retraits, fins de
 mandat, messages de l'établissement, prises en charge (30 jours), échéances de demande (7 jours d'avance), fins
-d'entente (30 jours). Rien n'est envoyé hors de la plateforme.
+d'entente (30 jours). L'invitation par courriel à ouvrir le portail quand un avis nouveau l'attend est
+l'objet de l'ADR-0059.
 
 **Ports.** Le module des demandes déclare `PartenairesDestinataires`; celui des services rendus,
 `MandatsDesPartenaires`; le module des partenaires les sert (`PartenairesPourLesAutresModules`) s'il est actif dans

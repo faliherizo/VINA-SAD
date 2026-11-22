@@ -200,3 +200,5 @@ databaseChangeLog:
       file: db/changelog/101-service-des-notes-d-intervention.sql
   - include:
       file: db/changelog/102-plans-et-suivis-dans-un-transfert.sql
+  - include:
+      file: db/changelog/103-invitations-au-portail-partenaire.sql

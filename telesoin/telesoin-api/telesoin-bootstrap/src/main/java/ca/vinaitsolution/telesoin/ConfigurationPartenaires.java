@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.partenaire.GererLeRepertoireDesPartenaires;
+import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.PartenairesPourLesAutresModules;
 import ca.vinaitsolution.telesoin.application.partenaire.PortailDuPartenaire;
 import ca.vinaitsolution.telesoin.application.partenaire.SourcesDesPartenaires;
@@ -14,11 +15,14 @@ import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.partenaire.CourrierDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotInvitationsAuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotMandats;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.List;
 import java.util.Optional;
@@ -64,6 +68,20 @@ public class ConfigurationPartenaires {
     @Bean
     public PortailDuPartenaire portailDuPartenaire() {
         return new PortailDuPartenaire(sources);
+    }
+
+    /** Invitations par courriel au portail partenaire (critère 8.6, ADR-0059). */
+    @Bean
+    public InviterLesPartenaires inviterLesPartenaires(DepotEtablissements etablissements, GardeDesModules garde,
+                                                       CourrierDesPartenaires courrier,
+                                                       DepotInvitationsAuPortail invitations) {
+        return new InviterLesPartenaires(sources, new InviterLesPartenaires.Envoi(etablissements, portailOffert(garde),
+                courrier, invitations));
+    }
+
+    /** Le portail est offert là où le module « partenaires » est actif. */
+    static InviterLesPartenaires.PortailOffert portailOffert(GardeDesModules garde) {
+        return contexte -> garde.estActif(contexte, MODULE);
     }
 
     /** Le partenaire destinataire d'une orientation de demande (critère 2.4). */

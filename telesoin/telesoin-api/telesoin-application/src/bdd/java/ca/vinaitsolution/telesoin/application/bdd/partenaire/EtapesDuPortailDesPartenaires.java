@@ -2,25 +2,36 @@ package ca.vinaitsolution.telesoin.application.bdd.partenaire;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueAvis;
 import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VuePartenaire;
 import ca.vinaitsolution.telesoin.domain.demande.OrientationDeDemande;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partenaire.CourrierDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotInvitationsAuPortail;
+import ca.vinaitsolution.telesoin.domain.partenaire.InvitationAuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
+import ca.vinaitsolution.telesoin.domain.partenaire.NatureDAvis;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
- * Étapes de « Répertoire, portail du partenaire et suivi des mandats » (US-424, CE-01 à CE-10), sur les cas
+ * Étapes de « Répertoire, portail du partenaire et suivi des mandats » (US-424, CE-01 à CE-12), sur les cas
  * d'utilisation et des doubles en mémoire (ADR-0047).
  */
 public class EtapesDuPortailDesPartenaires {
@@ -193,5 +204,63 @@ public class EtapesDuPortailDesPartenaires {
     public void julieEcrit(String texte) {
         tenter(() -> monde.portail.ecrire(MondeDesPartenaires.duPartenaire(MondeDesPartenaires.JULIE),
                 mandat.identifiant().toString(), texte));
+    }
+
+    /** Invitations confiées au relais, et consignées comme le ferait le dépôt (ADR-0059). */
+    private final List<InvitationAuPortail> confiees = new ArrayList<>();
+    private final List<InvitationAuPortail> consignees = new ArrayList<>();
+
+    @Quand("le traitement des invitations au portail passe deux fois")
+    public void invitationsPassentDeuxFois() {
+        DepotsEnMemoire.Etablissements etablissements = new DepotsEnMemoire.Etablissements();
+        etablissements.enregistrer(Etablissement.inscrire(MondeDesPartenaires.ICI, "CISSS", "exploitation",
+                monde.maintenant()));
+        CourrierDesPartenaires courrier = new CourrierDesPartenaires() {
+            @Override
+            public boolean estDisponible() {
+                return true;
+            }
+
+            @Override
+            public boolean inviter(InvitationAuPortail invitation) {
+                confiees.add(invitation);
+                return true;
+            }
+        };
+        DepotInvitationsAuPortail invitations = new DepotInvitationsAuPortail() {
+            @Override
+            public void consigner(InvitationAuPortail invitation) {
+                consignees.add(invitation);
+            }
+
+            @Override
+            public Set<InvitationAuPortail.CleDAvis> signales(IdentifiantEtablissement etablissement,
+                                                               UUID partenaire) {
+                return consignees.stream().filter(InvitationAuPortail::remise)
+                        .filter(invitation -> invitation.partenaire().equals(partenaire))
+                        .flatMap(invitation -> invitation.avis().stream()).collect(Collectors.toSet());
+            }
+        };
+        InviterLesPartenaires inviter = new InviterLesPartenaires(monde.sources, new InviterLesPartenaires.Envoi(
+                etablissements, contexte -> true, courrier, invitations));
+        inviter.executer();
+        inviter.executer();
+    }
+
+    @Alors("l'EÉSAD de la Côte reçoit une seule invitation, au texte neutre, qui signale la nouvelle demande")
+    public void uneSeuleInvitation() {
+        assertThat(confiees).singleElement().satisfies(invitation -> {
+            assertThat(invitation.partenaire()).isEqualTo(eesad);
+            assertThat(invitation.destinataire()).isEqualTo("accueil@eesad.ca");
+            assertThat(invitation.avis()).extracting(InvitationAuPortail.CleDAvis::nature)
+                    .contains(NatureDAvis.NOUVELLE_DEMANDE);
+        });
+        assertThat(InvitationAuPortail.MESSAGE).doesNotContain("Louise").doesNotContain("Tremblay");
+    }
+
+    @Alors("aucune invitation au portail ne part")
+    public void aucuneInvitation() {
+        assertThat(confiees).isEmpty();
+        assertThat(consignees).isEmpty();
     }
 }
