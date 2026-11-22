@@ -71,7 +71,10 @@ class DestructionApplicationTest {
     private final RegistreEnMemoire registre = new RegistreEnMemoire();
     private final EffaceurDEssai effaceur = new EffaceurDEssai(registre);
     private final ComptesDEssai comptes = new ComptesDEssai(registre);
-    private final PortesDeLaDestruction portes = new PortesDeLaDestruction(registre, effaceur, comptes);
+    /** Établissements dont la clé a été effacée cryptographiquement, et par qui (ADR-0060). */
+    private final List<String> effacementsCryptographiques = new ArrayList<>();
+    private final PortesDeLaDestruction portes = new PortesDeLaDestruction(registre, effaceur, comptes,
+            (etablissement, executant) -> effacementsCryptographiques.add(etablissement.code() + "/" + executant));
     private final DetruireLesDonnees detruire = new DetruireLesDonnees(etablissements, contrats, portes, horodatage);
     private final ConsulterLesDestructions consulter = new ConsulterLesDestructions(etablissements, portes, horodatage);
 
@@ -228,6 +231,8 @@ class DestructionApplicationTest {
             assertThatThrownBy(() -> detruire.executer(EXPLOITATION, "SQ-CN", instruction))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà été exécutée");
             assertThat(effaceur.effacements).isEqualTo(1);
+            assertThat(effacementsCryptographiques).as("une destruction ciblée garde la clé de l'établissement")
+                    .isEmpty();
         }
 
         @Test
@@ -261,9 +266,13 @@ class DestructionApplicationTest {
             assertThatThrownBy(() -> detruire.executer(EXPLOITATION, "SQ-AT", instruction))
                     .isInstanceOf(EffacementIncomplet.class);
             assertThat(registre.journaux).isEmpty();
+            assertThat(effacementsCryptographiques).as("effacement refusé : la clé reste, l'établissement lisible")
+                    .isEmpty();
 
             comptes.etablissementsPeuples.clear();
             detruire.executer(EXPLOITATION, "SQ-AT", instruction);
+            assertThat(effacementsCryptographiques).as("effacement validé : la clé de l'établissement est détruite")
+                    .containsExactly("SQ-AT/exploitation");
             assertThat(registre.journaux.get(instruction).sessions()).isEqualTo(SortDesSessions.REFUSEES);
             assertThat(comptes.questions).containsExactly("SQ-AT/* (dans l'unité)", "SQ-AT/* (dans l'unité)");
         }

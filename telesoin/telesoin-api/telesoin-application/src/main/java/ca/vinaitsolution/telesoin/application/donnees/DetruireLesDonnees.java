@@ -78,6 +78,11 @@ public class DetruireLesDonnees {
         instruction.exigerExecutable(etablissement.etat());
         Clock horloge = horlogeDe(etablissement);
         JournalDEffacement journal = effacer(instruction, contexte.identifiantUtilisateur(), horloge);
+        // Après l'effacement validé, jamais avant : détruire une clé est irréversible, et un effacement refusé
+        // doit laisser l'établissement lisible.
+        if (instruction.termes().cible().toutLEtablissement()) {
+            portes.cles().effacer(etablissement.identifiant(), contexte.identifiantUtilisateur());
+        }
         return VueInstructionDeDestruction.de(instruction, Optional.of(journal), horloge);
     }
 

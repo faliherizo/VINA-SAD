@@ -22,6 +22,14 @@
       <groupId>ca.vinaitsolution.telesoin</groupId>
       <artifactId>telesoin-application</artifactId>
     </dependency>
+    <!-- Suite de contrat du service de clés, commune au double en mémoire et à l'adaptateur Azure (ADR-0060). -->
+    <dependency>
+      <groupId>ca.vinaitsolution.telesoin</groupId>
+      <artifactId>telesoin-application</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
@@ -111,6 +119,33 @@
       <groupId>com.anthropic</groupId>
       <artifactId>anthropic-java</artifactId>
       <version>2.34.0</version>
+    </dependency>
+    <!--
+      Service de clés (Devis 16.8, 16.10, 22.4; ADR-0060) : clé maîtresse par établissement dans Azure Key Vault
+      (région Canada), chiffrement en enveloppe et effacement cryptographique. Le client HTTP Netty est celui du SDK.
+    -->
+    <dependency>
+      <groupId>com.azure</groupId>
+      <artifactId>azure-security-keyvault-keys</artifactId>
+      <version>4.10.0</version>
+    </dependency>
+    <dependency>
+      <groupId>com.azure</groupId>
+      <artifactId>azure-identity</artifactId>
+      <version>1.15.4</version>
+    </dependency>
+    <!-- Bac à sable du service de clés : l'émulateur Azure Key Vault « Lowkey Vault », en conteneur (ADR-0060). -->
+    <dependency>
+      <groupId>com.github.nagyesta.lowkey-vault</groupId>
+      <artifactId>lowkey-vault-testcontainers</artifactId>
+      <version>3.1.31</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.github.nagyesta.lowkey-vault</groupId>
+      <artifactId>lowkey-vault-client</artifactId>
+      <version>3.1.31</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

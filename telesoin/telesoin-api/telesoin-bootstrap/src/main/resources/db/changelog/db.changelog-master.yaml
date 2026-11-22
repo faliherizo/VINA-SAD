@@ -202,3 +202,5 @@ databaseChangeLog:
       file: db/changelog/102-plans-et-suivis-dans-un-transfert.sql
   - include:
       file: db/changelog/103-invitations-au-portail-partenaire.sql
+  - include:
+      file: db/changelog/104-registre-des-cles.sql

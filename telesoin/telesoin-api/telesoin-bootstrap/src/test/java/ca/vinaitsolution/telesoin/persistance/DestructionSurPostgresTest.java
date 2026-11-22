@@ -678,7 +678,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "note_brouillon", "gabarit_de_note",
                         // Lot I, suite (103) : invitations au portail partenaire et leurs avis, en ajout seul; effacées
                         // avec l'établissement seulement (elles ne nomment aucun usager).
-                        "invitation_au_portail", "invitation_au_portail_avis");
+                        "invitation_au_portail", "invitation_au_portail_avis",
+                        // Lot TI 3 (104) : registre des clés, en ajout seul sans exception; conservé à la fin du
+                        // contrat, il prouve l'effacement cryptographique.
+                        "registre_des_cles");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

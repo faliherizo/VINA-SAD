@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.cles.GererLesCles;
 import ca.vinaitsolution.telesoin.application.donnees.ConsulterLesDestructions;
 import ca.vinaitsolution.telesoin.application.donnees.DetruireLesDonnees;
 import ca.vinaitsolution.telesoin.application.donnees.Horodatage;
@@ -36,9 +37,10 @@ public class ConfigurationDestruction {
     @Bean
     public DetruireLesDonnees detruireLesDonnees(DepotEtablissements etablissements, DepotContrats contrats,
                                                  DepotDestructions registre, EffaceurDeDonnees effaceur,
-                                                 ComptesSubsistants comptes) {
-        return new DetruireLesDonnees(etablissements, contrats, new PortesDeLaDestruction(registre, effaceur, comptes),
-                horodatage);
+                                                 ComptesSubsistants comptes, GererLesCles cles) {
+        // L'effacement cryptographique suit l'effacement de fin de contrat (ADR-0060).
+        return new DetruireLesDonnees(etablissements, contrats, new PortesDeLaDestruction(registre, effaceur, comptes,
+                cles), horodatage);
     }
 
     @Bean

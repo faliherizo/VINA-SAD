@@ -40,6 +40,21 @@
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
       </plugin>
+      <!--
+        La suite de contrat du service de clés et son double en mémoire servent aussi aux essais de l'adaptateur
+        Azure Key Vault (infrastructure) : publiés en archive d'essai, pour qu'un seul contrat fasse foi (ADR-0060).
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>test-jar</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
   <profiles>

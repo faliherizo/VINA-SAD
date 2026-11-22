@@ -1829,6 +1829,22 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     }
     await route.fulfill({ json: federationSimulee });
   });
+  // Devis 16.10, 22.4 (ADR-0060) — registre de la clé maîtresse d'un établissement, et sa rotation.
+  const registreDesCles: Record<string, unknown>[] = [{ nature: 'GENEREE', libelle: 'Générée',
+    versionDeCle: 'https://coffre.vault.azure.net/keys/telesoin-sq-cn/1a2b3c', par: 'systeme',
+    le: '2026-11-18T14:00:00Z', motif: 'Premier chiffrement' }];
+  await page.route('**/api/exploitation/etablissements/*/cles**', async (route) => {
+    if (route.request().method() === 'POST') {
+      const demande = route.request().postDataJSON() as Record<string, unknown>;
+      const pivotee = { nature: 'PIVOTEE', libelle: 'Pivotée',
+        versionDeCle: `https://coffre.vault.azure.net/keys/telesoin-sq-cn/v${registreDesCles.length + 1}`,
+        par: 'exploitation', le: '2026-11-19T14:00:00Z', motif: String(demande['motif']) };
+      registreDesCles.push(pivotee);
+      await route.fulfill({ json: pivotee });
+      return;
+    }
+    await route.fulfill({ json: registreDesCles as object });
+  });
   await page.route('**/api/exploitation/etablissements/*/acces-locaux**', async (route) => {
     const methode = route.request().method();
     if (methode === 'POST') {

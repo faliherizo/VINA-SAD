@@ -35,6 +35,17 @@ class GestionnaireErreursTest {
     }
 
     @Test
+    @DisplayName("un contenu dont la clé a été détruite devient un 410 : il a existé, illisible à dessein (ADR-0060)")
+    void cleDetruite() {
+        ProblemDetail probleme = gestionnaire.cleDetruite(
+                new ca.vinaitsolution.telesoin.domain.cles.CleDetruite("La clé de l'établissement SQ-AT a été détruite."));
+
+        assertThat(probleme.getStatus()).isEqualTo(410);
+        assertThat(probleme.getTitle()).isEqualTo("Contenu détruit");
+        assertThat(probleme.getDetail()).contains("SQ-AT");
+    }
+
+    @Test
     @DisplayName("une aide à l'interprétation indisponible devient un 503 qui dit quoi faire")
     void interpretationIndisponible() {
         ProblemDetail probleme = gestionnaire.interpretationIndisponible(

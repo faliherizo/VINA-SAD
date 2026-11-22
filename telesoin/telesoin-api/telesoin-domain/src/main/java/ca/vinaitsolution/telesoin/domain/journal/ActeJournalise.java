@@ -101,6 +101,8 @@ public enum ActeJournalise {
      * détaillée de l'opération est le journal d'effacement, conservé à part.
      */
     EXECUTER_UNE_DESTRUCTION("Destruction de renseignements exécutée", false),
+    CONSULTER_LE_REGISTRE_DES_CLES("Consultation du registre des clés d'un établissement", false),
+    PIVOTER_UNE_CLE("Rotation de la clé maîtresse d'un établissement", false),
 
     /**
      * Activation ou désactivation d'un module pour un établissement (US-104).

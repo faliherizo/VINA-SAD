@@ -154,6 +154,7 @@ http GET /api/exploitation/etablissements
 http GET /api/exploitation/etablissements/{code}/acces-locaux
 http GET /api/exploitation/etablissements/{code}/administrateurs
 http GET /api/exploitation/etablissements/{code}/autorisations-ia
+http GET /api/exploitation/etablissements/{code}/cles
 http GET /api/exploitation/etablissements/{code}/contrat
 http GET /api/exploitation/etablissements/{code}/destructions/{instruction}/attestation
 http GET /api/exploitation/etablissements/{code}/federation
@@ -379,6 +380,7 @@ http POST /api/exploitation/etablissements/{code}/acces-locaux
 http POST /api/exploitation/etablissements/{code}/administrateurs
 http POST /api/exploitation/etablissements/{code}/autorisations-ia
 http POST /api/exploitation/etablissements/{code}/autorisations-ia/{autorisation}/decisions
+http POST /api/exploitation/etablissements/{code}/cles/rotation
 http POST /api/exploitation/etablissements/{code}/cloture
 http POST /api/exploitation/etablissements/{code}/contrat/option
 http POST /api/exploitation/etablissements/{code}/destructions

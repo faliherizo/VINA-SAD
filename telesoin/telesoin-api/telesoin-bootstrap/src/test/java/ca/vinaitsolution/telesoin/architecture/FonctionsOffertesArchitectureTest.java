@@ -111,6 +111,9 @@ class FonctionsOffertesArchitectureTest {
         SortedSet<String> adresses = new TreeSet<>();
         for (JavaClass classe : new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                // Les archives d'essai (-tests.jar) échappent à l'option précédente, qui ne reconnaît que les
+                // répertoires : leurs classes peuvent hériter d'essais d'un autre module, absents d'ici.
+                .withImportOption(emplacement -> !emplacement.contains("-tests.jar"))
                 .importPackages("ca.vinaitsolution.telesoin.infrastructure")) {
             Class<?> type = Class.forName(classe.getName(), false, FonctionsOffertesArchitectureTest.class.getClassLoader());
             if (!AnnotatedElementUtils.hasAnnotation(type, Controller.class)) {

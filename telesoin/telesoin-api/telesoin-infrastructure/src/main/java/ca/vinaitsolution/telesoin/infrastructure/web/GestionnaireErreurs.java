@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.identite.TropDeTentatives;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponible;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.cles.CleDetruite;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import jakarta.validation.ConstraintViolationException;
@@ -103,6 +104,18 @@ public class GestionnaireErreurs {
         probleme.setDetail(exception.getMessage());
         probleme.setProperty("code", ModuleInactif.CODE);
         probleme.setProperty("module", exception.module().valeur());
+        return probleme;
+    }
+
+    /**
+     * Contenu chiffré par une clé détruite (effacement cryptographique, Devis 22.4; ADR-0060) : 410 et non 404 — il
+     * a existé, et il est devenu illisible à dessein.
+     */
+    @ExceptionHandler(CleDetruite.class)
+    public ProblemDetail cleDetruite(CleDetruite exception) {
+        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.GONE);
+        probleme.setTitle("Contenu détruit");
+        probleme.setDetail(exception.getMessage());
         return probleme;
     }
 

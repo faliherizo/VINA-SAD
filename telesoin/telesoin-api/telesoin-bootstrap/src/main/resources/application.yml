@@ -113,6 +113,12 @@ telesoin:
     # (ADR-0025). Les fournisseurs eux-mêmes se déclarent par établissement, à l'écran d'exploitation.
     retour: ${TELESOIN_FEDERATION_RETOUR:http://localhost:8080/api/session/federation/retour}
     retour-application: ${TELESOIN_FEDERATION_RETOUR_APPLICATION:/connexion}
+  cles:
+    # Coffre de clés (Devis 16.8, 16.10, 22.4; ADR-0060) : adresse du coffre Azure Key Vault de la plateforme. Vide :
+    # le chiffrement au repos est indisponible, et le dit. Le bac à sable (émulateur Lowkey Vault) accepte une
+    # identité factice; jamais contre un coffre réel.
+    coffre: ${TELESOIN_COFFRE_DE_CLES:}
+    bac-a-sable: ${TELESOIN_COFFRE_BAC_A_SABLE:false}
   ordonnanceur:
     echeances-ms: 300000      # 5 minutes
     # Une minute : le délai de réponse d'un appel est de deux minutes, et un appel manqué doit
@@ -333,6 +339,11 @@ telesoin:
     relais:
       adresses: ${TELESOIN_RELAIS_ADRESSES:}
       secret: ${TELESOIN_RELAIS_SECRET:}
+  cles:
+    # Sans valeur de repli : la production chiffre au repos par le coffre de clés de la région (ADR-0060), et refuse
+    # de démarrer sans lui. Jamais le bac à sable.
+    coffre: ${TELESOIN_COFFRE_DE_CLES}
+    bac-a-sable: false
   federation:
     # Sans valeur de repli : une adresse de retour par défaut pointerait vers la machine locale, et
     # chaque fournisseur refuserait la connexion sans que rien ne dise pourquoi.

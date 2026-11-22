@@ -218,6 +218,8 @@ class ListesMetierArchitectureTest {
             Map.entry("partenaire/StatutDuPartenaire", "actif ou suspendu, en versions de la fiche : la suspension"
                     + " ferme le portail et les orientations (ADR-0047)"),
             Map.entry("tenant/EtatDuTenant", "US-208 — cycle de vie plateforme (DYN-SA-02)"),
+            Map.entry("cles/NatureDEvenementDeCle", "étapes du cycle de vie d'une clé que le code réalise (Devis 16.10, "
+                    + "ADR-0060) : génération, rotation, destruction"),
             Map.entry("questionnaire/StatutDeSaisie", "en cours, puis finalisée en fiche ou abandonnée, une fois : "
                     + "transitions codées de la saisie progressive (critère 4.5, ADR-0032), verrouillées en base (079)"),
             Map.entry("intervention/StatutDeBrouillon", "en cours, puis inscrit en note ou supprimé, une fois : "

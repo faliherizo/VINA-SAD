@@ -48,7 +48,10 @@ public class PerimetreDeLaDestruction {
                     + "sans renseignement personnel; donne la fin du contrat dont court le délai de 60 jours.",
             "instruction_destruction", CONSERVATION_DES_PREUVES,
             "journal_effacement", CONSERVATION_DES_PREUVES,
-            "journal_effacement_table", CONSERVATION_DES_PREUVES);
+            "journal_effacement_table", CONSERVATION_DES_PREUVES,
+            "registre_des_cles", "Registre du cycle de vie des clés (ADR-0060) : identifiants de version au coffre, "
+                    + "comptes, instants et motifs, sans aucune clé; preuve de l'effacement cryptographique qui suit "
+                    + "l'effacement des données.");
 
     private static final String SESSIONS = "Sessions HTTP partagées (ADR-0049) : éphémères, expirées au plus tard après 8 h "
             + "d'inactivité et effacées dans la minute; un compte détruit ne peut plus rien faire de la sienne, "
