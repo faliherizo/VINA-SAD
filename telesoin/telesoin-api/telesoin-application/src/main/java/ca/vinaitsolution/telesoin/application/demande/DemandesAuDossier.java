@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.demande.VuesDesDemandes.VueEveneme
 import ca.vinaitsolution.telesoin.domain.chronologie.ComplementDElement;
 import ca.vinaitsolution.telesoin.domain.chronologie.ElementDeChronologie;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.Prestation;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLHistorique;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLaChronologie;
@@ -112,7 +113,8 @@ public class DemandesAuDossier implements SourceDeLaChronologie, SourceDeLHistor
                 new ElementDeChronologie.Contenu(vue.objet(), "Service : %s\nÉtat : %s\nPriorité : %s".formatted(
                         vue.service().libelle(), vue.libelleEtat(), vue.priorite().libelle())),
                 new ElementDeChronologie.Imputation(auteur, Optional.of(lue.demande().equipe()), vue.recueA(),
-                        vue.recueA()));
+                        vue.recueA()))
+                .porte(Prestation.duService(new Prestation.Valeur(vue.service().id(), vue.service().libelle())));
         for (Pas pas : lue.pas()) {
             element = element.complete(new ComplementDElement(nature(pas.vue()),
                     String.join(" — ", changements(pas.vue())), pas.vue().auteur(), pas.vue().survenueA()));

@@ -174,7 +174,7 @@ class ChronologieDuDossierTest {
         @Test
         @DisplayName("filtre : valeurs par défaut; texte vide absent, texte de 200 caractères admis")
         void filtre() {
-            FiltreDuDossier defaut = new FiltreDuDossier(null, null, null, null);
+            FiltreDuDossier defaut = new FiltreDuDossier(null, null, null, (FiltreDuDossier.Objet) null);
             assertThat(defaut).isEqualTo(FiltreDuDossier.AUCUN);
             assertThat(new FiltreDuDossier(Set.of(), null, null, Optional.of("  ")).texte()).isEmpty();
             assertThat(new FiltreDuDossier(Set.of(), null, null, Optional.of("y".repeat(FiltreDuDossier.TEXTE_MAXIMAL)))

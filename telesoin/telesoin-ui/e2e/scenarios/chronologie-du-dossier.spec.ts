@@ -51,6 +51,7 @@ test.describe('Chronologie du dossier (critères 3.4 et 3.6)', () => {
     await ouvrir(page, 'chronologie');
     const liste = page.getByRole('list', { name: 'Éléments de la chronologie' });
     await expect(liste.getByRole('heading', { level: 2 })).toHaveText([
+      'Soins infirmiers — Réalisé',
       'Visite à domicile',
       'Évaluation du risque de chute',
       'Plan thérapeutique infirmier — version 2',
@@ -84,6 +85,29 @@ test.describe('Chronologie du dossier (critères 3.4 et 3.6)', () => {
     await page.getByRole('button', { name: 'Appliquer les filtres' }).click();
     await expect(page.getByText('Aucun élément au dossier ne correspond à ces filtres.')).toBeVisible();
     await verifierLEtat(page, 'Chronologie du dossier — liste vide');
+  });
+
+  test('filtre par service et par acte réalisé, et les dit sous l’élément', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, 'chronologie');
+    await page.getByRole('button', { name: /^Filtres/ }).click();
+    await page.getByLabel('Acte réalisé').selectOption({ label: 'Bain' });
+    await page.getByRole('button', { name: 'Appliquer les filtres' }).click();
+    const liste = page.getByRole('list', { name: 'Éléments de la chronologie' });
+    await expect(liste.getByRole('heading', { level: 2 })).toHaveText(['Soins infirmiers — Réalisé']);
+    await page.getByRole('button', { name: 'Détails — Soins infirmiers — Réalisé' }).click();
+    await expect(liste).toContainText('Actes réalisés');
+    await expect(liste).toContainText('Bain, Pansement');
+    await verifierLEtat(page, 'Chronologie du dossier — filtrée par acte réalisé');
+
+    await page.getByLabel('Acte réalisé').selectOption({ label: 'Tous les actes' });
+    await page.locator('select[name="service"]').selectOption({ label: 'Soins infirmiers' });
+    await page.getByRole('button', { name: 'Appliquer les filtres' }).click();
+    await expect(liste.getByRole('heading', { level: 2 })).toHaveText([
+      'Soins infirmiers — Réalisé',
+      'Demande de services reçue',
+    ]);
+    await expect(page.getByRole('button', { name: /^Filtres/ })).toContainText('1 actifs');
   });
 
   test('refuse une période dont la fin précède le début', async ({ page }) => {

@@ -13,6 +13,7 @@ import {
   nombreDeFiltres,
   RubriqueDuDossier,
   ServiceChronologieDuDossier,
+  ValeurCitee,
 } from './service-chronologie-du-dossier';
 
 /** Les deux lectures du dossier : ce qui est arrivé (3.6), et qui a modifié quoi (3.4). */
@@ -319,6 +320,24 @@ export type VueDuDossier = 'chronologie' | 'historique';
                 }
               </select>
             </label>
+            <label class="ts-champ">
+              <span class="ts-champ__intitule">Service</span>
+              <select class="ts-champ__controle" name="service" [(ngModel)]="saisie.service">
+                <option value="">Tous les services</option>
+                @for (service of services(); track service.identifiant) {
+                  <option [value]="service.identifiant">{{ service.libelle }}</option>
+                }
+              </select>
+            </label>
+            <label class="ts-champ">
+              <span class="ts-champ__intitule">Acte réalisé</span>
+              <select class="ts-champ__controle" name="acte" [(ngModel)]="saisie.acte">
+                <option value="">Tous les actes</option>
+                @for (acte of actes(); track acte.identifiant) {
+                  <option [value]="acte.identifiant">{{ acte.libelle }}</option>
+                }
+              </select>
+            </label>
           }
           <label class="ts-champ">
             <span class="ts-champ__intitule">Texte cherché</span>
@@ -388,6 +407,14 @@ export type VueDuDossier = 'chronologie' | 'historique';
                       @if (element.equipe) {
                         <dt>Équipe</dt>
                         <dd>{{ libelleDeLEquipe(element.equipe) }}</dd>
+                      }
+                      @if (element.service) {
+                        <dt>Service</dt>
+                        <dd>{{ element.service.libelle }}</dd>
+                      }
+                      @if (element.actes && element.actes.length > 0) {
+                        <dt>Actes réalisés</dt>
+                        <dd>{{ libellesDes(element.actes) }}</dd>
                       }
                       @if (element.lieA) {
                         <dt>Renvoie à</dt>
@@ -472,6 +499,8 @@ export class DossierChronologique {
   protected readonly modifications = signal<readonly ModificationDuDossier[] | null>(null);
   protected readonly rubriques = signal<readonly RubriqueDuDossier[]>([]);
   protected readonly equipes = signal<readonly EquipeDuFiltre[]>([]);
+  protected readonly services = signal<readonly ValeurCitee[]>([]);
+  protected readonly actes = signal<readonly ValeurCitee[]>([]);
   protected readonly derniere = signal<Page<unknown> | null>(null);
   protected readonly refus = signal<string | null>(null);
   protected readonly filtresOuverts = signal(false);
@@ -536,6 +565,10 @@ export class DossierChronologique {
       : [...rubriques, rubrique];
   }
 
+  protected libellesDes(valeurs: readonly ValeurCitee[]): string {
+    return valeurs.map((valeur) => valeur.libelle).join(', ');
+  }
+
   protected libelleDeLEquipe(identifiant: string): string {
     return this.equipes().find((equipe) => equipe.identifiant === identifiant)?.libelle ?? 'Équipe du dossier';
   }
@@ -578,6 +611,8 @@ export class DossierChronologique {
         const resultat = await this.service.chronologie(usager, this.appliques(), page);
         this.elements.set(accumuler(page === 0 ? [] : (this.elements() ?? []), resultat.page));
         this.rubriques.set(resultat.rubriques);
+        this.services.set(resultat.services ?? []);
+        this.actes.set(resultat.actes ?? []);
         this.derniere.set(resultat.page);
       } else {
         const resultat = await this.service.historique(usager, this.appliques(), page);

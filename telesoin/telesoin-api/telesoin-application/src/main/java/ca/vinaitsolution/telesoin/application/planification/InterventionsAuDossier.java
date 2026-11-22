@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanificatio
 import ca.vinaitsolution.telesoin.domain.chronologie.ComplementDElement;
 import ca.vinaitsolution.telesoin.domain.chronologie.ElementDeChronologie;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.Prestation;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLHistorique;
@@ -139,7 +140,8 @@ public class InterventionsAuDossier implements SourceDeLaChronologie, SourceDeLH
                         "%s, de %s à %s (%s)\nLieu : %s\nIntervenants : %s".formatted(vue.mode().libelle(),
                                 vue.debut(), vue.fin(), vue.recurrence(), vue.lieu(), participants)),
                 new ElementDeChronologie.Imputation(serie.creeePar(), Optional.of(occurrence.equipe()),
-                        occurrence.periode().debut(), serie.creeeA()));
+                        occurrence.periode().debut(), serie.creeeA()))
+                .porte(Prestation.duService(new Prestation.Valeur(vue.service().id(), vue.service().libelle())));
         Optional<Annulation> annulation = occurrence.annulationEventuelle();
         if (annulation.isPresent()) {
             element = element.signale(Signalement.ANNULEE).complete(new ComplementDElement("Annulation",

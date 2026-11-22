@@ -49,10 +49,12 @@ public class ChronologieDuDossierController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au,
             @RequestParam(required = false) String auteur, @RequestParam(required = false) UUID equipe,
-            @RequestParam(required = false) String texte,
+            @RequestParam(required = false) String texte, @RequestParam(required = false) String service,
+            @RequestParam(required = false) String acte,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int taille) {
         return dossier.chronologie(fournisseurContexte.depuis(requete), new IdentifiantUsager(identifiant),
-                new Criteres(rubriques(rubriques), du, au, auteur, equipe, texte), new Pagination(page, taille));
+                new Criteres(rubriques(rubriques), du, au, auteur, equipe, texte, service, acte),
+                new Pagination(page, taille));
     }
 
     @GetMapping("/historique")

@@ -13,6 +13,9 @@ import ca.vinaitsolution.telesoin.application.servicerendu.CorrigerLesServicesRe
 import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueCorrection;
 import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueEcarts;
 import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueOccurrence;
+import ca.vinaitsolution.telesoin.domain.chronologie.Prestation;
+import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
@@ -100,6 +103,7 @@ class ServicesRendusApplicationTest {
     private ConfirmerLesServicesRendus confirmer;
     private CorrigerLesServicesRendus corriger;
     private RapprocherLesServices rapprocher;
+    private ServicesRendusAuDossier dossier;
     private IdentifiantUsager louise;
     private UUID demande;
     private OccurrencePrevue visite;
@@ -134,6 +138,7 @@ class ServicesRendusApplicationTest {
         confirmer = new ConfirmerLesServicesRendus(sources);
         corriger = new CorrigerLesServicesRendus(sources);
         rapprocher = new RapprocherLesServices(sources);
+        dossier = new ServicesRendusAuDossier(sources);
         visite = occurrences.prevoir(prevue(SAD, Optional.of(louise), HIER.atTime(9, 0), false,
                 Optional.of(demande), Optional.empty()));
     }
@@ -322,6 +327,90 @@ class ServicesRendusApplicationTest {
             assertThat(vue.mecanismes()).containsExactly("SAISIE_ADMINISTRATIVE");
             assertThat(vue.ecarts()).extracting(VuesDesServicesRendus.VueEcart::nature).containsExactly("NON_CONFIRME");
         }
+    }
+
+    @Nested
+    @DisplayName("Dans la chronologie du dossier (3.6)")
+    class DansLaChronologie {
+
+        @Test
+        @DisplayName("la rubrique « service rendu » du module des services rendus")
+        void rubrique() {
+            assertThat(dossier.module()).isEqualTo(new CleDeModule(ReglesDesServicesRendusDeLEtablissement.MODULE));
+            assertThat(dossier.rubriques()).containsExactly(RubriqueDuDossier.SERVICE_RENDU);
+        }
+
+        @Test
+        @DisplayName("un service réalisé : rangé à son début réel, avec son service et ses tâches réalisées")
+        void realise() {
+            String service = confirmerLaVisite();
+            assertThat(dossier.estLisible(infA, louise)).isTrue();
+            assertThat(dossier.elements(infA, louise)).singleElement().satisfies(element -> {
+                assertThat(element.reference().identifiant()).isEqualTo(service);
+                assertThat(element.contenu().titre()).isEqualTo(libelle(ReferentielsDeLOrganisation.SERVICE_OFFERT,
+                        "SOINS_INFIRMIERS") + " — " + libelle(ReferentielsDesServicesRendus.STATUT, "REALISE"));
+                assertThat(element.contenu().detail()).contains("Lieu : Domicile").contains("Tâches réalisées : "
+                        + libelle(ReferentielsDesServicesRendus.TACHE, "PANSEMENT"));
+                assertThat(element.effetA()).isEqualTo(HIER.atTime(9, 5).atZone(TORONTO).toInstant());
+                assertThat(element.imputation().auteur()).isEqualTo("inf.a");
+                assertThat(element.imputation().equipe()).contains(SAD);
+                assertThat(element.prestation().service()).hasValueSatisfying(valeur -> assertThat(valeur.identifiant())
+                        .isEqualTo(valeur(ReferentielsDeLOrganisation.SERVICE_OFFERT, "SOINS_INFIRMIERS").toString()));
+                assertThat(element.prestation().actes()).extracting(Prestation.Valeur::identifiant).containsExactly(
+                        valeur(ReferentielsDesServicesRendus.TACHE, "PANSEMENT").toString());
+                assertThat(element.annotations().signalements()).isEmpty();
+            });
+        }
+
+        @Test
+        @DisplayName("un service qui n'a pas eu lieu : rangé au début prévu, avec sa justification, sans tâche")
+        void sansRealisation() {
+            confirmer.confirmer(infA, visite.identifiant().toString(), nonRealise("AUTRE", "Porte close"));
+            OccurrencePrevue sansUsager = occurrences.prevoir(prevue(SAD, Optional.empty(), HIER.atTime(13, 0),
+                    false, Optional.empty(), Optional.empty()));
+            confirmer.confirmer(infA, sansUsager.identifiant().toString(), nonRealise("USAGER_ABSENT", null));
+            assertThat(dossier.elements(infA, louise)).singleElement().satisfies(element -> {
+                assertThat(element.effetA()).isEqualTo(visite.periode().debut());
+                assertThat(element.contenu().detail()).isEqualTo("Justification : "
+                        + libelle(ReferentielsDesServicesRendus.MOTIF, "AUTRE") + " — Porte close");
+                assertThat(element.prestation().actes()).isEmpty();
+            });
+        }
+
+        @Test
+        @DisplayName("une correction approuvée : la version en vigueur se lit, signalée « corrigée », avec son motif")
+        void corrige() {
+            String service = confirmerLaVisite();
+            corriger.proposer(infA, service, new CommandeCorrection(nonRealise("USAGER_ABSENT", null),
+                    "Erreur : l'usager était absent"));
+            assertThat(dossier.elements(infA, louise)).singleElement().satisfies(element -> assertThat(
+                    element.annotations().signalements()).as("une correction en attente ne vaut pas encore").isEmpty());
+            corriger.decider(pilote, service, 2, new CommandeDecision(true, null));
+            assertThat(dossier.elements(infA, louise)).singleElement().satisfies(element -> {
+                assertThat(element.annotations().signalements()).containsExactly(Signalement.CORRIGEE);
+                assertThat(element.annotations().complements()).singleElement().satisfies(complement -> {
+                    assertThat(complement.texte()).isEqualTo("Erreur : l'usager était absent");
+                    assertThat(complement.auteur()).isEqualTo("inf.a");
+                });
+                assertThat(element.prestation().actes()).isEmpty();
+            });
+        }
+
+        @Test
+        @DisplayName("hors de la portée d'équipe, sans droit, ou d'un autre usager : rien")
+        void horsDePortee() {
+            confirmerLaVisite();
+            assertThat(dossier.elements(piloteDeNuit, louise)).isEmpty();
+            assertThat(dossier.elements(infA, new IdentifiantUsager(UUID.randomUUID()))).isEmpty();
+            ContexteAutorisation sansDroit = new ContexteAutorisation("part", ICI, Set.of(),
+                    EnumSet.of(Role.ROLE_TS_PARTENAIRE), Set.of());
+            assertThat(dossier.estLisible(sansDroit, louise)).isFalse();
+            assertThat(dossier.elements(sansDroit, louise)).isEmpty();
+        }
+    }
+
+    private String libelle(String type, String code) {
+        return referentiels.lue(ICI, type, code).libelles().francais();
     }
 
     @Nested

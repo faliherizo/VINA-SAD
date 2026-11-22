@@ -14,6 +14,7 @@ public enum RubriqueDuDossier {
     PLAN_D_INTERVENTION("Plan d'intervention"),
     DEMANDE_DE_SERVICES("Demande de services"),
     INTERVENTION_PLANIFIEE("Intervention planifiée"),
+    SERVICE_RENDU("Service rendu"),
     CONSENTEMENT("Consentement"),
     PROBLEME_DE_SANTE("Problème de santé"),
     ALLERGIE("Allergie"),

@@ -63,7 +63,16 @@ Option 2.
   déclarer une source.
 - **Plafonds par source** : 200 notes et 200 fiches au plus par lecture, et la limite propre aux sources de
   santé existantes; au-delà, les éléments les plus anciens n'apparaissent pas. À valider avec l'organisme.
-- **Écarts restants à 3.6** : pas de filtre par service ni par acte réalisé (les notes ne portent pas de
-  service; les actes réalisés relèvent du lot des services rendus, G). Le critère reste partiel.
+- **Service et acte réalisé (complément du 2026-11-22)** : un élément porte une `Prestation` — le service
+  (référentiel « service-offert ») et les actes réalisés — que seule sa source connaît : demande (service
+  demandé), intervention planifiée (service prévu) et nouvelle rubrique **« Service rendu »**
+  (`ServicesRendusAuDossier`, sous les droits de la consultation des services rendus : participant, ou
+  équipe dans la portée; version en vigueur seule, correction approuvée signalée). Les filtres `service` et
+  `acte` ne retiennent que les éléments qui les portent; l'écran ne propose que les services et actes
+  présents au dossier (une valeur absente ne mènerait qu'à une page vide). L'historique les ignore : une
+  modification n'en porte pas. Aucune table ni migration : l'index `ix_service_rendu_usager` existait.
+- **Écart restant à 3.6** : les **notes d'intervention** ne portent pas de service; le filtre « service » ne
+  les retient donc pas. Les rattacher à un service (ou à l'intervention planifiée qu'elles documentent)
+  touche la saisie des notes, en cours de refonte (lot D4). Le critère reste partiel jusque-là.
 - Le coût de lecture croît avec le nombre de sources; l'index ajouté couvre la seule source qui n'en avait
   pas par usager.

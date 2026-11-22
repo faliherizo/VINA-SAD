@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.chronologie.FiltreDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.HistoriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.PeriodeDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.Prestation;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLHistorique;
@@ -31,7 +32,9 @@ import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -95,14 +98,26 @@ public class ConsulterLeDossierChronologique {
      * @param auteur    identifiant du compte qui a consigné
      * @param equipe    équipe qui répond de l'élément (chronologie seulement)
      * @param texte     texte cherché dans le titre, le détail et les compléments
+     * @param service   identifiant du service que l'élément porte (chronologie seulement)
+     * @param acte      identifiant d'un acte réalisé que l'élément compte (chronologie seulement)
      */
     public record Criteres(Set<String> rubriques, LocalDate du, LocalDate au, String auteur, UUID equipe,
-                           String texte) {
+                           String texte, String service, String acte) {
 
-        public static final Criteres AUCUN = new Criteres(Set.of(), null, null, null, null, null);
+        public static final Criteres AUCUN = new Criteres(Set.of(), null, null, null, null, null, null, null);
+
+        /** Les critères d'avant le service et l'acte. */
+        public Criteres(Set<String> rubriques, LocalDate du, LocalDate au, String auteur, UUID equipe,
+                        String texte) {
+            this(rubriques, du, au, auteur, equipe, texte, null, null);
+        }
     }
 
     public record VueRubrique(String code, String libelle) {
+    }
+
+    /** Un service ou un acte cité au dossier, tel que l'écran le propose en filtre et l'affiche. */
+    public record VueValeur(String identifiant, String libelle) {
     }
 
     public record VueComplement(String nature, String texte, String auteur, Instant consigneA) {
@@ -111,10 +126,13 @@ public class ConsulterLeDossierChronologique {
     /**
      * @param signalements libellés des signalements (« Note tardive », « Rectifiée depuis »…), dans l'ordre
      * @param lieA         identifiant de l'élément de la même rubrique auquel il renvoie
+     * @param service      le service que l'élément porte; absent s'il n'en porte pas
+     * @param actes        les actes réalisés qu'il compte
      */
     public record VueElement(String identifiant, String rubrique, String rubriqueLibelle, String titre,
                              String detail, Instant effetA, Instant consigneA, String auteur, String equipe,
-                             List<String> signalements, List<VueComplement> complements, String lieA) {
+                             List<String> signalements, List<VueComplement> complements, String lieA,
+                             VueValeur service, List<VueValeur> actes) {
     }
 
     public record VueModification(String identifiant, String rubrique, String rubriqueLibelle, String objet,
@@ -122,17 +140,26 @@ public class ConsulterLeDossierChronologique {
     }
 
     /**
-     * Une page, et les rubriques que l'établissement offre aujourd'hui — celles que l'écran propose en
-     * filtre.
+     * Une page, et ce que l'écran propose en filtre : les rubriques que l'établissement offre aujourd'hui,
+     * puis les services et les actes que portent les éléments lisibles de ce dossier — proposer un service
+     * absent du dossier ne mènerait qu'à une page vide.
      */
-    public record Resultat<T>(Page<T> page, List<VueRubrique> rubriques) {
+    public record Resultat<T>(Page<T> page, List<VueRubrique> rubriques, List<VueValeur> services,
+                              List<VueValeur> actes) {
+
+        /** L'historique : ses modifications ne portent ni service ni acte. */
+        public Resultat(Page<T> page, List<VueRubrique> rubriques) {
+            this(page, rubriques, List.of(), List.of());
+        }
     }
 
     @Journalise(ActeJournalise.CONSULTER_LA_CHRONOLOGIE_DU_DOSSIER)
     public Resultat<VueElement> chronologie(ContexteAutorisation contexte, IdentifiantUsager usager,
                                             Criteres criteres, Pagination pagination) {
         exigerLAcces(contexte, usager);
-        FiltreDuDossier filtre = filtre(contexte, criteres, Optional.ofNullable(criteres.equipe()));
+        FiltreDuDossier filtre = filtre(contexte, criteres, Optional.ofNullable(criteres.equipe()),
+                new FiltreDuDossier.Objet(Optional.ofNullable(criteres.texte()),
+                        Optional.ofNullable(criteres.service()), Optional.ofNullable(criteres.acte())));
         Predicate<CleDeModule> offerts = acces.modulesOfferts().apply(contexte);
         List<SourceDeLaChronologie> lues = sources.chronologie().stream()
                 .filter(source -> offerts.test(source.module())).toList();
@@ -140,15 +167,19 @@ public class ConsulterLeDossierChronologique {
                 .flatMap(source -> source.elements(contexte, usager).stream()).toList();
         Page<VueElement> page = ChronologieDuDossier.reunir(rendus).page(filtre, pagination)
                 .transformer(ConsulterLeDossierChronologique::vue);
-        return new Resultat<>(page, rubriques(lues.stream().flatMap(source -> source.rubriques().stream())));
+        return new Resultat<>(page, rubriques(lues.stream().flatMap(source -> source.rubriques().stream())),
+                valeurs(rendus.stream().flatMap(element -> element.prestation().service().stream())),
+                valeurs(rendus.stream().flatMap(element -> element.prestation().actes().stream())));
     }
 
     @Journalise(ActeJournalise.CONSULTER_L_HISTORIQUE_DU_DOSSIER)
     public Resultat<VueModification> historique(ContexteAutorisation contexte, IdentifiantUsager usager,
                                                 Criteres criteres, Pagination pagination) {
         exigerLAcces(contexte, usager);
-        // Une modification est imputée à une personne, non à une équipe : le filtre d'équipe ne s'y applique pas.
-        FiltreDuDossier filtre = filtre(contexte, criteres, Optional.empty());
+        // Une modification est imputée à une personne, non à une équipe, et ne porte ni service ni acte : ces
+        // filtres ne s'y appliquent pas.
+        FiltreDuDossier filtre = filtre(contexte, criteres, Optional.empty(),
+                FiltreDuDossier.Objet.texte(Optional.ofNullable(criteres.texte())));
         Predicate<CleDeModule> offerts = acces.modulesOfferts().apply(contexte);
         List<SourceDeLHistorique> lues = sources.historique().stream()
                 .filter(source -> offerts.test(source.module())).toList();
@@ -166,16 +197,15 @@ public class ConsulterLeDossierChronologique {
         acces.portee().exiger(contexte, CONSULTER, usager);
     }
 
-    private FiltreDuDossier filtre(ContexteAutorisation contexte, Criteres criteres,
-                                   Optional<UUID> equipe) {
+    private FiltreDuDossier filtre(ContexteAutorisation contexte, Criteres criteres, Optional<UUID> equipe,
+                                   FiltreDuDossier.Objet objet) {
         ZoneId fuseau = acces.calendrier().horlogeDe(contexte.etablissement()).getZone();
         PeriodeDuDossier periode = new PeriodeDuDossier(
                 Optional.ofNullable(criteres.du()).map(jour -> jour.atStartOfDay(fuseau).toInstant()),
                 Optional.ofNullable(criteres.au()).map(jour -> jour.plusDays(1).atStartOfDay(fuseau).toInstant()));
         return new FiltreDuDossier(rubriques(criteres.rubriques()), periode,
                 new FiltreDuDossier.Provenance(Optional.ofNullable(criteres.auteur()),
-                        equipe.map(IdentifiantEquipe::new)),
-                Optional.ofNullable(criteres.texte()));
+                        equipe.map(IdentifiantEquipe::new)), objet);
     }
 
     private static Set<RubriqueDuDossier> rubriques(Set<String> codes) {
@@ -196,6 +226,18 @@ public class ConsulterLeDossierChronologique {
                 .map(rubrique -> new VueRubrique(rubrique.name(), rubrique.libelle())).toList();
     }
 
+    /** Les valeurs citées, une fois chacune, par ordre de libellé. */
+    private static List<VueValeur> valeurs(Stream<Prestation.Valeur> citees) {
+        Map<String, Prestation.Valeur> uniques = new LinkedHashMap<>();
+        citees.forEach(valeur -> uniques.putIfAbsent(valeur.identifiant(), valeur));
+        return uniques.values().stream().sorted(Comparator.comparing(Prestation.Valeur::libelle))
+                .map(ConsulterLeDossierChronologique::vue).toList();
+    }
+
+    private static VueValeur vue(Prestation.Valeur valeur) {
+        return new VueValeur(valeur.identifiant(), valeur.libelle());
+    }
+
     private static VueElement vue(ElementDeChronologie element) {
         ElementDeChronologie.Imputation imputation = element.imputation();
         return new VueElement(element.reference().identifiant(), element.rubrique().name(),
@@ -204,7 +246,9 @@ public class ConsulterLeDossierChronologique {
                 imputation.equipe().map(equipe -> equipe.valeur().toString()).orElse(null),
                 element.annotations().signalements().stream().map(Signalement::libelle).toList(),
                 element.annotations().complements().stream().map(ConsulterLeDossierChronologique::vue).toList(),
-                element.annotations().lieA().orElse(null));
+                element.annotations().lieA().orElse(null),
+                element.prestation().service().map(ConsulterLeDossierChronologique::vue).orElse(null),
+                element.prestation().actes().stream().map(ConsulterLeDossierChronologique::vue).toList());
     }
 
     private static VueComplement vue(ComplementDElement complement) {

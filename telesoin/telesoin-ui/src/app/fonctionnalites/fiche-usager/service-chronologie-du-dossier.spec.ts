@@ -38,6 +38,8 @@ describe('ServiceChronologieDuDossier', () => {
       auteur: 'inf',
       equipe: '',
       texte: 'chute',
+      service: '',
+      acte: '',
     };
     expect(nombreDeFiltres(filtres)).toBe(4);
   });
@@ -50,6 +52,8 @@ describe('ServiceChronologieDuDossier', () => {
       auteur: ' inf.a ',
       equipe: 'e1',
       texte: '',
+      service: '',
+      acte: '',
     };
     const avecEquipe = parametresDe(filtres, 2, true);
     expect(avecEquipe.getAll('rubriques')).toEqual(['NOTE_D_INTERVENTION', 'ALERTE']);
@@ -61,6 +65,17 @@ describe('ServiceChronologieDuDossier', () => {
     expect(avecEquipe.get('page')).toBe('2');
     expect(avecEquipe.get('taille')).toBe('25');
     expect(parametresDe(filtres, 0, false).has('equipe')).toBeFalse();
+  });
+
+  it("n'envoie le service et l'acte réalisé que pour la chronologie, et les compte comme filtres", () => {
+    const filtres = { ...filtresVides(), service: ' s-1 ', acte: 't-1' };
+    expect(nombreDeFiltres(filtres)).toBe(2);
+    const chronologie = parametresDe(filtres, 0, true);
+    expect(chronologie.get('service')).toBe('s-1');
+    expect(chronologie.get('acte')).toBe('t-1');
+    const historique = parametresDe(filtres, 0, false);
+    expect(historique.has('service')).toBeFalse();
+    expect(historique.has('acte')).toBeFalse();
   });
 
   it('lit la chronologie et l’historique aux adresses du dossier', async () => {

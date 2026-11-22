@@ -81,17 +81,27 @@ public record ElementDeChronologie(Reference reference, Contenu contenu, Imputat
         }
     }
 
-    /** @param lieA identifiant de l'élément de la même rubrique auquel celui-ci renvoie (la note rectifiée) */
+    /**
+     * @param lieA       identifiant de l'élément de la même rubrique auquel celui-ci renvoie (la note rectifiée)
+     * @param prestation le service et les actes réalisés que l'élément porte, s'il en porte
+     */
     public record Annotations(Set<Signalement> signalements, List<ComplementDElement> complements,
-                              Optional<String> lieA) {
+                              Optional<String> lieA, Prestation prestation) {
 
-        public static final Annotations AUCUNE = new Annotations(Set.of(), List.of(), Optional.empty());
+        public static final Annotations AUCUNE = new Annotations(Set.of(), List.of(), Optional.empty(),
+                Prestation.AUCUNE);
+
+        public Annotations(Set<Signalement> signalements, List<ComplementDElement> complements,
+                           Optional<String> lieA) {
+            this(signalements, complements, lieA, Prestation.AUCUNE);
+        }
 
         public Annotations {
             signalements = signalements == null || signalements.isEmpty() ? Set.of()
                     : Collections.unmodifiableSet(EnumSet.copyOf(signalements));
             complements = complements == null ? List.of() : List.copyOf(complements);
             lieA = lieA == null ? Optional.empty() : lieA;
+            prestation = prestation == null ? Prestation.AUCUNE : prestation;
         }
     }
 
@@ -113,7 +123,8 @@ public record ElementDeChronologie(Reference reference, Contenu contenu, Imputat
         Set<Signalement> signalements = EnumSet.of(signalement);
         signalements.addAll(annotations.signalements());
         return new ElementDeChronologie(reference, contenu, imputation,
-                new Annotations(signalements, annotations.complements(), annotations.lieA()));
+                new Annotations(signalements, annotations.complements(), annotations.lieA(),
+                        annotations.prestation()));
     }
 
     /** Le même élément, avec un complément de plus, à la suite des autres. */
@@ -121,13 +132,26 @@ public record ElementDeChronologie(Reference reference, Contenu contenu, Imputat
         List<ComplementDElement> complements = new ArrayList<>(annotations.complements());
         complements.add(complement);
         return new ElementDeChronologie(reference, contenu, imputation,
-                new Annotations(annotations.signalements(), complements, annotations.lieA()));
+                new Annotations(annotations.signalements(), complements, annotations.lieA(),
+                        annotations.prestation()));
     }
 
     /** Le même élément, lié à un autre de sa rubrique. */
     public ElementDeChronologie lie(String identifiant) {
         return new ElementDeChronologie(reference, contenu, imputation,
-                new Annotations(annotations.signalements(), annotations.complements(), Optional.of(identifiant)));
+                new Annotations(annotations.signalements(), annotations.complements(), Optional.of(identifiant),
+                        annotations.prestation()));
+    }
+
+    /** Le même élément, avec le service et les actes réalisés qu'il porte. */
+    public ElementDeChronologie porte(Prestation prestation) {
+        return new ElementDeChronologie(reference, contenu, imputation,
+                new Annotations(annotations.signalements(), annotations.complements(), annotations.lieA(),
+                        prestation));
+    }
+
+    public Prestation prestation() {
+        return annotations.prestation();
     }
 
     public RubriqueDuDossier rubrique() {
