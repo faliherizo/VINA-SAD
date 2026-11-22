@@ -734,6 +734,12 @@ public class ConfigurationReferentiels {
                         de("EVENEMENT_A_SUIVRE", "Événement nécessitant un suivi").enAnglais("Event requiring follow-up"));
     }
 
+    /** Catégories de pièces jointes au dossier (critère 3.7, ADR-0061) : formats acceptés et taille maximale. */
+    @Bean
+    public TypeDeReferentiel categorieDePieceJointe() {
+        return ca.vinaitsolution.telesoin.domain.piecejointe.CategorieDePieceJointe.declaration();
+    }
+
     /**
      * Motifs d'un remplacement ou d'un transfert de charge (critères 2.7, 5.5 et 5.12, ADR-0044). Semences
      * génériques, à valider avec l'organisme : les situations que le critère 2.7 nomme (absence, remplacement,

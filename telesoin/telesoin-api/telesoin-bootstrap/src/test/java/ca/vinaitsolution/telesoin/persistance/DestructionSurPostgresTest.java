@@ -681,7 +681,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "invitation_au_portail", "invitation_au_portail_avis",
                         // Lot TI 3 (104) : registre des clés, en ajout seul sans exception; conservé à la fin du
                         // contrat, il prouve l'effacement cryptographique.
-                        "registre_des_cles");
+                        "registre_des_cles",
+                        // Lot B3 (105) : pièces jointes et leurs retraits, effacés avec l'usager ou l'établissement;
+                        // leurs contenus, à l'entrepôt, le sont après (ADR-0061).
+                        "piece_jointe", "piece_jointe_retrait");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -697,8 +700,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'services_rendus_en_ajout_seul', 'charges_de_cas_en_ajout_seul', 'partenaires_en_ajout_seul', "
                 + "'partenaires_clos_une_fois', 'continuite_en_ajout_seul', 'operations_de_terrain_en_ajout_seul', "
                 + "'ciblages_des_types_de_plan_en_ajout_seul', 'brouillon_de_note_clos_fige', "
-                + "'invitations_au_portail_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(31).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'invitations_au_portail_en_ajout_seul', 'pieces_jointes_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(32).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

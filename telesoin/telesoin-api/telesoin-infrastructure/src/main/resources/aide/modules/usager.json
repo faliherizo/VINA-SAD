@@ -47,6 +47,10 @@
           "texte": "« Historique du dossier » : qui a modifié quoi et quand, toutes rubriques confondues — versions de la fiche champ par champ, rectifications et addenda des notes, corrections de fiches, versions des plans, pas des demandes, déclarations de consentement, planification et annulation des interventions. Il se lit dans les historiques que chaque rubrique conserve en ajout seul : rien ne s'y modifie."
         },
         {
+          "titre": "Pièces jointes au dossier",
+          "texte": "Au dossier de santé de l'usager, la section « Pièces jointes » liste les documents, photos et médias joints. Pour en joindre un : choisissez la catégorie, donnez un titre, choisissez le fichier (PDF, JPEG, PNG, MP3 ou MP4 selon la catégorie, 8 Mo au plus), puis « Joindre au dossier ». Le format est vérifié au contenu : un fichier renommé est refusé. Le contenu est chiffré par la clé de l'établissement. « Télécharger » enregistre la pièce sans l'afficher en ligne. « Retirer » demande un motif : la pièce reste listée, retirée, et ne se télécharge plus; elle est conservée et détruite avec le dossier. Les catégories, leurs formats et leurs tailles se règlent à l'écran Référentiels (« Catégories de pièces jointes au dossier »)."
+        },
+        {
           "titre": "Exporter le dossier",
           "texte": "Depuis la fiche, « Exporter le dossier » télécharge une archive ZIP : « dossier.pdf », document lisible et imprimable; un fichier JSON par rubrique dans « rubriques »; et « manifeste.json », qui donne l'auteur, la date, l'établissement, l'empreinte SHA-256 de chaque fichier, les rubriques incluses et celles exclues avec leur raison (module non offert, rubrique que vous n'avez pas le droit de lire, pièces jointes que l'application ne tient pas encore). L'écran affiche le nom de l'archive et son empreinte : notez-la pour vérifier plus tard l'archive reçue. Le bouton n'apparaît qu'avec la permission d'exporter, confiée par défaut au pilotage clinique; chaque export est inscrit au journal. Le format d'archivage de l'établissement (PDF/A, FHIR, CDA) n'est pas encore confirmé : le document n'est pas un PDF/A."
         },

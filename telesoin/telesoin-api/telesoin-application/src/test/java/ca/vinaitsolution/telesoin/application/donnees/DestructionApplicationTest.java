@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.AttestationDeDestruction;
 import ca.vinaitsolution.telesoin.domain.donnees.Conservation;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotDestructions;
 import ca.vinaitsolution.telesoin.domain.donnees.Effacement;
+import ca.vinaitsolution.telesoin.domain.donnees.EffacementDesContenus;
 import ca.vinaitsolution.telesoin.domain.donnees.EffacementIncomplet;
 import ca.vinaitsolution.telesoin.domain.donnees.EffaceurDeDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.InstructionDeDestruction;
@@ -73,8 +74,23 @@ class DestructionApplicationTest {
     private final ComptesDEssai comptes = new ComptesDEssai(registre);
     /** Établissements dont la clé a été effacée cryptographiquement, et par qui (ADR-0060). */
     private final List<String> effacementsCryptographiques = new ArrayList<>();
+    /** Contenus hors de la base effacés, par cible (ADR-0061). */
+    private final List<String> contenusEffaces = new ArrayList<>();
     private final PortesDeLaDestruction portes = new PortesDeLaDestruction(registre, effaceur, comptes,
-            (etablissement, executant) -> effacementsCryptographiques.add(etablissement.code() + "/" + executant));
+            new PortesDeLaDestruction.Hors(new EffacementDesContenus() {
+                @Override
+                public int effacerLUsager(IdentifiantEtablissement etablissement,
+                                          ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager usager) {
+                    contenusEffaces.add(etablissement.code() + "/" + usager);
+                    return 1;
+                }
+
+                @Override
+                public int effacerLEtablissement(IdentifiantEtablissement etablissement) {
+                    contenusEffaces.add(etablissement.code() + "/*");
+                    return 2;
+                }
+            }, (etablissement, executant) -> effacementsCryptographiques.add(etablissement.code() + "/" + executant)));
     private final DetruireLesDonnees detruire = new DetruireLesDonnees(etablissements, contrats, portes, horodatage);
     private final ConsulterLesDestructions consulter = new ConsulterLesDestructions(etablissements, portes, horodatage);
 
@@ -233,6 +249,8 @@ class DestructionApplicationTest {
             assertThat(effaceur.effacements).isEqualTo(1);
             assertThat(effacementsCryptographiques).as("une destruction ciblée garde la clé de l'établissement")
                     .isEmpty();
+            assertThat(contenusEffaces).as("les pièces jointes de l'usager, après l'effacement validé")
+                    .containsExactly("SQ-CN/" + USAGER);
         }
 
         @Test
@@ -268,11 +286,13 @@ class DestructionApplicationTest {
             assertThat(registre.journaux).isEmpty();
             assertThat(effacementsCryptographiques).as("effacement refusé : la clé reste, l'établissement lisible")
                     .isEmpty();
+            assertThat(contenusEffaces).as("effacement refusé : les contenus restent").isEmpty();
 
             comptes.etablissementsPeuples.clear();
             detruire.executer(EXPLOITATION, "SQ-AT", instruction);
             assertThat(effacementsCryptographiques).as("effacement validé : la clé de l'établissement est détruite")
                     .containsExactly("SQ-AT/exploitation");
+            assertThat(contenusEffaces).containsExactly("SQ-AT/*");
             assertThat(registre.journaux.get(instruction).sessions()).isEqualTo(SortDesSessions.REFUSEES);
             assertThat(comptes.questions).containsExactly("SQ-AT/* (dans l'unité)", "SQ-AT/* (dans l'unité)");
         }

@@ -49,7 +49,7 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 39 | 21 | 10 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 39 | 22 | 9 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 72 | 11 | 3 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 16 | 2 | 2 ⚪ hors logiciel |
 
@@ -84,7 +84,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 14 | **F** Application mobile de l'intervenant, hors ligne sécurisé, synchronisation | US-406, US-407 | 6.4, 6.8, 6.9 : partiel (saisie de 7.1) | ✅ Fait | E2, G | ADR-0050 (complète ADR-0012), Liquibase 094; espace intervenant dans `telesoin-mobile`; reste : trousseau et chiffrement natifs à installer, route (lot H), MDM (question 23.8), durée hors ligne (question 6.8) |
 | 15 | **I** Partenaires, portail, prestataires, échanges et notifications | US-424 | 8.1 à 8.6 (achève 2.4) | ✅ Fait | C1, G | ADR-0047, Liquibase 092 |
 | 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.4 (11.3 : partiel; 5.9) | ✅ K1 fait (K continu) | C1, E, G | ADR-0034, Liquibase 081; question 11.3 |
-| 17 | **B3** Pièces jointes au dossier | US-418 | 3.7 | ⏳ À traiter | TI 3 (chiffrement) | QR-19 |
+| 17 | **B3** Pièces jointes au dossier | US-418 | 3.7 | 🟡 Fait sur bac à sable (ADR-0061, Liquibase 105 : Azure Blob émulé par Azurite) | TI 3 (chiffrement) | QR-19 (stockage réel); conservation par catégorie à décider |
 | 18 | **B4** Export complet d'un dossier | US-419 | 3.8 : partiel | ✅ Fait | B2 (B3 : pièces jointes, dites absentes) | ADR-0054, aucune Liquibase; reste : format d'archivage (question 3.8 : PDF/A, FHIR, CDA), règles d'archivage, pièces jointes (B3) |
 | 19 | **H** Routes et carte **[INT]** | US-423 | 6.1, 6.2, 6.3, 6.5, 6.6, 6.7 | ⛔ Bloqué | E2, F | Service cartographique; critères minimaux 6.1 |
 | 20 | **J** I-CLSC et événements de situation **[INT]** | US-409 | 2.6, 5.4 (identifiants de 3.1) | ⛔ Bloqué | C1, E, TI 5 | QR-24 |
@@ -129,7 +129,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | 3.4 | Conserve l'historique des modifications au dossier, incluant l'auteur, la date et l'heure. | ✅ | B2 | US-417 | ✅ Fait | Historique unifié du dossier livré (ADR-0042) |
 | 3.5 | Met en évidence les consignes ou interventions requises pour une prestation sécuritaire. | 🟡 | B1 → E5, F, E7, H | US-402 | ⛔ Bloqué | Bandeau sur la fiche et les dossiers (B1), agenda et suivi des interventions (E5, ADR-0051), tournée mobile (F), règle « intervention à deux » à l'assignation, au remplacement et au transfert (E7, ADR-0055); reste : la route (H ⛔) |
 | 3.6 | Offre une vue chronologique des notes d'évolution cliniques et administratives au dossier de… | ✅ | B2, D4 | US-417 | ✅ Fait | Chronologie unifiée et filtres livrés (ADR-0042); filtres service et acte réalisé, rubrique « service rendu » (2026-11-22); notes d'intervention rattachées à un service (Liquibase 101, 2026-11-22) |
-| 3.7 | Permet de joindre au dossier des documents, photos et autres médias autorisés, selon les… | ❌ | B3 | US-418 | ⏳ À traiter | Pièces jointes; dépend du chiffrement au repos (lot TI 3, QR-19) |
+| 3.7 | Permet de joindre au dossier des documents, photos et autres médias autorisés, selon les… | 🟡 | B3 | US-418 | 🟡 Fait sur bac à sable | Pièces jointes chiffrées par établissement (ADR-0061); stockage réel QR-19, conservation par catégorie à décider |
 | 3.8 | Permet l'export complet du dossier selon les droits, les formats et les règles d'archivage de… | 🟡 | B4 | US-419 | ✅ Fait | Export d'un dossier (ADR-0054) : rubriques lues par les sources de la chronologie sous leurs droits, exclusions dites avec leur raison, ZIP — PDF lisible (non PDF/A), JSON par rubrique (ni FHIR ni CDA), manifeste SHA-256 —, permission `usager.dossier.exporter`, portée d'équipe, journalisé; reste 🟡 : format d'archivage à confirmer (question 3.8), règles d'archivage, pièces jointes (B3) |
 
 #### 4. Documentation et collaboration cliniques
@@ -391,3 +391,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-22 | Lot E3, suite (US-420) — Devis 5.12 | Le transfert de charge emporte les plans d'intervention dont un élément actif est confié à l'intervenant qui part (nouvelle version motivée, éléments atteints ou cessés intacts) et, pour le suivi d'un usager, son épisode de suivi, qui passe à l'équipe de l'intervenant qui reçoit; permissions propres `dossier-sante.plans.confier` et `telesurveillance.suivis.reattribuer` au pilotage clinique; natures `PLAN` et `SUIVI` au rapport (ADR-0058, Liquibase 102). 5.12 🟡 → ✅. |
 | 2026-11-22 | Lot I, suite (US-424) — Devis 8.6 | Invitation neutre par courriel au partenaire (texte fixe, courriel de sa fiche, partenaire actif doté d'un compte de portail) quand un avis du portail jamais signalé l'attend; traitement horaire sous verrou; avis signalés consignés en ajout seul, invitation rejetée retentée; port `CourrierDesPartenaires` distinct de la passerelle des usagers (ADR-0059, Liquibase 103). 8.6 🟡 → ✅. |
 | 2026-11-22 | Lot TI 3 — Devis 16.8, 16.10, 22.4 (bac à sable) | Clé maîtresse par établissement au coffre (Azure Key Vault, région Canada), chiffrement en enveloppe AES-256-GCM, rotation motivée à l'écran d'exploitation, effacement cryptographique après l'effacement de fin de contrat, registre des clés en ajout seul conservé; politique de gestion des clés rédigée (document 18). Éprouvé sur l'émulateur Lowkey Vault par une suite de contrat commune au double en mémoire (ADR-0060, Liquibase 104). 16.10 ❌ → 🟡 (coffre réel : QR-19); 16.8 reste ❌ jusqu'au premier usage (3.7); 22.4 reste 🟡. |
+| 2026-11-22 | Lot B3 (US-418) — Devis 3.7, 16.8 (bac à sable) | Pièces jointes au dossier de santé : catégories administrées (formats, taille), format reconnu au contenu, permissions et portée d'équipe, contenu chiffré par la clé de l'établissement à l'entrepôt Azure Blob, empreinte revérifiée, retrait motivé, export en clair, effacement avec le dossier (ADR-0061, Liquibase 105). Éprouvé sur Azurite (contrat commun au double en mémoire, essai de bout en bout sur PostgreSQL). 3.7 ❌ → 🟡 (stockage réel : QR-19; conservation par catégorie à décider); 16.8 ❌ → 🟡 (premier contenu chiffré au repos). |

@@ -119,6 +119,11 @@ telesoin:
     # identité factice; jamais contre un coffre réel.
     coffre: ${TELESOIN_COFFRE_DE_CLES:}
     bac-a-sable: ${TELESOIN_COFFRE_BAC_A_SABLE:false}
+  documents:
+    # Entrepôt des contenus de pièces jointes (critère 3.7, ADR-0061) : adresse Blob du compte de stockage de la
+    # plateforme. Vide : les pièces jointes sont indisponibles, et le disent. Le bac à sable est l'émulateur Azurite.
+    entrepot: ${TELESOIN_ENTREPOT_DE_DOCUMENTS:}
+    bac-a-sable: ${TELESOIN_ENTREPOT_BAC_A_SABLE:false}
   ordonnanceur:
     echeances-ms: 300000      # 5 minutes
     # Une minute : le délai de réponse d'un appel est de deux minutes, et un appel manqué doit
@@ -343,6 +348,10 @@ telesoin:
     # Sans valeur de repli : la production chiffre au repos par le coffre de clés de la région (ADR-0060), et refuse
     # de démarrer sans lui. Jamais le bac à sable.
     coffre: ${TELESOIN_COFFRE_DE_CLES}
+    bac-a-sable: false
+  documents:
+    # Sans valeur de repli : la production range les pièces jointes au compte de stockage de la région (ADR-0061).
+    entrepot: ${TELESOIN_ENTREPOT_DE_DOCUMENTS}
     bac-a-sable: false
   federation:
     # Sans valeur de repli : une adresse de retour par défaut pointerait vers la machine locale, et

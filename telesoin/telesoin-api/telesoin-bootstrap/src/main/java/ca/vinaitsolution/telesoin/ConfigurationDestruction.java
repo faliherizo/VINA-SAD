@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.donnees.ComptesSubsistants;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotDestructions;
 import ca.vinaitsolution.telesoin.domain.donnees.EffaceurDeDonnees;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import java.time.Clock;
@@ -37,10 +38,11 @@ public class ConfigurationDestruction {
     @Bean
     public DetruireLesDonnees detruireLesDonnees(DepotEtablissements etablissements, DepotContrats contrats,
                                                  DepotDestructions registre, EffaceurDeDonnees effaceur,
-                                                 ComptesSubsistants comptes, GererLesCles cles) {
-        // L'effacement cryptographique suit l'effacement de fin de contrat (ADR-0060).
+                                                 ComptesSubsistants comptes, GererLesCles cles,
+                                                 EntrepotDeDocuments documents) {
+        // Contenus des pièces jointes, puis clé de l'établissement : après l'effacement de la base (ADR-0060, 0061).
         return new DetruireLesDonnees(etablissements, contrats, new PortesDeLaDestruction(registre, effaceur, comptes,
-                cles), horodatage);
+                new PortesDeLaDestruction.Hors(documents, cles)), horodatage);
     }
 
     @Bean

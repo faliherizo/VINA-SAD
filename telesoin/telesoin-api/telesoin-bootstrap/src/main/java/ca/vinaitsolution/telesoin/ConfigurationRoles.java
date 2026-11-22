@@ -114,6 +114,12 @@ public class ConfigurationRoles {
     private static final String PLANS_CONSULTER = "dossier-sante.plans.consulter";
     private static final String PLANS_REDIGER = "dossier-sante.plans.rediger";
     /*
+     * Pièces jointes au dossier (critère 3.7, ADR-0061) : les lisent ceux qui lisent le dossier — l'intervenant et le
+     * pilotage clinique —; les dépose et les retire l'intervenant, qui consigne au dossier.
+     */
+    private static final String PIECES_CONSULTER = "dossier-sante.pieces-jointes.consulter";
+    private static final String PIECES_DEPOSER = "dossier-sante.pieces-jointes.deposer";
+    /*
      * Signature des documents cliniques (critère 4.8, ADR-0041) : l'intervenant signe ce qu'il rédige; il
      * cosigne et approuve, comme le pilotage clinique, quand la règle exige un rôle qu'il tient — c'est le
      * rôle exigé, vérifié par le domaine, qui décide, non la permission seule. L'administration configure
@@ -233,7 +239,7 @@ public class ConfigurationRoles {
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER, PLANS_CONSULTER,
-                        PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE)),
+                        PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE, PIECES_CONSULTER, PIECES_DEPOSER)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, USAGERS_CONSULTER,
                         "usager.usagers.inscrire",
                         DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
@@ -258,7 +264,7 @@ public class ConfigurationRoles {
                         CONSENTEMENTS_CONSULTER, "communication.rappels.regler", RAPPELS_CONSULTER, APPELS_COMPTER,
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE, FICHES_CONSULTER, CONSIGNES_CONSULTER,
-                        CONSIGNES_GERER, PLANS_CONSULTER, "rapports.detail.consulter", "rapports.vues.partager",
+                        CONSIGNES_GERER, PLANS_CONSULTER, PIECES_CONSULTER, "rapports.detail.consulter", "rapports.vues.partager",
                         DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS, CHRONOLOGIE, EXPORT_DU_DOSSIER,
                         // ADR-0056 : le ciblage des types de plan, comme celui des formulaires.
                         "dossier-sante.plans.configurer")),

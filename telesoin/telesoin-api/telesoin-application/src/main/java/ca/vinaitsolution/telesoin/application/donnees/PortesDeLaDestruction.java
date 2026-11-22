@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.donnees;
 
 import ca.vinaitsolution.telesoin.domain.cles.EffacementCryptographique;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotDestructions;
+import ca.vinaitsolution.telesoin.domain.donnees.EffacementDesContenus;
 import ca.vinaitsolution.telesoin.domain.donnees.EffaceurDeDonnees;
 
 /**
@@ -12,10 +13,16 @@ import ca.vinaitsolution.telesoin.domain.donnees.EffaceurDeDonnees;
  * ensuite la clé maîtresse de l'établissement (ADR-0060).
  */
 public record PortesDeLaDestruction(DepotDestructions registre, EffaceurDeDonnees effaceur, ComptesSubsistants comptes,
-                                    EffacementCryptographique cles) {
+                                    Hors hors) {
 
-    /** Sans service de clés : rien n'est chiffré par établissement, rien n'est à effacer cryptographiquement. */
+    /** Ce qui vit hors de la base : les contenus des pièces jointes et la clé de l'établissement (ADR-0060, 0061). */
+    public record Hors(EffacementDesContenus contenus, EffacementCryptographique cles) {
+
+        public static final Hors AUCUN = new Hors(EffacementDesContenus.AUCUN, EffacementCryptographique.AUCUN);
+    }
+
+    /** Sans contenu hors de la base ni service de clés : rien d'autre que la base à effacer. */
     public PortesDeLaDestruction(DepotDestructions registre, EffaceurDeDonnees effaceur, ComptesSubsistants comptes) {
-        this(registre, effaceur, comptes, EffacementCryptographique.AUCUN);
+        this(registre, effaceur, comptes, Hors.AUCUN);
     }
 }

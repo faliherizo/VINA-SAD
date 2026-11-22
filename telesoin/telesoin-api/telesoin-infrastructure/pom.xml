@@ -134,6 +134,13 @@
       <artifactId>azure-identity</artifactId>
       <version>1.15.4</version>
     </dependency>
+    <!-- Entrepôt des contenus de pièces jointes, chiffrés par établissement (Devis 3.7; ADR-0061) : Azure Blob Storage,
+         région Canada; éprouvé sur l'émulateur Azurite. -->
+    <dependency>
+      <groupId>com.azure</groupId>
+      <artifactId>azure-storage-blob</artifactId>
+      <version>12.29.1</version>
+    </dependency>
     <!-- Bac à sable du service de clés : l'émulateur Azure Key Vault « Lowkey Vault », en conteneur (ADR-0060). -->
     <dependency>
       <groupId>com.github.nagyesta.lowkey-vault</groupId>

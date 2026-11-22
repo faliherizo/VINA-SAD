@@ -140,6 +140,8 @@ http GET /api/destructions
 http GET /api/destructions/{instruction}/attestation
 http GET /api/dictionnaire-des-interventions
 http GET /api/dictionnaire-des-interventions/csv
+http GET /api/dossier-sante/usagers/{usager}/pieces-jointes
+http GET /api/dossier-sante/usagers/{usager}/pieces-jointes/{piece}/contenu
 http GET /api/education/fiches
 http GET /api/education/usagers/{identifiantUsager}/remises
 http GET /api/espace-usager/mes-acces
@@ -366,6 +368,8 @@ http POST /api/demandes/{identifiant}/priorite
 http POST /api/demandes/{identifiant}/transitions
 http POST /api/dictionnaire-des-interventions/{type}/{valeur}/correspondances
 http POST /api/dictionnaire-des-interventions/{type}/{valeur}/correspondances/{correspondance}/fermeture
+http POST /api/dossier-sante/usagers/{usager}/pieces-jointes
+http POST /api/dossier-sante/usagers/{usager}/pieces-jointes/{piece}/retrait
 http POST /api/education/fiches
 http POST /api/education/remises/{identifiant}/lecture
 http POST /api/education/usagers/{identifiantUsager}/remises

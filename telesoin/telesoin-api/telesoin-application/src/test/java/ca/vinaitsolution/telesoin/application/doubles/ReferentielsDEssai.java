@@ -258,7 +258,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                                 Consultation.REFERENTIEL_DU_TYPE, SignesVitaux.REFERENTIEL_DE_LA_VOIE,
                                 LigneDeMedication.REFERENTIEL_DE_LA_SOURCE, AllergieOuIntolerance.REFERENTIEL_DE_LA_CATEGORIE,
                                 AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE,
-                                Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE, TypeDePlan.REFERENTIEL),
+                                Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE, TypeDePlan.REFERENTIEL,
+                                ca.vinaitsolution.telesoin.domain.piecejointe.CategorieDePieceJointe.REFERENTIEL),
                 DescripteurDeModule.declarer("communication", "1", Set.of(), Set.of("communication"), false)
                         .avecReferentiels(SessionAppel.REFERENTIEL_DE_LA_NATURE),
                 DescripteurDeModule.declarer("identite", "1", Set.of(), Set.of("profil"), true)
@@ -328,6 +329,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         declares.addAll(FICHE_USAGER);
         declares.addAll(DEMANDES);
         declares.add(TYPES_DE_PLAN);
+        declares.add(ca.vinaitsolution.telesoin.domain.piecejointe.CategorieDePieceJointe.declaration());
         declares.add(TYPES_D_ABSENCE);
         declares.addAll(PLANIFICATION);
         declares.addAll(DICTIONNAIRE);

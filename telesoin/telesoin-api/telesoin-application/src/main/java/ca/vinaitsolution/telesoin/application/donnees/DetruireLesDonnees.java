@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.TermesDeLInstruction;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -78,11 +79,7 @@ public class DetruireLesDonnees {
         instruction.exigerExecutable(etablissement.etat());
         Clock horloge = horlogeDe(etablissement);
         JournalDEffacement journal = effacer(instruction, contexte.identifiantUtilisateur(), horloge);
-        // Après l'effacement validé, jamais avant : détruire une clé est irréversible, et un effacement refusé
-        // doit laisser l'établissement lisible.
-        if (instruction.termes().cible().toutLEtablissement()) {
-            portes.cles().effacer(etablissement.identifiant(), contexte.identifiantUtilisateur());
-        }
+        effacerHorsDeLaBase(instruction, contexte.identifiantUtilisateur());
         return VueInstructionDeDestruction.de(instruction, Optional.of(journal), horloge);
     }
 
@@ -116,7 +113,25 @@ public class DetruireLesDonnees {
                 horloge);
         portes.registre().consigner(instruction);
         JournalDEffacement journal = effacer(instruction, approbation.approuveePar(), horloge);
+        effacerHorsDeLaBase(instruction, approbation.approuveePar());
         return VueInstructionDeDestruction.de(instruction, Optional.of(journal), horloge);
+    }
+
+    /**
+     * Après l'effacement validé de la base, jamais avant : les contenus des pièces jointes de la cible, puis, à la fin
+     * du contrat, la clé de l'établissement (ADR-0060, 0061). Détruire une clé est irréversible, et un effacement
+     * refusé doit laisser l'établissement lisible.
+     */
+    private void effacerHorsDeLaBase(InstructionDeDestruction instruction, String executant) {
+        var etablissement = instruction.consignation().etablissement();
+        var cible = instruction.termes().cible();
+        if (cible.toutLEtablissement()) {
+            portes.hors().contenus().effacerLEtablissement(etablissement);
+            portes.hors().cles().effacer(etablissement, executant);
+        } else {
+            cible.usager().ifPresent(usager -> portes.hors().contenus().effacerLUsager(etablissement,
+                    new IdentifiantUsager(usager)));
+        }
     }
 
     /** Efface, vérifie, inscrit le journal — tout, ou rien. */

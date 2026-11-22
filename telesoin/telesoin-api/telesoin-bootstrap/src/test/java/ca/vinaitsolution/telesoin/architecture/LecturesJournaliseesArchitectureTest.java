@@ -82,6 +82,7 @@ class LecturesJournaliseesArchitectureTest {
                     + "destruction des dossiers échus (ADR-0036)"),
             Map.entry("demande", "demandes de services : motif, besoins, usager visé"),
             Map.entry("donnees", "export et destruction de toutes les données de l'établissement"),
+            Map.entry("piecejointe", "pièces jointes au dossier : consultation et téléchargement journalisés (ADR-0061)"),
             Map.entry("cles", "registre du cycle de vie des clés, sans renseignement de santé; consultation journalisée "
                     + "(ADR-0060)"),
             Map.entry("dossier", "dossier de télésurveillance : mesures, alertes, suivi"),

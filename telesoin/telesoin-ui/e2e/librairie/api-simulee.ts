@@ -11,6 +11,7 @@ import { simulerLesCharges } from './charges-simulees';
 import { simulerLeSuiviDesInterventions } from './suivi-des-interventions-simule';
 import { simulerLesNotesProgressives } from './notes-progressives-simulees';
 import { simulerLaContinuite } from './continuite-simulee';
+import { simulerLesPiecesJointes } from './pieces-jointes-simulees';
 import { simulerLesPartenaires } from './partenaires-simules';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
@@ -2564,6 +2565,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // Lot E3 (critères 2.7, 5.5, 5.11, 5.12) : remplacement, suspension et reprise, transfert de charge. Après la
   // planification, qu'elle précise.
   await simulerLaContinuite(page);
+  await simulerLesPiecesJointes(page);
   // Lot G (critères 7.1 à 7.6, 9.1) : services rendus, corrections et file des écarts.
   await simulerLesServicesRendus(page);
   // Lot E4 (critères 5.9, 5.10) : charge de travail planifiée et réalisée, charges de cas et attributions.

@@ -5,6 +5,7 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { BandeauConsignes } from '../../partage/bandeau-consignes';
 import { PanneauInterpretation } from '../interpretation/panneau-interpretation';
 import { DossierSante } from './dossier-sante';
+import { PiecesJointes } from './pieces-jointes';
 
 /**
  * Page « Dossier de santé » : la fiche, puis l'aide à l'interprétation.
@@ -21,12 +22,19 @@ import { DossierSante } from './dossier-sante';
 @Component({
   selector: 'ts-page-dossier-sante',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DossierSante, PanneauInterpretation, BandeauConsignes],
+  imports: [DossierSante, PanneauInterpretation, BandeauConsignes, PiecesJointes],
   template: `
     <!-- Critère 3.5 : les consignes de sécurité en vigueur, avant le dossier. -->
     <ts-bandeau-consignes [usager]="identifiant()" />
 
     <ts-dossier-sante [identifiant]="identifiant()" [peutEcrire]="peutConsigner()" />
+
+    <!-- Critère 3.7 (ADR-0061) : documents, photos et médias joints au dossier. -->
+    @if (peutLireLesPieces()) {
+      <div class="apres-le-dossier">
+        <ts-pieces-jointes [usager]="identifiant()" [peutDeposer]="peutDeposerDesPieces()" />
+      </div>
+    }
 
     @if (peutLireLesInterpretations()) {
       <div id="interpretation" class="apres-le-dossier">
@@ -72,6 +80,15 @@ export class PageDossierSante {
 
   protected readonly peutStatuer = computed(() =>
     this.contexte.possedeLaPermission('dossier-sante.interpretations.statuer', 'ROLE_TS_INTERVENANT'),
+  );
+
+  /** Pièces jointes (critère 3.7) : lues comme le dossier, déposées par qui consigne au dossier. */
+  protected readonly peutLireLesPieces = computed(() =>
+    this.contexte.possedeLaPermission('dossier-sante.pieces-jointes.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
+  );
+
+  protected readonly peutDeposerDesPieces = computed(() =>
+    this.contexte.possedeLaPermission('dossier-sante.pieces-jointes.deposer', 'ROLE_TS_INTERVENANT'),
   );
 
   /** Sans la consultation des interprétations, le panneau ne recevrait qu'un refus. */

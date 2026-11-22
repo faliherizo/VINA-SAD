@@ -1,13 +1,16 @@
 package ca.vinaitsolution.telesoin.infrastructure.donnees;
 
+import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.ContenuDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.FichierDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import java.io.BufferedWriter;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
 import java.io.OutputStream;
+import java.io.OutputStreamWriter;
 import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +19,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import javax.sql.DataSource;
@@ -55,7 +59,19 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
     private final TransactionTemplate transaction;
     private final PerimetreDeLExport perimetre = new PerimetreDeLExport();
 
-    public ProducteurDePaquetZip(SchemaDeLaBase schema, DataSource source, PlatformTransactionManager transactions) {
+    /**
+     * Les contenus des pièces jointes (critère 3.7, ADR-0061) : lus à l'entrepôt, déchiffrés par la clé de
+     * l'établissement et versés au paquet en clair, à côté de la table qui les décrit — l'organisme reçoit ses
+     * documents lisibles, non des chiffrés qu'il ne pourrait ouvrir.
+     */
+    public record Contenus(EntrepotDeDocuments entrepot, ChiffrementDesDonnees chiffrement) {
+    }
+
+    private final Contenus contenus;
+
+    public ProducteurDePaquetZip(SchemaDeLaBase schema, DataSource source, PlatformTransactionManager transactions,
+                                 Contenus contenus) {
+        this.contenus = contenus;
         this.schema = schema;
         JdbcTemplate jdbc = new JdbcTemplate(source);
         jdbc.setFetchSize(LIGNES_PAR_LOT);
@@ -87,6 +103,7 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
             fichiers.add(ecrireLaTable(cible, table.fichier(), table, entete, Format.CSV));
             fichiers.add(ecrireLaTable(cible, table.fichierJsonLignes(), table, entete, Format.JSON_LIGNES));
         }
+        fichiers.addAll(ecrireLesPiecesJointes(cible, entete));
         fichiers.add(cible.ajouter("dictionnaire.json",
                 DescriptionDuPaquet.dictionnaireJson(tables, perimetre.exclusions()), 0));
         DescriptionDuPaquet.ContenuTexte dictionnaire = DescriptionDuPaquet.dictionnaireCsv(tables);
@@ -96,6 +113,23 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
         zip.finish();
         archive.flush();
         return new ContenuDuPaquet(version, fichiers, archive.empreinte(), archive.octets());
+    }
+
+    /** Chaque pièce jointe de l'établissement, en clair, sous « pieces-jointes/{usager}/{pièce}-{nom} ». */
+    private List<FichierDuPaquet> ecrireLesPiecesJointes(Archive cible, EnTeteDuPaquet entete) throws IOException {
+        List<FichierDuPaquet> fichiers = new ArrayList<>();
+        List<Map<String, Object>> pieces = lecture.queryForList("select identifiant, usager_id, nom_du_fichier "
+                + "from piece_jointe where etablissement = :etablissement order by usager_id, identifiant",
+                Map.of("etablissement", entete.etablissement().code()));
+        for (Map<String, Object> piece : pieces) {
+            UUID identifiant = (UUID) piece.get("identifiant");
+            IdentifiantUsager usager = new IdentifiantUsager((UUID) piece.get("usager_id"));
+            byte[] clair = contenus.chiffrement().dechiffrer(entete.etablissement(),
+                    contenus.entrepot().lire(entete.etablissement(), usager, identifiant));
+            fichiers.add(cible.ajouter("pieces-jointes/" + usager.valeur() + "/" + identifiant + "-"
+                    + piece.get("nom_du_fichier"), clair, 0));
+        }
+        return fichiers;
     }
 
     /*
