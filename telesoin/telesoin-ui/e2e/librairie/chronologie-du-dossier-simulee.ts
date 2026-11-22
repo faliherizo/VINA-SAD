@@ -15,7 +15,14 @@ const RUBRIQUES = [
   { code: 'FICHE_DE_FORMULAIRE', libelle: 'Fiche de formulaire' },
   { code: 'PLAN_D_INTERVENTION', libelle: 'Plan d’intervention' },
   { code: 'DEMANDE_DE_SERVICES', libelle: 'Demande de services' },
+  { code: 'SERVICE_RENDU', libelle: 'Service rendu' },
 ];
+
+/** Les valeurs citées : un service, deux tâches réalisées (critère 3.6). */
+const SOINS = { identifiant: '0000b203-0000-4000-8000-000000000001', libelle: 'Soins infirmiers' };
+const PANSEMENT = { identifiant: '0000b203-0000-4000-8000-000000000002', libelle: 'Pansement' };
+const BAIN = { identifiant: '0000b203-0000-4000-8000-000000000003', libelle: 'Bain' };
+type Valeur = typeof SOINS;
 
 interface Element {
   identifiant: string;
@@ -30,9 +37,17 @@ interface Element {
   signalements: string[];
   complements: { nature: string; texte: string; auteur: string | null; consigneA: string }[];
   lieA: string | null;
+  service?: Valeur;
+  actes?: Valeur[];
 }
 
 const ELEMENTS: Element[] = [
+  {
+    identifiant: '0000b201-0000-4000-8000-000000000005', rubrique: 'SERVICE_RENDU', rubriqueLibelle: 'Service rendu',
+    titre: 'Soins infirmiers — Réalisé', detail: 'Tâches réalisées : Bain, Pansement', effetA: '2026-11-13T14:00:00Z',
+    consigneA: '2026-11-13T15:00:00Z', auteur: 'inf.tremblay', equipe: 'Équipe SAD Gaspé', signalements: [],
+    complements: [], lieA: null, service: SOINS, actes: [BAIN, PANSEMENT],
+  },
   {
     identifiant: '0000b201-0000-4000-8000-000000000001', rubrique: 'NOTE_D_INTERVENTION', rubriqueLibelle: 'Note d’intervention',
     titre: 'Visite à domicile', detail: 'Pansement refait, plaie propre.', effetA: '2026-11-12T14:00:00Z',
@@ -58,7 +73,7 @@ const ELEMENTS: Element[] = [
     identifiant: '0000b201-0000-4000-8000-000000000004', rubrique: 'DEMANDE_DE_SERVICES', rubriqueLibelle: 'Demande de services',
     titre: 'Demande de services reçue', detail: 'Soins de plaie à domicile.', effetA: '2026-11-01T12:00:00Z',
     consigneA: '2026-11-01T12:00:00Z', auteur: 'guichet.roy', equipe: null, signalements: [], complements: [],
-    lieA: null,
+    lieA: null, service: SOINS,
   },
 ];
 
@@ -111,9 +126,14 @@ export async function simulerLaChronologieDuDossier(page_: Page): Promise<void> 
         detail: 'La fin de la période précède son début.' } });
       return;
     }
+    const service = url.searchParams.get('service');
+    const acte = url.searchParams.get('acte');
+    const prestes = retenus.filter((element) => (!service || element.service?.identifiant === service)
+      && (!acte || (element.actes ?? []).some((cite) => cite.identifiant === acte)));
     const numero = Number(url.searchParams.get('page') ?? '0');
     const taille = Number(url.searchParams.get('taille') ?? '25');
-    await route.fulfill({ json: { page: page(retenus, numero, taille), rubriques: RUBRIQUES } });
+    await route.fulfill({ json: { page: page(prestes, numero, taille), rubriques: RUBRIQUES,
+      services: [SOINS], actes: [BAIN, PANSEMENT] } });
   });
 
   await page_.route('**/api/registre-usagers/*/dossier/historique*', async (route) => {

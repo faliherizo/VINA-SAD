@@ -21,10 +21,34 @@ describe('Chronologie du dossier — filtres appliqués', () => {
     return http.match((requete) => requete.url === CHRONOLOGIE);
   }
 
+  const BAIN = { identifiant: 't-1', libelle: 'Bain' };
+  const PANSEMENT = { identifiant: 't-2', libelle: 'Pansement' };
+  const SOINS = { identifiant: 's-1', libelle: 'Soins infirmiers' };
+
   function repondre(requete: TestRequest): void {
     requete.flush({
-      page: { elements: [], numeroPage: 0, taillePage: 25, total: 0 },
+      page: {
+        elements: [
+          {
+            identifiant: 'sr-1',
+            rubrique: 'SERVICE_RENDU',
+            rubriqueLibelle: 'Service rendu',
+            titre: 'Soins infirmiers — Réalisé',
+            effetA: '2026-11-20T14:00:00Z',
+            consigneA: '2026-11-20T15:00:00Z',
+            signalements: [],
+            complements: [],
+            service: SOINS,
+            actes: [BAIN, PANSEMENT],
+          },
+        ],
+        numeroPage: 0,
+        taillePage: 25,
+        total: 1,
+      },
       rubriques: [{ code: 'PLAN_D_INTERVENTION', libelle: 'Plan d’intervention' }],
+      services: [SOINS],
+      actes: [BAIN, PANSEMENT],
     });
   }
 
@@ -69,5 +93,44 @@ describe('Chronologie du dossier — filtres appliqués', () => {
 
     expect(lecturesDeLaChronologie().length).toBe(0);
     expect(element.textContent).toContain('Filtres (1 actifs)');
+  });
+
+  it('propose les services et actes du dossier en filtre, et les envoie', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('button[aria-controls="filtres-du-dossier"]') as HTMLButtonElement).click();
+    await stabiliser();
+    const service = element.querySelector('select[name="service"]') as HTMLSelectElement;
+    const acte = element.querySelector('select[name="acte"]') as HTMLSelectElement;
+    expect([...service.options].map((option) => option.textContent?.trim())).toEqual([
+      'Tous les services',
+      'Soins infirmiers',
+    ]);
+    expect([...acte.options].map((option) => option.textContent?.trim())).toEqual(['Tous les actes', 'Bain', 'Pansement']);
+    service.value = 's-1';
+    service.dispatchEvent(new Event('change'));
+    acte.value = 't-1';
+    acte.dispatchEvent(new Event('change'));
+    const appliquer = [...element.querySelectorAll('button[type="submit"]')]
+      .find((bouton) => bouton.textContent?.includes('Appliquer les filtres')) as HTMLButtonElement;
+    appliquer.click();
+    await stabiliser();
+    const lectures = lecturesDeLaChronologie();
+    expect(lectures.length).toBe(1);
+    expect(lectures[0].request.params.get('service')).toBe('s-1');
+    expect(lectures[0].request.params.get('acte')).toBe('t-1');
+    repondre(lectures[0]);
+    await stabiliser();
+    expect(element.textContent).toContain('Filtres (2 actifs)');
+  });
+
+  it('dit le service et les actes réalisés dans les détails d’un élément', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('button[aria-label="Détails — Soins infirmiers — Réalisé"]') as HTMLButtonElement).click();
+    await stabiliser();
+    const details = element.querySelector('.details') as HTMLElement;
+    expect(details.textContent).toContain('Service');
+    expect(details.textContent).toContain('Soins infirmiers');
+    expect(details.textContent).toContain('Actes réalisés');
+    expect(details.textContent).toContain('Bain, Pansement');
   });
 });

@@ -137,9 +137,17 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
                 + "values (?, ?, 'type-de-plan', 'TYPE-SERVICES', null, 99, true)", type, code);
         jdbc.update("insert into plan_intervention (identifiant, etablissement, usager_id, type_valeur_id, titre, "
                 + "demande_service_id) values (?, ?, ?, ?, 'Plan de soins', ?)", plan, code, louise, type, demande);
+        // Un plan complet — libellé de type, une problématique avec objectif et moyens : la chronologie du dossier
+        // le relit comme le domaine l'exige (critère 3.6).
+        jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) values (?, 'fr-CA', 'Plan de services')",
+                type);
+        UUID version = UUID.randomUUID();
         jdbc.update("insert into plan_intervention_version (identifiant, plan_id, etablissement, usager_id, numero, "
-                + "en_vigueur_le, auteur, enregistree_a) values (?, ?, ?, ?, 1, ?, 'auteur', ?)", UUID.randomUUID(), plan,
+                + "en_vigueur_le, auteur, enregistree_a) values (?, ?, ?, ?, 1, ?, 'auteur', ?)", version, plan,
                 code, louise, LocalDate.now(FUSEAU).minusDays(30), LocalDateTime.now(ZoneOffset.UTC).minusDays(30));
+        jdbc.update("insert into plan_intervention_element (version_id, etablissement, usager_id, rang, element_cle, "
+                + "problematique, objectif, moyens, etat) values (?, ?, ?, 1, ?, 'Plaie', 'Cicatriser', 'Pansement', "
+                + "'ACTIF')", version, code, louise, UUID.randomUUID());
 
         Instant debut = Instant.now().minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
         UUID intervention = UUID.randomUUID();
@@ -195,6 +203,21 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
         assertThat(confirme.get("serviceRendu").get("versions").get(0).get("dureeMinutes").asInt()).isEqualTo(50);
         assertThat(confirme.get("serviceRendu").get("versions").get(0).get("taches").get(0).get("libelle").asText())
                 .isEqualTo("Pansement");
+
+        // Critère 3.6 (ADR-0042) : le service rendu entre dans la chronologie du dossier avec ses tâches
+        // réalisées, lues par usager; le filtre « acte réalisé » le retrouve, et lui seul.
+        String dossier = "/api/registre-usagers/" + louise + "/dossier/chronologie";
+        JsonNode chronologie = lire(pilote(get(dossier), ici));
+        assertThat(chronologie.get("actes").findValuesAsText("libelle")).containsExactly("Pansement");
+        assertThat(chronologie.get("services").findValuesAsText("libelle")).isNotEmpty();
+        JsonNode parActe = lire(pilote(get(dossier).param("acte", pansement.toString()), ici));
+        assertThat(parActe.get("page").get("elements").findValuesAsText("rubrique")).containsExactly("SERVICE_RENDU");
+        assertThat(parActe.get("page").get("elements").get(0).get("actes").get(0).get("libelle").asText())
+                .isEqualTo("Pansement");
+        assertThat(parActe.get("page").get("elements").get(0).get("auteur").asText()).isEqualTo(INTERVENANTE);
+        String duService = parActe.get("page").get("elements").get(0).get("service").get("identifiant").asText();
+        assertThat(lire(pilote(get(dossier).param("service", duService), ici)).get("page").get("elements")
+                .findValuesAsText("rubrique")).contains("SERVICE_RENDU", "INTERVENTION_PLANIFIEE");
 
         Map<String, Object> correction = Map.of("motif", "L'usager était absent", "constat", Map.of(
                 "mode", "PAR_L_INTERVENANT", "statut", valeur(ici, "statut-de-realisation", "NON_REALISE").toString(),

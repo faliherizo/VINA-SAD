@@ -119,6 +119,35 @@ class ConsulterLeDossierChronologiqueTest {
         }
 
         @Test
+        @DisplayName("offre en filtre les services que portent les éléments lus, et retient ceux du service choisi")
+        void parService() {
+            note(MAINTENANT.minus(Duration.ofHours(3)));
+            essai.demande(DossierChronologiqueDEssai.NORD, "Soins de plaie");
+            essai.visite(LocalDate.of(2026, 11, 25), null);
+
+            Resultat<VueElement> lue = chronologie(essai.pilote);
+            assertThat(lue.services()).extracting(ConsulterLeDossierChronologique.VueValeur::libelle)
+                    .containsExactly("Soins infirmiers");
+            assertThat(lue.actes()).as("aucun service rendu au dossier : aucun acte").isEmpty();
+            String soins = lue.services().getFirst().identifiant();
+            VueElement demande = lue.page().elements().stream()
+                    .filter(element -> element.rubrique().equals("DEMANDE_DE_SERVICES")).findFirst().orElseThrow();
+            assertThat(demande.service().libelle()).isEqualTo("Soins infirmiers");
+            assertThat(demande.actes()).isEmpty();
+            assertThat(lue.page().elements().stream().filter(element -> element.rubrique()
+                    .equals("NOTE_D_INTERVENTION")).findFirst().orElseThrow().service()).isNull();
+
+            Criteres duService = new Criteres(Set.of(), null, null, null, null, null, soins, null);
+            assertThat(rubriques(chronologie(essai.pilote, duService)))
+                    .containsExactly("INTERVENTION_PLANIFIEE", "DEMANDE_DE_SERVICES");
+            Criteres dUnActe = new Criteres(Set.of(), null, null, null, null, null, null, "acte-absent");
+            assertThat(rubriques(chronologie(essai.pilote, dUnActe))).isEmpty();
+            assertThat(historique(essai.pilote, duService).page().total())
+                    .as("l'historique ignore le service : ses modifications n'en portent pas").isPositive();
+            assertThat(historique(essai.pilote, duService).services()).isEmpty();
+        }
+
+        @Test
         @DisplayName("une note tardive, rectifiée et complétée garde ses liens et ses signalements")
         void notes() {
             String note = note(MAINTENANT.minus(Duration.ofDays(2)));

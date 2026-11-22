@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.chronologie.FiltreDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.HistoriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.PeriodeDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.Prestation;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
@@ -40,7 +41,7 @@ public class EtapesDeLaChronologieDuDossier {
     private static final Map<RubriqueDuDossier, String> NOMS = Map.of(
             RubriqueDuDossier.NOTE_D_INTERVENTION, "note", RubriqueDuDossier.FICHE_DE_FORMULAIRE, "fiche",
             RubriqueDuDossier.PLAN_D_INTERVENTION, "plan", RubriqueDuDossier.DEMANDE_DE_SERVICES, "demande",
-            RubriqueDuDossier.FICHE_USAGER, "fiche de l'usager");
+            RubriqueDuDossier.FICHE_USAGER, "fiche de l'usager", RubriqueDuDossier.SERVICE_RENDU, "service rendu");
     private static final Map<String, IdentifiantEquipe> EQUIPES = Map.of(
             "A", new IdentifiantEquipe(new UUID(9, 1)), "B", new IdentifiantEquipe(new UUID(9, 2)));
 
@@ -129,6 +130,64 @@ public class EtapesDeLaChronologieDuDossier {
                     Optional.empty()));
         }
         assertThat(jour.plusDays(nombre - 1L)).isEqualTo(LocalDate.parse(dernier));
+    }
+
+    @Etantdonné("une demande du {string} pour le service {string}")
+    public void uneDemandePourLeService(String effet, String service) {
+        rendus.add(element(RubriqueDuDossier.DEMANDE_DE_SERVICES, "Demande", effet, effet, "INS-003",
+                Optional.empty()).porte(Prestation.duService(valeur(service))));
+    }
+
+    @Etantdonné("un service rendu du {string} en {string} avec les tâches {string}")
+    public void unServiceRendu(String effet, String service, String taches) {
+        rendus.add(element(RubriqueDuDossier.SERVICE_RENDU, "Service rendu", effet, effet, "INF-001",
+                Optional.empty()).porte(new Prestation(Optional.of(valeur(service)),
+                Arrays.stream(taches.split(",")).map(String::strip).map(EtapesDeLaChronologieDuDossier::valeur)
+                        .toList())));
+    }
+
+    /** L'identifiant d'une valeur citée est tiré de son libellé : les scénarios nomment les valeurs. */
+    private static Prestation.Valeur valeur(String libelle) {
+        return new Prestation.Valeur("id-" + libelle, libelle);
+    }
+
+    private static FiltreDuDossier.Objet objet(String service, String acte) {
+        return new FiltreDuDossier.Objet(Optional.empty(), Optional.ofNullable(service).map(libelle -> "id-" + libelle),
+                Optional.ofNullable(acte).map(libelle -> "id-" + libelle));
+    }
+
+    @Quand("la chronologie est filtrée sur le service {string}")
+    public void filtrerSurLeService(String service) {
+        lirePage(new FiltreDuDossier(Set.of(), null, null, objet(service, null)), new Pagination(0, 50));
+    }
+
+    @Quand("la chronologie est filtrée sur l'acte {string}")
+    public void filtrerSurLActe(String acte) {
+        lirePage(new FiltreDuDossier(Set.of(), null, null, objet(null, acte)), new Pagination(0, 50));
+    }
+
+    @Quand("la chronologie est filtrée sur le service {string} et l'acte {string}")
+    public void filtrerSurLeServiceEtLActe(String service, String acte) {
+        lirePage(new FiltreDuDossier(Set.of(), null, null, objet(service, acte)), new Pagination(0, 50));
+    }
+
+    @Quand("l'historique est filtré sur le service {string}")
+    public void filtrerLHistoriqueSurLeService(String service) {
+        pageDHistorique = HistoriqueDuDossier.reunir(modifications)
+                .page(new FiltreDuDossier(Set.of(), null, null, objet(service, null)), new Pagination(0, 50));
+    }
+
+    @Alors("elle rend les services rendus du {string}")
+    public void rendLesServicesRendusDu(String jours) {
+        assertThat(page.elements()).allMatch(element -> element.rubrique() == RubriqueDuDossier.SERVICE_RENDU);
+        assertThat(page.elements().stream().map(element -> element.effetA()).toList()).containsExactly(
+                Arrays.stream(jours.split(",")).map(String::strip).map(EtapesDeLaChronologieDuDossier::midi)
+                        .toArray(Instant[]::new));
+    }
+
+    @Alors("il ne rend aucune modification")
+    public void aucuneModification() {
+        assertThat(pageDHistorique.elements()).isEmpty();
     }
 
     @Quand("la chronologie est lue")

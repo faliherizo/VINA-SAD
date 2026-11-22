@@ -33,3 +33,6 @@ instants). Les éléments sont construits comme les sources les rendraient.
 | CE-16 | Modifications de la fiche (le 2), d'un plan (le 4), d'une note (le 3) | Réunir l'historique | Plan, note, fiche — la consignation la plus récente d'abord | Historique ordonné sur l'écriture |
 | CE-17 | Les mêmes modifications | Filtrer sur la rubrique « fiche de l'usager » et l'auteur | La seule version de la fiche | Filtres de l'historique |
 | CE-18 | Une modification sans auteur | La construire | Refus | Une modification est imputable |
+| CE-19 | Une demande « Soins infirmiers », une demande « Aide à domicile », une note sans service | Filtrer sur le service « Soins infirmiers » | La seule demande de soins infirmiers | Filtre par service; un élément sans service n'est pas retenu |
+| CE-20 | Un service rendu « Soins infirmiers » avec les tâches « Bain » et « Pansement », un autre avec « Pansement » seul | Filtrer sur l'acte « Bain », puis sur le service « Soins infirmiers » et l'acte « Pansement » | Le premier service rendu; puis les deux | Filtre par acte réalisé, cumulé au service |
+| CE-21 | Une modification de demande | Filtrer l'historique sur un service | Aucune modification | Une modification ne porte ni service ni acte |

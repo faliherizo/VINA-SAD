@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -31,4 +32,7 @@ public interface DepotServicesRendus {
 
     /** Les services rendus dont une correction attend son approbation. */
     List<ServiceRendu> aCorrectionEnAttente(ContexteAutorisation contexte);
+
+    /** Les services rendus à cet usager, toutes équipes, pour la chronologie de son dossier (ADR-0042). */
+    List<ServiceRendu> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager);
 }

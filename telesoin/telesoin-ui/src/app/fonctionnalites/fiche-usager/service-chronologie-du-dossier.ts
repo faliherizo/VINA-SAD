@@ -11,6 +11,12 @@ export interface RubriqueDuDossier {
   readonly libelle: string;
 }
 
+/** Un service ou un acte réalisé cité au dossier : proposé en filtre et affiché sous l'élément. */
+export interface ValeurCitee {
+  readonly identifiant: string;
+  readonly libelle: string;
+}
+
 export interface ComplementDElement {
   readonly nature: string;
   readonly texte: string;
@@ -32,6 +38,8 @@ export interface ElementDeChronologie {
   readonly signalements: readonly string[];
   readonly complements: readonly ComplementDElement[];
   readonly lieA?: string | null;
+  readonly service?: ValeurCitee | null;
+  readonly actes?: readonly ValeurCitee[];
 }
 
 /** Une ligne de l'historique : qui a modifié quoi, et quand (critère 3.4). */
@@ -48,6 +56,9 @@ export interface ModificationDuDossier {
 export interface ResultatDuDossier<T> {
   readonly page: Page<T>;
   readonly rubriques: readonly RubriqueDuDossier[];
+  /** Les services et les actes que portent les éléments lisibles du dossier (chronologie seulement). */
+  readonly services?: readonly ValeurCitee[];
+  readonly actes?: readonly ValeurCitee[];
 }
 
 /** Les filtres tels que l'écran les tient; un filtre vide n'est pas envoyé. */
@@ -58,6 +69,8 @@ export interface FiltresDuDossier {
   auteur: string;
   equipe: string;
   texte: string;
+  service: string;
+  acte: string;
 }
 
 export interface EquipeDuFiltre {
@@ -66,18 +79,21 @@ export interface EquipeDuFiltre {
 }
 
 export function filtresVides(): FiltresDuDossier {
-  return { rubriques: [], du: '', au: '', auteur: '', equipe: '', texte: '' };
+  return { rubriques: [], du: '', au: '', auteur: '', equipe: '', texte: '', service: '', acte: '' };
 }
 
 /** Le nombre de filtres réellement donnés, pour le dire sur le bouton qui les ouvre. */
 export function nombreDeFiltres(filtres: FiltresDuDossier): number {
-  const textes = [filtres.du, filtres.au, filtres.auteur, filtres.equipe, filtres.texte].filter(
+  const textes = [filtres.du, filtres.au, filtres.auteur, filtres.equipe, filtres.texte, filtres.service, filtres.acte].filter(
     (valeur) => valeur.trim() !== '',
   ).length;
   return textes + (filtres.rubriques.length > 0 ? 1 : 0);
 }
 
-/** Les paramètres de la requête : rubriques répétées, puis chaque filtre donné, puis la page. */
+/**
+ * Les paramètres de la requête : rubriques répétées, puis chaque filtre donné, puis la page. L'équipe, le
+ * service et l'acte ne valent que pour la chronologie : une modification de l'historique n'en porte pas.
+ */
 export function parametresDe(filtres: FiltresDuDossier, page: number, avecEquipe: boolean): HttpParams {
   let parametres = new HttpParams();
   for (const rubrique of filtres.rubriques) {
@@ -90,7 +106,7 @@ export function parametresDe(filtres: FiltresDuDossier, page: number, avecEquipe
     ['texte', filtres.texte],
   ];
   if (avecEquipe) {
-    donnes.push(['equipe', filtres.equipe]);
+    donnes.push(['equipe', filtres.equipe], ['service', filtres.service], ['acte', filtres.acte]);
   }
   for (const [cle, valeur] of donnes) {
     if (valeur.trim() !== '') {

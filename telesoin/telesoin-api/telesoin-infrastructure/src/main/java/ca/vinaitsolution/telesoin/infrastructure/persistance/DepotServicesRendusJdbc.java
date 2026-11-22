@@ -150,6 +150,12 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
                 + "decision_correction_service d where d.version_id = v.identifiant))", null);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<ServiceRendu> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return lire(contexte, "and usager_id = :cle", usager.valeur());
+    }
+
     private List<ServiceRendu> lire(ContexteAutorisation contexte, String filtre, Object cle) {
         MapSqlParameterSource parametres = new MapSqlParameterSource("etablissement", contexte.etablissement().code())
                 .addValue("cle", cle);

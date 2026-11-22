@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.application.servicerendu.ConfirmerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.servicerendu.CorrigerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.servicerendu.RapprocherLesServices;
+import ca.vinaitsolution.telesoin.application.servicerendu.ServicesRendusAuDossier;
 import ca.vinaitsolution.telesoin.application.servicerendu.ReglesDesServicesRendusDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.servicerendu.SourcesDesServicesRendus;
 import ca.vinaitsolution.telesoin.application.servicerendu.SuivreLesInterventions;
@@ -63,6 +64,12 @@ public class ConfigurationServicesRendus {
     @Bean
     public ConfirmerLesServicesRendus confirmerLesServicesRendus() {
         return new ConfirmerLesServicesRendus(sources);
+    }
+
+    /** Les services rendus dans la chronologie du dossier (critère 3.6, ADR-0042). */
+    @Bean
+    public ServicesRendusAuDossier servicesRendusAuDossier() {
+        return new ServicesRendusAuDossier(sources);
     }
 
     @Bean

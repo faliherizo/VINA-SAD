@@ -120,3 +120,24 @@ Fonctionnalité: Chronologie unifiée et historique du dossier (Devis 3.4, 3.6, 
   Scénario: CE-18 — une modification est imputable
     Quand une modification sans auteur est construite
     Alors le geste sur le dossier est refusé avec le message "imputable à son auteur"
+
+  Scénario: CE-19 — filtre par service; un élément sans service n'est pas retenu
+    Étant donné une demande du "2026-11-03" pour le service "Soins infirmiers"
+    Et une demande du "2026-11-04" pour le service "Aide à domicile"
+    Et une note du "2026-11-05" consignée le "2026-11-05"
+    Quand la chronologie est filtrée sur le service "Soins infirmiers"
+    Alors elle rend dans l'ordre "demande"
+    Et elle compte 1 élément
+
+  Scénario: CE-20 — filtre par acte réalisé, cumulé au service
+    Étant donné un service rendu du "2026-11-03" en "Soins infirmiers" avec les tâches "Bain, Pansement"
+    Et un service rendu du "2026-11-04" en "Soins infirmiers" avec les tâches "Pansement"
+    Quand la chronologie est filtrée sur l'acte "Bain"
+    Alors elle rend les services rendus du "2026-11-03"
+    Quand la chronologie est filtrée sur le service "Soins infirmiers" et l'acte "Pansement"
+    Alors elle rend les services rendus du "2026-11-04, 2026-11-03"
+
+  Scénario: CE-21 — une modification ne porte ni service ni acte
+    Étant donné une modification d'une note le "2026-11-03" par "INF-001"
+    Quand l'historique est filtré sur le service "Soins infirmiers"
+    Alors il ne rend aucune modification

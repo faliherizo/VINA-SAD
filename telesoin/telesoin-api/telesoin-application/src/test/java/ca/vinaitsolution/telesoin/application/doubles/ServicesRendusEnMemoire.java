@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.doubles;
 import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Autorisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.AutorisationsDesServices;
@@ -79,6 +80,13 @@ public final class ServicesRendusEnMemoire {
             return parIdentifiant.values().stream()
                     .filter(service -> service.entete().etablissement().equals(contexte.etablissement()))
                     .filter(service -> service.correctionEnAttente().isPresent()).toList();
+        }
+
+        @Override
+        public List<ServiceRendu> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
+            return parIdentifiant.values().stream()
+                    .filter(service -> service.entete().etablissement().equals(contexte.etablissement()))
+                    .filter(service -> service.entete().usager().filter(usager::equals).isPresent()).toList();
         }
     }
 
