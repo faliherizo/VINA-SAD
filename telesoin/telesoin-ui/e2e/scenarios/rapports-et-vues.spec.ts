@@ -83,6 +83,20 @@ test.describe('Filtres et tri (critère 11.2)', () => {
     await verifierLEtat(page, 'Rapports — tableau trié');
   });
 
+  test('2.3 — les délais d’un territoire : le filtre par territoire se pose à l’écran', async ({ page }) => {
+    await produireLesDelais(page);
+    await page.getByLabel('Colonne', { exact: true }).selectOption('territoire');
+    await page.getByLabel('Comparaison').selectOption({ label: 'égal à' });
+    await page.getByLabel('Valeur', { exact: true }).fill('CN-EST');
+    await page.getByRole('button', { name: 'Ajouter le filtre' }).click();
+    await expect(lignes(page)).toHaveCount(2);
+    for (const ligne of await lignes(page).all()) {
+      await expect(ligne).toContainText('CN-EST');
+    }
+    await expect(page.getByRole('button', { name: 'Retirer le filtre : territoire égal à CN-EST' })).toBeVisible();
+    await verifierLEtat(page, 'Rapports — délais d’un territoire');
+  });
+
   test('filtre par colonne, cumule les filtres, les retire, et dit quand plus rien ne correspond', async ({ page }) => {
     await produireLesDelais(page);
     await page.getByLabel('Colonne', { exact: true }).selectOption('intervalle');
