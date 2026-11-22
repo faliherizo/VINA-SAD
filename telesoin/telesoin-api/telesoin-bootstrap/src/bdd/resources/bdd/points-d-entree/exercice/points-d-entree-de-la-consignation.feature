@@ -189,6 +189,7 @@ Fonctionnalité: Points d'entrée de la consignation par champ d'exercice (Devis
   # types de plan.
 
   Scénario: CE-35 — l'administration lit ce qu'une règle peut désigner, plans et paramètres compris
+    Étant donné le formulaire "EVAL-D2" publié pour l'intervenant
     Quand l'administration lit les références consignables
     Alors la consignation répond 200
     Et les références couvrent les natures "TYPE_DE_NOTE,FICHE_DE_FORMULAIRE,TYPE_DE_PLAN,PARAMETRE_DE_MESURE"

@@ -61,7 +61,7 @@ le catalogue, ciblage des types de plan :
 
 | Cas | Situation de départ | Geste | Résultat attendu | Règle vérifiée |
 |---|---|---|---|---|
-| CE-35 | — | `GET /api/consignation/references` par l'administration | 200; les quatre natures y figurent | Catalogues apportés par les modules |
+| CE-35 | Formulaire « EVAL-D2 » publié pour l'intervenant (un établissement neuf n'en a aucun) | `GET /api/consignation/references` par l'administration | 200; les quatre natures y figurent | Catalogues apportés par les modules |
 | CE-36 | — | Même requête par l'infirmière | 403 | Permission `identite.exercice.administrer` |
 | CE-37 | — | `PUT /api/consignation/regles/FICHE_DE_FORMULAIRE/INEXISTANT` | 422, « n'existe pas au catalogue » | Code de formulaire vérifié contre le catalogue |
 | CE-38 | PTI réservé à « INFIRMIERE » | `POST /api/plans-d-intervention/usagers/{u}` (PTI) par la travailleuse sociale, puis par l'infirmière | 403 « rédiger ce type de plan d'intervention »; puis 201 | 4.1 pour les plans |
