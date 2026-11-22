@@ -113,8 +113,8 @@ test.describe('Gabarits de notes (critère 4.9)', () => {
     await expect(section).toContainText("contextes d'intervention : DOMICILE");
     await verifierLEtat(page, 'Questionnaires — gabarits de notes');
 
-    await section.getByRole('textbox', { name: 'Code' }).fill('EVAL-RISQUE');
-    await section.getByRole('textbox', { name: 'Libellé' }).fill('Évaluation du risque de chute');
+    await section.getByRole('textbox', { name: 'Code du gabarit' }).fill('EVAL-RISQUE');
+    await section.getByRole('textbox', { name: 'Libellé du gabarit' }).fill('Évaluation du risque de chute');
     await section.getByRole('textbox', { name: 'Texte de départ' }).fill('Chutes récentes :\nAménagements :');
     await section.getByRole('checkbox').first().check();
     await verifierLEtat(page, 'Questionnaires — gabarit de note en définition');

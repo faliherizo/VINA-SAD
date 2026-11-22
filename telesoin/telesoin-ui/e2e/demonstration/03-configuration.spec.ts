@@ -31,7 +31,7 @@ test('protocoles et questionnaires', async ({ page }) => {
   // Un code différent à chaque exécution : le serveur refuse à juste titre un code déjà pris, et
   // ce segment démontre la création, non la collision.
   const code = `essoufflement ${Date.now().toString(36)}`;
-  await page.getByLabel('Code').fill(code);
+  await page.getByRole('region', { name: "Création d'un questionnaire" }).getByLabel('Code').fill(code);
   await page.getByLabel('Titre').fill('Essoufflement du jour');
   await etape(page, 'Un questionnaire se rédige — le code est normalisé',
       "Il rédige un nouveau questionnaire. Le code est normalisé à la saisie, pour qu'un même questionnaire ne se retrouve pas sous deux orthographes dans les extractions.");

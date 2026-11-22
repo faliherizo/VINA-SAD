@@ -76,13 +76,13 @@ const AUCUN_CIBLAGE: CiblageDeGabarit = {
         <h3>{{ edite() ? 'Modifier le gabarit' : 'Nouveau gabarit' }}</h3>
         <div class="champs">
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Code</span>
+            <span class="ts-champ__intitule">Code du gabarit</span>
             <input id="code-du-gabarit" type="text" class="ts-champ__controle" maxlength="64" autocomplete="off"
                    required [value]="code()" [readOnly]="edite()" aria-describedby="aide-code-du-gabarit"
                    (input)="code.set($any($event.target).value)" />
           </label>
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Libellé</span>
+            <span class="ts-champ__intitule">Libellé du gabarit</span>
             <input id="libelle-du-gabarit" type="text" class="ts-champ__controle" maxlength="120" autocomplete="off"
                    required [value]="libelle()" (input)="libelle.set($any($event.target).value)" />
           </label>

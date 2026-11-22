@@ -116,6 +116,7 @@ test.describe('Ouvrir une tâche', () => {
   });
 });
 
+// La page porte aussi le formulaire des gabarits de notes (lot D4) : le champ « Code » visé est celui de la création.
 test.describe('Créer un questionnaire', () => {
   test.beforeEach(async ({ page }) => {
     await seConnecter(page, 'pilote');
@@ -125,7 +126,7 @@ test.describe('Créer un questionnaire', () => {
   });
 
   test('normalise le code pendant la frappe', async ({ page }) => {
-    const champ = page.getByLabel('Code');
+    const champ = page.getByRole('region', { name: "Création d'un questionnaire" }).getByLabel('Code');
     await champ.fill('cat mpoc évalué');
 
     // Le pilote écrivait « cat mpoc », lisait « ne convient pas », et devait deviner la règle.
@@ -134,7 +135,7 @@ test.describe('Créer un questionnaire', () => {
 
   test('refuse d’envoyer un code déjà pris, et le dit avant l’envoi', async ({ page }) => {
     const existant = DONNEES.questionnaires.elements[0].code;
-    await page.getByLabel('Code').fill(existant);
+    await page.getByRole('region', { name: "Création d'un questionnaire" }).getByLabel('Code').fill(existant);
 
     await expect(page.getByText(/déjà pris par un brouillon existant/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Créer le brouillon' })).toBeDisabled();
@@ -152,7 +153,7 @@ test.describe('Créer un questionnaire', () => {
       }
     });
 
-    await page.getByLabel('Code').fill('suivi douleur');
+    await page.getByRole('region', { name: "Création d'un questionnaire" }).getByLabel('Code').fill('suivi douleur');
     await page.getByLabel('Titre').fill('Suivi de la douleur');
     await page.getByRole('button', { name: 'Créer le brouillon' }).click();
 
@@ -161,7 +162,7 @@ test.describe('Créer un questionnaire', () => {
   });
 
   test("respecte l'accessibilité WCAG 2.1 AA, code en collision", async ({ page }) => {
-    await page.getByLabel('Code').fill(DONNEES.questionnaires.elements[0].code);
+    await page.getByRole('region', { name: "Création d'un questionnaire" }).getByLabel('Code').fill(DONNEES.questionnaires.elements[0].code);
     await expect(page.getByText(/déjà pris/)).toBeVisible();
 
     await verifierLAccessibilite(page, 'Création d’un questionnaire');
