@@ -190,7 +190,7 @@ test.describe('Plans d’intervention (critères 4.2 et 4.11)', () => {
     await expect(ciblage).toContainText('Proposé à tous.');
     await verifierLEtat(page, 'Plans — ciblage des types');
 
-    await ciblage.getByLabel('Type de plan').selectOption({ label: 'Plan thérapeutique infirmier (PTI)' });
+    await ciblage.getByLabel('Type de plan', { exact: true }).selectOption({ label: 'Plan thérapeutique infirmier (PTI)' });
     await ciblage.getByRole('checkbox', { name: 'Infirmière ou infirmier' }).check();
     await ciblage.getByRole('checkbox', { name: 'Téléconsultation' }).check();
     await verifierLEtat(page, 'Plans — ciblage en saisie');
