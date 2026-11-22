@@ -60,11 +60,11 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Décider quels champs d'exercice peuvent consigner chaque type de note et chaque formulaire clinique, si leur correction exige un motif, et quels champs d'exercice l'établissement reconnaît à chaque compte. Le serveur le vérifie à chaque consignation, à chaque rectification, à chaque addenda et à chaque correction de fiche."
+          "texte": "Décider quels champs d'exercice peuvent consigner chaque type de note, chaque formulaire clinique, chaque type de plan d'intervention et chaque paramètre mesuré, si leur correction exige un motif, et quels champs d'exercice l'établissement reconnaît à chaque compte. Le serveur le vérifie à chaque consignation, rectification, addenda et correction de fiche, à l'ouverture et à chaque révision d'un plan, et à chaque mesure qu'un intervenant saisit pour un usager. Aucune règle n'est semée : sans règle, la permission seule décide."
         },
         {
           "titre": "Définir une règle",
-          "texte": "« Type d'information » : « Type de note » (choisi dans la liste) ou « Formulaire clinique » (son code, tel que l'éditeur de questionnaires l'affiche). Cochez les « Champs d'exercice autorisés » — aucun coché : tous les champs, la permission de consigner suffit. « Toute correction exige un motif » : coché par défaut. Puis « Enregistrer la règle ». Redéfinir une règle ajoute une définition plus récente, qui fait foi; les précédentes restent au registre."
+          "texte": "« Type d'information » : « Type de note », « Formulaire clinique », « Type de plan d'intervention » ou « Paramètre mesuré ». Choisissez ensuite la valeur dans la liste : seules celles du catalogue de l'établissement s'y trouvent (un formulaire doit être publié pour l'intervenant). Si le serveur refuse — formulaire retiré entre-temps, par exemple —, la raison s'affiche sous le formulaire, qui garde la saisie. Cochez les « Champs d'exercice autorisés » — aucun coché : tous les champs, la permission de consigner suffit. « Toute correction exige un motif » : coché par défaut. Puis « Enregistrer la règle ». Redéfinir une règle ajoute une définition plus récente, qui fait foi; les précédentes restent au registre."
         },
         {
           "titre": "Champs d'exercice d'un compte",

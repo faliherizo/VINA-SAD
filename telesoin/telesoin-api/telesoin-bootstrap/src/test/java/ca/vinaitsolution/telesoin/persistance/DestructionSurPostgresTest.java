@@ -402,6 +402,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(lignes("note_brouillon", "usager_id", garde)).as("celui d'un autre usager reste").isOne();
         assertThat(lignes("gabarit_de_note", "etablissement", ici.code())).isEqualTo(2);
         assertThat(lignes("champ_d_exercice_mouvement", "etablissement", ici.code())).isEqualTo(2);
+        // Lot D3 (099) : les ciblages des types de plan ne nomment aucun usager et restent.
+        assertThat(lignes("type_de_plan_ciblage", "etablissement", ici.code())).isEqualTo(2);
+        assertThat(lignes("type_de_plan_ciblage_code", "etablissement", ici.code())).isEqualTo(2);
         assertThat(lignes("tache_transition", "usager_id", garde)).as("l'historique d'un autre usager reste").isEqualTo(2);
         assertThat(lignes("usager", "identifiant", garde)).isOne();
         assertThat(jdbc.queryForObject("select count(*) from synthese_piste_element where element = ?", Long.class,
@@ -668,6 +671,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "transfert_de_charge", "element_transfere",
                         // Lot F (094) : journal des saisies de terrain, en ajout seul.
                         "operation_de_terrain",
+                        // Lot D3 (099) : ciblages des types de plan, effacés avec l'établissement seulement.
+                        "type_de_plan_ciblage", "type_de_plan_ciblage_code",
                         // Lot D4 (100) : brouillons de notes figés une fois clos, versions de gabarits en ajout seul;
                         // effacés avec l'établissement, ou avec l'usager qu'ils nomment.
                         "note_brouillon", "gabarit_de_note");
@@ -685,8 +690,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'planification_en_ajout_seul', 'signatures_en_ajout_seul', "
                 + "'services_rendus_en_ajout_seul', 'charges_de_cas_en_ajout_seul', 'partenaires_en_ajout_seul', "
                 + "'partenaires_clos_une_fois', 'continuite_en_ajout_seul', 'operations_de_terrain_en_ajout_seul', "
-                + "'brouillon_de_note_clos_fige')", String.class);
-        assertThat(fonctions).hasSize(29).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'ciblages_des_types_de_plan_en_ajout_seul', 'brouillon_de_note_clos_fige')", String.class);
+        assertThat(fonctions).hasSize(30).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

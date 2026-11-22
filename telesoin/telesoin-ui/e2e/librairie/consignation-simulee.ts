@@ -26,6 +26,16 @@ const INFIRMIERE = PROFESSIONS['0000002a-0000-4000-8000-000000000001'];
 const VISITE = '0000000a-0000-4000-8000-000000000002';
 const MAINTENANT = '2026-11-19T15:00:00Z';
 const COMPTES = ['inf.tremblay', 'ts.gagnon'];
+const GRILLE_RETIREE = 'GRILLE-RETIREE';
+const REFERENCES = [
+  { nature: 'TYPE_DE_NOTE', reference: '0000000a-0000-4000-8000-000000000001', libelle: 'Appel téléphonique', actif: true },
+  { nature: 'TYPE_DE_NOTE', reference: VISITE, libelle: 'Visite à domicile', actif: true },
+  { nature: 'FICHE_DE_FORMULAIRE', reference: 'GRILLE-CHUTE', libelle: 'Grille de risque de chute', actif: true },
+  { nature: 'FICHE_DE_FORMULAIRE', reference: GRILLE_RETIREE, libelle: 'Grille retirée depuis la lecture', actif: true },
+  { nature: 'TYPE_DE_PLAN', reference: '00000077-0000-4000-8000-000000000001',
+    libelle: 'Plan thérapeutique infirmier (PTI)', actif: true },
+  { nature: 'PARAMETRE_DE_MESURE', reference: 'GLYCEMIE', libelle: 'Glycémie capillaire', actif: true },
+];
 
 export async function simulerLaConsignation(page: Page): Promise<void> {
   const regles: Record<string, unknown>[] = [
@@ -54,8 +64,21 @@ export async function simulerLaConsignation(page: Page): Promise<void> {
     await route.fulfill({ json: regles });
   });
 
+  // Lot D3 (ADR-0056) : ce que chaque catégorie offre; une grille retirée entre la lecture et l'enregistrement
+  // n'est plus au catalogue, et le serveur le dit.
+  await page.route('**/api/consignation/references', async (route) => {
+    await route.fulfill({ json: REFERENCES });
+  });
+
   await page.route('**/api/consignation/regles/*/*', async (route) => {
     const [nature, reference] = new URL(route.request().url()).pathname.split('/').slice(-2).map(decodeURIComponent);
+    if (reference === GRILLE_RETIREE) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json', json: {
+        title: 'Règle métier non respectée', status: 422,
+        detail: `Le formulaire « ${GRILLE_RETIREE} » n'existe pas au catalogue des formulaires cliniques en vigueur `
+          + 'de l\'établissement : publiez-le, ou vérifiez son code.' } });
+      return;
+    }
     const { champs, motifDeCorrectionExige } = route.request().postDataJSON() as {
       champs: string[]; motifDeCorrectionExige: boolean };
     const regle = { nature, reference, champs: champs.map((champ) => PROFESSIONS[champ]).filter(Boolean),

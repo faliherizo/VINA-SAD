@@ -4,8 +4,19 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 
-/** Ce que désigne une règle : un type de note, ou un formulaire clinique (ADR-0039). */
-export type NatureDeConsignation = 'TYPE_DE_NOTE' | 'FICHE_DE_FORMULAIRE';
+/**
+ * Ce que désigne une règle : la catégorie d'information clinique — type de note, formulaire clinique
+ * (ADR-0039), type de plan d'intervention ou paramètre mesuré (ADR-0056).
+ */
+export type NatureDeConsignation = 'TYPE_DE_NOTE' | 'FICHE_DE_FORMULAIRE' | 'TYPE_DE_PLAN' | 'PARAMETRE_DE_MESURE';
+
+/** Ce qu'une règle peut désigner, tel que le catalogue de sa nature l'offre (ADR-0056). */
+export interface ReferenceConsignable {
+  readonly nature: NatureDeConsignation;
+  readonly reference: string;
+  readonly libelle: string;
+  readonly actif: boolean;
+}
 
 /** Un champ d'exercice : une valeur du référentiel « profession ». */
 export interface ChampDExercice {
@@ -53,6 +64,15 @@ export interface OptionDeReferentiel {
 @Injectable({ providedIn: 'root' })
 export class ServiceReglesDeConsignation {
   private readonly http = inject(HttpClient);
+
+  /** Les types de note et de plan, formulaires et paramètres qu'une règle peut désigner; vide si refusé. */
+  async references(): Promise<ReferenceConsignable[]> {
+    try {
+      return await firstValueFrom(this.http.get<ReferenceConsignable[]>(urlApi('/api/consignation/references')));
+    } catch {
+      return [];
+    }
+  }
 
   regles(): Promise<RegleDeConsignation[]> {
     return firstValueFrom(this.http.get<RegleDeConsignation[]>(urlApi('/api/consignation/regles')));

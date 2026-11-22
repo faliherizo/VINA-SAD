@@ -1,0 +1,274 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { Notifications } from '../../noyau/notifications';
+import { refusEnClair } from '../../partage/refus-en-clair';
+import { CiblageLu, Ciblages, ServicePlansDIntervention, TypeDePlan } from './service-plans-d-intervention';
+
+/** Les dimensions d'un ciblage, dans l'ordre du serveur, et ce que l'écran en dit. */
+const DIMENSIONS: readonly { readonly cle: string; readonly libelle: string }[] = [
+  { cle: 'professions', libelle: 'Professions' },
+  { cle: 'roles', libelle: 'Rôles' },
+  { cle: 'services', libelle: 'Services' },
+  { cle: 'programmes', libelle: 'Programmes' },
+  { cle: 'territoires', libelle: 'Territoires' },
+  { cle: 'contextes', libelle: 'Contextes d’intervention' },
+];
+
+/**
+ * Ciblage des types de plan (Devis 4.9, ADR-0056) : à quelles professions, quels rôles, services, programmes,
+ * territoires et contextes d'intervention chaque type est proposé à la création d'un plan — la règle
+ * d'applicabilité des formulaires enrichis.
+ *
+ * <p>Chaque type actif se relit avec son ciblage, en mots; le formulaire est dans le flux, ses cases mesurent
+ * 44 px, et un refus du serveur — code inconnu, type désactivé — se lit sous lui.
+ */
+@Component({
+  selector: 'ts-ciblage-des-types-de-plan',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, FormsModule],
+  template: `
+    <section class="ts-carte" aria-labelledby="titre-ciblage">
+      <div class="ts-carte__entete">
+        <h2 id="titre-ciblage">Ciblage des types de plan</h2>
+      </div>
+      <div class="ts-carte__corps">
+        <p class="precision">
+          À qui chaque type de plan est proposé à la création : profession déclarée au profil, rôle, service de
+          l'unité de rattachement, programme et territoire de l'usager, contexte d'intervention déclaré. Sans
+          ciblage, un type est proposé à tous. Qui peut rédiger un type relève des règles de consignation.
+        </p>
+        <ul class="liste" aria-label="Ciblage de chaque type de plan">
+          @for (type of types(); track type.identifiant) {
+            <li class="ligne">
+              <p class="ligne__titre">{{ type.libelle }}</p>
+              <p class="meta">{{ resume(type.identifiant) }}</p>
+              @if (ciblageDe(type.identifiant); as defini) {
+                @if (defini.definiPar) {
+                  <p class="meta">Ciblé par {{ defini.definiPar }} le {{ defini.definiA | date: 'medium' }}</p>
+                }
+              }
+            </li>
+          } @empty {
+            <li class="meta">Aucun type de plan actif.</li>
+          }
+        </ul>
+
+        <form class="formulaire" aria-labelledby="titre-cibler" (ngSubmit)="enregistrer()">
+          <h3 id="titre-cibler">Cibler un type</h3>
+          <div class="champ">
+            <label for="ciblage-type">Type de plan</label>
+            <select id="ciblage-type" class="ts-champ__controle" name="type" required [ngModel]="typeChoisi()"
+                    (ngModelChange)="choisir($event)">
+              <option value="">Choisir…</option>
+              @for (type of types(); track type.identifiant) {
+                <option [value]="type.identifiant">{{ type.libelle }}</option>
+              }
+            </select>
+          </div>
+          @if (typeChoisi()) {
+            @for (dimension of dimensions; track dimension.cle) {
+              <fieldset class="cases">
+                <legend>{{ dimension.libelle }} (aucune cochée : toutes)</legend>
+                @for (option of offertes(dimension.cle); track option.code) {
+                  <label class="case">
+                    <input type="checkbox" [checked]="estCochee(dimension.cle, option.code)"
+                           (change)="basculer(dimension.cle, option.code)" />
+                    {{ option.libelle }}{{ option.active ? '' : ' (désactivée)' }}
+                  </label>
+                } @empty {
+                  <p class="meta">Aucune valeur dans l'établissement.</p>
+                }
+              </fieldset>
+            }
+          }
+          @if (erreur()) {
+            <p class="erreur" role="alert">{{ erreur() }}</p>
+          }
+          <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!typeChoisi()">
+            Enregistrer le ciblage
+          </button>
+        </form>
+      </div>
+    </section>
+  `,
+  styles: `
+    :host {
+      display: block;
+      margin-top: var(--ts-espace-5);
+    }
+    .precision,
+    .meta {
+      margin: 0;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+      max-width: 68ch;
+      overflow-wrap: anywhere;
+    }
+    .liste {
+      list-style: none;
+      margin: var(--ts-espace-3) 0 0;
+      padding: 0;
+      display: grid;
+      gap: var(--ts-espace-2);
+    }
+    .ligne {
+      border-top: 1px solid var(--ts-bordure);
+      padding-top: var(--ts-espace-2);
+      min-width: 0;
+    }
+    .ligne__titre {
+      margin: 0;
+      font-weight: var(--ts-graisse-moyenne);
+      overflow-wrap: anywhere;
+    }
+    .formulaire {
+      display: grid;
+      gap: var(--ts-espace-3);
+      margin-top: var(--ts-espace-4);
+      min-width: 0;
+    }
+    .formulaire h3 {
+      margin: 0;
+    }
+    .champ {
+      display: grid;
+      gap: var(--ts-espace-1);
+      min-width: 0;
+    }
+    .champ .ts-champ__controle {
+      min-height: 44px;
+      box-sizing: border-box;
+      inline-size: 100%;
+      max-inline-size: 100%;
+      min-inline-size: 0;
+    }
+    .cases {
+      border: 1px solid var(--ts-bordure);
+      border-radius: var(--ts-rayon-m);
+      padding: var(--ts-espace-3);
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+      gap: var(--ts-espace-2);
+      min-width: 0;
+    }
+    .cases legend {
+      overflow-wrap: anywhere;
+    }
+    .case {
+      display: flex;
+      align-items: center;
+      gap: var(--ts-espace-2);
+      min-height: 44px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    /* Cible de 44 px : la case, non seulement son libellé. */
+    .case input {
+      inline-size: 44px;
+      block-size: 44px;
+      margin: 0;
+      flex: none;
+    }
+    .erreur {
+      margin: 0;
+      color: var(--ts-critique);
+      font-weight: var(--ts-graisse-moyenne);
+      overflow-wrap: anywhere;
+    }
+    button {
+      min-height: 44px;
+      justify-self: start;
+      max-width: 100%;
+      white-space: normal;
+    }
+  `,
+})
+export class CiblageDesTypesDePlan implements OnInit {
+  private readonly service = inject(ServicePlansDIntervention);
+  private readonly notifications = inject(Notifications);
+
+  protected readonly dimensions = DIMENSIONS;
+  protected readonly types = signal<readonly TypeDePlan[]>([]);
+  protected readonly ciblages = signal<Ciblages>({ dimensions: {}, types: [] });
+  protected readonly typeChoisi = signal('');
+  protected readonly erreur = signal('');
+  private readonly coches = signal<Readonly<Record<string, ReadonlySet<string>>>>({});
+
+  /** Le ciblage défini de chaque type, par identifiant. */
+  private readonly parType = computed(() => new Map(this.ciblages().types.map((ciblage) => [ciblage.type, ciblage])));
+
+  async ngOnInit(): Promise<void> {
+    const [types, ciblages] = await Promise.allSettled([this.service.types(), this.service.ciblages()]);
+    this.types.set(types.status === 'fulfilled' ? types.value : []);
+    if (ciblages.status === 'fulfilled') {
+      this.ciblages.set(ciblages.value);
+    }
+  }
+
+  protected ciblageDe(type: string): CiblageLu | undefined {
+    return this.parType().get(type);
+  }
+
+  /** Le ciblage d'un type, en mots : « proposé à tous », ou les valeurs nommées par dimension. */
+  protected resume(type: string): string {
+    const ciblage = this.ciblageDe(type);
+    const nommees = DIMENSIONS
+      .map((dimension) => ({ dimension, codes: ciblage?.dimensions[dimension.cle] ?? [] }))
+      .filter(({ codes }) => codes.length > 0)
+      .map(({ dimension, codes }) => `${dimension.libelle} : ${codes.map((code) =>
+        this.libelleDe(dimension.cle, code)).join(', ')}`);
+    return nommees.length === 0 ? 'Proposé à tous.' : `Proposé seulement à — ${nommees.join(' · ')}.`;
+  }
+
+  protected offertes(dimension: string): readonly { code: string; libelle: string; active: boolean }[] {
+    return this.ciblages().dimensions[dimension] ?? [];
+  }
+
+  protected estCochee(dimension: string, code: string): boolean {
+    return this.coches()[dimension]?.has(code) ?? false;
+  }
+
+  /** Choisir un type reprend son ciblage actuel, pour le modifier plutôt que le ressaisir. */
+  protected choisir(type: string): void {
+    this.typeChoisi.set(type);
+    this.erreur.set('');
+    const actuel = this.ciblageDe(type)?.dimensions ?? {};
+    this.coches.set(Object.fromEntries(DIMENSIONS.map((dimension) =>
+      [dimension.cle, new Set(actuel[dimension.cle] ?? [])])));
+  }
+
+  protected basculer(dimension: string, code: string): void {
+    const suivantes = new Set(this.coches()[dimension] ?? []);
+    if (suivantes.has(code)) {
+      suivantes.delete(code);
+    } else {
+      suivantes.add(code);
+    }
+    this.coches.set({ ...this.coches(), [dimension]: suivantes });
+  }
+
+  protected async enregistrer(): Promise<void> {
+    const type = this.typeChoisi();
+    if (!type) {
+      return;
+    }
+    this.erreur.set('');
+    const dimensions = Object.fromEntries(DIMENSIONS.map((dimension) =>
+      [dimension.cle, [...(this.coches()[dimension.cle] ?? [])]]));
+    try {
+      const defini = await this.service.cibler(type, dimensions);
+      this.ciblages.set({ ...this.ciblages(),
+        types: [...this.ciblages().types.filter((ciblage) => ciblage.type !== type), defini] });
+      this.notifications.succes(`Ciblage de « ${defini.libelle} » enregistré.`);
+    } catch (erreur) {
+      this.erreur.set(refusEnClair(erreur));
+    }
+  }
+
+  private libelleDe(dimension: string, code: string): string {
+    return this.offertes(dimension).find((option) => option.code === code)?.libelle ?? code;
+  }
+}

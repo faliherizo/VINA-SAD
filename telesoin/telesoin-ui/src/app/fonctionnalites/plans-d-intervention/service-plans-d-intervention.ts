@@ -18,6 +18,48 @@ export interface TypeDePlan {
   readonly professionResponsable?: string | null;
 }
 
+/**
+ * Un type examiné à l'ouverture pour la personne et l'usager (ADR-0056) : proposé, ou non et pourquoi — champ
+ * d'exercice (Devis 4.1) ou ciblage (Devis 4.9) —, en clair.
+ */
+export interface TypePropose {
+  readonly type: TypeDePlan;
+  readonly propose: boolean;
+  readonly motifs: readonly string[];
+}
+
+/** Une valeur qu'une dimension du ciblage peut nommer. */
+export interface OptionDeCiblage {
+  readonly code: string;
+  readonly libelle: string;
+  readonly active: boolean;
+}
+
+/** Les dimensions d'un ciblage, par nom : professions, roles, services, programmes, territoires, contextes. */
+export type DimensionsDuCiblage = Readonly<Record<string, readonly string[]>>;
+
+/** Le ciblage défini d'un type de plan (Devis 4.9, ADR-0056). */
+export interface CiblageLu {
+  readonly type: string;
+  readonly libelle: string;
+  readonly actif: boolean;
+  readonly dimensions: DimensionsDuCiblage;
+  readonly definiPar: string | null;
+  readonly definiA: string | null;
+}
+
+/** Les valeurs offertes par dimension, et les ciblages définis; un type absent est proposé à tous. */
+export interface Ciblages {
+  readonly dimensions: Readonly<Record<string, readonly OptionDeCiblage[]>>;
+  readonly types: readonly CiblageLu[];
+}
+
+/** Un contexte d'intervention que la personne peut déclarer à l'ouverture. */
+export interface ContexteDIntervention {
+  readonly code: string;
+  readonly libelle: string;
+}
+
 export interface Option {
   readonly reference: string;
   readonly libelle: string;
@@ -186,6 +228,31 @@ export class ServicePlansDIntervention {
     return firstValueFrom(this.http.get<TypeDePlan[]>(urlApi('/api/plans-d-intervention/types')));
   }
 
+  /** Chaque type actif, proposé ou non pour cet usager dans ce contexte, et pourquoi (Devis 4.1, 4.9). */
+  typesProposes(usager: string, contexte: string): Promise<TypePropose[]> {
+    const parametres = contexte ? new HttpParams().set('contexte', contexte) : new HttpParams();
+    return firstValueFrom(this.http.get<TypePropose[]>(`${adresse(usager)}/types-proposes`, { params: parametres }));
+  }
+
+  /** Les contextes d'intervention actifs de l'établissement; vide si la liste ne se lit pas. */
+  async contextes(): Promise<ContexteDIntervention[]> {
+    try {
+      return await firstValueFrom(
+        this.http.get<ContexteDIntervention[]>(urlApi('/api/referentiels/contexte-d-intervention')));
+    } catch {
+      return [];
+    }
+  }
+
+  ciblages(): Promise<Ciblages> {
+    return firstValueFrom(this.http.get<Ciblages>(urlApi('/api/plans-d-intervention/ciblages')));
+  }
+
+  cibler(type: string, dimensions: DimensionsDuCiblage): Promise<CiblageLu> {
+    return firstValueFrom(this.http.put<CiblageLu>(
+      urlApi(`/api/plans-d-intervention/ciblages/${encodeURIComponent(type)}`), dimensions));
+  }
+
   responsables(): Promise<ResponsablesPossibles> {
     return firstValueFrom(this.http.get<ResponsablesPossibles>(urlApi('/api/plans-d-intervention/responsables')));
   }
@@ -219,9 +286,11 @@ export class ServicePlansDIntervention {
     );
   }
 
-  async ouvrir(usager: string, type: string, titre: string, contenu: ContenuSaisi): Promise<string> {
+  async ouvrir(usager: string, type: string, titre: string, contenu: ContenuSaisi, contexte = ''): Promise<string> {
     const accuse = await firstValueFrom(
-      this.http.post<{ identifiant: string }>(adresse(usager), { type, titre: titre.trim(), contenu: envoi(contenu) }),
+      this.http.post<{ identifiant: string }>(adresse(usager), {
+        type, titre: titre.trim(), contenu: envoi(contenu), ...(contexte ? { contexteDIntervention: contexte } : {}),
+      }),
     );
     return accuse.identifiant;
   }

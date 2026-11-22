@@ -22,12 +22,12 @@ import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -43,24 +43,25 @@ public class AdministrerLaConsignation {
 
     static final String PERMISSION = "identite.exercice.administrer";
 
-    /*
-     * Le référentiel des types de note appartient au module du dossier de santé, que ce module-ci ne
-     * requiert pas : il est nommé par sa clé, que le catalogue des référentiels résout.
-     */
-    private static final String REFERENTIEL_DES_TYPES_DE_NOTE = "type-d-intervention";
-    private static final Pattern CODE_DE_FORMULAIRE = Pattern.compile("[A-Z0-9][A-Z0-9_-]{0,63}");
-
     private final Ports ports;
     private final ConsulterLesReferentiels referentiels;
+    private final Map<NatureDeConsignation, CatalogueDeConsignation> catalogues;
     private final Clock horloge;
 
     /** Les registres que l'administration lit et complète, regroupés pour garder un constructeur court. */
     public record Ports(DepotReglesDeConsignation regles, DepotChampsDExercice champs, DepotComptes comptes) {
     }
 
-    public AdministrerLaConsignation(Ports ports, ConsulterLesReferentiels referentiels, Clock horloge) {
+    /**
+     * @param catalogues un par catégorie d'information clinique que les modules offrent (ADR-0056); une
+     *                   nature sans catalogue ne se règle pas
+     */
+    public AdministrerLaConsignation(Ports ports, ConsulterLesReferentiels referentiels,
+                                     List<CatalogueDeConsignation> catalogues, Clock horloge) {
         this.ports = ports;
         this.referentiels = referentiels;
+        this.catalogues = new EnumMap<>(NatureDeConsignation.class);
+        catalogues.forEach(catalogue -> this.catalogues.put(catalogue.nature(), catalogue));
         this.horloge = horloge;
     }
 
@@ -84,6 +85,17 @@ public class AdministrerLaConsignation {
     public record VueChampsDuCompte(String compte, List<VueChamp> champs, List<VueMouvement> mouvements) {
     }
 
+    /**
+     * Ce qu'une règle peut désigner aujourd'hui, par catégorie d'information clinique, dans l'ordre des
+     * natures : l'écran le propose en liste plutôt que de laisser saisir un identifiant ou un code.
+     */
+    public List<CatalogueDeConsignation.ReferenceConsignable> references(ContexteAutorisation contexte) {
+        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_ADMINISTRATION);
+        return catalogues.values().stream()
+                .flatMap(catalogue -> catalogue.references(contexte.etablissement()).stream())
+                .toList();
+    }
+
     /** Les règles définies par l'établissement; un type absent suit la règle par défaut. */
     public List<VueRegle> regles(ContexteAutorisation contexte) {
         contexte.exigerPermission(PERMISSION, Role.ROLE_TS_ADMINISTRATION);
@@ -99,7 +111,7 @@ public class AdministrerLaConsignation {
     public VueRegle definir(ContexteAutorisation contexte, Definition definition) {
         contexte.exigerPermission(PERMISSION, Role.ROLE_TS_ADMINISTRATION);
         if (definition.nature() == null) {
-            throw new RegleMetierViolee("Une règle désigne un type de note ou un formulaire.");
+            throw new RegleMetierViolee("Une règle désigne une catégorie d'information clinique.");
         }
         String reference = referenceVerifiee(contexte, definition.nature(), definition.reference());
         Set<IdentifiantValeur> champs = (definition.champs() == null ? Set.<UUID>of() : definition.champs()).stream()
@@ -172,23 +184,14 @@ public class AdministrerLaConsignation {
 
     private String referenceVerifiee(ContexteAutorisation contexte, NatureDeConsignation nature, String saisie) {
         if (saisie == null || saisie.isBlank()) {
-            throw new RegleMetierViolee("Une règle désigne son type de note ou son formulaire.");
+            throw new RegleMetierViolee("Une règle désigne son type de note, son formulaire, son type de plan ou "
+                    + "son paramètre.");
         }
-        if (nature == NatureDeConsignation.TYPE_DE_NOTE) {
-            UUID type;
-            try {
-                type = UUID.fromString(saisie.strip());
-            } catch (IllegalArgumentException e) {
-                throw new RegleMetierViolee("Un type de note se désigne par l'identifiant de sa valeur.");
-            }
-            return referentiels.referentiel(contexte.etablissement(), REFERENTIEL_DES_TYPES_DE_NOTE)
-                    .valeur(new IdentifiantValeur(type)).id().valeur().toString();
+        CatalogueDeConsignation catalogue = catalogues.get(nature);
+        if (catalogue == null) {
+            throw new RegleMetierViolee("Aucun module en service n'offre cette catégorie d'information clinique.");
         }
-        String code = saisie.strip().toUpperCase(Locale.ROOT);
-        if (!CODE_DE_FORMULAIRE.matcher(code).matches()) {
-            throw new RegleMetierViolee("Un formulaire se désigne par son code (lettres, chiffres, - et _).");
-        }
-        return code;
+        return catalogue.exigerConnue(contexte.etablissement(), saisie);
     }
 
     private SignatureDeVersion signature(ContexteAutorisation contexte) {

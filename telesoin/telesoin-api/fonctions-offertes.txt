@@ -127,6 +127,7 @@ http GET /api/conservation/epurations
 http GET /api/conservation/epurations/{epuration}
 http GET /api/conservation/gels
 http GET /api/consignation/comptes/{compte}/champs
+http GET /api/consignation/references
 http GET /api/consignation/regles
 http GET /api/demandes
 http GET /api/demandes/compteurs
@@ -225,9 +226,11 @@ http GET /api/planification/intervenants/{intervenant}/occurrences-a-remplacer
 http GET /api/planification/occurrences/{occurrence}/remplacants
 http GET /api/planification/transferts
 http GET /api/planification/usagers/{usager}/suspensions
+http GET /api/plans-d-intervention/ciblages
 http GET /api/plans-d-intervention/responsables
 http GET /api/plans-d-intervention/types
 http GET /api/plans-d-intervention/usagers/{usager}
+http GET /api/plans-d-intervention/usagers/{usager}/types-proposes
 http GET /api/plans-d-intervention/usagers/{usager}/{plan}
 http GET /api/plans-d-intervention/usagers/{usager}/{plan}/comparaison
 http GET /api/plans-d-intervention/usagers/{usager}/{plan}/versions/{numero}
@@ -536,6 +539,7 @@ http PUT /api/organisation/parametres-locaux/{module}/{cle}
 http PUT /api/organisation/points-de-service/{code}
 http PUT /api/organisation/rattachements/intervenants/{intervenant}/port-d-attache
 http PUT /api/organisation/territoires/{code}
+http PUT /api/plans-d-intervention/ciblages/{type}
 http PUT /api/profils/moi
 http PUT /api/protocoles/{code}
 http PUT /api/questionnaires/{code}

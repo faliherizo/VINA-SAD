@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.exercice.AdministrerLaConsignation;
+import ca.vinaitsolution.telesoin.application.exercice.CatalogueDeConsignation;
 import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,8 +20,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Consignation par champ d'exercice (Devis 4.1, 4.7; ADR-0039) : les règles par type de note et par
- * formulaire, et les champs d'exercice que l'administration reconnaît à chaque compte.
+ * Consignation par champ d'exercice (Devis 4.1, 4.7; ADR-0039, ADR-0056) : les règles par type de note, par
+ * formulaire, par type de plan et par paramètre mesuré, et les champs d'exercice que l'administration reconnaît
+ * à chaque compte.
  *
  * <p>Aucun DELETE : une règle se redéfinit, un champ se retire par un mouvement inscrit au registre.
  */
@@ -42,6 +44,12 @@ public class ConsignationController {
      * @param motifDeCorrectionExige toute correction de ce type exige-t-elle un motif
      */
     public record DemandeRegle(@NotNull @Size(max = 40) Set<UUID> champs, boolean motifDeCorrectionExige) {
+    }
+
+    /** Ce qu'une règle peut désigner : types de note et de plan, formulaires, paramètres (ADR-0056). */
+    @GetMapping("/references")
+    public List<CatalogueDeConsignation.ReferenceConsignable> references(HttpServletRequest requete) {
+        return administrer.references(fournisseurContexte.depuis(requete));
     }
 
     @GetMapping("/regles")

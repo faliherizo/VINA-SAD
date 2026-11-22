@@ -238,6 +238,44 @@ function refus(type: Plan['type'], contenu: ContenuRecu, precedente?: Version, v
   return null;
 }
 
+/** Le type que la règle de consignation réserve à d'autres champs d'exercice que celui de l'intervenante. */
+const TYPE_RESERVE = TYPES[2].identifiant;
+
+interface Ciblage {
+  type: string;
+  libelle: string;
+  actif: boolean;
+  dimensions: Record<string, string[]>;
+  definiPar: string;
+  definiA: string;
+}
+
+const DIMENSIONS: Record<string, { code: string; libelle: string; active: boolean }[]> = {
+  professions: [{ code: 'INFIRMIERE', libelle: 'Infirmière ou infirmier', active: true },
+    { code: 'TRAVAILLEUR_SOCIAL', libelle: 'Travailleuse ou travailleur social', active: true }],
+  roles: [{ code: 'ROLE_TS_INTERVENANT', libelle: 'ROLE_TS_INTERVENANT', active: true }],
+  services: [],
+  programmes: [{ code: 'SAD', libelle: 'Soutien à domicile', active: true }],
+  territoires: [{ code: 'T-EST', libelle: 'Secteur Est', active: true }],
+  contextes: [{ code: 'DOMICILE', libelle: 'Visite à domicile', active: true },
+    { code: 'TELECONSULTATION', libelle: 'Téléconsultation', active: true }],
+};
+
+/** Chaque type, proposé ou non à l'intervenante, et pourquoi : règle de consignation, puis contexte ciblé. */
+function typesProposes(ciblages: readonly Ciblage[], contexte: string | null): object[] {
+  return TYPES.map((type) => {
+    const motifs: string[] = [];
+    if (type.identifiant === TYPE_RESERVE) {
+      motifs.push('réservé par l\'établissement à d\'autres champs d\'exercice');
+    }
+    const contextes = ciblages.find((ciblage) => ciblage.type === type.identifiant)?.dimensions['contextes'] ?? [];
+    if (contextes.length > 0 && !contextes.includes(contexte ?? '')) {
+      motifs.push(`contexte d'intervention hors de : ${contextes.join(', ')}`);
+    }
+    return { type, propose: motifs.length === 0, motifs };
+  });
+}
+
 async function refuser(route: Route, detail: string): Promise<void> {
   await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier', status: 422, detail } });
 }
@@ -253,10 +291,36 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
     await route.fulfill({ json: { equipes: EQUIPES, intervenants: INTERVENANTS } });
   });
 
+  // Lot D3 (ADR-0056) : le PI est réservé à d'autres champs d'exercice que celui de l'intervenante; le PII est
+  // ciblé sur le contexte « à domicile ». Le pilotage cible les types; un code inconnu est refusé.
+  const ciblages: Ciblage[] = [{ type: TYPES[3].identifiant, libelle: TYPES[3].libelle, actif: true,
+    dimensions: { contextes: ['DOMICILE'] }, definiPar: 'pilote.cn', definiA: '2026-11-20T14:00:00Z' }];
+  await page.route('**/api/plans-d-intervention/ciblages', async (route) => {
+    await route.fulfill({ json: { dimensions: DIMENSIONS, types: ciblages } });
+  });
+  await page.route('**/api/plans-d-intervention/ciblages/*', async (route) => {
+    const type = TYPES.find((candidat) => route.request().url().endsWith(candidat.identifiant))!;
+    const dimensions = route.request().postDataJSON() as Record<string, string[]>;
+    const inconnus = Object.entries(dimensions).flatMap(([dimension, codes]) => codes.filter((code) =>
+      !(DIMENSIONS[dimension] ?? []).some((option) => option.code === code)));
+    if (inconnus.length > 0) {
+      await refuser(route, `Valeur(s) inconnue(s) de l'établissement : ${inconnus.join(', ')}.`);
+      return;
+    }
+    const ciblage = { type: type.identifiant, libelle: type.libelle, actif: true, dimensions,
+      definiPar: 'pilote.cn', definiA: '2026-11-21T15:00:00Z' };
+    ciblages.splice(0, ciblages.length, ...ciblages.filter((existant) => existant.type !== type.identifiant), ciblage);
+    await route.fulfill({ json: ciblage });
+  });
+
   await page.route('**/api/plans-d-intervention/usagers/**', async (route: Route) => {
     const url = new URL(route.request().url());
     const [, usager, identifiant, sorte, numero] = url.pathname.split('/api/plans-d-intervention/usagers')[1].split('/');
     const plan = plans.find((candidat) => candidat.identifiant === identifiant && candidat.usager === usager);
+    if (identifiant === 'types-proposes') {
+      await route.fulfill({ json: typesProposes(ciblages, url.searchParams.get('contexte')) });
+      return;
+    }
     if (!identifiant) {
       if (route.request().method() !== 'POST') {
         await route.fulfill({ json: plans.filter((candidat) => candidat.usager === usager).map(vueResume) });
@@ -266,6 +330,12 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
       const type = TYPES.find((candidat) => candidat.identifiant === corps.type);
       if (!type || !corps.titre || !corps.contenu?.elements?.length) {
         await route.fulfill({ status: 400, contentType: 'application/problem+json', json: { title: 'Requête invalide', status: 400, detail: 'Indiquez le type, le titre et au moins un élément.' } });
+        return;
+      }
+      if (type.identifiant === TYPE_RESERVE) {
+        await route.fulfill({ status: 403, contentType: 'application/problem+json', json: { title: 'Accès refusé',
+          status: 403, detail: 'Votre champ d\'exercice ne vous permet pas de rédiger ce type de plan '
+            + 'd\'intervention : l\'établissement le réserve à d\'autres catégories d\'intervenants.' } });
         return;
       }
       const motifDuRefus = refus(type, corps.contenu);

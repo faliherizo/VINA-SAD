@@ -8,6 +8,8 @@ import ca.vinaitsolution.telesoin.domain.exercice.RegleDeConsignation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.plan.CiblageDuTypeDePlan;
+import ca.vinaitsolution.telesoin.domain.plan.DepotCiblagesDesTypesDePlan;
 import ca.vinaitsolution.telesoin.domain.questionnaire.CorrectionDeFiche;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotCorrectionsDeFiches;
 import java.util.ArrayList;
@@ -16,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Registres de la consignation par champ d'exercice (ADR-0039), en mémoire et en ajout seul. */
+/** Registres de la consignation par champ d'exercice (ADR-0039, ADR-0056), en mémoire et en ajout seul. */
 public final class ConsignationEnMemoire {
 
     private ConsignationEnMemoire() {
@@ -46,6 +48,25 @@ public final class ConsignationEnMemoire {
             definitions.stream().filter(regle -> regle.etablissement().equals(etablissement))
                     .forEach(regle -> dernieres.put(regle.nature() + "/" + regle.reference(), regle));
             return List.copyOf(dernieres.values());
+        }
+    }
+
+    /** Définitions des ciblages des types de plan (ADR-0056), dans leur ordre : la dernière d'un type fait foi. */
+    public static final class Ciblages implements DepotCiblagesDesTypesDePlan {
+
+        public final List<CiblageDuTypeDePlan> definitions = new ArrayList<>();
+
+        @Override
+        public void definir(CiblageDuTypeDePlan ciblage) {
+            definitions.add(ciblage);
+        }
+
+        @Override
+        public List<CiblageDuTypeDePlan> enVigueur(IdentifiantEtablissement etablissement) {
+            Map<Object, CiblageDuTypeDePlan> derniers = new LinkedHashMap<>();
+            definitions.stream().filter(ciblage -> ciblage.etablissement().equals(etablissement))
+                    .forEach(ciblage -> derniers.put(ciblage.type(), ciblage));
+            return List.copyOf(derniers.values());
         }
     }
 
