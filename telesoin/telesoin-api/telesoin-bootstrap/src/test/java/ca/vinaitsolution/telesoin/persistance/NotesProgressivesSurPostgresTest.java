@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.persistance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotBrouillonsDeNotes;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotGabaritsDeNotes;
@@ -41,6 +42,7 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
     @Autowired private DepotGabaritsDeNotes gabarits;
     @Autowired private DepotInterventions interventions;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private ConsulterLesReferentiels referentiels;
 
     private final Instant t0 = Instant.now().truncatedTo(ChronoUnit.MICROS);
     private final IdentifiantUsager usager = new IdentifiantUsager(UUID.randomUUID());
@@ -87,7 +89,11 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
     @DisplayName("l'inscription écrit la note et ferme le brouillon; clos, il ne se réécrit plus")
     void inscription() {
         BrouillonDeNote brouillon = ouvert("inf.essai", t0);
-        NoteIntervention note = NoteIntervention.consigner(usager, ici, type, "Pansement refait", Duration.ofMinutes(20),
+        // La note, elle, référence une vraie valeur du référentiel (clé étrangère).
+        IdentifiantValeur appel = new IdentifiantValeur(UUID.fromString(referentiels.options(contexte,
+                NoteIntervention.REFERENTIEL_DU_TYPE, null, "fr").stream()
+                .filter(vue -> vue.code().equals("APPEL_TELEPHONIQUE")).findFirst().orElseThrow().id()));
+        NoteIntervention note = NoteIntervention.consigner(usager, ici, appel, "Pansement refait", Duration.ofMinutes(20),
                 null, "inf.essai", t0, t0.plusSeconds(30));
         brouillon.marquerInscrit("inf.essai", note, t0.plusSeconds(30));
 
