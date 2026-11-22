@@ -163,8 +163,8 @@ public class EtapesDesNotesProgressivesEtGabarits {
                 .containsExactlyInAnyOrder(attendus.split(", "));
     }
 
-    @Alors("l'ouverture est refusée : {string}")
-    public void ouvertureRefusee(String extrait) {
+    @Alors("l'ouverture du brouillon est refusée : {string}")
+    public void ouvertureDuBrouillonRefusee(String extrait) {
         assertThat(refus).isInstanceOf(RegleMetierViolee.class).hasMessageContaining(extrait);
     }
 

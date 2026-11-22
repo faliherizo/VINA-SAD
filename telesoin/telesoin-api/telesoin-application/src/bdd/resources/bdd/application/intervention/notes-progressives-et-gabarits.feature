@@ -49,7 +49,7 @@ Fonctionnalité: Rédiger une note progressivement, depuis un gabarit ciblé (De
   Scénario: CE-08 — le ciblage est revérifié à l'ouverture
     Étant donné les gabarits "LIBRE" universel, "INFIRMIERES" ciblé sur la profession "INFIRMIERE" et "RETIRE" retiré
     Quand la travailleuse sociale, de profession "TRAVAILLEUR_SOCIAL", ouvre un brouillon depuis "INFIRMIERES"
-    Alors l'ouverture est refusée : "profession"
+    Alors l'ouverture du brouillon est refusée : "profession"
 
   Scénario: CE-09 — le gabarit amorce le brouillon
     Étant donné les gabarits "LIBRE" universel, "INFIRMIERES" ciblé sur la profession "INFIRMIERE" et "RETIRE" retiré
