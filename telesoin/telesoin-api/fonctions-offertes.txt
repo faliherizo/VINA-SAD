@@ -82,6 +82,7 @@ ecran WEB /utilisation
 http DELETE /api/administration/roles/{id}/comptes/{compte}
 http DELETE /api/exploitation/etablissements/{code}/acces-locaux/{compte}
 http DELETE /api/formulaires/usagers/{usager}/saisies/{saisie}
+http DELETE /api/interventions/usagers/{usager}/brouillons/{brouillon}
 http DELETE /api/organisation/equipes/{identifiant}/membres/{membre}
 http DELETE /api/planification/intervenants/{intervenant}/competences/{competence}
 http DELETE /api/profils/moi/photo
@@ -188,8 +189,12 @@ http GET /api/horaires/mon-horaire
 http GET /api/interpretations/en-attente
 http GET /api/interpretations/{identifiant}
 http GET /api/interventions/charge
+http GET /api/interventions/gabarits
 http GET /api/interventions/types-permis
 http GET /api/interventions/usagers/{identifiantUsager}
+http GET /api/interventions/usagers/{usager}/brouillons
+http GET /api/interventions/usagers/{usager}/brouillons/{brouillon}
+http GET /api/interventions/usagers/{usager}/gabarits
 http GET /api/mandats-partenaires
 http GET /api/mon-compte
 http GET /api/navigation
@@ -413,6 +418,8 @@ http POST /api/ingestion/mesures
 http POST /api/interpretations/{identifiant}/recommandations/{rang}/retenir
 http POST /api/interpretations/{identifiant}/revue
 http POST /api/interventions/usagers/{identifiantUsager}
+http POST /api/interventions/usagers/{usager}/brouillons
+http POST /api/interventions/usagers/{usager}/brouillons/{brouillon}/inscription
 http POST /api/interventions/{identifiant}/addenda
 http POST /api/interventions/{identifiant}/rectification
 http POST /api/mandats-partenaires/signalements/{signalement}/prise-en-charge
@@ -523,6 +530,8 @@ http PUT /api/exploitation/etablissements/{code}/federation
 http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration
 http PUT /api/exploitation/notes-de-version/{note}
 http PUT /api/formulaires/usagers/{usager}/saisies/{saisie}
+http PUT /api/interventions/gabarits/{code}
+http PUT /api/interventions/usagers/{usager}/brouillons/{brouillon}
 http PUT /api/organisation/parametres-locaux/{module}/{cle}
 http PUT /api/organisation/points-de-service/{code}
 http PUT /api/organisation/rattachements/intervenants/{intervenant}/port-d-attache

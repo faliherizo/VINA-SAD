@@ -1,0 +1,181 @@
+package ca.vinaitsolution.telesoin.infrastructure.persistance;
+
+import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotBrouillonsDeNotes;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotGabaritsDeNotes;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
+import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
+import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
+import ca.vinaitsolution.telesoin.domain.intervention.StatutDeBrouillon;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import com.fasterxml.jackson.core.type.TypeReference;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Adaptateur JDBC des brouillons et des gabarits de notes (critères 4.5 et 4.9, Liquibase 100, ADR-0057).
+ * Toute lecture est bornée à l'établissement; un brouillon clos et une version de gabarit ne se modifient
+ * plus — la base le garantit par déclencheur.
+ */
+@Repository
+public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, DepotGabaritsDeNotes {
+
+    private static final TypeReference<ApplicabiliteLue> APPLICABILITE = new TypeReference<>() {
+    };
+
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DepotInterventions interventions;
+
+    public DepotNotesProgressivesJdbc(NamedParameterJdbcTemplate jdbc, DepotInterventions interventions) {
+        this.jdbc = jdbc;
+        this.interventions = interventions;
+    }
+
+    /** La règle d'applicabilité telle que conservée, dimension par dimension. */
+    record ApplicabiliteLue(Set<String> professions, Set<String> roles, Set<String> services,
+                            Set<String> programmes, Set<String> territoires, Set<String> contextes) {
+    }
+
+    @Override
+    @Transactional
+    public void enregistrer(BrouillonDeNote brouillon) {
+        MapSqlParameterSource parametres = parametres(brouillon);
+        int modifies = jdbc.update("update note_brouillon set modifie_a = :modifie, type_valeur_id = :type, "
+                + "texte = :texte, duree_minutes = :duree, realisee_a = :realisee, statut = :statut, note_id = :note, "
+                + "clos_a = :clos where identifiant = :identifiant and etablissement = :etablissement", parametres);
+        if (modifies == 0) {
+            jdbc.update("insert into note_brouillon (identifiant, etablissement, usager_id, auteur, gabarit, ouvert_a, "
+                    + "modifie_a, type_valeur_id, texte, duree_minutes, realisee_a, statut, note_id, clos_a) values "
+                    + "(:identifiant, :etablissement, :usager, :auteur, :gabarit, :ouvert, :modifie, :type, :texte, "
+                    + ":duree, :realisee, :statut, :note, :clos)", parametres);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void inscrire(BrouillonDeNote brouillon, NoteIntervention note) {
+        interventions.consigner(note);
+        enregistrer(brouillon);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<BrouillonDeNote> parIdentifiant(ContexteAutorisation contexte, UUID identifiant) {
+        return jdbc.query("select * from note_brouillon where identifiant = :identifiant "
+                        + "and etablissement = :etablissement",
+                new MapSqlParameterSource("identifiant", identifiant)
+                        .addValue("etablissement", contexte.etablissement().code()),
+                (ligne, rang) -> brouillon(ligne)).stream().findFirst();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BrouillonDeNote> enCoursDe(ContexteAutorisation contexte, IdentifiantUsager usager, String auteur,
+                                           int limite) {
+        return jdbc.query("select * from note_brouillon where etablissement = :etablissement and usager_id = :usager "
+                        + "and auteur = :auteur and statut = 'EN_COURS' order by modifie_a desc limit :limite",
+                new MapSqlParameterSource("etablissement", contexte.etablissement().code())
+                        .addValue("usager", usager.valeur()).addValue("auteur", auteur).addValue("limite", limite),
+                (ligne, rang) -> brouillon(ligne));
+    }
+
+    @Override
+    @Transactional
+    public void definir(GabaritDeNote gabarit) {
+        Applicabilite regle = gabarit.applicabilite();
+        jdbc.update("insert into gabarit_de_note (identifiant, etablissement, code, version, libelle, type_valeur_id, "
+                        + "texte, applicabilite, actif, defini_par, defini_a) values (:identifiant, :etablissement, "
+                        + ":code, :version, :libelle, :type, :texte, :applicabilite, :actif, :par, :le)",
+                new MapSqlParameterSource("identifiant", gabarit.identifiant())
+                        .addValue("etablissement", gabarit.etablissement().code())
+                        .addValue("code", gabarit.code())
+                        .addValue("version", gabarit.version())
+                        .addValue("libelle", gabarit.libelle())
+                        .addValue("type", gabarit.type() == null ? null : gabarit.type().valeur(), Types.OTHER)
+                        .addValue("texte", gabarit.texte())
+                        .addValue("applicabilite", DocumentsJson.ecrire(new ApplicabiliteLue(regle.professions(),
+                                regle.roles(), regle.services(), regle.programmes(), regle.territoires(),
+                                regle.contextes())))
+                        .addValue("actif", gabarit.actif())
+                        .addValue("par", gabarit.definiPar())
+                        .addValue("le", InstantsEnBase.versBase(gabarit.definiA())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GabaritDeNote> enVigueur(IdentifiantEtablissement etablissement) {
+        return jdbc.query("select * from gabarit_de_note g where g.etablissement = :etablissement and g.version = "
+                        + "(select max(d.version) from gabarit_de_note d where d.etablissement = g.etablissement "
+                        + "and d.code = g.code) order by g.libelle, g.code",
+                new MapSqlParameterSource("etablissement", etablissement.code()), (ligne, rang) -> gabarit(ligne));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<GabaritDeNote> enVigueur(IdentifiantEtablissement etablissement, String code) {
+        return jdbc.query("select * from gabarit_de_note where etablissement = :etablissement and code = :code "
+                        + "order by version desc limit 1",
+                new MapSqlParameterSource("etablissement", etablissement.code()).addValue("code", code),
+                (ligne, rang) -> gabarit(ligne)).stream().findFirst();
+    }
+
+    private static MapSqlParameterSource parametres(BrouillonDeNote brouillon) {
+        BrouillonDeNote.Contenu contenu = brouillon.contenu();
+        return new MapSqlParameterSource("identifiant", brouillon.identifiant())
+                .addValue("etablissement", brouillon.etablissement().code())
+                .addValue("usager", brouillon.usager().valeur())
+                .addValue("auteur", brouillon.auteur())
+                .addValue("gabarit", brouillon.gabarit().orElse(null), Types.VARCHAR)
+                .addValue("ouvert", InstantsEnBase.versBase(brouillon.ouvertA()))
+                .addValue("modifie", InstantsEnBase.versBase(brouillon.modifieA()))
+                .addValue("type", contenu.type() == null ? null : contenu.type().valeur(), Types.OTHER)
+                .addValue("texte", contenu.texte())
+                .addValue("duree", contenu.dureeMinutes(), Types.INTEGER)
+                .addValue("realisee", contenu.realiseeA() == null ? null : InstantsEnBase.versBase(contenu.realiseeA()),
+                        Types.TIMESTAMP)
+                .addValue("statut", brouillon.statut().name())
+                .addValue("note", brouillon.note().orElse(null), Types.OTHER)
+                .addValue("clos", brouillon.closA().map(InstantsEnBase::versBase).orElse(null), Types.TIMESTAMP);
+    }
+
+    private static BrouillonDeNote brouillon(ResultSet ligne) throws SQLException {
+        UUID type = ligne.getObject("type_valeur_id", UUID.class);
+        return BrouillonDeNote.reconstituer(new BrouillonDeNote.Etat(
+                ligne.getObject("identifiant", UUID.class),
+                new IdentifiantEtablissement(ligne.getString("etablissement")),
+                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                ligne.getString("auteur"),
+                ligne.getString("gabarit"),
+                InstantsEnBase.lire(ligne, "ouvert_a"),
+                InstantsEnBase.lire(ligne, "modifie_a"),
+                new BrouillonDeNote.Contenu(type == null ? null : new IdentifiantValeur(type), ligne.getString("texte"),
+                        ligne.getObject("duree_minutes", Integer.class), InstantsEnBase.lireFacultatif(ligne, "realisee_a")),
+                StatutDeBrouillon.valueOf(ligne.getString("statut")),
+                ligne.getObject("note_id", UUID.class),
+                InstantsEnBase.lireFacultatif(ligne, "clos_a")));
+    }
+
+    private static GabaritDeNote gabarit(ResultSet ligne) throws SQLException {
+        UUID type = ligne.getObject("type_valeur_id", UUID.class);
+        ApplicabiliteLue regle = DocumentsJson.lire(ligne.getString("applicabilite"), APPLICABILITE);
+        return new GabaritDeNote(ligne.getObject("identifiant", UUID.class),
+                new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("code"),
+                ligne.getInt("version"), ligne.getString("libelle"), type == null ? null : new IdentifiantValeur(type),
+                ligne.getString("texte"), new Applicabilite(regle.professions(), regle.roles(), regle.services(),
+                regle.programmes(), regle.territoires(), regle.contextes()), ligne.getBoolean("actif"),
+                ligne.getString("defini_par"), InstantsEnBase.lire(ligne, "defini_a"));
+    }
+}

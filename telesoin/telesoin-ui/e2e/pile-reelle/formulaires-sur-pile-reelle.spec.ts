@@ -52,7 +52,7 @@ test('un questionnaire se crée avec un code normalisé', async ({ page }) => {
   // Un code différent à chaque exécution : le serveur refuse à juste titre un code déjà pris, et
   // ce scénario éprouve la création, non la collision.
   const code = `essai ${Date.now().toString(36)}`;
-  await page.getByLabel('Code').fill(code);
+  await page.getByRole('region', { name: "Création d'un questionnaire" }).getByLabel('Code').fill(code);
   await page.getByLabel('Titre').fill('Questionnaire d’essai');
   await page.getByRole('button', { name: 'Créer le brouillon' }).click();
 

@@ -115,6 +115,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         RapportsEtDictionnaireDEssai.peupler(jdbc, etablissement, compte, marque);
         FormulairesEnrichisDEssai.peupler(jdbc, etablissement, usager, marque);
         ConsignationDEssai.peupler(jdbc, etablissement, usager, marque);
+        NotesProgressivesDEssai.peupler(jdbc, etablissement, usager, marque);
         PlanificationDEssai.peupler(jdbc, etablissement, usager, marque);
         SignaturesDEssai.peupler(jdbc, etablissement, usager, marque);
         ServicesRendusDEssai.peupler(jdbc, etablissement, usager, marque);
@@ -260,6 +261,11 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/note_intervention_addenda.csv")).contains("addenda-" + marqueIci)
                 .doesNotContain(marqueVoisin);
         assertThat(texte(paquet, "donnees/fiche_correction.csv")).contains("correction-" + marqueIci);
+        // Lot D4 (100) : brouillons de notes et gabarits partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/note_brouillon.csv")).contains("brouillon-" + marqueIci)
+                .doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "donnees/gabarit_de_note.csv")).contains("gabarit-" + marqueIci)
+                .doesNotContain(marqueVoisin);
         // Lot A4 (087) : règles, documents signés et actes de signature partent avec l'établissement.
         assertThat(texte(paquet, "donnees/regle_de_signature.csv")).contains("regle-" + marqueIci)
                 .doesNotContain(marqueVoisin);

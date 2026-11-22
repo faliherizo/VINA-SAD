@@ -9,6 +9,7 @@ import { simulerLaPlanification } from './planification-simulee';
 import { simulerLesServicesRendus } from './services-rendus-simules';
 import { simulerLesCharges } from './charges-simulees';
 import { simulerLeSuiviDesInterventions } from './suivi-des-interventions-simule';
+import { simulerLesNotesProgressives } from './notes-progressives-simulees';
 import { simulerLaContinuite } from './continuite-simulee';
 import { simulerLesPartenaires } from './partenaires-simules';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
@@ -1310,6 +1311,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     }
     await route.fulfill({ json: options.notes ?? NOTES_SIMULEES });
   });
+
+  // Lot D4 (critères 4.5, 4.9; ADR-0057) : brouillons de notes et gabarits ciblés, déclarés après les notes.
+  await simulerLesNotesProgressives(page);
 
   // Une fiche remise et non lue, au texte volontairement long : c'est ce qui fait apparaître le
   // bloc dans le balayage de mise en page. Une liste vide y aurait laissé un écran incomplet, et

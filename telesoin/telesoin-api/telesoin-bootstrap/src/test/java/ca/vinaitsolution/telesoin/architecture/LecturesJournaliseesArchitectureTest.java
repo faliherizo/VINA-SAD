@@ -199,6 +199,9 @@ class LecturesJournaliseesArchitectureTest {
             // ADR-0039 : les types de note que la personne peut consigner, sans usager; la consignation qui
             // suit est journalisée (CONSIGNER_INTERVENTION).
             Map.entry("DocumenterUneIntervention.typesPermis", CONFIGURATION),
+            // ADR-0057 : les gabarits de notes de l'établissement, sans usager; leur définition est journalisée
+            // (DEFINIR_UN_GABARIT_DE_NOTE), et ceux proposés pour un usager le sont aussi.
+            Map.entry("DefinirLesGabaritsDeNotes.lister", CONFIGURATION),
             Map.entry("ConnecterUnAppareil.appairagesDe", "appareils appairés : modèle, numéro de série, état, sans "
                     + "mesure; l'appairage est journalisé (APPAIRER_APPAREIL), les trames le sont à la lecture"),
             Map.entry("ConnecterUnAppareil.lister", "appareils appairés : modèle, numéro de série, état, sans mesure"),

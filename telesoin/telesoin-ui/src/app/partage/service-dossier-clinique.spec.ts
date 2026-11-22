@@ -145,19 +145,14 @@ describe('Dossier clinique d’un usager', () => {
     http.expectNone((r) => r.url === notes);
   });
 
-  it('consigne une intervention, confirme, puis relit les notes', async () => {
+  it('relit les notes depuis la première page après une inscription (ADR-0057)', async () => {
     await chargerProfessionnel();
-    const succes = spyOn(notifications, 'succes');
 
-    const resultat = service.consigner('APPEL', 'Appel de relance', 10);
-    const envoi = http.expectOne((r) => r.url === notes && r.method === 'POST');
-    expect(envoi.request.body).toEqual({ type: 'APPEL', resume: 'Appel de relance', dureeMinutes: 10 });
-    envoi.flush({});
-    await laisserFiler();
+    const relecture = service.rechargerLesNotes();
     lire(notes).flush(page([note]));
+    await relecture;
 
-    expect(await resultat).toBeTrue();
-    expect(succes).toHaveBeenCalledWith('Intervention consignée.');
+    expect(service.notes().map((lue) => lue.identifiant)).toEqual([note.identifiant]);
   });
 
   it('rectifie une note sans la modifier, motif transmis, et un refus le dit à l’appelant', async () => {
@@ -216,8 +211,8 @@ describe('Dossier clinique d’un usager', () => {
     expect(await refuses).toEqual([]);
   });
 
-  it('sans usager chargé, ni consignation ni remise ne partent', async () => {
-    expect(await service.consigner('APPEL', 'x', 5)).toBeFalse();
+  it('sans usager chargé, ni relecture ni remise ne partent', async () => {
+    await service.rechargerLesNotes();
     expect(await service.remettreUneFiche('MPOC')).toBeFalse();
     http.expectNone(() => true);
   });

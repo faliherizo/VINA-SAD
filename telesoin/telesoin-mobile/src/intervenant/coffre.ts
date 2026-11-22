@@ -3,8 +3,9 @@ import { Chiffrement, Horloge, StockageBrut, Trousseau } from './ports';
 /**
  * Coffre de la tournée (critères 6.8, 16.11 et 23.9 du Devis, ADR-0050).
  *
- * <p>Ce qu'il garde est <strong>minimisé</strong> : deux entrées seulement, le paquet de tournée et la
- * file des saisies; rien d'autre de l'intervenant ne touche l'appareil. Ce qu'il écrit est
+ * <p>Ce qu'il garde est <strong>minimisé</strong> : trois entrées seulement, le paquet de tournée, la file
+ * des saisies et les brouillons de notes en cours (critère 4.5, ADR-0057); rien d'autre de l'intervenant ne
+ * touche l'appareil. Ce qu'il écrit est
  * <strong>chiffré</strong> (AES-GCM) par une clé tirée au premier usage et gardée dans le trousseau du
  * système — jamais à côté des données. Ce qui porte une échéance <strong>expire</strong> : passé
  * `expireA`, l'entrée est effacée à la première lecture, réseau ou non, et ne se relit plus. La
@@ -15,11 +16,11 @@ import { Chiffrement, Horloge, StockageBrut, Trousseau } from './ports';
  * mémoire, le temps que l'application reste ouverte, et {@link persistant} le dit à l'écran.
  */
 
-export type EntreeDuCoffre = 'paquet' | 'file';
+export type EntreeDuCoffre = 'paquet' | 'file' | 'brouillons';
 
 const PREFIXE = 'telesoin.tournee.';
 const CLE_DE_CHIFFREMENT = 'telesoin.tournee.cle';
-const ENTREES: readonly EntreeDuCoffre[] = ['paquet', 'file'];
+const ENTREES: readonly EntreeDuCoffre[] = ['paquet', 'file', 'brouillons'];
 
 interface Enveloppe {
   readonly expireA: string | null;

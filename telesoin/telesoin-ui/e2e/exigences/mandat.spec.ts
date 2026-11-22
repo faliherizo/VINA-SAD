@@ -255,7 +255,8 @@ test.describe('Exigences MANDAT', () => {
     await verifierLAccessibilite(page, 'DYN-07 — destination et champ tiré d’un référentiel');
     await ajouter.click();
     await expect(page.getByText(/options sont copiées du référentiel/).first()).toBeVisible();
-    await expect(page.getByRole('textbox', { name: /Libellé/ }).last()).toHaveValue(champ.libelle);
+    // La section des gabarits de notes (lot D4) suit l'éditeur sur la même page : son libellé est écarté.
+    await expect(page.getByRole('textbox', { name: /^Libellé(?! du gabarit)/ }).last()).toHaveValue(champ.libelle);
   });
 
   test('DYN-07 — l’intervenant remplit un formulaire publié au dossier; le parcours s’adapte et la fiche se relit', async ({ page }) => {

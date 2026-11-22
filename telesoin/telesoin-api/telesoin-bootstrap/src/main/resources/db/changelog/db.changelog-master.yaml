@@ -192,3 +192,5 @@ databaseChangeLog:
       file: db/changelog/096-realisation-des-taches.sql
   - include:
       file: db/changelog/098-intervention-a-deux.sql
+  - include:
+      file: db/changelog/100-notes-progressives-et-gabarits.sql

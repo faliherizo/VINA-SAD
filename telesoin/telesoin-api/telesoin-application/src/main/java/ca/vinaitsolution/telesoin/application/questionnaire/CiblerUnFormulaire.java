@@ -67,12 +67,20 @@ public class CiblerUnFormulaire {
     /** Fixe la règle d'applicabilité du brouillon; la prochaine publication en hérite. */
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public void rendreApplicable(ContexteAutorisation contexte, String code, Applicabilite applicabilite) {
-        Map<String, List<Option>> offertes = dimensions(contexte);
-        applicabilite.dimensions().forEach((dimension, codes) -> exigerOffertes(dimension, codes, offertes));
+        exigerConnue(contexte, applicabilite);
         BrouillonQuestionnaire brouillon = depot.brouillon(contexte, code)
                 .orElseThrow(() -> new RessourceIntrouvable("Questionnaire introuvable : " + code));
         brouillon.rendreApplicable(applicabilite, contexte.identifiantUtilisateur(), horloge.instant());
         depot.enregistrerBrouillon(brouillon);
+    }
+
+    /**
+     * Refuse une règle qui nomme un code inconnu de l'établissement. Partagée avec les gabarits de notes
+     * (critère 4.9, ADR-0057), ciblés par les mêmes dimensions.
+     */
+    public void exigerConnue(ContexteAutorisation contexte, Applicabilite applicabilite) {
+        Map<String, List<Option>> offertes = dimensions(contexte);
+        applicabilite.dimensions().forEach((dimension, codes) -> exigerOffertes(dimension, codes, offertes));
     }
 
     private static void exigerOffertes(String dimension, Set<String> codes, Map<String, List<Option>> offertes) {

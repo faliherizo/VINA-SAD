@@ -40,6 +40,10 @@ export const libelles = {
   texteDeNote: 'Texte de la note',
   duree: 'Durée en minutes',
   noter: 'Mettre la note en file',
+  brouillonChiffre: 'Note en cours gardée chiffrée sur l’appareil : elle se reprend après fermeture.',
+  brouillonMemoire:
+    'Note en cours gardée en mémoire seulement : sans trousseau sécurisé, elle disparaît si l’application est '
+    + 'fermée.',
   synchroniser: 'Synchroniser maintenant',
   saisies: 'Mes saisies',
   aucuneSaisie: 'Aucune saisie depuis le téléchargement.',

@@ -17,6 +17,9 @@ describe('Suivi clinique — notes d’intervention', () => {
   const USAGER = 'u-1';
   const NOTES = urlApi(`/api/interventions/usagers/${USAGER}`);
   const TYPES = urlApi('/api/interventions/types-permis');
+  const BROUILLONS = urlApi(`/api/interventions/usagers/${USAGER}/brouillons`);
+  const GABARITS = urlApi(`/api/interventions/usagers/${USAGER}/gabarits`);
+  const CONTEXTES = urlApi('/api/referentiels/contexte-d-intervention');
   const note: VueNote = {
     identifiant: 'n-1', type: 't-1', libelleType: 'Appel téléphonique', resume: 'Appel de suivi', dureeMinutes: 15,
     alerteLiee: null, noteRectifiee: null, motifRectification: null, auteur: 'inf.tremblay',
@@ -53,6 +56,10 @@ describe('Suivi clinique — notes d’intervention', () => {
       total: notes.length });
     if (roles.includes('ROLE_TS_INTERVENANT')) {
       http.expectOne(TYPES).flush(types);
+      // La rédaction progressive (ADR-0057) : mes brouillons, gabarits proposés, contextes d'intervention.
+      http.expectOne(BROUILLONS).flush([]);
+      http.expectOne((requete) => requete.url === GABARITS).flush([]);
+      http.expectOne(CONTEXTES).flush([]);
     }
     await stabiliser();
   }
@@ -83,7 +90,7 @@ describe('Suivi clinique — notes d’intervention', () => {
 
   afterEach(() => http.verify());
 
-  it('propose les seuls types permis, le premier choisi, et consigne avec lui', async () => {
+  it('propose les seuls types permis à la rédaction, qui s’inscrit par un geste explicite', async () => {
     await demarrer(['ROLE_TS_INTERVENANT'], []);
 
     const options = racine().querySelectorAll<HTMLOptionElement>('#type-de-note option');
@@ -91,18 +98,8 @@ describe('Suivi clinique — notes d’intervention', () => {
       'Visite à domicile']);
     expect(racine().textContent).toContain('Seuls les types de note que votre champ d’exercice permet');
 
-    const select = racine().querySelector<HTMLSelectElement>('#type-de-note')!;
-    select.value = 't-2';
-    select.dispatchEvent(new Event('change'));
-    racine().querySelector<HTMLInputElement>('input[type="text"]')!.value = 'Visite faite';
-    bouton('Consigner').click();
-    const envoi = http.expectOne((requete) => requete.url === NOTES && requete.method === 'POST');
-    expect(envoi.request.body.type).toBe('t-2');
-    envoi.flush({});
-    await stabiliser();
-    http.expectOne((requete) => requete.url === NOTES && requete.method === 'GET').flush({ elements: [],
-      numeroPage: 0, taillePage: 25, total: 0 });
-    await stabiliser();
+    expect(bouton('Inscrire la note')).toBeTruthy();
+    expect(bouton('Consigner')).toBeUndefined();
   });
 
   it('dit qu’aucun type n’est permis quand la liste est vide', async () => {

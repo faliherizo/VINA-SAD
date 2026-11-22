@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { gardeAuthentification } from './noyau/garde-authentification';
+import { gardeDesSaisiesProtegees } from './noyau/garde-des-saisies-protegees';
 import { gardeEcranOuvert } from './noyau/garde-ecran-ouvert';
 import { gardePermission, gardeRoles } from './noyau/garde-role';
 
@@ -353,6 +354,8 @@ const declarees: Routes = [
     path: 'usagers/:identifiant',
     title: 'Dossier de télésuivi — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification, gardeConsultationDuDossier],
+    // Devis 4.5 (ADR-0057) : une note en cours de rédaction ne se perd pas en quittant le dossier.
+    canDeactivate: [gardeDesSaisiesProtegees],
     loadComponent: () =>
       import('./fonctionnalites/dossier-usager/dossier-usager').then((module) => module.DossierUsager),
   },

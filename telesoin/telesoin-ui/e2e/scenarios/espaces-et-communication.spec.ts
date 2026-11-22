@@ -310,24 +310,28 @@ test.describe("Ce que l'intervenante peut, et que le pilote ne peut pas", () => 
     await page.goto('/usagers/44444444-4444-4444-8444-444444444444');
   });
 
-  test('consigne une intervention', async ({ page }) => {
+  test('consigne une intervention : brouillon enregistré, puis inscrit (Devis 4.5, ADR-0057)', async ({ page }) => {
     const ecritures: string[] = [];
+    const inscriptions: string[] = [];
     page.on('request', (requete) => {
-      if (requete.method() === 'POST' && requete.url().includes('/api/interventions/usagers/')) {
+      if (requete.method() === 'PUT' && requete.url().includes('/brouillons/')) {
         ecritures.push(requete.postData() ?? '');
+      }
+      if (requete.method() === 'POST' && requete.url().endsWith('/inscription')) {
+        inscriptions.push(requete.url());
       }
     });
 
     const bloc = page.getByRole('region', { name: 'Interventions réalisées' });
     await bloc.getByLabel('Nature').selectOption({ index: 0 });
     await bloc.getByLabel('Ce qui a été fait').fill('Appel de suivi, tout va bien');
-    await bloc.getByRole('button', { name: 'Consigner' }).click();
+    await bloc.getByRole('button', { name: 'Inscrire la note' }).click();
 
-    await expect.poll(() => ecritures.length).toBeGreaterThan(0);
+    await expect.poll(() => inscriptions.length).toBeGreaterThan(0);
     // DYN-03 : la note référence la valeur du référentiel par son identifiant, jamais par un code.
-    expect(JSON.parse(ecritures[0])).toMatchObject({
+    expect(JSON.parse(ecritures[ecritures.length - 1])).toMatchObject({
       type: '0000000a-0000-4000-8000-000000000001',
-      resume: 'Appel de suivi, tout va bien',
+      texte: 'Appel de suivi, tout va bien',
     });
   });
 

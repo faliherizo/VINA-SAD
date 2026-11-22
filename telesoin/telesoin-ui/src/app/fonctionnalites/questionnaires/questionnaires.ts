@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { ConceptionEnrichie } from './conception-enrichie';
+import { GabaritsDeNotes } from './gabarits-de-notes';
 import { ServiceFormulairesEnrichis } from './service-formulaires-enrichis';
 import {
   ChampReferentiel,
@@ -56,7 +57,7 @@ interface QuestionEditable {
 @Component({
   selector: 'ts-questionnaires',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChargeurProgressif, ConceptionEnrichie, DatePipe],
+  imports: [ChargeurProgressif, ConceptionEnrichie, DatePipe, GabaritsDeNotes],
   template: `
     <section class="entete">
       <div>
@@ -742,6 +743,9 @@ interface QuestionEditable {
         </section>
       }
     </div>
+
+    <!-- Devis 4.9 (ADR-0057) : les gabarits de notes, outils cliniques ciblés comme les formulaires. -->
+    <ts-gabarits-de-notes />
   `,
   styles: `
     /* WCAG 2.2 (2.5.8) : une case à cocher atteint 24 px, sans compter son libellé. */
