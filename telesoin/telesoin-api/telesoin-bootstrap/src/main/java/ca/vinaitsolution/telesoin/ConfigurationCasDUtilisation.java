@@ -110,6 +110,7 @@ import ca.vinaitsolution.telesoin.application.parc.GererLeParc;
 import ca.vinaitsolution.telesoin.application.protocole.PublierProtocole;
 import ca.vinaitsolution.telesoin.application.protocole.RedigerProtocole;
 import ca.vinaitsolution.telesoin.application.protocole.SimulerProtocole;
+import ca.vinaitsolution.telesoin.application.suivi.ConfierLesSuivis;
 import ca.vinaitsolution.telesoin.application.suivi.GererEpisodeSuivi;
 import ca.vinaitsolution.telesoin.application.volumetrie.ConsulterVolumetrie;
 import ca.vinaitsolution.telesoin.application.espaceusager.ConsulterEspaceUsager;
@@ -506,6 +507,13 @@ public class ConfigurationCasDUtilisation {
     public ConsulterCohorte consulterCohorte(DepotEpisodesSuivi depotEpisodes, DepotUsagers depotUsagers,
                                              PorteeDesEquipes porteeDesEquipes, Clock horloge) {
         return new ConsulterCohorte(depotEpisodes, depotUsagers, porteeDesEquipes, horloge);
+    }
+
+    /** L'épisode de suivi dans le transfert du suivi d'un usager (critère 5.12, ADR-0058). */
+    @Bean
+    public ConfierLesSuivis confierLesSuivis(DepotEpisodesSuivi depotEpisodes, DepotOrganisation organisation,
+                                             Clock horloge) {
+        return new ConfierLesSuivis(depotEpisodes, organisation, horloge);
     }
 
     @Bean

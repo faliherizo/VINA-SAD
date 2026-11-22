@@ -111,6 +111,38 @@ public record ElementDuPlan(UUID cle, Intention intention, List<Responsable> res
     }
 
     /**
+     * Vrai si l'élément, encore actif, est porté par ce compte (critère 5.12) : un élément atteint ou cessé
+     * dit qui le portait alors, et un transfert de charge n'a pas à le réécrire.
+     */
+    public boolean estConfieA(String compte) {
+        return suivi.etat() == EtatDeLElement.ACTIF && responsables.stream().anyMatch(responsable ->
+                responsable.nature() == Responsable.Nature.INTERVENANT && responsable.reference().equals(compte));
+    }
+
+    /**
+     * Le même élément, porté par l'intervenant qui reçoit à la place de celui qui part (critère 5.12, ADR-0058);
+     * s'il le nommait déjà, celui qui part se retire simplement. Un élément qui n'est pas confié à celui qui part
+     * reste tel quel.
+     */
+    public ElementDuPlan confier(String sortant, Responsable entrant) {
+        if (!estConfieA(sortant)) {
+            return this;
+        }
+        boolean entrantDejaNomme = responsables.stream().anyMatch(entrant::designeLeMeme);
+        List<Responsable> confies = new ArrayList<>();
+        for (Responsable responsable : responsables) {
+            boolean estLeSortant = responsable.nature() == Responsable.Nature.INTERVENANT
+                    && responsable.reference().equals(sortant);
+            if (!estLeSortant) {
+                confies.add(responsable);
+            } else if (!entrantDejaNomme) {
+                confies.add(entrant);
+            }
+        }
+        return new ElementDuPlan(cle, intention, confies, suivi);
+    }
+
+    /**
      * Les champs qui diffèrent de la version antérieure de cet élément, en clair, dans l'ordre où le
      * plan les présente.
      */

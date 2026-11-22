@@ -68,7 +68,7 @@
         },
         {
           "titre": "Transférer une charge",
-          "texte": "Choisissez l'intervenant qui part, celui qui reçoit, la date d'effet et le motif. Si un usager est choisi plus haut, cochez « Seulement le suivi de … » pour ne transférer que ce suivi; sinon, toute la charge part en bloc. « Voir l'aperçu » montre ce qui passera (interventions planifiées, tâches, demandes de services) et ce qui restera en place, avec la raison; rien n'est encore écrit. Écrivez le motif d'acceptation s'il y a des avertissements, puis « Transférer »."
+          "texte": "Choisissez l'intervenant qui part, celui qui reçoit, la date d'effet et le motif. Si un usager est choisi plus haut, cochez « Seulement le suivi de … » pour ne transférer que ce suivi; sinon, toute la charge part en bloc. « Voir l'aperçu » montre ce qui passera (interventions planifiées, tâches, demandes de services, plans d'intervention dont un élément actif est confié à l'intervenant qui part et, pour le suivi d'un usager, son épisode de suivi) et ce qui restera en place, avec la raison; rien n'est encore écrit. Un plan reçoit une nouvelle version qui nomme l'intervenant qui reçoit; l'épisode passe à l'équipe de celui-ci s'il n'en est pas déjà membre. Écrivez le motif d'acceptation s'il y a des avertissements, puis « Transférer »."
         },
         {
           "titre": "En cas de difficulté",

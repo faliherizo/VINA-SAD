@@ -203,3 +203,19 @@ Fonctionnalité: Points d'entrée de la continuité des suivis (Devis 2.7, 5.5, 
   Scénario: CE-45 — l'historique d'un usager inconnu
     Quand le pilotage appelle la continuité en GET "/api/planification/transferts?usager={inconnue}"
     Alors la continuité répond 404
+
+  Scénario: CE-46 — l'aperçu d'un transfert en bloc nomme le plan confié
+    Étant donné un plan de Louise dont un élément actif est confié à une intervenante qui part
+    Quand le pilotage appelle la continuité en POST "/api/planification/transferts/apercu" avec '{"sortant":"{sortante}","entrant":"{entrante}","dateDEffet":"{aujourdhui}","motif":"{depart}"}'
+    Alors la continuité répond 200
+    Et la réponse de la continuité contient "\"nature\":\"PLAN\""
+    Et la réponse de la continuité contient "Plan de Louise"
+    Et la réponse de la continuité contient "\"transferables\":1"
+
+  Scénario: CE-47 — le transfert du suivi de Louise emporte son plan et son épisode
+    Étant donné un plan de Louise dont un élément actif est confié à une intervenante qui part
+    Quand le pilotage appelle la continuité en POST "/api/planification/transferts" avec '{"sortant":"{sortante}","entrant":"{entrante}","usager":"{louise}","dateDEffet":"{aujourdhui}","motif":"{depart}","precision":"Retraite"}'
+    Alors la continuité répond 201
+    Et la réponse de la continuité contient "\"transferes\":2"
+    Et le plan de Louise nomme l'intervenante qui reçoit dans sa version 2
+    Et le suivi de Louise est tenu par l'équipe de l'intervenante qui reçoit

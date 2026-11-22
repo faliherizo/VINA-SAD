@@ -93,8 +93,8 @@ même calcul. Une occurrence reste en place si l'entrant a un conflit bloquant, 
 nature dont le module est inactif ou dont la personne n'a pas le droit de réassigner est **nommée** dans
 l'aperçu (« non offerte »). L'exécution exige le motif d'acceptation des avertissements (409 sinon),
 refuse un transfert où rien ne passe (422), et inscrit le transfert et son rapport. Les plans
-d'intervention et les épisodes de suivi restent attachés à l'usager et à son équipe : un transfert entre
-intervenants ne les touche pas. Option C2 écartée : elle contourne l'historique et les droits de chaque
+d'intervention et les épisodes de suivi sont repris par l'ADR-0058 (nouvelle version motivée du plan;
+épisode passé à l'équipe de l'intervenant qui reçoit). Option C2 écartée : elle contourne l'historique et les droits de chaque
 module. Option C3 écartée : le critère 5.12 demande un transfert d'ensemble, sans perte.
 
 **Tables** (Liquibase **090**, PostgreSQL et H2, `COMMENT ON` partout, établissement sur chaque table,
@@ -125,9 +125,8 @@ dossier de l'usager (suspendre, reprendre, transférer le suivi).
   téléconsultation), avec traçabilité complète; 2.7 et 5.12 couvrent absences, remplacements et transferts
   de charge avec aperçu et rapport; ajouter une nature de charge = ajouter un adaptateur.
 - Négatives : un intervenant retiré ne revient pas sur la même occurrence; une suspension ne se modifie
-  pas (on la reprend et on en crée une autre); les plans dont l'intervenant sortant est responsable ne sont
-  pas réécrits (une version de plan est un acte clinique de son auteur) : ils restent à réviser par
-  l'équipe; le pilotage n'a pas, par défaut, le droit de réassigner les tâches (`telesurveillance.taches.gerer`
+  pas (on la reprend et on en crée une autre); les plans dont l'intervenant sortant est responsable reçoivent
+  une nouvelle version, acte clinique de la personne qui transfère (ADR-0058); le pilotage n'a pas, par défaut, le droit de réassigner les tâches (`telesurveillance.taches.gerer`
   n'est pas dans son modèle) : l'aperçu le dit.
 - Hors portée : transfert d'une équipe à une autre (l'orientation des demandes, ADR-0029, et l'équipe de
   l'épisode demeurent), réception automatique d'une hospitalisation (critère 5.4, lot J).
@@ -136,7 +135,8 @@ dossier de l'usager (suspendre, reprendre, transférer le suivi).
 
 1. Semences des motifs : `motif-de-transfert` (absence, départ, répartition de la charge, autre) et
    `motif-de-suspension` (hospitalisation, absence de l'usager, autre).
-2. Les plans d'intervention restent hors du transfert automatique (signalés à réviser).
+2. ~~Les plans d'intervention restent hors du transfert automatique (signalés à réviser).~~ Tranché
+   autrement par l'ADR-0058 : ils passent par une nouvelle version motivée.
 3. Faut-il donner au pilotage clinique la permission de réassigner les tâches, pour qu'un transfert en
    bloc les emporte par défaut?
 4. Horizon d'un an pour les occurrences transférées; trimestre au plus pour la liste à remplacer.

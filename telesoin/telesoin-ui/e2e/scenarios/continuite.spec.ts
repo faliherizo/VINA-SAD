@@ -148,8 +148,11 @@ test.describe('Continuité des suivis (critères 2.7, 5.5, 5.11, 5.12)', () => {
     await expect(page.getByRole('heading', { name: /Aperçu : transfert en bloc de inf\.tremblay à inf\.gagnon/ }))
       .toBeVisible();
     await expect(elements).toContainText('Tâche — Rappeler la fille de l\'usagère');
+    // Critère 5.12 (ADR-0058) : le plan confié à l'intervenant qui part passe lui aussi; en bloc, aucun épisode.
+    await expect(elements).toContainText('Plan d\'intervention — PTI de Mme Tremblay');
+    await expect(elements).not.toContainText('Épisode de suivi');
     await expect(elements).toContainText('Reste en place : inf.gagnon n\'est pas membre de l\'équipe');
-    await expect(page.getByText('3 élément(s) passent, 1 reste(nt) en place, 2 avertissement(s).')).toBeVisible();
+    await expect(page.getByText('4 élément(s) passent, 1 reste(nt) en place, 2 avertissement(s).')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Transferts récents' })).toContainText('Aucun transfert.');
     await verifierLEtat(page, 'Continuité — aperçu du transfert');
 
@@ -157,7 +160,7 @@ test.describe('Continuité des suivis (critères 2.7, 5.5, 5.11, 5.12)', () => {
     await page.getByRole('button', { name: 'Transférer', exact: true }).click();
     const faits = page.getByRole('list', { name: 'Transferts récents' });
     await expect(faits).toContainText('inf.tremblay → inf.gagnon, à compter du 2026-11-24 (en bloc)');
-    await expect(faits).toContainText('3 élément(s) transféré(s), 1 laissé(s) en place');
+    await expect(faits).toContainText('4 élément(s) transféré(s), 1 laissé(s) en place');
     await expect(page.getByRole('heading', { name: /^Aperçu/ })).toHaveCount(0);
     await verifierLEtat(page, 'Continuité — transfert exécuté');
   });

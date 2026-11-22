@@ -372,7 +372,8 @@ public class ConfigurationModules {
                 false)
                 .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer",
                         "protocoles.consulter", "taches.consulter", "taches.gerer", "taches.compter", "mesures.saisir",
-                        "mesures.saisir-pour-autrui", "suivis.gerer", "suivis.inscrire", "domicile.consulter")
+                        "mesures.saisir-pour-autrui", "suivis.gerer", "suivis.inscrire", "suivis.reattribuer",
+                        "domicile.consulter")
                 .avecReferentiels("motif-de-fermeture-d-alerte")
                 // Devis 2.7, 5.5 — la réassignation d'une tâche est toujours tracée; le motif est
                 // exigé par défaut, et l'établissement qui fait circuler ses tâches au fil des quarts
@@ -396,7 +397,7 @@ public class ConfigurationModules {
                 .avecPermissions("dossier.consulter", "dossier.consigner", "allergies.consigner",
                         "interpretations.consulter", "interpretations.statuer", "interpretations.demander",
                         "interventions.compter", "consentement-aide.gerer", "domicile.consulter",
-                        "plans.consulter", "plans.rediger", "plans.configurer", "signatures.consulter",
+                        "plans.consulter", "plans.rediger", "plans.confier", "plans.configurer", "signatures.consulter",
                         "signatures.signer",
                         "signatures.cosigner", "signatures.approuver", "signatures.configurer")
                 .avecReferentiels("type-d-intervention", "voie-d-administration", "type-de-consultation",

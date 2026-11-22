@@ -90,6 +90,7 @@ import ca.vinaitsolution.telesoin.domain.objetconnecte.DepotObjetsConnectes;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.TrameRecue;
 import java.time.Duration;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatPersisteEpisode;
+import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
 import ca.vinaitsolution.telesoin.domain.alerte.EtatPersisteAlerte;
 import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
@@ -344,7 +345,13 @@ public final class DepotsEnMemoire {
 
         /** Copié à l'écriture et à la lecture : voir la note du dépôt de parc. */
         static EpisodeSuivi copie(EpisodeSuivi episode) {
-            return EpisodeSuivi.reconstituer(episode.identifiant(), episode.ouverture(),
+            // Comme le dépôt JPA, qui garde l'équipe courante et non celle de l'ouverture : une réattribution
+            // (ADR-0058) survit à l'enregistrement.
+            OuvertureEpisode ouverture = episode.ouverture();
+            OuvertureEpisode courante = new OuvertureEpisode(ouverture.usager(), ouverture.etablissement(),
+                    ouverture.codeProtocole(), ouverture.numeroVersionProtocole(),
+                    episode.equipeResponsable().orElse(null));
+            return EpisodeSuivi.reconstituer(episode.identifiant(), courante,
                     new EtatPersisteEpisode(episode.etat(), episode.activeA(),
                             episode.clotureA().orElse(null), List.copyOf(episode.transitions())));
         }

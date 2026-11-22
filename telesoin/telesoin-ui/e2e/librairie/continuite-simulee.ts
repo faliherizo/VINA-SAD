@@ -102,6 +102,15 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
       { nature: 'DEMANDE', libelleNature: 'Demande de services', identifiant: 'e6500000-0000-4000-8000-000000000001',
         usager: USAGER_DE_LA_CONTINUITE, libelle: 'Demande d\'aide à domicile', transferable: false,
         empechement: `${entrant} n'est pas membre de l'équipe qui traite cette demande.`, avertissements: [] },
+      // ADR-0058 : le plan dont un élément actif est confié à l'intervenant qui part, et, pour le suivi d'un
+      // usager, son épisode, qui passe à l'équipe de l'intervenant qui reçoit.
+      { nature: 'PLAN', libelleNature: 'Plan d\'intervention', identifiant: 'e6600000-0000-4000-8000-000000000001',
+        usager: USAGER_DE_LA_CONTINUITE, libelle: 'PTI de Mme Tremblay', transferable: true, empechement: null,
+        avertissements: [] },
+      ...(saisie['usager'] ? [{ nature: 'SUIVI', libelleNature: 'Épisode de suivi',
+        identifiant: 'e6700000-0000-4000-8000-000000000001', usager: USAGER_DE_LA_CONTINUITE,
+        libelle: 'Suivi de l\'usager, à l\'équipe Soins infirmiers Ouest', transferable: true, empechement: null,
+        avertissements: [] }] : []),
     ];
     const passent = elements.filter((e) => e.transferable);
     return { sortant, entrant, usager: (saisie['usager'] as string | null) ?? null,

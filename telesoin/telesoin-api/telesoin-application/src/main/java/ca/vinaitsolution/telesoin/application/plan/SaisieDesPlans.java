@@ -148,7 +148,8 @@ public final class SaisieDesPlans {
                         + "l'établissement."));
     }
 
-    private Responsable intervenant(ContexteAutorisation contexte, String reference) {
+    /** Le compte actif de l'établissement que la référence désigne, en responsable; refusé sinon. */
+    Responsable intervenant(ContexteAutorisation contexte, String reference) {
         Optional<CompteUtilisateur> compte = reference == null ? Optional.empty()
                 : annuaires.comptes().parIdentifiantDeConnexion(reference);
         return compte.filter(lu -> lu.estActif() && lu.etablissement().equals(contexte.etablissement()))

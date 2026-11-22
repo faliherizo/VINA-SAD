@@ -49,8 +49,9 @@ import java.util.stream.Collectors;
  * <p>L'<strong>aperçu</strong> dit tout ce qui passera et ce qui restera en place, avec la raison et les
  * avertissements des contrôles (critère 5.3), sans rien écrire. L'<strong>exécution</strong> refait le
  * même calcul et l'écrit en une transaction : chaque élément passe par le geste de son module, qui en
- * garde l'historique, et le transfert garde son rapport. Les plans d'intervention et les épisodes de suivi
- * restent attachés à l'usager et à son équipe : un transfert entre intervenants ne les touche pas.
+ * garde l'historique, et le transfert garde son rapport. Les plans d'intervention dont un élément actif est confié
+ * à l'intervenant qui part, et l'épisode de suivi de l'usager dont on transfère le suivi, passent eux aussi, par
+ * l'adaptateur de leur module (ADR-0058).
  */
 public class TransfererLaCharge {
 

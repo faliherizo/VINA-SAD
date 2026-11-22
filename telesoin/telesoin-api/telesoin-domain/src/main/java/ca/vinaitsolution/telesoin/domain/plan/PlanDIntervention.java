@@ -25,6 +25,8 @@ import java.util.UUID;
  */
 public final class PlanDIntervention {
 
+    static final int MOTIF_DE_VERSION_MAXIMUM = 500;
+
     private final EnteteDuPlan entete;
     private final List<VersionDuPlan> versions;
 
@@ -112,6 +114,49 @@ public final class PlanDIntervention {
         type.exigerConforme(nouvelle.elements());
         versions.add(nouvelle);
         return nouvelle;
+    }
+
+    /** Une passation : qui part, qui reçoit, à compter de quand et pourquoi, en clair. */
+    public record Passation(String sortant, Responsable entrant, LocalDate dateDEffet, String motif) {
+
+        public Passation {
+            if (sortant == null || sortant.isBlank() || entrant == null
+                    || entrant.nature() != Responsable.Nature.INTERVENANT) {
+                throw new RegleMetierViolee("Une passation va d'un intervenant à un autre.");
+            }
+            if (dateDEffet == null || motif == null || motif.isBlank()) {
+                throw new RegleMetierViolee("Une passation a une date d'effet et un motif.");
+            }
+        }
+    }
+
+    /** Vrai si la dernière version confie au moins un élément actif à ce compte (critère 5.12). */
+    public boolean estConfieA(String compte) {
+        return derniere().elements().stream().anyMatch(element -> element.estConfieA(compte));
+    }
+
+    /**
+     * Confie à l'intervenant qui reçoit les éléments actifs que porte celui qui part, par une nouvelle version
+     * (critère 5.12, ADR-0058) : le plan garde l'historique de qui portait quoi, et la version dit pourquoi. Elle
+     * entre en vigueur à la date d'effet, ou à celle de la dernière version si celle-ci est plus tardive — la
+     * chronologie du plan ne recule pas.
+     */
+    public VersionDuPlan confier(TypeDePlan type, Passation passation, Auteur auteur) {
+        if (!estConfieA(passation.sortant())) {
+            throw new RegleMetierViolee("Ce plan ne confie aucun élément actif à l'intervenant qui part.");
+        }
+        VersionDuPlan derniere = derniere();
+        LocalDate enVigueurLe = passation.dateDEffet().isBefore(derniere.enVigueurLe()) ? derniere.enVigueurLe()
+                : passation.dateDEffet();
+        List<ElementDuPlan> elements = derniere.elements().stream()
+                .map(element -> element.confier(passation.sortant(), passation.entrant())).toList();
+        String motif = "Transfert de charge à %s : %s".formatted(passation.entrant().libelle(), passation.motif());
+        // Le motif du transfert, précision comprise, peut dépasser ce qu'une version garde : le transfert garde le
+        // texte entier à son rapport, la version en garde le début.
+        if (motif.length() > MOTIF_DE_VERSION_MAXIMUM) {
+            motif = motif.substring(0, MOTIF_DE_VERSION_MAXIMUM - 1) + "…";
+        }
+        return reviser(type, derniere.numero(), new Contenu(enVigueurLe, motif, elements), auteur);
     }
 
     private static void exigerLaContinuite(VersionDuPlan derniere, VersionDuPlan nouvelle) {

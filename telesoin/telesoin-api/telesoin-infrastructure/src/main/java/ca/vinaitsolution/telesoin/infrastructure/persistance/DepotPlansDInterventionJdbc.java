@@ -140,6 +140,20 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
                 .addValue("etablissement", etablissement.code()));
     }
 
+    /** Les usagers dont la dernière version d'un plan nomme ce compte sur un élément actif (critère 5.12). */
+    @Override
+    @Transactional(readOnly = true)
+    public List<IdentifiantUsager> usagersConfiesA(IdentifiantEtablissement etablissement, String compte) {
+        return jdbc.query("select distinct v.usager_id from plan_intervention_version v "
+                + "join plan_intervention_element e on e.version_id = v.identifiant and e.etat = 'ACTIF' "
+                + "join plan_intervention_responsable r on r.version_id = v.identifiant "
+                + "and r.element_cle = e.element_cle and r.nature = 'INTERVENANT' and r.reference = :compte "
+                + "where v.etablissement = :etablissement and v.numero = (select max(d.numero) "
+                + "from plan_intervention_version d where d.plan_id = v.plan_id) order by v.usager_id",
+                new MapSqlParameterSource("compte", compte).addValue("etablissement", etablissement.code()),
+                (ligne, rang) -> new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)));
+    }
+
     /** Les plans retenus par une clause constante, avec toutes leurs versions. */
     private List<PlanDIntervention> charger(String clause, MapSqlParameterSource parametres) {
         List<PlanDIntervention.EnteteDuPlan> entetes = jdbc.query("select identifiant, etablissement, usager_id, "

@@ -140,8 +140,9 @@ public class ConfigurationRoles {
             "planification.interventions.realiser");
     private static final List<String> PLANIFICATION_DES_EQUIPES = List.of("planification.equipe.consulter",
             "planification.interventions.planifier", "planification.competences.gerer",
-            // Continuité (ADR-0044) : remplacer, suspendre et reprendre, transférer une charge.
-            "planification.continuite.gerer");
+            // Continuité (ADR-0044) : remplacer, suspendre et reprendre, transférer une charge — plans confiés et
+            // suivis réattribués compris (ADR-0058), sans rédiger les plans ni gérer le cycle de vie des suivis.
+            "planification.continuite.gerer", "dossier-sante.plans.confier", "telesurveillance.suivis.reattribuer");
     /*
      * Services rendus (critères 7.1 à 7.6, ADR-0043) : l'intervenant confirme ce qu'il a rendu et en propose
      * la correction; le pilotage saisit a posteriori, approuve les corrections des autres et suit les écarts.

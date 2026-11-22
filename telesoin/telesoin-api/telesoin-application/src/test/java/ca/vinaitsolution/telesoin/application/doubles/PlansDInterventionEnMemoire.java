@@ -53,6 +53,17 @@ public class PlansDInterventionEnMemoire implements DepotPlansDIntervention {
                 .toList();
     }
 
+    @Override
+    public List<IdentifiantUsager> usagersConfiesA(IdentifiantEtablissement etablissement, String compte) {
+        return entetes.values().stream()
+                .filter(entete -> entete.etablissement().equals(etablissement))
+                .filter(entete -> relu(entete).estConfieA(compte))
+                .map(PlanDIntervention.EnteteDuPlan::usager)
+                .distinct()
+                .sorted(java.util.Comparator.comparing(IdentifiantUsager::valeur))
+                .toList();
+    }
+
     /** Nombre de versions enregistrées pour ce plan. */
     public int nombreDeVersions(UUID plan) {
         return versions.get(plan).size();

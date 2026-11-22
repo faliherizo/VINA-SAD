@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
 import ca.vinaitsolution.telesoin.application.plan.AccesAuxPlans;
 import ca.vinaitsolution.telesoin.application.plan.CiblerLesTypesDePlan;
+import ca.vinaitsolution.telesoin.application.plan.ConfierLesPlans;
 import ca.vinaitsolution.telesoin.application.plan.ConsulterLesPlansDIntervention;
 import ca.vinaitsolution.telesoin.application.plan.RedigerLesPlansDIntervention;
 import ca.vinaitsolution.telesoin.application.plan.TypesDePlanProposes;
@@ -70,6 +71,16 @@ public class ConfigurationPlansDIntervention {
                 new RedigerLesPlansDIntervention.Annuaires(organisation, comptes),
                 new RedigerLesPlansDIntervention.Sources(horloge, UUID::randomUUID),
                 new RedigerLesPlansDIntervention.Encadrement(portee, proposes));
+    }
+
+    /** Les plans dans un transfert de charge (critère 5.12, ADR-0058). */
+    @Bean
+    public ConfierLesPlans confierLesPlans(DepotPlansDIntervention plans, DepotUsagers usagers,
+                                           DepotProblemes problemes, ConsulterLesReferentiels referentiels,
+                                           PorteeDuDossier portee, DepotOrganisation organisation,
+                                           DepotComptes comptes, Clock horloge) {
+        return new ConfierLesPlans(new AccesAuxPlans.Dependances(plans, usagers, new ProblemesPourLesPlans(problemes),
+                referentiels), portee, new RedigerLesPlansDIntervention.Annuaires(organisation, comptes), horloge);
     }
 
     @Bean

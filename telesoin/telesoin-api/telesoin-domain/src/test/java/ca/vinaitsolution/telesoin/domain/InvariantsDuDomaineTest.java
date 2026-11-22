@@ -347,6 +347,24 @@ class InvariantsDuDomaineTest {
         }
 
         @Test
+        @DisplayName("se réattribue avec le motif d'un transfert de charge, à une équipe nommée (critère 5.12)")
+        void seReattribueAvecUnMotif() {
+            EpisodeSuivi episode = episode();
+            IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+
+            episode.reattribuer(equipe, "  Départ à la retraite ", "coord.roy", MAINTENANT);
+            assertThat(episode.equipeResponsable()).contains(equipe);
+            assertThat(episode.transitions().getLast().note())
+                    .isEqualTo("Réattribution à l'équipe " + equipe + " — Départ à la retraite");
+            assertThat(episode.transitions().getLast().auteur()).isEqualTo("coord.roy");
+
+            episode.reattribuer(equipe, "  ", "coord.roy", MAINTENANT);
+            assertThat(episode.transitions().getLast().note()).isEqualTo("Réattribution à l'équipe " + equipe);
+            assertThatThrownBy(() -> episode.reattribuer(null, "Départ", "coord.roy", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("à une équipe");
+        }
+
+        @Test
         @DisplayName("se reconstitue depuis la persistance sans rejouer son histoire")
         void seReconstitue() {
             List<TransitionSuivi> transitions = List.of(

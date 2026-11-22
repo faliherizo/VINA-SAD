@@ -96,12 +96,24 @@ public final class EpisodeSuivi {
     }
 
     public void reattribuer(IdentifiantEquipe nouvelleEquipe, String auteur, Instant maintenant) {
+        reattribuer(nouvelleEquipe, null, auteur, maintenant);
+    }
+
+    /**
+     * Réattribution motivée, par un transfert de charge (critère 5.12, ADR-0058) : l'historique de l'épisode dit
+     * à quelle équipe il passe, et pourquoi.
+     */
+    public void reattribuer(IdentifiantEquipe nouvelleEquipe, String motif, String auteur, Instant maintenant) {
         if (etat.estTerminal()) {
             throw new RegleMetierViolee("Un épisode clos ne peut plus être réattribué.");
         }
+        if (nouvelleEquipe == null) {
+            throw new RegleMetierViolee("Un épisode se réattribue à une équipe.");
+        }
         equipeResponsable = nouvelleEquipe;
+        String note = "Réattribution à l'équipe " + nouvelleEquipe;
         transitions.add(new TransitionSuivi(etat, maintenant, auteur,
-                "Réattribution à l'équipe " + nouvelleEquipe));
+                motif == null || motif.isBlank() ? note : note + " — " + motif.strip()));
     }
 
     /** Durée effective du suivi, close ou en cours à la date fournie. */

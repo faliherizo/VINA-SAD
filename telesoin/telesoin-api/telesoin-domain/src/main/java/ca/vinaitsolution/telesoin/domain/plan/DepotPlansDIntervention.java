@@ -26,4 +26,10 @@ public interface DepotPlansDIntervention {
 
     /** Les plans de l'usager, avec toutes leurs versions. */
     List<PlanDIntervention> deLUsager(IdentifiantEtablissement etablissement, IdentifiantUsager usager);
+
+    /**
+     * Les usagers dont un plan confie, dans sa dernière version, un élément actif à ce compte (critère 5.12) :
+     * ceux qu'un transfert de toute la charge de l'intervenant doit relire. Chacun une fois, dans un ordre stable.
+     */
+    List<IdentifiantUsager> usagersConfiesA(IdentifiantEtablissement etablissement, String compte);
 }

@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Étapes de « Points d'entrée de la continuité des suivis » (US-420, CE-01 à CE-45).
+ * Étapes de « Points d'entrée de la continuité des suivis » (US-420, CE-01 à CE-47).
  *
  * <p>Les requêtes portent l'identité par les en-têtes du profil {@code test-postgres} : la chaîne de
  * sécurité, les permissions et le cloisonnement sont ceux de l'application. Les adresses et les corps citent
@@ -70,6 +70,7 @@ public class EtapesDesPointsDEntreeDeLaContinuite {
         for (String membre : List.of(INTERVENANTE, "essai.inf.b")) {
             jdbc.update("insert into equipe_membre (equipe_id, identifiant_utilisateur) values (?, ?)", equipe, membre);
         }
+        reperes.put("{equipe}", equipe.toString());
         LocalDate aujourdHui = LocalDate.now(FUSEAU);
         LocalDate jour = aujourdHui.plusDays(7);
         reperes.put("{aujourdhui}", aujourdHui.toString());
@@ -119,6 +120,74 @@ public class EtapesDesPointsDEntreeDeLaContinuite {
         lire(comme(post("/api/planification/transferts"), ici, ACTEURS.get("le pilotage")).content(remplacer(
                 "{\"sortant\":\"" + INTERVENANTE + "\",\"entrant\":\"essai.inf.b\",\"dateDEffet\":\"{aujourdhui}\","
                         + "\"motif\":\"{depart}\",\"motifDAcceptation\":\"Seule disponible\"}")));
+    }
+
+    /**
+     * Une intervenante qui part, membre de l'équipe de Louise, à qui le PTI de Louise confie un élément actif, et
+     * une intervenante qui reçoit, d'une autre équipe (ADR-0058). Chacune a son compte dans l'établissement, comme
+     * tout responsable nommé par un plan. Le plan et l'épisode sont écrits tels que leurs dépôts les liraient.
+     */
+    @Etantdonné("un plan de Louise dont un élément actif est confié à une intervenante qui part")
+    public void planConfie() throws Exception {
+        String sortante = "essai.sortante-" + ici.code().toLowerCase();
+        String entrante = "essai.entrante-" + ici.code().toLowerCase();
+        reperes.put("{sortante}", sortante);
+        reperes.put("{entrante}", entrante);
+        UUID ouest = UUID.randomUUID();
+        reperes.put("{ouest}", ouest.toString());
+        jdbc.update("insert into equipe (identifiant, etablissement, code_point_de_service, libelle, active) "
+                + "values (?, ?, 'CLSC', 'Soins infirmiers Ouest', true)", ouest, ici.code());
+        jdbc.update("insert into equipe_membre (equipe_id, identifiant_utilisateur) values (?, ?)",
+                UUID.fromString(reperes.get("{equipe}")), sortante);
+        jdbc.update("insert into equipe_membre (equipe_id, identifiant_utilisateur) values (?, ?)", ouest, entrante);
+        for (String compte : List.of(sortante, entrante)) {
+            jdbc.update("insert into compte_utilisateur (identifiant, identifiant_metier, etablissement, "
+                    + "nom_affichage, empreinte_mot_de_passe, creee_a) values (?, ?, ?, ?, 'empreinte', now())",
+                    compte, compte, ici.code(), compte);
+        }
+        UUID louise = UUID.fromString(reperes.get("{louise}"));
+        UUID plan = UUID.randomUUID();
+        UUID version = UUID.randomUUID();
+        UUID element = UUID.randomUUID();
+        reperes.put("{plan}", plan.toString());
+        jdbc.update("insert into plan_intervention (identifiant, etablissement, usager_id, type_valeur_id, titre) "
+                + "values (?, ?, ?, ?, 'Plan de Louise')", plan, ici.code(), louise,
+                UUID.fromString(valeur("type-de-plan", "PTI")));
+        jdbc.update("insert into plan_intervention_version (identifiant, plan_id, etablissement, usager_id, numero, "
+                + "en_vigueur_le, auteur, enregistree_a) values (?, ?, ?, ?, 1, current_date, ?, now())", version,
+                plan, ici.code(), louise, sortante);
+        jdbc.update("insert into plan_intervention_element (version_id, etablissement, usager_id, rang, element_cle, "
+                + "problematique, objectif, moyens, etat) values (?, ?, ?, 0, ?, 'Plaie au talon', 'Cicatrisation', "
+                + "'Pansement aux deux jours', 'ACTIF')", version, ici.code(), louise, element);
+        jdbc.update("insert into plan_intervention_responsable (version_id, etablissement, usager_id, element_cle, "
+                + "rang, nature, reference, libelle) values (?, ?, ?, ?, 0, 'INTERVENANT', ?, ?)", version, ici.code(),
+                louise, element, sortante, sortante);
+        UUID episode = UUID.randomUUID();
+        jdbc.update("insert into episode_suivi (id, usager_id, etablissement, code_protocole, version_protocole, "
+                + "equipe_id, etat, active_a) values (?, ?, ?, 'MPOC', 1, ?, 'ACTIF', now())", episode, louise,
+                ici.code(), UUID.fromString(reperes.get("{equipe}")));
+        jdbc.update("insert into episode_suivi_transition (id, episode_id, etat, survenue_a, auteur, note) "
+                + "values (?, ?, 'ACTIF', now(), ?, 'Activation du suivi')", UUID.randomUUID(), episode, sortante);
+    }
+
+    @Alors("le plan de Louise nomme l'intervenante qui reçoit dans sa version {int}")
+    public void planConfieALEntrante(int numero) {
+        List<String> responsables = jdbc.queryForList("select r.reference from plan_intervention_responsable r "
+                + "join plan_intervention_version v on v.identifiant = r.version_id where v.plan_id = ? "
+                + "and v.numero = ?", String.class, UUID.fromString(reperes.get("{plan}")), numero);
+        assertThat(responsables).containsExactly(reperes.get("{entrante}"));
+        assertThat(jdbc.queryForObject("select motif from plan_intervention_version where plan_id = ? and numero = ?",
+                String.class, UUID.fromString(reperes.get("{plan}")), numero)).startsWith("Transfert de charge à ");
+    }
+
+    @Alors("le suivi de Louise est tenu par l'équipe de l'intervenante qui reçoit")
+    public void suiviALEquipeDeLEntrante() {
+        UUID louise = UUID.fromString(reperes.get("{louise}"));
+        assertThat(jdbc.queryForObject("select equipe_id from episode_suivi where usager_id = ?", UUID.class, louise))
+                .isEqualTo(UUID.fromString(reperes.get("{ouest}")));
+        assertThat(jdbc.queryForList("select t.note from episode_suivi_transition t join episode_suivi e "
+                + "on e.id = t.episode_id where e.usager_id = ? order by t.survenue_a", String.class, louise))
+                .last().asString().startsWith("Réattribution à l'équipe ").contains("Retraite");
     }
 
     @Quand("{qui} appelle la continuité en {word} {string}")

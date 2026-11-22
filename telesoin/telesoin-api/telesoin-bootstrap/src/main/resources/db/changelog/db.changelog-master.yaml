@@ -198,3 +198,5 @@ databaseChangeLog:
       file: db/changelog/100-notes-progressives-et-gabarits.sql
   - include:
       file: db/changelog/101-service-des-notes-d-intervention.sql
+  - include:
+      file: db/changelog/102-plans-et-suivis-dans-un-transfert.sql

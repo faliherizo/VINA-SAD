@@ -11,7 +11,11 @@ public enum NatureDeCharge {
     /** Tâche ouverte de suivi. */
     TACHE("Tâche"),
     /** Demande de services ouverte qui lui est confiée. */
-    DEMANDE("Demande de services");
+    DEMANDE("Demande de services"),
+    /** Plan d'intervention dont un élément actif lui est confié (ADR-0058). */
+    PLAN("Plan d'intervention"),
+    /** Épisode de suivi de l'usager, qui suit l'intervenant qui reçoit dans son équipe (ADR-0058). */
+    SUIVI("Épisode de suivi");
 
     private final String libelle;
 

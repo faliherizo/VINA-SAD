@@ -58,3 +58,5 @@
 | CE-43 | — | même adresse, usager illisible | 400 | Validation du format |
 | CE-44 | — | même adresse par l'intervenante | 403 | Refus par défaut |
 | CE-45 | — | même adresse pour un usager inconnu | 404 | Existence |
+| CE-46 | Un plan de Louise confie un élément actif à une intervenante qui part; Louise suivie par l'équipe de celle-ci; celle qui reçoit est d'une autre équipe | `POST …/transferts/apercu` en bloc, de celle qui part à celle qui reçoit | 200, le plan nommé (nature `PLAN`), aucun épisode | Plans dans le transfert en bloc (5.12, ADR-0058) |
+| CE-47 | Même situation | `POST …/transferts` du suivi de Louise | 201, deux éléments transférés; le plan a une version 2 qui nomme celle qui reçoit; l'épisode passe à son équipe, motif à l'historique | Plans et suivis associés, sans perte (5.12, ADR-0058) |

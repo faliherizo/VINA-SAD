@@ -30,6 +30,7 @@ public enum ActeJournalise {
     SUSPENDRE_SUIVI("Suspension d'un suivi", true),
     REACTIVER_SUIVI("Réactivation d'un suivi", true),
     CLORE_SUIVI("Clôture d'un suivi", true),
+    REATTRIBUER_SUIVI("Réattribution d'un suivi à une autre équipe", true),
     ACCORDER_CONSENTEMENT("Octroi d'un consentement", true),
     REVOQUER_CONSENTEMENT("Révocation d'un consentement", true),
     SAISIR_MESURE("Saisie manuelle d'une mesure", true),
