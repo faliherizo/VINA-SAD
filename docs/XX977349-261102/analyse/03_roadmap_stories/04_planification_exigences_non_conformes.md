@@ -49,7 +49,7 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 36 | 24 | 10 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 37 | 23 | 10 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 72 | 11 | 3 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 16 | 2 | 2 ⚪ hors logiciel |
 
@@ -71,7 +71,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 6 | **A4** Signature, approbation, cosignature | US-408 | 4.8 : partiel (achève 4.2 pour la signature) | ✅ Fait | A3, identité (TI 1-2) | ADR-0041, Liquibase 087; à valider : niveau de signature (LCCJTI), rôle et non profession, une preuve d'identité par acte; type « note » à ajouter au registre des types signables |
 | 7 | **D2** Notes par champ d'exercice, addenda, notes tardives, motif par type | US-421 | 4.1, 4.6, 4.7 | ✅ Fait | A3 | ADR-0039, Liquibase 085; étend ADR-0018, ADR-0023 |
 | 7b | **D4** Brouillon de note d'intervention, prévention de la perte, brouillon mobile au coffre, gabarits de notes ciblés | US-421 | 4.5, 4.9 : parts « notes » et « mobile » | ✅ Fait | A3, D2, F | ADR-0057, Liquibase 100; à valider : permission des gabarits (celle des formulaires), brouillon clos vidé de son texte, réalisation à l'ouverture du brouillon |
-| 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4 (3.6 : partiel) | ✅ Fait | B1, D2 | ADR-0042, Liquibase 088 (index seul) |
+| 8 | **B2** Chronologie unifiée des notes et historique du dossier | US-417 | 3.4, 3.6 | ✅ Fait | B1, D2 | ADR-0042, Liquibase 088 (index seul) |
 | 9 | **E1** Horaires, disponibilités, absences, ports d'attache | US-425 | 5.1 | ✅ Fait | A1 | ADR-0033, Liquibase 080; port `DisponibilitesDesIntervenants` offert à E2 |
 | 10 | **E2** Planification des interventions uniques et récurrentes, conflits, modes (visite, appel, téléconsultation) | US-405 | 5.2, 5.3, 5.8 | ✅ Fait | E1, C1, D1 | ADR-0040, Liquibase 086; module `planification`, écran `/agenda`, BDD US-405 (domaine, application, 40 scénarios d'adresses) |
 | 11 | **E3** Continuité : transferts, réassignations, suspension et reprise, transfert en bloc | US-411, US-420 | 2.7, 5.5, 5.11 (5.12 : partiel; 5.6, 5.7 : hors du lot) | ✅ Fait | E2 | ADR-0044, Liquibase 090; écran `/continuite`; restent les plans d'intervention et épisodes au transfert en bloc |
@@ -128,7 +128,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | 3.3 | Permet la recherche par nom, prénom, date de naissance, NAM, numéro de dossier, adresse et… | ✅ | B1 | US-402 | ✅ Fait | Recherche multicritère |
 | 3.4 | Conserve l'historique des modifications au dossier, incluant l'auteur, la date et l'heure. | ✅ | B2 | US-417 | ✅ Fait | Historique unifié du dossier livré (ADR-0042) |
 | 3.5 | Met en évidence les consignes ou interventions requises pour une prestation sécuritaire. | 🟡 | B1 → E5, F, E7, H | US-402 | ⛔ Bloqué | Bandeau sur la fiche et les dossiers (B1), agenda et suivi des interventions (E5, ADR-0051), tournée mobile (F), règle « intervention à deux » à l'assignation, au remplacement et au transfert (E7, ADR-0055); reste : la route (H ⛔) |
-| 3.6 | Offre une vue chronologique des notes d'évolution cliniques et administratives au dossier de… | 🟡 | B2 | US-417 | ✅ Fait | Chronologie unifiée et filtres livrés (ADR-0042); filtres service et acte réalisé, rubrique « service rendu » (2026-11-22); reste : rattacher les notes d'intervention à un service (après D4) |
+| 3.6 | Offre une vue chronologique des notes d'évolution cliniques et administratives au dossier de… | ✅ | B2, D4 | US-417 | ✅ Fait | Chronologie unifiée et filtres livrés (ADR-0042); filtres service et acte réalisé, rubrique « service rendu » (2026-11-22); notes d'intervention rattachées à un service (Liquibase 101, 2026-11-22) |
 | 3.7 | Permet de joindre au dossier des documents, photos et autres médias autorisés, selon les… | ❌ | B3 | US-418 | ⏳ À traiter | Pièces jointes; dépend du chiffrement au repos (lot TI 3, QR-19) |
 | 3.8 | Permet l'export complet du dossier selon les droits, les formats et les règles d'archivage de… | 🟡 | B4 | US-419 | ✅ Fait | Export d'un dossier (ADR-0054) : rubriques lues par les sources de la chronologie sous leurs droits, exclusions dites avec leur raison, ZIP — PDF lisible (non PDF/A), JSON par rubrique (ni FHIR ni CDA), manifeste SHA-256 —, permission `usager.dossier.exporter`, portée d'équipe, journalisé; reste 🟡 : format d'archivage à confirmer (question 3.8), règles d'archivage, pièces jointes (B3) |
 

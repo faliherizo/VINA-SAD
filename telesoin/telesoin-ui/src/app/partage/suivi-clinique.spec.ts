@@ -20,6 +20,7 @@ describe('Suivi clinique — notes d’intervention', () => {
   const BROUILLONS = urlApi(`/api/interventions/usagers/${USAGER}/brouillons`);
   const GABARITS = urlApi(`/api/interventions/usagers/${USAGER}/gabarits`);
   const CONTEXTES = urlApi('/api/referentiels/contexte-d-intervention');
+  const SERVICES = urlApi('/api/referentiels/service-offert');
   const note: VueNote = {
     identifiant: 'n-1', type: 't-1', libelleType: 'Appel téléphonique', resume: 'Appel de suivi', dureeMinutes: 15,
     alerteLiee: null, noteRectifiee: null, motifRectification: null, auteur: 'inf.tremblay',
@@ -56,10 +57,12 @@ describe('Suivi clinique — notes d’intervention', () => {
       total: notes.length });
     if (roles.includes('ROLE_TS_INTERVENANT')) {
       http.expectOne(TYPES).flush(types);
-      // La rédaction progressive (ADR-0057) : mes brouillons, gabarits proposés, contextes d'intervention.
+      // La rédaction progressive (ADR-0057) : mes brouillons, gabarits proposés, contextes d'intervention, et les
+      // services offerts au titre desquels la note se consigne (critère 3.6).
       http.expectOne(BROUILLONS).flush([]);
       http.expectOne((requete) => requete.url === GABARITS).flush([]);
       http.expectOne(CONTEXTES).flush([]);
+      http.expectOne(SERVICES).flush([]);
     }
     await stabiliser();
   }
@@ -109,9 +112,13 @@ describe('Suivi clinique — notes d’intervention', () => {
 
   it('signale la note tardive en mots, avec son délai, et montre l’addenda sous la note', async () => {
     await demarrer(['ROLE_TS_INTERVENANT'], [note, { ...note, identifiant: 'n-2', delaiDeConsignationMinutes: 90,
-      addenda: [] }, { ...note, identifiant: 'n-3', delaiDeConsignationMinutes: 30, addenda: [] }]);
+      addenda: [], service: { identifiant: 's-1', libelle: 'Soins infirmiers' } },
+    { ...note, identifiant: 'n-3', delaiDeConsignationMinutes: 30, addenda: [] }]);
 
     const notes = racine().querySelectorAll('.notes > li');
+    // Critère 3.6 : le service de la note, quand il a été précisé, se lit avec elle.
+    expect(notes[1].querySelector('.note__meta')!.textContent).toContain('Soins infirmiers');
+    expect(notes[0].querySelector('.note__meta')!.textContent).not.toContain('Soins infirmiers');
     expect(notes[0].textContent).toContain('Note tardive');
     expect(notes[0].textContent).toContain('2 jours après');
     expect(notes[1].textContent).toContain('1 h après');

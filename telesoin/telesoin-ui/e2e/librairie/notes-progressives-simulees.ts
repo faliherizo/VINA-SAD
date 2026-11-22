@@ -21,6 +21,7 @@ interface Brouillon {
   ouvertA: string;
   modifieA: string;
   note: string | null;
+  service: string | null;
 }
 
 interface Gabarit {
@@ -73,7 +74,8 @@ export async function simulerLesNotesProgressives(page: Page): Promise<void> {
       const gabarit = demande.gabarit ? gabarits.get(demande.gabarit) : undefined;
       const ouvert: Brouillon = { identifiant: `b0000000-0000-4000-8000-${String(++rang).padStart(12, '0')}`,
         gabarit: gabarit?.code ?? null, type: gabarit?.type ?? null, texte: gabarit?.texte ?? '', dureeMinutes: null,
-        realiseeA: null, statut: 'EN_COURS', ouvertA: maintenant(), modifieA: maintenant(), note: null };
+        realiseeA: null, statut: 'EN_COURS', ouvertA: maintenant(), modifieA: maintenant(), note: null,
+        service: null };
       brouillons.set(ouvert.identifiant, ouvert);
       await route.fulfill({ status: 201, json: ouvert });
       return;

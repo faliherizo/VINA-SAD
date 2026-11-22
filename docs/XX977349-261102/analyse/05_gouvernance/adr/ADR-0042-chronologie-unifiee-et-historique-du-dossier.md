@@ -71,8 +71,14 @@ Option 2.
   `acte` ne retiennent que les éléments qui les portent; l'écran ne propose que les services et actes
   présents au dossier (une valeur absente ne mènerait qu'à une page vide). L'historique les ignore : une
   modification n'en porte pas. Aucune table ni migration : l'index `ix_service_rendu_usager` existait.
-- **Écart restant à 3.6** : les **notes d'intervention** ne portent pas de service; le filtre « service » ne
-  les retient donc pas. Les rattacher à un service (ou à l'intervention planifiée qu'elles documentent)
-  touche la saisie des notes, en cours de refonte (lot D4). Le critère reste partiel jusque-là.
+- **Note d'intervention rattachée à un service (2026-11-22, Liquibase 101)** : la note et son brouillon
+  portent un service facultatif du référentiel « service-offert » (`NoteIntervention.serviceOffert`,
+  colonnes `note_intervention.service_valeur_id`, avec clé étrangère comme le type, et
+  `note_brouillon.service_valeur_id`). Il est choisi à la rédaction (« Service », « Non précisé » par
+  défaut), vérifié actif à l'inscription comme le type, et gardé par une rectification, qui documente la
+  même intervention. `NotesAuDossier` le porte en `Prestation` : le filtre « service » retient désormais
+  les notes qui en ont un. Les notes antérieures n'en ont pas et n'en reçoivent pas (ajout seul, AD-24).
+  Option écartée : déduire le service de l'intervention planifiée la plus proche — une coïncidence
+  d'horaire n'est pas un rattachement, et une note se consigne aussi hors de toute planification.
 - Le coût de lecture croît avec le nombre de sources; l'index ajouté couvre la seule source qui n'en avait
   pas par usager.

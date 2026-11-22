@@ -54,13 +54,17 @@ public class NotesProgressivesController {
     public record DemandeOuverture(@Size(max = 64) String gabarit, @Size(max = 64) String contexte) {
     }
 
-    /** L'état courant de la rédaction; tout peut manquer, les bornes de la note s'appliquent. */
+    /**
+     * L'état courant de la rédaction; tout peut manquer, les bornes de la note s'appliquent. Le service est une
+     * valeur du référentiel des services offerts, vérifiée à l'inscription (critère 3.6).
+     */
     public record DemandeEnregistrement(UUID type, @Size(max = 4000) String texte, Integer dureeMinutes,
-                                        Instant realiseeA) {
+                                        Instant realiseeA, UUID service) {
     }
 
     public record VueBrouillon(String identifiant, String gabarit, String type, String texte, Integer dureeMinutes,
-                               Instant realiseeA, String statut, Instant ouvertA, Instant modifieA, String note) {
+                               Instant realiseeA, String statut, Instant ouvertA, Instant modifieA, String note,
+                               String service) {
     }
 
     public record VueGabarit(String code, int version, String libelle, String type, String texte,
@@ -106,7 +110,8 @@ public class NotesProgressivesController {
                                     @PathVariable UUID brouillon, @Valid @RequestBody DemandeEnregistrement demande) {
         return vue(rediger.enregistrer(contexte(requete), new IdentifiantUsager(usager), brouillon,
                 new BrouillonDeNote.Contenu(demande.type() == null ? null : new IdentifiantValeur(demande.type()),
-                        demande.texte(), demande.dureeMinutes(), demande.realiseeA())));
+                        demande.texte(), demande.dureeMinutes(), demande.realiseeA(),
+                        demande.service() == null ? null : new IdentifiantValeur(demande.service()))));
     }
 
     @DeleteMapping("/usagers/{usager}/brouillons/{brouillon}")
@@ -145,7 +150,8 @@ public class NotesProgressivesController {
         return new VueBrouillon(brouillon.identifiant().toString(), brouillon.gabarit().orElse(null),
                 contenu.type() == null ? null : contenu.type().valeur().toString(), contenu.texte(),
                 contenu.dureeMinutes(), contenu.realiseeA(), brouillon.statut().name(), brouillon.ouvertA(),
-                brouillon.modifieA(), brouillon.note().map(UUID::toString).orElse(null));
+                brouillon.modifieA(), brouillon.note().map(UUID::toString).orElse(null),
+                contenu.service() == null ? null : contenu.service().valeur().toString());
     }
 
     private static VueGabarit vue(GabaritDeNote gabarit) {

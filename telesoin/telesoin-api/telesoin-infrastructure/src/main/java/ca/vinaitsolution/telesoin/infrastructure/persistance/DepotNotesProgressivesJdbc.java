@@ -54,13 +54,13 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
     public void enregistrer(BrouillonDeNote brouillon) {
         MapSqlParameterSource parametres = parametres(brouillon);
         int modifies = jdbc.update("update note_brouillon set modifie_a = :modifie, type_valeur_id = :type, "
-                + "texte = :texte, duree_minutes = :duree, realisee_a = :realisee, statut = :statut, note_id = :note, "
-                + "clos_a = :clos where identifiant = :identifiant and etablissement = :etablissement", parametres);
+                + "service_valeur_id = :service, texte = :texte, duree_minutes = :duree, realisee_a = :realisee, "
+                + "statut = :statut, note_id = :note, clos_a = :clos where identifiant = :identifiant and etablissement = :etablissement", parametres);
         if (modifies == 0) {
             jdbc.update("insert into note_brouillon (identifiant, etablissement, usager_id, auteur, gabarit, ouvert_a, "
-                    + "modifie_a, type_valeur_id, texte, duree_minutes, realisee_a, statut, note_id, clos_a) values "
-                    + "(:identifiant, :etablissement, :usager, :auteur, :gabarit, :ouvert, :modifie, :type, :texte, "
-                    + ":duree, :realisee, :statut, :note, :clos)", parametres);
+                    + "modifie_a, type_valeur_id, service_valeur_id, texte, duree_minutes, realisee_a, statut, note_id, "
+                    + "clos_a) values (:identifiant, :etablissement, :usager, :auteur, :gabarit, :ouvert, :modifie, "
+                    + ":type, :service, :texte, :duree, :realisee, :statut, :note, :clos)", parametres);
         }
     }
 
@@ -142,6 +142,7 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                 .addValue("ouvert", InstantsEnBase.versBase(brouillon.ouvertA()))
                 .addValue("modifie", InstantsEnBase.versBase(brouillon.modifieA()))
                 .addValue("type", contenu.type() == null ? null : contenu.type().valeur(), Types.OTHER)
+                .addValue("service", contenu.service() == null ? null : contenu.service().valeur(), Types.OTHER)
                 .addValue("texte", contenu.texte())
                 .addValue("duree", contenu.dureeMinutes(), Types.INTEGER)
                 .addValue("realisee", contenu.realiseeA() == null ? null : InstantsEnBase.versBase(contenu.realiseeA()),
@@ -153,6 +154,7 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
 
     private static BrouillonDeNote brouillon(ResultSet ligne) throws SQLException {
         UUID type = ligne.getObject("type_valeur_id", UUID.class);
+        UUID service = ligne.getObject("service_valeur_id", UUID.class);
         return BrouillonDeNote.reconstituer(new BrouillonDeNote.Etat(
                 ligne.getObject("identifiant", UUID.class),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
@@ -162,7 +164,8 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                 InstantsEnBase.lire(ligne, "ouvert_a"),
                 InstantsEnBase.lire(ligne, "modifie_a"),
                 new BrouillonDeNote.Contenu(type == null ? null : new IdentifiantValeur(type), ligne.getString("texte"),
-                        ligne.getObject("duree_minutes", Integer.class), InstantsEnBase.lireFacultatif(ligne, "realisee_a")),
+                        ligne.getObject("duree_minutes", Integer.class), InstantsEnBase.lireFacultatif(ligne, "realisee_a"),
+                        service == null ? null : new IdentifiantValeur(service)),
                 StatutDeBrouillon.valueOf(ligne.getString("statut")),
                 ligne.getObject("note_id", UUID.class),
                 InstantsEnBase.lireFacultatif(ligne, "clos_a")));

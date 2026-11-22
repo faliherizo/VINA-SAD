@@ -78,3 +78,9 @@ Fonctionnalité: Chronologie unifiée et historique du dossier selon les droits 
 
   Scénario: CE-13 — chaque lecture laisse sa trace
     Alors la chronologie et l'historique du dossier sont journalisés par des actes dédiés
+
+  Scénario: CE-14 — une note au titre d'un service, retenue par le filtre « service »
+    Étant donné au dossier une note d'intervention réalisée il y a 2 heures au titre du service "SOINS_INFIRMIERS"
+    Et au dossier une note d'intervention réalisée il y a 1 heures
+    Quand l'intervenante filtre la chronologie du dossier sur le service "Soins infirmiers"
+    Alors la chronologie ne retient que la note du service "Soins infirmiers"

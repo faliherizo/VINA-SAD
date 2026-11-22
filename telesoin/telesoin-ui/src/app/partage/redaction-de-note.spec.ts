@@ -17,13 +17,15 @@ describe('Rédaction progressive d’une note', () => {
   const BROUILLONS = urlApi(`/api/interventions/usagers/${USAGER}/brouillons`);
   const GABARITS = urlApi(`/api/interventions/usagers/${USAGER}/gabarits`);
   const CONTEXTES = urlApi('/api/referentiels/contexte-d-intervention');
+  const SERVICES = urlApi('/api/referentiels/service-offert');
   const TYPES = [
     { identifiant: 't-1', code: 'APPEL', libelle: 'Appel téléphonique', motifDeCorrectionExige: false },
     { identifiant: 't-2', code: 'VISITE', libelle: 'Visite à domicile', motifDeCorrectionExige: true },
   ];
   const brouillon = (champs: Partial<VueBrouillonDeNote> = {}): VueBrouillonDeNote => ({
     identifiant: 'b-1', gabarit: null, type: 't-1', texte: '', dureeMinutes: null, realiseeA: null,
-    statut: 'EN_COURS', ouvertA: '2026-11-21T14:00:00Z', modifieA: '2026-11-21T14:05:00Z', note: null, ...champs,
+    statut: 'EN_COURS', ouvertA: '2026-11-21T14:00:00Z', modifieA: '2026-11-21T14:05:00Z', note: null, service: null,
+    ...champs,
   });
   const gabarit: VueGabaritDeNote = {
     code: 'VISITE', version: 1, libelle: 'Visite à domicile', type: 't-2', texte: 'Constat :',
@@ -52,6 +54,8 @@ describe('Rédaction progressive d’une note', () => {
     await stabiliser();
     http.expectOne(CONTEXTES).flush([{ id: 'c-1', code: 'DOMICILE', libelle: 'Visite à domicile', active: true },
       { id: 'c-2', code: 'ANCIEN', libelle: 'Ancien', active: false }]);
+    http.expectOne(SERVICES).flush([{ id: 's-1', code: 'SOINS', libelle: 'Soins infirmiers', active: true },
+      { id: 's-2', code: 'FERME', libelle: 'Service fermé', active: false }]);
     http.expectOne(BROUILLONS).flush(brouillons);
     http.expectOne((requete) => requete.url === GABARITS).flush(gabarits);
     await stabiliser();
@@ -118,7 +122,7 @@ describe('Rédaction progressive d’une note', () => {
     await new Promise((resolve) => setTimeout(resolve, DELAI_DE_SAUVEGARDE_DE_NOTE_MS + 50));
     const ecriture = await repondreALaPremiereSauvegarde({ texte: 'Usager vu', dureeMinutes: 10 });
 
-    expect(ecriture.request.body).toEqual({ type: 't-1', texte: 'Usager vu', dureeMinutes: 10 });
+    expect(ecriture.request.body).toEqual({ type: 't-1', texte: 'Usager vu', dureeMinutes: 10, service: null });
     expect(etat()).toContain('Brouillon enregistré à');
     expect(racine().textContent).toContain('Mes brouillons');
     expect(TestBed.inject(SaisiesProtegees)['resteAEnregistrer']()).toBeFalse();
@@ -143,7 +147,7 @@ describe('Rédaction progressive d’une note', () => {
     saisir('#duree-de-note', '15');
     racine().querySelector('#duree-de-note')!.dispatchEvent(new Event('blur'));
     const ecriture = await repondreALaPremiereSauvegarde({ texte: 'Visite', type: 't-2', dureeMinutes: 15 });
-    expect(ecriture.request.body).toEqual({ type: 't-2', texte: 'Visite', dureeMinutes: 15 });
+    expect(ecriture.request.body).toEqual({ type: 't-2', texte: 'Visite', dureeMinutes: 15, service: null });
 
     // Rien de modifié : la sortie d'un champ n'enregistre rien de plus.
     racine().querySelector('#type-de-note')!.dispatchEvent(new Event('blur'));
@@ -368,5 +372,30 @@ describe('Rédaction progressive d’une note', () => {
     fixture.destroy();
     await new Promise((resolve) => setTimeout(resolve, DELAI_DE_SAUVEGARDE_DE_NOTE_MS + 50));
     http.expectNone(BROUILLONS);
+  });
+
+  it('rattache la note à un service offert actif, le reprend avec le brouillon, et l’oublie à la note suivante', async () => {
+    await demarrer();
+    const liste = (): HTMLSelectElement => racine().querySelector<HTMLSelectElement>('#service-de-note')!;
+    expect(Array.from(liste().options).map((option) => option.text.trim()))
+      .toEqual(['Non précisé', 'Soins infirmiers']);
+    expect(liste().value).toBe('');
+
+    saisir('#texte-de-note', 'Pansement refait');
+    saisir('#service-de-note', 's-1', 'change');
+    bouton('Enregistrer le brouillon')!.click();
+    const ecriture = await repondreALaPremiereSauvegarde({ texte: 'Pansement refait', service: 's-1' });
+    expect(ecriture.request.body).toEqual({ type: 't-1', texte: 'Pansement refait', dureeMinutes: 10, service: 's-1' });
+    expect(liste().value).toBe('s-1');
+
+    bouton('Nouvelle note')!.click();
+    await stabiliser();
+    expect(liste().value).toBe('');
+
+    racine().querySelector<HTMLButtonElement>('[aria-label="Reprendre le brouillon « Pansement refait »"]')!.click();
+    await stabiliser();
+    http.expectOne(`${BROUILLONS}/b-1`).flush(brouillon({ texte: 'Pansement refait', service: 's-1' }));
+    await stabiliser();
+    expect(liste().value).toBe('s-1');
   });
 });

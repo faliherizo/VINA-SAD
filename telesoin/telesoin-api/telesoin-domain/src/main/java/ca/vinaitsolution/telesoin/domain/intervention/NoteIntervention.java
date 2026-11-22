@@ -29,18 +29,35 @@ import java.util.UUID;
  * <p>La durée est saisie parce que la section 12 de l'avis demande de mesurer la charge réelle du
  * télésuivi. Elle est plafonnée à huit heures : au-delà, il s'agit d'une saisie erronée, et laisser
  * passer une note de 400 heures fausserait toute moyenne d'activité sans que personne ne le voie.
+ *
+ * <p>Le <strong>service</strong> au titre duquel l'intervention a été faite est facultatif (critère 3.6,
+ * ADR-0042) : c'est lui que le filtre « service » de la chronologie retient. Les notes consignées avant
+ * qu'il ne se saisisse n'en ont pas et n'en reçoivent pas après coup; une rectification garde celui de la
+ * note qu'elle corrige, puisqu'elle documente la même intervention.
  */
 public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
                                IdentifiantEtablissement etablissement, IdentifiantValeur type,
                                String resume, Duration duree, UUID alerteLiee,
                                UUID noteRectifiee, String motifRectification, String auteur,
-                               Instant realiseeA, Instant consigneeA) {
+                               Instant realiseeA, Instant consigneeA, IdentifiantValeur serviceOffert) {
+
+    /** Une note sans service : celles d'avant le critère 3.6, et celles dont l'intervenant ne l'a pas précisé. */
+    public NoteIntervention(UUID identifiant, IdentifiantUsager usager, IdentifiantEtablissement etablissement,
+                            IdentifiantValeur type, String resume, Duration duree, UUID alerteLiee,
+                            UUID noteRectifiee, String motifRectification, String auteur, Instant realiseeA,
+                            Instant consigneeA) {
+        this(identifiant, usager, etablissement, type, resume, duree, alerteLiee, noteRectifiee, motifRectification,
+                auteur, realiseeA, consigneeA, null);
+    }
 
     /**
      * Référentiel des types d'intervention (DYN-03) : la note référence une valeur par son
      * identifiant, que l'établissement peut renommer ou désactiver sans altérer la note.
      */
     public static final String REFERENTIEL_DU_TYPE = "type-d-intervention";
+
+    /** Référentiel des services offerts par l'établissement, celui des demandes et des interventions planifiées. */
+    public static final String REFERENTIEL_DU_SERVICE = "service-offert";
 
     private static final int RESUME_MAXIMAL = 4_000;
     private static final int MOTIF_MAXIMAL = 512;
@@ -115,7 +132,19 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
         }
         return new NoteIntervention(UUID.randomUUID(), usager, etablissement, type, nouveauResume,
                 duree, alerteLiee, identifiant, motif.texte().orElse(null), auteurRectification, realiseeA,
-                maintenant);
+                maintenant, serviceOffert);
+    }
+
+    /**
+     * La même note, rattachée au service au titre duquel l'intervention a été faite (critère 3.6). Seule une
+     * note originale le reçoit : une rectification reprend celui de la note qu'elle corrige.
+     */
+    public NoteIntervention auService(IdentifiantValeur service) {
+        if (estRectification()) {
+            throw new RegleMetierViolee("Une rectification garde le service de la note qu'elle corrige.");
+        }
+        return new NoteIntervention(identifiant, usager, etablissement, type, resume, duree, alerteLiee,
+                noteRectifiee, motifRectification, auteur, realiseeA, consigneeA, service);
     }
 
     /**
@@ -150,5 +179,10 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
 
     public Optional<UUID> alerte() {
         return Optional.ofNullable(alerteLiee);
+    }
+
+    /** Le service au titre duquel l'intervention a été faite, s'il a été précisé (critère 3.6). */
+    public Optional<IdentifiantValeur> service() {
+        return Optional.ofNullable(serviceOffert);
     }
 }

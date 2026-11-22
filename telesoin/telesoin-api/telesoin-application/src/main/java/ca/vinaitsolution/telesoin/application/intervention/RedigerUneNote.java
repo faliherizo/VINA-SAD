@@ -131,7 +131,8 @@ public class RedigerUneNote {
         String qui = contexte.identifiantUtilisateur();
         BrouillonDeNote.Contenu contenu = brouillon.aInscrire(qui);
         NoteIntervention note = documenter.preparer(contexte, new DocumenterUneIntervention.CommandeNote(usager,
-                contenu.type().valeur(), contenu.texte(), contenu.dureeMinutes(), null, brouillon.realisation()));
+                contenu.type().valeur(), contenu.texte(), contenu.dureeMinutes(), null, brouillon.realisation(),
+                contenu.service() == null ? null : contenu.service().valeur()));
         brouillon.marquerInscrit(qui, note, note.consigneeA());
         ports.brouillons().inscrire(brouillon, note);
         return note.identifiant().toString();

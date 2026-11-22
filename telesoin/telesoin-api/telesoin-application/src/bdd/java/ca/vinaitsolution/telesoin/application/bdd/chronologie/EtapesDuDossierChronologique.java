@@ -50,6 +50,7 @@ public class EtapesDuDossierChronologique {
 
     private DossierChronologiqueDEssai essai;
     private String note;
+    private String noteDuService;
     private String rectification;
     private Resultat<VueElement> chronologie;
     private Resultat<VueModification> historique;
@@ -67,6 +68,12 @@ public class EtapesDuDossierChronologique {
     @Etantdonné("au dossier une note d'intervention réalisée il y a {int} heures")
     public void noteRecente(int heures) {
         note = essai.banc.consigner(essai.infirmiere, "APPEL_TELEPHONIQUE", MAINTENANT.minus(Duration.ofHours(heures)));
+    }
+
+    @Etantdonné("au dossier une note d'intervention réalisée il y a {int} heures au titre du service {string}")
+    public void noteDuService(int heures, String service) {
+        noteDuService = essai.banc.consignerAuService(essai.infirmiere, "APPEL_TELEPHONIQUE", service,
+                MAINTENANT.minus(Duration.ofHours(heures)));
     }
 
     @Etantdonné("au dossier une note d'intervention réalisée il y a {int} jours, rectifiée pour {string} et complétée d'un addenda")
@@ -165,6 +172,21 @@ public class EtapesDuDossierChronologique {
     @Quand("le pilotage filtre la chronologie du dossier sur la rubrique {string}")
     public void rubriqueInconnue(String rubrique) {
         lire(essai.pilote, new Criteres(Set.of(rubrique), null, null, null, null, null));
+    }
+
+    @Quand("l'intervenante filtre la chronologie du dossier sur le service {string}")
+    public void parService(String libelle) {
+        String service = essai.dossier.chronologie(essai.infirmiere, essai.rita, Criteres.AUCUN, TOUT).services()
+                .stream().filter(offert -> offert.libelle().equals(libelle)).findFirst().orElseThrow().identifiant();
+        lire(essai.infirmiere, new Criteres(Set.of(), null, null, null, null, null, service, null));
+    }
+
+    @Alors("la chronologie ne retient que la note du service {string}")
+    public void seuleLaNoteDuService(String libelle) {
+        assertThat(chronologie.page().elements()).singleElement().satisfies(element -> {
+            assertThat(element.identifiant()).isEqualTo(noteDuService);
+            assertThat(element.service().libelle()).isEqualTo(libelle);
+        });
     }
 
     @Quand("l'intervenante lit l'historique du dossier")

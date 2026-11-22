@@ -48,6 +48,15 @@ describe('Service de rédaction des notes', () => {
     expect(await sans).toEqual([]);
   });
 
+  it('ne garde que les services offerts actifs (critère 3.6)', async () => {
+    const services = service.services();
+    http.expectOne(urlApi('/api/referentiels/service-offert')).flush([
+      { id: '1', code: 'SOINS', libelle: 'Soins infirmiers', active: true },
+      { id: '2', code: 'FERME', libelle: 'Fermé', active: false },
+    ]);
+    expect((await services).map((valeur) => valeur.code)).toEqual(['SOINS']);
+  });
+
   it('ne garde que les contextes actifs', async () => {
     const contextes = service.contextes();
     http.expectOne(urlApi('/api/referentiels/contexte-d-intervention')).flush([
@@ -68,7 +77,7 @@ describe('Service de rédaction des notes', () => {
     http.expectOne(`${BROUILLONS}/b%2F1`).flush(null, { status: 404, statusText: 'Introuvable' });
     expect(await repris).toBeNull();
 
-    const enregistre = service.enregistrer('u 1', 'b-1', { type: null, texte: 'x', dureeMinutes: null });
+    const enregistre = service.enregistrer('u 1', 'b-1', { type: null, texte: 'x', dureeMinutes: null, service: null });
     const ecriture = http.expectOne(`${BROUILLONS}/b-1`);
     expect(ecriture.request.method).toBe('PUT');
     ecriture.flush({ identifiant: 'b-1' });

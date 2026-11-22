@@ -54,10 +54,18 @@ public final class BrouillonDeNote {
      * @param type      valeur du référentiel des types d'intervention, vérifiée à l'inscription
      * @param texte     le texte en cours, jamais {@code null} (vide s'il n'y a rien)
      * @param realiseeA l'instant de l'intervention, s'il a été précisé
+     * @param service   valeur du référentiel des services offerts, facultative, vérifiée à l'inscription
+     *                  (critère 3.6)
      */
-    public record Contenu(IdentifiantValeur type, String texte, Integer dureeMinutes, Instant realiseeA) {
+    public record Contenu(IdentifiantValeur type, String texte, Integer dureeMinutes, Instant realiseeA,
+                          IdentifiantValeur service) {
 
-        public static final Contenu VIDE = new Contenu(null, "", null, null);
+        public static final Contenu VIDE = new Contenu(null, "", null, null, null);
+
+        /** Un contenu sans service. */
+        public Contenu(IdentifiantValeur type, String texte, Integer dureeMinutes, Instant realiseeA) {
+            this(type, texte, dureeMinutes, realiseeA, null);
+        }
 
         public Contenu {
             texte = texte == null ? "" : texte;

@@ -35,7 +35,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * la version la plus récente d'un gabarit fait foi, l'inscription écrit la note et ferme le brouillon ensemble,
  * et la base refuse de réécrire un brouillon clos, d'effacer un brouillon ou de réécrire une version de gabarit.
  */
-@DisplayName("Brouillons de notes et gabarits sur PostgreSQL (Liquibase 100)")
+@DisplayName("Brouillons de notes et gabarits sur PostgreSQL (Liquibase 100, 101)")
 class NotesProgressivesSurPostgresTest extends SurPostgresReel {
 
     @Autowired private DepotBrouillonsDeNotes brouillons;
@@ -69,8 +69,9 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
         BrouillonDeNote premier = ouvert("inf.essai", t0);
         BrouillonDeNote second = ouvert("inf.essai", t0.plusSeconds(5));
         ouvert("autre.essai", t0);
-        premier.enregistrer("inf.essai", new BrouillonDeNote.Contenu(type, "Pansement refait", 20, t0.minusSeconds(60)),
-                t0.plusSeconds(10));
+        // Critère 3.6 : le service choisi se garde avec le brouillon (vérifié seulement à l'inscription).
+        premier.enregistrer("inf.essai", new BrouillonDeNote.Contenu(type, "Pansement refait", 20, t0.minusSeconds(60),
+                new IdentifiantValeur(UUID.randomUUID())), t0.plusSeconds(10));
         brouillons.enregistrer(premier);
 
         assertThat(brouillons.parIdentifiant(contexte, premier.identifiant())).hasValueSatisfying(relu -> {
@@ -93,13 +94,25 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
         IdentifiantValeur appel = new IdentifiantValeur(UUID.fromString(referentiels.options(contexte,
                 NoteIntervention.REFERENTIEL_DU_TYPE, null, "fr").stream()
                 .filter(vue -> vue.code().equals("APPEL_TELEPHONIQUE")).findFirst().orElseThrow().id()));
+        IdentifiantValeur service = new IdentifiantValeur(UUID.fromString(referentiels.options(contexte,
+                NoteIntervention.REFERENTIEL_DU_SERVICE, null, "fr").getFirst().id()));
         NoteIntervention note = NoteIntervention.consigner(usager, ici, appel, "Pansement refait", Duration.ofMinutes(20),
-                null, "inf.essai", t0, t0.plusSeconds(30));
+                null, "inf.essai", t0, t0.plusSeconds(30)).auService(service);
         brouillon.marquerInscrit("inf.essai", note, t0.plusSeconds(30));
 
         brouillons.inscrire(brouillon, note);
 
-        assertThat(interventions.note(contexte, note.identifiant())).isPresent();
+        assertThat(interventions.note(contexte, note.identifiant())).hasValueSatisfying(relue ->
+                assertThat(relue.service()).as("critère 3.6 : le service de la note se relit").contains(service));
+        NoteIntervention sansService = NoteIntervention.consigner(usager, ici, appel, "Appel", Duration.ofMinutes(5),
+                null, "inf.essai", t0, t0.plusSeconds(40));
+        interventions.consigner(sansService);
+        assertThat(interventions.note(contexte, sansService.identifiant()).orElseThrow().service()).isEmpty();
+        NoteIntervention serviceInconnu = NoteIntervention.consigner(usager, ici, appel, "Appel", Duration.ofMinutes(5),
+                null, "inf.essai", t0, t0.plusSeconds(50)).auService(new IdentifiantValeur(UUID.randomUUID()));
+        assertThatThrownBy(() -> interventions.consigner(serviceInconnu))
+                .as("la clé étrangère refuse un service hors du référentiel")
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
         assertThat(brouillons.parIdentifiant(contexte, brouillon.identifiant())).hasValueSatisfying(relu -> {
             assertThat(relu.statut()).isEqualTo(StatutDeBrouillon.INSCRIT);
             assertThat(relu.note()).contains(note.identifiant());

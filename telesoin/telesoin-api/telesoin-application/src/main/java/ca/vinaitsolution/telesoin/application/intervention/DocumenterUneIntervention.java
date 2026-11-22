@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -90,9 +91,19 @@ public class DocumenterUneIntervention {
         this.horloge = horloge;
     }
 
-    /** @param type identifiant d'une valeur active du référentiel des types d'intervention */
+    /**
+     * @param type    identifiant d'une valeur active du référentiel des types d'intervention
+     * @param service identifiant d'une valeur active du référentiel des services offerts, facultatif
+     *                (critère 3.6)
+     */
     public record CommandeNote(IdentifiantUsager usager, UUID type, String resume,
-                               int dureeMinutes, UUID alerteLiee, Instant realiseeA) {
+                               int dureeMinutes, UUID alerteLiee, Instant realiseeA, UUID service) {
+
+        /** Une note sans service précisé. */
+        public CommandeNote(IdentifiantUsager usager, UUID type, String resume, int dureeMinutes, UUID alerteLiee,
+                            Instant realiseeA) {
+            this(usager, type, resume, dureeMinutes, alerteLiee, realiseeA, null);
+        }
     }
 
     /**
@@ -106,12 +117,18 @@ public class DocumenterUneIntervention {
      * @param delaiDeConsignationMinutes temps écoulé entre l'intervention et sa consignation
      * @param motifDeCorrectionExige  la règle de son type exige-t-elle un motif de correction (Devis 4.7)
      * @param addenda                 compléments rattachés, dans leur ordre (Devis 4.6)
+     * @param service                 le service au titre duquel l'intervention a été faite, absent s'il n'a
+     *                                pas été précisé (critère 3.6)
      */
     public record VueNote(String identifiant, String type, String libelleType, String resume,
                           int dureeMinutes, String alerteLiee, String noteRectifiee,
                           String motifRectification, String auteur, Instant realiseeA,
                           Instant consigneeA, boolean tardive, long delaiDeConsignationMinutes,
-                          boolean motifDeCorrectionExige, List<VueAddenda> addenda) {
+                          boolean motifDeCorrectionExige, List<VueAddenda> addenda, VueService service) {
+    }
+
+    /** Un service offert, par son identifiant et son libellé d'aujourd'hui — même désactivé, il se relit. */
+    public record VueService(String identifiant, String libelle) {
     }
 
     public record VueAddenda(String identifiant, String texte, String auteur, Instant consigneA) {
@@ -153,10 +170,15 @@ public class DocumenterUneIntervention {
                 NoteIntervention.REFERENTIEL_DU_TYPE, commande.type());
         regles.consignation().exigerOuverte(contexte, NatureDeConsignation.TYPE_DE_NOTE, reference(type.id()));
 
-        return NoteIntervention.consigner(commande.usager(),
+        NoteIntervention note = NoteIntervention.consigner(commande.usager(),
                 contexte.etablissement(), type.id(), commande.resume(),
                 Duration.ofMinutes(commande.dureeMinutes()), commande.alerteLiee(),
                 contexte.identifiantUtilisateur(), commande.realiseeA(), horloge.instant());
+        if (commande.service() == null) {
+            return note;
+        }
+        return note.auService(referentiels.exigerActive(contexte.etablissement(),
+                NoteIntervention.REFERENTIEL_DU_SERVICE, commande.service()).id());
     }
 
     /**
@@ -175,7 +197,7 @@ public class DocumenterUneIntervention {
         contexte.exigerPermission(CONSIGNER, Role.ROLE_TS_INTERVENANT);
         ChampsDExercice champs = regles.consignation().champsDe(contexte);
         return referentiels.referentiel(contexte.etablissement(), NoteIntervention.REFERENTIEL_DU_TYPE)
-                .proposees(java.util.Optional.empty()).stream()
+                .proposees(Optional.empty()).stream()
                 .map(valeur -> Map.entry(valeur, regleDu(contexte, valeur.id())))
                 .filter(entree -> entree.getValue().estOuverteA(champs))
                 .map(entree -> new VueTypePermis(entree.getKey().id().valeur().toString(), entree.getKey().code(),
@@ -225,6 +247,8 @@ public class DocumenterUneIntervention {
         portee.exiger(contexte, CONSULTER, usager);
         Function<IdentifiantValeur, ValeurDeReferentiel> types = referentiels.resolveur(
                 contexte.etablissement(), NoteIntervention.REFERENTIEL_DU_TYPE);
+        Function<IdentifiantValeur, ValeurDeReferentiel> services = referentiels.resolveur(
+                contexte.etablissement(), NoteIntervention.REFERENTIEL_DU_SERVICE);
         Page<NoteIntervention> page = depot.notesDe(contexte, usager, pagination);
         Map<UUID, List<VueAddenda>> addenda = depot.addendaDe(contexte,
                         page.elements().stream().map(NoteIntervention::identifiant).toList()).stream()
@@ -235,7 +259,7 @@ public class DocumenterUneIntervention {
         Map<IdentifiantValeur, RegleDeConsignation> reglesParType = new HashMap<>();
         return page.transformer(note -> versVue(note, new Lecture(types.apply(note.type()),
                 reglesParType.computeIfAbsent(note.type(), type -> regleDu(contexte, type)), seuil,
-                addenda.getOrDefault(note.identifiant(), List.of()))));
+                addenda.getOrDefault(note.identifiant(), List.of()), note.service().map(services))));
     }
 
     /**
@@ -273,7 +297,7 @@ public class DocumenterUneIntervention {
 
     /** Ce qu'il faut, en plus de la note, pour la montrer. */
     private record Lecture(ValeurDeReferentiel type, RegleDeConsignation regle, Duration seuil,
-                           List<VueAddenda> addenda) {
+                           List<VueAddenda> addenda, Optional<ValeurDeReferentiel> service) {
     }
 
     private static VueNote versVue(NoteIntervention note, Lecture lecture) {
@@ -284,6 +308,8 @@ public class DocumenterUneIntervention {
                 note.noteRectifiee() == null ? null : note.noteRectifiee().toString(),
                 note.motifRectification(), note.auteur(), note.realiseeA(), note.consigneeA(),
                 note.estTardive(lecture.seuil()), note.delaiDeConsignation().toMinutes(),
-                lecture.regle().motifDeCorrectionExige(), lecture.addenda());
+                lecture.regle().motifDeCorrectionExige(), lecture.addenda(),
+                lecture.service().map(service -> new VueService(service.id().valeur().toString(),
+                        service.libelles().francais())).orElse(null));
     }
 }

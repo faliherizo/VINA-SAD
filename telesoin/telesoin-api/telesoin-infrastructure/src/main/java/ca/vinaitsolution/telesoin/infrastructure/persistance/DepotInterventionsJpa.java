@@ -82,6 +82,7 @@ public class DepotInterventionsJpa implements DepotInterventions {
         entite.setAuteur(note.auteur());
         entite.setRealiseeA(note.realiseeA());
         entite.setConsigneeA(note.consigneeA());
+        entite.setServiceValeurId(note.service().map(IdentifiantValeur::valeur).orElse(null));
         notes.save(entite);
     }
 
@@ -124,6 +125,7 @@ public class DepotInterventionsJpa implements DepotInterventions {
                 entite.getResume(), Duration.ofMinutes(entite.getDureeMinutes()),
                 entite.getAlerteLiee(), entite.getNoteRectifiee(), entite.getMotifRectification(),
                 entite.getAuteur(),
-                entite.getRealiseeA(), entite.getConsigneeA());
+                entite.getRealiseeA(), entite.getConsigneeA(),
+                entite.getServiceValeurId() == null ? null : new IdentifiantValeur(entite.getServiceValeurId()));
     }
 }

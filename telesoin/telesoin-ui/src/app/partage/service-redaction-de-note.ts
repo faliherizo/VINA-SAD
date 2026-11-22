@@ -18,6 +18,8 @@ export interface VueBrouillonDeNote {
   readonly ouvertA: string;
   readonly modifieA: string;
   readonly note: string | null;
+  /** Service offert au titre duquel l'intervention est faite, s'il est précisé (critère 3.6). */
+  readonly service: string | null;
 }
 
 /** Ce que la rédaction a produit jusqu'ici; tout peut manquer, le serveur ne l'exige qu'à l'inscription. */
@@ -25,6 +27,7 @@ export interface ContenuDeBrouillon {
   readonly type: string | null;
   readonly texte: string;
   readonly dureeMinutes: number | null;
+  readonly service: string | null;
 }
 
 /** Règle d'applicabilité d'un gabarit, dimension par dimension (critère 4.9). */
@@ -81,6 +84,12 @@ export class ServiceRedactionDeNote {
       this.http.get<ValeurDeReferentiel[]>(urlApi('/api/referentiels/contexte-d-intervention')),
       [],
     );
+    return valeurs.filter((valeur) => valeur.active);
+  }
+
+  /** Les services offerts actifs de l'établissement, au titre desquels une intervention se consigne (critère 3.6). */
+  async services(): Promise<readonly ValeurDeReferentiel[]> {
+    const valeurs = await this.lire(this.http.get<ValeurDeReferentiel[]>(urlApi('/api/referentiels/service-offert')), []);
     return valeurs.filter((valeur) => valeur.active);
   }
 

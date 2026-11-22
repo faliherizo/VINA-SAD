@@ -196,3 +196,5 @@ databaseChangeLog:
       file: db/changelog/099-consignation-des-plans-et-des-mesures.sql
   - include:
       file: db/changelog/100-notes-progressives-et-gabarits.sql
+  - include:
+      file: db/changelog/101-service-des-notes-d-intervention.sql

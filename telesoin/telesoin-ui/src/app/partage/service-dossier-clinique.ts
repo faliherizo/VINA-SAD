@@ -35,6 +35,8 @@ export interface VueNote {
   readonly motifDeCorrectionExige: boolean;
   /** Compléments rattachés, qui ne la rectifient pas (Devis 4.6). */
   readonly addenda: readonly VueAddenda[];
+  /** Service au titre duquel l'intervention a été faite, s'il a été précisé (critère 3.6). */
+  readonly service?: { readonly identifiant: string; readonly libelle: string } | null;
 }
 
 export interface VueAddenda {

@@ -19,6 +19,7 @@ import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
 import ca.vinaitsolution.telesoin.application.sante.ProblemesPourLesPlans;
 import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
+import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
@@ -211,5 +212,12 @@ public final class ConsignationDEssai {
     public String consigner(ContexteAutorisation qui, String type, Instant realiseeA) {
         return documenter.consigner(qui, new DocumenterUneIntervention.CommandeNote(rita.identifiant(),
                 typeDeNote(type), "Appel de suivi : saturation stable.", 15, null, realiseeA));
+    }
+
+    /** Une note consignée au titre du service offert de ce code (critère 3.6). */
+    public String consignerAuService(ContexteAutorisation qui, String type, String service, Instant realiseeA) {
+        return documenter.consigner(qui, new DocumenterUneIntervention.CommandeNote(rita.identifiant(),
+                typeDeNote(type), "Pansement refait.", 20, null, realiseeA,
+                referentiels.valeur(ICI, NoteIntervention.REFERENTIEL_DU_SERVICE, service)));
     }
 }

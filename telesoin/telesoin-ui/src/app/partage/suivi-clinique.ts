@@ -68,7 +68,9 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                   <strong>{{ note.libelleType }}</strong>
                   <span class="note__meta">
                     {{ note.realiseeA | date: 'medium' }} · {{ note.dureeMinutes }} min ·
-                    {{ note.auteur }}
+                    {{ note.auteur }}@if (note.service) {
+                      · {{ note.service.libelle }}
+                    }
                   </span>
                 </div>
                 <p class="note__resume">{{ note.resume }}</p>

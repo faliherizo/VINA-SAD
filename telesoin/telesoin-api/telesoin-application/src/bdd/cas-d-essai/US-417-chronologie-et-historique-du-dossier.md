@@ -24,3 +24,4 @@ Instant fixe : le 20 novembre 2026, établissement au fuseau America/Toronto.
 | CE-11 | Fiche usager révisée, note rectifiée, plan révisé, consentement révoqué | Lire l'historique | Chaque modification avec son auteur et son instant, la plus récente d'abord; la fiche champ par champ | Historique des modifications (3.4) |
 | CE-12 | Le même historique | Le filtrer sur la rubrique « fiche de l'usager » | Les seules versions de la fiche | Filtres de l'historique |
 | CE-13 | Toute lecture | Lire la chronologie, puis l'historique | Un acte journalisé chacun, l'usager nommé | Lecture journalisée (ADR-0031) |
+| CE-14 | Une note consignée au titre du service « Soins infirmiers », une autre sans service | L'intervenante filtre la chronologie sur ce service | Le service est offert en filtre; seule la note de ce service est retenue, avec son service | Note rattachée à un service, filtre « service » (3.6) |

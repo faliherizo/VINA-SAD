@@ -139,6 +139,22 @@ const DUREE_PAR_DEFAUT = '10';
         </select>
       </label>
 
+      <!-- Critère 3.6 : le service rattache la note au filtre « service » de la chronologie; facultatif. -->
+      <label class="ts-champ">
+        <span class="ts-champ__intitule">Service</span>
+        <select
+          id="service-de-note"
+          class="ts-champ__controle"
+          (change)="choisirLeService($event)"
+          (blur)="sauvegarderSiModifie()"
+        >
+          <option value="" [selected]="serviceChoisi() === ''">Non précisé</option>
+          @for (service of services(); track service.id) {
+            <option [value]="service.id" [selected]="service.id === serviceChoisi()">{{ service.libelle }}</option>
+          }
+        </select>
+      </label>
+
       <label class="ts-champ court">
         <span class="ts-champ__intitule">Durée (min)</span>
         <input
@@ -315,6 +331,8 @@ export class RedactionDeNote implements SaisieProtegee {
 
   protected readonly brouillons = signal<readonly VueBrouillonDeNote[]>([]);
   protected readonly contextes = signal<readonly ValeurDeReferentiel[]>([]);
+  protected readonly services = signal<readonly ValeurDeReferentiel[]>([]);
+  protected readonly serviceChoisi = signal('');
   protected readonly gabarits = signal<readonly VueGabaritDeNote[]>([]);
   protected readonly contexteChoisi = signal('');
   protected readonly gabaritChoisi = signal('');
@@ -357,6 +375,7 @@ export class RedactionDeNote implements SaisieProtegee {
       }
     });
     void this.service.contextes().then((contextes) => this.contextes.set(contextes));
+    void this.service.services().then((services) => this.services.set(services));
   }
 
   aDesModificationsNonEnregistrees(): boolean {
@@ -384,6 +403,11 @@ export class RedactionDeNote implements SaisieProtegee {
 
   protected choisirLeType(evenement: Event): void {
     this.typeChoisi.set((evenement.target as HTMLSelectElement).value);
+    this.marquerModifie();
+  }
+
+  protected choisirLeService(evenement: Event): void {
+    this.serviceChoisi.set((evenement.target as HTMLSelectElement).value);
     this.marquerModifie();
   }
 
@@ -508,7 +532,12 @@ export class RedactionDeNote implements SaisieProtegee {
   }
 
   private contenu(): ContenuDeBrouillon {
-    return { type: this.typeChoisi(), texte: this.texte(), dureeMinutes: this.minutes() };
+    return {
+      type: this.typeChoisi(),
+      texte: this.texte(),
+      dureeMinutes: this.minutes(),
+      service: this.serviceChoisi() || null,
+    };
   }
 
   private minutes(): number | null {
@@ -520,6 +549,7 @@ export class RedactionDeNote implements SaisieProtegee {
     this.courant.set(brouillon);
     this.texte.set(brouillon.texte);
     this.duree.set(brouillon.dureeMinutes === null ? DUREE_PAR_DEFAUT : String(brouillon.dureeMinutes));
+    this.serviceChoisi.set(brouillon.service ?? '');
     if (brouillon.type !== null && this.typesPermis().some((type) => type.identifiant === brouillon.type)) {
       this.typeChoisi.set(brouillon.type);
     }
@@ -531,6 +561,7 @@ export class RedactionDeNote implements SaisieProtegee {
     this.courant.set(null);
     this.texte.set('');
     this.duree.set(DUREE_PAR_DEFAUT);
+    this.serviceChoisi.set('');
     this.modifie.set(false);
     this.etat.set(annonce);
   }

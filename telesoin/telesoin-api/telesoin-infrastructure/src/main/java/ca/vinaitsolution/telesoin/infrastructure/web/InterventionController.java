@@ -47,8 +47,9 @@ public class InterventionController {
     }
 
     /** @param type identifiant d'une valeur de {@code /api/referentiels/type-d-intervention} */
+    /** Le service, facultatif, est une valeur active du référentiel des services offerts (critère 3.6). */
     public record DemandeNote(@NotNull UUID type, @NotBlank String resume,
-                              @Min(1) int dureeMinutes, UUID alerteLiee, Instant realiseeA) {
+                              @Min(1) int dureeMinutes, UUID alerteLiee, Instant realiseeA, UUID service) {
     }
 
     /**
@@ -79,7 +80,7 @@ public class InterventionController {
         String identifiant = documenterUneIntervention.consigner(contexte(requete),
                 new DocumenterUneIntervention.CommandeNote(new IdentifiantUsager(identifiantUsager),
                         demande.type(), demande.resume(), demande.dureeMinutes(),
-                        demande.alerteLiee(), demande.realiseeA()));
+                        demande.alerteLiee(), demande.realiseeA(), demande.service()));
         return new EspaceUsagerController.Accuse(identifiant, "Intervention consignée.");
     }
 

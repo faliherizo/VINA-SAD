@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -284,5 +285,55 @@ class DocumenterUneInterventionTest {
                 .isInstanceOf(AccesRefuse.class);
         assertThatThrownBy(() -> documenter.charge(sansDroit, 30))
                 .isInstanceOf(AccesRefuse.class);
+    }
+
+    private UUID soins() {
+        return referentiels.valeur(CAPITALE, ReferentielsDeLOrganisation.SERVICE_OFFERT, "SOINS_INFIRMIERS");
+    }
+
+    private String consignerAuService(UUID service) {
+        return documenter.consigner(intervenante(), new DocumenterUneIntervention.CommandeNote(
+                USAGER, appel(), "Pansement refait.", 20, null, null, service));
+    }
+
+    @Test
+    @DisplayName("une note se consigne au titre d'un service, relu avec son libellé; sans service, elle n'en a pas")
+    void auTitreDUnService() {
+        ouvrirUnEpisode();
+
+        String auService = consignerAuService(soins());
+        String sans = consigner("Appel de courtoisie.", 5);
+
+        assertThat(notes()).filteredOn(vue -> vue.identifiant().equals(auService)).singleElement()
+                .satisfies(vue -> assertThat(vue.service()).isEqualTo(
+                        new DocumenterUneIntervention.VueService(soins().toString(), "Soins infirmiers")));
+        assertThat(notes()).filteredOn(vue -> vue.identifiant().equals(sans)).singleElement()
+                .satisfies(vue -> assertThat(vue.service()).isNull());
+    }
+
+    @Test
+    @DisplayName("le service doit être une valeur active des services offerts de l'établissement")
+    void serviceInconnuOuInactif() {
+        ouvrirUnEpisode();
+
+        assertThatThrownBy(() -> consignerAuService(appel())).isInstanceOf(RessourceIntrouvable.class)
+                .hasMessageContaining("service-offert");
+        assertThatThrownBy(() -> consignerAuService(UUID.randomUUID())).isInstanceOf(RessourceIntrouvable.class);
+        referentiels.desactiver(CAPITALE, ReferentielsDeLOrganisation.SERVICE_OFFERT, soins());
+        assertThatThrownBy(() -> consignerAuService(soins())).isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining("Soins infirmiers");
+        assertThat(notes()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("une rectification garde le service de la note qu'elle corrige")
+    void rectificationAuService() {
+        ouvrirUnEpisode();
+        String originale = consignerAuService(soins());
+
+        String rectification = documenter.rectifier(intervenante(), originale, RECTIFICATION);
+
+        assertThat(notes()).filteredOn(vue -> vue.identifiant().equals(rectification)).singleElement()
+                .satisfies(vue -> assertThat(vue.service().libelle()).isEqualTo("Soins infirmiers"));
     }
 }

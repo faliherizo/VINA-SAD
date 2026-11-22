@@ -148,6 +148,26 @@ class ConsulterLeDossierChronologiqueTest {
         }
 
         @Test
+        @DisplayName("une note consignée au titre d'un service porte ce service, et le filtre « service » la retient")
+        void noteAuService() {
+            String auService = essai.banc.consignerAuService(essai.infirmiere, "APPEL_TELEPHONIQUE",
+                    "SOINS_INFIRMIERS", MAINTENANT.minus(Duration.ofHours(2)));
+            String sansService = note(MAINTENANT.minus(Duration.ofHours(1)));
+
+            Resultat<VueElement> lue = chronologie(essai.infirmiere);
+            VueElement rattachee = lue.page().elements().stream()
+                    .filter(element -> element.identifiant().equals(auService)).findFirst().orElseThrow();
+            assertThat(rattachee.service().libelle()).isEqualTo("Soins infirmiers");
+            assertThat(lue.services()).extracting(ConsulterLeDossierChronologique.VueValeur::libelle)
+                    .containsExactly("Soins infirmiers");
+
+            Criteres duService = new Criteres(Set.of(), null, null, null, null, null,
+                    rattachee.service().identifiant(), null);
+            assertThat(chronologie(essai.infirmiere, duService).page().elements())
+                    .extracting(VueElement::identifiant).contains(auService).doesNotContain(sansService);
+        }
+
+        @Test
         @DisplayName("une note tardive, rectifiée et complétée garde ses liens et ses signalements")
         void notes() {
             String note = note(MAINTENANT.minus(Duration.ofDays(2)));

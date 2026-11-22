@@ -97,7 +97,14 @@ test.describe('Rédaction progressive d’une note (critères 4.5 et 4.9)', () =
     // Inscription : un geste explicite, après quoi la page repart d'une note blanche.
     await texte.fill('Constat : plaie propre.\nInterventions : pansement.\nSuite à donner : revoir jeudi.');
     await bloc.getByRole('spinbutton', { name: 'Durée (min)' }).fill('25');
+    // Critère 3.6 : la note se rattache, si on le précise, au service au titre duquel l'intervention est faite.
+    const service = bloc.getByRole('combobox', { name: 'Service' });
+    await expect(service.locator('option').first()).toHaveText('Non précisé');
+    const enregistrement = page.waitForRequest((requete) => requete.method() === 'PUT'
+      && requete.url().includes('/brouillons/') && (requete.postDataJSON() as { service: string | null }).service !== null);
+    await service.selectOption({ label: 'Soins infirmiers' });
     await bloc.getByRole('button', { name: 'Inscrire la note' }).click();
+    expect(((await enregistrement).postDataJSON() as { service: string }).service).toBeTruthy();
     await expect(etat).toContainText('Note inscrite au dossier.');
     await expect(texte).toHaveValue('');
     await verifierLEtat(page, 'Dossier — note inscrite');

@@ -54,12 +54,18 @@ public class NoteInterventionJpa {
     @Column(name = "consignee_a", nullable = false, updatable = false)
     private Instant consigneeA;
 
+    /** Valeur du référentiel « service-offert », facultative (critère 3.6). */
+    @Column(name = "service_valeur_id", updatable = false)
+    private UUID serviceValeurId;
+
     public UUID getIdentifiant() { return identifiant; }
     public void setIdentifiant(UUID identifiant) { this.identifiant = identifiant; }
     public UUID getUsagerId() { return usagerId; }
     public void setUsagerId(UUID usagerId) { this.usagerId = usagerId; }
     public String getEtablissement() { return etablissement; }
     public void setEtablissement(String etablissement) { this.etablissement = etablissement; }
+    public UUID getServiceValeurId() { return serviceValeurId; }
+    public void setServiceValeurId(UUID serviceValeurId) { this.serviceValeurId = serviceValeurId; }
     public UUID getTypeValeurId() { return typeValeurId; }
     public void setTypeValeurId(UUID typeValeurId) { this.typeValeurId = typeValeurId; }
     public String getResume() { return resume; }

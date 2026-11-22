@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.domain.chronologie.ComplementDElement;
 import ca.vinaitsolution.telesoin.domain.chronologie.ElementDeChronologie;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.Prestation;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLHistorique;
@@ -32,8 +33,9 @@ import java.util.stream.Collectors;
 
 /**
  * Les notes d'intervention dans la chronologie et l'historique du dossier (critères 3.4, 3.6 et 4.6 du
- * Devis, ADR-0042), sous les droits de leur propre lecture : la consultation du dossier et la portée
- * d'équipe sur l'usager ({@link DocumenterUneIntervention#notesDe}).
+ * Devis, ADR-0042), avec le service au titre duquel l'intervention a été faite, sous les droits de leur
+ * propre lecture : la consultation du dossier et la portée d'équipe sur l'usager
+ * ({@link DocumenterUneIntervention#notesDe}).
  *
  * <p>Chaque note garde ses liens : la rectification renvoie à la note qu'elle corrige, avec son motif; la
  * note corrigée reste lisible, signalée « rectifiée depuis »; les addenda se lisent sous leur note; la
@@ -119,7 +121,8 @@ public class NotesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriqu
                 notes.stream().map(NoteIntervention::identifiant).toList()).stream()
                 .collect(Collectors.groupingBy(AddendaDeNote::note));
         return new Lecture(notes, addenda, referentiels.resolveur(contexte.etablissement(),
-                NoteIntervention.REFERENTIEL_DU_TYPE));
+                NoteIntervention.REFERENTIEL_DU_TYPE), referentiels.resolveur(contexte.etablissement(),
+                NoteIntervention.REFERENTIEL_DU_SERVICE));
     }
 
     private static ElementDeChronologie element(NoteIntervention note, Lecture lecture, Set<UUID> rectifiees,
@@ -129,6 +132,7 @@ public class NotesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriqu
                 new ElementDeChronologie.Contenu(lecture.type(note), note.resume()),
                 new ElementDeChronologie.Imputation(note.auteur(), Optional.empty(), note.realiseeA(),
                         note.consigneeA()));
+        element = element.porte(lecture.prestation(note));
         if (note.estTardive(tardive)) {
             element = element.signale(Signalement.TARDIVE);
         }
@@ -152,12 +156,19 @@ public class NotesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriqu
         return note.motifRectification() == null ? "aucun motif consigné" : note.motifRectification();
     }
 
-    /** Les notes lues, leurs addenda, et le libellé de chaque type. */
+    /** Les notes lues, leurs addenda, et le libellé de chaque type et de chaque service. */
     private record Lecture(List<NoteIntervention> notes, Map<UUID, List<AddendaDeNote>> addenda,
-                           Function<IdentifiantValeur, ValeurDeReferentiel> types) {
+                           Function<IdentifiantValeur, ValeurDeReferentiel> types,
+                           Function<IdentifiantValeur, ValeurDeReferentiel> services) {
 
         String type(NoteIntervention note) {
             return types.apply(note.type()).libelles().francais();
+        }
+
+        /** Le service de la note, que le filtre « service » retient (critère 3.6); aucun s'il n'a pas été précisé. */
+        Prestation prestation(NoteIntervention note) {
+            return note.service().map(services).map(service -> Prestation.duService(new Prestation.Valeur(
+                    service.id().valeur().toString(), service.libelles().francais()))).orElse(Prestation.AUCUNE);
         }
 
         List<AddendaDeNote> addendaDe(NoteIntervention note) {

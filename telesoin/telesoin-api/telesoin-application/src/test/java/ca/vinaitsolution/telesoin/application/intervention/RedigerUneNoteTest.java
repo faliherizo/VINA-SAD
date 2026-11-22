@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.application.doubles.NotesProgressivesEnMemoire
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.questionnaire.CiblerUnFormulaire;
 import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
+import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.StatutDeBrouillon;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
@@ -145,6 +146,23 @@ class RedigerUneNoteTest {
                     });
             assertThat(brouillons.contenu.get(ouvert.identifiant()).statut()).isEqualTo(StatutDeBrouillon.INSCRIT);
             assertThat(rediger.mesBrouillons(essai.infirmiere, rita())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("garde le service choisi et le transmet à la note inscrite (critère 3.6)")
+        void inscriptionAuService() {
+            UUID soins = essai.referentiels.valeur(ICI, NoteIntervention.REFERENTIEL_DU_SERVICE, "SOINS_INFIRMIERS");
+            BrouillonDeNote ouvert = ouvrirVide(essai.infirmiere);
+            BrouillonDeNote.Contenu complet = complet();
+            rediger.enregistrer(essai.infirmiere, rita(), ouvert.identifiant(), new BrouillonDeNote.Contenu(
+                    complet.type(), complet.texte(), complet.dureeMinutes(), null, new IdentifiantValeur(soins)));
+            assertThat(rediger.reprendre(essai.infirmiere, rita(), ouvert.identifiant()).contenu().service())
+                    .isEqualTo(new IdentifiantValeur(soins));
+
+            rediger.inscrire(essai.infirmiere, rita(), ouvert.identifiant());
+
+            assertThat(essai.documenter.notesDe(essai.infirmiere, rita(), Pagination.premiere()).elements())
+                    .singleElement().satisfies(vue -> assertThat(vue.service().libelle()).isEqualTo("Soins infirmiers"));
         }
 
         @Test
