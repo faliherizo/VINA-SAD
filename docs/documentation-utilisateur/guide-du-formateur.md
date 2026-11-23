@@ -419,6 +419,16 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Première intervention d'une demande** — Quand l'intervention découle d'une demande de services, le premier service rendu, même en partie, constate la première intervention de la demande : il n'est plus nécessaire de la déclarer à la main.
 - **En cas de difficulté** — « Ce service n'a pas été entièrement réalisé : choisissez le motif qui le justifie » : choisissez un motif. « Un service se confirme une fois rendu » : sa fin est encore à venir. « Ce service est déjà confirmé » : proposez plutôt une correction. « On n'approuve pas sa propre correction » : une autre personne en décide.
 
+## Facturation des prestataires : tarifs, factures et rapprochement (module `facturation`)
+
+### Écran « Factures des prestataires » — web, `/factures-des-prestataires`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Rapprocher les factures des prestataires (EÉSAD, résidences, fournisseurs) avec ce qui était autorisé et ce qui a été réalisé : chaque ligne facturée est confrontée à l'entente et à son tarif, au mandat confié au prestataire pour l'usager, et au service réalisé ce jour-là.
+- **Tarifs** — Choisissez le prestataire, puis, pour une de ses ententes, le service, l'unité (heure ou visite), le prix unitaire et la date de début. Un tarif ne se modifie pas : un nouveau tarif prend le relais.
+- **Importer une facture** — Indiquez le numéro et la période facturée, puis le fichier : une ligne d'en-tête « nam;date;service;quantite;montant », puis une ligne par service (date AAAA-MM-JJ, montant en dollars). Une ligne illisible ou hors période fait refuser l'import, en disant laquelle.
+- **Lire les écarts et décider** — « Détail » montre chaque ligne, le montant facturé et le montant au tarif, et ses écarts en clair : usager ou service inconnu, hors entente, non autorisé, non réalisé, quantité excédentaire, sans tarif, montant hors tarif, déjà facturé. Approuvez — un motif est exigé si des écarts demeurent — ou contestez avec un motif. La décision est définitive et journalisée.
+
 ## Interfaces HL7 v2 avec les systèmes du réseau et changements de situation (module `interfaces`)
 
 ### Écran « Suivi des interfaces » — web, `/interfaces`

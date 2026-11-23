@@ -116,6 +116,10 @@ public enum ActeJournalise {
     SUSPENDRE_APRES_UN_CHANGEMENT_DE_SITUATION("Suspension des services à la suite d'un changement de situation", true),
     ECARTER_UN_CHANGEMENT_DE_SITUATION("Changement de situation écarté", true),
     CONSULTER_LES_DOUBLONS_D_USAGERS("Consultation des doublons d'usagers", true),
+    ADMINISTRER_LES_TARIFS("Ajout d'un tarif à une entente de prestataire", false),
+    IMPORTER_UNE_FACTURE("Import et rapprochement d'une facture de prestataire", true),
+    CONSULTER_LES_FACTURES("Consultation des factures de prestataires et de leurs écarts", true),
+    DECIDER_UNE_FACTURE("Décision sur une facture de prestataire : approuvée ou contestée", true),
     DECIDER_UN_DOUBLON_D_USAGERS("Décision sur un doublon d'usagers : fusion, écart ou annulation", true),
 
     /**

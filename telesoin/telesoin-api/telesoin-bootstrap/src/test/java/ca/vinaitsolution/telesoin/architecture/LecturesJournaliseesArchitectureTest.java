@@ -83,6 +83,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("demande", "demandes de services : motif, besoins, usager visé"),
             Map.entry("donnees", "export et destruction de toutes les données de l'établissement"),
             Map.entry("piecejointe", "pièces jointes au dossier : consultation et téléchargement journalisés (ADR-0061)"),
+            Map.entry("facturation", "factures de prestataires : lignes nominatives (NAM), consultation, import et "
+                    + "décision journalisés (ADR-0067)"),
             Map.entry("interfacage", "messages d'interface et changements de situation : lecture du contenu et des "
                     + "changements journalisée; tableau de suivi sans renseignement de santé (ADR-0063)"),
             Map.entry("cles", "registre du cycle de vie des clés, sans renseignement de santé; consultation journalisée "
@@ -157,6 +159,7 @@ class LecturesJournaliseesArchitectureTest {
 
     /** Méthode (classe.méthode) laissée sans trace → pourquoi ce n'est pas une lecture à journaliser. */
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
+            Map.entry("RapprocherLesFactures.tarifs", CONFIGURATION + " : tarifs des ententes (ADR-0067)"),
             Map.entry("SuivreLesInterfaces.tableau", DENOMBREMENT + " : volumes et délais par flux (ADR-0063)"),
             Map.entry("SuivreLesInterfaces.messages", "provenance, statut et diagnostic des messages, sans leur contenu "
                     + "ni l'identifiant d'un usager (ADR-0063)"),

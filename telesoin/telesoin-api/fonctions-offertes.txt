@@ -43,6 +43,7 @@ ecran WEB /exploitation/modules
 ecran WEB /exploitation/notes-de-version
 ecran WEB /exploitation/soutien
 ecran WEB /extraction
+ecran WEB /factures-des-prestataires
 ecran WEB /gouvernance-ia
 ecran WEB /horaire-des-rappels
 ecran WEB /horaires
@@ -182,6 +183,9 @@ http GET /api/extraction/{nomDuJeu}.csv
 http GET /api/extraction/{nomDuJeu}.json
 http GET /api/extraction/{nomDuJeu}.pdf
 http GET /api/extraction/{nomDuJeu}.xlsx
+http GET /api/facturation/factures
+http GET /api/facturation/factures/{facture}
+http GET /api/facturation/partenaires/{partenaire}/tarifs
 http GET /api/formulaires
 http GET /api/formulaires/usagers/{usager}/applicables
 http GET /api/formulaires/usagers/{usager}/fiches
@@ -424,6 +428,9 @@ http POST /api/exploitation/modeles-de-parametrage
 http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions
 http POST /api/exploitation/notes-de-version
 http POST /api/exploitation/notes-de-version/{note}/publication
+http POST /api/facturation/factures
+http POST /api/facturation/factures/{facture}/decision
+http POST /api/facturation/partenaires/{partenaire}/tarifs
 http POST /api/fin-de-contrat/accuse-de-reception
 http POST /api/formulaires/usagers/{usager}/fiches/{fiche}/correction
 http POST /api/formulaires/usagers/{usager}/saisies/{saisie}/finalisation
@@ -586,6 +593,7 @@ module demandes
 module dossier-sante
 module education
 module espace-usager
+module facturation
 module horaires
 module ia-assistance
 module identite

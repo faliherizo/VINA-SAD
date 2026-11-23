@@ -254,6 +254,14 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/planification/routes').then((module) => module.Routes),
   },
   {
+    // Critère 9.1 (ADR-0067) : tarifs des ententes et factures des prestataires, rapprochées.
+    path: 'factures-des-prestataires',
+    title: 'Factures des prestataires — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/facturation/factures-des-prestataires').then((module) => module.FacturesDesPrestataires),
+  },
+  {
     // Critère 19.12 (ADR-0063) : suivi des interfaces HL7 v2, diagnostic et reprise des messages.
     path: 'interfaces',
     title: 'Suivi des interfaces — VINA TÉLÉSOIN',

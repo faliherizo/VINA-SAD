@@ -271,6 +271,8 @@ public class ConfigurationRoles {
                         // ADR-0063 : suivi des interfaces, reprise, lecture d'un message, changements de situation.
                         "interfaces.suivi.consulter", "interfaces.messages.reprendre", "interfaces.messages.lire",
                         "interfaces.situations.traiter",
+                        // ADR-0067 : tarifs des ententes et factures des prestataires.
+                        "facturation.factures.rapprocher",
                         // ADR-0065 : la file des doublons d'usagers.
                         "usager.doublons.gerer")),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",

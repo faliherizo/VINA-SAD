@@ -343,6 +343,17 @@ public class ConfigurationModules {
     }
 
     /**
+     * Facturation des prestataires (critère 9.1 du Devis, ADR-0067) : tarifs des ententes, factures importées et
+     * rapprochées avec l'autorisé (ententes, mandats) et le réalisé (services rendus), décision motivée. Au-dessus des
+     * services rendus et des partenaires, qu'elle lit par un port.
+     */
+    @Bean
+    public DescripteurDeModule moduleFacturation() {
+        return DescripteurDeModule.declarer("facturation", VERSION, Set.of("services-rendus", "partenaires"),
+                Set.of("facturation"), false).avecPermissions("factures.rapprocher");
+    }
+
+    /**
      * Partenaires, portail partenaire et mandats (critères 2.4 et 8.1 à 8.6 du Devis, ADR-0047). Au-dessus des
      * demandes : un mandat naît de l'acceptation d'une orientation, et les demandes confiées se lisent par leurs
      * ports. Les types de prestataires et leurs règles (portail, confirmation des services) et les natures de

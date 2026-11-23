@@ -1,0 +1,28 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/factures-des-prestataires",
+      "titre": "Factures des prestataires",
+      "pourQui": "Pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Rapprocher les factures des prestataires (EÉSAD, résidences, fournisseurs) avec ce qui était autorisé et ce qui a été réalisé : chaque ligne facturée est confrontée à l'entente et à son tarif, au mandat confié au prestataire pour l'usager, et au service réalisé ce jour-là."
+        },
+        {
+          "titre": "Tarifs",
+          "texte": "Choisissez le prestataire, puis, pour une de ses ententes, le service, l'unité (heure ou visite), le prix unitaire et la date de début. Un tarif ne se modifie pas : un nouveau tarif prend le relais."
+        },
+        {
+          "titre": "Importer une facture",
+          "texte": "Indiquez le numéro et la période facturée, puis le fichier : une ligne d'en-tête « nam;date;service;quantite;montant », puis une ligne par service (date AAAA-MM-JJ, montant en dollars). Une ligne illisible ou hors période fait refuser l'import, en disant laquelle."
+        },
+        {
+          "titre": "Lire les écarts et décider",
+          "texte": "« Détail » montre chaque ligne, le montant facturé et le montant au tarif, et ses écarts en clair : usager ou service inconnu, hors entente, non autorisé, non réalisé, quantité excédentaire, sans tarif, montant hors tarif, déjà facturé. Approuvez — un motif est exigé si des écarts demeurent — ou contestez avec un motif. La décision est définitive et journalisée."
+        }
+      ]
+    }
+  ]
+}

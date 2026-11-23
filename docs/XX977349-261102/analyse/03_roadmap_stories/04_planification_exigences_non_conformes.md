@@ -205,7 +205,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 9.1 | Assure que les services facturés concordent avec les services autorisés et réalisés lorsque… | ❌ | G | US-422 | ⏳ À traiter | Facturé non tenu : modèle des ententes et import des factures à définir |
+| 9.1 | Assure que les services facturés concordent avec les services autorisés et réalisés lorsque… | ❌ → 🟡 | G | US-422 | 🟡 Fait (format d'hypothèse) | Tarifs, import TFP1, rapprochement automatique et décision (ADR-0067); reste le format réel des factures |
 
 #### 10. Communications
 

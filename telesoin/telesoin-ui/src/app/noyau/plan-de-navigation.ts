@@ -199,6 +199,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Optimiser, verrouiller, réaffecter; lire les routes et les interventions non affectées',
       },
       {
+        libelle: 'Factures des prestataires',
+        chemin: '/factures-des-prestataires',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Tarifs des ententes, import et rapprochement des factures, décision',
+      },
+      {
         libelle: 'Changements de situation',
         chemin: '/changements-de-situation',
         roles: ['ROLE_TS_PILOTAGE'],
