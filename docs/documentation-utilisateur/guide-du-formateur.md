@@ -329,6 +329,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Déplacer ou annuler une occurrence** — « Déplacer » donne un nouveau début à une seule occurrence; ses participants sont recontrôlés. « Annuler » demande un motif; l'occurrence annulée reste visible à l'agenda. Les autres occurrences de la série ne changent pas.
 - **Compétences d'un intervenant** — En consultant l'agenda d'un intervenant, la section « Compétences reconnues » permet au pilotage de reconnaître ou de retirer une compétence. La liste des compétences, des modes et des priorités se règle à l'écran Référentiels.
 - **En cas de difficulté** — « La durée de l'intervention dépasse sa fenêtre horaire » : élargissez la fenêtre ou raccourcissez la durée. « Une intervention se planifie à compter d'aujourd'hui » : choisissez un premier jour à venir. « Cet intervenant n'est membre d'aucune de vos équipes » : votre rôle limite la planification à vos équipes.
+- **Relier un appel au service rendu** — Pour un appel ou une téléconsultation planifiés, ouvrez « Service rendu » : les appels tenus avec l'usager ce jour-là y sont proposés. « Relier » rattache l'appel à l'intervention; « Reprendre ces heures » copie le début, la fin et la durée de la conversation dans le constat, que vous confirmez ensuite.
 
 ### Écran « Continuité des suivis » — web, `/continuite`
 

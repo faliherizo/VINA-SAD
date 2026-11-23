@@ -78,6 +78,7 @@ d'architecture avant le début de la release concernée.
 | [0071](ADR-0071-facture-dans-la-file-des-ecarts.md) | Le service facturé (lignes des factures de prestataires) rejoint la file des écarts : rattaché par usager, jour et service; une ligne discordante fait écart; facturé sans occurrence listé à part | Devis 7.4 | Lot G3 (US-427) | R1 |
 | [0072](ADR-0072-anomalies-de-planification.md) | Anomalies de planification relevées pour les responsables : non assignée, impossible à placer (raison du plan de routes), chevauchement d'un même intervenant | Devis 6.7 | Lot H5 (US-428) | R1 |
 | [0073](ADR-0073-modification-de-route-a-la-main.md) | Modifier une route à la main : ordre et visites amenées, heures recalculées, refus hors fenêtre, quart ou compétence; boutons plutôt que glisser-déposer seul (WCAG 2.5.7) (Liquibase 115) | Devis 6.2 | Lot H6 (US-429) | R1 |
+| [0074](ADR-0074-appels-relies-aux-occurrences.md) | Relier un appel tenu avec l'usager le jour même à l'occurrence planifiée; ses heures de conversation se reprennent dans le constat (Liquibase 116) | Devis 5.8 | Lot E8 (US-430) | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

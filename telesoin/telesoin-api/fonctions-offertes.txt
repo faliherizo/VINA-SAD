@@ -304,6 +304,7 @@ http GET /api/second-facteur
 http GET /api/services-rendus/corrections
 http GET /api/services-rendus/ecarts
 http GET /api/services-rendus/occurrences/{occurrence}
+http GET /api/services-rendus/occurrences/{occurrence}/appels
 http GET /api/services-rendus/partenaire/occurrences
 http GET /api/services-rendus/suivi-des-interventions
 http GET /api/session
@@ -529,6 +530,7 @@ http POST /api/second-facteur
 http POST /api/second-facteur/codes-de-secours
 http POST /api/second-facteur/confirmation
 http POST /api/services-rendus/occurrences/{occurrence}
+http POST /api/services-rendus/occurrences/{occurrence}/appels
 http POST /api/services-rendus/{service}/corrections
 http POST /api/services-rendus/{service}/corrections/{numero}/decision
 http POST /api/session

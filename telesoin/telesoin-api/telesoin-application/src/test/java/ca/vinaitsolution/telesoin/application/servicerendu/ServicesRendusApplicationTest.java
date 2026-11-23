@@ -52,6 +52,9 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceFacture;
 import java.util.ArrayList;
+import ca.vinaitsolution.telesoin.domain.servicerendu.AppelTenu;
+import ca.vinaitsolution.telesoin.domain.servicerendu.DepotLiensDAppel;
+import ca.vinaitsolution.telesoin.domain.servicerendu.LienDAppel;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -109,6 +112,7 @@ class ServicesRendusApplicationTest {
     private IdentifiantUsager louise;
     private UUID demande;
     private OccurrencePrevue visite;
+    private SourcesDesServicesRendus sources;
     private final List<ServiceFacture> facturees = new ArrayList<>();
 
     @BeforeEach
@@ -133,7 +137,7 @@ class ServicesRendusApplicationTest {
         premieres = new ServicesRendusEnMemoire.Premieres();
         mandats = new ServicesRendusEnMemoire.Mandats();
         AtomicLong compteur = new AtomicLong();
-        SourcesDesServicesRendus sources = new SourcesDesServicesRendus(services,
+        sources = new SourcesDesServicesRendus(services,
                 new SourcesDesServicesRendus.Ailleurs(occurrences, autorisations, premieres, organisation, usagers,
                         mandats),
                 referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
@@ -751,6 +755,83 @@ class ServicesRendusApplicationTest {
             assertThatThrownBy(() -> confirmer.confirmer(julie, visite.identifiant().toString(),
                     realise(ModeDeConfirmation.PAR_LE_PARTENAIRE, null))).isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("n'est pas offert");
+        }
+    }
+
+    @Nested
+    @DisplayName("Appels reliés aux occurrences planifiées (5.8, ADR-0074)")
+    class Appels {
+
+        private final List<AppelTenu> tenus = new ArrayList<>();
+        private final List<LienDAppel> lies = new ArrayList<>();
+        private RelierLesAppels relier;
+
+        @BeforeEach
+        void preparer() {
+            relier = new RelierLesAppels(sources, (contexte, usager, periode) -> tenus.stream()
+                    .filter(appel -> appel.usager().equals(usager))
+                    .filter(appel -> !appel.ouvertA().isBefore(periode.debut()) && appel.ouvertA().isBefore(periode.fin()))
+                    .toList(), new DepotLiensDAppel() {
+                        @Override
+                        public void lier(LienDAppel lien) {
+                            lies.add(lien);
+                        }
+
+                        @Override
+                        public List<LienDAppel> deLOccurrence(ContexteAutorisation contexte, UUID occurrence) {
+                            return lies.stream().filter(lien -> lien.occurrence().equals(occurrence)).toList();
+                        }
+                    });
+        }
+
+        private AppelTenu appel(IdentifiantUsager usager, LocalDateTime ouvert, int minutes) {
+            Instant debut = ouvert.atZone(TORONTO).toInstant();
+            AppelTenu appel = new AppelTenu(UUID.randomUUID(), usager, debut, Optional.of(debut.plusSeconds(30)),
+                    Optional.of(debut.plusSeconds(30 + 60L * minutes)), true);
+            tenus.add(appel);
+            return appel;
+        }
+
+        @Test
+        @DisplayName("les appels du jour avec l'usager sont proposés; relié, un appel donne les heures de la conversation")
+        void relier() {
+            AppelTenu duJour = appel(louise, HIER.atTime(9, 2), 25);
+            appel(louise, HIER.minusDays(1).atTime(9, 0), 10);
+            appel(new IdentifiantUsager(UUID.randomUUID()), HIER.atTime(9, 0), 10);
+
+            RelierLesAppels.VueAppelsDeLOccurrence avant = relier.appels(infA, visite.identifiant().toString());
+            assertThat(avant.relies()).isEmpty();
+            assertThat(avant.candidats()).singleElement().satisfies(candidat -> {
+                assertThat(candidat.appel()).isEqualTo(duJour.appel().toString());
+                assertThat(candidat.debut()).isEqualTo("2027-03-01T09:02:30");
+                assertThat(candidat.minutes()).isEqualTo(25);
+                assertThat(candidat.avecVideo()).isTrue();
+            });
+
+            RelierLesAppels.VueAppelsDeLOccurrence apres = relier.relier(infA, visite.identifiant().toString(),
+                    duJour.appel());
+            relier.relier(infA, visite.identifiant().toString(), duJour.appel());
+            assertThat(apres.relies()).extracting(RelierLesAppels.VueAppelTenu::appel)
+                    .containsExactly(duJour.appel().toString());
+            assertThat(apres.candidats()).isEmpty();
+            assertThat(lies).as("relier deux fois ne relie qu'une fois").hasSize(1);
+            assertThat(lies.getFirst().par()).isEqualTo("inf.a");
+        }
+
+        @Test
+        @DisplayName("un appel d'un autre jour ou d'un autre usager ne se relie pas; un appel sans réponse n'a pas d'heures")
+        void refus() {
+            AppelTenu veille = appel(louise, HIER.minusDays(1).atTime(9, 0), 10);
+            assertThatThrownBy(() -> relier.relier(infA, visite.identifiant().toString(), veille.appel()))
+                    .hasMessageContaining("le jour de l'occurrence");
+            Instant ouvert = HIER.atTime(11, 0).atZone(TORONTO).toInstant();
+            tenus.add(new AppelTenu(UUID.randomUUID(), louise, ouvert, Optional.empty(), Optional.empty(), false));
+            assertThat(relier.appels(infA, visite.identifiant().toString()).candidats()).singleElement()
+                    .satisfies(manque -> {
+                        assertThat(manque.debut()).isNull();
+                        assertThat(manque.minutes()).isNull();
+                    });
+            assertThat(lies).isEmpty();
         }
     }
 }

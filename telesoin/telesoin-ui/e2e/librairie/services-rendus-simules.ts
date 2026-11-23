@@ -213,11 +213,23 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
     };
   };
 
+  const appelsRelies = new Set<string>();
   await page.route('**/api/services-rendus/**', async (route) => {
     const requete = route.request();
     const url = new URL(requete.url());
     const chemin = decodeURIComponent(url.pathname.replace(/^.*\/api\/services-rendus/, ''));
     const methode = requete.method();
+
+    // Critère 5.8 (ADR-0074) : un appel vidéo tenu avec l'usager le jour de l'occurrence, à relier.
+    const appelsDeLOccurrence = /^\/occurrences\/([^/]+)\/appels$/.exec(chemin);
+    if (appelsDeLOccurrence) {
+      const appel = { appel: 'a5800000-0000-4000-8000-000000000001', ouvertA: '2026-11-24T09:02',
+        debut: '2026-11-24T09:03', fin: '2026-11-24T09:41', minutes: 38, avecVideo: true };
+      if (methode === 'POST') appelsRelies.add(appelsDeLOccurrence[1]);
+      const relie = appelsRelies.has(appelsDeLOccurrence[1]);
+      return route.fulfill({ json: { occurrence: appelsDeLOccurrence[1], relies: relie ? [appel] : [],
+        candidats: relie ? [] : [appel] } });
+    }
 
     const occurrence = /^\/occurrences\/([^/]+)$/.exec(chemin);
     if (occurrence) {

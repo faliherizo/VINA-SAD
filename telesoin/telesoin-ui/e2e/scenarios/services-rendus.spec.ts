@@ -93,6 +93,14 @@ test.describe('Confirmation par l’intervenante (critères 7.1, 7.2, 7.3, 7.5, 
 
       await page.getByRole('button', { name: 'Proposer une correction' }).click();
       await page.getByLabel('Statut de réalisation').selectOption({ label: 'Réalisé' });
+      // Critère 5.8 (ADR-0074) : l'appel tenu ce jour-là se relie, et ses heures passent au constat.
+      await page.getByRole('button', { name: 'Relier l’appel ouvert à 09:02' }).click();
+      const relies = page.getByRole('list', { name: 'Appels reliés à l\'occurrence' });
+      await expect(relies).toContainText('Appel vidéo de 09:03 à 09:41 (38 min)');
+      await relies.getByRole('button', { name: 'Reprendre ces heures' }).click();
+      await expect(page.getByLabel('Début')).toHaveValue('2026-11-24T09:03');
+      await expect(page.getByLabel('Fin')).toHaveValue('2026-11-24T09:41');
+      await verifierLEtat(page, 'Service rendu — appel relié');
       await page.getByLabel('Début').fill('2026-11-24T09:05');
       await page.getByLabel('Fin').fill('2026-11-24T09:50');
       await page.getByRole('checkbox', { name: 'Prise des signes vitaux' }).check();

@@ -116,6 +116,7 @@ public enum ActeJournalise {
     CONSULTER_LA_ROUTE_EXECUTEE("Consultation de la route exécutée d'une équipe", false),
     JUSTIFIER_UN_ECART_DE_ROUTE("Justification d'un écart de route", false),
     MODIFIER_UNE_ROUTE("Modification d'une route à la main", false),
+    RELIER_UN_APPEL_A_UNE_OCCURRENCE("Liaison d'un appel à une occurrence planifiée", false),
     CONSULTER_LES_ANOMALIES_DE_PLANIFICATION("Consultation des anomalies de planification d'une équipe", false),
     LIRE_UN_MESSAGE_D_INTERFACE("Lecture du contenu d'un message d'interface", true),
     REPRENDRE_UN_MESSAGE_D_INTERFACE("Reprise d'un message d'interface", false),

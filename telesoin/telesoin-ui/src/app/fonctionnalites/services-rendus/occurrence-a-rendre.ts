@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { Notifications } from '../../noyau/notifications';
+import { AppelsDeLOccurrenceEncart, HeuresDeLAppel } from './appels-de-l-occurrence';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import {
   LIBELLES_DES_MECANISMES,
@@ -32,7 +33,7 @@ type Geste = 'confirmer' | 'corriger';
 @Component({
   selector: 'ts-occurrence-a-rendre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink],
+  imports: [AppelsDeLOccurrenceEncart, FormsModule, RouterLink],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -126,6 +127,8 @@ type Geste = 'confirmer' | 'corriger';
           }
         </div>
       </section>
+
+      <ts-appels-de-l-occurrence [occurrence]="occurrence()" (heures)="reprendre($event)" />
 
       <section class="ts-carte" aria-labelledby="titre-ecarts">
         <div class="ts-carte__entete">
@@ -374,6 +377,13 @@ export class OccurrenceARendreEcran {
     motif: '', precision: '',
   };
   protected motifCorrection = '';
+
+  /** Les heures d'un appel relié (critère 5.8, ADR-0074) reprises dans le constat : début, fin et durée. */
+  protected reprendre(heures: HeuresDeLAppel): void {
+    this.saisie = { ...this.saisie, debut: heures.debut.slice(0, 16), fin: heures.fin.slice(0, 16),
+      dureeMinutes: heures.minutes };
+    this.annonce.set(`Heures de l’appel reprises : de ${heures.debut.slice(11, 16)} à ${heures.fin.slice(11, 16)}.`);
+  }
   protected motifDecision = '';
 
   constructor() {
