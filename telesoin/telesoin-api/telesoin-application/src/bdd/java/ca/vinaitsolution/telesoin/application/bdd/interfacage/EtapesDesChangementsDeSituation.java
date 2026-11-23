@@ -1,0 +1,210 @@
+package ca.vinaitsolution.telesoin.application.bdd.interfacage;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.InterfacesEnMemoire;
+import ca.vinaitsolution.telesoin.application.interfacage.GererLesChangementsDeSituation;
+import ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7;
+import ca.vinaitsolution.telesoin.application.interfacage.SignalerLesChangementsDeSituation;
+import ca.vinaitsolution.telesoin.application.interfacage.SuivreLesInterfaces;
+import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
+import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.interfacage.ChangementDeSituation;
+import ca.vinaitsolution.telesoin.domain.interfacage.FluxHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.MessageDInterface;
+import ca.vinaitsolution.telesoin.domain.interfacage.ReglesDesSituations;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.referentiel.Libelles;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import ca.vinaitsolution.telesoin.domain.usager.IdentifiantSource;
+import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
+import io.cucumber.java.fr.Alors;
+import io.cucumber.java.fr.Etantdonné;
+import io.cucumber.java.fr.Quand;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+
+/**
+ * Étapes de « Changements de situation reçus par HL7 v2 » (US-409, CE-01 à CE-07), sur le moteur d'interface, le
+ * traitement des ADT et la décision de l'équipe, avec des doubles en mémoire (ADR-0063).
+ */
+public class EtapesDesChangementsDeSituation {
+
+    private static final IdentifiantEtablissement ICI = IdentifiantEtablissement.capitaleNationale();
+    private static final Instant MAINTENANT = Instant.parse("2027-03-01T15:00:00Z");
+    private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
+    private static final IdentifiantValeur ICLSC = new IdentifiantValeur(UUID.randomUUID());
+    private static final ContexteAutorisation PILOTE = new ContexteAutorisation("pil.roy", ICI, Set.of(),
+            EnumSet.of(Role.ROLE_TS_PILOTAGE));
+
+    private final InterfacesEnMemoire.Messages journal = new InterfacesEnMemoire.Messages();
+    private final InterfacesEnMemoire.Changements changements = new InterfacesEnMemoire.Changements();
+    private final DepotsEnMemoire.Usagers usagers = new DepotsEnMemoire.Usagers();
+    private final Map<IdentifiantSource, IdentifiantUsager> porteurs = new HashMap<>();
+    private final Map<String, IdentifiantUsager> parPrenom = new HashMap<>();
+    private final Clock horloge = Clock.fixed(MAINTENANT, FUSEAU);
+    private FluxHl7 flux;
+    private MoteurHl7 moteur;
+    private SuivreLesInterfaces suivre;
+    private GererLesChangementsDeSituation gerer;
+    private String accuse;
+    private RuntimeException refus;
+
+    @Etantdonné("le flux {string} qui autorise {string}")
+    public void flux(String code, String source) {
+        flux = new FluxHl7(code, ICI, Set.of(source));
+        ValeurDeReferentiel systeme = new ValeurDeReferentiel(ICLSC, ICI, "systeme-source", "ICLSC",
+                Libelles.francais("I-CLSC"), 1, true, null, new TreeMap<>(), null);
+        SignalerLesChangementsDeSituation signaler = new SignalerLesChangementsDeSituation(
+                new SignalerLesChangementsDeSituation.Registres(changements,
+                        (contexte, identifiant) -> Optional.ofNullable(porteurs.get(identifiant)),
+                        etablissement -> List.of(systeme)),
+                new SignalerLesChangementsDeSituation.Reglages(etablissement -> ReglesDesSituations.PAR_DEFAUT,
+                        etablissement -> FUSEAU), UUID::randomUUID);
+        ContinuiteEnMemoire.Transaction transaction = new ContinuiteEnMemoire.Transaction();
+        moteur = new MoteurHl7(new MoteurHl7.Journal(journal, new InterfacesEnMemoire.Chiffrement(), transaction,
+                new InterfacesEnMemoire.Compteur()), new MoteurHl7.Traitements(List.of(signaler),
+                etablissement -> true, etablissement -> FUSEAU), horloge, UUID::randomUUID);
+        suivre = new SuivreLesInterfaces(new SuivreLesInterfaces.Sources(journal, new InterfacesEnMemoire.Chiffrement(),
+                List.of(flux), etablissement -> 24L), moteur, horloge);
+        PorteeDAccesAuDossier toutLEtablissement = new PorteeDAccesAuDossier() {
+            @Override
+            public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                     AccesAuDossier.Action action) {
+                // Le pilote voit tout l'établissement : la portée d'équipe a ses propres essais.
+            }
+
+            @Override
+            public void exiger(ContexteAutorisation contexte, String permission, IdentifiantUsager usager) {
+                // Idem.
+            }
+        };
+        gerer = new GererLesChangementsDeSituation(new GererLesChangementsDeSituation.Sources(changements, usagers,
+                toutLEtablissement, transaction), (contexte, usager, commande) -> UUID.randomUUID(), horloge);
+    }
+
+    @Etantdonné("{word}, qui porte l'identifiant source {string}")
+    public void usagerQuiPorte(String prenom, String identifiant) {
+        Usager usager = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie(
+                "Louise".equals(prenom) ? "TREL48531216" : "GAGP48531216"), "Tremblay", prenom,
+                LocalDate.of(1948, 3, 12), null, null), SourceUsager.SAISIE_MANUELLE, MAINTENANT, "essai");
+        usagers.enregistrer(usager);
+        parPrenom.put(prenom, usager.identifiant());
+        porteurs.put(new IdentifiantSource(ICLSC, identifiant), usager.identifiant());
+    }
+
+    @Etantdonné("{string} a envoyé l'admission {string} du patient {string}")
+    @Quand("{string} envoie l'admission {string} du patient {string}")
+    public void envoie(String source, String identifiant, String patient) {
+        accuse = moteur.recevoir(flux, "MSH|^~\\&|" + source + "|CHU|TELESOIN|CN|20270301095900||ADT^A01|" + identifiant
+                + "|P|2.5\rPID|1||" + patient + "^^^ICLSC^MR\rPV1|1|I\r");
+    }
+
+    @Quand("le pilote reprend le message {string}")
+    public void reprend(String identifiant) {
+        suivre.reprendre(PILOTE, message(identifiant).identifiant());
+    }
+
+    @Quand("le pilote suspend les services du changement de Louise")
+    public void suspend() {
+        gerer.suspendre(PILOTE, changementDe("Louise").identifiant(), new SuspendreLesServices.CommandeSuspension(
+                UUID.randomUUID(), "Hospitalisée", LocalDate.of(2027, 3, 2), null, List.of()));
+    }
+
+    @Quand("le pilote écarte le changement de Louise sans motif")
+    public void ecarteSansMotif() {
+        try {
+            gerer.ecarter(PILOTE, changementDe("Louise").identifiant(), " ");
+        } catch (RegleMetierViolee refusee) {
+            refus = refusee;
+        }
+    }
+
+    @Alors("l'accusé est {string}")
+    public void accuse(String code) {
+        assertThat(accuse).contains("\rMSA|" + code + "|");
+    }
+
+    @Alors("l'accusé est {string} avec l'erreur {string} au segment {string}")
+    public void accuseEnErreur(String code, String erreur, String segment) {
+        accuse(code);
+        assertThat(accuse).contains("ERR|" + segment + "^1^^" + erreur + "&");
+    }
+
+    @Alors("l'accusé est {string} et dit {string}")
+    public void accuseQuiDit(String code, String extrait) {
+        accuse(code);
+        assertThat(accuse).contains(extrait);
+    }
+
+    @Alors("le message {string} compte {int} doublon")
+    public void doublons(String identifiant, int nombre) {
+        assertThat(message(identifiant).doublons()).isEqualTo(nombre);
+    }
+
+    @Alors("le message {string} est {string}")
+    public void statut(String identifiant, String statut) {
+        assertThat(message(identifiant).statut().name()).isEqualTo(statut);
+    }
+
+    @Alors("un changement {string} de {word} attend la décision de l'équipe")
+    public void changementAttendu(String nature, String prenom) {
+        assertThat(gerer.changements(PILOTE, true)).anySatisfy(vue -> {
+            assertThat(vue.libelleNature()).isEqualTo(nature);
+            assertThat(vue.usager()).isEqualTo(parPrenom.get(prenom).valeur().toString());
+        });
+    }
+
+    @Alors("{int} changement de situation attend la décision de l'équipe")
+    public void nombreDeChangements(int nombre) {
+        assertThat(gerer.changements(PILOTE, true)).hasSize(nombre);
+    }
+
+    @Alors("aucun changement de situation n'attend de décision")
+    public void aucunChangement() {
+        assertThat(gerer.changements(PILOTE, true)).isEmpty();
+    }
+
+    @Alors("le changement de Louise est décidé {string} et nomme la suspension")
+    public void decide(String issue) {
+        ChangementDeSituation decide = changements.changements.get(changementDe("Louise").identifiant());
+        assertThat(decide.decision().orElseThrow().issue().name()).isEqualTo(issue);
+        assertThat(decide.decision().orElseThrow().suspension()).isPresent();
+    }
+
+    @Alors("côté situations, le geste est refusé par la règle {string}")
+    public void refuse(String extrait) {
+        assertThat(refus).isInstanceOf(RegleMetierViolee.class).hasMessageContaining(extrait);
+    }
+
+    private MessageDInterface message(String identifiant) {
+        return journal.messages.values().stream()
+                .filter(message -> message.provenance().identifiantDeMessage().equals(identifiant)).findFirst()
+                .orElseThrow();
+    }
+
+    private ChangementDeSituation changementDe(String prenom) {
+        return changements.changements.values().stream()
+                .filter(changement -> changement.usager().equals(parPrenom.get(prenom))).findFirst().orElseThrow();
+    }
+}

@@ -110,6 +110,11 @@ public enum ActeJournalise {
     OPTIMISER_LES_ROUTES("Optimisation des routes d'une équipe pour un jour", false),
     CONSULTER_LES_ROUTES("Consultation des routes d'une équipe pour un jour", false),
     VERROUILLER_UNE_INTERVENTION("Verrouillage d'une intervention chez un intervenant", false),
+    LIRE_UN_MESSAGE_D_INTERFACE("Lecture du contenu d'un message d'interface", true),
+    REPRENDRE_UN_MESSAGE_D_INTERFACE("Reprise d'un message d'interface", false),
+    CONSULTER_LES_CHANGEMENTS_DE_SITUATION("Consultation des changements de situation reçus", true),
+    SUSPENDRE_APRES_UN_CHANGEMENT_DE_SITUATION("Suspension des services à la suite d'un changement de situation", true),
+    ECARTER_UN_CHANGEMENT_DE_SITUATION("Changement de situation écarté", true),
 
     /**
      * Activation ou désactivation d'un module pour un établissement (US-104).

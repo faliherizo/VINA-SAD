@@ -37,7 +37,7 @@ class ListesMetierArchitectureTest {
 
     private static final Path DOMAINE = Path.of("..", "telesoin-domain", "src", "main", "java",
             "ca", "vinaitsolution", "telesoin", "domain");
-    private static final Pattern ENUMERATION = Pattern.compile("\\benum ([A-Z][A-Za-z]+)");
+    private static final Pattern ENUMERATION = Pattern.compile("\\benum ([A-Z][A-Za-z0-9]+)");
 
     private static final Map<String, String> TECHNIQUES = Map.ofEntries(
             Map.entry("journal/ActeJournalise", "actes rattachés au code par @Journalise"),
@@ -221,6 +221,15 @@ class ListesMetierArchitectureTest {
             Map.entry("route/RaisonDeNonAffectation", "raisons qu'un code reconnaît quand une intervention reste hors des "
                     + "routes (critère 6.7, ADR-0062)"),
             Map.entry("route/VersionDePlan.Origine", "ce qui produit une version de plan, au code (ADR-0062)"),
+            Map.entry("interfacage/CodeDErreurHl7", "codes de la table HL7 0357 que l'émetteur reconnaît (ADR-0063) : une "
+                    + "norme, non une liste de l'établissement"),
+            Map.entry("interfacage/CodeDAccuse", "codes d'accusé HL7 v2 (MSA-1) de la norme (ADR-0063)"),
+            Map.entry("interfacage/StatutDeMessage", "ce qu'il est advenu d'un message, que le moteur décide (ADR-0063)"),
+            Map.entry("interfacage/DirectionDeMessage", "sens d'un message d'interface (ADR-0063)"),
+            Map.entry("interfacage/NatureDeSituation", "changements de situation que le Devis nomme (critère 5.4); les "
+                    + "codes qui les lisent sont des paramètres de l'établissement (ADR-0063)"),
+            Map.entry("interfacage/ChangementDeSituation.Issue", "issues d'une décision que le code réalise : suspendre "
+                    + "ou écarter (ADR-0063)"),
             Map.entry("piecejointe/FormatDeFichier", "formats que le code sait reconnaître à leurs premiers octets "
                     + "(critère 3.7, ADR-0061) : une signature par format, non une liste de l'établissement"),
             Map.entry("piecejointe/FormatDeFichier.Famille", "familles de formats que l'attribut « formats » d'une "

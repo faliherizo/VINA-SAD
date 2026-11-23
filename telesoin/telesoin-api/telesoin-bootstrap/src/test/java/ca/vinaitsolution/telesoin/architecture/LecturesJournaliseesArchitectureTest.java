@@ -83,6 +83,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("demande", "demandes de services : motif, besoins, usager visé"),
             Map.entry("donnees", "export et destruction de toutes les données de l'établissement"),
             Map.entry("piecejointe", "pièces jointes au dossier : consultation et téléchargement journalisés (ADR-0061)"),
+            Map.entry("interfacage", "messages d'interface et changements de situation : lecture du contenu et des "
+                    + "changements journalisée; tableau de suivi sans renseignement de santé (ADR-0063)"),
             Map.entry("cles", "registre du cycle de vie des clés, sans renseignement de santé; consultation journalisée "
                     + "(ADR-0060)"),
             Map.entry("dossier", "dossier de télésurveillance : mesures, alertes, suivi"),
@@ -155,6 +157,14 @@ class LecturesJournaliseesArchitectureTest {
 
     /** Méthode (classe.méthode) laissée sans trace → pourquoi ce n'est pas une lecture à journaliser. */
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
+            Map.entry("SuivreLesInterfaces.tableau", DENOMBREMENT + " : volumes et délais par flux (ADR-0063)"),
+            Map.entry("SuivreLesInterfaces.messages", "provenance, statut et diagnostic des messages, sans leur contenu "
+                    + "ni l'identifiant d'un usager (ADR-0063)"),
+            Map.entry("SuivreLesInterfaces.message", "traitements d'un message et leur diagnostic, sans son contenu ni "
+                    + "l'identifiant d'un usager (ADR-0063)"),
+            Map.entry("SignalerLesChangementsDeSituation.traiter", "traitement système d'un message reçu : il écrit un "
+                    + "changement de situation, et le message reste au journal d'interface avec son traitement "
+                    + "(ADR-0063)"),
             Map.entry("ConsulterLesCorrespondants.executer", "membres de l'équipe que l'usager peut joindre : "
                     + "noms de professionnels, rien du dossier"),
             Map.entry("EchangerDesMessages.marquerLu", "accusé de lecture : écrit une date, ne rend aucun contenu; "

@@ -1,0 +1,271 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+
+import { Notifications } from '../../noyau/notifications';
+import {
+  ServiceInterfaces, Statut, VueDetail, VueMessage, VueTableau, delaiEnClair,
+} from './service-interfaces';
+
+/**
+ * Tableau de suivi des interfaces (critère 19.12, ADR-0063) : par flux, les volumes, succès, erreurs, rejets,
+ * doublons, reprises et délais; les alertes qui en découlent, en texte et non en couleur; puis les messages, le
+ * diagnostic de chaque traitement, la reprise d'un message non traité et — journalisée — la lecture de son contenu.
+ */
+@Component({
+  selector: 'ts-suivi-des-interfaces',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe],
+  template: `
+    <h1>Suivi des interfaces</h1>
+    <p class="introduction">
+      Messages HL7 v2 reçus des systèmes du réseau. Rien n'est perdu sans trace : un message en erreur ou rejeté reste
+      au journal avec sa cause, et se reprend une fois la cause levée.
+    </p>
+
+    <section class="ts-carte" aria-labelledby="titre-periode">
+      <div class="ts-carte__entete"><h2 id="titre-periode">Période</h2></div>
+      <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); charger()">
+        <div class="ts-champ">
+          <label class="ts-champ__intitule" for="interfaces-jours">Derniers jours</label>
+          <select id="interfaces-jours" class="ts-champ__controle" (change)="jours.set(+$any($event.target).value)">
+            @for (choix of periodes; track choix) {
+              <option [value]="choix" [selected]="choix === jours()">{{ choix }} jour(s)</option>
+            }
+          </select>
+        </div>
+        <div class="actions"><button type="submit" class="ts-bouton">Actualiser</button></div>
+      </form>
+    </section>
+
+    @if (tableau(); as t) {
+      <section class="ts-carte" aria-labelledby="titre-alertes">
+        <div class="ts-carte__entete"><h2 id="titre-alertes">Alertes</h2></div>
+        <div class="ts-carte__corps">
+          @if (t.alertes.length === 0) {
+            <p role="status">Aucune alerte : chaque flux reçoit et traite ses messages.</p>
+          } @else {
+            <ul class="alertes" role="list">
+              @for (alerte of t.alertes; track $index) {
+                <li><strong>{{ natures[alerte.nature] }} — flux {{ alerte.flux }}</strong> : {{ alerte.texte }}</li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+
+      <section class="ts-carte" aria-labelledby="titre-flux">
+        <div class="ts-carte__entete"><h2 id="titre-flux">Flux</h2></div>
+        <div class="ts-carte__corps">
+          <table class="tableau">
+            <caption class="precision">Du {{ t.du | date: 'medium' }} au {{ t.au | date: 'medium' }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Flux</th><th scope="col">Sources (MSH-3)</th><th scope="col">Reçus</th>
+                <th scope="col">Traités</th><th scope="col">En erreur</th><th scope="col">Rejetés</th>
+                <th scope="col">Doublons</th><th scope="col">Reprises</th><th scope="col">Délai moyen</th>
+                <th scope="col">Délai maximal</th><th scope="col">Dernier reçu</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (flux of t.flux; track flux.code) {
+                <tr>
+                  <td data-intitule="Flux">{{ flux.code }}</td>
+                  <td data-intitule="Sources">{{ flux.sources.join(', ') }}</td>
+                  <td data-intitule="Reçus">{{ flux.recus }}</td>
+                  <td data-intitule="Traités">{{ flux.traites }}</td>
+                  <td data-intitule="En erreur">{{ flux.enErreur }}</td>
+                  <td data-intitule="Rejetés">{{ flux.rejetes }}</td>
+                  <td data-intitule="Doublons">{{ flux.doublons }}</td>
+                  <td data-intitule="Reprises">{{ flux.reprises }}</td>
+                  <td data-intitule="Délai moyen">{{ delai(flux.delaiMoyenMs) }}</td>
+                  <td data-intitule="Délai maximal">{{ delai(flux.delaiMaximalMs) }}</td>
+                  <td data-intitule="Dernier reçu">{{ flux.dernierRecu ? (flux.dernierRecu | date: 'medium') : 'Aucun' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="11">Aucun flux n'est déclaré pour l'établissement.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="ts-carte" aria-labelledby="titre-messages">
+        <div class="ts-carte__entete"><h2 id="titre-messages">Messages</h2></div>
+        <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); chargerLesMessages()">
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="interfaces-flux">Flux</label>
+            <select id="interfaces-flux" class="ts-champ__controle" (change)="flux.set($any($event.target).value)">
+              <option value="">Tous les flux</option>
+              @for (f of t.flux; track f.code) {
+                <option [value]="f.code" [selected]="f.code === flux()">{{ f.code }}</option>
+              }
+            </select>
+          </div>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="interfaces-statut">Statut</label>
+            <select id="interfaces-statut" class="ts-champ__controle" (change)="statut.set($any($event.target).value)">
+              <option value="">Tous les statuts</option>
+              <option value="EN_ERREUR" [selected]="statut() === 'EN_ERREUR'">En erreur</option>
+              <option value="REJETE" [selected]="statut() === 'REJETE'">Rejetés</option>
+              <option value="TRAITE" [selected]="statut() === 'TRAITE'">Traités</option>
+            </select>
+          </div>
+          <div class="actions"><button type="submit" class="ts-bouton">Afficher les messages</button></div>
+        </form>
+        @if (messages(); as liste) {
+          <div class="ts-carte__corps">
+            @if (liste.length === 0) {
+              <p role="status">Aucun message pour ces critères.</p>
+            }
+            <ul class="messages" role="list">
+              @for (message of liste; track message.identifiant) {
+                <li class="message">
+                  <p class="message__titre">
+                    <strong>{{ message.type || 'Illisible' }}</strong> n° {{ message.identifiantDeMessage }} de
+                    {{ message.source }} — {{ message.libelleStatut }} (accusé {{ message.accuse }}{{
+                      message.codeDErreur ? ', erreur ' + message.codeDErreur : '' }})
+                  </p>
+                  <p class="precision">
+                    Flux {{ message.flux }}, reçu le {{ message.recuLe | date: 'medium' }}, délai {{ delai(message.delaiMs) }};
+                    {{ message.doublons }} doublon(s), {{ message.reprises }} reprise(s).
+                  </p>
+                  <p class="message__description">{{ message.description }}</p>
+                  <div class="actions">
+                    <button type="button" class="ts-bouton" (click)="ouvrir(message)"
+                            [attr.aria-expanded]="detail()?.message?.identifiant === message.identifiant">
+                      Diagnostic
+                    </button>
+                    <button type="button" class="ts-bouton" (click)="lire(message)">Lire le contenu</button>
+                    @if (message.peutEtreRepris) {
+                      <button type="button" class="ts-bouton ts-bouton--principal" (click)="reprendre(message)">
+                        Reprendre
+                      </button>
+                    }
+                  </div>
+                  @if (detail(); as d) {
+                    @if (d.message.identifiant === message.identifiant) {
+                      <ol class="traitements" aria-label="Traitements du message {{ message.identifiantDeMessage }}">
+                        @for (traitement of d.traitements; track $index) {
+                          <li>
+                            <strong>{{ traitement.libelleStatut }}</strong> (accusé {{ traitement.accuse }}) le
+                            {{ traitement.le | date: 'medium' }} par {{ traitement.par }}
+                            @if (traitement.codeDErreur) {
+                              — erreur {{ traitement.codeDErreur }} ({{ traitement.libelleDErreur }}){{
+                                traitement.segment ? ', segment ' + traitement.segment : '' }}
+                            }
+                            <span class="precision bloc">{{ traitement.description }}</span>
+                          </li>
+                        }
+                      </ol>
+                    }
+                  }
+                  @if (contenu(); as c) {
+                    @if (c.identifiant === message.identifiant) {
+                      <pre class="contenu" tabindex="0" aria-label="Contenu du message {{ message.identifiantDeMessage }}">{{ c.segments.join('\n') }}</pre>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+    } @else {
+      <p role="status">Chargement du suivi des interfaces…</p>
+    }
+  `,
+  styles: `
+    .introduction, .precision { color: var(--ts-texte-attenue); font-size: var(--ts-taille-s); margin: 0; }
+    .bloc { display: block; }
+    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
+    .alertes, .messages { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ts-espace-2); }
+    .message { border-bottom: 1px solid var(--ts-bordure); padding-bottom: var(--ts-espace-3); }
+    .message__titre, .message__description { margin: 0 0 var(--ts-espace-1); overflow-wrap: anywhere; }
+    .traitements { margin: var(--ts-espace-2) 0 0; padding-left: var(--ts-espace-4); display: grid; gap: var(--ts-espace-1); }
+    .contenu { margin: var(--ts-espace-2) 0 0; padding: var(--ts-espace-2); overflow-x: auto; white-space: pre-wrap;
+      overflow-wrap: anywhere; border: 1px solid var(--ts-bordure); font-size: var(--ts-taille-s); }
+    .tableau { width: 100%; border-collapse: collapse; }
+    .tableau caption { text-align: left; caption-side: top; padding-bottom: var(--ts-espace-1); }
+    .tableau th, .tableau td { text-align: left; padding: var(--ts-espace-1) var(--ts-espace-2); border-bottom: 1px solid var(--ts-bordure); }
+    /* Sur un écran étroit, chaque flux devient une fiche : aucun défilement horizontal, chaque valeur dit sa colonne. */
+    @media (max-width: 60rem) {
+      .tableau, .tableau tbody, .tableau tr, .tableau td { display: block; width: 100%; }
+      .tableau thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .tableau tr { border-bottom: 1px solid var(--ts-bordure); padding: var(--ts-espace-2) 0; }
+      .tableau td { border: 0; }
+      .tableau td::before { content: attr(data-intitule) " : "; font-weight: 600; }
+    }
+    section { margin: var(--ts-espace-3) 0; }
+  `,
+})
+export class SuiviDesInterfaces implements OnInit {
+  private readonly interfaces = inject(ServiceInterfaces);
+  private readonly notifications = inject(Notifications);
+
+  protected readonly periodes = [1, 7, 31];
+  protected readonly natures = { ERREURS: 'Erreurs', REJETS: 'Rejets', SILENCE: 'Silence' };
+  protected readonly jours = signal(7);
+  protected readonly flux = signal('');
+  protected readonly statut = signal<Statut | ''>('');
+  protected readonly tableau = signal<VueTableau | null>(null);
+  protected readonly messages = signal<readonly VueMessage[] | null>(null);
+  protected readonly detail = signal<VueDetail | null>(null);
+  protected readonly contenu = signal<{ identifiant: string; segments: string[] } | null>(null);
+
+  ngOnInit(): void {
+    void this.charger();
+  }
+
+  protected delai(millisecondes: number | null): string {
+    return delaiEnClair(millisecondes);
+  }
+
+  protected async charger(): Promise<void> {
+    try {
+      this.tableau.set(await this.interfaces.tableau(this.jours()));
+      await this.chargerLesMessages();
+    } catch {
+      // Le refus du serveur est affiché par l'intercepteur.
+    }
+  }
+
+  protected async chargerLesMessages(): Promise<void> {
+    try {
+      this.messages.set(await this.interfaces.messages(this.jours(), this.flux(), this.statut()));
+    } catch {
+      this.messages.set([]);
+    }
+  }
+
+  protected async ouvrir(message: VueMessage): Promise<void> {
+    if (this.detail()?.message.identifiant === message.identifiant) {
+      this.detail.set(null);
+      return;
+    }
+    try {
+      this.detail.set(await this.interfaces.detail(message.identifiant));
+    } catch {
+      this.detail.set(null);
+    }
+  }
+
+  protected async lire(message: VueMessage): Promise<void> {
+    try {
+      this.contenu.set(await this.interfaces.contenu(message.identifiant));
+    } catch {
+      this.contenu.set(null);
+    }
+  }
+
+  protected async reprendre(message: VueMessage): Promise<void> {
+    try {
+      const repris = await this.interfaces.reprendre(message.identifiant);
+      this.notifications.succes('Message repris', `${message.identifiantDeMessage} : ${repris.message.libelleStatut}.`);
+      this.detail.set(repris);
+      await this.charger();
+    } catch {
+      // Le refus du serveur est affiché par l'intercepteur.
+    }
+  }
+}

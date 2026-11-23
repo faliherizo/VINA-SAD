@@ -32,6 +32,7 @@ import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.interfacage.ReglesDesSituations;
 import ca.vinaitsolution.telesoin.domain.plateforme.CycleDeModele;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModeles;
 import ca.vinaitsolution.telesoin.domain.plateforme.FormulaireDeModele;
@@ -319,6 +320,24 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("charges", VERSION, Set.of("services-rendus"), Set.of("charge"), false)
                 .avecPermissions("travail.consulter", "cas.consulter", "cas.attribuer")
                 .avecReferentiels(ReferentielsDesCharges.ROLE);
+    }
+
+    /**
+     * Interfaces avec les systèmes du réseau (critères 19.3 à 19.6, 19.12 et 5.4 du Devis, ADR-0063) : moteur HL7 v2
+     * sur MLLP, journal des messages, tableau de suivi et reprise, changements de situation reçus des systèmes sources.
+     * Au-dessus de la planification : un changement de situation propose de suspendre les services (5.11). Les codes
+     * qui lisent un message ADT (types de patient d'hébergement, dispositions de sortie) et le silence admis d'un flux
+     * sont des paramètres de l'établissement; les flux et leurs ports, des réglages de l'installation.
+     */
+    @Bean
+    public DescripteurDeModule moduleInterfaces() {
+        return DescripteurDeModule.declarer("interfaces", VERSION, Set.of("planification"), Set.of("interfacage"), false)
+                .avecPermissions("suivi.consulter", "messages.reprendre", "messages.lire", "situations.traiter")
+                .avecParametres(ChampDeConfiguration.texteFacultatif(ReglesDesSituations.TYPES_D_HEBERGEMENT),
+                        ChampDeConfiguration.texteFacultatif(ReglesDesSituations.DEPARTS_PAR_DECES),
+                        ChampDeConfiguration.texteFacultatif(ReglesDesSituations.DEPARTS_A_DOMICILE),
+                        ChampDeConfiguration.texteFacultatif(ReglesDesSituations.DEPARTS_EN_HEBERGEMENT),
+                        ChampDeConfiguration.entier(ConfigurationDesInterfaces.SILENCE_ADMIS, 1, 168, 24));
     }
 
     /**

@@ -687,7 +687,11 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "piece_jointe", "piece_jointe_retrait",
                         // Lot H (106) : plans de routes et verrous, en ajout seul; effacés avec l'établissement.
                         "version_de_plan_de_routes", "etape_de_route", "retour_de_route", "intervention_non_affectee",
-                        "verrou_de_route");
+                        "verrou_de_route",
+                        // Lot J1 (107) : journal d'interface et changements de situation, en ajout seul; effacés avec
+                        // l'établissement, ou — les changements et leurs décisions — avec l'usager qu'ils nomment.
+                        "message_d_interface", "traitement_de_message", "changement_de_situation",
+                        "decision_sur_changement");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -703,8 +707,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'services_rendus_en_ajout_seul', 'charges_de_cas_en_ajout_seul', 'partenaires_en_ajout_seul', "
                 + "'partenaires_clos_une_fois', 'continuite_en_ajout_seul', 'operations_de_terrain_en_ajout_seul', "
                 + "'ciblages_des_types_de_plan_en_ajout_seul', 'brouillon_de_note_clos_fige', "
-                + "'invitations_au_portail_en_ajout_seul', 'pieces_jointes_en_ajout_seul', 'routes_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(33).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'invitations_au_portail_en_ajout_seul', 'pieces_jointes_en_ajout_seul', 'routes_en_ajout_seul', "
+                + "'interfaces_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(34).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

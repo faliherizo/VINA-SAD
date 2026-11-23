@@ -1,0 +1,233 @@
+package ca.vinaitsolution.telesoin;
+
+import ca.vinaitsolution.telesoin.application.interfacage.GererLesChangementsDeSituation;
+import ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7;
+import ca.vinaitsolution.telesoin.application.interfacage.SignalerLesChangementsDeSituation;
+import ca.vinaitsolution.telesoin.application.interfacage.SuivreLesInterfaces;
+import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
+import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
+import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
+import ca.vinaitsolution.telesoin.domain.interfacage.AccuseHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.CodeDAccuse;
+import ca.vinaitsolution.telesoin.domain.interfacage.CodeDErreurHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.CompteurDesInterfaces;
+import ca.vinaitsolution.telesoin.domain.interfacage.DepotChangementsDeSituation;
+import ca.vinaitsolution.telesoin.domain.interfacage.DepotMessagesDInterface;
+import ca.vinaitsolution.telesoin.domain.interfacage.FluxHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.RefusHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.ReglesDesSituations;
+import ca.vinaitsolution.telesoin.domain.interfacage.StatutDeMessage;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
+import ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import javax.net.ServerSocketFactory;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.context.SmartLifecycle;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+
+/**
+ * Le moteur d'interface HL7 v2 et ses flux (critères 19.3 à 19.6, 19.12 et 5.4, ADR-0063). Les flux sont des réglages
+ * de l'installation ({@code telesoin.interfaces.hl7.flux}) : code, établissement, port, applications émettrices
+ * autorisées, jeu de caractères. L'écoute MLLP ne s'ouvre que si {@code telesoin.interfaces.hl7.ecoute} est vrai; avec
+ * un magasin de clés, elle est chiffrée (TLS).
+ */
+@Configuration
+public class ConfigurationDesInterfaces {
+
+    /** Paramètre du module : heures sans message au-delà desquelles un flux alerte. */
+    public static final String SILENCE_ADMIS = "silenceAdmisHeures";
+    static final CleDeModule MODULE = new CleDeModule("interfaces");
+
+    /** Un flux tel que l'installation le déclare. */
+    public record DeclarationDeFlux(String code, String etablissement, int port, List<String> sources,
+                                    String encodage) {
+
+        FluxHl7 flux() {
+            return new FluxHl7(code, new IdentifiantEtablissement(etablissement), Set.copyOf(sources));
+        }
+
+        Charset jeuDeCaracteres() {
+            return encodage == null || encodage.isBlank() ? java.nio.charset.StandardCharsets.UTF_8
+                    : Charset.forName(encodage);
+        }
+    }
+
+    @Bean
+    public List<DeclarationDeFlux> declarationsDeFlux(Environment environnement) {
+        return Binder.get(environnement).bind("telesoin.interfaces.hl7.flux",
+                Bindable.listOf(DeclarationDeFlux.class)).orElse(List.of());
+    }
+
+    @Bean
+    public CompteurDesInterfaces compteurDesInterfaces(MeterRegistry registre) {
+        return new CompteurDesInterfacesMicrometer(registre);
+    }
+
+    @Bean
+    public SignalerLesChangementsDeSituation signalerLesChangementsDeSituation(
+            DepotChangementsDeSituation changements, DepotFichesUsager fiches, ConsulterLesReferentiels referentiels,
+            ParametresDEtablissement parametres) {
+        return new SignalerLesChangementsDeSituation(new SignalerLesChangementsDeSituation.Registres(changements,
+                fiches::porteurDeLIdentifiant, etablissement -> referentiels.referentiel(etablissement,
+                        ReferentielsDeLaFiche.SYSTEME_SOURCE).valeurs()),
+                new SignalerLesChangementsDeSituation.Reglages(etablissement -> ReglesDesSituations.depuis(
+                        cle -> parametres.enVigueur(etablissement, MODULE.valeur()).valeur(cle)), parametres::fuseau),
+                UUID::randomUUID);
+    }
+
+    @Bean
+    public MoteurHl7 moteurHl7(DepotMessagesDInterface depot, ChiffrementDesDonnees chiffrement,
+                               TransactionUnique transaction, CompteurDesInterfaces compteur,
+                               SignalerLesChangementsDeSituation situations, Garde garde, Clock horloge) {
+        return new MoteurHl7(new MoteurHl7.Journal(depot, chiffrement, transaction, compteur),
+                new MoteurHl7.Traitements(List.of(situations), garde::actif, garde.parametres()::fuseau), horloge,
+                UUID::randomUUID);
+    }
+
+    /** Le module actif pour un établissement, et le fuseau de chacun : ce que le moteur demande à la plateforme. */
+    public record Garde(GardeDesModules modules, ParametresDEtablissement parametres) {
+
+        boolean actif(IdentifiantEtablissement etablissement) {
+            return modules.estActif(ContexteAutorisation.systeme(etablissement), MODULE);
+        }
+    }
+
+    @Bean
+    public Garde gardeDesInterfaces(GardeDesModules modules, ParametresDEtablissement parametres) {
+        return new Garde(modules, parametres);
+    }
+
+    @Bean
+    public SuivreLesInterfaces suivreLesInterfaces(DepotMessagesDInterface depot, ChiffrementDesDonnees chiffrement,
+                                                   List<DeclarationDeFlux> declarations,
+                                                   ParametresDEtablissement parametres, MoteurHl7 moteur,
+                                                   Clock horloge) {
+        return new SuivreLesInterfaces(new SuivreLesInterfaces.Sources(depot, chiffrement,
+                declarations.stream().map(DeclarationDeFlux::flux).toList(),
+                etablissement -> parametres.enVigueur(etablissement, MODULE.valeur()).entier(SILENCE_ADMIS)), moteur,
+                horloge);
+    }
+
+    @Bean
+    public GererLesChangementsDeSituation gererLesChangementsDeSituation(DepotChangementsDeSituation changements,
+                                                                         DepotUsagers usagers, PorteeDuDossier portee,
+                                                                         TransactionUnique transaction,
+                                                                         SuspendreLesServices suspendre, Clock horloge) {
+        return new GererLesChangementsDeSituation(new GererLesChangementsDeSituation.Sources(changements, usagers,
+                portee, transaction), (contexte, usager, commande) -> UUID.fromString(
+                suspendre.suspendre(contexte, usager, commande).identifiant()), horloge);
+    }
+
+    @Bean
+    public EcouteursHl7 ecouteursHl7(@Value("${telesoin.interfaces.hl7.ecoute:false}") boolean ecoute,
+                                     @Value("${telesoin.interfaces.hl7.taille-maximale:1048576}") int tailleMaximale,
+                                     @Value("${telesoin.interfaces.hl7.tls.magasin:}") String magasin,
+                                     @Value("${telesoin.interfaces.hl7.tls.mot-de-passe:}") String motDePasse,
+                                     List<DeclarationDeFlux> declarations, MoteurHl7 moteur,
+                                     CompteurDesInterfaces compteur, ParametresDEtablissement parametres,
+                                     Clock horloge) {
+        ServerSocketFactory sockets = magasin.isBlank() ? ServerSocketFactory.getDefault() : tls(magasin, motDePasse);
+        List<EcouteurMllp> ecouteurs = ecoute ? declarations.stream().map(declaration -> new EcouteurMllp(
+                declaration.flux(), new EcouteurMllp.Reglage(declaration.port(), declaration.jeuDeCaracteres(),
+                tailleMaximale, sockets, (flux, taille) -> tropVolumineux(flux, taille, compteur, parametres, horloge)),
+                moteur::recevoir)).toList() : List.of();
+        return new EcouteursHl7(ecouteurs);
+    }
+
+    static String tropVolumineux(FluxHl7 flux, int taille, CompteurDesInterfaces compteur,
+                                 ParametresDEtablissement parametres, Clock horloge) {
+        compteur.compter(flux.code(), StatutDeMessage.REJETE);
+        return new AccuseHl7(MoteurHl7.APPLICATION, UUID.randomUUID().toString(), horloge.instant(),
+                parametres.fuseau(flux.etablissement())).accuser(Optional.empty(), CodeDAccuse.AR,
+                Optional.of(RefusHl7.rejet(CodeDErreurHl7.TYPE_DE_DONNEE, "",
+                        "Message de plus de " + taille + " octets : refusé sans être lu.")));
+    }
+
+    /** L'écoute chiffrée par le certificat du magasin PKCS #12 indiqué. */
+    static ServerSocketFactory tls(String magasin, String motDePasse) {
+        try (InputStream lu = Files.newInputStream(Path.of(magasin))) {
+            KeyStore cles = KeyStore.getInstance("PKCS12");
+            cles.load(lu, motDePasse.toCharArray());
+            KeyManagerFactory gestion = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+            gestion.init(cles, motDePasse.toCharArray());
+            SSLContext contexte = SSLContext.getInstance("TLSv1.3");
+            contexte.init(gestion.getKeyManagers(), null, null);
+            return contexte.getServerSocketFactory();
+        } catch (IOException | GeneralSecurityException illisible) {
+            throw new IllegalStateException("Magasin de clés des interfaces illisible ou invalide (fichier, mot de "
+                    + "passe ou format PKCS #12).", illisible);
+        }
+    }
+
+    /** Les écouteurs MLLP, ouverts au démarrage de l'application et fermés à son arrêt. */
+    public static final class EcouteursHl7 implements SmartLifecycle {
+
+        private final List<EcouteurMllp> ecouteurs;
+        private final List<EcouteurMllp> ouverts = new ArrayList<>();
+
+        public EcouteursHl7(List<EcouteurMllp> ecouteurs) {
+            this.ecouteurs = List.copyOf(ecouteurs);
+        }
+
+        @Override
+        public synchronized void start() {
+            try {
+                for (EcouteurMllp ecouteur : ecouteurs) {
+                    ouverts.add(ecouteur.demarrer());
+                }
+            } catch (IOException occupe) {
+                throw new UncheckedIOException("Un port d'interface HL7 ne s'ouvre pas.", occupe);
+            }
+        }
+
+        @Override
+        public synchronized void stop() {
+            for (EcouteurMllp ouvert : ouverts) {
+                try {
+                    ouvert.close();
+                } catch (IOException ignoree) {
+                    // Fermeture à l'arrêt : un port déjà fermé n'empêche pas de fermer les suivants.
+                }
+            }
+            ouverts.clear();
+        }
+
+        @Override
+        public synchronized boolean isRunning() {
+            return !ouverts.isEmpty();
+        }
+
+        public List<EcouteurMllp> ouverts() {
+            return List.copyOf(ouverts);
+        }
+    }
+}

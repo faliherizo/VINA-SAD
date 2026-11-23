@@ -1,0 +1,260 @@
+package ca.vinaitsolution.telesoin;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ca.vinaitsolution.telesoin.domain.interfacage.FluxHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.StatutDeMessage;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.cert.X509Certificate;
+import java.util.List;
+import java.util.Set;
+import javax.net.ServerSocketFactory;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLServerSocketFactory;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Écoute MLLP chiffrée, déclaration des flux et supervision des interfaces (ADR-0063). */
+@DisplayName("Configuration des interfaces — TLS, flux, supervision (ADR-0063)")
+class ConfigurationDesInterfacesTest {
+
+    private static final String MOT_DE_PASSE = "essai-seulement";
+
+    /** Un magasin PKCS #12 autosigné, généré pour l'essai par le keytool du JDK : rien n'est versé au dépôt. */
+    private static Path magasin(Path dossier) throws IOException, InterruptedException {
+        Path magasin = dossier.resolve("mllp-essai.p12");
+        Process keytool = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "keytool").toString(),
+                "-genkeypair", "-alias", "mllp-essai", "-keyalg", "EC", "-groupname", "secp256r1", "-validity", "2",
+                "-dname", "CN=mllp-essai.local", "-storetype", "PKCS12", "-keystore", magasin.toString(),
+                "-storepass", MOT_DE_PASSE, "-keypass", MOT_DE_PASSE).redirectErrorStream(true).start();
+        keytool.getInputStream().readAllBytes();
+        assertThat(keytool.waitFor()).as("keytool").isZero();
+        return magasin;
+    }
+
+    @Test
+    @DisplayName("avec un magasin, l'écoute MLLP est chiffrée en TLS 1.3 et rend son accusé")
+    void tls(@TempDir Path dossier) throws Exception {
+        ServerSocketFactory sockets = ConfigurationDesInterfaces.tls(magasin(dossier).toString(), MOT_DE_PASSE);
+        assertThat(sockets).isInstanceOf(SSLServerSocketFactory.class);
+        FluxHl7 flux = new FluxHl7("adt-tls", IdentifiantEtablissement.capitaleNationale(), Set.of("DCI"));
+        try (EcouteurMllp ecouteur = new EcouteurMllp(flux, new EcouteurMllp.Reglage(0, StandardCharsets.UTF_8, 1024,
+                sockets, (f, taille) -> "trop"), (f, brut) -> "ACK:" + brut).demarrer()) {
+            SSLContext client = SSLContext.getInstance("TLSv1.3");
+            client.init(null, new TrustManager[] {new ConfianceDEssai()}, null);
+            try (SSLSocket connexion = (SSLSocket) client.getSocketFactory().createSocket("127.0.0.1",
+                    ecouteur.port())) {
+                connexion.getOutputStream().write("\u000BMSH|essai\u001C\r".getBytes(StandardCharsets.UTF_8));
+                connexion.getOutputStream().flush();
+                assertThat(lire(connexion.getInputStream())).isEqualTo("ACK:MSH|essai");
+                assertThat(connexion.getSession().getProtocol()).isEqualTo("TLSv1.3");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("un magasin absent ou un mauvais mot de passe empêchent le démarrage, en le disant")
+    void magasinInvalide(@TempDir Path dossier) throws Exception {
+        assertThatThrownBy(() -> ConfigurationDesInterfaces.tls(dossier.resolve("absent.p12").toString(), "x"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("illisible ou invalide");
+        Path magasin = magasin(dossier);
+        assertThatThrownBy(() -> ConfigurationDesInterfaces.tls(magasin.toString(), "mauvais"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("mot de passe");
+        Path vide = Files.write(dossier.resolve("vide.p12"), new byte[0]);
+        assertThatThrownBy(() -> ConfigurationDesInterfaces.tls(vide.toString(), MOT_DE_PASSE))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("sans écoute, aucun écouteur; avec un magasin, l'écoute est chiffrée dès la déclaration")
+    void ecouteurs(@TempDir Path dossier) throws Exception {
+        List<ConfigurationDesInterfaces.DeclarationDeFlux> declarations = List.of(
+                new ConfigurationDesInterfaces.DeclarationDeFlux("adt-chu", "cn", 0, List.of("DCI"), null));
+        ConfigurationDesInterfaces configuration = new ConfigurationDesInterfaces();
+        assertThat(configuration.ecouteursHl7(false, 1024, "", "", declarations, null, null, null, null).isRunning())
+                .isFalse();
+        // Un moteur jamais appelé : l'essai ne porte que sur l'ouverture chiffrée des écouteurs.
+        ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7 inerte =
+                new ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7(null, null, null, null);
+        ConfigurationDesInterfaces.EcouteursHl7 chiffres = configuration.ecouteursHl7(true, 1024,
+                magasin(dossier).toString(), MOT_DE_PASSE, declarations, inerte, null, null, null);
+        chiffres.start();
+        try {
+            assertThat(chiffres.ouverts()).hasSize(1);
+        } finally {
+            chiffres.stop();
+        }
+    }
+
+    @Test
+    @DisplayName("un flux se déclare avec son jeu de caractères; sans jeu, UTF-8")
+    void declarations() {
+        ConfigurationDesInterfaces.DeclarationDeFlux latin = new ConfigurationDesInterfaces.DeclarationDeFlux(
+                "adt-chu", "cn", 2575, List.of("DCI"), "ISO-8859-1");
+        assertThat(latin.flux().etablissement().code()).isEqualTo("CN");
+        assertThat(latin.jeuDeCaracteres()).isEqualTo(StandardCharsets.ISO_8859_1);
+        assertThat(new ConfigurationDesInterfaces.DeclarationDeFlux("a", "cn", 0, List.of("D"), null)
+                .jeuDeCaracteres()).isEqualTo(StandardCharsets.UTF_8);
+        assertThat(new ConfigurationDesInterfaces.DeclarationDeFlux("a", "cn", 0, List.of("D"), " ")
+                .jeuDeCaracteres()).isEqualTo(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @DisplayName("la supervision compte messages, indisponibilités et pannes, et décrit une panne sans son message")
+    void supervision() {
+        SimpleMeterRegistry registre = new SimpleMeterRegistry();
+        CompteurDesInterfacesMicrometer compteur = new CompteurDesInterfacesMicrometer(registre);
+        compteur.compter("adt-chu", StatutDeMessage.EN_ERREUR);
+        compteur.indisponible("adt-chu", new IllegalStateException("base"));
+        compteur.panne("adt-chu", new IllegalStateException("enveloppe", new IllegalArgumentException("Louise")));
+        assertThat(registre.counter("telesoin.interfaces.messages", "flux", "adt-chu", "statut", "EN_ERREUR").count())
+                .isEqualTo(1);
+        assertThat(registre.counter("telesoin.interfaces.indisponibilites", "flux", "adt-chu").count()).isEqualTo(1);
+        assertThat(registre.counter("telesoin.interfaces.pannes", "flux", "adt-chu").count()).isEqualTo(1);
+        String lieu = CompteurDesInterfacesMicrometer.lieu(new IllegalStateException("enveloppe",
+                new IllegalArgumentException("Louise Tremblay")));
+        assertThat(lieu).startsWith("java.lang.IllegalArgumentException à ").doesNotContain("Louise");
+        IllegalStateException sansPile = new IllegalStateException("x");
+        sansPile.setStackTrace(new StackTraceElement[0]);
+        assertThat(CompteurDesInterfacesMicrometer.lieu(sansPile)).endsWith("à ?");
+    }
+
+    @Test
+    @DisplayName("une fermeture qui échoue n'empêche pas de fermer les écouteurs suivants")
+    void fermetureEnEchec() throws IOException {
+        FluxHl7 flux = new FluxHl7("adt-panne", IdentifiantEtablissement.capitaleNationale(), Set.of("DCI"));
+        ServerSocketFactory recalcitrante = new ServerSocketFactory() {
+            @Override
+            public java.net.ServerSocket createServerSocket() throws IOException {
+                return new java.net.ServerSocket() {
+                    @Override
+                    public void close() throws IOException {
+                        super.close();
+                        throw new IOException("fermeture refusée");
+                    }
+                };
+            }
+
+            @Override
+            public java.net.ServerSocket createServerSocket(int port) throws IOException {
+                return createServerSocket();
+            }
+
+            @Override
+            public java.net.ServerSocket createServerSocket(int port, int file) throws IOException {
+                return createServerSocket();
+            }
+
+            @Override
+            public java.net.ServerSocket createServerSocket(int port, int file, java.net.InetAddress adresse)
+                    throws IOException {
+                return createServerSocket();
+            }
+        };
+        EcouteurMllp premier = new EcouteurMllp(flux, new EcouteurMllp.Reglage(0, StandardCharsets.UTF_8, 1024,
+                recalcitrante, (f, taille) -> "trop"), (f, brut) -> "ACK");
+        EcouteurMllp second = new EcouteurMllp(flux, new EcouteurMllp.Reglage(0, StandardCharsets.UTF_8, 1024,
+                ServerSocketFactory.getDefault(), (f, taille) -> "trop"), (f, brut) -> "ACK");
+        ConfigurationDesInterfaces.EcouteursHl7 ecouteurs = new ConfigurationDesInterfaces.EcouteursHl7(
+                List.of(premier, second));
+        ecouteurs.start();
+        int port = second.port();
+        ecouteurs.stop();
+        assertThat(ecouteurs.isRunning()).isFalse();
+        assertThatThrownBy(() -> new java.net.Socket("127.0.0.1", port).close()).isInstanceOf(IOException.class);
+    }
+
+    @Test
+    @DisplayName("les écouteurs s'ouvrent au démarrage et se ferment à l'arrêt; sans écoute, rien ne s'ouvre")
+    void cycleDeVie() throws IOException {
+        FluxHl7 flux = new FluxHl7("adt-cycle", IdentifiantEtablissement.capitaleNationale(), Set.of("DCI"));
+        EcouteurMllp ecouteur = new EcouteurMllp(flux, new EcouteurMllp.Reglage(0, StandardCharsets.UTF_8, 1024,
+                ServerSocketFactory.getDefault(), (f, taille) -> "trop"), (f, brut) -> "ACK");
+        ConfigurationDesInterfaces.EcouteursHl7 ecouteurs = new ConfigurationDesInterfaces.EcouteursHl7(
+                List.of(ecouteur));
+        assertThat(ecouteurs.isRunning()).isFalse();
+        ecouteurs.start();
+        assertThat(ecouteurs.isRunning()).isTrue();
+        assertThat(ecouteurs.ouverts()).containsExactly(ecouteur);
+        ecouteur.close();
+        ecouteurs.stop();
+        assertThat(ecouteurs.isRunning()).isFalse();
+
+        try (java.net.ServerSocket deja = new java.net.ServerSocket(0)) {
+            EcouteurMllp occupe = new EcouteurMllp(flux, new EcouteurMllp.Reglage(deja.getLocalPort(),
+                    StandardCharsets.UTF_8, 1024, new ServerSocketFactory() {
+                        @Override
+                        public java.net.ServerSocket createServerSocket() throws IOException {
+                            return new java.net.ServerSocket() {
+                                @Override
+                                public void setReuseAddress(boolean active) {
+                                    // Sans réutilisation : le port déjà pris refuse la liaison sur tout système.
+                                }
+                            };
+                        }
+
+                        @Override
+                        public java.net.ServerSocket createServerSocket(int port) throws IOException {
+                            return createServerSocket();
+                        }
+
+                        @Override
+                        public java.net.ServerSocket createServerSocket(int port, int file) throws IOException {
+                            return createServerSocket();
+                        }
+
+                        @Override
+                        public java.net.ServerSocket createServerSocket(int port, int file,
+                                                                        java.net.InetAddress adresse) throws IOException {
+                            return createServerSocket();
+                        }
+                    }, (f, taille) -> "trop"), (f, brut) -> "ACK");
+            ConfigurationDesInterfaces.EcouteursHl7 enEchec = new ConfigurationDesInterfaces.EcouteursHl7(
+                    List.of(occupe));
+            assertThatThrownBy(enEchec::start).isInstanceOf(UncheckedIOException.class)
+                    .hasMessageContaining("ne s'ouvre pas");
+        }
+    }
+
+    private static String lire(InputStream entree) throws IOException {
+        assertThat(entree.read()).isEqualTo(0x0B);
+        ByteArrayOutputStream lu = new ByteArrayOutputStream();
+        for (int octet = entree.read(); octet != 0x1C; octet = entree.read()) {
+            lu.write(octet);
+        }
+        assertThat(entree.read()).isEqualTo(0x0D);
+        return lu.toString(StandardCharsets.UTF_8);
+    }
+
+    /** Le client d'essai se fie au certificat autosigné : seule l'écoute chiffrée est éprouvée ici. */
+    private static final class ConfianceDEssai implements X509TrustManager {
+        @Override
+        public void checkClientTrusted(X509Certificate[] chaine, String type) {
+            // Aucun certificat client n'est présenté.
+        }
+
+        @Override
+        public void checkServerTrusted(X509Certificate[] chaine, String type) {
+            // Certificat autosigné de l'essai.
+        }
+
+        @Override
+        public X509Certificate[] getAcceptedIssuers() {
+            return new X509Certificate[0];
+        }
+    }
+}

@@ -87,7 +87,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 17 | **B3** Pièces jointes au dossier | US-418 | 3.7 | 🟡 Fait sur bac à sable (ADR-0061, Liquibase 105 : Azure Blob émulé par Azurite) | TI 3 (chiffrement) | QR-19 (stockage réel); conservation par catégorie à décider |
 | 18 | **B4** Export complet d'un dossier | US-419 | 3.8 : partiel | ✅ Fait | B2 (B3 : pièces jointes, dites absentes) | ADR-0054, aucune Liquibase; reste : format d'archivage (question 3.8 : PDF/A, FHIR, CDA), règles d'archivage, pièces jointes (B3) |
 | 19 | **H** Routes et carte **[INT]** | US-423 | 6.1, 6.2, 6.3, 6.5, 6.6, 6.7 | 🟡 Fait sur bac à sable (ADR-0062, Liquibase 106 : OSRM, VROOM, géocodage simulé) | E2, F | Service cartographique au Canada; critères minimaux 6.1; reste route exécutée (6.6), route mobile (6.4) |
-| 20 | **J** I-CLSC et événements de situation **[INT]** | US-409 | 2.6, 5.4 (identifiants de 3.1) | ⛔ Bloqué | C1, E, TI 5 | QR-24 |
+| 20 | **J** I-CLSC et événements de situation **[INT]** | US-409 | 2.6, 5.4 (identifiants de 3.1) | 🟡 J1 fait (5.4 sur bac à sable, ADR-0063); J2 I-CLSC à faire | C1, E, TI 5 | QR-24 |
 | 21 | **B5** Index patient maître, doublons et fusion **[INT]** | US-402 | 3.1 | ⛔ Bloqué | TI 5, TI 6 | QR-24 |
 | — | **A2** Limitation de l'accès au dossier par territoire | US-415 | (1.3, sécurité) | ⛔ Bloqué | A1 | QR-06 |
 
@@ -155,7 +155,7 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 | 5.1 | Gère les horaires, disponibilités, absences, pauses, quarts de travail, secteurs et ports… | ✅ | E1 | US-425 | ✅ Fait | Démontrable (ADR-0033); hors critère : import paie/horaires, approbation des absences |
 | 5.2 | Permet la planification des interventions uniques ou récurrentes avec le service, la durée, la… | ❌ → ✅ | E2 | US-405 | ✅ Fait | Série unique ou récurrente bornée (RFC 5545 restreinte), occurrences matérialisées, exception par occurrence (ADR-0040) |
 | 5.3 | Détecte les conflits d'horaire, indisponibilités et chevauchements, et signale une assignation… | ❌ → ✅ | E2 | US-405 | ✅ Fait | Chevauchement, indisponibilité (E1), compétence, permission; avertir ou bloquer selon les paramètres du module; avertissement accepté et motivé consigné |
-| 5.4 | Permet de recevoir ou d'identifier, lorsque l'interface est disponible, à partir des systèmes… | ❌ | J | US-409 | ⛔ Bloqué | « lorsque l'interface est disponible » : interface à identifier |
+| 5.4 | Permet de recevoir ou d'identifier, lorsque l'interface est disponible, à partir des systèmes… | ❌ → 🟡 | J1 | US-409 | 🟡 Bac à sable | ADT HL7 v2 sur MLLP rapprochés par l'identifiant source, alerte à l'équipe qui suspend ou écarte (ADR-0063); reste l'essai contre les systèmes sources réels (QR-24) |
 | 5.5 | Permet de transférer ou réassigner une intervention ou une tâche ou rendez-vous à un autre… | ✅ | E3 | US-411, US-420 | ✅ Fait | Remplacement d'intervenant sur les occurrences, tâches et demandes transférées, tracés (ADR-0044) |
 | 5.6 | Permet de suivre les tâches planifiées, réalisées, partiellement réalisées, refusées,… | 🟡 → ✅ | E5 | US-411 | ✅ Fait | Suivi des interventions : état dérivé (planifiée, non assignée, réalisée, partiellement réalisée, non réalisée, refusée, reportée, annulée, suspendue, remplacée), décompte par état, filtres par état et intervenant, lus par des ports (ADR-0051) |
 | 5.7 | Permet d'ajouter une tâche ponctuelle, de préciser son échéance et d'en documenter la… | 🟡 → ✅ | E6 | US-411 | ✅ Fait | Note de réalisation (constat, durée réelle, date et heure au fuseau de l'établissement, auteur) exigée à l'achèvement, en ajout seul sur l'historique de la tâche (ADR-0052, Liquibase 096); reste, hors critère : rattachement à l'intervention planifiée du jour; à valider : note exigée de tout achèvement |
@@ -239,7 +239,7 @@ Détail et ordre dans [10_exigences_du_devis.md, partie B, § 2](../01_analyse/1
 | 2 | MFA imposée, verrouillage, inactivité, réauthentification | 18.4, 18.5, 18.9, 18.14 | ✅ Fait (avec le lot 1) |
 | 3 | Chiffrement au repos et cycle de vie des clés | 16.8, 16.10, 22.4, 20.2 | 🟡 Réalisé sur bac à sable (ADR-0060, Liquibase 104 : Azure Key Vault émulé par Lowkey Vault) — coffre réel et séquestre : QR-19; 16.8 attend son premier usage (3.7) |
 | 4 | Mobile : stockage chiffré, effacement, MDM | 16.11, 23.8, 23.9, 23.6 | 🟡 En partie par le lot F (ADR-0050) — coffre chiffré de l'intervenant (refus par défaut sans trousseau), minimisation, échéance et effacement à la déconnexion et après accusé; 16.11 ❌ → 🟡, 23.9 reste 🟡; reste : modules natifs à installer, file de l'usager, MDM et effacement à distance (23.8 reste ❌, question ouverte), paysage (23.6) |
-| 5 | Moteur d'interface HL7 v2 / SFTP | 19.3-19.6, 19.14, 19.12, 19.2, 13.8 | ⛔ Bloqué — spécifications (QR-24) |
+| 5 | Moteur d'interface HL7 v2 / SFTP | 19.3-19.6, 19.14, 19.12, 19.2, 13.8 | 🟡 HL7 v2 fait (lot J1, ADR-0063 : 19.4, 19.5, 19.6, 19.12 ✅; 19.3 🟡) — SFTP au lot J2 |
 | 6 | Index patient, fusion et annulation | 19.7, 19.9, 16.17 | ⛔ Bloqué — après le lot 5 |
 | 7 | I-CLSC | 19.8 | ⛔ Bloqué — après les lots 5, 6 |
 | 8 | DCI/DPE, lancement contextuel | 19.10 | ⛔ Bloqué — après le lot 5 |

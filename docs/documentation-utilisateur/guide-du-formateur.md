@@ -406,6 +406,23 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Première intervention d'une demande** — Quand l'intervention découle d'une demande de services, le premier service rendu, même en partie, constate la première intervention de la demande : il n'est plus nécessaire de la déclarer à la main.
 - **En cas de difficulté** — « Ce service n'a pas été entièrement réalisé : choisissez le motif qui le justifie » : choisissez un motif. « Un service se confirme une fois rendu » : sa fin est encore à venir. « Ce service est déjà confirmé » : proposez plutôt une correction. « On n'approuve pas sa propre correction » : une autre personne en décide.
 
+## Interfaces HL7 v2 avec les systèmes du réseau et changements de situation (module `interfaces`)
+
+### Écran « Suivi des interfaces » — web, `/interfaces`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Suivre les messages HL7 v2 que les systèmes du réseau envoient à la plateforme : par flux, les messages reçus, traités, en erreur et rejetés, les doublons, les reprises et les délais de réception. Les alertes disent quoi vérifier : des messages en erreur à reprendre, des rejets à revoir avec l'émetteur, ou un flux silencieux depuis trop longtemps.
+- **Diagnostiquer un message** — Filtrez par flux et par statut, puis « Diagnostic » : chaque traitement du message est listé avec l'accusé rendu (AA accepté, AE erreur, AR rejet), le code d'erreur HL7, le segment en cause et ce qu'il faut corriger. Les descriptions ne répètent jamais l'identifiant d'un usager.
+- **Reprendre** — Un message en erreur ou rejeté se reprend une fois la cause levée — par exemple l'identifiant porté à la fiche de l'usager. La reprise relit le message conservé, chiffré, tel qu'il a été reçu; elle s'ajoute aux traitements sans les effacer. Un message déjà traité ne se reprend pas : s'il revient de l'émetteur, c'est un doublon, et il reçoit le même accusé.
+- **Lire le contenu** — « Lire le contenu » affiche le message segment par segment. Il nomme des usagers : la lecture exige sa propre permission et elle est journalisée.
+
+### Écran « Changements de situation » — web, `/changements-de-situation`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Recevoir des systèmes sources autorisés les changements de situation d'un usager : une hospitalisation, une admission en hébergement, un décès ou un retour à domicile. Chaque changement est une alerte à l'équipe, rapprochée de l'usager par son identifiant source; rien n'est suspendu d'office.
+- **Suspendre les services** — Pour une hospitalisation, un hébergement ou un décès, choisissez le motif de suspension, le premier jour et, au besoin, le dernier, puis « Suspendre les services ». La suspension est celle de l'écran Continuité : les interventions à venir sont tenues en attente, et se reprennent au retour.
+- **Écarter l'alerte** — Si le changement n'a pas d'incidence — services déjà repris, erreur de la source —, écrivez le motif et « Écarter l'alerte ». La décision est conservée avec son auteur et sa date.
+
 ## Charges de travail et charges de cas (module `charges`)
 
 ### Écran « Charge de travail d'une équipe et de ses intervenants » — web, `/charge-de-travail`

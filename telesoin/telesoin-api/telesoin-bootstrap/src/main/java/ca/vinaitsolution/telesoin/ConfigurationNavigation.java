@@ -105,6 +105,10 @@ public class ConfigurationNavigation {
                 web("/continuite", "planification", ROLE_TS_PILOTAGE).ouvertPar("planification.continuite.gerer"),
                 // Lot H (critères 6.1 à 6.7, ADR-0062) : routes d'une équipe pour un jour.
                 web("/routes", "planification", ROLE_TS_PILOTAGE).ouvertPar("planification.interventions.planifier"),
+                // Lot J1 (critères 19.12 et 5.4, ADR-0063) : suivi des interfaces, changements de situation reçus.
+                web("/interfaces", "interfaces", ROLE_TS_PILOTAGE).ouvertPar("interfaces.suivi.consulter"),
+                web("/changements-de-situation", "interfaces", ROLE_TS_PILOTAGE)
+                        .ouvertPar("interfaces.situations.traiter"),
                 // Lot E4 (critères 5.9 et 5.10, ADR-0045) : charge de travail des équipes, charge de cas.
                 web("/charge-de-travail", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.travail.consulter"),
                 web("/charges-de-cas", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.cas.consulter"),

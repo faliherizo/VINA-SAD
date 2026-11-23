@@ -267,7 +267,10 @@ public class ConfigurationRoles {
                         CONSIGNES_GERER, PLANS_CONSULTER, PIECES_CONSULTER, "rapports.detail.consulter", "rapports.vues.partager",
                         DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS, CHRONOLOGIE, EXPORT_DU_DOSSIER,
                         // ADR-0056 : le ciblage des types de plan, comme celui des formulaires.
-                        "dossier-sante.plans.configurer")),
+                        "dossier-sante.plans.configurer",
+                        // ADR-0063 : suivi des interfaces, reprise, lecture d'un message, changements de situation.
+                        "interfaces.suivi.consulter", "interfaces.messages.reprendre", "interfaces.messages.lire",
+                        "interfaces.situations.traiter")),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,

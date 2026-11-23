@@ -71,8 +71,12 @@ public abstract class SurPostgresReel {
      * qui l'isole aussi des autres essais qui partagent la même base.
      */
     protected IdentifiantEtablissement nouvelEtablissement() {
-        IdentifiantEtablissement code =
-                new IdentifiantEtablissement("T-" + UUID.randomUUID().toString().substring(0, 8));
+        return nouvelEtablissement("T-" + UUID.randomUUID().toString().substring(0, 8));
+    }
+
+    /** Un établissement d'essai sous ce code, quand la configuration doit le connaître avant l'essai. */
+    protected IdentifiantEtablissement nouvelEtablissement(String codeChoisi) {
+        IdentifiantEtablissement code = new IdentifiantEtablissement(codeChoisi);
         etablissements.enregistrer(Etablissement.inscrire(code, "Établissement d'essai " + code,
                 "essai.integration", Instant.now()));
         // Établissement d'essai complet : tous les modules, depuis toujours. Les règles

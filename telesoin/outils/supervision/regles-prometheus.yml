@@ -92,3 +92,23 @@ groups:
           gravite: P3
         annotations:
           resume: "Plus d'un refus de quota par seconde depuis 10 minutes : client mal réglé ou abus."
+      # Interfaces HL7 v2 (Devis 19.6, ADR-0063) : une erreur, un rejet, une panne ou une réception impossible ne
+      # passent jamais inaperçus. Le tableau de suivi (écran « Suivi des interfaces ») donne le diagnostic.
+      - alert: TelesoinInterfaceMessagesEnErreur
+        expr: sum by (flux) (increase(telesoin_interfaces_messages_total{statut=~"EN_ERREUR|REJETE"}[15m])) > 0
+        labels:
+          gravite: P3
+        annotations:
+          resume: "Flux {{ $labels.flux }} : message(s) en erreur ou rejeté(s); les reprendre depuis le suivi des interfaces."
+      - alert: TelesoinInterfacePanne
+        expr: sum by (flux) (increase(telesoin_interfaces_pannes_total[15m])) > 0
+        labels:
+          gravite: P2
+        annotations:
+          resume: "Flux {{ $labels.flux }} : traitement en panne; messages conservés en erreur, à reprendre après correction."
+      - alert: TelesoinInterfaceIndisponible
+        expr: sum by (flux) (increase(telesoin_interfaces_indisponibilites_total[5m])) > 0
+        labels:
+          gravite: P1
+        annotations:
+          resume: "Flux {{ $labels.flux }} : réception impossible (journal indisponible); l'émetteur réémet, rien n'est consigné."

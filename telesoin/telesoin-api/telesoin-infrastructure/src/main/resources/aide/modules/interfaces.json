@@ -1,0 +1,48 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/interfaces",
+      "titre": "Suivi des interfaces",
+      "pourQui": "Pilote clinique, responsable des interfaces",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Suivre les messages HL7 v2 que les systèmes du réseau envoient à la plateforme : par flux, les messages reçus, traités, en erreur et rejetés, les doublons, les reprises et les délais de réception. Les alertes disent quoi vérifier : des messages en erreur à reprendre, des rejets à revoir avec l'émetteur, ou un flux silencieux depuis trop longtemps."
+        },
+        {
+          "titre": "Diagnostiquer un message",
+          "texte": "Filtrez par flux et par statut, puis « Diagnostic » : chaque traitement du message est listé avec l'accusé rendu (AA accepté, AE erreur, AR rejet), le code d'erreur HL7, le segment en cause et ce qu'il faut corriger. Les descriptions ne répètent jamais l'identifiant d'un usager."
+        },
+        {
+          "titre": "Reprendre",
+          "texte": "Un message en erreur ou rejeté se reprend une fois la cause levée — par exemple l'identifiant porté à la fiche de l'usager. La reprise relit le message conservé, chiffré, tel qu'il a été reçu; elle s'ajoute aux traitements sans les effacer. Un message déjà traité ne se reprend pas : s'il revient de l'émetteur, c'est un doublon, et il reçoit le même accusé."
+        },
+        {
+          "titre": "Lire le contenu",
+          "texte": "« Lire le contenu » affiche le message segment par segment. Il nomme des usagers : la lecture exige sa propre permission et elle est journalisée."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/changements-de-situation",
+      "titre": "Changements de situation",
+      "pourQui": "Pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Recevoir des systèmes sources autorisés les changements de situation d'un usager : une hospitalisation, une admission en hébergement, un décès ou un retour à domicile. Chaque changement est une alerte à l'équipe, rapprochée de l'usager par son identifiant source; rien n'est suspendu d'office."
+        },
+        {
+          "titre": "Suspendre les services",
+          "texte": "Pour une hospitalisation, un hébergement ou un décès, choisissez le motif de suspension, le premier jour et, au besoin, le dernier, puis « Suspendre les services ». La suspension est celle de l'écran Continuité : les interventions à venir sont tenues en attente, et se reprennent au retour."
+        },
+        {
+          "titre": "Écarter l'alerte",
+          "texte": "Si le changement n'a pas d'incidence — services déjà repris, erreur de la source —, écrivez le motif et « Écarter l'alerte ». La décision est conservée avec son auteur et sa date."
+        }
+      ]
+    }
+  ]
+}

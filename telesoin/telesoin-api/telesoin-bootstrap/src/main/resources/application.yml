@@ -126,6 +126,17 @@ telesoin:
     geocodeur: ${TELESOIN_ROUTES_GEOCODEUR:}
     itineraires: ${TELESOIN_ROUTES_ITINERAIRES:}
     optimiseur: ${TELESOIN_ROUTES_OPTIMISEUR:}
+  interfaces:
+    hl7:
+      # Moteur d'interface HL7 v2 sur MLLP (critères 19.3 à 19.6, ADR-0063). Chaque flux déclare son code, son
+      # établissement, son port et les applications émettrices (MSH-3) autorisées; « tls » chiffre l'écoute avec le
+      # magasin de clés indiqué. Sans flux, rien n'écoute. Bac à sable : telesoin/bac-a-sable (simulateur d'ADT).
+      ecoute: ${TELESOIN_INTERFACES_ECOUTE:false}
+      taille-maximale: 1048576
+      tls:
+        magasin: ${TELESOIN_INTERFACES_TLS_MAGASIN:}
+        mot-de-passe: ${TELESOIN_INTERFACES_TLS_MOT_DE_PASSE:}
+      flux: []
   documents:
     # Entrepôt des contenus de pièces jointes (critère 3.7, ADR-0061) : adresse Blob du compte de stockage de la
     # plateforme. Vide : les pièces jointes sont indisponibles, et le disent. Le bac à sable est l'émulateur Azurite.

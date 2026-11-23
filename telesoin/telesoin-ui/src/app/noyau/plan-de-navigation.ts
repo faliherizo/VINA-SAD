@@ -193,6 +193,18 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Optimiser, verrouiller, réaffecter; lire les routes et les interventions non affectées',
       },
       {
+        libelle: 'Changements de situation',
+        chemin: '/changements-de-situation',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Hospitalisations, hébergements, décès et retours signalés par les systèmes sources',
+      },
+      {
+        libelle: 'Suivi des interfaces',
+        chemin: '/interfaces',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Messages HL7 reçus, erreurs, rejets, doublons, reprises et délais par flux',
+      },
+      {
         libelle: 'Charge de travail',
         chemin: '/charge-de-travail',
         roles: ['ROLE_TS_PILOTAGE'],

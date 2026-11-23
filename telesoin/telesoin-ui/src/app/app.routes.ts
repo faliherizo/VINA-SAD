@@ -238,6 +238,22 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/planification/routes').then((module) => module.Routes),
   },
   {
+    // Critère 19.12 (ADR-0063) : suivi des interfaces HL7 v2, diagnostic et reprise des messages.
+    path: 'interfaces',
+    title: 'Suivi des interfaces — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/interfaces/suivi-des-interfaces').then((module) => module.SuiviDesInterfaces),
+  },
+  {
+    // Critère 5.4 (ADR-0063) : changements de situation reçus des systèmes sources, à décider par l'équipe.
+    path: 'changements-de-situation',
+    title: 'Changements de situation — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/interfaces/changements-de-situation').then((module) => module.ChangementsDeSituation),
+  },
+  {
     // Critères 8.1 et 8.3 (ADR-0047) : répertoire des partenaires, ententes et comptes du portail.
     path: 'partenaires',
     title: 'Répertoire des partenaires — VINA TÉLÉSOIN',

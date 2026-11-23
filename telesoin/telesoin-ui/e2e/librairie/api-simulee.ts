@@ -12,6 +12,7 @@ import { simulerLeSuiviDesInterventions } from './suivi-des-interventions-simule
 import { simulerLesNotesProgressives } from './notes-progressives-simulees';
 import { simulerLaContinuite } from './continuite-simulee';
 import { simulerLesPiecesJointes } from './pieces-jointes-simulees';
+import { simulerLesInterfaces } from './interfaces-simulees';
 import { simulerLesRoutes } from './routes-simulees';
 import { simulerLesPartenaires } from './partenaires-simules';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
@@ -722,7 +723,7 @@ const ECRANS_WEB: readonly string[] = [
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
-  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
+  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
   '/partenaires', '/mandats-partenaires', '/portail-partenaire',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
@@ -2568,6 +2569,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLaContinuite(page);
   await simulerLesPiecesJointes(page);
   await simulerLesRoutes(page);
+  // Lot J1 (critères 19.12 et 5.4, ADR-0063) : suivi des interfaces HL7 v2 et changements de situation reçus.
+  await simulerLesInterfaces(page);
   // Lot G (critères 7.1 à 7.6, 9.1) : services rendus, corrections et file des écarts.
   await simulerLesServicesRendus(page);
   // Lot E4 (critères 5.9, 5.10) : charge de travail planifiée et réalisée, charges de cas et attributions.
