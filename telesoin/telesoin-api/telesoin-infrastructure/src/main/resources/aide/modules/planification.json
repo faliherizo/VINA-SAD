@@ -91,12 +91,24 @@
           "texte": "Produire et lire les routes d'une équipe pour un jour : la séquence des visites de chaque intervenant, l'heure d'arrivée et de départ prévues, le trajet et la distance depuis l'étape précédente, sur un schéma et dans un tableau. Les interventions qu'aucune route n'a pu accueillir sont listées avec leur raison."
         },
         {
+          "titre": "Consignes de sécurité",
+          "texte": "Sous le lieu d'une visite, un encadré « Attention — consignes de sécurité en vigueur » rappelle la catégorie et le texte de chaque consigne de l'usager visité (chien à attacher, intervention à deux…). Seules les consignes en vigueur ce jour-là s'affichent, et seulement si vous avez le droit de les lire; une consigne se modifie ou se retire depuis la fiche de l'usager."
+        },
+        {
+          "titre": "Anomalies de planification",
+          "texte": "« Relever les anomalies » liste, pour l'équipe choisie et les sept prochains jours, les interventions prévues que personne ne tient, celles que le dernier plan de routes du jour n'a pas pu placer (avec sa raison), et les interventions d'un même intervenant qui se chevauchent (avec l'heure de l'autre intervention). Assignez, déplacez ou réaffectez depuis l'agenda, puis relevez de nouveau."
+        },
+        {
           "titre": "Optimiser",
           "texte": "Choisissez l'équipe et le jour, puis « Optimiser les routes ». L'optimisation tient compte des fenêtres horaires, des durées, des compétences requises, de la priorité, du quart de chaque intervenant (absences retirées) et de son point de départ (le point de service de son port d'attache, à défaut celui de l'équipe). Seules des coordonnées et des durées quittent la plateforme : ni nom ni dossier."
         },
         {
           "titre": "Verrouiller et relancer",
           "texte": "Dans la colonne « Verrou », choisissez l'intervenant chez qui une visite doit rester, puis « Relancer l'optimisation » : la nouvelle version respecte le verrou. « Aucun verrou » libère la visite."
+        },
+        {
+          "titre": "Modifier une route à la main",
+          "texte": "Dans la colonne « Modifier », « Monter » et « Descendre » changent l'ordre des visites d'une route; « Déplacer vers » amène la visite au bout de la route d'un autre intervenant. Les heures se recalculent et une nouvelle version « Modification à la main » s'ajoute, avec le motif de réaffectation s'il est écrit. La modification est refusée, en disant pourquoi, si une visite arriverait après sa fenêtre, si la route dépasserait le quart, ou si l'intervenant n'a pas les compétences requises."
         },
         {
           "titre": "Réaffecter",
@@ -109,6 +121,10 @@
         {
           "titre": "Versions",
           "texte": "Chaque optimisation ajoute une version au plan; les précédentes sont conservées et ne se modifient pas."
+        },
+        {
+          "titre": "Route exécutée",
+          "texte": "Sous « Route exécutée », « Comparer au réalisé » met chaque étape du plan en regard de la visite réellement faite : l'arrivée prévue, l'arrivée réelle (début du service rendu confirmé), l'écart en minutes et le constat — à l'heure, en retard, en avance, non constatée, ou faite dans un autre ordre. La tolérance qui sépare « à l'heure » d'un écart est un paramètre du module planification. Pour chaque écart, choisissez la visite et le motif (circulation, urgence chez un usager…), ajoutez au besoin une précision, puis « Motiver l'écart ». Un motif s'ajoute aux précédents, qui restent conservés; le plus récent s'affiche."
         },
         {
           "titre": "En cas de difficulté",

@@ -292,8 +292,14 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
           const service = services.find((s) => s.occurrence === prevue.occurrence);
           return { occurrence: prevue.occurrence, jour: prevue.jour, debut: prevue.debut, usager: prevue.usager,
             equipe: 'Soutien à domicile Est', service: SERVICES[0], intervenants: prevue.intervenants,
-            statut: service ? enVigueur(service).statut.libelle : null, ecarts: ecarts(prevue) };
+            statut: service ? enVigueur(service).statut.libelle : null, ecarts: ecarts(prevue),
+            // Critère 7.4 (ADR-0071) : la ligne de facture d'un prestataire qui facture l'occurrence.
+            facturees: [{ facture: 'F-2026-11', prestataire: 'EÉSAD de la Côte', rang: 1,
+              ecarts: ['Quantité facturée au-delà de la quantité réalisée'] }] };
         }).filter((ligne) => ligne.ecarts.length > 0),
+        factureesSansOccurrence: visees.length === 0 ? [] : [{ facture: 'F-2026-11', prestataire: 'EÉSAD de la Côte',
+          rang: 2, jour: visees[0].jour, usager: visees[0].usager ?? 'Usager', service: 'Soins infirmiers',
+          ecarts: ['Aucun service réalisé pour cet usager, ce service et ce jour'] }],
       } });
     }
     return refus(route, 404, 'Adresse des services rendus inconnue de la doublure.');

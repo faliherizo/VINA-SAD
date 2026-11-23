@@ -59,6 +59,8 @@ test.describe('Routes de l’équipe (lot H)', () => {
     await expect(page.getByText(/Version 1 — Optimisation/)).toBeVisible();
     const tableau = page.getByRole('table', { name: /Séquence de la route de inf\.tremblay/ });
     await expect(tableau).toContainText('12, rue des Érables');
+    await expect(tableau, 'critère 3.5 : la consigne suit la visite').toContainText('Attention — consignes de sécurité en vigueur');
+    await expect(tableau).toContainText('Risque au domicile : Chien non attaché : sonner et attendre');
     await expect(page.getByRole('img', { name: /Schéma des routes/ })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Interventions non affectées' })).toContainText('n\'a pas pu être localisée');
     await verifierLEtat(page, 'Routes — plan optimisé');
@@ -101,4 +103,53 @@ test.describe('Routes de l’équipe (lot H)', () => {
       await expect(page.getByText('1 avis à lire')).toBeVisible();
       await verifierLEtat(page, 'Agenda — un avis lu');
     });
+
+  test('comparer la route exécutée au plan, puis motiver le retard (6.6)', async ({ page }) => {
+    test.slow();
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    await page.goto('/routes');
+    await page.getByRole('button', { name: 'Optimiser les routes' }).click();
+    await expect(page.getByText(/Version 1 — Optimisation/)).toBeVisible();
+    await page.getByRole('button', { name: 'Comparer au réalisé' }).click();
+    const tableau = page.getByRole('table', { name: 'Route exécutée de inf.tremblay' });
+    await expect(tableau).toContainText('Arrivée en retard');
+    await expect(tableau).toContainText('+40 min');
+    await expect(tableau).toContainText('À motiver');
+    await expect(page.getByText('1 écart(s) à motiver')).toBeVisible();
+    await verifierLEtat(page, 'Routes — route exécutée');
+
+    await page.getByLabel('Visite', { exact: true }).selectOption({ index: 1 });
+    await page.getByLabel('Motif de l\'écart').selectOption({ label: 'Circulation ou conditions routières' });
+    await page.getByLabel('Précision sur l\'écart (facultative)').fill('Pont fermé');
+    await page.getByRole('button', { name: 'Motiver l’écart' }).click();
+    await expect(tableau).toContainText('Circulation ou conditions routières — Pont fermé');
+    await expect(page.getByText('0 écart(s) à motiver')).toBeVisible();
+    await verifierLEtat(page, 'Routes — écart motivé');
+  });
+
+  test('relever les anomalies de planification de l’équipe (6.7)', async ({ page }) => {
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    await page.goto('/routes');
+    await page.getByRole('button', { name: 'Relever les anomalies' }).click();
+    const anomalies = page.getByRole('list', { name: 'Anomalies de planification' });
+    await expect(anomalies).toContainText('Aucune route n\'a pu accueillir l\'intervention — L\'adresse du lieu n\'a pas pu être localisée.');
+    await expect(anomalies).toContainText('inf.tremblay (avec l\'intervention de 2026-11-24 à 09:30)');
+    await expect(page.getByText('Du 2026-11-23 au 2026-11-29 : 2 anomalie(s).')).toBeVisible();
+    await verifierLEtat(page, 'Routes — anomalies relevées');
+  });
+
+  test('modifier une route à la main : descendre une visite, sans glisser-déposer (6.2)', async ({ page }) => {
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    await page.goto('/routes');
+    await page.getByRole('button', { name: 'Optimiser les routes' }).click();
+    const tableau = page.getByRole('table', { name: /Séquence de la route de inf\.tremblay/ });
+    await expect(tableau.getByRole('row').nth(1)).toContainText('12, rue des Érables');
+    await page.getByRole('button', { name: 'Descendre la visite 1 de inf.tremblay' }).click();
+    await expect(page.getByText(/Version 2 — Modification à la main/)).toBeVisible();
+    await expect(tableau.getByRole('row').nth(1)).toContainText('150, avenue Rouleau');
+    await verifierLEtat(page, 'Routes — route modifiée à la main');
+  });
 });

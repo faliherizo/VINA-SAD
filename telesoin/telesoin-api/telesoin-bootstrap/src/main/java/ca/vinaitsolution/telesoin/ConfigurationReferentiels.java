@@ -760,6 +760,20 @@ public class ConfigurationReferentiels {
     }
 
     /**
+     * Motifs d'un écart entre la route planifiée et la route exécutée (critère 6.6, ADR-0070). Semences génériques,
+     * à valider avec l'organisme; aucune règle n'y est attachée.
+     */
+    @Bean
+    public TypeDeReferentiel motifDEcartDeRoute() {
+        return TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MOTIF_D_ECART_DE_ROUTE, "planification")
+                .valeurs(de("CIRCULATION", "Circulation ou conditions routières").enAnglais("Traffic or road conditions"),
+                        de("URGENCE_CHEZ_UN_USAGER", "Urgence chez un usager").enAnglais("Emergency at a client's"),
+                        de("VISITE_PROLONGEE", "Visite prolongée").enAnglais("Extended visit"),
+                        de("USAGER_ABSENT", "Usager absent ou en retard").enAnglais("Client away or late"),
+                        de("AUTRE", "Autre").enAnglais("Other"));
+    }
+
+    /**
      * Motifs d'une suspension des services d'un usager (critère 5.11, ADR-0044). Semences génériques, à
      * valider avec l'organisme; aucune règle n'y est attachée.
      */

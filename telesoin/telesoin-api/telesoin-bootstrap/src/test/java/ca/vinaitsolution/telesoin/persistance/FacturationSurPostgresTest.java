@@ -43,6 +43,7 @@ class FacturationSurPostgresTest extends SurPostgresReel {
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private ca.vinaitsolution.telesoin.domain.servicerendu.ServicesFactures servicesFactures;
 
     private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
                                                        IdentifiantEtablissement ici, String qui, String role) {
@@ -143,6 +144,22 @@ class FacturationSurPostgresTest extends SurPostgresReel {
         assertThat(seconde.get("detail").get(0).get("ecarts").get(0).asText()).isEqualTo("EN_DOUBLE");
         assertThat(lire(comme(get("/api/facturation/factures?partenaire=" + eesad), ici, "pil.essai",
                 "ROLE_TS_PILOTAGE"))).hasSize(2);
+        List<ca.vinaitsolution.telesoin.domain.servicerendu.ServiceFacture> facturees = servicesFactures.du(
+                new ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation("pil.essai", ici, java.util.Set.of(),
+                        java.util.Set.of()), jour, jour.plusDays(1));
+        assertThat(facturees).as("lignes lues pour la file des écarts (critère 7.4, ADR-0071)").hasSize(3);
+        assertThat(facturees.getFirst()).satisfies(premiere -> {
+            assertThat(premiere.facture()).isEqualTo("F-1");
+            assertThat(premiere.prestataire()).isEqualTo("EÉSAD de la Côte");
+            assertThat(premiere.usager()).map(usager -> usager.valeur()).contains(louise);
+            assertThat(premiere.service()).map(valeur -> valeur.valeur()).contains(soins);
+            assertThat(premiere.concorde()).isTrue();
+        });
+        assertThat(facturees.get(1).ecarts()).containsExactly("Service déjà facturé pour cet usager et ce jour");
+        assertThat(facturees.get(2).jour()).isEqualTo(jour.plusDays(1));
+        assertThat(facturees.get(2).ecarts()).containsExactly("Aucun service réalisé pour cet usager, ce service et ce jour");
+        assertThat(servicesFactures.du(new ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation("autre",
+                nouvelEtablissement(), java.util.Set.of(), java.util.Set.of()), jour, jour.plusDays(1))).isEmpty();
         assertThatThrownBy(() -> jdbc.update("update ligne_de_facture set montant_en_cents = 1 where etablissement = ?",
                 ici.code())).hasMessageContaining("ajout seul");
         assertThat(mvc.perform(comme(get("/api/facturation/factures"), ici, "inf.essai", "ROLE_TS_INTERVENANT"))

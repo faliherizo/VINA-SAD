@@ -46,6 +46,19 @@ class RoutesControllerTest {
     }
 
     @Test
+    @DisplayName("une modification à la main part avec son intervenant, son ordre et son motif (critère 6.2)")
+    void modifier() {
+        UUID equipe = UUID.randomUUID();
+        UUID visite = UUID.randomUUID();
+        LocalDate jour = LocalDate.of(2026, 11, 24);
+        PlanifierLesRoutes.VuePlan plan = mock(PlanifierLesRoutes.VuePlan.class);
+        when(fournisseur.depuis(requete)).thenReturn(contexte);
+        when(routes.modifier(contexte, equipe, jour, "inf.b", java.util.List.of(visite), "Urgence")).thenReturn(plan);
+        assertThat(controleur.modifier(requete, equipe, new RoutesController.DemandeModification(jour, "inf.b",
+                java.util.List.of(visite), "Urgence"))).isSameAs(plan);
+    }
+
+    @Test
     @DisplayName("un plan du jour se lit (200); sans plan, rien (204)")
     void plan() {
         UUID equipe = UUID.randomUUID();

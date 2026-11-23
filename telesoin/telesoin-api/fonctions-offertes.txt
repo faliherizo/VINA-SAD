@@ -238,7 +238,9 @@ http GET /api/partenaires/{partenaire}
 http GET /api/planification/agenda
 http GET /api/planification/equipes
 http GET /api/planification/equipes/{equipe}/agenda
+http GET /api/planification/equipes/{equipe}/anomalies
 http GET /api/planification/equipes/{equipe}/routes
+http GET /api/planification/equipes/{equipe}/routes/execution
 http GET /api/planification/intervenants/{intervenant}/competences
 http GET /api/planification/intervenants/{intervenant}/occurrences-a-remplacer
 http GET /api/planification/mes-avis-d-affectation
@@ -481,6 +483,8 @@ http POST /api/partenaires/{partenaire}/comptes/{rattachement}/retrait
 http POST /api/partenaires/{partenaire}/ententes
 http POST /api/partenaires/{partenaire}/versions
 http POST /api/planification/equipes/{equipe}/routes/application
+http POST /api/planification/equipes/{equipe}/routes/execution/justifications
+http POST /api/planification/equipes/{equipe}/routes/modification
 http POST /api/planification/equipes/{equipe}/routes/optimisation
 http POST /api/planification/equipes/{equipe}/routes/verrous
 http POST /api/planification/intervenants/{intervenant}/competences

@@ -275,10 +275,17 @@ public class ConfigurationModules {
                         "continuite.gerer")
                 .avecReferentiels(ReferentielsDeLaPlanification.MODE, ReferentielsDeLaPlanification.PRIORITE,
                         ReferentielsDeLaPlanification.COMPETENCE, ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT,
-                        ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION)
-                .avecParametres(java.util.Arrays.stream(NatureDeConflit.values())
+                        ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION,
+                        ReferentielsDeLaPlanification.MOTIF_D_ECART_DE_ROUTE)
+                .avecParametres(java.util.stream.Stream.concat(java.util.Arrays.stream(NatureDeConflit.values())
                         .map(nature -> ChampDeConfiguration.choix(nature.parametre(), nature.parDefaut().name(),
-                                GraviteDeConflit.AVERTISSEMENT.name(), GraviteDeConflit.BLOCAGE.name()))
+                                GraviteDeConflit.AVERTISSEMENT.name(), GraviteDeConflit.BLOCAGE.name())),
+                        // Critère 6.6 (ADR-0070) : l'écart d'arrivée tenu pour « à l'heure » sur la route exécutée.
+                        java.util.stream.Stream.of(ChampDeConfiguration.entier(
+                                ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee
+                                        .PARAMETRE_TOLERANCE, 0, 240,
+                                ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee
+                                        .TOLERANCE_PAR_DEFAUT)))
                         .toArray(ChampDeConfiguration[]::new));
     }
 

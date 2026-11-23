@@ -50,6 +50,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.EnumSet;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceFacture;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -107,6 +109,7 @@ class ServicesRendusApplicationTest {
     private IdentifiantUsager louise;
     private UUID demande;
     private OccurrencePrevue visite;
+    private final List<ServiceFacture> facturees = new ArrayList<>();
 
     @BeforeEach
     void preparer() {
@@ -137,7 +140,7 @@ class ServicesRendusApplicationTest {
                 () -> new UUID(0xC7, compteur.incrementAndGet()), etablissement -> regles);
         confirmer = new ConfirmerLesServicesRendus(sources);
         corriger = new CorrigerLesServicesRendus(sources);
-        rapprocher = new RapprocherLesServices(sources);
+        rapprocher = new RapprocherLesServices(sources, (contexte, du, au) -> facturees);
         dossier = new ServicesRendusAuDossier(sources);
         visite = occurrences.prevoir(prevue(SAD, Optional.of(louise), HIER.atTime(9, 0), false,
                 Optional.of(demande), Optional.empty()));
@@ -538,6 +541,48 @@ class ServicesRendusApplicationTest {
             });
             assertThat(autorisations.lectures() - lecturesAvant).as("demande et plan lus une fois, puis gardés")
                     .isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("le facturé (ADR-0071) : une ligne discordante fait écart sur l'occurrence qu'elle facture; le "
+                + "facturé sans occurrence d'un usager de la file est listé à part, celui des autres non")
+        void facture() {
+            confirmerLaVisite();
+            assertThat(rapprocher.ecarts(pilote, HIER, HIER, SAD.valeur()).lignes()).as("rendu, autorisé, non facturé")
+                    .isEmpty();
+            facturees.add(new ServiceFacture("F-100", "Soins Plus", 1, Optional.of(louise), HIER,
+                    Optional.of(visite.service()), "SOINS", List.of()));
+            assertThat(rapprocher.ecarts(pilote, HIER, HIER, SAD.valeur()).lignes()).as("facture concordante")
+                    .isEmpty();
+            facturees.add(new ServiceFacture("F-101", "Soins Plus", 1, Optional.of(louise), HIER,
+                    Optional.of(visite.service()), "SOINS", List.of("Service déjà facturé pour cet usager et ce jour")));
+            facturees.add(new ServiceFacture("F-101", "Soins Plus", 2, Optional.of(louise), HIER.minusDays(1),
+                    Optional.empty(), "XYZ", List.of("Code de service inconnu")));
+            facturees.add(new ServiceFacture("F-101", "Soins Plus", 3, Optional.of(louise), HIER.minusDays(1),
+                    Optional.of(visite.service()), "SOINS", List.of("Aucun service réalisé pour cet usager")));
+            facturees.add(new ServiceFacture("F-101", "Soins Plus", 4, Optional.empty(), HIER, Optional.empty(),
+                    "SOINS", List.of("Aucun usager de l'établissement ne porte ce NAM")));
+
+            VueEcarts file = rapprocher.ecarts(pilote, HIER.minusDays(1), HIER, SAD.valeur());
+
+            assertThat(file.lignes()).singleElement().satisfies(ligne -> {
+                assertThat(ligne.occurrence()).isEqualTo(visite.identifiant().toString());
+                assertThat(ligne.ecarts()).extracting(VuesDesServicesRendus.VueEcart::nature)
+                        .containsExactly("FACTURE_EN_ECART");
+                assertThat(ligne.ecarts().getFirst().libelle()).startsWith("Facturé par un prestataire");
+                assertThat(ligne.facturees()).extracting(VuesDesServicesRendus.VueFacturee::facture,
+                        VuesDesServicesRendus.VueFacturee::rang).containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("F-100", 1), org.assertj.core.groups.Tuple.tuple("F-101", 1));
+            });
+            assertThat(file.factureesSansOccurrence()).extracting(VuesDesServicesRendus.VueFactureeSansOccurrence::rang,
+                    VuesDesServicesRendus.VueFactureeSansOccurrence::service).containsExactly(
+                    org.assertj.core.groups.Tuple.tuple(2, "XYZ"),
+                    org.assertj.core.groups.Tuple.tuple(3, file.lignes().getFirst().service().libelle()));
+            assertThat(file.factureesSansOccurrence().getFirst().usager()).isEqualTo(file.lignes().getFirst().usager());
+            assertThat(file.factureesSansOccurrence().getFirst().ecarts()).containsExactly("Code de service inconnu");
+            assertThat(file.factureesSansOccurrence().getFirst().prestataire()).isEqualTo("Soins Plus");
+            assertThat(file.factureesSansOccurrence().getFirst().facture()).isEqualTo("F-101");
+            assertThat(file.factureesSansOccurrence().getFirst().jour()).isEqualTo(HIER.minusDays(1));
         }
 
         @Test

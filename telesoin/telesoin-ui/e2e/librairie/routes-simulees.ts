@@ -25,7 +25,8 @@ export async function simulerLesRoutes(page: Page): Promise<void> {
         etapes: [
           { occurrence: 'o7000000-0000-4000-8000-000000000001', lieu: '12, rue des Érables, Rimouski',
             arrivee: '2026-11-24T14:00:00Z', depart: '2026-11-24T14:45:00Z', trajetMinutes: 9, distanceKm: 3.2,
-            latitude: 48.43, longitude: -68.54 },
+            latitude: 48.43, longitude: -68.54,
+            consignes: [{ categorie: 'Risque au domicile', texte: 'Chien non attaché : sonner et attendre' }] },
           { occurrence: 'o7000000-0000-4000-8000-000000000002', lieu: '150, avenue Rouleau, Rimouski',
             arrivee: '2026-11-24T15:00:00Z', depart: '2026-11-24T15:45:00Z', trajetMinutes: 7, distanceKm: 2.6,
             latitude: 48.443, longitude: -68.515 },
@@ -46,6 +47,17 @@ export async function simulerLesRoutes(page: Page): Promise<void> {
   await page.route('**/api/planification/equipes/*/routes/optimisation', async (route) => {
     const demande = route.request().postDataJSON() as { motif: string | null };
     const nouvelle = plan(demande.motif);
+    versions.push(nouvelle);
+    await route.fulfill({ status: 201, json: nouvelle });
+  });
+  // Modification à la main (critère 6.2, ADR-0073) : la route de inf.tremblay suit l'ordre demandé.
+  await page.route('**/api/planification/equipes/*/routes/modification', async (route) => {
+    const demande = route.request().postDataJSON() as { intervenant: string; ordre: string[] };
+    const derniere = versions.at(-1) as ReturnType<typeof plan>;
+    const etapes = derniere.routes[0].etapes;
+    const nouvelle = { ...plan(null), origine: 'Modification à la main', routes: [{ ...derniere.routes[0],
+      intervenant: demande.intervenant,
+      etapes: demande.ordre.map((occurrence) => etapes.find((etape) => etape.occurrence === occurrence)!) }] };
     versions.push(nouvelle);
     await route.fulfill({ status: 201, json: nouvelle });
   });
@@ -88,6 +100,53 @@ export async function simulerLesRoutes(page: Page): Promise<void> {
       maintenues: [{ occurrence: 'o7000000-0000-4000-8000-000000000004', intervenant: 'inf.tremblay',
         raison: 'CONJOINTE', enClair: 'Intervention conjointe : à réaffecter à la main.' }],
       avertissementsAcceptes: [], avisEmis: 3 } });
+  });
+  // Route exécutée (critère 6.6, ADR-0070) : la première visite à l'heure, la seconde en retard, à motiver.
+  const MOTIFS_D_ECART = [{ id: 'e6600000-0000-4000-8000-000000000001', code: 'CIRCULATION',
+    libelle: 'Circulation ou conditions routières' }];
+  let justification: { motif: string; precision: string | null; par: string; le: string } | null = null;
+  const execution = () => ({ version: versions.length, jour: '2026-11-24', toleranceMinutes: 15, routes: [{
+    intervenant: 'inf.tremblay', ecartsNonJustifies: justification ? 0 : 1, etapes: [
+      { occurrence: 'o7000000-0000-4000-8000-000000000001', lieu: '12, rue des Érables, Rimouski', rangPrevu: 1,
+        arriveePrevue: '2026-11-24T09:00', departPrevu: '2026-11-24T09:45', arriveeReelle: '2026-11-24T09:05',
+        departReel: '2026-11-24T09:50', rangReel: 1, ponctualite: 'A_L_HEURE', enClair: 'À l\'heure', ecartMinutes: 5,
+        horsSequence: false, aJustifier: false, justification: null },
+      { occurrence: 'o7000000-0000-4000-8000-000000000002', lieu: '150, avenue Rouleau, Rimouski', rangPrevu: 2,
+        arriveePrevue: '2026-11-24T10:00', departPrevu: '2026-11-24T10:45', arriveeReelle: '2026-11-24T10:40',
+        departReel: '2026-11-24T11:20', rangReel: 2, ponctualite: 'EN_RETARD', enClair: 'Arrivée en retard',
+        ecartMinutes: 40, horsSequence: false, aJustifier: true, justification },
+    ] }] });
+  // Anomalies de planification (critère 6.7, ADR-0072) : l'adresse introuvable, et un chevauchement de inf.tremblay.
+  await page.route('**/api/planification/equipes/*/anomalies', (route) => route.fulfill({ json: {
+    du: '2026-11-23', au: '2026-11-29', anomalies: [
+      { occurrence: 'o7000000-0000-4000-8000-000000000003', jour: '2026-11-24', debut: '2026-11-24T11:00',
+        lieu: '1, rue Inconnue', nature: 'IMPOSSIBLE_A_PLACER', enClair: 'Aucune route n\'a pu accueillir l\'intervention',
+        intervenant: null, autre: null, raison: 'L\'adresse du lieu n\'a pas pu être localisée.' },
+      { occurrence: 'o7000000-0000-4000-8000-000000000002', jour: '2026-11-24', debut: '2026-11-24T10:00',
+        lieu: '150, avenue Rouleau, Rimouski', nature: 'CHEVAUCHEMENT',
+        enClair: 'Deux interventions prévues du même intervenant se chevauchent', intervenant: 'inf.tremblay',
+        autre: '2026-11-24T09:30', raison: null },
+    ] } }));
+  await page.route('**/api/referentiels/motif-d-ecart-de-route', (route) => route.fulfill({ json: MOTIFS_D_ECART }));
+  await page.route('**/api/planification/equipes/*/routes/execution?**', async (route) => {
+    if (versions.length === 0) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json',
+        json: { status: 422, detail: 'Aucun plan de routes pour ce jour : la route exécutée se compare à un plan.' } });
+      return;
+    }
+    await route.fulfill({ json: execution() });
+  });
+  await page.route('**/api/planification/equipes/*/routes/execution/justifications', async (route) => {
+    const demande = route.request().postDataJSON() as { motif: string; precision: string | null };
+    const motif = MOTIFS_D_ECART.find((un) => un.id === demande.motif);
+    if (!motif) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json',
+        json: { status: 422, detail: 'Une valeur de « motif-d-ecart-de-route » est obligatoire.' } });
+      return;
+    }
+    justification = { motif: motif.libelle, precision: demande.precision,
+      par: identiteDuScenario()?.identifiant ?? 'pilote.clinique', le: '2026-11-24T16:00' };
+    await route.fulfill({ json: execution() });
   });
   const vue = ({ intervenant: _, ...reste }: (typeof avis)[number]) => reste;
   await page.route('**/api/planification/mes-avis-d-affectation', async (route) => {

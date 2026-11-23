@@ -188,6 +188,10 @@ public final class ReferentielsDEssai implements DepotReferentiels {
             TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION, "planification")
                     .valeurs(SemenceDeValeur.de("HOSPITALISATION", "Hospitalisation"),
                             SemenceDeValeur.de("ABSENCE_DE_L_USAGER", "Absence de l'usager"),
+                            SemenceDeValeur.de("AUTRE", "Autre")),
+            TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MOTIF_D_ECART_DE_ROUTE, "planification")
+                    .valeurs(SemenceDeValeur.de("CIRCULATION", "Circulation ou conditions routières"),
+                            SemenceDeValeur.de("URGENCE_CHEZ_UN_USAGER", "Urgence chez un usager"),
                             SemenceDeValeur.de("AUTRE", "Autre")));
 
     /* Dictionnaire des interventions et des services (ADR-0034) : mêmes codes que la semence de production. */
@@ -286,7 +290,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                 DescripteurDeModule.declarer("planification", "1", Set.of(), Set.of("planification"), false)
                         .avecReferentiels(ReferentielsDeLaPlanification.MODE, ReferentielsDeLaPlanification.PRIORITE,
                                 ReferentielsDeLaPlanification.COMPETENCE, ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT,
-                                ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION),
+                                ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION,
+                                ReferentielsDeLaPlanification.MOTIF_D_ECART_DE_ROUTE),
                 DescripteurDeModule.declarer("referentiel", "1", Set.of(), Set.of("referentiel", "dictionnaire"), true)
                         .avecReferentiels(EntreeDuDictionnaire.REFERENTIEL_DES_UNITES,
                                 EntreeDuDictionnaire.REFERENTIEL_DES_NOMENCLATURES),

@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDEcart;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Rapprochement;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceFacture;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Realisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.RegleDeJustification;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceRendu;
@@ -192,5 +193,56 @@ public class EtapesDuServiceRendu {
     public void ecartsSont(String attendus) {
         assertThat(ecarts).isEqualTo(Arrays.stream(attendus.split(",")).map(String::strip).map(NatureDEcart::valueOf)
                 .collect(Collectors.toSet()));
+    }
+
+    private final List<ServiceFacture> facturees = new java.util.ArrayList<>();
+
+    private ServiceFacture ligne(Optional<IdentifiantUsager> usager, LocalDate jour, List<String> ecartsDeLaLigne) {
+        return new ServiceFacture("F-1", "EÉSAD de la Côte", facturees.size() + 1, usager, jour, Optional.of(SOINS),
+                "SOINS_INFIRMIERS", ecartsDeLaLigne);
+    }
+
+    @Etantdonné("une ligne de facture concordante pour cet usager, ce jour et ce service")
+    public void ligneConcordante() {
+        facturees.add(ligne(prevue.usager(), prevue.jour(), List.of()));
+    }
+
+    @Etantdonné("une ligne de facture en écart {string}")
+    public void ligneEnEcart(String ecart) {
+        facturees.add(ligne(prevue.usager(), prevue.jour(), List.of(ecart)));
+    }
+
+    @Etantdonné("une ligne de facture du lendemain pour cet usager et ce service")
+    public void ligneDuLendemain() {
+        facturees.add(ligne(prevue.usager(), prevue.jour().plusDays(1), List.of()));
+    }
+
+    @Etantdonné("une ligne de facture dont l'usager n'est pas reconnu")
+    public void ligneSansUsager() {
+        facturees.add(ligne(Optional.empty(), prevue.jour(), List.of()));
+    }
+
+    @Quand("le rapprochement est fait avec le facturé")
+    public void rapprocherAvecLeFacture() {
+        ecarts = java.util.EnumSet.noneOf(NatureDEcart.class);
+        ecarts.addAll(Rapprochement.ecarts(prevue, autorisations, rendu, Duration.ofMinutes(15), APRES));
+        ecarts.addAll(Rapprochement.facturation(facturees.stream()
+                .filter(facturee -> facturee.facture(prevue, SOINS)).toList()));
+    }
+
+    @Alors("la ligne facture l'occurrence")
+    public void facture() {
+        assertThat(facturees.getFirst().facture(prevue, SOINS)).isTrue();
+    }
+
+    @Alors("la ligne ne facture pas l'occurrence")
+    public void neFacturePas() {
+        assertThat(facturees.getFirst().facture(prevue, SOINS)).isFalse();
+        assertThat(ecarts).isEmpty();
+    }
+
+    @Alors("les écarts sont vides")
+    public void aucunEcart() {
+        assertThat(ecarts).isEmpty();
     }
 }

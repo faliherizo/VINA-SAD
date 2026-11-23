@@ -118,6 +118,23 @@ export interface LigneDEcart {
   readonly intervenants: readonly string[];
   readonly statut: string | null;
   readonly ecarts: readonly Ecart[];
+  /** Les lignes de factures de prestataires qui facturent cette occurrence (critère 7.4, ADR-0071). */
+  readonly facturees?: readonly LigneFacturee[];
+}
+
+/** Une ligne d'une facture de prestataire, et ses écarts en clair (vide si elle concorde). */
+export interface LigneFacturee {
+  readonly facture: string;
+  readonly prestataire: string;
+  readonly rang: number;
+  readonly ecarts: readonly string[];
+}
+
+/** Une ligne facturée pour un usager de la file, sans occurrence qu'elle facture. */
+export interface LigneFactureeSansOccurrence extends LigneFacturee {
+  readonly jour: string;
+  readonly usager: string;
+  readonly service: string;
 }
 
 export interface FileDesEcarts {
@@ -127,6 +144,7 @@ export interface FileDesEcarts {
   readonly equipes: readonly Valeur[];
   readonly occurrencesRapprochees: number;
   readonly lignes: readonly LigneDEcart[];
+  readonly factureesSansOccurrence?: readonly LigneFactureeSansOccurrence[];
 }
 
 /** Ce qu'on affirme d'un service; heures locales de l'établissement (« 2026-11-24T09:00 »). */

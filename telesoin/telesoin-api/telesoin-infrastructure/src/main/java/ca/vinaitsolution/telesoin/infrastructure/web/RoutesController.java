@@ -6,9 +6,12 @@ import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -56,6 +59,11 @@ public class RoutesController {
     public record DemandeOptimisation(@NotNull LocalDate jour, @Size(max = 500) String motif) {
     }
 
+    /** La route d'un intervenant dans cet ordre, à la main (critère 6.2, ADR-0073), avec un motif facultatif. */
+    public record DemandeModification(@NotNull LocalDate jour, @NotBlank String intervenant,
+                                      @NotEmpty List<@NotNull UUID> ordre, @Size(max = 500) String motif) {
+    }
+
     /** Verrouiller une intervention chez un intervenant de l'équipe; sans intervenant, la libérer. */
     public record DemandeVerrou(@NotNull UUID occurrence, String intervenant) {
     }
@@ -81,6 +89,14 @@ public class RoutesController {
         return application.appliquer(fournisseurContexte.depuis(requete), equipe,
                 new AppliquerLePlanDeRoutes.CommandeApplication(demande.jour(), demande.motif(), demande.precision(),
                         demande.motifDAcceptation()));
+    }
+
+    @PostMapping("/modification")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PlanifierLesRoutes.VuePlan modifier(HttpServletRequest requete, @PathVariable UUID equipe,
+                                               @Valid @RequestBody DemandeModification demande) {
+        return routes.modifier(fournisseurContexte.depuis(requete), equipe, demande.jour(), demande.intervenant(),
+                demande.ordre(), demande.motif());
     }
 
     @PostMapping("/verrous")

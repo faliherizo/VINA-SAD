@@ -232,6 +232,10 @@ class ListesMetierArchitectureTest {
             Map.entry("facturation/FactureDePrestataire.Issue", "issues d'une décision sur une facture (ADR-0067)"),
             Map.entry("route/ApplicationDuPlan.RaisonDeMaintien", "raisons, au code, de ne pas réaffecter une "
                     + "intervention du plan (ADR-0069)"),
+            Map.entry("planification/AnomaliesDePlanification.Nature", "natures d'anomalie que le calcul détecte : non "
+                    + "assignée, chevauchement, impossible à placer (ADR-0072)"),
+            Map.entry("route/RouteExecutee.Ponctualite", "ponctualités qu'une étape exécutée reçoit du calcul : à "
+                    + "l'heure, en retard, en avance, non constatée (ADR-0070)"),
             Map.entry("route/AvisDAffectation.Nature", "une intervention confiée ou retirée : le sens d'un avis "
                     + "(ADR-0069)"),
             Map.entry("usager/DoublonDUsagers.Origine", "origines d'un doublon que le code reconnaît : messages A40, A24 "

@@ -20,7 +20,9 @@ public record VersionDePlan(UUID identifiant, IdentifiantEtablissement etablisse
     public enum Origine {
         OPTIMISATION("Optimisation"),
         RELANCE("Relance après verrouillage"),
-        REAFFECTATION("Réaffectation");
+        REAFFECTATION("Réaffectation"),
+        /** Une route modifiée à la main par le répartiteur (critère 6.2, ADR-0073). */
+        MODIFICATION("Modification à la main");
 
         private final String enClair;
 

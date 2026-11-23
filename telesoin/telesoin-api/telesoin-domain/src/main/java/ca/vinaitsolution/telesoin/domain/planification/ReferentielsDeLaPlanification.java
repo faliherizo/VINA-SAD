@@ -28,6 +28,12 @@ public final class ReferentielsDeLaPlanification {
     public static final String MOTIF_DE_SUSPENSION = "motif-de-suspension";
 
     /**
+     * Motifs d'un écart entre la route planifiée et la route exécutée (critère 6.6, ADR-0070) : circulation, urgence
+     * chez un usager, usager absent… Consignés, jamais interprétés.
+     */
+    public static final String MOTIF_D_ECART_DE_ROUTE = "motif-d-ecart-de-route";
+
+    /**
      * Attribut booléen du mode d'intervention : vrai si l'activité se passe avec l'usager (visite, appel,
      * téléconsultation) — les heures directes de la charge de travail (critère 5.9, ADR-0045).
      */

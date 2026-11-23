@@ -18,7 +18,8 @@ import {
  * La file des écarts et les corrections à approuver (critères 7.4, 7.5 et 9.1 du Devis, ADR-0043) : sur une
  * période d'au plus 31 jours, les occurrences des équipes de sa portée où autorisé, planifié et rendu ne
  * concordent pas; et les corrections de services rendus qui attendent une autre personne que leur auteur.
- * Le service facturé n'est pas rapproché : aucune donnée de facturation n'est tenue dans la plateforme.
+ * Le service facturé l'est aussi (ADR-0071) : chaque ligne de facture de prestataire qui facture une occurrence s'y
+ * joint, et le facturé sans occurrence des usagers de la file se lit à part.
  */
 @Component({
   selector: 'ts-services-rendus',
@@ -27,6 +28,10 @@ import {
   styles: [
     STYLES_DES_HORAIRES,
     `
+      .sous-titre {
+        margin: var(--ts-espace-4) 0 var(--ts-espace-2);
+      }
+
       .ecarts {
         margin: var(--ts-espace-1) 0 0;
         padding-left: var(--ts-espace-4);
@@ -143,8 +148,7 @@ import {
         @if (file(); as f) {
           <p class="totaux">
             Du {{ f.du }} au {{ f.au }} : {{ f.lignes.length }} occurrence(s) en écart sur
-            {{ f.occurrencesRapprochees }} rapprochée(s). Le service facturé n'est pas rapproché : aucune donnée de
-            facturation n'est tenue.
+            {{ f.occurrencesRapprochees }} rapprochée(s), le service facturé par les prestataires compris.
           </p>
           <ul class="liste" aria-label="Occurrences en écart">
             @for (ligne of f.lignes; track ligne.occurrence) {
@@ -161,6 +165,16 @@ import {
                       <li>{{ ecart.libelle }}</li>
                     }
                   </ul>
+                  @if (ligne.facturees?.length) {
+                    <ul class="ecarts" [attr.aria-label]="'Facturé pour l’occurrence du ' + heure(ligne.debut)">
+                      @for (facturee of ligne.facturees; track facturee.facture + facturee.rang) {
+                        <li>
+                          Facture {{ facturee.facture }} de {{ facturee.prestataire }}, ligne {{ facturee.rang }} :
+                          {{ facturee.ecarts.length ? facturee.ecarts.join('; ') : 'concorde' }}
+                        </li>
+                      }
+                    </ul>
+                  }
                   <a class="lien" [routerLink]="['/agenda/occurrences', ligne.occurrence, 'service-rendu']">
                     Ouvrir l'occurrence du {{ heure(ligne.debut) }}
                   </a>
@@ -170,6 +184,23 @@ import {
               <li class="vide">Aucun écart sur cette période.</li>
             }
           </ul>
+          @if (f.factureesSansOccurrence?.length) {
+            <h3 class="sous-titre">Facturé sans occurrence planifiée</h3>
+            <ul class="liste" aria-label="Facturé sans occurrence planifiée">
+              @for (facturee of f.factureesSansOccurrence; track facturee.facture + facturee.rang) {
+                <li class="ligne">
+                  <div class="ligne__principal">
+                    <p class="ligne__titre">{{ facturee.jour }} · {{ facturee.service }}</p>
+                    <p class="detail">
+                      {{ facturee.usager }} · facture {{ facturee.facture }} de {{ facturee.prestataire }},
+                      ligne {{ facturee.rang }}
+                    </p>
+                    <p class="detail">{{ facturee.ecarts.length ? facturee.ecarts.join('; ') : 'Concorde' }}</p>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
         }
       </div>
     </section>

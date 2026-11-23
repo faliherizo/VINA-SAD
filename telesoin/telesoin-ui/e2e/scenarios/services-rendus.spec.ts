@@ -148,7 +148,11 @@ test.describe('Saisie administrative et approbation (critères 7.5 et 7.6)', () 
     const ecarts = page.getByRole('list', { name: 'Occurrences en écart' });
     await expect(ecarts).toContainText('Sans autorisation : aucune demande ni aucun plan en vigueur ne l\'autorise');
     await expect(ecarts).toContainText('Service qui n\'a pas été entièrement réalisé');
-    await expect(page.getByText('Le service facturé n\'est pas rapproché', { exact: false })).toBeVisible();
+    await expect(page.getByText('le service facturé par les prestataires compris', { exact: false })).toBeVisible();
+    await expect(page.getByRole('list', { name: /Facturé pour l’occurrence du/ }).first())
+      .toContainText('Facture F-2026-11 de EÉSAD de la Côte, ligne 1 : Quantité facturée au-delà de la quantité réalisée');
+    await expect(page.getByRole('list', { name: 'Facturé sans occurrence planifiée' }))
+      .toContainText('Aucun service réalisé pour cet usager, ce service et ce jour');
     const corrections = page.getByRole('list', { name: 'Corrections à approuver' });
     await expect(corrections).toContainText('Proposée : Réalisé · Soins infirmiers');
     await verifierLEtat(page, 'Services rendus — écarts et corrections');

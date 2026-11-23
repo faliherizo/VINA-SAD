@@ -17,7 +17,8 @@ describe('Routes de l’équipe', () => {
     le: '2026-11-23T15:00:00Z',
     routes: [{ intervenant: 'inf.a', departLatitude: 48.4489, departLongitude: -68.523, distanceKm: 6.4, trajetMinutes: 18,
       etapes: [{ occurrence: 'o-1', lieu: '12, rue des Érables', arrivee: '2026-11-24T14:00:00Z',
-        depart: '2026-11-24T14:45:00Z', trajetMinutes: 9, distanceKm: 3.2, latitude: 48.43, longitude: -68.54 }] }],
+        depart: '2026-11-24T14:45:00Z', trajetMinutes: 9, distanceKm: 3.2, latitude: 48.43, longitude: -68.54,
+        consignes: [{ categorie: 'Risque au domicile', texte: 'Chien non attaché' }] }] }],
     nonAffectees: [{ occurrence: 'o-2', lieu: '1, rue Inconnue', raison: 'LIEU_INTROUVABLE',
       enClair: 'L’adresse du lieu n’a pas pu être localisée.' }],
     verrous: {},
@@ -61,9 +62,61 @@ describe('Routes de l’équipe', () => {
     expect(racine().textContent).toContain('Version 1 — Optimisation');
     expect(racine().textContent).toContain('Route de inf.a');
     expect(racine().querySelector('tbody')!.textContent).toContain('12, rue des Érables');
+    expect(racine().querySelector('tbody ts-consignes-signalees')!.textContent)
+      .withContext('critère 3.5 : la consigne suit la visite').toContain('Risque au domicile : Chien non attaché');
     expect(racine().querySelectorAll('svg circle').length).toBe(1);
     expect(racine().querySelector('.exceptions')!.textContent).toContain('n’a pas pu être localisée');
     expect(bouton('Relancer')).toBeTruthy();
+  });
+
+  it('modifie une route à la main : monter, descendre, déplacer vers un autre intervenant (critère 6.2)', async () => {
+    const succes = spyOn(TestBed.inject(Notifications), 'succes');
+    const deux: VuePlan = { ...plan, routes: [{ ...plan.routes[0], etapes: [plan.routes[0].etapes[0],
+      { ...plan.routes[0].etapes[0], occurrence: 'o-3', lieu: '150, avenue Rouleau' }] }] };
+    bouton('Lire le plan').click();
+    http.expectOne((r) => r.url === routes).flush(deux);
+    await stabiliser();
+    const monter = racine().querySelector<HTMLButtonElement>('[aria-label="Monter la visite 1 de inf.a"]')!;
+    expect(monter.disabled).toBeTrue();
+    expect(racine().querySelector<HTMLButtonElement>('[aria-label="Descendre la visite 2 de inf.a"]')!.disabled).toBeTrue();
+
+    racine().querySelector<HTMLButtonElement>('[aria-label="Descendre la visite 1 de inf.a"]')!.click();
+    const permutation = http.expectOne(`${routes}/modification`);
+    expect(permutation.request.body).toEqual({ jour: jasmine.any(String), intervenant: 'inf.a', ordre: ['o-3', 'o-1'],
+      motif: null });
+    permutation.flush({ ...deux, version: 2, origine: 'Modification à la main' });
+    await stabiliser();
+    expect(succes).toHaveBeenCalledWith('Routes', 'Version 2 du plan : modification à la main.');
+
+    const vers = racine().querySelector<HTMLSelectElement>('#deplacer-o-1')!;
+    expect(Array.from(vers.options).map((option) => option.value)).toEqual(['', 'inf.b']);
+    vers.value = 'inf.b';
+    vers.dispatchEvent(new Event('change'));
+    const deplacement = http.expectOne(`${routes}/modification`);
+    expect(deplacement.request.body.intervenant).toBe('inf.b');
+    expect(deplacement.request.body.ordre).toEqual(['o-1']);
+    deplacement.flush({}, { status: 422, statusText: 'Fenêtre' });
+    await stabiliser();
+    expect(racine().textContent).toContain('Version 2');
+
+    vers.value = '';
+    vers.dispatchEvent(new Event('change'));
+    http.expectNone(`${routes}/modification`);
+  });
+
+  it('déplace une visite au bout d’une route existante', async () => {
+    const deuxRoutes: VuePlan = { ...plan, routes: [plan.routes[0], { ...plan.routes[0], intervenant: 'inf.b',
+      etapes: [{ ...plan.routes[0].etapes[0], occurrence: 'o-9' }] }] };
+    bouton('Lire le plan').click();
+    http.expectOne((r) => r.url === routes).flush(deuxRoutes);
+    await stabiliser();
+    const vers = racine().querySelector<HTMLSelectElement>('#deplacer-o-1')!;
+    vers.value = 'inf.b';
+    vers.dispatchEvent(new Event('change'));
+    const deplacement = http.expectOne(`${routes}/modification`);
+    expect(deplacement.request.body.ordre).toEqual(['o-9', 'o-1']);
+    deplacement.flush(deuxRoutes);
+    await stabiliser();
   });
 
   it('applique le plan aux assignations avec un motif, et dit ce qui est laissé tel quel (critère 6.5)', async () => {

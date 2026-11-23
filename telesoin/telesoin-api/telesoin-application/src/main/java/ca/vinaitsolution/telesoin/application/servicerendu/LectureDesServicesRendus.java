@@ -51,7 +51,8 @@ final class LectureDesServicesRendus {
             NatureDEcart.NON_CONFIRME, "Occurrence passée dont le service n'est pas confirmé",
             NatureDEcart.NON_ENTIEREMENT_REALISE, "Service qui n'a pas été entièrement réalisé",
             NatureDEcart.SERVICE_DIFFERENT_DU_PLANIFIE, "Service rendu différent du service planifié",
-            NatureDEcart.DUREE_DIFFERENTE_DU_PLANIFIE, "Durée rendue différente de la durée planifiée"));
+            NatureDEcart.DUREE_DIFFERENTE_DU_PLANIFIE, "Durée rendue différente de la durée planifiée",
+            NatureDEcart.FACTURE_EN_ECART, "Facturé par un prestataire, en écart avec l'autorisé ou le réalisé"));
 
     private final AccesAuxServicesRendus acces;
     private final ContexteAutorisation contexte;
@@ -79,6 +80,10 @@ final class LectureDesServicesRendus {
         Map<IdentifiantEquipe, String> equipes = acces.sources().ailleurs().organisation().equipes(contexte, null)
                 .stream().collect(Collectors.toMap(Equipe::identifiant, Equipe::libelle, (une, autre) -> une));
         return new LectureDesServicesRendus(acces, contexte, usagers, equipes);
+    }
+
+    String usager(IdentifiantUsager usager) {
+        return usagers.getOrDefault(usager, "Usager");
     }
 
     String usager(OccurrencePrevue prevue) {

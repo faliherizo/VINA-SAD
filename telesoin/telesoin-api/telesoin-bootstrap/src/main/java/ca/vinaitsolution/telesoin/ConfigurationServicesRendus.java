@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.AutorisationsDesServices;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ServicesFactures;
 import ca.vinaitsolution.telesoin.domain.servicerendu.InterventionsASuivre;
 import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencesPrevues;
@@ -78,8 +79,8 @@ public class ConfigurationServicesRendus {
     }
 
     @Bean
-    public RapprocherLesServices rapprocherLesServices() {
-        return new RapprocherLesServices(sources);
+    public RapprocherLesServices rapprocherLesServices(ServicesFactures factures) {
+        return new RapprocherLesServices(sources, factures);
     }
 
     /**

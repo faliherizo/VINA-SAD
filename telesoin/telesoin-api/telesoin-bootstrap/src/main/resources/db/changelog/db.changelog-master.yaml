@@ -222,3 +222,7 @@ databaseChangeLog:
       file: db/changelog/112-heures-directes.sql
   - include:
       file: db/changelog/113-avis-d-affectation.sql
+  - include:
+      file: db/changelog/114-justification-d-ecart-de-route.sql
+  - include:
+      file: db/changelog/115-modification-de-route.sql

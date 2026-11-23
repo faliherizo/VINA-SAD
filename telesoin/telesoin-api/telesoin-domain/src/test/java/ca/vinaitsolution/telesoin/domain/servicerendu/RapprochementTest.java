@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import java.time.Duration;
 import java.time.LocalDate;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -97,5 +98,52 @@ class RapprochementTest {
         ConstatDuService dansLaTolerance = new ConstatDuService(statut(NatureDeRealisation.REALISE), SOINS,
                 Optional.of(realisation(Duration.ofMinutes(45))), Optional.empty());
         assertThat(ecarts(prevue, List.of(SOINS_AUTORISES), Optional.of(dansLaTolerance))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("le facturé (ADR-0071) : la ligne d'un même usager, jour et service facture l'occurrence; "
+            + "une seule ligne discordante fait écart")
+    void facturation() {
+        OccurrencePrevue prevue = prevue(Optional.of(USAGER), false);
+        ServiceFacture concordante = new ServiceFacture("F-1", "Soins Plus", 1, Optional.of(USAGER), prevue.jour(),
+                Optional.of(SOINS), "SOINS", null);
+        ServiceFacture discordante = new ServiceFacture("F-2", "Soins Plus", 2, Optional.of(USAGER), prevue.jour(),
+                Optional.of(SOINS), "SOINS", List.of("Quantité facturée au-delà de la quantité réalisée"));
+
+        assertThat(concordante.concorde()).isTrue();
+        assertThat(concordante.facture(prevue, SOINS)).isTrue();
+        assertThat(Rapprochement.facturation(List.of(concordante))).isEmpty();
+        assertThat(Rapprochement.facturation(List.of(concordante, discordante)))
+                .containsExactly(NatureDEcart.FACTURE_EN_ECART);
+        assertThat(Rapprochement.facturation(List.of())).isEmpty();
+
+        IdentifiantValeur autreService = new IdentifiantValeur(new UUID(9, 9));
+        assertThat(concordante.facture(prevue, autreService)).as("autre service").isFalse();
+        assertThat(new ServiceFacture("F-1", "P", 1, null, prevue.jour(), Optional.of(SOINS), "SOINS", List.of())
+                .facture(prevue, SOINS)).as("usager non reconnu").isFalse();
+        assertThat(new ServiceFacture("F-1", "P", 1, Optional.of(new IdentifiantUsager(UUID.randomUUID())),
+                prevue.jour(), Optional.of(SOINS), "SOINS", List.of()).facture(prevue, SOINS)).as("autre usager")
+                .isFalse();
+        assertThat(new ServiceFacture("F-1", "P", 1, Optional.of(USAGER), prevue.jour().plusDays(1),
+                Optional.of(SOINS), "SOINS", List.of()).facture(prevue, SOINS)).as("autre jour").isFalse();
+        assertThat(new ServiceFacture("F-1", "P", 1, Optional.of(USAGER), prevue.jour(), null, "X", List.of())
+                .facture(prevue, SOINS)).as("service non reconnu").isFalse();
+    }
+
+    @Test
+    @DisplayName("un service facturé nomme sa facture, son prestataire, son rang, son jour et son service")
+    void serviceFactureInvalide() {
+        LocalDate jour = LocalDate.of(2027, 3, 1);
+        List<Runnable> invalides = List.of(
+                () -> new ServiceFacture(null, "P", 1, null, jour, null, "S", null),
+                () -> new ServiceFacture(" ", "P", 1, null, jour, null, "S", null),
+                () -> new ServiceFacture("F", null, 1, null, jour, null, "S", null),
+                () -> new ServiceFacture("F", " ", 1, null, jour, null, "S", null),
+                () -> new ServiceFacture("F", "P", 0, null, jour, null, "S", null),
+                () -> new ServiceFacture("F", "P", 1, null, null, null, "S", null),
+                () -> new ServiceFacture("F", "P", 1, null, jour, null, null, null),
+                () -> new ServiceFacture("F", "P", 1, null, jour, null, " ", null));
+        invalides.forEach(invalide -> org.assertj.core.api.Assertions.assertThatThrownBy(invalide::run)
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class));
     }
 }

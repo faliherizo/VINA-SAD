@@ -703,7 +703,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // effacées avec l'établissement seulement.
                         "tarif_d_entente", "facture_de_prestataire", "ligne_de_facture", "decision_sur_facture",
                         // Lot H2 (113) : avis d'affectation et prises de connaissance; effacés avec l'établissement.
-                        "avis_d_affectation", "prise_de_connaissance_d_avis");
+                        "avis_d_affectation", "prise_de_connaissance_d_avis",
+                        // Lot H4 (114) : motifs des écarts de route; effacés avec l'établissement.
+                        "justification_d_ecart_de_route");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

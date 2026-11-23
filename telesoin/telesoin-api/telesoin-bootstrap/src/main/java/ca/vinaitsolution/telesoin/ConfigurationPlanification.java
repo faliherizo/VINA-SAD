@@ -9,6 +9,11 @@ import ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDe
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions;
 import ca.vinaitsolution.telesoin.application.planification.AppliquerLePlanDeRoutes;
 import ca.vinaitsolution.telesoin.application.planification.ConsulterMesAvisDAffectation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
+import ca.vinaitsolution.telesoin.domain.route.DepotJustificationsDEcart;
+import ca.vinaitsolution.telesoin.application.servicerendu.ExecutionDesVisitesParLesServicesRendus;
+import ca.vinaitsolution.telesoin.application.planification.SignalerLesAnomaliesDePlanification;
+import ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervenant;
@@ -92,6 +97,21 @@ public class ConfigurationPlanification {
     public AppliquerLePlanDeRoutes appliquerLePlanDeRoutes(DepotRoutes routes, DepotAvisDAffectation avis,
                                                            TransactionUnique transaction) {
         return new AppliquerLePlanDeRoutes(sources, routes, avis, transaction);
+    }
+
+    /** Les anomalies de planification signalées aux responsables d'une équipe (critère 6.7, ADR-0072). */
+    @Bean
+    public SignalerLesAnomaliesDePlanification signalerLesAnomaliesDePlanification(DepotRoutes routes) {
+        return new SignalerLesAnomaliesDePlanification(sources, routes);
+    }
+
+    /** La route exécutée comparée au plan, et les motifs des écarts (critère 6.6, ADR-0070). */
+    @Bean
+    public SuivreLaRouteExecutee suivreLaRouteExecutee(DepotRoutes routes, DepotServicesRendus services,
+                                                       DepotJustificationsDEcart justifications,
+                                                       ParametresDEtablissement parametres) {
+        return new SuivreLaRouteExecutee(sources, routes, new ExecutionDesVisitesParLesServicesRendus(services),
+                justifications, SuivreLaRouteExecutee.toleranceSelon(parametres));
     }
 
     /** Les avis d'affectation de l'intervenant connecté (critère 6.5, ADR-0069). */

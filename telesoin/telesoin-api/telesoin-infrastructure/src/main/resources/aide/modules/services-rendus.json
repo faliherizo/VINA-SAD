@@ -16,7 +16,7 @@
         },
         {
           "titre": "Le service facturé",
-          "texte": "La plateforme ne tient aucune donnée de facturation : le service facturé n'est pas rapproché. Il le sera quand le modèle des ententes avec les partenaires (tarifs, unités) aura été défini avec l'organisme."
+          "texte": "Les lignes des factures de prestataires reçues à l'écran « Factures des prestataires » rejoignent la file : sous chaque occurrence, les lignes qui la facturent (même usager, même jour, même service), avec leurs écarts; une ligne discordante met l'occurrence en écart « Facturé par un prestataire ». Les lignes facturées pour un usager de la file sans occurrence qu'elles facturent sont listées à part, sous « Facturé sans occurrence planifiée ». Les autres lignes restent à l'écran des factures."
         },
         {
           "titre": "Approuver ou refuser une correction",

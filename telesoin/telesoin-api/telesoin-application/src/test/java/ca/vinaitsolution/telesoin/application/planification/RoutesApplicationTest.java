@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.HorairesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PlanificationEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.RoutesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.SocleOrganisationnelEnMemoire;
 import ca.vinaitsolution.telesoin.application.horaire.CalculerLesDisponibilites;
 import ca.vinaitsolution.telesoin.application.horaire.GererLesHoraires;
@@ -42,6 +43,7 @@ import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
+import ca.vinaitsolution.telesoin.domain.usager.ConsigneSignalee;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
@@ -55,6 +57,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
+import org.junit.jupiter.api.Nested;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -86,116 +89,16 @@ class RoutesApplicationTest {
     private final ContexteAutorisation pilote = new ContexteAutorisation("pilote", ICI, Set.of(),
             EnumSet.of(Role.ROLE_TS_PILOTAGE));
     private final List<String> geocodees = new ArrayList<>();
-    private final RoutesEnMemoire routes = new RoutesEnMemoire();
-    private final LieuxEnMemoire lieux = new LieuxEnMemoire();
+    private final RoutesEnMemoire.Plans routes = new RoutesEnMemoire.Plans();
+    private final RoutesEnMemoire.Lieux lieux = new RoutesEnMemoire.Lieux();
     private ReferentielsDEssai referentiels;
     private PlanifierLesInterventions planifier;
     private PlanifierLesRoutes router;
     private SourcesDeLaPlanification sources;
-    private final AvisEnMemoire avisEmis = new AvisEnMemoire();
+    private final RoutesEnMemoire.Avis avisEmis = new RoutesEnMemoire.Avis();
     private UUID sad;
     private IdentifiantUsager louise;
 
-    /** Plans et verrous en mémoire, fidèles au dépôt JDBC : en ajout seul, le verrou le plus récent fait foi. */
-    private static final class RoutesEnMemoire implements DepotRoutes {
-        final List<VersionDePlan> versions = new ArrayList<>();
-        final Map<UUID, Optional<String>> verrous = new HashMap<>();
-
-        @Override
-        public void ajouter(VersionDePlan version) {
-            versions.add(version);
-        }
-
-        @Override
-        public Optional<VersionDePlan> derniere(ContexteAutorisation contexte, IdentifiantEquipe equipe, LocalDate jour) {
-            return versions.stream().filter(v -> v.equipe().equals(equipe) && v.jour().equals(jour))
-                    .max(Comparator.comparingInt(VersionDePlan::numero));
-        }
-
-        @Override
-        public void verrouiller(ContexteAutorisation contexte, UUID occurrence, Optional<String> intervenant, String par,
-                                Instant le) {
-            verrous.put(occurrence, intervenant);
-        }
-
-        @Override
-        public Map<UUID, String> verrous(ContexteAutorisation contexte, Collection<UUID> occurrences) {
-            Map<UUID, String> lus = new HashMap<>();
-            occurrences.forEach(occurrence -> verrous.getOrDefault(occurrence, Optional.empty())
-                    .ifPresent(intervenant -> lus.put(occurrence, intervenant)));
-            return lus;
-        }
-    }
-
-    /** Avis d'affectation en mémoire, fidèles au dépôt JDBC : la prise de connaissance s'inscrit une fois. */
-    private static final class AvisEnMemoire implements DepotAvisDAffectation {
-        final List<AvisDAffectation> tous = new ArrayList<>();
-
-        @Override
-        public void ajouter(List<AvisDAffectation> avis) {
-            tous.addAll(avis);
-        }
-
-        @Override
-        public List<AvisDAffectation> deLIntervenant(ContexteAutorisation contexte, String intervenant,
-                                                     Instant depuis) {
-            return tous.stream().filter(avis -> avis.intervenant().equals(intervenant))
-                    .filter(avis -> !avis.le().isBefore(depuis))
-                    .sorted(Comparator.comparing(AvisDAffectation::le).reversed()).toList();
-        }
-
-        @Override
-        public Optional<AvisDAffectation> avis(ContexteAutorisation contexte, UUID identifiant) {
-            return tous.stream().filter(avis -> avis.identifiant().equals(identifiant)).findFirst();
-        }
-
-        @Override
-        public void prendreConnaissance(ContexteAutorisation contexte, UUID identifiant, Instant le) {
-            tous.replaceAll(avis -> avis.identifiant().equals(identifiant) ? avis.prendreConnaissance(le) : avis);
-        }
-    }
-
-    private static final class LieuxEnMemoire implements DepotLieux {
-        final Map<String, Coordonnees> retenus = new HashMap<>();
-
-        @Override
-        public Optional<Coordonnees> lieu(IdentifiantEtablissement etablissement, AdresseNormalisee adresse) {
-            return Optional.ofNullable(retenus.get(adresse.valeur()));
-        }
-
-        @Override
-        public void retenir(IdentifiantEtablissement etablissement, AdresseNormalisee adresse, Coordonnees coordonnees,
-                            Instant le) {
-            retenus.put(adresse.valeur(), coordonnees);
-        }
-    }
-
-    /** Glouton : chaque intervention, par début de fenêtre, au premier intervenant compétent (ou verrouillé) libre. */
-    private static PlanDeRoutes glouton(ProblemeDeRoutes probleme, MatriceDeDeplacements matrice) {
-        Map<String, List<PlanDeRoutes.Etape>> etapes = new HashMap<>();
-        Map<String, Instant> libres = new HashMap<>();
-        probleme.ressources().forEach(ressource -> libres.put(ressource.intervenant(), ressource.debut()));
-        List<PlanDeRoutes.NonAffectee> laissees = new ArrayList<>();
-        for (ProblemeDeRoutes.Arret arret : probleme.arrets().stream()
-                .sorted(Comparator.comparing(ProblemeDeRoutes.Arret::debut)).toList()) {
-            Optional<ProblemeDeRoutes.Ressource> choisie = probleme.ressources().stream()
-                    .filter(ressource -> ressource.tient(arret.competences()))
-                    .filter(ressource -> arret.verrou().map(ressource.intervenant()::equals).orElse(true))
-                    .filter(ressource -> !libres.get(ressource.intervenant()).isAfter(arret.fin()))
-                    .findFirst();
-            if (choisie.isEmpty()) {
-                laissees.add(new PlanDeRoutes.NonAffectee(arret.occurrence(), probleme.raison(arret)));
-                continue;
-            }
-            String intervenant = choisie.get().intervenant();
-            Instant debut = libres.get(intervenant).isAfter(arret.debut()) ? libres.get(intervenant) : arret.debut();
-            etapes.computeIfAbsent(intervenant, cle -> new ArrayList<>()).add(new PlanDeRoutes.Etape(arret.occurrence(),
-                    debut, debut.plus(arret.duree()), 600, 2500));
-            libres.put(intervenant, debut.plus(arret.duree()));
-        }
-        return new PlanDeRoutes(etapes.entrySet().stream().map(entree -> new PlanDeRoutes.Route(entree.getKey(),
-                entree.getValue(), 600, 2500)).toList(), laissees);
-    }
 
     @BeforeEach
     void preparer() {
@@ -249,7 +152,9 @@ class RoutesApplicationTest {
                     public boolean planDe(ContexteAutorisation contexte, UUID plan, IdentifiantUsager usager) {
                         return false;
                     }
-                }, (contexte, lesUsagers) -> Map.of()));
+                }, (contexte, lesUsagers) -> lesUsagers.stream().collect(java.util.stream.Collectors.toMap(
+                        usager -> usager, usager -> List.of(new ConsigneSignalee("Risque au domicile",
+                                "Chien non attaché : sonner et attendre"))))));
         planifier = new PlanifierLesInterventions(sources);
         router = new PlanifierLesRoutes(sources, new PlanifierLesRoutes.Moteurs(adresse -> {
             geocodees.add(adresse);
@@ -257,7 +162,7 @@ class RoutesApplicationTest {
         }, points -> {
             long[][] valeurs = new long[points.size()][points.size()];
             return new MatriceDeDeplacements(valeurs, valeurs);
-        }, RoutesApplicationTest::glouton), new PlanifierLesRoutes.Registres(lieux, routes,
+        }, RoutesEnMemoire::glouton), new PlanifierLesRoutes.Registres(lieux, routes,
                 new SocleOrganisationnelEnMemoire.Ports()));
     }
 
@@ -286,6 +191,9 @@ class RoutesApplicationTest {
         assertThat(plan.origine()).isEqualTo("Optimisation");
         assertThat(plan.routes()).flatExtracting(PlanifierLesRoutes.VueRoute::etapes)
                 .extracting(PlanifierLesRoutes.VueEtape::occurrence).containsExactly(erables.toString());
+        assertThat(plan.routes().getFirst().etapes().getFirst().consignes()).as("critère 3.5 : la consigne suit la visite")
+                .containsExactly(new VuesDeLaPlanification.VueConsigne("Risque au domicile",
+                        "Chien non attaché : sonner et attendre"));
         assertThat(plan.routes().getFirst().departLatitude()).isEqualTo(48.4489);
         assertThat(plan.nonAffectees()).extracting(PlanifierLesRoutes.VueNonAffectee::occurrence,
                 PlanifierLesRoutes.VueNonAffectee::raison).containsExactlyInAnyOrder(
@@ -476,6 +384,191 @@ class RoutesApplicationTest {
                     new ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire.Transaction()).appliquer(infA, sad,
                     new AppliquerLePlanDeRoutes.CommandeApplication(MARDI, motif("AUTRE"), null, null)))
                     .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.AccesRefuse.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("route exécutée et motifs des écarts (critère 6.6)")
+    class Execution {
+
+        private final Map<UUID, ca.vinaitsolution.telesoin.domain.horaire.Intervalle> reelles = new HashMap<>();
+        private final RoutesEnMemoire.Justifications justifications = new RoutesEnMemoire.Justifications();
+        private SuivreLaRouteExecutee suivre;
+        private UUID erables;
+
+        @BeforeEach
+        void planifier() {
+            suivre = new SuivreLaRouteExecutee(sources, routes, (contexte, occurrences) -> reelles, justifications,
+                    etablissement -> java.time.Duration.ofMinutes(15));
+            erables = visite("12, rue des Érables");
+            router.optimiser(pilote, sad, MARDI, null);
+        }
+
+        private void faite(int heure, int minute) {
+            Instant debut = MARDI.atTime(heure, minute).atZone(TORONTO).toInstant();
+            reelles.put(erables, new ca.vinaitsolution.telesoin.domain.horaire.Intervalle(debut,
+                    debut.plusSeconds(2400)));
+        }
+
+        private UUID motif(String code) {
+            return referentiels.valeur(ICI, ReferentielsDeLaPlanification.MOTIF_D_ECART_DE_ROUTE, code);
+        }
+
+        private SuivreLaRouteExecutee.VueEtapeExecutee etape(SuivreLaRouteExecutee.VueExecution vue) {
+            return vue.routes().getFirst().etapes().getFirst();
+        }
+
+        @Test
+        @DisplayName("une visite non faite est non constatée; faite en retard, elle se justifie, et la plus récente fait foi")
+        void justifier() {
+            SuivreLaRouteExecutee.VueExecution vue = suivre.executee(pilote, sad, MARDI);
+            assertThat(vue.version()).isEqualTo(1);
+            assertThat(vue.jour()).isEqualTo("2026-11-24");
+            assertThat(vue.toleranceMinutes()).isEqualTo(15);
+            assertThat(etape(vue).ponctualite()).isEqualTo("NON_CONSTATEE");
+            assertThat(etape(vue).lieu()).isEqualTo("12, rue des Érables");
+            assertThat(etape(vue).arriveePrevue()).isEqualTo("2026-11-24T09:00");
+            assertThat(etape(vue).arriveeReelle()).isNull();
+            assertThat(vue.routes().getFirst().ecartsNonJustifies()).isEqualTo(1);
+
+            faite(9, 40);
+            vue = suivre.executee(pilote, sad, MARDI);
+            assertThat(etape(vue)).extracting(SuivreLaRouteExecutee.VueEtapeExecutee::ponctualite,
+                    SuivreLaRouteExecutee.VueEtapeExecutee::ecartMinutes,
+                    SuivreLaRouteExecutee.VueEtapeExecutee::arriveeReelle,
+                    SuivreLaRouteExecutee.VueEtapeExecutee::departReel,
+                    SuivreLaRouteExecutee.VueEtapeExecutee::rangReel)
+                    .containsExactly("EN_RETARD", 40L, "2026-11-24T09:40", "2026-11-24T10:20", 1);
+
+            suivre.justifier(pilote, sad, new SuivreLaRouteExecutee.CommandeJustification(MARDI, erables,
+                    motif("CIRCULATION"), "Pont fermé"));
+            vue = suivre.justifier(pilote, sad, new SuivreLaRouteExecutee.CommandeJustification(MARDI, erables,
+                    motif("URGENCE_CHEZ_UN_USAGER"), null));
+
+            assertThat(etape(vue).justification()).extracting(SuivreLaRouteExecutee.VueJustification::motif,
+                    SuivreLaRouteExecutee.VueJustification::precision, SuivreLaRouteExecutee.VueJustification::par)
+                    .containsExactly("Urgence chez un usager", null, "pilote");
+            assertThat(vue.routes().getFirst().ecartsNonJustifies()).isZero();
+            assertThat(justifications.toutes).as("en ajout seul : la première reste").hasSize(2);
+        }
+
+        @Test
+        @DisplayName("refuse ce qui n'est pas un écart du plan du jour, et un motif inconnu")
+        void refus() {
+            faite(9, 5);
+            UUID circulation = motif("CIRCULATION");
+            assertThatThrownBy(() -> suivre.justifier(pilote, sad, new SuivreLaRouteExecutee.CommandeJustification(
+                    MARDI, erables, circulation, null))).hasMessageContaining("aucun écart à justifier");
+            assertThatThrownBy(() -> suivre.justifier(pilote, sad, new SuivreLaRouteExecutee.CommandeJustification(
+                    MARDI, UUID.randomUUID(), circulation, null))).hasMessageContaining("pas sur le plan");
+            assertThatThrownBy(() -> suivre.justifier(pilote, sad, null)).hasMessageContaining("Choisissez");
+            assertThatThrownBy(() -> suivre.executee(pilote, sad, null)).hasMessageContaining("jour de la route");
+            assertThatThrownBy(() -> suivre.executee(pilote, sad, MARDI.plusDays(1)))
+                    .hasMessageContaining("Aucun plan de routes");
+            faite(10, 30);
+            assertThatThrownBy(() -> suivre.justifier(pilote, sad, new SuivreLaRouteExecutee.CommandeJustification(
+                    MARDI, erables, UUID.randomUUID(), null))).isInstanceOf(RuntimeException.class);
+            assertThat(justifications.toutes).isEmpty();
+        }
+
+        @Test
+        @DisplayName("la tolérance se lit dans les paramètres du module; à défaut, 15 minutes")
+        void tolerance() {
+            ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules catalogue =
+                    ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules.constituer(List.of(
+                            ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule.declarer(
+                                    RegleDesConflitsDeLEtablissement.MODULE, "1", Set.of(), Set.of("planification"),
+                                    false).avecParametres(ca.vinaitsolution.telesoin.domain.plateforme
+                                    .ChampDeConfiguration.entier(SuivreLaRouteExecutee.PARAMETRE_TOLERANCE, 0, 240,
+                                            SuivreLaRouteExecutee.TOLERANCE_PAR_DEFAUT))));
+            java.time.Clock horloge = java.time.Clock.fixed(MAINTENANT, TORONTO);
+            ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai fixes =
+                    new ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai(horloge).avec(ICI,
+                            RegleDesConflitsDeLEtablissement.MODULE, SuivreLaRouteExecutee.PARAMETRE_TOLERANCE, "30");
+            assertThat(SuivreLaRouteExecutee.toleranceSelon(new ca.vinaitsolution.telesoin.application.plateforme
+                    .ParametresDEtablissement(catalogue, fixes, horloge)).apply(ICI)).hasMinutes(30);
+            assertThat(SuivreLaRouteExecutee.toleranceSelon(new ca.vinaitsolution.telesoin.application.plateforme
+                    .ParametresDEtablissement(catalogue, new ca.vinaitsolution.telesoin.application.doubles
+                    .ParametresDEssai(horloge), horloge)).apply(ICI)).hasMinutes(15);
+        }
+    }
+
+    @Nested
+    @DisplayName("anomalies de planification signalées aux responsables (critère 6.7)")
+    class Anomalies {
+
+        @Test
+        @DisplayName("non assignée, impossible à placer avec sa raison, chevauchement d'un intervenant; période bornée")
+        void signaler() {
+            SignalerLesAnomaliesDePlanification signaler = new SignalerLesAnomaliesDePlanification(sources, routes);
+            UUID erables = visite("12, rue des Érables");
+            UUID inconnue = visite("1, rue Inconnue");
+            UUID premiere = visite("150, avenue Rouleau");
+            UUID seconde = visite("150, avenue Rouleau");
+            router.optimiser(pilote, sad, MARDI, null);
+            assigner(premiere, "inf.a");
+            assigner(seconde, "inf.a");
+
+            SignalerLesAnomaliesDePlanification.VueAnomalies vue = signaler.anomalies(pilote, sad, MARDI, MARDI);
+
+            assertThat(vue.du()).isEqualTo("2026-11-24");
+            assertThat(vue.anomalies()).extracting(SignalerLesAnomaliesDePlanification.VueAnomalie::occurrence,
+                    SignalerLesAnomaliesDePlanification.VueAnomalie::nature).containsExactlyInAnyOrder(
+                    org.assertj.core.groups.Tuple.tuple(erables.toString(), "NON_ASSIGNEE"),
+                    org.assertj.core.groups.Tuple.tuple(inconnue.toString(), "IMPOSSIBLE_A_PLACER"),
+                    org.assertj.core.groups.Tuple.tuple(seconde.toString(), "CHEVAUCHEMENT"));
+            assertThat(vue.anomalies()).filteredOn(une -> une.nature().equals("IMPOSSIBLE_A_PLACER")).singleElement()
+                    .satisfies(une -> {
+                        assertThat(une.raison()).isNotBlank();
+                        assertThat(une.lieu()).isEqualTo("1, rue Inconnue");
+                        assertThat(une.debut()).isEqualTo("2026-11-24T09:00");
+                    });
+            assertThat(vue.anomalies()).filteredOn(une -> une.nature().equals("CHEVAUCHEMENT")).singleElement()
+                    .satisfies(une -> {
+                        assertThat(une.intervenant()).isEqualTo("inf.a");
+                        assertThat(une.autre()).isEqualTo("2026-11-24T09:00");
+                        assertThat(une.enClair()).contains("chevauchent");
+                    });
+            assertThat(signaler.anomalies(pilote, sad, null, null).au()).as("sept jours à compter d'aujourd'hui")
+                    .isEqualTo("2026-11-29");
+            assertThat(signaler.anomalies(pilote, sad, MARDI.plusDays(1), null).anomalies()).isEmpty();
+            assertThatThrownBy(() -> signaler.anomalies(pilote, sad, MARDI, MARDI.minusDays(1)))
+                    .hasMessageContaining("31 jours");
+            assertThatThrownBy(() -> signaler.anomalies(pilote, sad, MARDI, MARDI.plusDays(31)))
+                    .hasMessageContaining("31 jours");
+        }
+    }
+
+    @Nested
+    @DisplayName("modification d'une route à la main (critère 6.2)")
+    class Modification {
+
+        @Test
+        @DisplayName("une visite passe d'une route à l'autre; la version dit « Modification à la main » et son motif")
+        void modifier() {
+            UUID premiere = visite("12, rue des Érables");
+            UUID seconde = visite("150, avenue Rouleau");
+            PlanifierLesRoutes.VuePlan optimise = router.optimiser(pilote, sad, MARDI, null);
+            assertThat(optimise.routes()).flatExtracting(PlanifierLesRoutes.VueRoute::etapes).hasSize(2);
+
+            PlanifierLesRoutes.VuePlan modifie = router.modifier(pilote, sad, MARDI, "inf.b", List.of(seconde),
+                    " Urgence chez Louise ");
+
+            assertThat(modifie.version()).isEqualTo(2);
+            assertThat(modifie.origine()).isEqualTo("Modification à la main");
+            assertThat(routes.versions.getLast().motif()).isEqualTo("Urgence chez Louise");
+            assertThat(modifie.routes()).filteredOn(route -> route.intervenant().equals("inf.b")).singleElement()
+                    .satisfies(route -> assertThat(route.etapes()).extracting(PlanifierLesRoutes.VueEtape::occurrence)
+                            .containsExactly(seconde.toString()));
+            assertThat(modifie.routes()).flatExtracting(PlanifierLesRoutes.VueRoute::etapes)
+                    .extracting(PlanifierLesRoutes.VueEtape::occurrence)
+                    .containsExactlyInAnyOrder(premiere.toString(), seconde.toString());
+            assertThat(router.modifier(pilote, sad, MARDI, "inf.b", List.of(seconde), "  ").version()).isEqualTo(3);
+            assertThat(routes.versions.getLast().motif()).isNull();
+            assertThatThrownBy(() -> router.modifier(pilote, sad, MARDI.plusDays(1), "inf.b", List.of(seconde), null))
+                    .hasMessageContaining("Aucun plan de routes");
+            assertThatThrownBy(() -> router.modifier(pilote, sad, MARDI, "inf.b", List.of(), null))
+                    .hasMessageContaining("chacune une fois");
         }
     }
 }

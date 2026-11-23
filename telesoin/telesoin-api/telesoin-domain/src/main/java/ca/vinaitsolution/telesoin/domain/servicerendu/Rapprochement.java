@@ -46,6 +46,15 @@ public final class Rapprochement {
         return ecarts;
     }
 
+    /**
+     * Le facturé d'une occurrence (critère 7.4, ADR-0071) : les lignes de factures qui la facturent; une seule qui ne
+     * concorde pas fait écart.
+     */
+    public static Set<NatureDEcart> facturation(List<ServiceFacture> facturees) {
+        return facturees.stream().anyMatch(facturee -> !facturee.concorde()) ? Set.of(NatureDEcart.FACTURE_EN_ECART)
+                : Set.of();
+    }
+
     private static Set<NatureDEcart> autorisation(List<Autorisation> autorisations, IdentifiantValeur service) {
         List<Autorisation> accordees = autorisations.stream().filter(Autorisation::accordee).toList();
         if (accordees.isEmpty()) {

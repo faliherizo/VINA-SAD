@@ -4,9 +4,12 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { ConsigneSignalee, ConsignesSignalees } from '../../partage/consignes-signalees';
 import { Notifications } from '../../noyau/notifications';
 import { Choix } from '../organisation/service-organisation';
 import { EquipeDePlanification, ServicePlanification } from './service-planification';
+import { AnomaliesDePlanification } from './anomalies-de-planification';
+import { RouteExecutee } from './route-executee';
 import { MOTIF_DE_TRANSFERT } from './service-continuite';
 
 export interface VueEtape {
@@ -18,6 +21,8 @@ export interface VueEtape {
   readonly distanceKm: number;
   readonly latitude: number;
   readonly longitude: number;
+  /** Les consignes de sécurité en vigueur de l'usager visité (critère 3.5, ADR-0051). */
+  readonly consignes?: readonly ConsigneSignalee[];
 }
 
 export interface VueRoute {
@@ -74,7 +79,7 @@ const MARGE = 24;
 @Component({
   selector: 'ts-routes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe],
+  imports: [AnomaliesDePlanification, ConsignesSignalees, DatePipe, DecimalPipe, RouteExecutee],
   template: `
     <h1>Routes de l'équipe</h1>
     <p class="introduction">
@@ -111,6 +116,8 @@ const MARGE = 24;
         </div>
       </form>
     </section>
+
+    <ts-anomalies-de-planification [equipe]="equipe()" />
 
     @if (plan(); as p) {
       <p role="status" class="etat">
@@ -171,6 +178,8 @@ const MARGE = 24;
         }
       </section>
 
+      <ts-route-executee [equipe]="equipe()" [jour]="jour()" />
+
       @if (traces().length) {
         <figure class="ts-carte carte">
           <svg [attr.viewBox]="'0 0 ' + largeur + ' ' + hauteur" role="img"
@@ -203,13 +212,14 @@ const MARGE = 24;
               <caption class="ts-lecteur-ecran">Séquence de la route de {{ route.intervenant }}</caption>
               <thead>
                 <tr><th scope="col">Rang</th><th scope="col">Lieu</th><th scope="col">Arrivée</th><th scope="col">Départ</th>
-                  <th scope="col">Trajet</th><th scope="col">Distance</th><th scope="col">Verrou</th></tr>
+                  <th scope="col">Trajet</th><th scope="col">Distance</th><th scope="col">Verrou</th>
+                  <th scope="col">Modifier</th></tr>
               </thead>
               <tbody>
                 @for (etape of route.etapes; track etape.occurrence; let rang = $index) {
                   <tr>
                     <td data-intitule="Rang">{{ rang + 1 }}</td>
-                    <td data-intitule="Lieu">{{ etape.lieu }}</td>
+                    <td data-intitule="Lieu">{{ etape.lieu }}<ts-consignes-signalees [consignes]="etape.consignes ?? []" /></td>
                     <td data-intitule="Arrivée">{{ etape.arrivee | date: 'shortTime' }}</td>
                     <td data-intitule="Départ">{{ etape.depart | date: 'shortTime' }}</td>
                     <td data-intitule="Trajet">{{ etape.trajetMinutes }} min</td>
@@ -221,6 +231,27 @@ const MARGE = 24;
                         <option value="" [selected]="!p.verrous[etape.occurrence]">Aucun verrou</option>
                         @for (membre of membres(); track membre) {
                           <option [value]="membre" [selected]="p.verrous[etape.occurrence] === membre">{{ membre }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td data-intitule="Modifier">
+                      <div class="actions">
+                        <button type="button" class="ts-bouton ts-bouton--compact" [disabled]="rang === 0 || enCours()"
+                                [attr.aria-label]="'Monter la visite ' + (rang + 1) + ' de ' + route.intervenant"
+                                (click)="permuter(route, rang, rang - 1)">Monter</button>
+                        <button type="button" class="ts-bouton ts-bouton--compact"
+                                [disabled]="rang === route.etapes.length - 1 || enCours()"
+                                [attr.aria-label]="'Descendre la visite ' + (rang + 1) + ' de ' + route.intervenant"
+                                (click)="permuter(route, rang, rang + 1)">Descendre</button>
+                      </div>
+                      <label class="ts-lecteur-ecran" [for]="'deplacer-' + etape.occurrence">Déplacer la visite {{ rang + 1 }} vers</label>
+                      <select [id]="'deplacer-' + etape.occurrence" class="ts-champ__controle" [disabled]="enCours()"
+                              (change)="deplacer(etape.occurrence, $any($event.target).value)">
+                        <option value="" selected>Déplacer vers…</option>
+                        @for (membre of membres(); track membre) {
+                          @if (membre !== route.intervenant) {
+                            <option [value]="membre">{{ membre }}</option>
+                          }
                         }
                       </select>
                     </td>
@@ -354,6 +385,40 @@ export class Routes implements OnInit {
     } finally {
       this.enCours.set(false);
       this.lu.set(true);
+    }
+  }
+
+  /**
+   * Échange deux visites d'une route (critère 6.2, ADR-0073) : l'alternative au glisser-déposer, utilisable au
+   * clavier et d'un seul pointeur (WCAG 2.5.7).
+   */
+  protected async permuter(route: VueRoute, de: number, vers: number): Promise<void> {
+    const ordre = route.etapes.map((etape) => etape.occurrence);
+    [ordre[de], ordre[vers]] = [ordre[vers], ordre[de]];
+    await this.modifier(route.intervenant, ordre);
+  }
+
+  /** Amène une visite à la fin de la route d'un autre intervenant; sa route d'origine se recalcule. */
+  protected async deplacer(occurrence: string, vers: string): Promise<void> {
+    if (!vers) {
+      return;
+    }
+    const cible = this.plan()?.routes.find((route) => route.intervenant === vers);
+    await this.modifier(vers, [...(cible?.etapes.map((etape) => etape.occurrence) ?? []), occurrence]);
+  }
+
+  private async modifier(intervenant: string, ordre: readonly string[]): Promise<void> {
+    this.enCours.set(true);
+    try {
+      const plan = await firstValueFrom(this.http.post<VuePlan>(
+        urlApi(`/api/planification/equipes/${encodeURIComponent(this.equipe())}/routes/modification`),
+        { jour: this.jour(), intervenant, ordre, motif: this.motif().trim() || null }));
+      this.plan.set(plan);
+      this.notifications.succes('Routes', `Version ${plan.version} du plan : ${plan.origine.toLowerCase()}.`);
+    } catch {
+      // Le refus du serveur (fenêtre, quart ou compétence) est affiché par l'intercepteur; le plan reste tel quel.
+    } finally {
+      this.enCours.set(false);
     }
   }
 

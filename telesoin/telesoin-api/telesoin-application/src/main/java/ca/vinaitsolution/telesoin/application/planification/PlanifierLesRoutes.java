@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.planification;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConsigne;
 import ca.vinaitsolution.telesoin.domain.horaire.DisponibiliteEffective;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
@@ -20,10 +21,14 @@ import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
 import ca.vinaitsolution.telesoin.domain.route.Geocodeur;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
+import ca.vinaitsolution.telesoin.domain.route.ModificationDeRoute;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.RaisonDeNonAffectation;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
+import ca.vinaitsolution.telesoin.domain.usager.ConsigneSignalee;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -65,9 +70,12 @@ public class PlanifierLesRoutes {
         this.registres = registres;
     }
 
-    /** Une étape d'une route, telle que l'écran la montre. */
+    /**
+     * Une étape d'une route, telle que l'écran la montre, avec les consignes de sécurité en vigueur de l'usager
+     * visité (critère 3.5, ADR-0051) : l'intervenant les voit avant de partir.
+     */
     public record VueEtape(String occurrence, String lieu, String arrivee, String depart, long trajetMinutes,
-                           double distanceKm, double latitude, double longitude) {
+                           double distanceKm, double latitude, double longitude, List<VueConsigne> consignes) {
     }
 
     /** La route d'un intervenant : ses étapes, son départ, et ses totaux. */
@@ -105,6 +113,29 @@ public class PlanifierLesRoutes {
         return vue(version, lecture);
     }
 
+    /**
+     * Modifier à la main la route d'un intervenant (critère 6.2, ADR-0073) : l'ordre de ses visites, et celles qu'il
+     * y amène d'une autre route ou des non affectées. Les heures se recalculent; la modification ajoute une version.
+     */
+    @Journalise(ActeJournalise.MODIFIER_UNE_ROUTE)
+    public VuePlan modifier(ContexteAutorisation contexte, UUID equipe, LocalDate jour, String intervenant,
+                            List<UUID> ordre, String motif) {
+        AccesALaPlanification.exigerLaPlanification(contexte);
+        Equipe lue = acces.equipe(contexte, equipe, AccesALaPlanification.PLANIFIER);
+        VersionDePlan derniere = registres.routes().derniere(contexte, lue.identifiant(), jour)
+                .orElseThrow(() -> new RegleMetierViolee("Aucun plan de routes pour ce jour : optimisez d'abord les "
+                        + "routes."));
+        Lecture lecture = lire(contexte, lue, jour);
+        PlanDeRoutes plan = ModificationDeRoute.modifier(derniere.plan(), lecture.probleme(),
+                moteurs.matrices().entre(lecture.probleme().points()), intervenant, ordre);
+        VersionDePlan version = new VersionDePlan(acces.nouvelIdentifiant(), contexte.etablissement(),
+                lue.identifiant(), jour, derniere.numero() + 1, VersionDePlan.Origine.MODIFICATION,
+                contexte.identifiantUtilisateur(), acces.horloge(contexte).instant(),
+                motif == null || motif.isBlank() ? null : motif.strip(), plan);
+        registres.routes().ajouter(version);
+        return vue(version, lecture);
+    }
+
     /** La dernière version du plan; aucune si l'équipe n'a jamais été routée ce jour-là. */
     @Journalise(ActeJournalise.CONSULTER_LES_ROUTES)
     public Optional<VuePlan> plan(ContexteAutorisation contexte, UUID equipe, LocalDate jour) {
@@ -127,7 +158,8 @@ public class PlanifierLesRoutes {
                 acces.horloge(contexte).instant());
     }
 
-    private record Lecture(ProblemeDeRoutes probleme, List<UUID> introuvables, Map<UUID, String> lieux) {
+    private record Lecture(ProblemeDeRoutes probleme, List<UUID> introuvables, Map<UUID, String> lieux,
+                           Map<UUID, List<VueConsigne>> consignes) {
     }
 
     private Lecture lire(ContexteAutorisation contexte, Equipe equipe, LocalDate jour) {
@@ -164,7 +196,21 @@ public class PlanifierLesRoutes {
                     debut, fin, caracteristiques.competencesRequises(), priorite(contexte, caracteristiques),
                     Optional.ofNullable(verrous.get(occurrence.identifiant())).filter(disponibles::contains)));
         }
-        return new Lecture(new ProblemeDeRoutes(jour, ressources, arrets), introuvables, lieux);
+        return new Lecture(new ProblemeDeRoutes(jour, ressources, arrets), introuvables, lieux,
+                consignes(contexte, occurrences));
+    }
+
+    /** Les consignes en vigueur de l'usager de chaque visite, lues en une fois et avec le droit de l'agenda. */
+    private Map<UUID, List<VueConsigne>> consignes(ContexteAutorisation contexte,
+                                                   List<OccurrenceDIntervention> occurrences) {
+        Set<IdentifiantUsager> usagers = occurrences.stream().flatMap(occurrence -> occurrence.usager().stream())
+                .collect(Collectors.toSet());
+        Map<IdentifiantUsager, List<ConsigneSignalee>> lues = acces.sources().dossiers().consignes().de(contexte, usagers);
+        Map<UUID, List<VueConsigne>> parVisite = new java.util.HashMap<>();
+        occurrences.forEach(occurrence -> occurrence.usager().map(lues::get).ifPresent(consignes -> parVisite.put(
+                occurrence.identifiant(), consignes.stream()
+                        .map(consigne -> new VueConsigne(consigne.categorie(), consigne.texte())).toList())));
+        return parVisite;
     }
 
     /** Les membres de l'équipe disponibles ce jour-là, avec leur quart, leurs compétences et leur point de départ. */
@@ -236,7 +282,8 @@ public class PlanifierLesRoutes {
                         .findFirst().orElse(new Coordonnees(0, 0));
                 return new VueEtape(etape.occurrence().toString(), lecture.lieux().get(etape.occurrence()),
                         etape.arrivee().toString(), etape.depart().toString(), Math.round(etape.trajetSecondes() / 60.0),
-                        etape.distanceMetres() / 1000.0, lieu.latitude(), lieu.longitude());
+                        etape.distanceMetres() / 1000.0, lieu.latitude(), lieu.longitude(),
+                        lecture.consignes().getOrDefault(etape.occurrence(), List.of()));
             }).toList();
             return new VueRoute(route.intervenant(), ressource == null ? 0 : ressource.depart().latitude(),
                     ressource == null ? 0 : ressource.depart().longitude(), etapes, route.distanceTotale() / 1000.0,

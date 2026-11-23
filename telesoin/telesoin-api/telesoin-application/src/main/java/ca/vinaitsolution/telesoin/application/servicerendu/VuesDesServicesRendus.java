@@ -69,14 +69,24 @@ public final class VuesDesServicesRendus {
     public record VueEcart(String nature, String libelle) {
     }
 
-    /** Une occurrence qui fait écart. */
-    public record VueLigneDEcart(String occurrence, LocalDate jour, LocalDateTime debut, String usager,
-                                 String equipe, VueValeur service, List<String> intervenants, String statut,
-                                 List<VueEcart> ecarts) {
+    /** Une ligne de facture de prestataire, telle que la file des écarts la montre (critère 7.4, ADR-0071). */
+    public record VueFacturee(String facture, String prestataire, int rang, List<String> ecarts) {
     }
 
-    /** La file des écarts d'une période. */
+    /** Une ligne facturée pour un usager de la file, sans occurrence qu'elle facture (critère 7.4, ADR-0071). */
+    public record VueFactureeSansOccurrence(String facture, String prestataire, int rang, LocalDate jour,
+                                            String usager, String service, List<String> ecarts) {
+    }
+
+    /** Une occurrence qui fait écart, et les lignes de factures qui la facturent. */
+    public record VueLigneDEcart(String occurrence, LocalDate jour, LocalDateTime debut, String usager,
+                                 String equipe, VueValeur service, List<String> intervenants, String statut,
+                                 List<VueEcart> ecarts, List<VueFacturee> facturees) {
+    }
+
+    /** La file des écarts d'une période; le facturé sans occurrence des usagers de la file, à part. */
     public record VueEcarts(LocalDate du, LocalDate au, String equipe, List<VueValeur> equipes,
-                            int occurrencesRapprochees, List<VueLigneDEcart> lignes) {
+                            int occurrencesRapprochees, List<VueLigneDEcart> lignes,
+                            List<VueFactureeSansOccurrence> factureesSansOccurrence) {
     }
 }
