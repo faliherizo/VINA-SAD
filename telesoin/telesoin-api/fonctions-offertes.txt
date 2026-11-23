@@ -70,6 +70,7 @@ ecran WEB /referentiels
 ecran WEB /registre-usagers
 ecran WEB /regles-de-consignation
 ecran WEB /roles
+ecran WEB /routes
 ecran WEB /services-rendus
 ecran WEB /signatures
 ecran WEB /signatures/regles
@@ -224,6 +225,7 @@ http GET /api/partenaires/{partenaire}
 http GET /api/planification/agenda
 http GET /api/planification/equipes
 http GET /api/planification/equipes/{equipe}/agenda
+http GET /api/planification/equipes/{equipe}/routes
 http GET /api/planification/intervenants/{intervenant}/competences
 http GET /api/planification/intervenants/{intervenant}/occurrences-a-remplacer
 http GET /api/planification/occurrences/{occurrence}/remplacants
@@ -456,6 +458,8 @@ http POST /api/partenaires/{partenaire}/comptes
 http POST /api/partenaires/{partenaire}/comptes/{rattachement}/retrait
 http POST /api/partenaires/{partenaire}/ententes
 http POST /api/partenaires/{partenaire}/versions
+http POST /api/planification/equipes/{equipe}/routes/optimisation
+http POST /api/planification/equipes/{equipe}/routes/verrous
 http POST /api/planification/intervenants/{intervenant}/competences
 http POST /api/planification/interventions
 http POST /api/planification/occurrences/{occurrence}/annulation

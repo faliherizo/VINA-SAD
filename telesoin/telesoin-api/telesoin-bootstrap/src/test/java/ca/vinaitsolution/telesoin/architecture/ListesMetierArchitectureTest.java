@@ -218,6 +218,9 @@ class ListesMetierArchitectureTest {
             Map.entry("partenaire/StatutDuPartenaire", "actif ou suspendu, en versions de la fiche : la suspension"
                     + " ferme le portail et les orientations (ADR-0047)"),
             Map.entry("tenant/EtatDuTenant", "US-208 — cycle de vie plateforme (DYN-SA-02)"),
+            Map.entry("route/RaisonDeNonAffectation", "raisons qu'un code reconnaît quand une intervention reste hors des "
+                    + "routes (critère 6.7, ADR-0062)"),
+            Map.entry("route/VersionDePlan.Origine", "ce qui produit une version de plan, au code (ADR-0062)"),
             Map.entry("piecejointe/FormatDeFichier", "formats que le code sait reconnaître à leurs premiers octets "
                     + "(critère 3.7, ADR-0061) : une signature par format, non une liste de l'établissement"),
             Map.entry("piecejointe/FormatDeFichier.Famille", "familles de formats que l'attribut « formats » d'une "

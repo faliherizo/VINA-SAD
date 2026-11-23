@@ -1,0 +1,31 @@
+# Bac à sable des services externes (ADR-0060, ADR-0061, ADR-0062) : de quoi faire tourner la plateforme contre des
+# émulateurs fidèles à l'API des services réels, en attendant que l'organisme fixe ceux qu'il retient (QR-19, 6.1).
+#
+#   ./preparer-les-routes.sh        # une fois : réseau routier de Rimouski pour OSRM
+#   docker compose up -d
+#
+# Puis, côté API : TELESOIN_COFFRE_DE_CLES=https://localhost:8443 TELESOIN_COFFRE_BAC_A_SABLE=true
+#                  TELESOIN_ENTREPOT_DE_DOCUMENTS=http://localhost:10000/devstoreaccount1 TELESOIN_ENTREPOT_BAC_A_SABLE=true
+#                  TELESOIN_ROUTES_ITINERAIRES=http://localhost:5005 TELESOIN_ROUTES_OPTIMISEUR=http://localhost:3005
+# (le géocodeur du bac à sable est le simulateur des essais; une instance Nominatim s'y substitue sans changement).
+name: telesoin-bac-a-sable
+services:
+  coffre:
+    # Émulateur Azure Key Vault (Lowkey Vault) : clés par établissement, enveloppe, versions, suppression, purge.
+    image: nagyesta/lowkey-vault:3.1.31
+    ports: ["8443:8443"]
+  stockage:
+    # Émulateur Azure Blob Storage (Azurite, Microsoft) : contenus chiffrés des pièces jointes.
+    image: mcr.microsoft.com/azure-storage/azurite:3.33.0
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--skipApiVersionCheck", "--loose"]
+    ports: ["10000:10000"]
+  itineraires:
+    # OSRM sur l'extrait OpenStreetMap préparé par preparer-les-routes.sh (© contributeurs OpenStreetMap, ODbL).
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    command: ["osrm-routed", "--algorithm", "mld", "/data/rimouski.osrm"]
+    volumes: ["./donnees:/data"]
+    ports: ["5005:5000"]
+  optimiseur:
+    # VROOM : tournées avec fenêtres horaires, compétences et verrous, sur la matrice que la plateforme fournit.
+    image: ghcr.io/vroom-project/vroom-docker:v1.14.0
+    ports: ["3005:3000"]

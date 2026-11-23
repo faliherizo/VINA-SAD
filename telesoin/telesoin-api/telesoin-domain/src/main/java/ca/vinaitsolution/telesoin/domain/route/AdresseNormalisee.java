@@ -1,0 +1,23 @@
+package ca.vinaitsolution.telesoin.domain.route;
+
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import java.util.Locale;
+
+/**
+ * Une adresse sous la forme qui sert de clé au cache des lieux (ADR-0062) : sans casse ni espaces superflus, pour que
+ * « 12, rue des Érables » et « 12,  RUE DES ÉRABLES » ne soient géocodées qu'une fois.
+ */
+public record AdresseNormalisee(String valeur) {
+
+    static final int MAXIMUM = 300;
+
+    public AdresseNormalisee {
+        if (valeur == null || valeur.isBlank()) {
+            throw new RegleMetierViolee("Une adresse à localiser est obligatoire.");
+        }
+        valeur = valeur.strip().replaceAll("\\s+", " ").toLowerCase(Locale.CANADA_FRENCH);
+        if (valeur.length() > MAXIMUM) {
+            throw new RegleMetierViolee("Une adresse à localiser ne dépasse pas %d caractères.".formatted(MAXIMUM));
+        }
+    }
+}

@@ -49,7 +49,7 @@
 
 | Source | Exigences | ✅ | 🟡 | ❌ | Autres |
 |---|---:|---:|---:|---:|---|
-| Devis — fonctionnel (1.1 à 12.2) | 70 | 39 | 22 | 9 | — |
+| Devis — fonctionnel (1.1 à 12.2) | 70 | 39 | 28 | 3 | — |
 | Devis — technologique (13.1 à 23.12) | 111 | 14 | 72 | 11 | 3 📄 livrables, 11 🏗️ hébergement |
 | Contrat, Régie, Formulaire (matrice 09) | 46 | 26 | 16 | 2 | 2 ⚪ hors logiciel |
 
@@ -86,7 +86,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 16 | **K** Rapports SAD, vues enregistrées, dictionnaire, exploitation des données | US-413 | 11.2, 11.4 (11.3 : partiel; 5.9) | ✅ K1 fait (K continu) | C1, E, G | ADR-0034, Liquibase 081; question 11.3 |
 | 17 | **B3** Pièces jointes au dossier | US-418 | 3.7 | 🟡 Fait sur bac à sable (ADR-0061, Liquibase 105 : Azure Blob émulé par Azurite) | TI 3 (chiffrement) | QR-19 (stockage réel); conservation par catégorie à décider |
 | 18 | **B4** Export complet d'un dossier | US-419 | 3.8 : partiel | ✅ Fait | B2 (B3 : pièces jointes, dites absentes) | ADR-0054, aucune Liquibase; reste : format d'archivage (question 3.8 : PDF/A, FHIR, CDA), règles d'archivage, pièces jointes (B3) |
-| 19 | **H** Routes et carte **[INT]** | US-423 | 6.1, 6.2, 6.3, 6.5, 6.6, 6.7 | ⛔ Bloqué | E2, F | Service cartographique; critères minimaux 6.1 |
+| 19 | **H** Routes et carte **[INT]** | US-423 | 6.1, 6.2, 6.3, 6.5, 6.6, 6.7 | 🟡 Fait sur bac à sable (ADR-0062, Liquibase 106 : OSRM, VROOM, géocodage simulé) | E2, F | Service cartographique au Canada; critères minimaux 6.1; reste route exécutée (6.6), route mobile (6.4) |
 | 20 | **J** I-CLSC et événements de situation **[INT]** | US-409 | 2.6, 5.4 (identifiants de 3.1) | ⛔ Bloqué | C1, E, TI 5 | QR-24 |
 | 21 | **B5** Index patient maître, doublons et fusion **[INT]** | US-402 | 3.1 | ⛔ Bloqué | TI 5, TI 6 | QR-24 |
 | — | **A2** Limitation de l'accès au dossier par territoire | US-415 | (1.3, sécurité) | ⛔ Bloqué | A1 | QR-06 |
@@ -169,13 +169,13 @@ et disponibilités). Elles s'ajoutent à US-401 à US-413 du [backlog](02_backlo
 
 | No | Critère (abrégé — texte intégral au Devis) | État | Lot | Story | Statut | Reste à faire / remarque |
 |---|---|---|---|---|---|---|
-| 6.1 | Génère et optimise les routes par professions, catégories d'intervenants et prestataires… | ❌ | H | US-423 | ⛔ Bloqué | Moteur de routes et carte (service cartographique à choisir; critères minimaux à confirmer) |
-| 6.2 | Le répartiteur peut modifier une route, verrouiller certaines interventions et relancer… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
-| 6.3 | Affiche les routes sur une carte avec la séquence, les distances et les temps de déplacement… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
+| 6.1 | Génère et optimise les routes par professions, catégories d'intervenants et prestataires… | 🟡 | H | US-423 | 🟡 Fait sur bac à sable | Lot H (ADR-0062) éprouvé sur OSRM/VROOM; service cartographique réel à fixer |
+| 6.2 | Le répartiteur peut modifier une route, verrouiller certaines interventions et relancer… | 🟡 | H | US-423 | 🟡 Fait sur bac à sable | Lot H (ADR-0062) éprouvé sur OSRM/VROOM; service cartographique réel à fixer |
+| 6.3 | Affiche les routes sur une carte avec la séquence, les distances et les temps de déplacement… | 🟡 | H | US-423 | 🟡 Fait sur bac à sable | Lot H (ADR-0062) éprouvé sur OSRM/VROOM; service cartographique réel à fixer |
 | 6.4 | Transmet à l'intervenant son horaire, sa route et les renseignements nécessaires à chaque… | ❌ → 🟡 | F | US-406 | ✅ Fait | Paquet de tournée : visites du jour, nom, lieu de prestation, consignes et plans en vigueur (ADR-0050); reste : route (lot H, bloqué), démonstration sur appareil |
-| 6.5 | Permet la réaffectation rapide d'une route ou d'interventions en cas d'absence, d'urgence ou… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
-| 6.6 | Conserve la route planifiée, la route exécutée et les motifs des écarts. | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
-| 6.7 | Détecte les interventions impossibles à planifier, demeurées non assignées ou avec… | ❌ | H | US-423 | ⛔ Bloqué | Dépend de 6.1 |
+| 6.5 | Permet la réaffectation rapide d'une route ou d'interventions en cas d'absence, d'urgence ou… | 🟡 | H | US-423 | 🟡 Fait sur bac à sable | Lot H (ADR-0062) éprouvé sur OSRM/VROOM; service cartographique réel à fixer |
+| 6.6 | Conserve la route planifiée, la route exécutée et les motifs des écarts. | 🟡 | H | US-423 | 🟡 Fait sur bac à sable | Lot H (ADR-0062) éprouvé sur OSRM/VROOM; service cartographique réel à fixer |
+| 6.7 | Détecte les interventions impossibles à planifier, demeurées non assignées ou avec… | 🟡 | H | US-423 | 🟡 Fait sur bac à sable | Lot H (ADR-0062) éprouvé sur OSRM/VROOM; service cartographique réel à fixer |
 | 6.8 | Fonctionne en mode hors ligne sécurisé pour consulter l'horaire et les renseignements… | ❌ → 🟡 | F | US-406 | ✅ Fait | Consultation et saisie (confirmation, note) hors ligne, coffre AES-GCM à clé au trousseau, échéance réglée, refus par défaut sans trousseau (ADR-0050); reste : `expo-secure-store` et chiffrement natif à installer, formulaires, MDM et durée (questions 6.8, 23.8) |
 | 6.9 | Les données saisies ou modifiées hors ligne sont synchronisées automatiquement au retour de la… | ❌ → 🟡 | F | US-407 | ✅ Fait | Lot idempotent par identifiant client, version optimiste, conflit conservé avec tâche de réconciliation (ADR-0050, Liquibase 094); reste : détection du réseau, persistance chiffrée sur appareil réel, écran de réconciliation |
 
@@ -392,3 +392,4 @@ prendre par ADR avant l'item 23 : même base Expo avec un espace selon le rôle,
 | 2026-11-22 | Lot I, suite (US-424) — Devis 8.6 | Invitation neutre par courriel au partenaire (texte fixe, courriel de sa fiche, partenaire actif doté d'un compte de portail) quand un avis du portail jamais signalé l'attend; traitement horaire sous verrou; avis signalés consignés en ajout seul, invitation rejetée retentée; port `CourrierDesPartenaires` distinct de la passerelle des usagers (ADR-0059, Liquibase 103). 8.6 🟡 → ✅. |
 | 2026-11-22 | Lot TI 3 — Devis 16.8, 16.10, 22.4 (bac à sable) | Clé maîtresse par établissement au coffre (Azure Key Vault, région Canada), chiffrement en enveloppe AES-256-GCM, rotation motivée à l'écran d'exploitation, effacement cryptographique après l'effacement de fin de contrat, registre des clés en ajout seul conservé; politique de gestion des clés rédigée (document 18). Éprouvé sur l'émulateur Lowkey Vault par une suite de contrat commune au double en mémoire (ADR-0060, Liquibase 104). 16.10 ❌ → 🟡 (coffre réel : QR-19); 16.8 reste ❌ jusqu'au premier usage (3.7); 22.4 reste 🟡. |
 | 2026-11-22 | Lot B3 (US-418) — Devis 3.7, 16.8 (bac à sable) | Pièces jointes au dossier de santé : catégories administrées (formats, taille), format reconnu au contenu, permissions et portée d'équipe, contenu chiffré par la clé de l'établissement à l'entrepôt Azure Blob, empreinte revérifiée, retrait motivé, export en clair, effacement avec le dossier (ADR-0061, Liquibase 105). Éprouvé sur Azurite (contrat commun au double en mémoire, essai de bout en bout sur PostgreSQL). 3.7 ❌ → 🟡 (stockage réel : QR-19; conservation par catégorie à décider); 16.8 ❌ → 🟡 (premier contenu chiffré au repos). |
+| 2026-11-22 | Lot H (US-423) — Devis 6.1, 6.2, 6.3, 6.5, 6.6, 6.7 (bac à sable) | Routes d'une équipe pour un jour : géocodage (format Nominatim, cache), matrice OSRM, optimisation VROOM (fenêtres, durées, compétences, priorités, quarts, points de départ, verrous), versions de plan en ajout seul, non-affectées avec leur raison (Liquibase 106); écran `/routes` (schéma et tableau accessibles). Éprouvé sur OSRM et VROOM en conteneur sur le réseau routier réel de Rimouski; bac à sable `telesoin/bac-a-sable`. Six critères ❌ → 🟡 (service cartographique réel, critères minimaux 6.1; reste route exécutée et écarts 6.6, route mobile 6.4). |

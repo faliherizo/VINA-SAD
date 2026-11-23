@@ -231,6 +231,13 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/planification/continuite').then((module) => module.Continuite),
   },
   {
+    // Lot H, critères 6.1, 6.2, 6.3, 6.5, 6.6 et 6.7 (ADR-0062) : routes d'une équipe pour un jour.
+    path: 'routes',
+    title: 'Routes de l\'équipe — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/planification/routes').then((module) => module.Routes),
+  },
+  {
     // Critères 8.1 et 8.3 (ADR-0047) : répertoire des partenaires, ententes et comptes du portail.
     path: 'partenaires',
     title: 'Répertoire des partenaires — VINA TÉLÉSOIN',

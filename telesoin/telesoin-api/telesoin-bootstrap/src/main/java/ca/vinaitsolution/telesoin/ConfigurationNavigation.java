@@ -103,6 +103,8 @@ public class ConfigurationNavigation {
                         .ouvertPar("services-rendus.interventions.suivre"),
                 // Lot E3 (critères 2.7, 5.5, 5.11 et 5.12, ADR-0044) : remplacer, suspendre et reprendre, transférer.
                 web("/continuite", "planification", ROLE_TS_PILOTAGE).ouvertPar("planification.continuite.gerer"),
+                // Lot H (critères 6.1 à 6.7, ADR-0062) : routes d'une équipe pour un jour.
+                web("/routes", "planification", ROLE_TS_PILOTAGE).ouvertPar("planification.interventions.planifier"),
                 // Lot E4 (critères 5.9 et 5.10, ADR-0045) : charge de travail des équipes, charge de cas.
                 web("/charge-de-travail", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.travail.consulter"),
                 web("/charges-de-cas", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.cas.consulter"),

@@ -206,3 +206,5 @@ databaseChangeLog:
       file: db/changelog/104-registre-des-cles.sql
   - include:
       file: db/changelog/105-pieces-jointes.sql
+  - include:
+      file: db/changelog/106-routes.sql

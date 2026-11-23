@@ -265,7 +265,7 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule modulePlanification() {
         return DescripteurDeModule.declarer(RegleDesConflitsDeLEtablissement.MODULE, VERSION,
-                        Set.of("organisation", "horaires", "usager"), Set.of("planification", "continuite"), false)
+                        Set.of("organisation", "horaires", "usager"), Set.of("planification", "continuite", "route"), false)
                 .avecPermissions("agenda.consulter", "equipe.consulter", "interventions.planifier",
                         "interventions.realiser", "competences.gerer",
                         // Continuité (critères 2.7, 5.5, 5.11, 5.12, ADR-0044) : remplacer, suspendre, transférer.

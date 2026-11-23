@@ -119,6 +119,13 @@ telesoin:
     # identité factice; jamais contre un coffre réel.
     coffre: ${TELESOIN_COFFRE_DE_CLES:}
     bac-a-sable: ${TELESOIN_COFFRE_BAC_A_SABLE:false}
+  routes:
+    # Moteurs des routes (critère 6.1, ADR-0062) : géocodeur (format Nominatim), moteur d'itinéraires (OSRM) et
+    # optimiseur (VROOM). Vides : la planification des routes est indisponible, et le dit. Bac à sable :
+    # telesoin/bac-a-sable (OSRM sur un extrait OpenStreetMap du Bas-Saint-Laurent, VROOM).
+    geocodeur: ${TELESOIN_ROUTES_GEOCODEUR:}
+    itineraires: ${TELESOIN_ROUTES_ITINERAIRES:}
+    optimiseur: ${TELESOIN_ROUTES_OPTIMISEUR:}
   documents:
     # Entrepôt des contenus de pièces jointes (critère 3.7, ADR-0061) : adresse Blob du compte de stockage de la
     # plateforme. Vide : les pièces jointes sont indisponibles, et le disent. Le bac à sable est l'émulateur Azurite.

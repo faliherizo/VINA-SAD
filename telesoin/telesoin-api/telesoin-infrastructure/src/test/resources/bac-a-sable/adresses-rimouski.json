@@ -1,0 +1,10 @@
+{
+  "source": "Coordonnées approximatives de lieux publics de Rimouski (OpenStreetMap, ODbL), pour le simulateur de géocodage du bac à sable (ADR-0062). Aucune adresse d'usager réelle.",
+  "adresses": [
+    { "adresse": "165, rue des gouverneurs, rimouski", "lat": "48.4489", "lon": "-68.5230" },
+    { "adresse": "300, avenue de la cathédrale, rimouski", "lat": "48.4485", "lon": "-68.5302" },
+    { "adresse": "1, rue saint-germain est, rimouski", "lat": "48.4497", "lon": "-68.5225" },
+    { "adresse": "150, avenue rouleau, rimouski", "lat": "48.4430", "lon": "-68.5150" },
+    { "adresse": "2, rue du bic, le bic", "lat": "48.3700", "lon": "-68.6900" }
+  ]
+}

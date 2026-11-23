@@ -7,12 +7,13 @@ import ca.vinaitsolution.telesoin.application.planification.GererLesCompetences;
 import ca.vinaitsolution.telesoin.application.planification.InterventionsAuDossier;
 import ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDesComptes;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions;
+import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervenant;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaContinuite;
+import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
 import ca.vinaitsolution.telesoin.application.planification.TransfererLaCharge;
-import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
@@ -23,14 +24,18 @@ import ca.vinaitsolution.telesoin.domain.horaire.DisponibilitesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
+import ca.vinaitsolution.telesoin.domain.organisation.DepotPortsDAttache;
 import ca.vinaitsolution.telesoin.domain.planification.DepotCompetencesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifiees;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
+import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
+import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -67,6 +72,16 @@ public class ConfigurationPlanification {
                 RegleDesConflitsDeLEtablissement.selon(parametres), exigences),
                 new SourcesDeLaPlanification.Dossiers(usagers, portee, rattachements, consignes));
         this.continuite = new SourcesDeLaContinuite(depotContinuite, autresCharges, transaction);
+    }
+
+    /** Planifier les routes d'une équipe (critères 6.1, 6.2, 6.5, 6.6, 6.7; ADR-0062). */
+    @Bean
+    public PlanifierLesRoutes planifierLesRoutes(@Value("${telesoin.routes.geocodeur:}") String geocodeur,
+                                                 @Value("${telesoin.routes.itineraires:}") String itineraires,
+                                                 @Value("${telesoin.routes.optimiseur:}") String optimiseur,
+                                                 DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache) {
+        return new PlanifierLesRoutes(sources, ConfigurationDesRoutes.moteurs(geocodeur, itineraires, optimiseur),
+                new PlanifierLesRoutes.Registres(lieux, routes, portsDAttache));
     }
 
     /** Remplacer un intervenant sur une intervention planifiée (critères 2.7 et 5.5, ADR-0044). */

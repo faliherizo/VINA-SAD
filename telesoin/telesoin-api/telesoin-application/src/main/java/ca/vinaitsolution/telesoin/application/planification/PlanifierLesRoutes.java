@@ -1,0 +1,254 @@
+package ca.vinaitsolution.telesoin.application.planification;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.horaire.DisponibiliteEffective;
+import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.organisation.DepotPortsDAttache;
+import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
+import ca.vinaitsolution.telesoin.domain.organisation.PointDeService;
+import ca.vinaitsolution.telesoin.domain.organisation.PortDAttache;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
+import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
+import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
+import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
+import ca.vinaitsolution.telesoin.domain.route.AdresseNormalisee;
+import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
+import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
+import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
+import ca.vinaitsolution.telesoin.domain.route.Geocodeur;
+import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
+import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
+import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
+import ca.vinaitsolution.telesoin.domain.route.RaisonDeNonAffectation;
+import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Planifier les routes d'une équipe pour un jour (critères 6.1, 6.2, 6.5, 6.6, 6.7; ADR-0062) : les interventions
+ * prévues de l'équipe, leurs lieux localisés, les intervenants disponibles ce jour-là — leur quart, leurs compétences,
+ * leur point de départ —, les verrous du répartiteur; l'optimiseur propose, et la proposition s'ajoute au plan comme
+ * une version qui ne se réécrit pas. Ce qui n'a pu être placé est nommé avec sa raison, pour le répartiteur.
+ *
+ * <p>Seules des coordonnées et des durées quittent la plateforme : ni nom d'usager ni rien du dossier.
+ */
+public class PlanifierLesRoutes {
+
+    private final AccesALaPlanification acces;
+    private final Moteurs moteurs;
+    private final Registres registres;
+
+    /** Le géocodeur, le moteur d'itinéraires et l'optimiseur. */
+    public record Moteurs(Geocodeur geocodeur, MatriceDeDeplacements.Calcul matrices, PlanDeRoutes.Optimiseur optimiseur) {
+    }
+
+    /** Les lieux déjà localisés, les plans et verrous, les ports d'attache. */
+    public record Registres(DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache) {
+    }
+
+    public PlanifierLesRoutes(SourcesDeLaPlanification sources, Moteurs moteurs, Registres registres) {
+        this.acces = new AccesALaPlanification(sources);
+        this.moteurs = moteurs;
+        this.registres = registres;
+    }
+
+    /** Une étape d'une route, telle que l'écran la montre. */
+    public record VueEtape(String occurrence, String lieu, String arrivee, String depart, long trajetMinutes,
+                           double distanceKm, double latitude, double longitude) {
+    }
+
+    /** La route d'un intervenant : ses étapes, son départ, et ses totaux. */
+    public record VueRoute(String intervenant, double departLatitude, double departLongitude, List<VueEtape> etapes,
+                           double distanceKm, long trajetMinutes) {
+    }
+
+    /** Une intervention restée hors des routes, et pourquoi. */
+    public record VueNonAffectee(String occurrence, String lieu, String raison, String enClair) {
+    }
+
+    /** Une version du plan de routes d'une équipe pour un jour. */
+    public record VuePlan(String identifiant, String equipe, String jour, int version, String origine, String par,
+                          String le, List<VueRoute> routes, List<VueNonAffectee> nonAffectees, Map<String, String> verrous) {
+    }
+
+    @Journalise(ActeJournalise.OPTIMISER_LES_ROUTES)
+    public VuePlan optimiser(ContexteAutorisation contexte, UUID equipe, LocalDate jour, String motif) {
+        AccesALaPlanification.exigerLaPlanification(contexte);
+        Equipe lue = acces.equipe(contexte, equipe, AccesALaPlanification.PLANIFIER);
+        Lecture lecture = lire(contexte, lue, jour);
+        PlanDeRoutes plan = moteurs.optimiseur().optimiser(lecture.probleme(),
+                moteurs.matrices().entre(lecture.probleme().points()));
+        List<PlanDeRoutes.NonAffectee> nonAffectees = new ArrayList<>(plan.nonAffectees());
+        lecture.introuvables().forEach(occurrence -> nonAffectees.add(new PlanDeRoutes.NonAffectee(occurrence,
+                RaisonDeNonAffectation.LIEU_INTROUVABLE)));
+        int numero = registres.routes().derniere(contexte, lue.identifiant(), jour).map(VersionDePlan::numero)
+                .orElse(0) + 1;
+        VersionDePlan.Origine origine = numero == 1 ? VersionDePlan.Origine.OPTIMISATION
+                : motif == null || motif.isBlank() ? VersionDePlan.Origine.RELANCE : VersionDePlan.Origine.REAFFECTATION;
+        VersionDePlan version = new VersionDePlan(acces.nouvelIdentifiant(), contexte.etablissement(),
+                lue.identifiant(), jour, numero, origine, contexte.identifiantUtilisateur(),
+                acces.horloge(contexte).instant(), motif, new PlanDeRoutes(plan.routes(), nonAffectees));
+        registres.routes().ajouter(version);
+        return vue(version, lecture);
+    }
+
+    /** La dernière version du plan; aucune si l'équipe n'a jamais été routée ce jour-là. */
+    @Journalise(ActeJournalise.CONSULTER_LES_ROUTES)
+    public Optional<VuePlan> plan(ContexteAutorisation contexte, UUID equipe, LocalDate jour) {
+        AccesALaPlanification.exigerLaVueDEquipe(contexte);
+        Equipe lue = acces.equipe(contexte, equipe, AccesALaPlanification.EQUIPE);
+        return registres.routes().derniere(contexte, lue.identifiant(), jour)
+                .map(version -> vue(version, lire(contexte, lue, jour)));
+    }
+
+    /** Verrouille une intervention chez un intervenant de l'équipe, ou la libère (critère 6.2). */
+    @Journalise(ActeJournalise.VERROUILLER_UNE_INTERVENTION)
+    public void verrouiller(ContexteAutorisation contexte, UUID equipe, UUID occurrence, String intervenant) {
+        AccesALaPlanification.exigerLaPlanification(contexte);
+        Equipe lue = acces.equipe(contexte, equipe, AccesALaPlanification.PLANIFIER);
+        Optional<String> chez = Optional.ofNullable(intervenant).filter(texte -> !texte.isBlank()).map(String::strip);
+        chez.filter(compte -> !lue.membres().contains(compte)).ifPresent(compte -> {
+            throw new RegleMetierViolee("« %s » n'est pas membre de l'équipe.".formatted(compte));
+        });
+        registres.routes().verrouiller(contexte, occurrence, chez, contexte.identifiantUtilisateur(),
+                acces.horloge(contexte).instant());
+    }
+
+    private record Lecture(ProblemeDeRoutes probleme, List<UUID> introuvables, Map<UUID, String> lieux) {
+    }
+
+    private Lecture lire(ContexteAutorisation contexte, Equipe equipe, LocalDate jour) {
+        ZoneId fuseau = acces.fuseau(contexte);
+        Intervalle journee = new Intervalle(jour.atStartOfDay(fuseau).toInstant(),
+                jour.plusDays(1).atStartOfDay(fuseau).toInstant());
+        List<OccurrenceDIntervention> occurrences = acces.sources().interventions().deLEquipe(contexte,
+                equipe.identifiant(), journee).stream().filter(OccurrenceDIntervention::estPrevue)
+                .filter(occurrence -> occurrence.jour().equals(jour))
+                .sorted(Comparator.comparing(occurrence -> occurrence.periode().debut())).toList();
+        Map<UUID, InterventionPlanifiee> interventions = acces.sources().interventions().interventions(contexte,
+                occurrences.stream().map(OccurrenceDIntervention::intervention).collect(Collectors.toSet()));
+        Map<UUID, String> verrous = registres.routes().verrous(contexte,
+                occurrences.stream().map(OccurrenceDIntervention::identifiant).toList());
+        List<ProblemeDeRoutes.Ressource> ressources = ressources(contexte, equipe, jour, journee);
+        Set<String> disponibles = ressources.stream().map(ProblemeDeRoutes.Ressource::intervenant)
+                .collect(Collectors.toSet());
+        List<ProblemeDeRoutes.Arret> arrets = new ArrayList<>();
+        List<UUID> introuvables = new ArrayList<>();
+        Map<UUID, String> lieux = new java.util.HashMap<>();
+        for (OccurrenceDIntervention occurrence : occurrences) {
+            Caracteristiques caracteristiques = interventions.get(occurrence.intervention()).caracteristiques();
+            lieux.put(occurrence.identifiant(), caracteristiques.lieu());
+            Optional<Coordonnees> lieu = localiser(contexte, caracteristiques.lieu());
+            if (lieu.isEmpty()) {
+                introuvables.add(occurrence.identifiant());
+                continue;
+            }
+            Instant debut = caracteristiques.fenetre() == null ? journee.debut()
+                    : jour.atTime(caracteristiques.fenetre().debut()).atZone(fuseau).toInstant();
+            Instant fin = caracteristiques.fenetre() == null ? journee.fin()
+                    : jour.atTime(caracteristiques.fenetre().fin()).atZone(fuseau).toInstant();
+            arrets.add(new ProblemeDeRoutes.Arret(occurrence.identifiant(), lieu.get(), caracteristiques.duree(),
+                    debut, fin, caracteristiques.competencesRequises(), priorite(contexte, caracteristiques),
+                    Optional.ofNullable(verrous.get(occurrence.identifiant())).filter(disponibles::contains)));
+        }
+        return new Lecture(new ProblemeDeRoutes(jour, ressources, arrets), introuvables, lieux);
+    }
+
+    /** Les membres de l'équipe disponibles ce jour-là, avec leur quart, leurs compétences et leur point de départ. */
+    private List<ProblemeDeRoutes.Ressource> ressources(ContexteAutorisation contexte, Equipe equipe, LocalDate jour,
+                                                        Intervalle journee) {
+        Set<String> membres = new TreeSet<>(equipe.membres());
+        Map<String, DisponibiliteEffective> disponibilites = acces.sources().controles().disponibilites()
+                .de(contexte, membres, jour, jour);
+        Map<String, Set<ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur>> competences = acces.sources()
+                .competences().deChacun(contexte, membres);
+        List<ProblemeDeRoutes.Ressource> ressources = new ArrayList<>();
+        for (String membre : membres) {
+            DisponibiliteEffective disponibilite = disponibilites.get(membre);
+            if (disponibilite == null || disponibilite.disponibles().isEmpty()) {
+                continue;
+            }
+            Instant debut = disponibilite.disponibles().stream().map(Intervalle::debut).min(Instant::compareTo)
+                    .orElse(journee.debut());
+            Instant fin = disponibilite.disponibles().stream().map(Intervalle::fin).max(Instant::compareTo)
+                    .orElse(journee.fin());
+            depart(contexte, equipe, membre).ifPresent(depart -> ressources.add(new ProblemeDeRoutes.Ressource(
+                    membre, depart, depart, debut, fin, competences.getOrDefault(membre, Set.of()))));
+        }
+        return ressources;
+    }
+
+    /** Le point de service du port d'attache de l'intervenant, à défaut celui de son équipe, localisé. */
+    private Optional<Coordonnees> depart(ContexteAutorisation contexte, Equipe equipe, String intervenant) {
+        String code = registres.portsDAttache().de(contexte, intervenant).map(PortDAttache::codeUnite)
+                .orElse(equipe.codePointDeService());
+        return acces.sources().organisation().pointDeService(contexte, code).map(PointDeService::adresse)
+                .filter(adresse -> adresse != null && !adresse.isBlank()).flatMap(adresse -> localiser(contexte, adresse));
+    }
+
+    /** Une adresse localisée : le cache d'abord; sinon le géocodeur, dont la réponse est retenue. */
+    private Optional<Coordonnees> localiser(ContexteAutorisation contexte, String adresse) {
+        if (adresse == null || adresse.isBlank()) {
+            return Optional.empty();
+        }
+        AdresseNormalisee cle = new AdresseNormalisee(adresse);
+        Optional<Coordonnees> connue = registres.lieux().lieu(contexte.etablissement(), cle);
+        if (connue.isPresent()) {
+            return connue;
+        }
+        Optional<Coordonnees> trouvee = moteurs.geocodeur().geocoder(adresse);
+        trouvee.ifPresent(coordonnees -> registres.lieux().retenir(contexte.etablissement(), cle, coordonnees,
+                acces.horloge(contexte).instant()));
+        return trouvee;
+    }
+
+    /** Le rang de la priorité (1 : la plus urgente) devient l'importance que l'optimiseur attend (0 à 100). */
+    private int priorite(ContexteAutorisation contexte, Caracteristiques caracteristiques) {
+        if (caracteristiques.priorite() == null) {
+            return 50;
+        }
+        int rang = acces.sources().referentiels().referentiel(contexte.etablissement(),
+                        ReferentielsDeLaPlanification.PRIORITE).valeur(caracteristiques.priorite())
+                .attribut(ReferentielsDeLaPlanification.ATTRIBUT_RANG).map(Integer::parseInt).orElse(50);
+        return Math.max(0, Math.min(100, 100 - rang));
+    }
+
+    private static VuePlan vue(VersionDePlan version, Lecture lecture) {
+        List<VueRoute> routes = version.plan().routes().stream().map(route -> {
+            ProblemeDeRoutes.Ressource ressource = lecture.probleme().ressources().stream()
+                    .filter(candidate -> candidate.intervenant().equals(route.intervenant())).findFirst().orElse(null);
+            List<VueEtape> etapes = route.etapes().stream().map(etape -> {
+                Coordonnees lieu = lecture.probleme().arrets().stream()
+                        .filter(arret -> arret.occurrence().equals(etape.occurrence())).map(ProblemeDeRoutes.Arret::lieu)
+                        .findFirst().orElse(new Coordonnees(0, 0));
+                return new VueEtape(etape.occurrence().toString(), lecture.lieux().get(etape.occurrence()),
+                        etape.arrivee().toString(), etape.depart().toString(), Math.round(etape.trajetSecondes() / 60.0),
+                        etape.distanceMetres() / 1000.0, lieu.latitude(), lieu.longitude());
+            }).toList();
+            return new VueRoute(route.intervenant(), ressource == null ? 0 : ressource.depart().latitude(),
+                    ressource == null ? 0 : ressource.depart().longitude(), etapes, route.distanceTotale() / 1000.0,
+                    Math.round(route.trajetTotal() / 60.0));
+        }).toList();
+        List<VueNonAffectee> nonAffectees = version.plan().nonAffectees().stream().map(laissee -> new VueNonAffectee(
+                laissee.occurrence().toString(), lecture.lieux().get(laissee.occurrence()), laissee.raison().name(),
+                laissee.raison().enClair())).toList();
+        Map<String, String> verrous = lecture.probleme().arrets().stream().filter(arret -> arret.verrou().isPresent())
+                .collect(Collectors.toMap(arret -> arret.occurrence().toString(), arret -> arret.verrou().orElseThrow()));
+        return new VuePlan(version.identifiant().toString(), version.equipe().valeur().toString(),
+                version.jour().toString(), version.numero(), version.origine().enClair(), version.par(),
+                version.le().toString(), routes, nonAffectees, verrous);
+    }
+}

@@ -326,6 +326,16 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Transférer une charge** — Choisissez l'intervenant qui part, celui qui reçoit, la date d'effet et le motif. Si un usager est choisi plus haut, cochez « Seulement le suivi de … » pour ne transférer que ce suivi; sinon, toute la charge part en bloc. « Voir l'aperçu » montre ce qui passera (interventions planifiées, tâches, demandes de services, plans d'intervention dont un élément actif est confié à l'intervenant qui part et, pour le suivi d'un usager, son épisode de suivi) et ce qui restera en place, avec la raison; rien n'est encore écrit. Un plan reçoit une nouvelle version qui nomme l'intervenant qui reçoit; l'épisode passe à l'équipe de celui-ci s'il n'en est pas déjà membre. Écrivez le motif d'acceptation s'il y a des avertissements, puis « Transférer ».
 - **En cas de difficulté** — « Vous n'avez pas la permission de faire ce geste » : la continuité est réservée au pilotage. Une période de plus d'un trimestre est refusée : resserrez-la. Une reprise ne peut pas précéder le début de la suspension. Les motifs se règlent à l'écran Référentiels (« Motifs de remplacement et de transfert », « Motifs de suspension des services »).
 
+### Écran « Routes de l'équipe » — web, `/routes`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Produire et lire les routes d'une équipe pour un jour : la séquence des visites de chaque intervenant, l'heure d'arrivée et de départ prévues, le trajet et la distance depuis l'étape précédente, sur un schéma et dans un tableau. Les interventions qu'aucune route n'a pu accueillir sont listées avec leur raison.
+- **Optimiser** — Choisissez l'équipe et le jour, puis « Optimiser les routes ». L'optimisation tient compte des fenêtres horaires, des durées, des compétences requises, de la priorité, du quart de chaque intervenant (absences retirées) et de son point de départ (le point de service de son port d'attache, à défaut celui de l'équipe). Seules des coordonnées et des durées quittent la plateforme : ni nom ni dossier.
+- **Verrouiller et relancer** — Dans la colonne « Verrou », choisissez l'intervenant chez qui une visite doit rester, puis « Relancer l'optimisation » : la nouvelle version respecte le verrou. « Aucun verrou » libère la visite.
+- **Réaffecter** — En cas d'absence, d'urgence ou d'imprévu, écrivez le motif de réaffectation puis relancez : la version porte le motif. Un intervenant absent ce jour-là n'est plus proposé.
+- **Versions** — Chaque optimisation ajoute une version au plan; les précédentes sont conservées et ne se modifient pas.
+- **En cas de difficulté** — « Lieu introuvable » : l'adresse de l'intervention n'a pas pu être localisée; corrigez-la à la planification. « Aucun intervenant compétent » : reconnaissez la compétence à un membre de l'équipe ou assignez à la main. Un moteur de routes non configuré se signale : adressez-vous à l'exploitation.
+
 ## Partenaires, portail partenaire et mandats (module `partenaires`)
 
 ### Écran « Répertoire des partenaires » — web, `/partenaires`

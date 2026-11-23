@@ -187,6 +187,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Remplacer un intervenant, suspendre des services, transférer une charge',
       },
       {
+        libelle: 'Routes de l’équipe',
+        chemin: '/routes',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Optimiser, verrouiller, réaffecter; lire les routes et les interventions non affectées',
+      },
+      {
         libelle: 'Charge de travail',
         chemin: '/charge-de-travail',
         roles: ['ROLE_TS_PILOTAGE'],
