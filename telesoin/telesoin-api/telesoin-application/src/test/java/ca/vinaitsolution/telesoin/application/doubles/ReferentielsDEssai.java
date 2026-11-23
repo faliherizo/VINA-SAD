@@ -157,15 +157,19 @@ public final class ReferentielsDEssai implements DepotReferentiels {
             .valeurs(SemenceDeValeur.de("VACANCES", "Vacances"), SemenceDeValeur.de("MALADIE", "Maladie"),
                     SemenceDeValeur.de("FORMATION", "Formation"), SemenceDeValeur.de("AUTRE", "Autre"));
 
+    private static final String DIRECT = ReferentielsDeLaPlanification.ATTRIBUT_DIRECT;
+
     /* Planification (ADR-0040) : mêmes codes et mêmes attributs que la semence de production. */
     private static final List<TypeDeReferentiel> PLANIFICATION = List.of(
             TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MODE, "planification")
-                    .valeurs(SemenceDeValeur.de("VISITE_A_DOMICILE", "Visite à domicile"),
-                            SemenceDeValeur.de("APPEL", "Appel"),
-                            SemenceDeValeur.de("TELECONSULTATION", "Téléconsultation"),
-                            SemenceDeValeur.de("RENCONTRE_INTERPROFESSIONNELLE", "Rencontre interprofessionnelle"),
-                            SemenceDeValeur.de("INTERVENTION_CONJOINTE", "Intervention conjointe"),
-                            SemenceDeValeur.de("COORDINATION", "Activité de coordination")),
+                    .attribut(ChampDeConfiguration.booleen(ReferentielsDeLaPlanification.ATTRIBUT_DIRECT, false))
+                    .valeurs(SemenceDeValeur.de("VISITE_A_DOMICILE", "Visite à domicile").avec(DIRECT, "true"),
+                            SemenceDeValeur.de("APPEL", "Appel").avec(DIRECT, "true"),
+                            SemenceDeValeur.de("TELECONSULTATION", "Téléconsultation").avec(DIRECT, "true"),
+                            SemenceDeValeur.de("RENCONTRE_INTERPROFESSIONNELLE", "Rencontre interprofessionnelle")
+                                    .avec(DIRECT, "false"),
+                            SemenceDeValeur.de("INTERVENTION_CONJOINTE", "Intervention conjointe").avec(DIRECT, "true"),
+                            SemenceDeValeur.de("COORDINATION", "Activité de coordination").avec(DIRECT, "false")),
             TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.PRIORITE, "planification")
                     .attribut(ChampDeConfiguration.entier(ReferentielsDeLaPlanification.ATTRIBUT_RANG, 1, 99, 50))
                     .valeurs(SemenceDeValeur.de("URGENTE", "Urgente").avec(ReferentielsDeLaPlanification.ATTRIBUT_RANG, "1"),

@@ -66,7 +66,9 @@ test.describe('Charge de travail (critère 5.9)', () => {
       await expect(parIntervenant.getByRole('row', { name: /inf\.gagnon/ })).toContainText('1 h 30');
       await expect(parIntervenant.getByRole('row', { name: /inf\.gagnon/ })).toContainText('1 h 15');
       await expect(parIntervenant.getByRole('row', { name: /inf\.gagnon/ })).toContainText('83 %');
-      await expect(page.getByText('ne sont pas distinguées', { exact: false })).toBeVisible();
+      const totaux = page.getByText('Activités sans intervenant assigné', { exact: false });
+      await expect(totaux).toContainText('directes avec l\'usager : 1 h 30 planifiées, 1 h 15 réalisées');
+      await expect(totaux).toContainText('directes avec l\'usager : 0 min planifiées, 0 min réalisées');
       await verifierLEtat(page, 'Charge de travail — affichée');
 
       await page.getByLabel('Type d\'activité', { exact: true }).selectOption({ label: 'Appel' });

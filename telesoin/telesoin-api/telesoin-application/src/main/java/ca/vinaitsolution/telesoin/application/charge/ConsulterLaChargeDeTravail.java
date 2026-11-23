@@ -18,6 +18,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
+import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.usager.RattachementDeLUsager;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -70,8 +71,8 @@ public class ConsulterLaChargeDeTravail {
         Optional<Equipe> equipe = choisir(couvertes, filtres.equipe());
         Referentiel modes = acces.sources().referentiels().referentiel(contexte.etablissement(),
                 ReferentielsDeLaPlanification.MODE);
-        ChargeDeTravail charge = equipe.map(choisie -> calculer(contexte, choisie, du, au, filtres))
-                .orElseGet(() -> ChargeDeTravail.calculer(List.of(), null, Set.of()));
+        ChargeDeTravail charge = equipe.map(choisie -> calculer(contexte, choisie, new Periode(du, au), filtres,
+                        directs(modes))).orElseGet(() -> ChargeDeTravail.calculer(List.of(), null, Set.of(), Set.of()));
         return new VueChargeDeTravail(du, au, equipe.map(choisie -> choisie.identifiant().valeur().toString())
                 .orElse(null), filtres.territoire(), filtres.mode() == null ? null : filtres.mode().toString(),
                 couvertes.stream().map(une -> new VueValeur(une.identifiant().valeur().toString(), une.libelle()))
@@ -96,8 +97,20 @@ public class ConsulterLaChargeDeTravail {
                 .findFirst().orElseThrow(() -> new RessourceIntrouvable("Équipe introuvable : " + demandee)));
     }
 
-    private ChargeDeTravail calculer(ContexteAutorisation contexte, Equipe equipe, LocalDate du, LocalDate au,
-                                     Filtres filtres) {
+    private record Periode(LocalDate du, LocalDate au) {
+    }
+
+    /** Les modes directs avec l'usager, désactivés compris : une activité passée garde son mode. */
+    private static Set<IdentifiantValeur> directs(Referentiel modes) {
+        return modes.valeurs().stream()
+                .filter(mode -> mode.attributVrai(ReferentielsDeLaPlanification.ATTRIBUT_DIRECT))
+                .map(ValeurDeReferentiel::id).collect(Collectors.toSet());
+    }
+
+    private ChargeDeTravail calculer(ContexteAutorisation contexte, Equipe equipe, Periode periodeVisee,
+                                     Filtres filtres, Set<IdentifiantValeur> directs) {
+        LocalDate du = periodeVisee.du();
+        LocalDate au = periodeVisee.au();
         ZoneId fuseau = acces.horloge(contexte).getZone();
         Intervalle periode = new Intervalle(du.atStartOfDay(fuseau).toInstant(),
                 au.plusDays(1).atStartOfDay(fuseau).toInstant());
@@ -106,7 +119,7 @@ public class ConsulterLaChargeDeTravail {
         Predicate<ActiviteDeTravail> retenue = duMode(filtres.mode()).and(duTerritoire(contexte, activites,
                 filtres.territoire()));
         return ChargeDeTravail.calculer(activites.stream().filter(retenue).toList(), equipe.identifiant(),
-                equipe.membres());
+                equipe.membres(), directs);
     }
 
     /** Une occurrence compte au jour où elle est prévue : celle de la veille qui déborde après minuit n'y est pas. */

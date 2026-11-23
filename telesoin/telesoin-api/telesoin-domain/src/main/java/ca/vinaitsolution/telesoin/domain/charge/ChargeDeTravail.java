@@ -22,7 +22,8 @@ import java.util.TreeMap;
  *       équipe à laquelle il prête main-forte comprises — la même intervention conjointe fait une heure pour
  *       chacun des deux.</li>
  * </ul>
- * Chaque membre de l'équipe a sa ligne, même sans activité : une charge nulle se voit.
+ * Chaque membre de l'équipe a sa ligne, même sans activité : une charge nulle se voit. Partout, la part
+ * <strong>directe avec l'usager</strong> est celle des activités d'un mode direct.
  */
 public record ChargeDeTravail(Heures equipe, Heures nonAssignees, SortedMap<String, Heures> parIntervenant,
                              Map<IdentifiantValeur, Heures> parMode) {
@@ -35,9 +36,10 @@ public record ChargeDeTravail(Heures equipe, Heures nonAssignees, SortedMap<Stri
     /**
      * @param activites les activités de l'équipe et celles de ses membres, déjà filtrées
      * @param membres   les intervenants de l'équipe
+     * @param directs   les modes d'intervention directs avec l'usager
      */
     public static ChargeDeTravail calculer(Collection<ActiviteDeTravail> activites, IdentifiantEquipe equipe,
-                                           Set<String> membres) {
+                                           Set<String> membres, Set<IdentifiantValeur> directs) {
         SortedMap<String, Heures> parIntervenant = new TreeMap<>();
         membres.forEach(membre -> parIntervenant.put(membre, Heures.AUCUNE));
         Map<IdentifiantValeur, Heures> parMode = new HashMap<>();
@@ -48,22 +50,18 @@ public record ChargeDeTravail(Heures equipe, Heures nonAssignees, SortedMap<Stri
                 continue;
             }
             boolean sienne = activite.equipe().equals(equipe);
+            Heures heures = Heures.AUCUNE.plus(activite, directs.contains(activite.mode()));
             for (String intervenant : activite.intervenants()) {
                 if (sienne || membres.contains(intervenant)) {
-                    parIntervenant.merge(intervenant, Heures.AUCUNE.plus(activite), ChargeDeTravail::additionner);
+                    parIntervenant.merge(intervenant, heures, Heures::plus);
                 }
             }
             if (sienne) {
-                deLEquipe = deLEquipe.plus(activite);
-                parMode.merge(activite.mode(), Heures.AUCUNE.plus(activite), ChargeDeTravail::additionner);
-                nonAssignees = activite.estAssignee() ? nonAssignees : nonAssignees.plus(activite);
+                deLEquipe = deLEquipe.plus(heures);
+                parMode.merge(activite.mode(), heures, Heures::plus);
+                nonAssignees = activite.estAssignee() ? nonAssignees : nonAssignees.plus(heures);
             }
         }
         return new ChargeDeTravail(deLEquipe, nonAssignees, parIntervenant, parMode);
-    }
-
-    private static Heures additionner(Heures une, Heures autre) {
-        return new Heures(une.minutesPlanifiees() + autre.minutesPlanifiees(),
-                une.minutesRealisees() + autre.minutesRealisees(), une.activites() + autre.activites());
     }
 }

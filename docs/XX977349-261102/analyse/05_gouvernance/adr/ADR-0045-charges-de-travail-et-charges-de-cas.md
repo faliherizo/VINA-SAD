@@ -1,6 +1,6 @@
 # ADR-0045 — Charges de travail et charges de cas : planifié contre réalisé lu par un port, attributions datées en ajout seul, charge comparée à la cible du port d'attache
 
-- **Statut** : Proposé
+- **Statut** : Proposé — décision C1 remplacée par [ADR-0068](ADR-0068-heures-directes-par-attribut-du-mode.md)
 - **Date** : 2026-11-20
 - **Exigences** : Devis **5.9** (charge de travail d'une équipe et de ses intervenants selon la période, le
   territoire, le type d'activité et les heures directes) et **5.10** (gestion des charges de cas selon le

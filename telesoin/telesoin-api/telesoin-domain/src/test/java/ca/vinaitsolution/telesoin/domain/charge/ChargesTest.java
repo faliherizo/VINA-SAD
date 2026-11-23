@@ -49,7 +49,8 @@ class ChargesTest {
                     activite(SAD, VISITE, 40, true, Set.of("inf.b"), 20),
                     activite(NUIT, VISITE, 90, false, Set.of("inf.a", "renfort"), 90));
 
-            ChargeDeTravail charge = ChargeDeTravail.calculer(activites, SAD, Set.of("inf.a", "inf.b", "inf.c"));
+            ChargeDeTravail charge = ChargeDeTravail.calculer(activites, SAD, Set.of("inf.a", "inf.b", "inf.c"),
+                    Set.of());
 
             assertThat(charge.equipe()).isEqualTo(new Heures(150, 130, 4));
             assertThat(charge.nonAssignees()).isEqualTo(new Heures(30, 0, 1));
@@ -65,9 +66,26 @@ class ChargesTest {
         @DisplayName("un intervenant d'une autre équipe venu prêter main-forte a sa ligne")
         void renfort() {
             ChargeDeTravail charge = ChargeDeTravail.calculer(List.of(activite(SAD, VISITE, 60, false,
-                    Set.of("renfort"), null)), SAD, Set.of("inf.a"));
+                    Set.of("renfort"), null)), SAD, Set.of("inf.a"), Set.of());
 
             assertThat(charge.parIntervenant()).containsOnlyKeys("inf.a", "renfort");
+        }
+
+        @Test
+        @DisplayName("les heures directes sont celles des modes directs, planifiées comme réalisées")
+        void directes() {
+            List<ActiviteDeTravail> activites = List.of(
+                    activite(SAD, VISITE, 60, false, Set.of("inf.a"), 50),
+                    activite(SAD, COORDINATION, 30, false, Set.of("inf.a"), 30),
+                    activite(SAD, VISITE, 45, false, Set.of(), null));
+
+            ChargeDeTravail charge = ChargeDeTravail.calculer(activites, SAD, Set.of("inf.a"), Set.of(VISITE));
+
+            assertThat(charge.equipe()).isEqualTo(new Heures(135, 80, 3, 105, 50));
+            assertThat(charge.nonAssignees()).isEqualTo(new Heures(45, 0, 1, 45, 0));
+            assertThat(charge.parIntervenant().get("inf.a")).isEqualTo(new Heures(90, 80, 2, 60, 50));
+            assertThat(charge.parMode()).containsEntry(VISITE, new Heures(105, 50, 2, 105, 50))
+                    .containsEntry(COORDINATION, new Heures(30, 30, 1, 0, 0));
         }
 
         @Test

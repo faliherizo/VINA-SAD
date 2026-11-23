@@ -5,7 +5,7 @@ package ca.vinaitsolution.telesoin.domain.planification;
  *
  * <p>Mode, priorité et compétence sont des <strong>listes</strong> de l'établissement : il en ajoute, en
  * renomme, en désactive sans livraison. Le code n'en lit aucun code de valeur : le mode se montre à
- * l'agenda, la priorité ordonne par son rang, et une compétence n'est comparée qu'à elle-même.
+ * l'agenda et compte en heures directes s'il est direct, la priorité ordonne par son rang, et une compétence n'est comparée qu'à elle-même.
  */
 public final class ReferentielsDeLaPlanification {
 
@@ -26,6 +26,12 @@ public final class ReferentielsDeLaPlanification {
 
     /** Motifs d'une suspension des services d'un usager (critère 5.11, ADR-0044) : hospitalisation, absence… */
     public static final String MOTIF_DE_SUSPENSION = "motif-de-suspension";
+
+    /**
+     * Attribut booléen du mode d'intervention : vrai si l'activité se passe avec l'usager (visite, appel,
+     * téléconsultation) — les heures directes de la charge de travail (critère 5.9, ADR-0045).
+     */
+    public static final String ATTRIBUT_DIRECT = "direct";
 
     /** Attribut entier de la priorité : 1 passe avant 2 à l'agenda. */
     public static final String ATTRIBUT_RANG = "rang";

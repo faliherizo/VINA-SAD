@@ -221,7 +221,7 @@ class ChargesApplicationTest {
             VueChargeDeTravail vue = travail.consulter(pilote, new ConsulterLaChargeDeTravail.Filtres(SAD.valeur(),
                     AUJOURD_HUI.minusDays(7), AUJOURD_HUI.plusDays(7), " ", null));
 
-            assertThat(vue.deLEquipe()).isEqualTo(new VueHeures(150, 75, -75, 50, 3));
+            assertThat(vue.deLEquipe()).isEqualTo(new VueHeures(150, 75, -75, 50, 3, 90, 75));
             assertThat(vue.nonAssignees().minutesPlanifiees()).isEqualTo(60);
             assertThat(vue.intervenants()).extracting(ligne -> ligne.intervenant() + ":" + ligne.membre() + ":"
                     + ligne.heures().minutesPlanifiees() + "/" + ligne.heures().minutesRealisees())

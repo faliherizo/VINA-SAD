@@ -16,13 +16,17 @@ public final class VuesDesCharges {
     public record VueValeur(String id, String libelle) {
     }
 
-    /** Planifié et réalisé, en minutes; taux de réalisation en pour cent, -1 s'il n'y avait rien de planifié. */
+    /**
+     * Planifié et réalisé, en minutes; taux de réalisation en pour cent, -1 s'il n'y avait rien de planifié; part
+     * directe avec l'usager, planifiée et réalisée.
+     */
     public record VueHeures(long minutesPlanifiees, long minutesRealisees, long ecartMinutes, long tauxDeRealisation,
-                            int activites) {
+                            int activites, long directesPlanifiees, long directesRealisees) {
 
         static VueHeures de(Heures heures) {
             return new VueHeures(heures.minutesPlanifiees(), heures.minutesRealisees(), heures.ecartEnMinutes(),
-                    heures.tauxDeRealisation(), heures.activites());
+                    heures.tauxDeRealisation(), heures.activites(), heures.directesPlanifiees(),
+                    heures.directesRealisees());
         }
     }
 
@@ -34,8 +38,8 @@ public final class VuesDesCharges {
     }
 
     /**
-     * La charge de travail d'une équipe (critère 5.9). Les heures directes et indirectes ne sont pas distinguées :
-     * aucune donnée ne qualifie un mode d'intervention ni une activité de « directe » (ADR-0045).
+     * La charge de travail d'une équipe (critère 5.9). Les heures directes avec l'usager sont celles des modes
+     * d'intervention que l'établissement marque « direct » à son référentiel (ADR-0045).
      */
     public record VueChargeDeTravail(LocalDate du, LocalDate au, String equipe, String territoire, String mode,
                                      List<VueValeur> equipes, List<VueValeur> territoires, List<VueValeur> modes,

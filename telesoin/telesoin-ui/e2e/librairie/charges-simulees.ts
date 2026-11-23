@@ -48,9 +48,11 @@ interface AttributionSimulee {
 const refus = (route: Route, statut: number, detail: string) =>
   route.fulfill({ status: statut, contentType: 'application/problem+json', json: { status: statut, detail } });
 
-const heures = (planifiees: number, realisees: number, activites: number) => ({
+const heures = (planifiees: number, realisees: number, activites: number, directesPlanifiees = planifiees,
+  directesRealisees = realisees) => ({
   minutesPlanifiees: planifiees, minutesRealisees: realisees, ecartMinutes: realisees - planifiees,
   tauxDeRealisation: planifiees > 0 ? Math.round((realisees * 100) / planifiees) : -1, activites,
+  directesPlanifiees, directesRealisees,
 });
 
 const corps = (route: Route): Record<string, unknown> => {
@@ -121,7 +123,8 @@ export async function simulerLesCharges(page: Page): Promise<void> {
         territoire: url.searchParams.get('territoire'), mode: modeVise,
         equipes: [{ id: EQUIPE_DE_PLANIFICATION, libelle: 'Soutien à domicile Est' }],
         territoires: TERRITOIRES, modes: MODES,
-        deLEquipe: heures(90 * visites + 30, 75 * visites, visites + 1), nonAssignees: heures(30, 0, 1),
+        deLEquipe: heures(90 * visites + 30, 75 * visites, visites + 1, 90 * visites, 75 * visites),
+        nonAssignees: heures(30, 0, 1, 0, 0),
         intervenants: [
           { intervenant: 'inf.gagnon', membre: true, heures: heures(90 * visites, 75 * visites, visites) },
           { intervenant: 'inf.tremblay', membre: true, heures: heures(0, 0, 0) },

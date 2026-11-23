@@ -37,6 +37,7 @@ public class EtapesDesChargesDeTravailEtDeCas {
     private static final IdentifiantEtablissement ICI = IdentifiantEtablissement.capitaleNationale();
     private static final IdentifiantEquipe SAD = new IdentifiantEquipe(new UUID(8, 1));
     private static final IdentifiantValeur VISITE = new IdentifiantValeur(new UUID(3, 1));
+    private static final IdentifiantValeur COORDINATION = new IdentifiantValeur(new UUID(3, 2));
     private static final LocalDate AUJOURD_HUI = LocalDate.of(2027, 3, 15);
     private static final Trace PILOTE = new Trace("pilote", Instant.parse("2027-03-15T14:00:00Z"));
     private static final IdentifiantUsager LOUISE = new IdentifiantUsager(new UUID(1, 1));
@@ -84,9 +85,33 @@ public class EtapesDesChargesDeTravailEtDeCas {
         ajouter(minutes, true, noms(intervenants), Optional.empty());
     }
 
+    @Etantdonné("dans la charge de l'équipe une coordination de {int} minutes assignée à {string}, rendue en {int} minutes")
+    public void coordinationRendue(int minutes, String intervenants, int rendues) {
+        activites.add(new ActiviteDeTravail(UUID.randomUUID(), SAD, Optional.empty(), COORDINATION, AUJOURD_HUI,
+                Duration.ofMinutes(minutes), false, noms(intervenants), Optional.of(Duration.ofMinutes(rendues))));
+    }
+
+    @Quand("la charge de travail de l'équipe est calculée pour ses membres {string}, la visite seule étant directe")
+    public void calculerAvecDirects(String membres) {
+        charge = ChargeDeTravail.calculer(activites, SAD, noms(membres), Set.of(VISITE));
+    }
+
+    @Alors("les heures directes de {string} comptent {int} minutes planifiées et {int} réalisées")
+    public void directesDeLIntervenant(String intervenant, int planifiees, int realisees) {
+        Heures heures = charge.parIntervenant().get(intervenant);
+        assertThat(heures.directesPlanifiees()).isEqualTo(planifiees);
+        assertThat(heures.directesRealisees()).isEqualTo(realisees);
+    }
+
+    @Alors("les heures directes de l'équipe comptent {int} minutes planifiées et {int} réalisées")
+    public void directesDeLEquipe(int planifiees, int realisees) {
+        assertThat(charge.equipe().directesPlanifiees()).isEqualTo(planifiees);
+        assertThat(charge.equipe().directesRealisees()).isEqualTo(realisees);
+    }
+
     @Quand("la charge de travail de l'équipe est calculée pour ses membres {string}")
     public void calculer(String membres) {
-        charge = ChargeDeTravail.calculer(activites, SAD, noms(membres));
+        charge = ChargeDeTravail.calculer(activites, SAD, noms(membres), Set.of());
     }
 
     @Alors("la charge de l'équipe compte {int} minutes planifiées et {int} réalisées")

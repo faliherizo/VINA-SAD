@@ -218,3 +218,5 @@ databaseChangeLog:
       file: db/changelog/110-versement-au-dci.sql
   - include:
       file: db/changelog/111-facturation-des-prestataires.sql
+  - include:
+      file: db/changelog/112-heures-directes.sql

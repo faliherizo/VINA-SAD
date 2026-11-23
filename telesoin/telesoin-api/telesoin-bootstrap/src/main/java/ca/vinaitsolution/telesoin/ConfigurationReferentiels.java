@@ -593,19 +593,24 @@ public class ConfigurationReferentiels {
 
     /**
      * Modes d'intervention de l'agenda unifié (critère 5.8 du Devis, ADR-0040) : ceux que le critère
-     * énumère. Semences génériques, à valider avec l'organisme; aucune règle n'y est attachée — le mode se
-     * montre à l'agenda, il ne décide de rien.
+     * énumère. Semences génériques, à valider avec l'organisme. Le mode se montre à l'agenda; son attribut
+     * « direct » dit si le temps passé compte en heures directes avec l'usager (critère 5.9, ADR-0045) — semé
+     * vrai pour ce qui se fait auprès de l'usager, faux pour la rencontre et la coordination.
      */
     @Bean
     public TypeDeReferentiel modeDIntervention() {
-        return TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MODE, "planification").valeurs(
-                de("VISITE_A_DOMICILE", "Visite à domicile").enAnglais("Home visit"),
-                de("APPEL", "Appel").enAnglais("Phone call"),
-                de("TELECONSULTATION", "Téléconsultation").enAnglais("Teleconsultation"),
-                de("RENCONTRE_INTERPROFESSIONNELLE", "Rencontre interprofessionnelle")
-                        .enAnglais("Interprofessional meeting"),
-                de("INTERVENTION_CONJOINTE", "Intervention conjointe").enAnglais("Joint intervention"),
-                de("COORDINATION", "Activité de coordination").enAnglais("Coordination activity"));
+        String direct = ReferentielsDeLaPlanification.ATTRIBUT_DIRECT;
+        return TypeDeReferentiel.declarer(ReferentielsDeLaPlanification.MODE, "planification")
+                .attribut(ChampDeConfiguration.booleen(direct, false))
+                .valeurs(de("VISITE_A_DOMICILE", "Visite à domicile").enAnglais("Home visit").avec(direct, "true"),
+                        de("APPEL", "Appel").enAnglais("Phone call").avec(direct, "true"),
+                        de("TELECONSULTATION", "Téléconsultation").enAnglais("Teleconsultation").avec(direct, "true"),
+                        de("RENCONTRE_INTERPROFESSIONNELLE", "Rencontre interprofessionnelle")
+                                .enAnglais("Interprofessional meeting").avec(direct, "false"),
+                        de("INTERVENTION_CONJOINTE", "Intervention conjointe").enAnglais("Joint intervention")
+                                .avec(direct, "true"),
+                        de("COORDINATION", "Activité de coordination").enAnglais("Coordination activity")
+                                .avec(direct, "false"));
     }
 
     /**

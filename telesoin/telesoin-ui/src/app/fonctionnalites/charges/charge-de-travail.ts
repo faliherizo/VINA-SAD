@@ -39,8 +39,8 @@ export const STYLES_DES_CHARGES = `
 /**
  * La charge de travail d'une équipe et de chacun de ses intervenants (critère 5.9 du Devis, ADR-0045) : sur une
  * période d'au plus 92 jours, ce qui a été planifié contre ce qui a été rendu, par intervenant et par type
- * d'activité (mode d'intervention), filtrable par territoire de résidence de l'usager. Les heures directes et
- * indirectes ne sont pas distinguées : aucune donnée ne le permet encore, et l'écran le dit.
+ * d'activité (mode d'intervention), filtrable par territoire de résidence de l'usager. Les heures directes avec
+ * l'usager sont celles des types d'activité que l'établissement marque « direct » à son référentiel.
  */
 @Component({
   selector: 'ts-charge-de-travail',
@@ -110,8 +110,8 @@ export const STYLES_DES_CHARGES = `
             Activités sans intervenant assigné : {{ resume(c.nonAssignees) }}.
           </p>
           <p class="note">
-            Les heures directes et indirectes avec l'usager ne sont pas distinguées : aucune donnée de la plateforme
-            ne qualifie encore un type d'activité de direct ou d'indirect.
+            Heures directes avec l'usager : celles des types d'activité marqués « direct » au référentiel des modes
+            d'intervention (visite, appel, téléconsultation…); les autres sont indirectes.
           </p>
         }
       </div>
@@ -133,6 +133,8 @@ export const STYLES_DES_CHARGES = `
                   <th scope="col" class="nombre">Réalisé</th>
                   <th scope="col" class="nombre">Écart</th>
                   <th scope="col" class="nombre">Taux</th>
+                  <th scope="col" class="nombre">Direct planifié</th>
+                  <th scope="col" class="nombre">Direct réalisé</th>
                   <th scope="col" class="nombre">Activités</th>
                 </tr>
               </thead>
@@ -146,10 +148,12 @@ export const STYLES_DES_CHARGES = `
                     <td class="nombre">{{ duree(ligne.heures.minutesRealisees) }}</td>
                     <td class="nombre">{{ duree(ligne.heures.ecartMinutes) }}</td>
                     <td class="nombre">{{ taux(ligne.heures.tauxDeRealisation) }}</td>
+                    <td class="nombre">{{ duree(ligne.heures.directesPlanifiees) }}</td>
+                    <td class="nombre">{{ duree(ligne.heures.directesRealisees) }}</td>
                     <td class="nombre">{{ ligne.heures.activites }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="6">Aucun intervenant dans cette équipe.</td></tr>
+                  <tr><td colspan="8">Aucun intervenant dans cette équipe.</td></tr>
                 }
               </tbody>
             </table>
@@ -204,7 +208,8 @@ export class ChargeDeTravailEcran {
 
   protected resume(heures: Heures): string {
     return `${enHeures(heures.minutesPlanifiees)} planifiées, ${enHeures(heures.minutesRealisees)} réalisées `
-      + `(${tauxEnClair(heures.tauxDeRealisation)}), ${heures.activites} activité(s)`;
+      + `(${tauxEnClair(heures.tauxDeRealisation)}), ${heures.activites} activité(s); directes avec l'usager : `
+      + `${enHeures(heures.directesPlanifiees)} planifiées, ${enHeures(heures.directesRealisees)} réalisées`;
   }
 
   protected async charger(): Promise<void> {

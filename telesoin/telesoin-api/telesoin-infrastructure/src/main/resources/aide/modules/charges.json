@@ -20,7 +20,7 @@
         },
         {
           "titre": "Heures directes et indirectes",
-          "texte": "Elles ne sont pas encore distinguées : aucune donnée de la plateforme ne qualifie un type d'activité de direct ou d'indirect auprès de l'usager. L'écran le dit plutôt que de le supposer."
+          "texte": "Les heures directes sont celles passées avec l'usager : le temps des types d'activité marqués « direct » au référentiel des modes d'intervention (semés : visite à domicile, appel, téléconsultation, intervention conjointe). La rencontre interprofessionnelle et la coordination sont indirectes. L'administrateur règle l'attribut « direct » de chaque mode dans Référentiels; un mode ajouté est indirect tant qu'il ne l'a pas marqué. Le tableau par intervenant et les totaux donnent le direct planifié et le direct réalisé."
         }
       ]
     },

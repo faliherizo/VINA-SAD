@@ -17,6 +17,8 @@ export interface Heures {
   readonly ecartMinutes: number;
   readonly tauxDeRealisation: number;
   readonly activites: number;
+  readonly directesPlanifiees: number;
+  readonly directesRealisees: number;
 }
 
 export interface LigneDeTravail {

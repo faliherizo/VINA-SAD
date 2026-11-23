@@ -152,6 +152,9 @@ class ChargesSurPostgresTest extends SurPostgresReel {
 
         assertThat(charge.get("deLEquipe").get("minutesPlanifiees").asInt()).isEqualTo(60);
         assertThat(charge.get("deLEquipe").get("minutesRealisees").asInt()).isEqualTo(50);
+        assertThat(charge.get("deLEquipe").get("directesPlanifiees").asInt())
+                .as("la visite à domicile est semée « direct »").isEqualTo(60);
+        assertThat(charge.get("deLEquipe").get("directesRealisees").asInt()).isEqualTo(50);
         JsonNode ligne = null;
         for (JsonNode candidate : charge.get("intervenants")) {
             if (candidate.get("intervenant").asText().equals(INTERVENANTE)) {

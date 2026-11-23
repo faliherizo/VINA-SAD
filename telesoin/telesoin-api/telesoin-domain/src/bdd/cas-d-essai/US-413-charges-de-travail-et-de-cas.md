@@ -19,3 +19,4 @@
 | CE-08 | Attribution à compter de demain | Attribuer | Refus : « au plus tard aujourd'hui » | 5.10 : une charge ne compte pas ce qui n'a pas commencé |
 | CE-09 | 32 usagers, cible de 25 | Comparer à la cible | Dépassement de 7, 128 % | 5.10 : la charge se compare au paramètre « charge de cas cible » |
 | CE-10 | 12 usagers, aucune cible fixée (0) | Comparer à la cible | Ni dépassement ni place libre | 5.10 : aucune cible n'est inventée |
+| CE-11 | Visite de 60 min rendue en 45 et coordination de 30 min rendue en 30, toutes deux à inf.a; seul le mode visite est direct | Calculer | inf.a : 90 / 75, dont direct 60 / 45; équipe : direct 60 / 45 | 5.9 : heures directes avec l'usager, selon l'attribut « direct » du mode (ADR-0068) |

@@ -30,6 +30,14 @@ Fonctionnalité: Charges de travail et charges de cas (Devis 5.9, 5.10, US-413)
     Quand la charge de travail de l'équipe est calculée pour ses membres "inf.a,inf.c"
     Alors la charge de "inf.c" compte 0 minutes planifiées et 0 réalisées
 
+  Scénario: CE-11 — les heures directes sont celles des modes directs avec l'usager
+    Étant donné dans la charge de l'équipe une activité de 60 minutes assignée à "inf.a", rendue en 45 minutes
+    Et dans la charge de l'équipe une coordination de 30 minutes assignée à "inf.a", rendue en 30 minutes
+    Quand la charge de travail de l'équipe est calculée pour ses membres "inf.a", la visite seule étant directe
+    Alors la charge de "inf.a" compte 90 minutes planifiées et 75 réalisées
+    Et les heures directes de "inf.a" comptent 60 minutes planifiées et 45 réalisées
+    Et les heures directes de l'équipe comptent 60 minutes planifiées et 45 réalisées
+
   Scénario: CE-05 — un rôle exclusif n'a qu'un titulaire à la fois
     Étant donné Louise attribuée à "inf.a" comme "pivot" depuis le "2027-03-01"
     Quand on attribue Louise à "inf.b" comme "pivot" le "2027-03-10"
