@@ -19,6 +19,10 @@
           "texte": "Un message en erreur ou rejeté se reprend une fois la cause levée — par exemple l'identifiant porté à la fiche de l'usager. La reprise relit le message conservé, chiffré, tel qu'il a été reçu; elle s'ajoute aux traitements sans les effacer. Un message déjà traité ne se reprend pas : s'il revient de l'émetteur, c'est un doublon, et il reçoit le même accusé."
         },
         {
+          "titre": "Transmission à I-CLSC",
+          "texte": "Le flux « iclsc », sortant, porte les lots transmis chaque nuit à I-CLSC : ouvertures, statuts, assignations et fermetures des demandes, interventions réalisées et leurs corrections, pour les usagers qui portent leur identifiant I-CLSC. Chaque fait part une seule fois. Un lot qui n'a pas pu être déposé reste en erreur, conservé : il est redéposé au passage suivant, ou par « Reprendre »."
+        },
+        {
           "titre": "Lire le contenu",
           "texte": "« Lire le contenu » affiche le message segment par segment. Il nomme des usagers : la lecture exige sa propre permission et elle est journalisée."
         }

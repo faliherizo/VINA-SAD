@@ -134,6 +134,13 @@
       <artifactId>azure-identity</artifactId>
       <version>1.15.4</version>
     </dependency>
+    <!-- Transfert sécurisé de fichiers (Devis 19.3; ADR-0064) : dépôt SFTP des lots I-CLSC, client Apache MINA SSHD;
+         le serveur s'authentifie par l'empreinte SHA-256 de sa clé d'hôte. -->
+    <dependency>
+      <groupId>org.apache.sshd</groupId>
+      <artifactId>sshd-sftp</artifactId>
+      <version>2.15.0</version>
+    </dependency>
     <!-- Entrepôt des contenus de pièces jointes, chiffrés par établissement (Devis 3.7; ADR-0061) : Azure Blob Storage,
          région Canada; éprouvé sur l'émulateur Azurite. -->
     <dependency>

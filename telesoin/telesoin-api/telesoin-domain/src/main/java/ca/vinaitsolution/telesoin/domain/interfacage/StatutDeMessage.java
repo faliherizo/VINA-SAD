@@ -6,6 +6,8 @@ package ca.vinaitsolution.telesoin.domain.interfacage;
  */
 public enum StatutDeMessage {
     TRAITE("Traité"),
+    /** Message sortant constitué, pas encore remis à son destinataire. */
+    EN_ATTENTE("En attente de remise"),
     EN_ERREUR("En erreur — à reprendre"),
     REJETE("Rejeté"),
     DOUBLON("Doublon reçu — non retraité");

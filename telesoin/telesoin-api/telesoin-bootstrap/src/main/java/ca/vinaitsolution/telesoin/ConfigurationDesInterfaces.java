@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.interfacage.GererLesChangementsDeS
 import ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7;
 import ca.vinaitsolution.telesoin.application.interfacage.SignalerLesChangementsDeSituation;
 import ca.vinaitsolution.telesoin.application.interfacage.SuivreLesInterfaces;
+import ca.vinaitsolution.telesoin.application.interfacage.TransmettreAICLSC;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
@@ -16,10 +17,12 @@ import ca.vinaitsolution.telesoin.domain.interfacage.CodeDAccuse;
 import ca.vinaitsolution.telesoin.domain.interfacage.CodeDErreurHl7;
 import ca.vinaitsolution.telesoin.domain.interfacage.CompteurDesInterfaces;
 import ca.vinaitsolution.telesoin.domain.interfacage.DepotChangementsDeSituation;
+import ca.vinaitsolution.telesoin.domain.interfacage.DepotDeFichiers;
 import ca.vinaitsolution.telesoin.domain.interfacage.DepotMessagesDInterface;
 import ca.vinaitsolution.telesoin.domain.interfacage.FluxHl7;
 import ca.vinaitsolution.telesoin.domain.interfacage.RefusHl7;
 import ca.vinaitsolution.telesoin.domain.interfacage.ReglesDesSituations;
+import ca.vinaitsolution.telesoin.domain.interfacage.SourcesICLSC;
 import ca.vinaitsolution.telesoin.domain.interfacage.StatutDeMessage;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -27,6 +30,8 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
+import ca.vinaitsolution.telesoin.infrastructure.interfacage.DepotDeFichiersIndisponible;
+import ca.vinaitsolution.telesoin.infrastructure.interfacage.DepotDeFichiersSftp;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
@@ -38,6 +43,7 @@ import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -130,11 +136,40 @@ public class ConfigurationDesInterfaces {
     public SuivreLesInterfaces suivreLesInterfaces(DepotMessagesDInterface depot, ChiffrementDesDonnees chiffrement,
                                                    List<DeclarationDeFlux> declarations,
                                                    ParametresDEtablissement parametres, MoteurHl7 moteur,
-                                                   Clock horloge) {
+                                                   TransmettreAICLSC transmettre, Clock horloge) {
         return new SuivreLesInterfaces(new SuivreLesInterfaces.Sources(depot, chiffrement,
                 declarations.stream().map(DeclarationDeFlux::flux).toList(),
-                etablissement -> parametres.enVigueur(etablissement, MODULE.valeur()).entier(SILENCE_ADMIS)), moteur,
-                horloge);
+                etablissement -> parametres.enVigueur(etablissement, MODULE.valeur()).entier(SILENCE_ADMIS),
+                java.util.Map.of(TransmettreAICLSC.FLUX, transmettre)), moteur, horloge);
+    }
+
+    /**
+     * Le serveur de dépôt d'I-CLSC (critère 2.6, ADR-0064) : SFTP si un hôte est indiqué, sinon aucun — un lot reste
+     * alors en erreur, conservé, et se redépose une fois le serveur configuré. La production fournit l'empreinte de la
+     * clé d'hôte et une clé privée (ou un mot de passe) par l'environnement, jamais au dépôt de code.
+     */
+    @Bean
+    public DepotDeFichiers depotDeFichiersICLSC(@Value("${telesoin.interfaces.iclsc.hote:}") String hote,
+                                                @Value("${telesoin.interfaces.iclsc.port:22}") int port,
+                                                @Value("${telesoin.interfaces.iclsc.utilisateur:}") String utilisateur,
+                                                @Value("${telesoin.interfaces.iclsc.cle-privee:}") String clePrivee,
+                                                @Value("${telesoin.interfaces.iclsc.mot-de-passe:}") String motDePasse,
+                                                @Value("${telesoin.interfaces.iclsc.empreinte-hote:}") String empreinte,
+                                                @Value("${telesoin.interfaces.iclsc.repertoire:.}") String repertoire) {
+        if (hote.isBlank()) {
+            return new DepotDeFichiersIndisponible();
+        }
+        return new DepotDeFichiersSftp(new DepotDeFichiersSftp.Acces(hote, port, utilisateur,
+                Optional.of(clePrivee).filter(cle -> !cle.isBlank()).map(Path::of),
+                Optional.of(motDePasse).filter(mot -> !mot.isBlank()), empreinte, repertoire, Duration.ofSeconds(30)));
+    }
+
+    @Bean
+    public TransmettreAICLSC transmettreAICLSC(SourcesICLSC sources, DepotDeFichiers depotDeFichiersICLSC,
+                                               DepotMessagesDInterface journal, ChiffrementDesDonnees chiffrement,
+                                               TransactionUnique transaction, Clock horloge) {
+        return new TransmettreAICLSC(new TransmettreAICLSC.Sorties(sources, depotDeFichiersICLSC, journal,
+                chiffrement), transaction, horloge, UUID::randomUUID);
     }
 
     @Bean

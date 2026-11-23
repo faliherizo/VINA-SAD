@@ -60,7 +60,8 @@ import {
             <caption class="precision">Du {{ t.du | date: 'medium' }} au {{ t.au | date: 'medium' }}</caption>
             <thead>
               <tr>
-                <th scope="col">Flux</th><th scope="col">Sources (MSH-3)</th><th scope="col">Reçus</th>
+                <th scope="col">Flux</th><th scope="col">Sens</th><th scope="col">Sources ou émetteur</th>
+                <th scope="col">Reçus ou émis</th>
                 <th scope="col">Traités</th><th scope="col">En erreur</th><th scope="col">Rejetés</th>
                 <th scope="col">Doublons</th><th scope="col">Reprises</th><th scope="col">Délai moyen</th>
                 <th scope="col">Délai maximal</th><th scope="col">Dernier reçu</th>
@@ -70,8 +71,9 @@ import {
               @for (flux of t.flux; track flux.code) {
                 <tr>
                   <td data-intitule="Flux">{{ flux.code }}</td>
-                  <td data-intitule="Sources">{{ flux.sources.join(', ') }}</td>
-                  <td data-intitule="Reçus">{{ flux.recus }}</td>
+                  <td data-intitule="Sens">{{ flux.direction === 'SORTANT' ? 'Sortant' : 'Entrant' }}</td>
+                  <td data-intitule="Sources ou émetteur">{{ flux.sources.join(', ') }}</td>
+                  <td data-intitule="Reçus ou émis">{{ flux.recus }}</td>
                   <td data-intitule="Traités">{{ flux.traites }}</td>
                   <td data-intitule="En erreur">{{ flux.enErreur }}</td>
                   <td data-intitule="Rejetés">{{ flux.rejetes }}</td>
@@ -82,7 +84,7 @@ import {
                   <td data-intitule="Dernier reçu">{{ flux.dernierRecu ? (flux.dernierRecu | date: 'medium') : 'Aucun' }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="11">Aucun flux n'est déclaré pour l'établissement.</td></tr>
+                <tr><td colspan="12">Aucun flux n'est déclaré pour l'établissement.</td></tr>
               }
             </tbody>
           </table>

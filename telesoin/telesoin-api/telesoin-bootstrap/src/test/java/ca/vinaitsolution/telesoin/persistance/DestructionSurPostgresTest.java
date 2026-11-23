@@ -691,7 +691,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot J1 (107) : journal d'interface et changements de situation, en ajout seul; effacés avec
                         // l'établissement, ou — les changements et leurs décisions — avec l'usager qu'ils nomment.
                         "message_d_interface", "traitement_de_message", "changement_de_situation",
-                        "decision_sur_changement");
+                        "decision_sur_changement",
+                        // Lot J2 (108) : faits réservés aux lots I-CLSC, en ajout seul; effacés avec l'établissement.
+                        "fait_de_lot_iclsc");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

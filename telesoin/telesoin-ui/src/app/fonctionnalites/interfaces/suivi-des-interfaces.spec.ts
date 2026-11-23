@@ -16,7 +16,7 @@ describe('Suivi des interfaces', () => {
     du: '2026-11-17T13:00:00Z', au: '2026-11-24T13:00:00Z',
     flux: [{ code: 'adt-chu', direction: 'ENTRANT', sources: ['DCI_CHU'], recus: 3, traites: 1, enErreur: 1, rejetes: 1,
       doublons: 1, reprises: 0, delaiMoyenMs: 60000, delaiMaximalMs: 850, dernierRecu: '2026-11-24T12:59:00Z' },
-    { code: 'adt-rls', direction: 'ENTRANT', sources: ['RLS'], recus: 0, traites: 0, enErreur: 0, rejetes: 0,
+    { code: 'adt-rls', direction: 'SORTANT', sources: ['RLS'], recus: 0, traites: 0, enErreur: 0, rejetes: 0,
       doublons: 0, reprises: 0, delaiMoyenMs: null, delaiMaximalMs: null, dernierRecu: null }],
     alertes: [{ flux: 'adt-chu', nature: 'ERREURS', texte: '1 message(s) en erreur : corrigez la cause indiquée.' },
       { flux: 'adt-rls', nature: 'SILENCE', texte: 'Aucun message reçu depuis 24 h ou plus.' }],
@@ -74,6 +74,8 @@ describe('Suivi des interfaces', () => {
     expect(lignes[0].textContent).toContain('60 s');
     expect(lignes[0].textContent).toContain('850 ms');
     expect(lignes[1].textContent).toContain('Aucun');
+    expect(lignes[0].textContent).toContain('Entrant');
+    expect(lignes[1].textContent).toContain('Sortant');
     expect(racine().textContent).toContain('Illisible n° MSG1');
   });
 

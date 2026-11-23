@@ -54,6 +54,7 @@ test.describe('Interfaces HL7 v2 et changements de situation (lot J1)', () => {
     await expect(page.getByText(/Erreurs — flux adt-chu/)).toBeVisible();
     await expect(page.getByText(/Silence — flux adt-hebergement/)).toBeVisible();
     await expect(page.getByRole('table')).toContainText('DCI_CHU');
+    await expect(page.getByRole('row', { name: /iclsc/ })).toContainText('Sortant');
     await verifierLEtat(page, 'Interfaces — tableau');
 
     await page.getByLabel('Statut').selectOption('EN_ERREUR');

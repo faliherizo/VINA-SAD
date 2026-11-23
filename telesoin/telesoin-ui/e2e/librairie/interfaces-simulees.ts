@@ -45,6 +45,8 @@ export async function simulerLesInterfaces(page: Page): Promise<void> {
         delaiMaximalMs: 60000, dernierRecu: '2026-11-24T13:02:00Z' },
       { code: 'adt-hebergement', direction: 'ENTRANT', sources: ['RLS_HEB'], recus: 0, traites: 0, enErreur: 0,
         rejetes: 0, doublons: 0, reprises: 0, delaiMoyenMs: null, delaiMaximalMs: null, dernierRecu: null },
+      { code: 'iclsc', direction: 'SORTANT', sources: ['TELESOIN'], recus: 1, traites: 1, enErreur: 0, rejetes: 0,
+        doublons: 0, reprises: 0, delaiMoyenMs: 0, delaiMaximalMs: 0, dernierRecu: '2026-11-24T07:30:00Z' },
     ],
     alertes: [
       ...(compte('EN_ERREUR') > 0 ? [{ flux: 'adt-chu', nature: 'ERREURS',

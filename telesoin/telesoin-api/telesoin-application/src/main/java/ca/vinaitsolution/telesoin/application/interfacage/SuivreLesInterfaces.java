@@ -50,11 +50,18 @@ public class SuivreLesInterfaces {
      * établissement, en heures, au-delà duquel un flux sans message alerte.
      */
     public record Sources(DepotMessagesDInterface depot, ChiffrementDesDonnees chiffrement, List<FluxHl7> flux,
-                          Function<IdentifiantEtablissement, Long> silenceAdmis) {
+                          Function<IdentifiantEtablissement, Long> silenceAdmis, Map<String, RepriseSortante> sortants) {
 
         public Sources {
             flux = List.copyOf(flux);
+            sortants = sortants == null ? Map.of() : Map.copyOf(sortants);
         }
+    }
+
+    /** La reprise d'un message sortant par le flux qui l'émet : un lot redéposé à l'identique (ADR-0064). */
+    @FunctionalInterface
+    public interface RepriseSortante {
+        MessageDInterface reprendre(MessageDInterface message, String par);
     }
 
     public SuivreLesInterfaces(Sources sources, MoteurHl7 moteur, Clock horloge) {
@@ -106,9 +113,14 @@ public class SuivreLesInterfaces {
         long silence = sources.silenceAdmis().apply(contexte.etablissement());
         for (FluxHl7 declare : declares(contexte)) {
             BilanDeFlux bilan = bilans.getOrDefault(declare.code(), vide(declare.code()));
-            flux.add(vue(declare, bilan));
+            flux.add(vue(declare.code(), declare.sourcesAutorisees().stream().sorted().toList(), bilan));
             alertes.addAll(alertes(declare.code(), bilan, au, silence));
         }
+        // Les flux sortants (I-CLSC) n'ont pas de sources déclarées : leur silence n'est pas une anomalie.
+        bilans.values().stream().filter(bilan -> bilan.direction() == DirectionDeMessage.SORTANT).forEach(bilan -> {
+            flux.add(vue(bilan.flux(), List.of(MoteurHl7.APPLICATION), bilan));
+            alertes.addAll(alertes(bilan.flux(), bilan, au, Long.MAX_VALUE));
+        });
         return new VueTableau(du.toString(), au.toString(), flux, alertes);
     }
 
@@ -142,6 +154,12 @@ public class SuivreLesInterfaces {
         MessageDInterface message = message(contexte.etablissement(), contexte, identifiant);
         if (!message.peutEtreRepris()) {
             throw new RegleMetierViolee("Ce message est déjà traité : il ne se reprend pas.");
+        }
+        if (message.direction() == DirectionDeMessage.SORTANT) {
+            RepriseSortante reprise = Optional.ofNullable(sources.sortants().get(message.flux())).orElseThrow(() ->
+                    new RegleMetierViolee("Le flux sortant « " + message.flux() + " » n'est plus offert : ce message "
+                            + "ne peut être repris."));
+            return detail(reprise.reprendre(message, contexte.identifiantUtilisateur()));
         }
         FluxHl7 flux = declares(contexte).stream().filter(declare -> declare.code().equals(message.flux())).findFirst()
                 .orElseThrow(() -> new RegleMetierViolee("Le flux « " + message.flux() + " » n'est plus déclaré : "
@@ -179,8 +197,8 @@ public class SuivreLesInterfaces {
             alertes.add(new VueAlerte(flux, "REJETS", bilan.rejetes() + " message(s) rejeté(s) : vérifiez avec "
                     + "l'émetteur la source, le type ou la version."));
         }
-        boolean silencieux = bilan.dernierRecu().map(dernier -> Duration.between(dernier, maintenant).toHours()
-                >= silenceAdmis).orElse(true);
+        boolean silencieux = silenceAdmis != Long.MAX_VALUE && bilan.dernierRecu().map(dernier ->
+                Duration.between(dernier, maintenant).toHours() >= silenceAdmis).orElse(true);
         if (silencieux) {
             alertes.add(new VueAlerte(flux, "SILENCE", "Aucun message reçu depuis " + silenceAdmis + " h ou plus : "
                     + "vérifiez que l'émetteur est en marche et joint le bon port."));
@@ -188,8 +206,8 @@ public class SuivreLesInterfaces {
         return alertes;
     }
 
-    private static VueFlux vue(FluxHl7 flux, BilanDeFlux bilan) {
-        return new VueFlux(flux.code(), bilan.direction().name(), flux.sourcesAutorisees().stream().sorted().toList(),
+    private static VueFlux vue(String flux, List<String> sources, BilanDeFlux bilan) {
+        return new VueFlux(flux, bilan.direction().name(), sources,
                 bilan.recus(), bilan.traites(), bilan.enErreur(), bilan.rejetes(), bilan.doublons(), bilan.reprises(),
                 bilan.delaiMoyenMs().orElse(null), bilan.delaiMaximalMs().orElse(null),
                 bilan.dernierRecu().map(Instant::toString).orElse(null));

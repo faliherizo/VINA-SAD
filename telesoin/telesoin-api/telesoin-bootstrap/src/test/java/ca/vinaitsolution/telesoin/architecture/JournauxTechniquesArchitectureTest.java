@@ -78,6 +78,8 @@ class JournauxTechniquesArchitectureTest {
                     + "(ADR-0059)"),
             Map.entry("CompteurDesInterfacesMicrometer", "code du flux, nature et lieu d'une panne d'interface; jamais "
                     + "son message, qui peut nommer un usager (ADR-0063)"),
+            Map.entry("OrdonnanceurDeLaTransmissionICLSC", "code d'établissement et nombres de faits et de lots "
+                    + "transmis à I-CLSC (ADR-0064)"),
             Map.entry("EcouteurMllp", "code du flux, port d'écoute et nature d'une coupure; jamais le contenu d'un "
                     + "message (ADR-0063)"),
             Map.entry("RevalidationDesDiffusions", "identifiant de la connexion temps réel et motif du refus "

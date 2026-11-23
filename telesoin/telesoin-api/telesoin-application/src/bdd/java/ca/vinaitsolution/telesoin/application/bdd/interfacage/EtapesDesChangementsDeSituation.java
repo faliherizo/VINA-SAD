@@ -86,7 +86,7 @@ public class EtapesDesChangementsDeSituation {
                 new InterfacesEnMemoire.Compteur()), new MoteurHl7.Traitements(List.of(signaler),
                 etablissement -> true, etablissement -> FUSEAU), horloge, UUID::randomUUID);
         suivre = new SuivreLesInterfaces(new SuivreLesInterfaces.Sources(journal, new InterfacesEnMemoire.Chiffrement(),
-                List.of(flux), etablissement -> 24L), moteur, horloge);
+                List.of(flux), etablissement -> 24L, java.util.Map.of()), moteur, horloge);
         PorteeDAccesAuDossier toutLEtablissement = new PorteeDAccesAuDossier() {
             @Override
             public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,

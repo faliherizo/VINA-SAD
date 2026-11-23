@@ -101,7 +101,7 @@ class SituationsEtSuiviTest {
         FluxHl7 autre = new FluxHl7("adt-abitibi", IdentifiantEtablissement.abitibiTemiscamingue(), Set.of("DCI"));
         suivre = new SuivreLesInterfaces(new SuivreLesInterfaces.Sources(journal, new InterfacesEnMemoire.Chiffrement(),
                 List.of(MoteurHl7Test.FLUX, new FluxHl7("adt-hebergement", ICI, Set.of("RLS")), autre),
-                etablissement -> 24L), moteur, horloge);
+                etablissement -> 24L, java.util.Map.of()), moteur, horloge);
         PorteeDAccesAuDossier portee = new PorteeDAccesAuDossier() {
             @Override
             public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,
@@ -198,7 +198,8 @@ class SituationsEtSuiviTest {
     @DisplayName("un flux silencieux depuis plus longtemps que le silence admis alerte")
     void silence() {
         SuivreLesInterfaces tard = new SuivreLesInterfaces(new SuivreLesInterfaces.Sources(journal,
-                new InterfacesEnMemoire.Chiffrement(), List.of(MoteurHl7Test.FLUX), etablissement -> 24L), moteur,
+                new InterfacesEnMemoire.Chiffrement(), List.of(MoteurHl7Test.FLUX), etablissement -> 24L,
+                java.util.Map.of()), moteur,
                 Clock.fixed(MAINTENANT.plus(java.time.Duration.ofHours(30)), MoteurHl7Test.TORONTO));
         moteur.recevoir(MoteurHl7Test.FLUX, adt("A04", "R-77^^^DCI_CHU", "PV1|1|O\r"));
         assertThat(suivre.tableau(en(Role.ROLE_TS_PILOTAGE), 1).alertes()).extracting(SuivreLesInterfaces.VueAlerte::flux)

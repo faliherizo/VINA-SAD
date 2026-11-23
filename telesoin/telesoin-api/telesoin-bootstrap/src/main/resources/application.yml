@@ -137,6 +137,18 @@ telesoin:
         magasin: ${TELESOIN_INTERFACES_TLS_MAGASIN:}
         mot-de-passe: ${TELESOIN_INTERFACES_TLS_MOT_DE_PASSE:}
       flux: []
+    iclsc:
+      # Transmission à I-CLSC (critère 2.6, ADR-0064) : lots TSI1 déposés par SFTP chaque nuit. « actif » ouvre
+      # l'ordonnanceur; sans hôte, un lot reste en erreur, conservé. L'empreinte de la clé d'hôte (SHA256:…) est
+      # exigée : un autre serveur ne reçoit rien. Bac à sable : serveur SFTP embarqué des essais.
+      actif: ${TELESOIN_ICLSC_ACTIF:false}
+      hote: ${TELESOIN_ICLSC_HOTE:}
+      port: ${TELESOIN_ICLSC_PORT:22}
+      utilisateur: ${TELESOIN_ICLSC_UTILISATEUR:}
+      cle-privee: ${TELESOIN_ICLSC_CLE_PRIVEE:}
+      mot-de-passe: ${TELESOIN_ICLSC_MOT_DE_PASSE:}
+      empreinte-hote: ${TELESOIN_ICLSC_EMPREINTE_HOTE:}
+      repertoire: ${TELESOIN_ICLSC_REPERTOIRE:.}
   documents:
     # Entrepôt des contenus de pièces jointes (critère 3.7, ADR-0061) : adresse Blob du compte de stockage de la
     # plateforme. Vide : les pièces jointes sont indisponibles, et le disent. Le bac à sable est l'émulateur Azurite.
