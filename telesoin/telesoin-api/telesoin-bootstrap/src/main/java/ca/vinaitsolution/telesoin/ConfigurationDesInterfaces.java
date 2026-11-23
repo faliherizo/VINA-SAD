@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.application.interfacage.GererLesChangementsDeSituation;
 import ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7;
 import ca.vinaitsolution.telesoin.application.interfacage.SignalerLesChangementsDeSituation;
+import ca.vinaitsolution.telesoin.application.interfacage.SynchroniserAvecLIndexPatient;
 import ca.vinaitsolution.telesoin.application.interfacage.SuivreLesInterfaces;
 import ca.vinaitsolution.telesoin.application.interfacage.TransmettreAICLSC;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
@@ -75,10 +76,10 @@ public class ConfigurationDesInterfaces {
 
     /** Un flux tel que l'installation le déclare. */
     public record DeclarationDeFlux(String code, String etablissement, int port, List<String> sources,
-                                    String encodage) {
+                                    String encodage, String traitement) {
 
         FluxHl7 flux() {
-            return new FluxHl7(code, new IdentifiantEtablissement(etablissement), Set.copyOf(sources));
+            return new FluxHl7(code, new IdentifiantEtablissement(etablissement), Set.copyOf(sources), traitement);
         }
 
         Charset jeuDeCaracteres() {
@@ -110,12 +111,25 @@ public class ConfigurationDesInterfaces {
                 UUID::randomUUID);
     }
 
+    /** L'index patient maître (critères 3.1, 19.7 et 19.9, ADR-0065), sur les flux dont le traitement le nomme. */
+    @Bean
+    public SynchroniserAvecLIndexPatient synchroniserAvecLIndexPatient(
+            DepotUsagers usagers, DepotFichesUsager fiches,
+            ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche historique,
+            ca.vinaitsolution.telesoin.domain.usager.DepotDoublonsDUsagers doublons,
+            ConsulterLesReferentiels referentiels) {
+        return new SynchroniserAvecLIndexPatient(new SynchroniserAvecLIndexPatient.Registres(usagers, fiches, historique,
+                doublons), etablissement -> referentiels.referentiel(etablissement,
+                ReferentielsDeLaFiche.SYSTEME_SOURCE).valeurs(), UUID::randomUUID);
+    }
+
     @Bean
     public MoteurHl7 moteurHl7(DepotMessagesDInterface depot, ChiffrementDesDonnees chiffrement,
                                TransactionUnique transaction, CompteurDesInterfaces compteur,
-                               SignalerLesChangementsDeSituation situations, Garde garde, Clock horloge) {
+                               SignalerLesChangementsDeSituation situations, SynchroniserAvecLIndexPatient index,
+                               Garde garde, Clock horloge) {
         return new MoteurHl7(new MoteurHl7.Journal(depot, chiffrement, transaction, compteur),
-                new MoteurHl7.Traitements(List.of(situations), garde::actif, garde.parametres()::fuseau), horloge,
+                new MoteurHl7.Traitements(List.of(situations, index), garde::actif, garde.parametres()::fuseau), horloge,
                 UUID::randomUUID);
     }
 

@@ -129,6 +129,14 @@ const declarees: Routes = [
       import('./fonctionnalites/registre/registre').then((module) => module.Registre),
   },
   {
+    // Critère 19.7 (ADR-0065) : doublons d'usagers signalés par l'index patient ou un rapprochement.
+    path: 'doublons-d-usagers',
+    title: 'Doublons d’usagers — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/registre/doublons-d-usagers').then((module) => module.DoublonsDUsagers),
+  },
+  {
     path: 'cohorte',
     title: 'Cohorte suivie — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],

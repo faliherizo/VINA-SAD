@@ -33,6 +33,7 @@ ecran WEB /dictionnaire-de-donnees
 ecran WEB /dictionnaire-des-interventions
 ecran WEB /disponibilites-de-l-equipe
 ecran WEB /donnees
+ecran WEB /doublons-d-usagers
 ecran WEB /evenements-de-securite
 ecran WEB /exploitation
 ecran WEB /exploitation/destructions
@@ -278,6 +279,7 @@ http GET /api/registre-usagers
 http GET /api/registre-usagers/charge-des-territoires
 http GET /api/registre-usagers/dossier-clinique
 http GET /api/registre-usagers/dossier-clinique/{nam}/comparaison
+http GET /api/registre-usagers/doublons
 http GET /api/registre-usagers/import/format
 http GET /api/registre-usagers/rattachements
 http GET /api/registre-usagers/recherche
@@ -500,6 +502,9 @@ http POST /api/questions-de-recuperation/comptes/{identifiantCompte}/verificatio
 http POST /api/rapports/vues
 http POST /api/registre-usagers
 http POST /api/registre-usagers/dossier-clinique/rapatriement
+http POST /api/registre-usagers/doublons/{doublon}/annulation
+http POST /api/registre-usagers/doublons/{doublon}/ecart
+http POST /api/registre-usagers/doublons/{doublon}/fusion
 http POST /api/registre-usagers/import
 http POST /api/registre-usagers/{identifiant}/consentements-par-finalite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite

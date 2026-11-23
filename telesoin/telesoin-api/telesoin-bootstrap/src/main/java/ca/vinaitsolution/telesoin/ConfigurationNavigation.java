@@ -60,6 +60,9 @@ public class ConfigurationNavigation {
                         ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.cohorte.consulter"),
                 web("/registre-usagers", "usager", ROLE_TS_INSCRIPTION, ROLE_TS_INTERVENANT,
                         ROLE_TS_PILOTAGE).ouvertPar("usager.usagers.consulter"),
+                // Lot J3 (critère 19.7, ADR-0065) : doublons d'usagers à fusionner, écarter ou défusionner.
+                web("/doublons-d-usagers", "usager", ROLE_TS_INSCRIPTION, ROLE_TS_PILOTAGE)
+                        .ouvertPar("usager.doublons.gerer"),
                 web("/interpretations", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("dossier-sante.interpretations.consulter"),
                 // Critères 4.2 et 4.11 (ADR-0030) : plans d'intervention, versions et comparaison.

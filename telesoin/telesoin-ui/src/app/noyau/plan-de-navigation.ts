@@ -97,6 +97,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Registre, rapatriement du dossier clinique, import de fichier',
       },
       {
+        libelle: 'Doublons d’usagers',
+        chemin: '/doublons-d-usagers',
+        roles: ['ROLE_TS_INSCRIPTION', 'ROLE_TS_PILOTAGE'],
+        precision: 'Fusionner, écarter ou annuler une fusion de deux dossiers',
+      },
+      {
         libelle: 'Messagerie',
         chemin: '/messagerie',
         roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],

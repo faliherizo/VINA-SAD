@@ -83,7 +83,7 @@ class ConfigurationDesInterfacesTest {
     @DisplayName("sans écoute, aucun écouteur; avec un magasin, l'écoute est chiffrée dès la déclaration")
     void ecouteurs(@TempDir Path dossier) throws Exception {
         List<ConfigurationDesInterfaces.DeclarationDeFlux> declarations = List.of(
-                new ConfigurationDesInterfaces.DeclarationDeFlux("adt-chu", "cn", 0, List.of("DCI"), null));
+                new ConfigurationDesInterfaces.DeclarationDeFlux("adt-chu", "cn", 0, List.of("DCI"), null, null));
         ConfigurationDesInterfaces configuration = new ConfigurationDesInterfaces();
         assertThat(configuration.ecouteursHl7(false, 1024, "", "", declarations, null, null, null, null).isRunning())
                 .isFalse();
@@ -104,12 +104,12 @@ class ConfigurationDesInterfacesTest {
     @DisplayName("un flux se déclare avec son jeu de caractères; sans jeu, UTF-8")
     void declarations() {
         ConfigurationDesInterfaces.DeclarationDeFlux latin = new ConfigurationDesInterfaces.DeclarationDeFlux(
-                "adt-chu", "cn", 2575, List.of("DCI"), "ISO-8859-1");
+                "adt-chu", "cn", 2575, List.of("DCI"), "ISO-8859-1", null);
         assertThat(latin.flux().etablissement().code()).isEqualTo("CN");
         assertThat(latin.jeuDeCaracteres()).isEqualTo(StandardCharsets.ISO_8859_1);
-        assertThat(new ConfigurationDesInterfaces.DeclarationDeFlux("a", "cn", 0, List.of("D"), null)
+        assertThat(new ConfigurationDesInterfaces.DeclarationDeFlux("a", "cn", 0, List.of("D"), null, "index-patient")
                 .jeuDeCaracteres()).isEqualTo(StandardCharsets.UTF_8);
-        assertThat(new ConfigurationDesInterfaces.DeclarationDeFlux("a", "cn", 0, List.of("D"), " ")
+        assertThat(new ConfigurationDesInterfaces.DeclarationDeFlux("a", "cn", 0, List.of("D"), " ", null)
                 .jeuDeCaracteres()).isEqualTo(StandardCharsets.UTF_8);
     }
 

@@ -11,6 +11,11 @@ import java.util.UUID;
  */
 public interface TraitementDeMessage {
 
+    /** Le code du traitement, que nomme le flux qui lui confie ses messages (ADR-0065). */
+    default String code() {
+        return FluxHl7.SITUATIONS;
+    }
+
     /** Prend-il en charge ce type et cet événement (MSH-9) ? */
     boolean prendEnCharge(EnTeteHl7 entete);
 

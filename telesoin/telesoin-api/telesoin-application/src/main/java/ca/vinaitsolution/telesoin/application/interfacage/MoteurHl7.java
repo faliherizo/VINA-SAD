@@ -189,7 +189,8 @@ public class MoteurHl7 {
             throw RefusHl7.rejet(CodeDErreurHl7.ERREUR_INTERNE, "MSH",
                     "Application émettrice « " + entete.source() + " » non autorisée sur ce flux (MSH-3).");
         }
-        TraitementDeMessage traitement = traitements.offerts().stream().filter(offert -> offert.prendEnCharge(entete))
+        TraitementDeMessage traitement = traitements.offerts().stream()
+                .filter(offert -> offert.code().equals(flux.traitement()) && offert.prendEnCharge(entete))
                 .findFirst().orElseThrow(() -> RefusHl7.rejet(CodeDErreurHl7.TYPE_DE_MESSAGE_NON_PRIS_EN_CHARGE,
                         "MSH", "Type de message « " + entete.typeEtEvenement() + " » non pris en charge sur ce flux."));
         return traitement.traiter(ContexteAutorisation.systeme(flux.etablissement()),

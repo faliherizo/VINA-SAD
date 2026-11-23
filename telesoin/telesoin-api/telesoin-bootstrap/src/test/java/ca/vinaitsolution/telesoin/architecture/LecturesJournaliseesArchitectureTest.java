@@ -162,6 +162,9 @@ class LecturesJournaliseesArchitectureTest {
                     + "ni l'identifiant d'un usager (ADR-0063)"),
             Map.entry("SuivreLesInterfaces.message", "traitements d'un message et leur diagnostic, sans son contenu ni "
                     + "l'identifiant d'un usager (ADR-0063)"),
+            Map.entry("SynchroniserAvecLIndexPatient.traiter", "traitement système d'un message de l'index patient : il "
+                    + "écrit l'identité et ses versions à l'historique de la fiche, et le message reste au journal "
+                    + "d'interface avec son traitement (ADR-0065)"),
             Map.entry("SignalerLesChangementsDeSituation.traiter", "traitement système d'un message reçu : il écrit un "
                     + "changement de situation, et le message reste au journal d'interface avec son traitement "
                     + "(ADR-0063)"),

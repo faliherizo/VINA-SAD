@@ -220,7 +220,9 @@ public class ConfigurationModules {
                         "fiches.consulter", "fiches.modifier", "consignes.consulter", "consignes.gerer",
                         "chronologie.consulter",
                         // Lot B4 (critère 3.8, ADR-0054) : l'export complet du dossier, sous sa propre permission.
-                        "dossier.exporter")
+                        "dossier.exporter",
+                        // Lot J3 (critère 19.7, ADR-0065) : la file des doublons d'usagers.
+                        "doublons.gerer")
                 .avecReferentiels("type-de-beneficiaire", ReferentielsDeLaFiche.LANGUE,
                         ReferentielsDeLaFiche.TYPE_D_ADRESSE, ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER,
                         ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, ReferentielsDeLaFiche.SYSTEME_SOURCE,

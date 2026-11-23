@@ -33,6 +33,13 @@ public class ConfigurationFicheUsager {
     }
 
     @Bean
+    public ca.vinaitsolution.telesoin.application.usager.GererLesDoublonsDUsagers gererLesDoublonsDUsagers(
+            ca.vinaitsolution.telesoin.domain.usager.DepotDoublonsDUsagers doublons, DepotUsagers usagers,
+            java.time.Clock horloge) {
+        return new ca.vinaitsolution.telesoin.application.usager.GererLesDoublonsDUsagers(doublons, usagers, horloge);
+    }
+
+    @Bean
     public RechercherDesUsagers rechercherDesUsagers(DepotUsagers usagers, DepotFichesUsager fiches) {
         return new RechercherDesUsagers(usagers, fiches);
     }

@@ -183,6 +183,13 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Lire l'effet** — Chaque finalité dit le traitement qu'elle encadre et s'il agit aujourd'hui. « Consentement exigé » : rien n'agit tant qu'un accord n'est pas consigné. Sinon, le traitement agit tant que l'usager ne s'y est pas opposé. Les finalités, leur traitement et cette règle se règlent à l'écran Référentiels (« finalite-de-consentement »).
 - **En cas de difficulté** — « … est désactivée » : une finalité ou un moyen retiré de la liste ne se choisit plus pour un accord ou un refus; une révocation reste toujours possible. Un appairage d'appareil, un rappel ou l'accès d'un milieu de vie refusé « faute de consentement » nomme la finalité en cause : consignez la déclaration de l'usager ici, s'il y a lieu.
 
+### Écran « Doublons d'usagers » — web, `/doublons-d-usagers`
+
+- **Ouvert à** : Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Décider des dossiers qui pourraient être la même personne : l'index patient maître les signale (fusion A40, lien A24), ou un rapprochement trouve un NAM déjà porté par un autre dossier. Rien ne se fusionne d'office.
+- **Fusionner ou écarter** — Comparez les deux dossiers (nom, NAM, date de naissance), écrivez le motif, puis « Fusionner » — le dossier versé rejoint le dossier conservé — ou « Écarter : deux personnes ». La fusion n'efface ni ne déplace aucune donnée.
+- **Annuler une fusion** — « Afficher aussi les doublons déjà décidés », puis, sur une fusion, écrivez le motif et « Annuler la fusion » : les deux dossiers redeviennent distincts. Une déliaison reçue de l'index (A37) fait de même. Chaque décision reste à l'historique du doublon.
+
 ### Parcours : Inscrire une personne au suivi
 
 - **Pour** : Agent d'inscription

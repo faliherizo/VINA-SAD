@@ -63,6 +63,11 @@ public record MessageHl7(Delimiteurs delimiteurs, List<SegmentHl7> segments) {
         return segments.stream().filter(segment -> segment.nom().equals(nom)).findFirst();
     }
 
+    /** Tous les segments de ce nom, dans l'ordre du message. */
+    public List<SegmentHl7> tous(String nom) {
+        return segments.stream().filter(segment -> segment.nom().equals(nom)).toList();
+    }
+
     /** Le premier segment de ce nom, exigé : son absence est une erreur de contenu (AE). */
     public SegmentHl7 exiger(String nom) {
         return premier(nom).orElseThrow(() -> RefusHl7.erreur(CodeDErreurHl7.SEQUENCE_DE_SEGMENTS, nom,

@@ -129,8 +129,9 @@ telesoin:
   interfaces:
     hl7:
       # Moteur d'interface HL7 v2 sur MLLP (critères 19.3 à 19.6, ADR-0063). Chaque flux déclare son code, son
-      # établissement, son port et les applications émettrices (MSH-3) autorisées; « tls » chiffre l'écoute avec le
-      # magasin de clés indiqué. Sans flux, rien n'écoute. Bac à sable : telesoin/bac-a-sable (simulateur d'ADT).
+      # établissement, son port, les applications émettrices (MSH-3) autorisées et son traitement : « situations »
+      # (défaut, ADT d'un hôpital, ADR-0063) ou « index-patient » (identités de l'index patient maître, ADR-0065);
+      # « tls » chiffre l'écoute avec le magasin de clés indiqué. Sans flux, rien n'écoute.
       ecoute: ${TELESOIN_INTERFACES_ECOUTE:false}
       taille-maximale: 1048576
       tls:

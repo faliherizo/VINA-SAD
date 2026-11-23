@@ -226,6 +226,9 @@ class ListesMetierArchitectureTest {
             Map.entry("interfacage/CodeDAccuse", "codes d'accusé HL7 v2 (MSA-1) de la norme (ADR-0063)"),
             Map.entry("interfacage/StatutDeMessage", "ce qu'il est advenu d'un message, que le moteur décide (ADR-0063)"),
             Map.entry("interfacage/DirectionDeMessage", "sens d'un message d'interface (ADR-0063)"),
+            Map.entry("usager/DoublonDUsagers.Origine", "origines d'un doublon que le code reconnaît : messages A40, A24 "
+                    + "ou rapprochement (ADR-0065)"),
+            Map.entry("usager/DoublonDUsagers.Etat", "états d'un doublon que ses gestes produisent (ADR-0065)"),
             Map.entry("interfacage/FaitICLSC.Nature", "natures de fait que le format de transmission à I-CLSC porte "
                     + "(ADR-0064)"),
             Map.entry("interfacage/NatureDeSituation", "changements de situation que le Devis nomme (critère 5.4); les "

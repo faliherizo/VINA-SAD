@@ -16,7 +16,8 @@ public enum SourceUsager {
 
     DOSSIER_CLINIQUE("Dossier clinique informatisé"),
     SAISIE_MANUELLE("Saisie par l'équipe"),
-    FICHIER("Import de fichier");
+    FICHIER("Import de fichier"),
+    INDEX_PATIENT("Index patient maître");
 
     private final String libelle;
 

@@ -115,6 +115,8 @@ public enum ActeJournalise {
     CONSULTER_LES_CHANGEMENTS_DE_SITUATION("Consultation des changements de situation reçus", true),
     SUSPENDRE_APRES_UN_CHANGEMENT_DE_SITUATION("Suspension des services à la suite d'un changement de situation", true),
     ECARTER_UN_CHANGEMENT_DE_SITUATION("Changement de situation écarté", true),
+    CONSULTER_LES_DOUBLONS_D_USAGERS("Consultation des doublons d'usagers", true),
+    DECIDER_UN_DOUBLON_D_USAGERS("Décision sur un doublon d'usagers : fusion, écart ou annulation", true),
 
     /**
      * Activation ou désactivation d'un module pour un établissement (US-104).

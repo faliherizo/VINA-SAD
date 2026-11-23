@@ -693,7 +693,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "message_d_interface", "traitement_de_message", "changement_de_situation",
                         "decision_sur_changement",
                         // Lot J2 (108) : faits réservés aux lots I-CLSC, en ajout seul; effacés avec l'établissement.
-                        "fait_de_lot_iclsc");
+                        "fait_de_lot_iclsc",
+                        // Lot J3 (109) : doublons d'usagers et leurs décisions, effacés avec l'établissement ou avec
+                        // l'un des deux usagers qu'ils nomment.
+                        "doublon_d_usagers", "decision_sur_doublon");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -710,8 +713,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'partenaires_clos_une_fois', 'continuite_en_ajout_seul', 'operations_de_terrain_en_ajout_seul', "
                 + "'ciblages_des_types_de_plan_en_ajout_seul', 'brouillon_de_note_clos_fige', "
                 + "'invitations_au_portail_en_ajout_seul', 'pieces_jointes_en_ajout_seul', 'routes_en_ajout_seul', "
-                + "'interfaces_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(34).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'interfaces_en_ajout_seul', 'doublons_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(35).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

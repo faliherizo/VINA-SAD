@@ -106,6 +106,8 @@ class MoteurHl7Test {
         assertThat(moteur.recevoir(FLUX, adt("A01", "M4").replace("ADT^A01", "ORU^R01")))
                 .contains("MSA|AR|M4|Type de message « ORU\\S\\R01 » non pris en charge")
                 .contains("200^Unsupported message type");
+        assertThat(moteur.recevoir(new FluxHl7("ipm", ICI, Set.of("DCI_CHU"), "index-patient"), adt("A01", "M6")))
+                .contains("MSA|AR|M6|Type de message").contains("200^Unsupported message type");
         actif = false;
         assertThat(moteur.recevoir(FLUX, adt("A01", "M5"))).contains("MSA|AR|M5|Les interfaces ne sont pas activées");
         assertThat(traites).isEmpty();

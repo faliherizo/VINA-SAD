@@ -52,6 +52,10 @@ public class DepotReferentielsJpa implements DepotReferentiels {
                     valeur.attributs());
             lignes.save(ligne);
         }
+        // Écrites tout de suite, non au commit : dans la même transaction, des dépôts JDBC y renvoient par clé
+        // étrangère (un identifiant source vers son système, ADR-0065) — un référentiel semé à la première lecture
+        // doit exister en base avant eux.
+        lignes.flush();
     }
 
     private static Map<String, String> libelles(Libelles libelles) {

@@ -1,0 +1,204 @@
+package ca.vinaitsolution.telesoin.persistance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import ca.vinaitsolution.telesoin.ConfigurationDesInterfaces;
+import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
+import ca.vinaitsolution.telesoin.domain.cles.ServiceDeCles;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * L'index patient maître de bout en bout (critères 3.1, 19.7 et 19.9, ADR-0065, Liquibase 109) : un émetteur réel parle
+ * MLLP sur le port d'un flux dont le traitement est « index-patient », la base est PostgreSQL. A28 crée le dossier et
+ * porte l'identifiant de l'index; A31 met l'identité à jour; A40 propose un doublon que l'équipe fusionne puis défusionne.
+ */
+@AutoConfigureMockMvc
+@DisplayName("Index patient maître sur MLLP et PostgreSQL (ADR-0065, Liquibase 109)")
+class IndexPatientSurPostgresTest extends SurPostgresReel {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String ICI = ("T-IPM" + UUID.randomUUID().toString().substring(0, 4)).toUpperCase();
+
+    @DynamicPropertySource
+    static void flux(DynamicPropertyRegistry proprietes) {
+        proprietes.add("telesoin.interfaces.hl7.ecoute", () -> "true");
+        proprietes.add("telesoin.interfaces.hl7.taille-maximale", () -> "4096");
+        proprietes.add("telesoin.interfaces.hl7.flux[0].code", () -> "ipm-essai");
+        proprietes.add("telesoin.interfaces.hl7.flux[0].traitement", () -> "index-patient");
+        proprietes.add("telesoin.interfaces.hl7.flux[0].etablissement", () -> ICI);
+        proprietes.add("telesoin.interfaces.hl7.flux[0].port", () -> "0");
+        proprietes.add("telesoin.interfaces.hl7.flux[0].sources[0]", () -> "IPM_RSS");
+    }
+
+    /** Un service de clés qui n'enveloppe pas : l'enveloppe est éprouvée sur son bac à sable. */
+    @TestConfiguration
+    static class ClesDEssai {
+        @Bean
+        @Primary
+        ServiceDeCles serviceDeClesDEssai() {
+            return new ServiceDeCles() {
+                @Override
+                public CleEnveloppee envelopper(IdentifiantEtablissement etablissement, byte[] cleDeDonnees) {
+                    return new CleEnveloppee("essai/" + etablissement.code(), cleDeDonnees);
+                }
+
+                @Override
+                public byte[] desenvelopper(IdentifiantEtablissement etablissement, CleEnveloppee cle) {
+                    return cle.octets();
+                }
+
+                @Override
+                public String pivoter(IdentifiantEtablissement etablissement) {
+                    return "essai/" + etablissement.code();
+                }
+
+                @Override
+                public void detruire(IdentifiantEtablissement etablissement) {
+                    // Rien à détruire : aucune clé n'est créée.
+                }
+            };
+        }
+    }
+
+    @Autowired private MockMvc mvc;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private ConfigurationDesInterfaces.EcouteursHl7 ecouteurs;
+    private static boolean etablissementInscrit;
+
+    @org.junit.jupiter.api.BeforeEach
+    void inscrireLEtablissement() {
+        if (!etablissementInscrit) {
+            nouvelEtablissement(ICI);
+            etablissementInscrit = true;
+        }
+    }
+
+    private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete, String qui, String role) {
+        return requete.header("X-Telesoin-Utilisateur", qui).header("X-Telesoin-Etablissement", ICI)
+                .header("X-Telesoin-Roles", role).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private JsonNode lire(MockHttpServletRequestBuilder requete) throws Exception {
+        MockHttpServletResponse reponse = mvc.perform(requete).andReturn().getResponse();
+        String corps = reponse.getContentAsString(StandardCharsets.UTF_8);
+        assertThat(reponse.getStatus()).as(corps).isBetween(200, 299);
+        return JSON.readTree(corps);
+    }
+
+    private static String nam() {
+        String debut = "HLTR%02d%02d%02d".formatted(ThreadLocalRandom.current().nextInt(50, 100),
+                ThreadLocalRandom.current().nextInt(1, 13), ThreadLocalRandom.current().nextInt(1, 29));
+        return IntStream.rangeClosed(0, 99).mapToObj(fin -> debut + "%02d".formatted(fin))
+                .filter(NumeroAssuranceMaladie::estValide).findFirst().orElseThrow();
+    }
+
+    private static String adt(String evenement, String identifiant, String segments) {
+        return "MSH|^~\\&|IPM_RSS|RSS|TELESOIN|" + ICI + "|20270301100000||ADT^" + evenement + "|" + identifiant
+                + "|P|2.5\r" + segments;
+    }
+
+    private static String pid(String ipm, String nam, String nom) {
+        return "PID|1||" + ipm + "^^^IPM^PI" + (nam == null ? "" : "~" + nam + "^^^RAMQ^JHN") + "||" + nom
+                + "^Louise||19480312\r";
+    }
+
+    /** Envoie chaque message sur une même connexion MLLP et rend les accusés reçus. */
+    private List<String> envoyer(byte[] prefixe, String... messages) throws IOException {
+        try (Socket connexion = new Socket("127.0.0.1", ecouteurs.ouverts().getFirst().port())) {
+            connexion.setSoTimeout(20_000);
+            OutputStream sortie = connexion.getOutputStream();
+            InputStream entree = connexion.getInputStream();
+            sortie.write(prefixe);
+            java.util.ArrayList<String> accuses = new java.util.ArrayList<>();
+            for (String message : messages) {
+                sortie.write(0x0B);
+                sortie.write(message.getBytes(StandardCharsets.UTF_8));
+                sortie.write(new byte[] {0x1C, 0x0D});
+                sortie.flush();
+                accuses.add(accuse(entree));
+            }
+            return accuses;
+        }
+    }
+
+    private static String accuse(InputStream entree) throws IOException {
+        assertThat(entree.read()).isEqualTo(0x0B);
+        ByteArrayOutputStream lu = new ByteArrayOutputStream();
+        for (int octet = entree.read(); octet != 0x1C; octet = entree.read()) {
+            lu.write(octet);
+        }
+        assertThat(entree.read()).isEqualTo(0x0D);
+        return lu.toString(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @DisplayName("A28 crée, A31 met à jour, A40 propose un doublon que l'équipe fusionne puis défusionne")
+    void deBoutEnBout() throws Exception {
+        String suffixe = UUID.randomUUID().toString().substring(0, 6);
+        String louise = nam();
+        String paul = nam();
+        List<String> accuses = envoyer(new byte[0],
+                adt("A28", "M1-" + suffixe, pid("P1-" + suffixe, louise, "Tremblay")),
+                adt("A31", "M2-" + suffixe, pid("P1-" + suffixe, louise, "Tremblay-Côté")),
+                adt("A28", "M3-" + suffixe, pid("P2-" + suffixe, paul, "Gagnon")),
+                adt("A40", "M4-" + suffixe, pid("P1-" + suffixe, null, "Tremblay-Côté") + "MRG|P2-" + suffixe
+                        + "^^^IPM\r"));
+        assertThat(accuses).allSatisfy(accuse -> assertThat(accuse).contains("\rMSA|AA|"));
+        assertThat(jdbc.queryForObject("select nom from usager where etablissement = ? and nam = ?", String.class, ICI,
+                louise)).isEqualTo("Tremblay-Côté");
+        assertThat(jdbc.queryForObject("select count(*) from fiche_usager_identifiant_source where etablissement = ? "
+                + "and valeur in (?, ?)", Long.class, ICI, "P1-" + suffixe, "P2-" + suffixe)).isEqualTo(2);
+
+        JsonNode doublon = lire(comme(get("/api/registre-usagers/doublons"), "commis.essai", "ROLE_TS_INSCRIPTION"))
+                .get(0);
+        assertThat(doublon.get("origine").asText()).isEqualTo("FUSION_A40");
+        assertThat(doublon.get("conserve").get("nom").asText()).isEqualTo("Tremblay-Côté, Louise");
+        String id = doublon.get("identifiant").asText();
+        assertThat(lire(comme(post("/api/registre-usagers/doublons/" + id + "/fusion"), "commis.essai",
+                "ROLE_TS_INSCRIPTION").content("{\"motif\":\"Même personne à l'index\"}")).get("etat").asText())
+                .isEqualTo("FUSIONNE");
+        assertThat(lire(comme(post("/api/registre-usagers/doublons/" + id + "/annulation"), "commis.essai",
+                "ROLE_TS_INSCRIPTION").content("{\"motif\":\"Jumelles\"}")).get("decisions")).hasSize(2);
+        assertThat(lire(comme(get("/api/registre-usagers/doublons?aDecider=false"), "commis.essai",
+                "ROLE_TS_INSCRIPTION")).get(0).get("etat").asText()).isEqualTo("ANNULE");
+        assertThat(mvc.perform(comme(post("/api/registre-usagers/doublons/" + id + "/ecart"), "commis.essai",
+                "ROLE_TS_INSCRIPTION").content("{\"motif\":\"x\"}")).andReturn().getResponse().getStatus())
+                .isEqualTo(422);
+        assertThatThrownBy(() -> jdbc.update("delete from decision_sur_doublon where etablissement = ?", ICI))
+                .hasMessageContaining("ajout seul");
+        assertThat(mvc.perform(comme(get("/api/registre-usagers/doublons"), "inf.essai", "ROLE_TS_INTERVENANT"))
+                .andReturn().getResponse().getStatus()).isEqualTo(403);
+    }
+}

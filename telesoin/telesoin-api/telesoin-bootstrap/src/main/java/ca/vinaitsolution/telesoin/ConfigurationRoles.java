@@ -241,7 +241,7 @@ public class ConfigurationRoles {
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER, PLANS_CONSULTER,
                         PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE, PIECES_CONSULTER, PIECES_DEPOSER)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, USAGERS_CONSULTER,
-                        "usager.usagers.inscrire",
+                        "usager.usagers.inscrire", "usager.doublons.gerer",
                         DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER,
                         CONSENTEMENTS_GERER, CONSENTEMENTS_CONSULTER, "telesurveillance.cohorte.consulter",
@@ -270,7 +270,9 @@ public class ConfigurationRoles {
                         "dossier-sante.plans.configurer",
                         // ADR-0063 : suivi des interfaces, reprise, lecture d'un message, changements de situation.
                         "interfaces.suivi.consulter", "interfaces.messages.reprendre", "interfaces.messages.lire",
-                        "interfaces.situations.traiter")),
+                        "interfaces.situations.traiter",
+                        // ADR-0065 : la file des doublons d'usagers.
+                        "usager.doublons.gerer")),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,

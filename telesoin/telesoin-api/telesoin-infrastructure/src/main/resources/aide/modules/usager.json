@@ -123,6 +123,26 @@
           "texte": "« … est désactivée » : une finalité ou un moyen retiré de la liste ne se choisit plus pour un accord ou un refus; une révocation reste toujours possible. Un appairage d'appareil, un rappel ou l'accès d'un milieu de vie refusé « faute de consentement » nomme la finalité en cause : consignez la déclaration de l'usager ici, s'il y a lieu."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/doublons-d-usagers",
+      "titre": "Doublons d'usagers",
+      "pourQui": "Personne à l'inscription, pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Décider des dossiers qui pourraient être la même personne : l'index patient maître les signale (fusion A40, lien A24), ou un rapprochement trouve un NAM déjà porté par un autre dossier. Rien ne se fusionne d'office."
+        },
+        {
+          "titre": "Fusionner ou écarter",
+          "texte": "Comparez les deux dossiers (nom, NAM, date de naissance), écrivez le motif, puis « Fusionner » — le dossier versé rejoint le dossier conservé — ou « Écarter : deux personnes ». La fusion n'efface ni ne déplace aucune donnée."
+        },
+        {
+          "titre": "Annuler une fusion",
+          "texte": "« Afficher aussi les doublons déjà décidés », puis, sur une fusion, écrivez le motif et « Annuler la fusion » : les deux dossiers redeviennent distincts. Une déliaison reçue de l'index (A37) fait de même. Chaque décision reste à l'historique du doublon."
+        }
+      ]
     }
   ],
   "parcours": [

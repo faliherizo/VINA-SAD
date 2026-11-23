@@ -10,6 +10,9 @@ import ca.vinaitsolution.telesoin.domain.interfacage.MessageDInterface;
 import ca.vinaitsolution.telesoin.domain.interfacage.StatutDeMessage;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.usager.DepotDoublonsDUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.DoublonDUsagers;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -175,6 +178,39 @@ public final class InterfacesEnMemoire {
             return changements.values().stream()
                     .filter(changement -> changement.etablissement().equals(contexte.etablissement()))
                     .filter(changement -> !aDeciderSeulement || changement.estADecider()).limit(limite).toList();
+        }
+    }
+
+    public static final class Doublons implements DepotDoublonsDUsagers {
+
+        public final Map<UUID, DoublonDUsagers> doublons = new LinkedHashMap<>();
+
+        @Override
+        public void signaler(DoublonDUsagers doublon) {
+            doublons.put(doublon.identifiant(), doublon);
+        }
+
+        @Override
+        public void decider(DoublonDUsagers doublon) {
+            doublons.put(doublon.identifiant(), doublon);
+        }
+
+        @Override
+        public Optional<DoublonDUsagers> parIdentifiant(ContexteAutorisation contexte, UUID identifiant) {
+            return Optional.ofNullable(doublons.get(identifiant))
+                    .filter(doublon -> doublon.etablissement().equals(contexte.etablissement()));
+        }
+
+        @Override
+        public List<DoublonDUsagers> entre(ContexteAutorisation contexte, IdentifiantUsager un, IdentifiantUsager autre) {
+            return doublons.values().stream().filter(doublon -> doublon.concerne(un, autre)).toList();
+        }
+
+        @Override
+        public List<DoublonDUsagers> recents(ContexteAutorisation contexte, boolean aDeciderSeulement, int limite) {
+            return doublons.values().stream()
+                    .filter(doublon -> !aDeciderSeulement || doublon.etat() == DoublonDUsagers.Etat.PROPOSE)
+                    .limit(limite).toList();
         }
     }
 }

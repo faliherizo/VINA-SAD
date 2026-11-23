@@ -212,3 +212,5 @@ databaseChangeLog:
       file: db/changelog/107-interfaces-hl7.sql
   - include:
       file: db/changelog/108-transmission-iclsc.sql
+  - include:
+      file: db/changelog/109-doublons-d-usagers.sql
