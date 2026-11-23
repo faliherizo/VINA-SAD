@@ -33,6 +33,12 @@ export async function simulerLesDoublons(page: Page): Promise<void> {
       decisions: [...doublon.decisions, { etat, libelle, motif, par: 'commis.inscription', le: '2026-11-24T15:00:00Z' }] });
     return route.fulfill({ json: doublon });
   };
+  // Lot J4 (critère 19.10, ADR-0066) : appel contextuel depuis le DCI, par le NAM.
+  await page.route('**/api/registre-usagers/contexte?**', (route) => {
+    const nam = new URL(route.request().url()).searchParams.get('nam');
+    return nam === 'TREL48531216' ? route.fulfill({ json: { identifiant: '44444444-4444-4444-8444-444444444444' } })
+      : route.fulfill({ status: 404, json: { detail: 'Aucun dossier de l\'établissement pour ce NAM.' } });
+  });
   for (const geste of ['fusion', 'ecart', 'annulation']) {
     await page.route(`**/api/registre-usagers/doublons/*/${geste}`, decider);
   }

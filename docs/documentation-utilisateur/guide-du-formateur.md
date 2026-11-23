@@ -190,6 +190,12 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Fusionner ou écarter** — Comparez les deux dossiers (nom, NAM, date de naissance), écrivez le motif, puis « Fusionner » — le dossier versé rejoint le dossier conservé — ou « Écarter : deux personnes ». La fusion n'efface ni ne déplace aucune donnée.
 - **Annuler une fusion** — « Afficher aussi les doublons déjà décidés », puis, sur une fusion, écrivez le motif et « Annuler la fusion » : les deux dossiers redeviennent distincts. Une déliaison reçue de l'index (A37) fait de même. Chaque décision reste à l'historique du doublon.
 
+### Écran « Ouverture du dossier depuis le DCI » — web, `/lancement-contextuel`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Le dossier clinique informatisé (DCI) ouvre la plateforme sur l'usager qu'il affiche, désigné par son NAM. Si vous êtes déjà en session — la même identité que celle du DCI —, vous arrivez directement au dossier, sans vous reconnecter.
+- **Si le dossier ne s'ouvre pas** — L'écran dit pourquoi : aucun dossier de l'établissement ne porte ce NAM, ou vos droits ne permettent pas de l'ouvrir. Le lien « Chercher l'usager au registre » mène au registre. L'ouverture est journalisée comme une consultation du registre.
+
 ### Parcours : Inscrire une personne au suivi
 
 - **Pour** : Agent d'inscription

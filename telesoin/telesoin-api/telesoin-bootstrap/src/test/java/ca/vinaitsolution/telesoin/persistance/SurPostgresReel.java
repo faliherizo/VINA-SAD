@@ -48,7 +48,10 @@ public abstract class SurPostgresReel {
             postgres = new PostgreSQLContainer<>("postgres:16-alpine")
                     .withDatabaseName("telesoin")
                     .withUsername("telesoin")
-                    .withPassword("telesoin");
+                    .withPassword("telesoin")
+                    // Chaque essai aux réglages propres (flux HL7, SFTP, DCI…) garde son contexte Spring en cache, et
+                    // son pool : la limite par défaut de 100 connexions ne suffit plus.
+                    .withCommand("postgres", "-c", "max_connections=300");
             postgres.start();
         }
         return postgres;
@@ -95,5 +98,8 @@ public abstract class SurPostgresReel {
         registre.add("spring.datasource.username", () -> conteneur().getUsername());
         registre.add("spring.datasource.password", () -> conteneur().getPassword());
         registre.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        // Un petit pool par contexte d'essai, sans connexion gardée au repos : les contextes en cache s'additionnent.
+        registre.add("spring.datasource.hikari.maximum-pool-size", () -> "4");
+        registre.add("spring.datasource.hikari.minimum-idle", () -> "0");
     }
 }

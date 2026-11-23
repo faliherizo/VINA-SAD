@@ -143,6 +143,22 @@
           "texte": "« Afficher aussi les doublons déjà décidés », puis, sur une fusion, écrivez le motif et « Annuler la fusion » : les deux dossiers redeviennent distincts. Une déliaison reçue de l'index (A37) fait de même. Chaque décision reste à l'historique du doublon."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/lancement-contextuel",
+      "titre": "Ouverture du dossier depuis le DCI",
+      "pourQui": "Intervenant, pilote clinique, inscription",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Le dossier clinique informatisé (DCI) ouvre la plateforme sur l'usager qu'il affiche, désigné par son NAM. Si vous êtes déjà en session — la même identité que celle du DCI —, vous arrivez directement au dossier, sans vous reconnecter."
+        },
+        {
+          "titre": "Si le dossier ne s'ouvre pas",
+          "texte": "L'écran dit pourquoi : aucun dossier de l'établissement ne porte ce NAM, ou vos droits ne permettent pas de l'ouvrir. Le lien « Chercher l'usager au registre » mène au registre. L'ouverture est journalisée comme une consultation du registre."
+        }
+      ]
     }
   ],
   "parcours": [

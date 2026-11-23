@@ -129,6 +129,14 @@ const declarees: Routes = [
       import('./fonctionnalites/registre/registre').then((module) => module.Registre),
   },
   {
+    // Critère 19.10 (ADR-0066) : appel contextuel depuis le DCI, l'usager désigné par son NAM.
+    path: 'lancement-contextuel',
+    title: 'Ouverture depuis le DCI — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/registre/lancement-contextuel').then((module) => module.LancementContextuel),
+  },
+  {
     // Critère 19.7 (ADR-0065) : doublons d'usagers signalés par l'index patient ou un rapprochement.
     path: 'doublons-d-usagers',
     title: 'Doublons d’usagers — VINA TÉLÉSOIN',

@@ -214,3 +214,5 @@ databaseChangeLog:
       file: db/changelog/108-transmission-iclsc.sql
   - include:
       file: db/changelog/109-doublons-d-usagers.sql
+  - include:
+      file: db/changelog/110-versement-au-dci.sql

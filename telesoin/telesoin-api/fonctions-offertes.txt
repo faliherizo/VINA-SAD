@@ -50,6 +50,7 @@ ecran WEB /integration
 ecran WEB /interfaces
 ecran WEB /interpretations
 ecran WEB /journal
+ecran WEB /lancement-contextuel
 ecran WEB /listes-d-attente
 ecran WEB /mandats-partenaires
 ecran WEB /mes-acces
@@ -277,6 +278,7 @@ http GET /api/rapports/{code}/detail
 http GET /api/referentiels/{type}
 http GET /api/registre-usagers
 http GET /api/registre-usagers/charge-des-territoires
+http GET /api/registre-usagers/contexte
 http GET /api/registre-usagers/dossier-clinique
 http GET /api/registre-usagers/dossier-clinique/{nam}/comparaison
 http GET /api/registre-usagers/doublons

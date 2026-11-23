@@ -32,8 +32,8 @@
 | Grille | Critères | ✅ | 🟡 | ❌ | 📄 | 🏗️ |
 |---|---:|---:|---:|---:|---:|---:|
 | Fonctionnelle (1 à 12) | 70 | 39 | 30 | 1 | 0 | 0 |
-| Technologique (13 à 23) | 111 | 19 | 76 | 2 | 3 | 11 |
-| **Total** | **181** | **58** | **106** | **3** | **3** | **11** |
+| Technologique (13 à 23) | 111 | 19 | 77 | 1 | 3 | 11 |
+| **Total** | **181** | **58** | **107** | **2** | **3** | **11** |
 
 **Lecture.** La solution actuelle est née comme plateforme de télésoins et de télésurveillance; elle
 apporte un socle réutilisable (référentiels et règles configurables, formulaires versionnés, cycles
@@ -296,6 +296,7 @@ L'ordre suit les dépendances. Les lots marqués **[INT]** exigent une intégrat
 - **Réalisé — J1, moteur HL7 v2 et changements de situation (2026-11-22, ADR-0063, Liquibase 107)** : analyse ER7, MLLP et MLLP/TLS, accusés AA/AE/AR avec ERR, journal d'interface en ajout seul (contenu chiffré), idempotence par la provenance, doublons, reprises, tableau de suivi et alertes (19.4, 19.5, 19.6, 19.12 ✅; 19.3 🟡 sans SFTP); ADT d'un système source rapprochés par l'identifiant source et proposés à l'équipe, qui suspend ou écarte (5.4 🟡 : sur messages simulés, en attente des systèmes sources réels, QR-24). Reste du lot J : I-CLSC sur SFTP (J2), index patient maître (J3), DCI (J4).
 - **Réalisé — J2, transmission à I-CLSC (2026-11-23, ADR-0064, Liquibase 108)** : faits des demandes et des services rendus, chacun une fois, en lots TSI1 (format d'hypothèse) déposés en SFTP et suivis au journal d'interface; 2.6 et 19.8 🟡 (format réel et sens entrant à venir), 19.3 ✅ (HL7 v2 et SFTP).
 - **Réalisé — J3, index patient maître et doublons (2026-11-23, ADR-0065, Liquibase 109)** : ADT de l'index (A28, A31, A04, A08, A24, A37, A40, A47) sur un flux « index-patient »; dossiers créés, rapprochés, mis à jour et historisés; file des doublons, fusion logique annulable. 19.9 🟡 (index simulé), 19.7 et 3.1 🟡 (fusion logique; index réel à éprouver).
+- **Réalisé — J4, DCI (2026-11-23, ADR-0066, Liquibase 110)** : notes d'intervention versées en MDM sur MLLP, accusé exigé et reprise; appel contextuel par le NAM sous session fédérée. 19.10 🟡 (DCI simulé).
 - **Contenu** : adaptateur sortant I-CLSC (ouvertures, statuts, assignations, statistiques d'interventions, fermetures) avec file de réémission et journal ; adaptateur entrant d'événements (hospitalisation, hébergement, décès, retour à domicile) générant une alerte et une proposition de suspension.
 - **Dépendances** : B, C, E. **Ordre** : 10 pour la réalisation, mais la **demande de spécifications est à lancer immédiatement** ; rédiger l'engagement d'intégration documenté (📄) pour 2.6 dès la soumission.
 
@@ -456,7 +457,7 @@ L'ordre suit les dépendances. Les lots marqués **[INT]** exigent une intégrat
 | 19.7 | La SOLUTION conserve les identifiants des systèmes sources, prévient les doublons et prend en charge le rapprochement ainsi que la fusion et l'annulation contrôlée d'une fusion. | Démonstration | 🟡 | Rapprochement d'un usager avec le DCI à l'inscription, source conservée (`RapprochementUsager`, `SourceUsager` cités dans `06_ecarts §3.4`); clés de doublon cliniques (`domain/sante/ProblemeDeSante.cleDeDoublon`, `LigneDeMedication.cleDeDoublon`). Aucune fusion ni annulation de fusion d'usagers (US-402, FONC-P02 🟡). **Lot J3 (ADR-0065)** : identifiant de l'index porté à la fiche, rapprochement par le NAM, NAM contradictoire → doublon; **file des doublons d'usagers** (écran « Doublons d'usagers ») : fusionner, écarter, **annuler une fusion**, chaque geste motivé, en ajout seul (`IndexPatientSurPostgresTest`, e2e `doublons-d-usagers.spec.ts`). | Fusion logique : vues regroupées ou redirection du dossier versé à décider avec l'organisme (ADR-0065). |
 | 19.8 | La SOLUTION s'interface avec I-CLSC tout en maintenant I-CLSC comme système source pour les redditions requises. Les demandes, épisodes, assignations, statuts et informations connexes créés ou reçus dans I-CLSC sont rendus disponibles dans la SOLUTION. La SOLUTION transmet à I-CLSC les activités, interventions, intrants statistiques, statuts et autres données requises selon le cadre normatif I-CLSC. | Démonstration · engagement d'intégration | 🟡 | **Sens sortant (lot J2, ADR-0064)** : interventions, statuts, assignations, ouvertures et fermetures transmis à I-CLSC, qui reste source des redditions — seuls partent les faits d'un usager rattaché par son identifiant I-CLSC. Aucun sens entrant. | Réception depuis I-CLSC des demandes, épisodes, assignations et statuts qui y naissent; cadre normatif 22-855-01W et engagement d'intégration (QR-24). |
 | 19.9 | La SOLUTION s'interface avec l'index patient maître et ses différents index patients locaux afin de rechercher, créer ou rapprocher l'identité de l'usager, recevoir les données démographiques et traiter les fusions ainsi que les annulations de fusion sans perte de données (A28, A31, A04, A08, A24, A40, A47, A37). | Démonstration · Architecture | 🟡 | **Lot J3 (2026-11-23, ADR-0065, Liquibase 109)** : flux HL7 v2 « index-patient » sur MLLP : A28, A31, A04, A08 (retrouver par l'identifiant de l'index, sinon rapprocher par le NAM, sinon créer; identité mise à jour et historisée), A47 (changement d'identifiant), A40 et A24 (doublon proposé à l'équipe), A37 (défusion); un NAM d'un autre dossier n'écrase rien. Preuves : `IndexPatientSurPostgresTest` (émetteur MLLP réel, PostgreSQL), `IndexPatientApplicationTest`, `IndexPatientTest`, BDD US-402 CE-01 à CE-06. | Essai contre l'index patient régional (QR-24 : protocole, autorité, règles d'appariement); interrogation QBP^Q22 depuis l'inscription. |
-| 19.10 | La SOLUTION s'interface avec le dossier clinique informatisé/dossier patient électronique (DCI/DPE) afin d'échanger les données cliniques autorisées et de permettre, lorsque requis, un appel contextuel de l'utilisateur et de l'usager sans nouvelle authentification. | Démonstration | ❌ | Lecture d'identité FHIR seulement; aucun échange clinique; aucun lancement contextuel. | Échanges cliniques (HL7 v2 ORU/MDM ou FHIR selon le DCI) et lancement contextuel (SMART on FHIR ou jeton contextuel signé) sans réauthentification. |
+| 19.10 | La SOLUTION s'interface avec le dossier clinique informatisé/dossier patient électronique (DCI/DPE) afin d'échanger les données cliniques autorisées et de permettre, lorsque requis, un appel contextuel de l'utilisateur et de l'usager sans nouvelle authentification. | Démonstration | 🟡 | **Lot J4 (2026-11-23, ADR-0066, Liquibase 110)** : **échange clinique** — chaque note d'intervention consignée est versée au DCI en HL7 v2 MDM^T02 (T10 pour une rectification) sur MLLP, sous le NAM; seul l'accusé AA la dit versée, un refus garde l'explication du DCI et se reprend; **appel contextuel** — le DCI ouvre `/lancement-contextuel?nam=…` et la personne, en session fédérée (ADR-0025), arrive au dossier de l'usager sans se réauthentifier, sous ses propres droits. Preuves : `VersementAuDciSurPostgresTest` (DCI simulé en MLLP, PostgreSQL), `TransmettreAuDciTest`, `EmetteurMllpTest`, BDD US-409 CE-10 et CE-11, e2e `lancement-contextuel.spec.ts`. | Essai contre le DCI de l'organisme (QR-24 : point d'entrée, documents acceptés); données cliniques autorisées au-delà des notes; contexte signé (SMART on FHIR) si le DCI l'offre. |
 | 19.11 | Le SOUMISSIONNAIRE documente les interfaces entrantes et sortantes, tables de correspondance, caractères supportés, règles d'erreur, niveaux de service, responsabilités et coûts récurrents. | Documentation | 🟡 | Tables de correspondance prévues via les `codes_externes` des référentiels (`05 §5.6`). **Livrable (2026-11-20)** : [`10_gouvernance_raci_tiers_et_composantes.md`](../05_gouvernance/10_gouvernance_raci_tiers_et_composantes.md) § 6. | Interfaces réalisées documentées; fiches HL7 / I-CLSC / index / DCI après conception (QR-24); niveaux de service et coûts récurrents (Q-19.11). |
 | 19.12 | Un tableau de suivi des interfaces présente les succès, erreurs, rejets, reprises, volumes, délais et alertes et permet le diagnostic. | Démonstration | ✅ | **Lot J1 (ADR-0063)** : écran « Suivi des interfaces » (`/interfaces`) — par flux : reçus, traités, en erreur, rejetés, doublons, reprises, délais moyen et maximal, dernier reçu; alertes ERREURS, REJETS, SILENCE (silence admis : paramètre de l'établissement); messages filtrés par flux et statut, **diagnostic** de chaque traitement, **reprise manuelle**, lecture du contenu sous permission, journalisée. Preuves : `SituationsEtSuiviTest`, `suivi-des-interfaces.spec.ts` (Karma), e2e `interfaces.spec.ts` (axe-core, quatre largeurs), `InterfacesHl7SurPostgresTest`. | — |
 | 19.13 | Le SOUMISSIONNAIRE réalise l'importation initiale des dossiers, configurations et données nécessaires au démarrage avec contrôles de qualité et rapprochement. | Plan de migration | 📄 | Import CSV des référentiels avec aperçu et simulation; modèles de paramétrage. Aucun import d'usagers, dossiers, épisodes. | Plan de migration + outil d'import des données de démarrage (contrôles, rapprochement, rapport). |
@@ -522,8 +523,8 @@ L'ordre suit les dépendances. Les lots marqués **[INT]** exigent une intégrat
 | État | Nombre | Part |
 |---|---:|---:|
 | ✅ Conforme | 19 | 17,1 % |
-| 🟡 Partiel | 76 | 68,5 % |
-| ❌ Absent | 2 | 1,8 % |
+| 🟡 Partiel | 77 | 69,4 % |
+| ❌ Absent | 1 | 0,9 % |
 | 📄 Engagement / livrable | 3 | 2,7 % |
 | 🏗️ Infrastructure | 11 | 9,9 % |
 | **Total** | **111** | 100 % |
@@ -549,12 +550,12 @@ de l'IA).
 | 16. Protection, sécurité, journalisation | 19 | 2 | 14 | 0 | 2 | 1 |
 | 17. Disponibilité, continuité, sauvegarde | 5 | 0 | 0 | 0 | 0 | 5 |
 | 18. Identités et accès | 14 | 9 | 5 | 0 | 0 | 0 |
-| 19. Interfaces et interopérabilité | 14 | 5 | 7 | 1 | 1 | 0 |
+| 19. Interfaces et interopérabilité | 14 | 5 | 8 | 0 | 1 | 0 |
 | 20. Souveraineté des données | 6 | 0 | 4 | 0 | 0 | 2 |
 | 21. Intelligence artificielle | 8 | 3 | 5 | 0 | 0 | 0 |
 | 22. Réversibilité | 5 | 0 | 5 | 0 | 0 | 0 |
 | 23. Architecture client | 12 | 0 | 11 | 1 | 0 | 0 |
-| **Total** | **111** | **19** | **76** | **2** | **3** | **11** |
+| **Total** | **111** | **19** | **77** | **1** | **3** | **11** |
 
 **Lecture.** Les 37 critères passés de 📄 à 🟡 le 2026-11-20 ont leur livrable documentaire (§ 3);
 ce qui leur manque est une signature, un engagement chiffré à fixer, un choix d'outil ou d'hébergeur,

@@ -138,6 +138,15 @@ telesoin:
         magasin: ${TELESOIN_INTERFACES_TLS_MAGASIN:}
         mot-de-passe: ${TELESOIN_INTERFACES_TLS_MOT_DE_PASSE:}
       flux: []
+    dci:
+      # Versement des notes d'intervention au DCI (critère 19.10, ADR-0066) : messages MDM émis par MLLP toutes les
+      # cinq minutes; « actif » ouvre l'ordonnanceur, « tls » chiffre avec le magasin de confiance de la JVM. Sans
+      # hôte, une note reste en erreur, conservée.
+      actif: ${TELESOIN_DCI_ACTIF:false}
+      hote: ${TELESOIN_DCI_HOTE:}
+      port: ${TELESOIN_DCI_PORT:2575}
+      tls: ${TELESOIN_DCI_TLS:false}
+      encodage: ${TELESOIN_DCI_ENCODAGE:UTF-8}
     iclsc:
       # Transmission à I-CLSC (critère 2.6, ADR-0064) : lots TSI1 déposés par SFTP chaque nuit. « actif » ouvre
       # l'ordonnanceur; sans hôte, un lot reste en erreur, conservé. L'empreinte de la clé d'hôte (SHA256:…) est

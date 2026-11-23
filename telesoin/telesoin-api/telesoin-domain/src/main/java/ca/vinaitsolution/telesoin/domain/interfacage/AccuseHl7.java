@@ -31,6 +31,27 @@ public record AccuseHl7(String application, String identifiant, Instant instant,
         return refus.map(erreur -> msh + "\r" + msa + "\r" + err(erreur) + "\r").orElse(msh + "\r" + msa + "\r");
     }
 
+    /** Ce qu'un destinataire a répondu : son code d'accusé (MSA-1) et, s'il refuse, son explication. */
+    public record Reponse(CodeDAccuse code, String explication) {
+    }
+
+    /**
+     * L'accusé d'un message émis, lu : MSA-1, et l'explication tirée de ERR-8, sinon de MSA-3. Un accusé illisible, ou
+     * dont le code est inconnu, vaut un rejet : ce qui n'est pas accepté explicitement ne l'est pas.
+     */
+    public static Reponse lire(String accuse) {
+        try {
+            MessageHl7 message = MessageHl7.analyser(accuse);
+            SegmentHl7 msa = message.exiger("MSA");
+            CodeDAccuse code = CodeDAccuse.valueOf(msa.champ(1).strip());
+            String explication = message.premier("ERR").map(err -> err.champ(8)).filter(texte -> !texte.isBlank())
+                    .orElse(msa.champ(3));
+            return new Reponse(code, explication);
+        } catch (RefusHl7 | IllegalArgumentException illisible) {
+            return new Reponse(CodeDAccuse.AR, "Accusé illisible.");
+        }
+    }
+
     private static String err(RefusHl7 refus) {
         String code = refus.code().code() + "^" + D.echapper(refus.code().libelle()) + "^HL70357";
         String emplacement = D.echapper(refus.segment()) + "^1^^" + refus.code().code() + "&"

@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.interfacage.SignalerLesChangements
 import ca.vinaitsolution.telesoin.application.interfacage.SynchroniserAvecLIndexPatient;
 import ca.vinaitsolution.telesoin.application.interfacage.SuivreLesInterfaces;
 import ca.vinaitsolution.telesoin.application.interfacage.TransmettreAICLSC;
+import ca.vinaitsolution.telesoin.application.interfacage.TransmettreAuDci;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
@@ -19,6 +20,8 @@ import ca.vinaitsolution.telesoin.domain.interfacage.CodeDErreurHl7;
 import ca.vinaitsolution.telesoin.domain.interfacage.CompteurDesInterfaces;
 import ca.vinaitsolution.telesoin.domain.interfacage.DepotChangementsDeSituation;
 import ca.vinaitsolution.telesoin.domain.interfacage.DepotDeFichiers;
+import ca.vinaitsolution.telesoin.domain.interfacage.EmetteurHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.SourcesDCI;
 import ca.vinaitsolution.telesoin.domain.interfacage.DepotMessagesDInterface;
 import ca.vinaitsolution.telesoin.domain.interfacage.FluxHl7;
 import ca.vinaitsolution.telesoin.domain.interfacage.RefusHl7;
@@ -34,6 +37,7 @@ import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.DepotDeFichiersIndisponible;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.DepotDeFichiersSftp;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp;
+import ca.vinaitsolution.telesoin.infrastructure.interfacage.EmetteurMllp;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.io.InputStream;
@@ -150,11 +154,41 @@ public class ConfigurationDesInterfaces {
     public SuivreLesInterfaces suivreLesInterfaces(DepotMessagesDInterface depot, ChiffrementDesDonnees chiffrement,
                                                    List<DeclarationDeFlux> declarations,
                                                    ParametresDEtablissement parametres, MoteurHl7 moteur,
-                                                   TransmettreAICLSC transmettre, Clock horloge) {
+                                                   TransmettreAICLSC transmettre, TransmettreAuDci verser,
+                                                   Clock horloge) {
         return new SuivreLesInterfaces(new SuivreLesInterfaces.Sources(depot, chiffrement,
                 declarations.stream().map(DeclarationDeFlux::flux).toList(),
                 etablissement -> parametres.enVigueur(etablissement, MODULE.valeur()).entier(SILENCE_ADMIS),
-                java.util.Map.of(TransmettreAICLSC.FLUX, transmettre)), moteur, horloge);
+                java.util.Map.of(TransmettreAICLSC.FLUX, transmettre, TransmettreAuDci.FLUX, verser)), moteur, horloge);
+    }
+
+    /**
+     * Le DCI destinataire des notes d'intervention (critère 19.10, ADR-0066) : MLLP, chiffré en TLS si demandé (magasin
+     * de confiance de la JVM). Sans hôte, aucun : une note reste en erreur, conservée, et se réémet une fois le DCI
+     * indiqué.
+     */
+    @Bean
+    public EmetteurHl7 emetteurVersLeDci(@Value("${telesoin.interfaces.dci.hote:}") String hote,
+                                         @Value("${telesoin.interfaces.dci.port:2575}") int port,
+                                         @Value("${telesoin.interfaces.dci.tls:false}") boolean tls,
+                                         @Value("${telesoin.interfaces.dci.encodage:UTF-8}") String encodage) {
+        if (hote.isBlank()) {
+            return message -> {
+                throw new IllegalStateException("Aucun DCI n'est configuré pour recevoir les notes.");
+            };
+        }
+        return new EmetteurMllp(new EmetteurMllp.Destination(hote, port, Charset.forName(encodage),
+                Duration.ofSeconds(30), tls ? javax.net.ssl.SSLSocketFactory.getDefault()
+                : javax.net.SocketFactory.getDefault()));
+    }
+
+    @Bean
+    public TransmettreAuDci transmettreAuDci(SourcesDCI sources, EmetteurHl7 emetteurVersLeDci,
+                                             DepotMessagesDInterface journal, ChiffrementDesDonnees chiffrement,
+                                             TransactionUnique transaction, ParametresDEtablissement parametres,
+                                             Clock horloge) {
+        return new TransmettreAuDci(new TransmettreAuDci.Sorties(sources, emetteurVersLeDci, journal, chiffrement,
+                UUID::randomUUID), transaction, parametres::fuseau, horloge);
     }
 
     /**

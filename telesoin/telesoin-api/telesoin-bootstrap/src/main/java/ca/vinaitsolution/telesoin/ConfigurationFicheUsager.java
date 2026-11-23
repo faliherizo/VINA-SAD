@@ -40,6 +40,12 @@ public class ConfigurationFicheUsager {
     }
 
     @Bean
+    public ca.vinaitsolution.telesoin.application.usager.OuvrirLeDossierEnContexte ouvrirLeDossierEnContexte(
+            DepotUsagers usagers) {
+        return new ca.vinaitsolution.telesoin.application.usager.OuvrirLeDossierEnContexte(usagers);
+    }
+
+    @Bean
     public RechercherDesUsagers rechercherDesUsagers(DepotUsagers usagers, DepotFichesUsager fiches) {
         return new RechercherDesUsagers(usagers, fiches);
     }

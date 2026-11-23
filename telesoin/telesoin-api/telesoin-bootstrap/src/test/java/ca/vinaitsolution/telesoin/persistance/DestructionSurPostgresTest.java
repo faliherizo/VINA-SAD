@@ -696,7 +696,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "fait_de_lot_iclsc",
                         // Lot J3 (109) : doublons d'usagers et leurs décisions, effacés avec l'établissement ou avec
                         // l'un des deux usagers qu'ils nomment.
-                        "doublon_d_usagers", "decision_sur_doublon");
+                        "doublon_d_usagers", "decision_sur_doublon",
+                        // Lot J4 (110) : notes réservées aux messages versés au DCI; effacées avec l'établissement.
+                        "note_versee_au_dci");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
