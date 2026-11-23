@@ -5,7 +5,9 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { Choix } from '../organisation/service-organisation';
 import { EquipeDePlanification, ServicePlanification } from './service-planification';
+import { MOTIF_DE_TRANSFERT } from './service-continuite';
 
 export interface VueEtape {
   readonly occurrence: string;
@@ -38,6 +40,15 @@ export interface VuePlan {
   readonly routes: readonly VueRoute[];
   readonly nonAffectees: readonly { occurrence: string; lieu: string | null; raison: string; enClair: string }[];
   readonly verrous: Readonly<Record<string, string>>;
+}
+
+/** Ce que l'application du plan a changé aux assignations, et ce qu'elle a laissé tel quel (critère 6.5). */
+export interface VueApplication {
+  readonly version: number;
+  readonly changements: readonly { occurrence: string; sortant: string | null; entrant: string }[];
+  readonly maintenues: readonly { occurrence: string; intervenant: string; raison: string; enClair: string }[];
+  readonly avertissementsAcceptes: readonly { intervenant: string; libelle: string }[];
+  readonly avisEmis: number;
 }
 
 /** Une route dessinée : ses points projetés dans le cadre de la carte, son numéro de séquence et sa couleur. */
@@ -106,6 +117,59 @@ const MARGE = 24;
         Version {{ p.version }} — {{ p.origine }}, par {{ p.par }} le {{ p.le | date: 'medium' }}.
         {{ p.routes.length }} route(s), {{ p.nonAffectees.length }} intervention(s) non affectée(s).
       </p>
+
+      <section class="ts-carte" aria-labelledby="titre-application">
+        <div class="ts-carte__entete"><h2 id="titre-application">Appliquer le plan aux assignations</h2></div>
+        <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); appliquer()">
+          <p class="precision plein">
+            Chaque intervention revient à l'intervenant de sa route; celui qui la tenait en est retiré, et chacun
+            reçoit un avis. Une intervention conjointe, déjà commencée ou annulée reste telle quelle.
+          </p>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="application-motif">Motif de la réaffectation</label>
+            <select id="application-motif" class="ts-champ__controle" required
+                    (change)="motifDApplication.set($any($event.target).value)">
+              <option value="" [selected]="!motifDApplication()">Choisir un motif</option>
+              @for (choix of motifs(); track choix.id) {
+                <option [value]="choix.id" [selected]="choix.id === motifDApplication()">{{ choix.libelle }}</option>
+              }
+            </select>
+          </div>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="application-precision">Précision (facultative)</label>
+            <input id="application-precision" class="ts-champ__controle" maxlength="500" [value]="precision()"
+                   (input)="precision.set($any($event.target).value)" />
+          </div>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="application-acceptation">Motif d'acceptation des avertissements</label>
+            <input id="application-acceptation" class="ts-champ__controle" maxlength="512" [value]="acceptation()"
+                   (input)="acceptation.set($any($event.target).value)" aria-describedby="application-acceptation-aide" />
+            <p id="application-acceptation-aide" class="precision">
+              Requis seulement si les contrôles d'assignation lèvent des avertissements.
+            </p>
+          </div>
+          <div class="actions">
+            <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motifDApplication() || enCours()">
+              Appliquer aux assignations
+            </button>
+          </div>
+        </form>
+        @if (resultat(); as r) {
+          <div class="ts-carte__corps" role="status">
+            <p>
+              Version {{ r.version }} appliquée : {{ r.changements.length }} intervention(s) réaffectée(s),
+              {{ r.avisEmis }} avis envoyé(s).
+            </p>
+            @if (r.maintenues.length) {
+              <ul class="exceptions" aria-label="Interventions laissées telles quelles">
+                @for (laissee of r.maintenues; track laissee.occurrence) {
+                  <li><strong>{{ laissee.intervenant }}</strong> — {{ laissee.enClair }}</li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </section>
 
       @if (traces().length) {
         <figure class="ts-carte carte">
@@ -188,6 +252,7 @@ const MARGE = 24;
   `,
   styles: `
     .introduction, .precision { color: var(--ts-texte-attenue); font-size: var(--ts-taille-s); margin: 0; }
+    .plein { grid-column: 1 / -1; }
     .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .etat { margin: var(--ts-espace-3) 0; }
@@ -221,6 +286,11 @@ export class Routes implements OnInit {
   protected readonly plan = signal<VuePlan | null>(null);
   protected readonly lu = signal(false);
   protected readonly enCours = signal(false);
+  protected readonly motifs = signal<readonly Choix[]>([]);
+  protected readonly motifDApplication = signal('');
+  protected readonly precision = signal('');
+  protected readonly acceptation = signal('');
+  protected readonly resultat = signal<VueApplication | null>(null);
   protected readonly membres = computed(() =>
     this.equipes().find((equipe) => equipe.identifiant === this.equipe())?.membres ?? [],
   );
@@ -255,6 +325,7 @@ export class Routes implements OnInit {
     } catch {
       this.equipes.set([]);
     }
+    this.motifs.set(await this.planification.referentiel(MOTIF_DE_TRANSFERT).catch(() => []));
   }
 
   protected async lire(): Promise<void> {
@@ -295,6 +366,23 @@ export class Routes implements OnInit {
         : 'Verrou retiré : relancez l\'optimisation.');
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
+    }
+  }
+
+  protected async appliquer(): Promise<void> {
+    this.enCours.set(true);
+    try {
+      const resultat = await firstValueFrom(this.http.post<VueApplication>(
+        urlApi(`/api/planification/equipes/${encodeURIComponent(this.equipe())}/routes/application`),
+        { jour: this.jour(), motif: this.motifDApplication(), precision: this.precision().trim() || null,
+          motifDAcceptation: this.acceptation().trim() || null }));
+      this.resultat.set(resultat);
+      this.notifications.succes('Plan appliqué',
+        `${resultat.changements.length} intervention(s) réaffectée(s), ${resultat.avisEmis} avis envoyé(s).`);
+    } catch {
+      // Le refus du serveur (avertissements à accepter, conflit bloquant, aucun plan) est affiché par l'intercepteur.
+    } finally {
+      this.enCours.set(false);
     }
   }
 }

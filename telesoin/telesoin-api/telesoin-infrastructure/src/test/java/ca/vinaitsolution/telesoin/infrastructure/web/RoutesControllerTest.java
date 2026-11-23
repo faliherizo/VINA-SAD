@@ -5,6 +5,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ca.vinaitsolution.telesoin.application.planification.AppliquerLePlanDeRoutes;
+import ca.vinaitsolution.telesoin.application.planification.AssignationRefusee;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -21,8 +23,9 @@ import org.junit.jupiter.api.Test;
 class RoutesControllerTest {
 
     private final PlanifierLesRoutes routes = mock(PlanifierLesRoutes.class);
+    private final AppliquerLePlanDeRoutes application = mock(AppliquerLePlanDeRoutes.class);
     private final FournisseurContexte fournisseur = mock(FournisseurContexte.class);
-    private final RoutesController controleur = new RoutesController(routes, fournisseur);
+    private final RoutesController controleur = new RoutesController(routes, application, fournisseur);
     private final HttpServletRequest requete = mock(HttpServletRequest.class);
     private final ContexteAutorisation contexte = new ContexteAutorisation("pilote",
             IdentifiantEtablissement.capitaleNationale(), Set.of(), Set.of());
@@ -53,5 +56,34 @@ class RoutesControllerTest {
         assertThat(controleur.plan(requete, equipe, jour).getBody()).isSameAs(plan);
         when(routes.plan(contexte, equipe, jour)).thenReturn(java.util.Optional.empty());
         assertThat(controleur.plan(requete, equipe, jour).getStatusCode().value()).isEqualTo(204);
+    }
+
+    @Test
+    @DisplayName("l'application du plan part avec son jour, son motif, sa précision et son acceptation (critère 6.5)")
+    void appliquer() {
+        UUID equipe = UUID.randomUUID();
+        UUID motif = UUID.randomUUID();
+        LocalDate jour = LocalDate.of(2026, 11, 24);
+        AppliquerLePlanDeRoutes.VueApplication vue = mock(AppliquerLePlanDeRoutes.VueApplication.class);
+        when(fournisseur.depuis(requete)).thenReturn(contexte);
+        when(application.appliquer(contexte, equipe, new AppliquerLePlanDeRoutes.CommandeApplication(jour, motif,
+                "Grippe", "Validé"))).thenReturn(vue);
+        assertThat(controleur.appliquer(requete, equipe, new RoutesController.DemandeApplication(jour, motif, "Grippe",
+                "Validé"))).isSameAs(vue);
+    }
+
+    @Test
+    @DisplayName("un refus d'assignation : 409 s'il attend un motif, 422 s'il est bloqué, conflits joints")
+    void refus() {
+        AssignationRefusee enAttente = mock(AssignationRefusee.class);
+        AssignationRefusee bloquee = mock(AssignationRefusee.class);
+        when(enAttente.conflits()).thenReturn(java.util.List.of());
+        when(bloquee.conflits()).thenReturn(java.util.List.of());
+        when(bloquee.estBloquee()).thenReturn(true);
+        var attente = controleur.enConflit(enAttente);
+        var bloque = controleur.enConflit(bloquee);
+        assertThat(attente.getStatusCode().value()).isEqualTo(409);
+        assertThat(bloque.getStatusCode().value()).isEqualTo(422);
+        assertThat(bloque.getBody().getProperties()).containsKey("conflits");
     }
 }

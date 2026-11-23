@@ -7,6 +7,8 @@ import ca.vinaitsolution.telesoin.application.planification.GererLesCompetences;
 import ca.vinaitsolution.telesoin.application.planification.InterventionsAuDossier;
 import ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDesComptes;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions;
+import ca.vinaitsolution.telesoin.application.planification.AppliquerLePlanDeRoutes;
+import ca.vinaitsolution.telesoin.application.planification.ConsulterMesAvisDAffectation;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervenant;
@@ -29,6 +31,7 @@ import ca.vinaitsolution.telesoin.domain.planification.DepotCompetencesDesInterv
 import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifiees;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
+import ca.vinaitsolution.telesoin.domain.route.DepotAvisDAffectation;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesExigeantDeuxIntervenants;
@@ -82,6 +85,19 @@ public class ConfigurationPlanification {
                                                  DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache) {
         return new PlanifierLesRoutes(sources, ConfigurationDesRoutes.moteurs(geocodeur, itineraires, optimiseur),
                 new PlanifierLesRoutes.Registres(lieux, routes, portsDAttache));
+    }
+
+    /** Appliquer le plan de routes aux assignations et aviser les intervenants touchés (critère 6.5, ADR-0069). */
+    @Bean
+    public AppliquerLePlanDeRoutes appliquerLePlanDeRoutes(DepotRoutes routes, DepotAvisDAffectation avis,
+                                                           TransactionUnique transaction) {
+        return new AppliquerLePlanDeRoutes(sources, routes, avis, transaction);
+    }
+
+    /** Les avis d'affectation de l'intervenant connecté (critère 6.5, ADR-0069). */
+    @Bean
+    public ConsulterMesAvisDAffectation consulterMesAvisDAffectation(DepotAvisDAffectation avis) {
+        return new ConsulterMesAvisDAffectation(sources, avis);
     }
 
     /** Remplacer un intervenant sur une intervention planifiée (critères 2.7 et 5.5, ADR-0044). */

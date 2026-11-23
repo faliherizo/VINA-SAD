@@ -230,6 +230,10 @@ class ListesMetierArchitectureTest {
                     + "(ADR-0067)"),
             Map.entry("facturation/EcartDeFacture", "écarts que le rapprochement d'une facture détecte, au code (ADR-0067)"),
             Map.entry("facturation/FactureDePrestataire.Issue", "issues d'une décision sur une facture (ADR-0067)"),
+            Map.entry("route/ApplicationDuPlan.RaisonDeMaintien", "raisons, au code, de ne pas réaffecter une "
+                    + "intervention du plan (ADR-0069)"),
+            Map.entry("route/AvisDAffectation.Nature", "une intervention confiée ou retirée : le sens d'un avis "
+                    + "(ADR-0069)"),
             Map.entry("usager/DoublonDUsagers.Origine", "origines d'un doublon que le code reconnaît : messages A40, A24 "
                     + "ou rapprochement (ADR-0065)"),
             Map.entry("usager/DoublonDUsagers.Etat", "états d'un doublon que ses gestes produisent (ADR-0065)"),

@@ -41,6 +41,9 @@ describe('Routes de l’équipe', () => {
     fixture.detectChanges();
     http.expectOne(equipes).flush([{ identifiant: 'e-1', libelle: 'Équipe SAD', membres: ['inf.a', 'inf.b'] }]);
     await stabiliser();
+    http.expectOne(urlApi('/api/referentiels/motif-de-transfert'))
+      .flush([{ id: 'm-1', code: 'ABSENCE_DE_L_INTERVENANT', libelle: 'Absence de l’intervenant' }]);
+    await stabiliser();
   });
 
   afterEach(() => http.verify());
@@ -61,6 +64,46 @@ describe('Routes de l’équipe', () => {
     expect(racine().querySelectorAll('svg circle').length).toBe(1);
     expect(racine().querySelector('.exceptions')!.textContent).toContain('n’a pas pu être localisée');
     expect(bouton('Relancer')).toBeTruthy();
+  });
+
+  it('applique le plan aux assignations avec un motif, et dit ce qui est laissé tel quel (critère 6.5)', async () => {
+    const succes = spyOn(TestBed.inject(Notifications), 'succes');
+    bouton('Lire le plan').click();
+    http.expectOne((r) => r.url === routes).flush(plan);
+    await stabiliser();
+    expect(bouton('Appliquer aux assignations').disabled).toBeTrue();
+    const motif = racine().querySelector<HTMLSelectElement>('#application-motif')!;
+    motif.value = 'm-1';
+    motif.dispatchEvent(new Event('change'));
+    const precision = racine().querySelector<HTMLInputElement>('#application-precision')!;
+    precision.value = ' Grippe ';
+    precision.dispatchEvent(new Event('input'));
+    const acceptation = racine().querySelector<HTMLInputElement>('#application-acceptation')!;
+    acceptation.value = 'Validé';
+    acceptation.dispatchEvent(new Event('input'));
+    await stabiliser();
+    bouton('Appliquer aux assignations').click();
+    const application = http.expectOne(`${routes}/application`);
+    expect(application.request.body).toEqual(jasmine.objectContaining({ motif: 'm-1', precision: 'Grippe',
+      motifDAcceptation: 'Validé' }));
+    application.flush({ version: 1, changements: [{ occurrence: 'o-1', sortant: 'inf.b', entrant: 'inf.a' }],
+      maintenues: [{ occurrence: 'o-3', intervenant: 'inf.a', raison: 'CONJOINTE',
+        enClair: 'Intervention conjointe : à réaffecter à la main.' }], avertissementsAcceptes: [], avisEmis: 2 });
+    await stabiliser();
+    expect(racine().textContent).toContain('1 intervention(s) réaffectée(s), 2 avis envoyé(s)');
+    expect(racine().textContent).toContain('à réaffecter à la main');
+    expect(succes).toHaveBeenCalled();
+
+    precision.value = '';
+    precision.dispatchEvent(new Event('input'));
+    acceptation.value = '';
+    acceptation.dispatchEvent(new Event('input'));
+    bouton('Appliquer aux assignations').click();
+    const refusee = http.expectOne(`${routes}/application`);
+    expect(refusee.request.body).toEqual(jasmine.objectContaining({ precision: null, motifDAcceptation: null }));
+    refusee.flush({ detail: 'Avertissements' }, { status: 409, statusText: 'Conflit' });
+    await stabiliser();
+    expect(bouton('Appliquer aux assignations').disabled).toBeFalse();
   });
 
   it('sans plan, le dit; une lecture refusée laisse l’écran sans plan', async () => {
@@ -122,7 +165,10 @@ describe('Routes de l’équipe — sans équipe', () => {
     fixture.detectChanges();
     http.expectOne(urlApi('/api/planification/equipes')).flush({}, { status: 500, statusText: 'Erreur' });
     await new Promise((resolution) => setTimeout(resolution, 0));
+    http.expectOne(urlApi('/api/referentiels/motif-de-transfert')).flush({}, { status: 500, statusText: 'Erreur' });
+    await new Promise((resolution) => setTimeout(resolution, 0));
     fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('#application-motif option').length).toBe(0);
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('#routes-equipe option').length).toBe(0);
     http.verify();
   });

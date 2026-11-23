@@ -11,6 +11,10 @@
           "texte": "Un seul agenda pour toutes les activités : visites à domicile, appels, téléconsultations, rencontres interprofessionnelles, interventions conjointes et activités de coordination. Chaque intervention affiche son mode, son heure, l'usager, le service, la priorité, le lieu, ses participants et son statut écrit en toutes lettres (« Prévue », « Déplacée », « Annulée »). Les heures sont celles du fuseau de votre établissement."
         },
         {
+          "titre": "Changements à mes interventions",
+          "texte": "Quand un plan de routes vous confie une intervention ou vous en retire une, un avis s'affiche en haut de votre agenda : la nature du changement, l'heure de l'intervention, le motif, qui l'a décidé et quand. « J'en prends connaissance » le marque lu; il reste lisible trente jours. Vous ne voyez que vos propres avis."
+        },
+        {
           "titre": "Choisir ce que l'on regarde",
           "texte": "« Jour » ou « Semaine », puis « Mon agenda », l'agenda d'un intervenant ou celui d'une équipe (ces deux derniers sont réservés au pilotage, dans la portée de vos équipes). « Précédent », « Aujourd'hui » et « Suivant » parcourent les jours ou les semaines. L'agenda d'une équipe montre aussi les interventions qui attendent encore leurs participants."
         },
@@ -97,6 +101,10 @@
         {
           "titre": "Réaffecter",
           "texte": "En cas d'absence, d'urgence ou d'imprévu, écrivez le motif de réaffectation puis relancez : la version porte le motif. Un intervenant absent ce jour-là n'est plus proposé."
+        },
+        {
+          "titre": "Appliquer aux assignations",
+          "texte": "Le plan ne change pas l'agenda tant qu'il n'est pas appliqué. Sous « Appliquer le plan aux assignations », choisissez le motif de la réaffectation (absence, départ, répartition de la charge…), ajoutez au besoin une précision, puis « Appliquer aux assignations ». Chaque intervention revient à l'intervenant de sa route; celui qui la tenait en est retiré avec ce motif. Les contrôles d'assignation s'appliquent : s'ils lèvent des avertissements, écrivez un motif d'acceptation et appliquez de nouveau; un conflit bloquant refuse le tout. Une intervention conjointe, déjà commencée ou annulée reste telle quelle et est nommée avec sa raison. Chaque intervenant touché reçoit un avis à son agenda."
         },
         {
           "titre": "Versions",

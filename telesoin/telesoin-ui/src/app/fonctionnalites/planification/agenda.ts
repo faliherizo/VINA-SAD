@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
+import { AvisDAffectationEncart } from './avis-d-affectation';
 import { ConsignesSignalees } from '../../partage/consignes-signalees';
 import { Choix } from '../organisation/service-organisation';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
@@ -49,7 +50,7 @@ const JOURS_DE_LA_SEMAINE = [
 @Component({
   selector: 'ts-agenda',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ConsignesSignalees],
+  imports: [FormsModule, RouterLink, ConsignesSignalees, AvisDAffectationEncart],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -99,6 +100,8 @@ const JOURS_DE_LA_SEMAINE = [
     </header>
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
+
+    <ts-avis-d-affectation />
 
     <section class="ts-carte" aria-labelledby="titre-agenda">
       <div class="ts-carte__entete">

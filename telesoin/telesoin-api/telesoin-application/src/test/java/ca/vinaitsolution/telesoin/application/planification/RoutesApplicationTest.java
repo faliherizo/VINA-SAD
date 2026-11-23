@@ -34,6 +34,10 @@ import ca.vinaitsolution.telesoin.domain.route.AdresseNormalisee;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.planification.Retrait;
+import ca.vinaitsolution.telesoin.domain.route.DepotAvisDAffectation;
+import ca.vinaitsolution.telesoin.domain.route.AvisDAffectation;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
@@ -87,6 +91,8 @@ class RoutesApplicationTest {
     private ReferentielsDEssai referentiels;
     private PlanifierLesInterventions planifier;
     private PlanifierLesRoutes router;
+    private SourcesDeLaPlanification sources;
+    private final AvisEnMemoire avisEmis = new AvisEnMemoire();
     private UUID sad;
     private IdentifiantUsager louise;
 
@@ -118,6 +124,34 @@ class RoutesApplicationTest {
             occurrences.forEach(occurrence -> verrous.getOrDefault(occurrence, Optional.empty())
                     .ifPresent(intervenant -> lus.put(occurrence, intervenant)));
             return lus;
+        }
+    }
+
+    /** Avis d'affectation en mémoire, fidèles au dépôt JDBC : la prise de connaissance s'inscrit une fois. */
+    private static final class AvisEnMemoire implements DepotAvisDAffectation {
+        final List<AvisDAffectation> tous = new ArrayList<>();
+
+        @Override
+        public void ajouter(List<AvisDAffectation> avis) {
+            tous.addAll(avis);
+        }
+
+        @Override
+        public List<AvisDAffectation> deLIntervenant(ContexteAutorisation contexte, String intervenant,
+                                                     Instant depuis) {
+            return tous.stream().filter(avis -> avis.intervenant().equals(intervenant))
+                    .filter(avis -> !avis.le().isBefore(depuis))
+                    .sorted(Comparator.comparing(AvisDAffectation::le).reversed()).toList();
+        }
+
+        @Override
+        public Optional<AvisDAffectation> avis(ContexteAutorisation contexte, UUID identifiant) {
+            return tous.stream().filter(avis -> avis.identifiant().equals(identifiant)).findFirst();
+        }
+
+        @Override
+        public void prendreConnaissance(ContexteAutorisation contexte, UUID identifiant, Instant le) {
+            tous.replaceAll(avis -> avis.identifiant().equals(identifiant) ? avis.prendreConnaissance(le) : avis);
         }
     }
 
@@ -199,7 +233,7 @@ class RoutesApplicationTest {
                 // Aucun usager hors portée dans ces essais.
             }
         };
-        SourcesDeLaPlanification sources = new SourcesDeLaPlanification(new PlanificationEnMemoire.Interventions(),
+        sources = new SourcesDeLaPlanification(new PlanificationEnMemoire.Interventions(),
                 competences, organisation, referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
                 () -> new UUID(0xE2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
@@ -293,5 +327,155 @@ class RoutesApplicationTest {
         ContexteAutorisation intervenante = new ContexteAutorisation("inf.a", ICI, Set.of(),
                 EnumSet.of(Role.ROLE_TS_INTERVENANT));
         assertThatThrownBy(() -> router.optimiser(intervenante, sad, MARDI, null)).isInstanceOf(AccesRefuse.class);
+    }
+
+    private UUID motif(String code) {
+        return referentiels.valeur(ICI, ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, code);
+    }
+
+    private void planDuJour(String intervenant, UUID... occurrences) {
+        List<PlanDeRoutes.Etape> etapes = java.util.Arrays.stream(occurrences).map(occurrence ->
+                new PlanDeRoutes.Etape(occurrence, MAINTENANT, MAINTENANT, 0, 0)).toList();
+        routes.ajouter(new VersionDePlan(UUID.randomUUID(), ICI, new IdentifiantEquipe(sad), MARDI,
+                routes.versions.size() + 1, VersionDePlan.Origine.OPTIMISATION, "pilote", MAINTENANT, null,
+                new PlanDeRoutes(List.of(new PlanDeRoutes.Route(intervenant, etapes, 0, 0)), List.of())));
+    }
+
+    private void assigner(UUID occurrence, String... intervenants) {
+        new AssignerLesIntervenants(sources).assigner(pilote, occurrence.toString(),
+                new AssignerLesIntervenants.CommandeAssignation(List.of(intervenants), false, "essai"));
+    }
+
+    private Set<String> intervenantsDe(UUID occurrence) {
+        return sources.interventions().occurrence(pilote, occurrence).orElseThrow().intervenants();
+    }
+
+    @org.junit.jupiter.api.Nested
+    @DisplayName("appliquer le plan aux assignations et aviser (critère 6.5, ADR-0069)")
+    class Application {
+
+        private final ContexteAutorisation infA = new ContexteAutorisation("inf.a", ICI, Set.of(),
+                EnumSet.of(Role.ROLE_TS_INTERVENANT));
+        private final ContexteAutorisation infB = new ContexteAutorisation("inf.b", ICI, Set.of(),
+                EnumSet.of(Role.ROLE_TS_INTERVENANT));
+
+        private AppliquerLePlanDeRoutes.VueApplication appliquer(String precision) {
+            return appliquer(precision, null);
+        }
+
+        private AppliquerLePlanDeRoutes.VueApplication appliquer(String precision, String acceptation) {
+            return new AppliquerLePlanDeRoutes(sources, routes, avisEmis,
+                    new ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire.Transaction()).appliquer(pilote, sad,
+                    new AppliquerLePlanDeRoutes.CommandeApplication(MARDI, motif("ABSENCE_DE_L_INTERVENANT"),
+                            precision, acceptation));
+        }
+
+        @Test
+        @DisplayName("confiée, réaffectée avec retrait motivé, inchangée, conjointe : chaque intervenant touché est avisé")
+        void appliquer() {
+            UUID libre = visite("12, rue des Érables");
+            UUID deB = visite("150, avenue Rouleau");
+            UUID sienne = visite("12, rue des Érables");
+            UUID conjointe = visite("150, avenue Rouleau");
+            assigner(deB, "inf.b");
+            assigner(sienne, "inf.a");
+            assigner(conjointe, "inf.b", "pilote");
+            planDuJour("inf.a", libre, deB, sienne, conjointe, UUID.randomUUID());
+
+            assertThatThrownBy(() -> appliquer("inf.b malade")).isInstanceOf(AssignationRefusee.class);
+            assertThat(avisEmis.tous).isEmpty();
+
+            AppliquerLePlanDeRoutes.VueApplication vue = appliquer("inf.b malade", "Plan validé au téléphone");
+
+            assertThat(vue.version()).isEqualTo(1);
+            assertThat(intervenantsDe(libre)).containsExactly("inf.a");
+            assertThat(intervenantsDe(deB)).containsExactly("inf.a");
+            assertThat(sources.interventions().occurrence(pilote, deB).orElseThrow().retraits())
+                    .extracting(Retrait::intervenant).containsExactly("inf.b");
+            assertThat(intervenantsDe(conjointe)).containsExactlyInAnyOrder("inf.b", "pilote");
+            assertThat(vue.changements()).extracting(AppliquerLePlanDeRoutes.VueChangement::sortant)
+                    .containsExactly(null, "inf.b");
+            assertThat(vue.maintenues()).extracting(AppliquerLePlanDeRoutes.VueMaintien::raison)
+                    .containsExactly("CONJOINTE", "INTROUVABLE");
+            assertThat(vue.avisEmis()).isEqualTo(3);
+            assertThat(vue.avertissementsAcceptes()).isNotEmpty();
+
+            List<ConsulterMesAvisDAffectation.VueAvis> deA = new ConsulterMesAvisDAffectation(sources, avisEmis)
+                    .mesAvis(infA);
+            assertThat(deA).hasSize(2).allMatch(avis -> avis.nature().equals("CONFIEE"));
+            assertThat(deA.getFirst().motif())
+                    .isEqualTo("Plan de routes — Absence de l'intervenant : inf.b malade");
+            assertThat(deA.getFirst().debut()).startsWith("2026-11-24T09:00");
+            List<ConsulterMesAvisDAffectation.VueAvis> deB2 = new ConsulterMesAvisDAffectation(sources, avisEmis)
+                    .mesAvis(infB);
+            assertThat(deB2).singleElement().satisfies(avis -> {
+                assertThat(avis.natureEnClair()).isEqualTo("Intervention qui vous est retirée");
+                assertThat(avis.par()).isEqualTo("pilote");
+                assertThat(avis.prisEnConnaissance()).isFalse();
+            });
+        }
+
+        @Test
+        @DisplayName("prendre connaissance de son avis, une fois; l'avis d'un autre est introuvable")
+        void prendreConnaissance() {
+            UUID libre = visite("12, rue des Érables");
+            planDuJour("inf.a", libre);
+            appliquer(null);
+            ConsulterMesAvisDAffectation mesAvis = new ConsulterMesAvisDAffectation(sources, avisEmis);
+            UUID sien = UUID.fromString(mesAvis.mesAvis(infA).getFirst().identifiant());
+
+            assertThat(mesAvis.prendreConnaissance(infA, sien).prisEnConnaissance()).isTrue();
+            assertThat(mesAvis.prendreConnaissance(infA, sien).prisEnConnaissance()).isTrue();
+            assertThat(mesAvis.mesAvis(infA).getFirst().motif()).isEqualTo("Plan de routes — Absence de l'intervenant");
+            assertThatThrownBy(() -> mesAvis.prendreConnaissance(infB, sien))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> mesAvis.prendreConnaissance(infA, UUID.randomUUID()))
+                    .isInstanceOf(RessourceIntrouvable.class);
+        }
+
+        @Test
+        @DisplayName("rien à changer : aucun avis; un plan absent, un jour ou un motif manquant sont refusés")
+        void refus() {
+            UUID sienne = visite("12, rue des Érables");
+            AppliquerLePlanDeRoutes appliquer = new AppliquerLePlanDeRoutes(sources, routes, avisEmis,
+                    new ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire.Transaction());
+            assertThatThrownBy(() -> appliquer(null)).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("optimisez d'abord les routes");
+            assertThatThrownBy(() -> appliquer.appliquer(pilote, sad, null)).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("jour");
+            assertThatThrownBy(() -> appliquer.appliquer(pilote, sad,
+                    new AppliquerLePlanDeRoutes.CommandeApplication(null, null, null, null)))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assigner(sienne, "inf.a");
+            planDuJour("inf.a", sienne);
+            assertThatThrownBy(() -> appliquer.appliquer(pilote, sad,
+                    new AppliquerLePlanDeRoutes.CommandeApplication(MARDI, null, null, null)))
+                    .isInstanceOf(RegleMetierViolee.class);
+
+            assertThat(appliquer(null).avisEmis()).isZero();
+            assertThat(avisEmis.tous).isEmpty();
+        }
+
+        @Test
+        @DisplayName("un conflit bloquant refuse le tout : rien n'est écrit, aucun avis")
+        void conflit() {
+            String competence = referentiels.consultation().referentiel(ICI, ReferentielsDeLaPlanification.COMPETENCE)
+                    .valeurs().getFirst().code();
+            UUID specialisee = visite("150, avenue Rouleau", competence);
+            planDuJour("inf.b", specialisee);
+
+            assertThatThrownBy(() -> appliquer(null)).isInstanceOf(AssignationRefusee.class);
+            assertThat(intervenantsDe(specialisee)).isEmpty();
+            assertThat(avisEmis.tous).isEmpty();
+        }
+
+        @Test
+        @DisplayName("une intervenante n'applique pas un plan")
+        void permission() {
+            assertThatThrownBy(() -> new AppliquerLePlanDeRoutes(sources, routes, avisEmis,
+                    new ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire.Transaction()).appliquer(infA, sad,
+                    new AppliquerLePlanDeRoutes.CommandeApplication(MARDI, motif("AUTRE"), null, null)))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.AccesRefuse.class);
+        }
     }
 }

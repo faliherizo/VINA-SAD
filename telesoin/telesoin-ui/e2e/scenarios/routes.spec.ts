@@ -12,8 +12,9 @@ import {
 
 /**
  * Routes de l'équipe (lot H, critères 6.1 à 6.7, ADR-0062) : le répartiteur optimise, lit la route et son schéma,
- * voit l'intervention non affectée avec sa raison, verrouille une visite, puis réaffecte avec un motif. Chaque état
- * est contrôlé : axe-core sans violation, aucun débordement ni recouvrement, aux quatre largeurs.
+ * voit l'intervention non affectée avec sa raison, verrouille une visite, puis réaffecte avec un motif; il applique
+ * le plan aux assignations, et l'intervenante touchée lit son avis à l'agenda et en prend connaissance (critère 6.5,
+ * ADR-0069). Chaque état est contrôlé : axe-core sans violation, aucun débordement ni recouvrement, aux quatre largeurs.
  */
 const LARGEURS = [
   { nom: 'téléphone', largeur: 390, hauteur: 844 },
@@ -68,4 +69,36 @@ test.describe('Routes de l’équipe (lot H)', () => {
     await expect(page.getByText(/Version 2 — Réaffectation/)).toBeVisible();
     await verifierLEtat(page, 'Routes — réaffectation');
   });
+
+  test('appliquer le plan aux assignations, puis l’intervenante lit son avis et en prend connaissance (6.5)',
+    async ({ page }) => {
+      test.slow();
+      await seConnecter(page, 'pilote');
+      await simulerLApi(page);
+      await page.goto('/routes');
+      await page.getByRole('button', { name: 'Optimiser les routes' }).click();
+      await expect(page.getByText(/Version 1 — Optimisation/)).toBeVisible();
+      const appliquer = page.getByRole('button', { name: 'Appliquer aux assignations' });
+      await expect(appliquer).toBeDisabled();
+      await page.getByLabel('Motif de la réaffectation').selectOption({ label: 'Absence de l\'intervenant' });
+      await page.getByLabel('Précision (facultative)').fill('Grippe');
+      await appliquer.click();
+      const resultat = page.getByRole('status').filter({ hasText: 'appliquée' });
+      await expect(resultat).toContainText('2 intervention(s) réaffectée(s), 3 avis envoyé(s)');
+      await expect(page.getByRole('list', { name: 'Interventions laissées telles quelles' }))
+        .toContainText('à réaffecter à la main');
+      await verifierLEtat(page, 'Routes — plan appliqué');
+
+      await seConnecter(page, 'intervenant');
+      await page.goto('/agenda');
+      const avis = page.getByRole('list', { name: 'Avis d\'affectation' });
+      await expect(avis).toContainText('Intervention qui vous est confiée — 2026-11-24 à 10 h 00');
+      await expect(avis).toContainText('Plan de routes — Absence de l\'intervenant : Grippe');
+      await expect(page.getByText('2 avis à lire')).toBeVisible();
+      await verifierLEtat(page, 'Agenda — avis à lire');
+      await page.getByRole('button', { name: /J’en prends connaissance : Intervention qui vous est confiée, 2026-11-24 à 10 h 00/ })
+        .click();
+      await expect(page.getByText('1 avis à lire')).toBeVisible();
+      await verifierLEtat(page, 'Agenda — un avis lu');
+    });
 });

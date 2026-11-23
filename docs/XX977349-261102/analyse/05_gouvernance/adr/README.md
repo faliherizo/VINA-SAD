@@ -73,6 +73,7 @@ d'architecture avant le début de la release concernée.
 | [0066](ADR-0066-versement-au-dci-et-appel-contextuel.md) | Versement des notes d'intervention au DCI en MDM^T02/T10 sur MLLP (accusé AA exigé, refus gardé et repris, une note un message) et appel contextuel depuis le DCI par le NAM, sous la session fédérée (Liquibase 110) | Devis 19.10 | Lot J4 (US-409) | R1 |
 | [0067](ADR-0067-facturation-des-prestataires-et-rapprochement.md) | Facturation des prestataires : tarifs par entente, import de factures au format TFP1, rapprochement ligne à ligne avec l'entente, le tarif, le mandat et le réalisé (neuf écarts nommés), décision motivée (Liquibase 111) | Devis 9.1, 7.4 | Lot G2 (US-422) | R1 |
 | [0068](ADR-0068-heures-directes-par-attribut-du-mode.md) | Heures directes avec l'usager : attribut « direct » du référentiel des modes d'intervention, semé et réglable; remplace ADR-0045 C1 (Liquibase 112) | Devis 5.9 | Lot E4b (US-413) | R1 |
+| [0069](ADR-0069-application-du-plan-de-routes-et-avis.md) | Appliquer le plan de routes aux assignations sous les contrôles d'assignation, retrait motivé, conjointes et commencées laissées telles quelles; avis aux intervenants touchés, lus à l'agenda (Liquibase 113) | Devis 6.5 | Lot H2 (US-423) | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

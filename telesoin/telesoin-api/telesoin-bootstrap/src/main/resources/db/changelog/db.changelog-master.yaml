@@ -220,3 +220,5 @@ databaseChangeLog:
       file: db/changelog/111-facturation-des-prestataires.sql
   - include:
       file: db/changelog/112-heures-directes.sql
+  - include:
+      file: db/changelog/113-avis-d-affectation.sql
