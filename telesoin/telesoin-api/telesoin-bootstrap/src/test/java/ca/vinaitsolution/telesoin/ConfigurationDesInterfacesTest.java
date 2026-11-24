@@ -167,15 +167,43 @@ class ConfigurationDesInterfacesTest {
         };
         EcouteurMllp premier = new EcouteurMllp(flux, new EcouteurMllp.Reglage(0, StandardCharsets.UTF_8, 1024,
                 recalcitrante, (f, taille) -> "trop"), (f, brut) -> "ACK");
+        // Le second écouteur garde une prise ordinaire, que l'essai retient pour constater sa fermeture : relire son
+        // port après coup ne prouverait rien, un autre processus pouvant l'avoir repris entre-temps.
+        List<java.net.ServerSocket> prisesDuSecond = new java.util.concurrent.CopyOnWriteArrayList<>();
+        ServerSocketFactory observee = new ServerSocketFactory() {
+            @Override
+            public java.net.ServerSocket createServerSocket() throws IOException {
+                java.net.ServerSocket prise = new java.net.ServerSocket();
+                prisesDuSecond.add(prise);
+                return prise;
+            }
+
+            @Override
+            public java.net.ServerSocket createServerSocket(int port) throws IOException {
+                return createServerSocket();
+            }
+
+            @Override
+            public java.net.ServerSocket createServerSocket(int port, int file) throws IOException {
+                return createServerSocket();
+            }
+
+            @Override
+            public java.net.ServerSocket createServerSocket(int port, int file, java.net.InetAddress adresse)
+                    throws IOException {
+                return createServerSocket();
+            }
+        };
         EcouteurMllp second = new EcouteurMllp(flux, new EcouteurMllp.Reglage(0, StandardCharsets.UTF_8, 1024,
-                ServerSocketFactory.getDefault(), (f, taille) -> "trop"), (f, brut) -> "ACK");
+                observee, (f, taille) -> "trop"), (f, brut) -> "ACK");
         ConfigurationDesInterfaces.EcouteursHl7 ecouteurs = new ConfigurationDesInterfaces.EcouteursHl7(
                 List.of(premier, second));
         ecouteurs.start();
-        int port = second.port();
+        assertThat(prisesDuSecond).as("le second écouteur a ouvert sa prise").hasSize(1);
+        assertThat(prisesDuSecond.getFirst().isBound()).isTrue();
         ecouteurs.stop();
         assertThat(ecouteurs.isRunning()).isFalse();
-        assertThatThrownBy(() -> new java.net.Socket("127.0.0.1", port).close()).isInstanceOf(IOException.class);
+        assertThat(prisesDuSecond.getFirst().isClosed()).as("fermé malgré l'échec du premier").isTrue();
     }
 
     @Test

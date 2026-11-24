@@ -107,8 +107,9 @@ public class CloisonnementDeLaBase {
      * Exécute le traitement hors cloisonnement, pour ce motif; consigné au journal technique.
      */
     public <T> T contourner(MotifDeContournement motif, Supplier<T> traitement) {
-        JOURNAL.info("Contournement du cloisonnement de la base : {}.", motif);
-        return dans(new PorteeDeLaBase.HorsCloisonnement(motif), traitement);
+        try (PorteeOuverte ouverte = ouvrirUnContournement(motif)) {
+            return traitement.get();
+        }
     }
 
     /**
@@ -126,12 +127,41 @@ public class CloisonnementDeLaBase {
     }
 
     private <T> T dans(PorteeDeLaBase portee, Supplier<T> traitement) {
+        try (PorteeOuverte ouverte = ouvrir(portee)) {
+            return traitement.get();
+        }
+    }
+
+    /**
+     * Ouvre un contournement nommé sur ce fil jusqu'à la fermeture de la valeur rendue; consigné au journal technique.
+     *
+     * <p>Pour un cadre qui découpe un traitement en appels séparés — avant, pendant, après — et ne peut l'envelopper
+     * d'un seul appel, comme les crochets d'un exécuteur de scénarios. Ailleurs, préférer
+     * {@link #contourner(MotifDeContournement, Supplier)}.
+     */
+    public PorteeOuverte ouvrirUnContournement(MotifDeContournement motif) {
+        JOURNAL.info("Contournement du cloisonnement de la base : {}.", motif);
+        return ouvrir(new PorteeDeLaBase.HorsCloisonnement(motif));
+    }
+
+    private PorteeOuverte ouvrir(PorteeDeLaBase portee) {
         PorteeDeLaBase precedente = porteeDuFil.get();
         porteeDuFil.set(portee);
         appliquerALaTransactionEnCours();
-        try {
-            return traitement.get();
-        } finally {
+        return new PorteeOuverte(precedente);
+    }
+
+    /** Portée posée sur le fil; sa fermeture rend la précédente. */
+    public final class PorteeOuverte implements AutoCloseable {
+
+        private final PorteeDeLaBase precedente;
+
+        private PorteeOuverte(PorteeDeLaBase precedente) {
+            this.precedente = precedente;
+        }
+
+        @Override
+        public void close() {
             if (precedente == null) {
                 porteeDuFil.remove();
             } else {
