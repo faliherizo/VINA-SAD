@@ -38,6 +38,7 @@ ecran WEB /evenements-de-securite
 ecran WEB /exploitation
 ecran WEB /exploitation/destructions
 ecran WEB /exploitation/evenements-de-securite
+ecran WEB /exploitation/incidents
 ecran WEB /exploitation/modeles-de-parametrage
 ecran WEB /exploitation/modules
 ecran WEB /exploitation/notes-de-version
@@ -183,6 +184,7 @@ http GET /api/exploitation/etablissements/{code}/modules/{cle}/configuration
 http GET /api/exploitation/etablissements/{code}/soutien/{acces}/configuration
 http GET /api/exploitation/etablissements/{code}/soutien/{acces}/journal
 http GET /api/exploitation/evenements-de-securite
+http GET /api/exploitation/incidents
 http GET /api/exploitation/modeles-de-parametrage
 http GET /api/exploitation/modules
 http GET /api/exploitation/notes-de-version
@@ -580,6 +582,7 @@ http POST /api/suivis/{identifiantUsager}/cloture
 http POST /api/suivis/{identifiantUsager}/consentements
 http POST /api/suivis/{identifiantUsager}/reactivation
 http POST /api/suivis/{identifiantUsager}/suspension
+http POST /api/supervision/alertmanager
 http POST /api/taches
 http POST /api/taches/{identifiant}/reassignation
 http POST /api/taches/{identifiant}/transitions/{transition}

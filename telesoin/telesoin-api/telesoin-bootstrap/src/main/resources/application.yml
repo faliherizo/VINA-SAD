@@ -109,6 +109,9 @@ telesoin:
   supervision:
     # Jeton du collecteur de métriques (/actuator/prometheus). Sans valeur, l'adresse reste fermée.
     jeton: ${TELESOIN_SUPERVISION_JETON:}
+    # Jeton d'Alertmanager pour le récepteur d'alertes (/api/supervision/alertmanager, ADR-0100), distinct du
+    # précédent : qui lit les métriques n'écrit pas au registre des incidents. Sans valeur, l'adresse reste fermée.
+    alertmanager-jeton: ${TELESOIN_ALERTMANAGER_JETON:}
   securite:
     # Devis 18.5 (ADR-0025) : second facteur imposé aux comptes privilégiés et aux accès locaux
     # autorisés. Seuls les profils de développement et d'essai le lèvent, pour les comptes de

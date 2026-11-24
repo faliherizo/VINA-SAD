@@ -1,0 +1,37 @@
+# Routage des alertes du bac à sable de supervision (Devis 13.8, 14.1 à 14.5; ADR-0100) — profil « supervision » de
+# telesoin/docker-compose.yml.
+#
+# Toutes les alertes vont au récepteur webhook de Télésoin, qui les consigne au registre des incidents (rubrique
+# « incidents significatifs » du rapport d'exploitation, écran « Incidents d'exploitation »). Le jeton
+# d'Alertmanager (TELESOIN_ALERTMANAGER_JETON) est un secret de l'environnement, remis par Docker sous /run/secrets.
+#
+# L'astreinte (téléavertisseur, courriel, SMS) et l'outil de billetterie ne sont pas désignés (Q-14.1, Q-14.2) :
+# leurs récepteurs s'ajouteront ici, en « continue: true » sur les routes P1 et P2, sans toucher au registre.
+route:
+  receiver: telesoin-registre
+  group_by: ['alertname', 'instance', 'flux']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # P1 et P2 : la résolution se mesure en heures d'horloge (3 h, Contrat 10.19.03); notifier sans attendre.
+    - matchers: ['gravite=~"P1|P2"']
+      receiver: telesoin-registre
+      group_wait: 10s
+      repeat_interval: 1h
+
+# Une instance injoignable rend ses autres alertes sans objet : elles se taisent tant qu'elle dure.
+inhibit_rules:
+  - source_matchers: ['alertname="TelesoinInstanceInjoignable"']
+    target_matchers: ['alertname=~"TelesoinLatence.*|TelesoinPoolDeConnexionsSature|TelesoinMemoireDuTasPresqueComble"']
+    equal: ['instance']
+
+receivers:
+  - name: telesoin-registre
+    webhook_configs:
+      - url: http://api:8080/api/supervision/alertmanager
+        send_resolved: true
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /run/secrets/telesoin_alertmanager_jeton

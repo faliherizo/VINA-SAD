@@ -672,6 +672,14 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Modifier** — « Modifier » rouvre un brouillon dans le formulaire. Une note publiée ne se modifie plus : ce qui a été annoncé reste tel qu'annoncé.
 - **Publier** — « Publier » fige la note. La publication est refusée le jour de la date d'effet ou après, et pour une note sans nouveauté ni modification. Une seule note par numéro de version.
 
+### Écran « Incidents d'exploitation » — web, `/exploitation/incidents`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Lire, mois par mois, les incidents de la plateforme que la supervision a signalés : c'est la rubrique « incidents significatifs » du rapport d'exploitation.
+- **D'où viennent les incidents** — Alertmanager envoie chaque alerte déclenchée puis résolue; Télésoin la consigne sans rien effacer. Une alerte répétée reste un seul incident.
+- **Lire le mois** — Choisir le mois, puis « Afficher ». Le tableau donne le nombre d'incidents par gravité, ceux en cours, les délais dépassés et le plus long rétablissement.
+- **Délais** — Seuls P1 et P2 ont un délai de rétablissement en heures d'horloge (3 h). Pour P3 et P4, aucun délai n'est calculé tant que les heures de soutien ne sont pas fixées.
+
 ### Écran « Événements de sécurité (exploitation) » — web, `/exploitation/evenements-de-securite`
 
 - **Ouvert à** : Exploitation de la plateforme

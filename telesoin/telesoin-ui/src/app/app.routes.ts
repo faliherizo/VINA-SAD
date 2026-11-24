@@ -647,6 +647,16 @@ const declarees: Routes = [
       ),
   },
   {
+    // Devis 13.8, 14.4 — rapport d'exploitation : incidents reçus de la supervision (ADR-0100).
+    path: 'exploitation/incidents',
+    title: 'Incidents d’exploitation — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/exploitation/incidents-exploitation').then(
+        (module) => module.IncidentsExploitation,
+      ),
+  },
+  {
     // Critère 16.7 — demander un accès de soutien et lire sous un accès approuvé (ADR-0037).
     path: 'exploitation/soutien',
     title: 'Accès de soutien (exploitation) — VINA TÉLÉSOIN',

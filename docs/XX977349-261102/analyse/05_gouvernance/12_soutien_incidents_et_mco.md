@@ -61,6 +61,13 @@ contournement acceptable appliqué (10.19.05). Seuls les niveaux 1 et 2 sont des
 Mesure du respect des délais : SLO-8 (`08` § 8.2) — demandes de niveau 1 et 2 dont la réponse
 respecte le délai, cible 100 %. Elle exige l'outil de billetterie (Q-14.1).
 
+Les incidents **détectés par la supervision** n'attendent pas qu'on les signale : chaque alerte
+d'Alertmanager (gravité P1 à P4 de la règle) entre d'elle-même au **registre des incidents** de la
+plateforme, en ajout seul, avec son déclenchement et son rétablissement; l'écran « Incidents
+d'exploitation » en donne la rubrique « incidents significatifs » du rapport mensuel et les délais de
+rétablissement P1/P2 (ADR-0100). Le registre ne remplace pas la billetterie : il n'attribue pas de
+numéro de référence à l'organisme et ne suit pas la prise en charge.
+
 ---
 
 ## 2. Rôles du service

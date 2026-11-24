@@ -38,6 +38,12 @@ const CONSOMMATEURS = [
  */
 const DEROGATIONS = new Map([
   ['GET /actuator/health', 'sonde de Docker, appelée par l’orchestrateur'],
+  [
+    'POST /api/supervision/alertmanager',
+    'point d’entrée de système (ADR-0100) : le récepteur webhook d’Alertmanager, appelé par la supervision '
+      + '(telesoin/outils/supervision/alertmanager.yml) sous son propre jeton porteur, jamais par un écran; '
+      + 'éprouvé par SupervisionDeBoutEnBoutSurPostgresTest (Alertmanager réel en conteneur)',
+  ],
   ['POST /api/ingestion/mesures', 'ingestion machine : passerelles et simulateur, jamais un écran'],
   [
     'POST /api/formulaires/{code}/usagers/{usager}',
