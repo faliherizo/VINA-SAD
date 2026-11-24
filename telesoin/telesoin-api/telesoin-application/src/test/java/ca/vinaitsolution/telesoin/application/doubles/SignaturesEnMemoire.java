@@ -4,24 +4,32 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignatureEnConflit;
 import ca.vinaitsolution.telesoin.domain.signature.DepotDossiersDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.DepotReglesDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.DepotSceauxDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.DocumentSignable;
 import ca.vinaitsolution.telesoin.domain.signature.DossierDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.RegleDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.ReglesDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import ca.vinaitsolution.telesoin.domain.signature.TypeDeDocument;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Dossiers et règles de signature en mémoire (ADR-0041), fidèles aux contrats des ports : ajout seul,
- * signature et décision concurrentes refusées comme le feraient les clés de la base.
+ * signature et décision concurrentes refusées comme le feraient les clés de la base; un sceau par acte (ADR-0093).
  */
-public final class SignaturesEnMemoire implements DepotDossiersDeSignature, DepotReglesDeSignature {
+public final class SignaturesEnMemoire implements DepotDossiersDeSignature, DepotReglesDeSignature,
+        DepotSceauxDeSignature {
+
+    private record Appose(IdentifiantEtablissement etablissement, UUID dossier, SceauElectronique sceau) {
+    }
 
     private final Map<String, DossierDeSignature> dossiers = new LinkedHashMap<>();
+    private final Map<UUID, Appose> sceaux = new LinkedHashMap<>();
     private final List<RegleDeSignature> regles = new ArrayList<>();
 
     private static String cle(IdentifiantEtablissement etablissement, DocumentSignable.Reference reference) {
@@ -56,6 +64,30 @@ public final class SignaturesEnMemoire implements DepotDossiersDeSignature, Depo
     public List<DossierDeSignature> enAttente(IdentifiantEtablissement etablissement) {
         return dossiers.values().stream().filter(dossier -> dossier.document().etablissement().equals(etablissement))
                 .filter(dossier -> dossier.etapeAttendue().isPresent()).toList();
+    }
+
+    @Override
+    public void apposer(DossierDeSignature dossier, SceauElectronique sceau) {
+        if (sceaux.putIfAbsent(dossier.dernierActe().identifiant(), new Appose(dossier.document().etablissement(),
+                dossier.document().identifiant(), sceau)) != null) {
+            throw new IllegalStateException("Cet acte a déjà son sceau.");
+        }
+    }
+
+    @Override
+    public Map<UUID, SceauElectronique> sceaux(IdentifiantEtablissement etablissement, UUID dossier) {
+        Map<UUID, SceauElectronique> du = new LinkedHashMap<>();
+        sceaux.forEach((acte, appose) -> {
+            if (appose.etablissement().equals(etablissement) && appose.dossier().equals(dossier)) {
+                du.put(acte, appose.sceau());
+            }
+        });
+        return du;
+    }
+
+    /** Le nombre de sceaux apposés, tous établissements confondus. */
+    public int nombreDeSceaux() {
+        return sceaux.size();
     }
 
     @Override

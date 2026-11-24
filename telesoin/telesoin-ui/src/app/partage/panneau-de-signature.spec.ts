@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { urlApi } from '../noyau/configuration';
 import { Notifications } from '../noyau/notifications';
 import { PanneauDeSignature } from './panneau-de-signature';
-import { VueDuDocument } from './service-signatures';
+import { VueDeLaVerification, VueDuDocument } from './service-signatures';
 
 /** Le panneau « Signature » d'un document (critère 4.8, ADR-0041). */
 describe('PanneauDeSignature', () => {
@@ -147,5 +147,70 @@ describe('PanneauDeSignature', () => {
     TestBed.resetTestingModule();
     await creer(null);
     expect(texte()).toContain('n’a pas pu être lu');
+  });
+
+  describe('vérification de la signature (ADR-0093)', () => {
+    const verifiee: VueDeLaVerification = {
+      empreinteSignee: 'ab'.repeat(32), empreinteRecalculee: 'ab'.repeat(32), contenuIntegre: true, fuseau: 'America/Toronto',
+      sceaux: [
+        { etape: 'SIGNATURE', nom: 'Julie', fournisseur: 'vinasign', scelleLe: '2026-11-19T15:00:00Z',
+          scelleLeLocal: '2026-11-19 10:00', horodate: true, valide: true, signataire: 'CN=Cachet VinaSign',
+          horodatage: '2026-11-19T15:00:01Z', horodatageLocal: '2026-11-19 10:00', niveau: 'CAdES-B-T' },
+        { etape: 'COSIGNATURE', nom: 'Marc', fournisseur: 'interne', scelleLe: '2026-11-19T16:00:00Z',
+          scelleLeLocal: '2026-11-19 11:00', horodate: false, valide: true, signataire: null, horodatage: null,
+          horodatageLocal: null, niveau: null },
+        { etape: 'APPROBATION', nom: 'Ève', fournisseur: null, scelleLe: null, scelleLeLocal: null, horodate: false,
+          valide: false, signataire: null, horodatage: null, horodatageLocal: null, niveau: null },
+      ],
+    };
+
+    it('un document signé se vérifie : contenu intact, verdict de chaque sceau en clair', async () => {
+      await creer(aCosigner);
+      bouton('Vérifier la signature').click();
+      fixture.detectChanges();
+      expect(bouton('Vérifier la signature').disabled).toBeTrue();
+      serveur.expectOne(`${adresse}/verification`).flush(verifiee);
+      await stabiliser();
+      expect(texte()).toContain('Contenu intact : l’empreinte recalculée est celle qui a été signée.');
+      expect(texte()).toContain(`Empreinte recalculée : ${'ab'.repeat(32)}`);
+      expect(texte()).toContain('Signature par Julie — sceau valide (VinaSign), apposé le 2026-11-19 10:00; '
+        + 'horodaté par une autorité tierce le 2026-11-19 10:00; certificat : CN=Cachet VinaSign; niveau CAdES-B-T');
+      expect(texte()).toContain('Cosignature par Marc — sceau valide (signature authentifiée de Télésoin), apposé le 2026-11-19 11:00');
+      expect(texte()).toContain('Approbation par Ève — aucun sceau électronique');
+      expect(texte()).toContain('Signature vérifiée : contenu intact.');
+      expect(bouton('Vérifier la signature').disabled).toBeFalse();
+    });
+
+    it('un contenu modifié rend les sceaux invalides; un fournisseur inconnu est nommé par son code', async () => {
+      await creer(aCosigner);
+      bouton('Vérifier la signature').click();
+      serveur.expectOne(`${adresse}/verification`).flush({ ...verifiee, contenuIntegre: false,
+        empreinteRecalculee: 'cd'.repeat(32), sceaux: [{ ...verifiee.sceaux[0], fournisseur: 'autre', valide: false,
+          horodatageLocal: null, signataire: null, niveau: null }] });
+      await stabiliser();
+      expect(texte()).toContain('Contenu modifié');
+      expect(texte()).toContain('Signature par Julie — sceau invalide (autre) : il ne couvre pas ce contenu');
+      expect(texte()).toContain('le contenu a changé depuis la signature');
+    });
+
+    it('fournisseur injoignable : le panneau le dit, sans verdict inventé', async () => {
+      await creer(aCosigner);
+      bouton('Vérifier la signature').click();
+      serveur.expectOne(`${adresse}/verification`).flush({}, { status: 503, statusText: 'Indisponible' });
+      await stabiliser();
+      expect(texte()).toContain('La vérification n’a pas abouti');
+      expect(texte()).not.toContain('Contenu intact');
+    });
+
+    it('un nouvel acte efface la vérification précédente', async () => {
+      await creer({ ...aCosigner, actions: ['COSIGNER'] });
+      bouton('Vérifier la signature').click();
+      serveur.expectOne(`${adresse}/verification`).flush(verifiee);
+      await stabiliser();
+      bouton('Cosigner').click();
+      serveur.expectOne(`${adresse}/cosignature`).flush({ ...aCosigner, etat: 'SIGNE', actions: [] });
+      await stabiliser();
+      expect(texte()).not.toContain('Vérification de la signature');
+    });
   });
 });

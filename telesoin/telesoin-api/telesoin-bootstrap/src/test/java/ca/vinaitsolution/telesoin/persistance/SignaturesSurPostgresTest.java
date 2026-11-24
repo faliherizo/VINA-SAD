@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignatureEnConflit;
 import ca.vinaitsolution.telesoin.domain.signature.DepotDossiersDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.DepotReglesDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.DepotSceauxDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.DocumentSignable;
 import ca.vinaitsolution.telesoin.domain.signature.DossierDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
@@ -18,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.signature.ExigencesDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.Intervenant;
 import ca.vinaitsolution.telesoin.domain.signature.RegleDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.ReglesDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import ca.vinaitsolution.telesoin.domain.signature.TypeDeDocument;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -49,6 +51,7 @@ class SignaturesSurPostgresTest extends SurPostgresReel {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private DepotDossiersDeSignature dossiers;
     @Autowired private DepotReglesDeSignature regles;
+    @Autowired private DepotSceauxDeSignature sceaux;
 
     private DossierDeSignature signer(IdentifiantEtablissement ici, String role, String approbateur) {
         DocumentSignable document = new DocumentSignable(new DocumentSignable.Reference(PLAN,
@@ -128,11 +131,36 @@ class SignaturesSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("ADR-0093 : le sceau de chaque acte se relit tel qu'écrit, par acte, borné à l'établissement")
+    void sceaux() {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        DossierDeSignature signe = signer(ici, "SUPERVISION", null);
+        SceauElectronique cms = new SceauElectronique("vinasign", signe.document().empreinte(), Optional.of("MIAGCSqG"),
+                true, LE);
+        sceaux.apposer(signe, cms);
+        DossierDeSignature cosigne = signe.cosigner(SUPERVISEUR, EmpreinteDuContenu.de("contenu"), LE,
+                UUID.randomUUID());
+        dossiers.consigner(cosigne);
+        SceauElectronique interne = new SceauElectronique("interne", signe.document().empreinte(), Optional.empty(),
+                false, LE);
+        sceaux.apposer(cosigne, interne);
+
+        assertThat(sceaux.sceaux(ici, signe.document().identifiant())).containsExactlyInAnyOrderEntriesOf(java.util.Map.of(
+                signe.dernierActe().identifiant(), cms, cosigne.dernierActe().identifiant(), interne));
+        assertThat(sceaux.sceaux(nouvelEtablissement(), signe.document().identifiant())).isEmpty();
+        assertThatThrownBy(() -> jdbc.update("insert into sceau_de_signature (acte_de_signature, etablissement, "
+                + "usager_id, fournisseur, empreinte, signature, horodate, scelle_le) values (?, ?, ?, 'interne', ?, "
+                + "null, true, now())", UUID.randomUUID(), ici.code(), UUID.randomUUID(), "0".repeat(64)))
+                .hasMessageContaining("ck_sceau_de_signature_horodate");
+    }
+
+    @Test
     @DisplayName("ajout seul : règles, documents signés et actes refusent modification et suppression")
     void ajoutSeul() {
         IdentifiantEtablissement ici = nouvelEtablissement();
         SignaturesDEssai.peupler(jdbc, ici, UUID.randomUUID(), "pg");
-        for (String table : new String[] {"regle_de_signature", "document_signe", "acte_de_signature"}) {
+        for (String table : new String[] {"regle_de_signature", "document_signe", "acte_de_signature",
+                "sceau_de_signature"}) {
             assertThatThrownBy(() -> jdbc.update("delete from " + table + " where etablissement = ?", ici.code()))
                     .as(table).hasMessageContaining("ajout seul");
             assertThatThrownBy(() -> jdbc.update("update " + table + " set etablissement = etablissement "

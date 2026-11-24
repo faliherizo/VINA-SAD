@@ -1,6 +1,6 @@
 # Dépendances externes pour finaliser l'application
 
-- **Date** : 2026-11-23
+- **Date** : 2026-11-23 (D-04 et D-06 revus le 2026-11-24, ADR-0093)
 - **Objet** : tout ce que l'équipe de réalisation ne peut pas fournir seule pour porter chaque exigence à ✅. Pour
   chaque dépendance : ce qu'il faut, de qui, les critères qui l'attendent, et le **comportement de base déjà livré**,
   valide quelle que soit la réponse — il s'ajustera quand la dépendance sera levée, sans être refait.
@@ -44,9 +44,9 @@
 | D-01 | 1.2 — « administrateurs du FOURNISSEUR » et libellés d'interface configurables | 1.2 | Référentiels, formulaires, règles, paramètres datés administrables sans livraison |
 | D-02 | 4.1 / 4.9 — éléments du dossier de santé soumis aux champs d'exercice; profession déclarée au profil | 4.1, 4.9 | Règles par champ d'exercice pour notes, formulaires, plans et mesures; sans règle, la permission seule décide |
 | D-03 | 4.2 — gabarits normés des plans (PTI, PSI, PII) | 4.2 | Types de plan configurables, versions signées, évolution consultable |
-| D-04 | 4.8 — niveau de signature au sens de la LCCJTI | 4.8 | Signature authentifiée, cosignature, approbation par rôle, empreinte du contenu (ADR-0041) |
+| D-04 | 4.8 — niveau de signature au sens de la LCCJTI (sceau de plateforme suffisant, ou signature personnelle certifiée du professionnel?); enregistrement de Télésoin comme application cliente VinaSign et garde de sa clé privée | 4.8, 4.2 | Signature authentifiée, cosignature, approbation par rôle, empreinte du contenu (ADR-0041); **chaque acte scellé** par le fournisseur choisi par établissement — interne par défaut, ou **VinaSign en mode « empreinte »** (CMS CAdES horodaté RFC 3161, aucune donnée de santé transmise), vérifiable au panneau; contrat éprouvé contre le vrai serveur VinaSign en conteneurs (ADR-0093) |
 | D-05 | 6.1 — ensemble minimal de critères de routes | 6.1 | Fenêtres, durées, compétences, priorité, quarts, points de départ |
-| D-06 | 7.6 / 8.5 — mécanismes de confirmation attendus (signature de l'usager, géolocalisation, appel…) | 7.6, 8.5 | Confirmation par l'intervenant, saisie administrative citant sa provenance, confirmation par le partenaire sous mandat |
+| D-06 | 7.6 / 8.5 — mécanismes de confirmation attendus (signature de l'usager, géolocalisation, appel…) | 7.6, 8.5 | Confirmation par l'intervenant, saisie administrative citant sa provenance, confirmation par le partenaire sous mandat; la signature de l'usager s'appuierait sur le parcours signataire de VinaSign (ADR-0093, non livré) |
 | D-07 | 8.2 / 8.3 — renseignements « nécessaires » ouverts au partenaire; provisionnement et licences des comptes | 8.2, 8.3, 8.4 | Portail limité aux orientations et mandats, sous consentement; isolement vérifié par essai d'architecture |
 | D-08 | 11.3 — exploitation autonome attendue (vue analytique, connecteur BI, constructeur de rapports) | 11.3 | Dictionnaire de données, extraction pseudonymisée, rapports filtrables avec vues enregistrées |
 | D-09 | 16.18 — l'extraction d'évaluation relève-t-elle de la recherche? | 16.18 | Extraction pseudonymisée, non filtrée par consentement de recherche tant que la réponse manque |

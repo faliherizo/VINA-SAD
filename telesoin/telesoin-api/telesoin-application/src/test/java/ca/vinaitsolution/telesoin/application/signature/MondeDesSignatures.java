@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.doubles.PlansDInterventionEnMemoir
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.RolesEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.SignatureElectroniqueDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.SignaturesEnMemoire;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.plan.VersionsDePlanSignables;
@@ -41,6 +42,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -85,6 +87,9 @@ public final class MondeDesSignatures {
     public final FormulairesEnrichisEnMemoire.Profils profils = new FormulairesEnrichisEnMemoire.Profils();
     public final ReferentielsDEssai referentiels = new ReferentielsDEssai();
     public final SignerLesDocuments signer;
+    /** Le fournisseur tiers d'essai; un établissement absent de {@link #fournisseurs} scelle en interne. */
+    public final SignatureElectroniqueDEssai tiers;
+    public final Map<IdentifiantEtablissement, String> fournisseurs = new HashMap<>();
     public final FileDesSignatures file;
     public final ConfigurerLesSignatures configurer;
     public final IdentifiantUsager usager;
@@ -108,7 +113,12 @@ public final class MondeDesSignatures {
                         NotesDInterventionSignables.addenda(interventions))),
                 new QualitesDesIntervenants(chargement, roles, profils, referentiels.consultation()), usagers,
                 PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), horloge), horodatage);
-        signer = new SignerLesDocuments(portes);
+        tiers = new SignatureElectroniqueDEssai(horloge);
+        ScellementDesSignatures scellement = new ScellementDesSignatures(new FournisseursDeSignatureElectronique(
+                List.of(new SignatureAuthentifieeInterne(horloge), tiers),
+                etablissement -> fournisseurs.getOrDefault(etablissement, SignatureAuthentifieeInterne.FOURNISSEUR)),
+                signatures, Runnable::run);
+        signer = new SignerLesDocuments(portes, scellement);
         file = new FileDesSignatures(portes);
         configurer = new ConfigurerLesSignatures(portes);
         usager = inscrire(ICI);

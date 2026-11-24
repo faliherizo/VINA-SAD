@@ -496,6 +496,8 @@ public enum ActeJournalise {
     APPROUVER_UN_DOCUMENT("Document clinique approuvé", true),
     REFUSER_UNE_SIGNATURE("Cosignature ou approbation d'un document clinique refusée, motif à l'appui", true),
     CONSULTER_LES_SIGNATURES("Consultation de l'état de signature d'un document clinique", true),
+    /* ADR-0093 : la vérification recalcule l'empreinte et interroge le fournisseur qui a scellé. */
+    VERIFIER_UNE_SIGNATURE("Vérification de la signature électronique d'un document clinique", true),
     CONSULTER_LA_FILE_DES_SIGNATURES("Consultation des documents à cosigner ou à approuver", false),
     CONSULTER_LES_REGLES_DE_SIGNATURE("Consultation des règles de signature de l'établissement", false),
     PUBLIER_UNE_REGLE_DE_SIGNATURE("Nouvelle version datée d'une règle de signature", false),

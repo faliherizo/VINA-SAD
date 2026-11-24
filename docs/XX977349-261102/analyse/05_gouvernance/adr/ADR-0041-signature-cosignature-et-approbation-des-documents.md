@@ -194,3 +194,7 @@ règles `/signatures/regles`, aide `dossier-sante.json`.
 Référentiel modifiable en place pour les règles (A.2); profession comme source d'autorisation (B.2);
 empreinte de la représentation textuelle (C.2); copie du contenu signé (C.3); fenêtre de
 réauthentification pour la signature (D.2); certificat sans exigence exprimée (E.2).
+
+> **Complété par ADR-0093** (2026-11-24) : chaque acte accordé est désormais scellé par le fournisseur de signature
+> électronique choisi par établissement (signature authentifiée interne par défaut, ou VinaSign en mode « empreinte »),
+> et la signature d'un document se vérifie au panneau.
