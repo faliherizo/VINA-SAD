@@ -1,0 +1,1321 @@
+{
+  "source": "Exigences fonctionnelles des sections 7 à 12 du Devis (matrice 10_exigences_du_devis.md); cas décrits dans exigences/fonctionnelles/cas-sections-07-a-12.md. Données fictives.",
+  "criteres": [
+    {"id": "7.1", "statut": "implementee", "titre": "Confirmer début, fin, durée, lieu, service et tâches"},
+    {"id": "7.2", "statut": "implementee", "titre": "Sept natures de réalisation"},
+    {"id": "7.3", "statut": "implementee", "titre": "Justification selon des règles configurables"},
+    {"id": "7.4", "statut": "implementee", "titre": "Autorisé, planifié, rendu, facturé : les écarts"},
+    {"id": "7.5", "statut": "implementee", "titre": "Correction journalisée et approuvée"},
+    {"id": "7.6", "statut": "partielle", "titre": "Mécanismes de confirmation selon les profils"},
+    {"id": "8.1", "statut": "implementee", "titre": "Répertoire des partenaires"},
+    {"id": "8.2", "statut": "partielle", "titre": "Portail partenaire sécurisé"},
+    {"id": "8.3", "statut": "partielle", "titre": "Types de prestataires, séparation, minimum nécessaire"},
+    {"id": "8.4", "statut": "partielle", "titre": "Échanges bidirectionnels avec les partenaires"},
+    {"id": "8.5", "statut": "partielle", "titre": "Confirmation et signalements par le partenaire"},
+    {"id": "8.6", "statut": "implementee", "titre": "Notifications aux partenaires"},
+    {"id": "9.1", "statut": "partielle", "titre": "Facturation concordante"},
+    {"id": "10.1", "statut": "implementee", "titre": "Communications protégées"},
+    {"id": "11.1", "statut": "implementee", "titre": "Extraction de rapports"},
+    {"id": "11.2", "statut": "implementee", "titre": "Filtrer, trier, vues, détail"},
+    {"id": "11.3", "statut": "partielle", "titre": "Dictionnaire de données"},
+    {"id": "11.4", "statut": "implementee", "titre": "Dictionnaire des interventions et des services"},
+    {"id": "12.1", "statut": "implementee", "titre": "Intégration progressive par paramètres"},
+    {"id": "12.2", "statut": "implementee", "titre": "Évolution sans compromettre l’historique"}
+  ],
+  "cas": [
+    {
+      "id": "EF-7.1-1",
+      "critere": "7.1",
+      "titre": "l’intervenante confirme début, fin, durée, lieu, service et tâches",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "voir", "texte": "45 min", "dans": {"role": "region", "nom": "Ce qui était prévu"}},
+        {"faire": "voir", "texte": "1200, rue des Érables, Québec", "dans": {"role": "region", "nom": "Ce qui était prévu"}},
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Réalisé"},
+        {"faire": "valeur", "champ": "Lieu", "exact": true, "attendu": "1200, rue des Érables, Québec"},
+        {"faire": "remplir", "champ": "Début", "valeur": "2026-11-24T09:05", "exact": true},
+        {"faire": "remplir", "champ": "Fin", "valeur": "2026-11-24T09:50", "exact": true},
+        {"faire": "cocher", "nom": "Changement de pansement"},
+        {"faire": "etat", "texte": "constat saisi"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "voir", "texte": "Version 1 — Réalisé", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "En vigueur", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "De 2026-11-24 09:05 à 2026-11-24 09:50 · 45 min · 1200, rue des Érables, Québec", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Service : Soins infirmiers", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Tâches : Changement de pansement", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "requete", "methode": "POST", "motif": "/api/services-rendus/occurrences/e3100000-0000-4000-8000-000000000001$"},
+        {"faire": "etat", "texte": "service confirmé"}
+      ]
+    },
+    {
+      "id": "EF-7.1-2",
+      "critere": "7.1",
+      "titre": "un service rendu sans début ni fin est refusé",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Réalisé"},
+        {"faire": "remplir", "champ": "Début", "valeur": "", "exact": true},
+        {"faire": "remplir", "champ": "Fin", "valeur": "", "exact": true},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "refus", "texte": "Un service rendu dit quand il a commencé et quand il a fini."},
+        {"faire": "nePasVoir", "role": "list", "nom": "Versions du service rendu"},
+        {"faire": "etat", "texte": "période exigée"}
+      ]
+    },
+    {
+      "id": "EF-7.1-3",
+      "critere": "7.1",
+      "titre": "le service rendu peut différer du planifié, et l’écart est signalé",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Réalisé"},
+        {"faire": "choisir", "champ": "Service rendu", "option": "Aide à domicile"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "voir", "texte": "Service : Aide à domicile", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Service rendu différent du service planifié", "dans": {"role": "list", "nom": "Écarts de l'occurrence"}},
+        {"faire": "etat", "texte": "service différent du planifié"}
+      ]
+    },
+    {
+      "id": "EF-7.1-4",
+      "critere": "7.1",
+      "titre": "l’usager n’ouvre pas les services rendus",
+      "compte": "usager",
+      "chemin": "/services-rendus",
+      "etapes": [
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "écran refusé"}
+      ]
+    },
+    {
+      "id": "EF-7.2-1",
+      "critere": "7.2",
+      "titre": "les sept natures de réalisation sont offertes",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "options", "champ": "Statut de réalisation", "attendu": ["— Choisissez —", "Réalisé", "Partiellement réalisé", "Non réalisé", "Refusé", "Annulé", "Reporté", "Remplacé"]},
+        {"faire": "etat", "texte": "statuts offerts"}
+      ]
+    },
+    {
+      "id": "EF-7.2-2",
+      "critere": "7.2",
+      "titre": "chaque nature appelle sa saisie : partiel rendu et justifié, remplacé seulement justifié",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Partiellement réalisé"},
+        {"faire": "champVisible", "champ": "Début", "exact": true},
+        {"faire": "champVisible", "champ": "Lieu", "exact": true},
+        {"faire": "champVisible", "champ": "Motif (exigé)"},
+        {"faire": "etat", "texte": "partiellement réalisé"},
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Remplacé"},
+        {"faire": "champVisible", "champ": "Motif (exigé)"},
+        {"faire": "champAbsent", "champ": "Début", "exact": true},
+        {"faire": "champAbsent", "champ": "Lieu", "exact": true},
+        {"faire": "etat", "texte": "remplacé"}
+      ]
+    },
+    {
+      "id": "EF-7.2-3",
+      "critere": "7.2",
+      "titre": "un service reporté se confirme avec son motif et se signale en écart",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Reporté"},
+        {"faire": "choisir", "champ": "Motif (exigé)", "option": "À la demande de l'usager"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "voir", "texte": "Version 1 — Reporté", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Motif : À la demande de l'usager", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Service qui n'a pas été entièrement réalisé", "dans": {"role": "list", "nom": "Écarts de l'occurrence"}},
+        {"faire": "etat", "texte": "service reporté"}
+      ]
+    },
+    {
+      "id": "EF-7.3-1",
+      "critere": "7.3",
+      "titre": "un service non réalisé sans motif est refusé",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Non réalisé"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "refus", "texte": "choisissez le motif qui le justifie"},
+        {"faire": "etat", "texte": "motif exigé"}
+      ]
+    },
+    {
+      "id": "EF-7.3-2",
+      "critere": "7.3",
+      "titre": "« Autre motif » exige une précision",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Annulé"},
+        {"faire": "choisir", "champ": "Motif (exigé)", "option": "Autre motif"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "refus", "texte": "Ce motif demande une précision"},
+        {"faire": "etat", "texte": "précision exigée"},
+        {"faire": "remplir", "champ": "Précision du motif", "valeur": "Visite annulée par la famille"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "voir", "texte": "Version 1 — Annulé", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Autre motif — Visite annulée par la famille", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "etat", "texte": "service annulé et justifié"}
+      ]
+    },
+    {
+      "id": "EF-7.3-3",
+      "critere": "7.3",
+      "titre": "la justification suit le paramètre de l’établissement",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000071/service-rendu",
+      "simulations": ["justificationParametree"],
+      "etapes": [
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Reporté"},
+        {"faire": "champVisible", "champ": "Motif (facultatif)"},
+        {"faire": "champAbsent", "champ": "Motif (exigé)"},
+        {"faire": "etat", "texte": "reporté, motif facultatif"},
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Non réalisé"},
+        {"faire": "champVisible", "champ": "Motif (exigé)"},
+        {"faire": "etat", "texte": "non réalisé, motif exigé"}
+      ]
+    },
+    {
+      "id": "EF-7.3-4",
+      "critere": "7.3",
+      "titre": "un service entièrement réalisé ne demande aucune justification",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Réalisé"},
+        {"faire": "champAbsent", "motif": "^Motif \\("},
+        {"faire": "etat", "texte": "réalisé sans motif"}
+      ]
+    },
+    {
+      "id": "EF-7.4-1",
+      "critere": "7.4",
+      "titre": "la file des écarts confronte autorisé, planifié, rendu et facturé",
+      "compte": "pilote",
+      "chemin": "/services-rendus",
+      "etapes": [
+        {"faire": "voir", "texte": "Sans autorisation : aucune demande ni aucun plan en vigueur ne l'autorise", "dans": {"role": "list", "nom": "Occurrences en écart"}},
+        {"faire": "voir", "texte": "Service qui n'a pas été entièrement réalisé", "dans": {"role": "list", "nom": "Occurrences en écart"}},
+        {"faire": "voir", "texte": "Facture F-2026-11 de EÉSAD de la Côte, ligne 1 : Quantité facturée au-delà de la quantité réalisée", "dans": {"role": "list", "motif": "Facturé pour l’occurrence du"}},
+        {"faire": "voir", "texte": "Aucun service réalisé pour cet usager, ce service et ce jour", "dans": {"role": "list", "nom": "Facturé sans occurrence planifiée"}},
+        {"faire": "etat", "texte": "file des écarts"}
+      ]
+    },
+    {
+      "id": "EF-7.4-2",
+      "critere": "7.4",
+      "titre": "une période inversée est refusée",
+      "compte": "pilote",
+      "chemin": "/services-rendus",
+      "etapes": [
+        {"faire": "remplir", "champ": "Du", "valeur": "2026-11-25", "exact": true},
+        {"faire": "remplir", "champ": "Au", "valeur": "2026-11-24", "exact": true},
+        {"faire": "cliquer", "nom": "Afficher"},
+        {"faire": "refus", "texte": "La période va du premier au dernier jour, 31 jours au plus."},
+        {"faire": "etat", "texte": "période refusée"},
+        {"faire": "remplir", "champ": "Du", "valeur": "2026-11-21", "exact": true},
+        {"faire": "cliquer", "nom": "Afficher"},
+        {"faire": "voir", "texte": "Aucun écart sur cette période.", "dans": {"role": "list", "nom": "Occurrences en écart"}},
+        {"faire": "etat", "texte": "période sans écart"}
+      ]
+    },
+    {
+      "id": "EF-7.4-3",
+      "critere": "7.4",
+      "titre": "l’occurrence signale l’écart dès que le rendu diverge du planifié",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "voir", "texte": "Aucun écart : autorisé, planifié et rendu concordent.", "dans": {"role": "list", "nom": "Écarts de l'occurrence"}},
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Non réalisé"},
+        {"faire": "choisir", "champ": "Motif (exigé)", "option": "Usager absent"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "voir", "texte": "Service qui n'a pas été entièrement réalisé", "dans": {"role": "list", "nom": "Écarts de l'occurrence"}},
+        {"faire": "nePasVoir", "texte": "Aucun écart", "dans": {"role": "list", "nom": "Écarts de l'occurrence"}},
+        {"faire": "etat", "texte": "écart signalé"}
+      ]
+    },
+    {
+      "id": "EF-7.5-1",
+      "critere": "7.5",
+      "titre": "une correction motivée attend l’approbation d’une autre personne",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Non réalisé"},
+        {"faire": "choisir", "champ": "Motif (exigé)", "option": "Usager absent"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "voir", "texte": "Version 1 — Non réalisé", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "cliquer", "nom": "Proposer une correction"},
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Réalisé"},
+        {"faire": "cliquer", "nom": "Soumettre la correction"},
+        {"faire": "refus", "texte": "le motif est obligatoire"},
+        {"faire": "etat", "texte": "motif de correction exigé"},
+        {"faire": "remplir", "champ": "Motif de la correction", "valeur": "Visite faite : saisie sur la mauvaise occurrence"},
+        {"faire": "cliquer", "nom": "Soumettre la correction"},
+        {"faire": "voir", "texte": "Version 2 — Réalisé", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Correction en attente d’approbation", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Motif de la correction : Visite faite : saisie sur la mauvaise occurrence", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "La version 2 attend son approbation par une autre personne."},
+        {"faire": "nePasVoir", "role": "button", "nom": "Approuver la correction"},
+        {"faire": "requete", "methode": "POST", "motif": "/api/services-rendus/[^/]+/corrections$"},
+        {"faire": "etat", "texte": "correction en attente"}
+      ]
+    },
+    {
+      "id": "EF-7.5-2",
+      "critere": "7.5",
+      "titre": "un refus de correction est motivé et conservé",
+      "compte": "pilote",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000003/service-rendu",
+      "etapes": [
+        {"faire": "voir", "texte": "Correction en attente d’approbation", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "cliquer", "nom": "Refuser la correction"},
+        {"faire": "refus", "texte": "Un refus dit pourquoi"},
+        {"faire": "etat", "texte": "refus sans motif"},
+        {"faire": "remplir", "champ": "Motif (obligatoire pour refuser)", "valeur": "Feuille de route introuvable"},
+        {"faire": "cliquer", "nom": "Refuser la correction"},
+        {"faire": "voir", "texte": "Correction refusée", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Refusée par pilote.clinique — Feuille de route introuvable", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "etat", "texte": "correction refusée"}
+      ]
+    },
+    {
+      "id": "EF-7.5-3",
+      "critere": "7.5",
+      "titre": "une correction approuvée remplace la version sans l’effacer",
+      "compte": "pilote",
+      "chemin": "/services-rendus",
+      "etapes": [
+        {"faire": "voir", "texte": "Proposée : Réalisé · Soins infirmiers", "dans": {"role": "list", "nom": "Corrections à approuver"}},
+        {"faire": "cliquer", "nom": "Approuver", "exact": true, "dans": {"role": "list", "nom": "Corrections à approuver"}},
+        {"faire": "voir", "texte": "Aucune correction n'attend d'approbation.", "dans": {"role": "list", "nom": "Corrections à approuver"}},
+        {"faire": "etat", "texte": "correction approuvée"},
+        {"faire": "aller", "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000003/service-rendu"},
+        {"faire": "voir", "texte": "Version 2 — Réalisé", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Version 1 — Non réalisé", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Remplacée par une correction approuvée", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Approuvée par pilote.clinique", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "etat", "texte": "historique des versions"}
+      ]
+    },
+    {
+      "id": "EF-7.6-1",
+      "critere": "7.6",
+      "titre": "l’intervenante assignée confirme elle-même",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "options", "champ": "Mécanisme de confirmation", "attendu": ["Confirmation par l’intervenant"]},
+        {"faire": "valeur", "champ": "Mécanisme de confirmation", "attendu": "PAR_L_INTERVENANT"},
+        {"faire": "etat", "texte": "mécanisme de l’intervenante"}
+      ]
+    },
+    {
+      "id": "EF-7.6-2",
+      "critere": "7.6",
+      "titre": "le pilotage saisit a posteriori en citant sa provenance",
+      "compte": "pilote",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000002/service-rendu",
+      "etapes": [
+        {"faire": "options", "champ": "Mécanisme de confirmation", "attendu": ["Saisie administrative a posteriori"]},
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Réalisé"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "refus", "texte": "cite sa provenance"},
+        {"faire": "etat", "texte": "provenance exigée"},
+        {"faire": "remplir", "champ": "Provenance (feuille de route, appel…)", "valeur": "Feuille de route du 24 novembre"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "voir", "texte": "Saisie administrative a posteriori par pilote.clinique", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "provenance : Feuille de route du 24 novembre", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "etat", "texte": "saisie administrative"}
+      ]
+    },
+    {
+      "id": "EF-7.6-3",
+      "critere": "7.6",
+      "titre": "le partenaire se voit offrir sa propre confirmation",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "simulations": ["confirmationParLePartenaire"],
+      "etapes": [
+        {"faire": "voir", "texte": "à confirmer", "dans": {"role": "list", "nom": "Visites de vos mandats"}},
+        {"faire": "cliquer", "role": "link", "motif": "^Confirmer la visite du"},
+        {"faire": "element", "role": "heading", "nom": "Service rendu", "exact": true},
+        {"faire": "options", "champ": "Mécanisme de confirmation", "attendu": ["Confirmation par le partenaire"]},
+        {"faire": "etat", "texte": "mécanisme du partenaire"}
+      ]
+    },
+    {
+      "id": "EF-7.6-4",
+      "critere": "7.6",
+      "titre": "sans mécanisme permis, rien ne se confirme",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000002/service-rendu",
+      "etapes": [
+        {"faire": "voir", "texte": "Aucun mécanisme de confirmation ne vous est offert pour cette occurrence."},
+        {"faire": "nePasVoir", "role": "button", "nom": "Confirmer le service"},
+        {"faire": "etat", "texte": "aucun mécanisme"}
+      ]
+    },
+    {
+      "id": "EF-7.6-5",
+      "critere": "7.6",
+      "titre": "signature de l’usager, géolocalisation, appel",
+      "nonApplicable": {"motif": "mécanismes non livrés, liste à décider par l’organisme (Q-7.6)", "resteDansLaMatrice": "signature de l'usager, géolocalisation, appel"}
+    },
+    {
+      "id": "EF-8.1-1",
+      "critere": "8.1",
+      "titre": "le répertoire porte territoires, services, capacité, responsables et statut",
+      "compte": "pilote",
+      "chemin": "/partenaires",
+      "etapes": [
+        {"faire": "voir", "texte": "EÉSAD de la Côte", "dans": {"role": "list", "nom": "Partenaires du répertoire"}},
+        {"faire": "voir", "texte": "RLS de La Côte-de-Gaspé", "dans": {"role": "list", "nom": "Partenaires du répertoire"}},
+        {"faire": "voir", "texte": "sur une capacité de 10", "dans": {"role": "list", "nom": "Partenaires du répertoire"}},
+        {"faire": "voir", "texte": "Ne reçoit pas d’orientation", "dans": {"role": "list", "nom": "Partenaires du répertoire"}},
+        {"faire": "etat", "texte": "répertoire"},
+        {"faire": "cliquer", "nom": "Ouvrir la fiche de EÉSAD de la Côte"},
+        {"faire": "voir", "texte": "Julie Cyr", "dans": {"role": "group", "nom": "Fiche de EÉSAD de la Côte"}},
+        {"faire": "voir", "texte": "C-2027-01", "dans": {"role": "group", "nom": "Fiche de EÉSAD de la Côte"}},
+        {"faire": "etat", "texte": "fiche ouverte"}
+      ]
+    },
+    {
+      "id": "EF-8.1-2",
+      "critere": "8.1",
+      "titre": "une fiche incomplète est refusée, puis inscrite",
+      "compte": "pilote",
+      "chemin": "/partenaires",
+      "etapes": [
+        {"faire": "cliquer", "nom": "Inscrire un partenaire"},
+        {"faire": "remplir", "champ": "Nom", "valeur": "Résidence des Îles", "exact": true},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "refus", "texte": "Une valeur de « type-de-partenaire » est obligatoire."},
+        {"faire": "etat", "texte": "inscription refusée"},
+        {"faire": "choisir", "champ": "Type de partenaire", "option": "Résidence privée pour aînés (RPA)"},
+        {"faire": "remplir", "champ": "Téléphone", "valeur": "418-555-0120", "exact": true},
+        {"faire": "cocher", "dans": {"role": "group", "nom": "Territoires desservis"}, "premier": true},
+        {"faire": "cocher", "nom": "Soins infirmiers"},
+        {"faire": "remplir", "champ": "Nom du responsable", "valeur": "Anne Roy"},
+        {"faire": "remplir", "champ": "Téléphone du responsable", "valeur": "418-555-0121"},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "voir", "texte": "Résidence des Îles", "dans": {"role": "list", "nom": "Partenaires du répertoire"}},
+        {"faire": "etat", "texte": "partenaire inscrit"}
+      ]
+    },
+    {
+      "id": "EF-8.1-3",
+      "critere": "8.1",
+      "titre": "une suspension est motivée et versionnée",
+      "compte": "pilote",
+      "chemin": "/partenaires",
+      "etapes": [
+        {"faire": "cliquer", "nom": "Ouvrir la fiche de EÉSAD de la Côte"},
+        {"faire": "cliquer", "nom": "Modifier ou suspendre"},
+        {"faire": "choisir", "champ": "Statut", "exact": true, "valeur": "SUSPENDU"},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "refus", "texte": "Une suspension dit pourquoi"},
+        {"faire": "etat", "texte": "suspension refusée"},
+        {"faire": "remplir", "champ": "Motif de la suspension", "valeur": "Vérification annuelle"},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "voir", "texte": "Version 2", "dans": {"role": "group", "nom": "Fiche de EÉSAD de la Côte"}},
+        {"faire": "etat", "texte": "partenaire suspendu"}
+      ]
+    },
+    {
+      "id": "EF-8.1-4",
+      "critere": "8.1",
+      "titre": "l’usager n’ouvre pas le répertoire",
+      "compte": "usager",
+      "chemin": "/partenaires",
+      "etapes": [
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "écran refusé"}
+      ]
+    },
+    {
+      "id": "EF-8.2-1",
+      "critere": "8.2",
+      "titre": "le portail montre les demandes et les mandats avec ce qu’il faut pour agir",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "voir", "texte": "Gagnon, Paul", "dans": {"role": "list", "nom": "Demandes orientées"}},
+        {"faire": "voir", "texte": "Soins infirmiers : Soins de plaie après chirurgie", "dans": {"role": "list", "nom": "Demandes orientées"}},
+        {"faire": "voir", "texte": "Motif de l'orientation : Aide au bain par l’EÉSAD", "dans": {"role": "list", "nom": "Demandes orientées"}},
+        {"faire": "voir", "texte": "échéance", "dans": {"role": "list", "nom": "Demandes orientées"}},
+        {"faire": "voir", "texte": "Tremblay, Louise · Soins infirmiers", "dans": {"role": "list", "nom": "Mes mandats"}},
+        {"faire": "voir", "texte": "Aide au bain deux fois par semaine", "dans": {"role": "list", "nom": "Mes mandats"}},
+        {"faire": "voir", "texte": "Suivi par Soutien à domicile Nord", "dans": {"role": "list", "nom": "Mes mandats"}},
+        {"faire": "etat", "texte": "portail"}
+      ]
+    },
+    {
+      "id": "EF-8.2-2",
+      "critere": "8.2",
+      "titre": "les documents partagés sont choisis par l’équipe, pièce par pièce",
+      "compte": "intervenant",
+      "chemin": "/mandats-partenaires",
+      "etapes": [
+        {"faire": "voir", "texte": "rien n'est partagé par défaut", "dans": {"role": "list", "nom": "Pièces ouvertes au partenaire"}},
+        {"faire": "choisir", "champ": "Pièce du dossier à ouvrir", "option": "Ordonnance de pansements · Ordonnance"},
+        {"faire": "cliquer", "nom": "Ouvrir au partenaire"},
+        {"faire": "voir", "texte": "Ordonnance de pansements — ouverte le 2026-11-24", "dans": {"role": "list", "nom": "Pièces ouvertes au partenaire"}},
+        {"faire": "etat", "texte": "pièce ouverte"},
+        {"faire": "seConnecter", "compte": "partenaire", "chemin": "/portail-partenaire"},
+        {"faire": "voir", "texte": "Ordonnance de pansements · Ordonnance", "dans": {"role": "list", "nom": "Documents partagés par l'établissement"}},
+        {"faire": "telecharger", "nom": "Télécharger Ordonnance de pansements", "fichier": "ordonnance.pdf"},
+        {"faire": "etat", "texte": "document partagé"}
+      ]
+    },
+    {
+      "id": "EF-8.2-3",
+      "critere": "8.2",
+      "titre": "le portail n’est pas offert à l’intervenante",
+      "compte": "intervenant",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "écran refusé"}
+      ]
+    },
+    {
+      "id": "EF-8.2-4",
+      "critere": "8.2",
+      "titre": "un compte non rattaché trouve le portail fermé",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "simulations": ["compteDePortailNonRattache"],
+      "etapes": [
+        {"faire": "refus", "texte": "Votre compte n'est rattaché à aucun partenaire actif dont le type ouvre le portail"},
+        {"faire": "nePasVoir", "role": "list", "nom": "Demandes orientées"},
+        {"faire": "etat", "texte": "portail fermé"}
+      ]
+    },
+    {
+      "id": "EF-8.3-1",
+      "critere": "8.3",
+      "titre": "le partenaire n’ouvre ni le registre des usagers ni le répertoire",
+      "compte": "partenaire",
+      "chemin": "/registre-usagers",
+      "etapes": [
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "registre refusé"},
+        {"faire": "aller", "chemin": "/partenaires"},
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "répertoire refusé"}
+      ]
+    },
+    {
+      "id": "EF-8.3-2",
+      "critere": "8.3",
+      "titre": "quand l’usager retire le partage, seul le fait reste lisible",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "simulations": ["partageRetireParLUsager"],
+      "etapes": [
+        {"faire": "voir", "texte": "Renseignements retenus : l'usager n'admet pas le partage avec les partenaires", "dans": {"role": "list", "nom": "Demandes orientées"}},
+        {"faire": "nePasVoir", "texte": "Motif de l'orientation"},
+        {"faire": "nePasVoir", "role": "button", "motif": "^Commenter la demande"},
+        {"faire": "element", "role": "button", "motif": "^Accepter la demande de"},
+        {"faire": "voir", "texte": "Renseignements retenus", "dans": {"role": "list", "nom": "Mes mandats"}},
+        {"faire": "nePasVoir", "role": "button", "motif": "^Écrire à l’établissement"},
+        {"faire": "nePasVoir", "role": "button", "motif": "^Signaler un écart"},
+        {"faire": "etat", "texte": "partage retiré"}
+      ]
+    },
+    {
+      "id": "EF-8.3-3",
+      "critere": "8.3",
+      "titre": "l’occurrence hors de ses mandats est introuvable au partenaire",
+      "compte": "partenaire",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000002/service-rendu",
+      "simulations": ["confirmationParLePartenaire"],
+      "etapes": [
+        {"faire": "refus", "texte": "Occurrence introuvable"},
+        {"faire": "nePasVoir", "role": "list", "nom": "Versions du service rendu"},
+        {"faire": "etat", "texte": "occurrence introuvable"}
+      ]
+    },
+    {
+      "id": "EF-8.3-4",
+      "critere": "8.3",
+      "titre": "les types de prestataires portent leurs règles",
+      "compte": "pilote",
+      "chemin": "/partenaires",
+      "etapes": [
+        {"faire": "voir", "texte": "Ne reçoit pas d’orientation (suspendu, ou type sans portail)", "dans": {"role": "list", "nom": "Partenaires du répertoire"}},
+        {"faire": "cliquer", "nom": "Inscrire un partenaire"},
+        {"faire": "choisir", "champ": "Type de partenaire", "option": "Entreprise d’économie sociale en aide à domicile (EÉSAD)"},
+        {"faire": "choisir", "champ": "Type de partenaire", "option": "Résidence privée pour aînés (RPA)"},
+        {"faire": "etat", "texte": "types de prestataires"}
+      ]
+    },
+    {
+      "id": "EF-8.4-1",
+      "critere": "8.4",
+      "titre": "le partenaire commente, refuse en motivant, puis accepte",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "cliquer", "nom": "Commenter la demande de Gagnon, Paul"},
+        {"faire": "remplir", "champ": "Commentaire", "valeur": "Nous commençons lundi."},
+        {"faire": "cliquer", "nom": "Envoyer"},
+        {"faire": "voir", "texte": "Nous commençons lundi.", "dans": {"role": "list", "nom": "Commentaires sur la demande"}},
+        {"faire": "cliquer", "nom": "Refuser la demande de Gagnon, Paul"},
+        {"faire": "cliquer", "nom": "Envoyer"},
+        {"faire": "refus", "texte": "exige un motif"},
+        {"faire": "etat", "texte": "refus sans motif"},
+        {"faire": "cliquer", "nom": "Annuler"},
+        {"faire": "cliquer", "nom": "Accepter la demande de Gagnon, Paul"},
+        {"faire": "voir", "texte": "Acceptée — Gagnon, Paul", "dans": {"role": "list", "nom": "Demandes orientées"}},
+        {"faire": "voir", "texte": "Gagnon, Paul", "dans": {"role": "list", "nom": "Mes mandats"}},
+        {"faire": "etat", "texte": "demande acceptée"}
+      ]
+    },
+    {
+      "id": "EF-8.4-2",
+      "critere": "8.4",
+      "titre": "les messages du mandat circulent dans les deux sens",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "cliquer", "nom": "Écrire à l’établissement au sujet de Tremblay, Louise"},
+        {"faire": "cliquer", "nom": "Envoyer"},
+        {"faire": "refus", "texte": "Un message porte un texte."},
+        {"faire": "etat", "texte": "message vide refusé"},
+        {"faire": "remplir", "champ": "Message", "valeur": "Visite reportée à mardi.", "exact": true},
+        {"faire": "cliquer", "nom": "Envoyer"},
+        {"faire": "voir", "texte": "Visite reportée à mardi.", "dans": {"role": "list", "nom": "Échanges sur le mandat de Tremblay, Louise"}},
+        {"faire": "seConnecter", "compte": "intervenant", "chemin": "/mandats-partenaires"},
+        {"faire": "voir", "texte": "Visite reportée à mardi.", "dans": {"role": "list", "nom": "Messages du mandat de EÉSAD de la Côte"}},
+        {"faire": "cliquer", "nom": "Écrire à EÉSAD de la Côte"},
+        {"faire": "remplir", "champ": "Message", "valeur": "Bien noté, merci.", "exact": true},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "voir", "texte": "Bien noté, merci.", "dans": {"role": "list", "nom": "Messages du mandat de EÉSAD de la Côte"}},
+        {"faire": "etat", "texte": "réponse de l’équipe"},
+        {"faire": "seConnecter", "compte": "partenaire", "chemin": "/portail-partenaire"},
+        {"faire": "voir", "texte": "Établissement — inf.tremblay", "dans": {"role": "list", "nom": "Échanges sur le mandat de Tremblay, Louise"}},
+        {"faire": "voir", "texte": "Bien noté, merci.", "dans": {"role": "list", "nom": "Échanges sur le mandat de Tremblay, Louise"}},
+        {"faire": "etat", "texte": "réponse lue au portail"}
+      ]
+    },
+    {
+      "id": "EF-8.4-3",
+      "critere": "8.4",
+      "titre": "les disponibilités déclarées au portail se lisent au répertoire",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "voir", "texte": "Disponibilité aujourd'hui : 3 place(s)"},
+        {"faire": "remplir", "champ": "Du", "valeur": "2026-11-01", "exact": true},
+        {"faire": "remplir", "champ": "Au", "valeur": "2026-11-10", "exact": true},
+        {"faire": "remplir", "champ": "Places disponibles", "valeur": "2"},
+        {"faire": "cliquer", "nom": "Déclarer", "exact": true},
+        {"faire": "refus", "texte": "Une disponibilité se déclare pour aujourd'hui ou plus tard."},
+        {"faire": "etat", "texte": "disponibilité passée refusée"},
+        {"faire": "remplir", "champ": "Du", "valeur": "2026-11-24", "exact": true},
+        {"faire": "remplir", "champ": "Au", "valeur": "2026-11-30", "exact": true},
+        {"faire": "remplir", "champ": "Places disponibles", "valeur": "0"},
+        {"faire": "remplir", "champ": "Précision (facultative)", "valeur": "Fermé pour formation"},
+        {"faire": "cliquer", "nom": "Déclarer", "exact": true},
+        {"faire": "voir", "texte": "Du 2026-11-24 au 2026-11-30 : 0 place(s) — Fermé pour formation", "dans": {"role": "list", "nom": "Disponibilités déclarées"}},
+        {"faire": "etat", "texte": "disponibilité déclarée"},
+        {"faire": "seConnecter", "compte": "pilote", "chemin": "/partenaires"},
+        {"faire": "cliquer", "nom": "Ouvrir la fiche de EÉSAD de la Côte"},
+        {"faire": "voir", "texte": "Disponibilité aujourd'hui : 0 place(s)"},
+        {"faire": "etat", "texte": "disponibilité lue au répertoire"}
+      ]
+    },
+    {
+      "id": "EF-8.4-4",
+      "critere": "8.4",
+      "titre": "une pièce déposée passe en quarantaine, puis au dossier",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "remplir", "champ": "Titre de la pièce", "valeur": "Rapport de visite", "premier": true},
+        {"faire": "deposer", "champ": "Fichier à déposer", "premier": true, "fichier": {"nom": "rapport.pdf", "type": "application/pdf", "contenu": "MZ exécutable renommé"}},
+        {"faire": "cliquer", "nom": "Déposer la pièce", "premier": true},
+        {"faire": "refus", "texte": "PDF, JPEG et PNG"},
+        {"faire": "etat", "texte": "dépôt refusé"},
+        {"faire": "deposer", "champ": "Fichier à déposer", "premier": true, "fichier": {"nom": "rapport.pdf", "type": "application/pdf", "contenu": "%PDF-1.7 rapport de visite"}},
+        {"faire": "cliquer", "nom": "Déposer la pièce", "premier": true},
+        {"faire": "voir", "texte": "Rapport de visite — rapport.pdf"},
+        {"faire": "voir", "texte": "(en quarantaine)"},
+        {"faire": "voir", "texte": "Antivirus : non analysé"},
+        {"faire": "etat", "texte": "pièce en quarantaine"},
+        {"faire": "seConnecter", "compte": "intervenant", "chemin": "/mandats-partenaires"},
+        {"faire": "telecharger", "nom": "Télécharger la pièce déposée Rapport de visite", "fichier": "rapport.pdf"},
+        {"faire": "cliquer", "nom": "Accepter la pièce déposée Rapport de visite"},
+        {"faire": "voir", "texte": "n'a pas été analysée par un antivirus"},
+        {"faire": "etat", "texte": "acceptation d’une pièce non analysée"},
+        {"faire": "choisir", "champ": "Catégorie au dossier", "option": "Document clinique"},
+        {"faire": "cliquer", "nom": "Verser au dossier", "exact": true},
+        {"faire": "voir", "texte": "(acceptée et versée au dossier)"},
+        {"faire": "etat", "texte": "pièce versée au dossier"}
+      ]
+    },
+    {
+      "id": "EF-8.4-5",
+      "critere": "8.4",
+      "titre": "antivirus réel et API de système à système",
+      "nonApplicable": {"motif": "dépendent de l’organisme (D-11, QR-29)", "resteDansLaMatrice": "antivirus réel"}
+    },
+    {
+      "id": "EF-8.5-1",
+      "critere": "8.5",
+      "titre": "le partenaire confirme la visite de son mandat",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "simulations": ["confirmationParLePartenaire"],
+      "etapes": [
+        {"faire": "cliquer", "role": "link", "motif": "^Confirmer la visite du"},
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Réalisé"},
+        {"faire": "etat", "texte": "confirmation par le partenaire"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "voir", "texte": "Version 1 — Réalisé", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Confirmation par le partenaire par eesad.julie", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "requete", "methode": "POST", "motif": "/api/services-rendus/occurrences/e3100000-0000-4000-8000-000000000001$"},
+        {"faire": "etat", "texte": "visite confirmée"}
+      ]
+    },
+    {
+      "id": "EF-8.5-2",
+      "critere": "8.5",
+      "titre": "le partenaire signale un événement; l’équipe le prend en charge",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "cliquer", "nom": "Signaler un écart ou un événement au sujet de Tremblay, Louise"},
+        {"faire": "remplir", "champ": "Description", "valeur": "Chute sans blessure apparente"},
+        {"faire": "cliquer", "nom": "Envoyer"},
+        {"faire": "refus", "texte": "Un signalement a une nature et une description."},
+        {"faire": "etat", "texte": "signalement sans nature"},
+        {"faire": "choisir", "champ": "Nature", "option": "Événement nécessitant un suivi", "exact": true},
+        {"faire": "cliquer", "nom": "Envoyer"},
+        {"faire": "voir", "texte": "Chute sans blessure apparente", "dans": {"role": "list", "nom": "Mes mandats"}},
+        {"faire": "voir", "texte": "en attente de prise en charge", "dans": {"role": "list", "nom": "Mes mandats"}},
+        {"faire": "seConnecter", "compte": "intervenant", "chemin": "/mandats-partenaires"},
+        {"faire": "cliquer", "nom": "Prendre en charge : Chute sans blessure apparente"},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "refus", "texte": "quelle suite"},
+        {"faire": "etat", "texte": "prise en charge sans suite"},
+        {"faire": "remplir", "champ": "Suite donnée", "valeur": "Visite de l’infirmière demain"},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "voir", "texte": "pris en charge par inf.tremblay : Visite de l’infirmière demain", "dans": {"role": "list", "nom": "Mandats des partenaires"}},
+        {"faire": "etat", "texte": "signalement pris en charge"}
+      ]
+    },
+    {
+      "id": "EF-8.5-3",
+      "critere": "8.5",
+      "titre": "un service hors plan se déclare une fois rendu; l’équipe le conteste en motivant",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "remplir", "champ": "Jour du service", "valeur": "2026-11-25", "premier": true},
+        {"faire": "remplir", "champ": "Durée (minutes)", "valeur": "45", "premier": true},
+        {"faire": "remplir", "champ": "Ce qui a été fait", "valeur": "Aide au bain imprévue", "premier": true},
+        {"faire": "cliquer", "nom": "Déclarer le service", "premier": true},
+        {"faire": "refus", "texte": "pas à l’avance"},
+        {"faire": "etat", "texte": "déclaration anticipée refusée"},
+        {"faire": "remplir", "champ": "Jour du service", "valeur": "2026-11-23", "premier": true},
+        {"faire": "cliquer", "nom": "Déclarer le service", "premier": true},
+        {"faire": "voir", "texte": "2026-11-23 · 45 min — Aide au bain imprévue (en attente de l’établissement)"},
+        {"faire": "etat", "texte": "service déclaré"},
+        {"faire": "seConnecter", "compte": "intervenant", "chemin": "/mandats-partenaires"},
+        {"faire": "cliquer", "nom": "Contester le service du 2026-11-23"},
+        {"faire": "desactive", "nom": "Contester", "exact": true},
+        {"faire": "remplir", "champ": "Motif de la contestation", "valeur": "Aucune visite ce jour au registre"},
+        {"faire": "cliquer", "nom": "Contester", "exact": true},
+        {"faire": "voir", "texte": "(contesté : Aucune visite ce jour au registre)"},
+        {"faire": "etat", "texte": "service contesté"}
+      ]
+    },
+    {
+      "id": "EF-8.5-4",
+      "critere": "8.5",
+      "titre": "un service reconnu rejoint les services rendus et la facturation",
+      "nonApplicable": {"motif": "non livré : dépend des mécanismes attendus (Q-7.6) et des règles des ententes", "resteDansLaMatrice": "Un service reconnu n'entre pas encore dans les services rendus"}
+    },
+    {
+      "id": "EF-8.6-1",
+      "critere": "8.6",
+      "titre": "les avis disent nouvelles demandes et échéances, actions requises d’abord",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "voir", "texte": "Nouvelle demande à accepter ou à refuser", "dans": {"role": "list", "nom": "Avis du portail"}},
+        {"faire": "voir", "texte": "Échéance d’une demande confiée", "dans": {"role": "list", "nom": "Avis du portail"}},
+        {"faire": "voir", "texte": "action requise", "dans": {"role": "list", "nom": "Avis du portail"}},
+        {"faire": "etat", "texte": "avis"}
+      ]
+    },
+    {
+      "id": "EF-8.6-2",
+      "critere": "8.6",
+      "titre": "une demande traitée quitte les avis",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "cliquer", "nom": "Accepter la demande de Gagnon, Paul"},
+        {"faire": "nePasVoir", "texte": "Nouvelle demande à accepter", "dans": {"role": "list", "nom": "Avis du portail"}},
+        {"faire": "voir", "texte": "Échéance d’une demande confiée", "dans": {"role": "list", "nom": "Avis du portail"}},
+        {"faire": "etat", "texte": "avis après acceptation"}
+      ]
+    },
+    {
+      "id": "EF-8.6-3",
+      "critere": "8.6",
+      "titre": "la prise en charge d’un signalement est notifiée au partenaire",
+      "compte": "intervenant",
+      "chemin": "/mandats-partenaires",
+      "etapes": [
+        {"faire": "cliquer", "nom": "Prendre en charge : Usager absent au domicile"},
+        {"faire": "remplir", "champ": "Suite donnée", "valeur": "Appel à la fille"},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "voir", "texte": "pris en charge par inf.tremblay : Appel à la fille", "dans": {"role": "list", "nom": "Mandats des partenaires"}},
+        {"faire": "seConnecter", "compte": "partenaire", "chemin": "/portail-partenaire"},
+        {"faire": "voir", "texte": "Signalement pris en charge par l’établissement", "dans": {"role": "list", "nom": "Avis du portail"}},
+        {"faire": "etat", "texte": "avis de prise en charge"}
+      ]
+    },
+    {
+      "id": "EF-8.6-4",
+      "critere": "8.6",
+      "titre": "invitation par courriel au partenaire",
+      "nonApplicable": {"motif": "dépend du relais SMTP de l’établissement, non observable à l’interface", "resteDansLaMatrice": "relais SMTP"}
+    },
+    {
+      "id": "EF-9.1-1",
+      "critere": "9.1",
+      "titre": "la facture importée est rapprochée ligne à ligne",
+      "compte": "pilote",
+      "chemin": "/factures-des-prestataires",
+      "etapes": [
+        {"faire": "choisir", "champ": "Prestataire", "option": "EÉSAD de la Côte", "exact": true},
+        {"faire": "voir", "texte": "par heure, du 2026-10-01"},
+        {"faire": "etat", "texte": "tarif du prestataire"},
+        {"faire": "remplir", "champ": "Numéro de la facture", "valeur": "F-2026-11"},
+        {"faire": "remplir", "champ": "Période du", "valeur": "2026-11-01"},
+        {"faire": "remplir", "champ": "au", "valeur": "2026-11-30", "exact": true},
+        {"faire": "deposer", "champ": "Fichier TFP1", "fichier": {"nom": "facture.csv", "type": "text/csv", "contenu": "nam;date;service;quantite;montant\nTREL48531216;2026-11-18;SOINS_INFIRMIERS;1,5;60\nTREL48531216;2026-11-19;SOINS_INFIRMIERS;2;80\n"}},
+        {"faire": "cliquer", "nom": "Importer et rapprocher"},
+        {"faire": "voir", "texte": "Concorde", "dans": {"role": "region", "nom": "Facture F-2026-11 : rapprochement"}},
+        {"faire": "voir", "texte": "Aucun service réalisé pour cet usager, ce service et ce jour", "dans": {"role": "region", "nom": "Facture F-2026-11 : rapprochement"}},
+        {"faire": "voir", "texte": "1 ligne(s) en écart sur 2"},
+        {"faire": "etat", "texte": "rapprochement"}
+      ]
+    },
+    {
+      "id": "EF-9.1-2",
+      "critere": "9.1",
+      "titre": "approuver malgré un écart exige un motif; la contestation motivée est retenue",
+      "compte": "pilote",
+      "chemin": "/factures-des-prestataires",
+      "simulations": ["reglesDeLaFacturation"],
+      "etapes": [
+        {"faire": "choisir", "champ": "Prestataire", "option": "EÉSAD de la Côte", "exact": true},
+        {"faire": "remplir", "champ": "Numéro de la facture", "valeur": "F-2026-11"},
+        {"faire": "remplir", "champ": "Période du", "valeur": "2026-11-01"},
+        {"faire": "remplir", "champ": "au", "valeur": "2026-11-30", "exact": true},
+        {"faire": "deposer", "champ": "Fichier TFP1", "fichier": {"nom": "facture.csv", "type": "text/csv", "contenu": "nam;date;service;quantite;montant\nTREL48531216;2026-11-18;SOINS_INFIRMIERS;1,5;60\nTREL48531216;2026-11-19;SOINS_INFIRMIERS;2;80\n"}},
+        {"faire": "cliquer", "nom": "Importer et rapprocher"},
+        {"faire": "voir", "texte": "Concorde", "dans": {"role": "region", "nom": "Facture F-2026-11 : rapprochement"}},
+        {"faire": "choisir", "champ": "Décision", "option": "Approuver", "dans": {"role": "region", "nom": "Facture F-2026-11 : rapprochement"}},
+        {"faire": "cliquer", "nom": "Décider", "dans": {"role": "region", "nom": "Facture F-2026-11 : rapprochement"}},
+        {"faire": "refus", "texte": "Contester une facture, ou l'approuver malgré ses écarts, exige un motif."},
+        {"faire": "etat", "texte": "décision sans motif"},
+        {"faire": "choisir", "champ": "Décision", "option": "Contester", "dans": {"role": "region", "nom": "Facture F-2026-11 : rapprochement"}},
+        {"faire": "remplir", "champ": "Motif", "exact": true, "valeur": "Visite du 19 novembre non réalisée", "dans": {"role": "region", "nom": "Facture F-2026-11 : rapprochement"}},
+        {"faire": "cliquer", "nom": "Décider", "dans": {"role": "region", "nom": "Facture F-2026-11 : rapprochement"}},
+        {"faire": "voir", "texte": "Contestée par pilote.clinique — Visite du 19 novembre non réalisée", "dans": {"role": "region", "nom": "Facture F-2026-11 : rapprochement"}},
+        {"faire": "etat", "texte": "facture contestée"}
+      ]
+    },
+    {
+      "id": "EF-9.1-3",
+      "critere": "9.1",
+      "titre": "un fichier hors format TFP1 est refusé",
+      "compte": "pilote",
+      "chemin": "/factures-des-prestataires",
+      "simulations": ["reglesDeLaFacturation"],
+      "etapes": [
+        {"faire": "choisir", "champ": "Prestataire", "option": "EÉSAD de la Côte", "exact": true},
+        {"faire": "remplir", "champ": "Numéro de la facture", "valeur": "F-2026-11"},
+        {"faire": "remplir", "champ": "Période du", "valeur": "2026-11-01"},
+        {"faire": "remplir", "champ": "au", "valeur": "2026-11-30", "exact": true},
+        {"faire": "deposer", "champ": "Fichier TFP1", "fichier": {"nom": "facture.csv", "type": "text/csv", "contenu": "numero;jour\n1;2026-11-18\n"}},
+        {"faire": "cliquer", "nom": "Importer et rapprocher"},
+        {"faire": "refus", "texte": "La première ligne doit être « nam;date;service;quantite;montant »"},
+        {"faire": "nePasVoir", "role": "region", "nom": "Facture F-2026-11 : rapprochement"},
+        {"faire": "etat", "texte": "fichier refusé"}
+      ]
+    },
+    {
+      "id": "EF-9.1-4",
+      "critere": "9.1",
+      "titre": "l’intervenante n’ouvre pas les factures des prestataires",
+      "compte": "intervenant",
+      "chemin": "/factures-des-prestataires",
+      "etapes": [
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "écran refusé"}
+      ]
+    },
+    {
+      "id": "EF-9.1-5",
+      "critere": "9.1",
+      "titre": "format réel des factures et grilles tarifaires",
+      "nonApplicable": {"motif": "non fournis par l’organisme : TFP1 est un format d’hypothèse", "resteDansLaMatrice": "Format réel des factures"}
+    },
+    {
+      "id": "EF-10.1-1",
+      "critere": "10.1",
+      "titre": "l’équipe clinique écrit et appelle dans le fil de son usager",
+      "compte": "intervenant",
+      "chemin": "/messagerie",
+      "etapes": [
+        {"faire": "cliquer", "motif": "^Louise Tremblay"},
+        {"faire": "element", "role": "textbox", "nom": "Nouveau message"},
+        {"faire": "element", "role": "button", "nom": "Envoyer le message"},
+        {"faire": "element", "role": "button", "motif": "Appeler"},
+        {"faire": "etat", "texte": "fil ouvert"}
+      ]
+    },
+    {
+      "id": "EF-10.1-2",
+      "critere": "10.1",
+      "titre": "le pilotage lit sans écrire ni appeler",
+      "compte": "pilote",
+      "chemin": "/messagerie",
+      "etapes": [
+        {"faire": "cliquer", "motif": "^Louise Tremblay"},
+        {"faire": "voir", "texte": "Votre habilitation vous permet de lire ces échanges, non d'y écrire."},
+        {"faire": "nePasVoir", "role": "textbox", "nom": "Nouveau message"},
+        {"faire": "nePasVoir", "role": "button", "motif": "Appeler"},
+        {"faire": "etat", "texte": "fil en lecture"}
+      ]
+    },
+    {
+      "id": "EF-10.1-3",
+      "critere": "10.1",
+      "titre": "qui n’est pas destinataire n’a pas de messagerie",
+      "compte": "magasinier",
+      "chemin": "/tableau-bord",
+      "etapes": [
+        {"faire": "nePasVoir", "role": "link", "motif": "Messagerie"},
+        {"faire": "aller", "chemin": "/messagerie"},
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "messagerie refusée"}
+      ]
+    },
+    {
+      "id": "EF-10.1-4",
+      "critere": "10.1",
+      "titre": "neutralité des SMS, courriels et appels vocaux",
+      "nonApplicable": {"motif": "prouvée côté serveur (InvariantesDeLaCommunicationTest), non observable à l’interface; EFVP à joindre", "resteDansLaMatrice": "documentation de sécurité (EFVP)"}
+    },
+    {
+      "id": "EF-11.1-1",
+      "critere": "11.1",
+      "titre": "un rapport se produit et s’exporte en CSV",
+      "compte": "pilote",
+      "chemin": "/rapports",
+      "etapes": [
+        {"faire": "cliquer", "motif": "Délais des demandes de services"},
+        {"faire": "element", "role": "region", "nom": "Résultat du rapport"},
+        {"faire": "attribut", "role": "link", "motif": "Exporter en CSV", "attribut": "href", "attendu": "/api/rapports/delais_des_demandes/csv"},
+        {"faire": "etat", "texte": "rapport produit"}
+      ]
+    },
+    {
+      "id": "EF-11.1-2",
+      "critere": "11.1",
+      "titre": "le format choisi décide du fichier extrait",
+      "compte": "pilote",
+      "chemin": "/extraction",
+      "simulations": ["telechargementDesExtractions"],
+      "etapes": [
+        {"faire": "choisir", "champ": "Format", "premier": true, "valeur": "xlsx"},
+        {"faire": "cliquer", "nom": "Extraire", "premier": true},
+        {"faire": "voir", "texte": "Jeu « mesures » extrait."},
+        {"faire": "requete", "methode": "GET", "motif": "/api/extraction/mesures\\.xlsx"},
+        {"faire": "etat", "texte": "jeu extrait"}
+      ]
+    },
+    {
+      "id": "EF-11.1-3",
+      "critere": "11.1",
+      "titre": "une période inversée est refusée avant le serveur",
+      "compte": "pilote",
+      "chemin": "/extraction",
+      "etapes": [
+        {"faire": "remplir", "champ": "Début", "valeur": "2026-08-01"},
+        {"faire": "remplir", "champ": "Fin", "valeur": "2026-07-01"},
+        {"faire": "refus", "texte": "ordonnée"},
+        {"faire": "desactive", "nom": "Extraire", "premier": true},
+        {"faire": "etat", "texte": "période refusée"}
+      ]
+    },
+    {
+      "id": "EF-11.1-4",
+      "critere": "11.1",
+      "titre": "l’intervenante n’ouvre pas l’extraction",
+      "compte": "intervenant",
+      "chemin": "/extraction",
+      "etapes": [
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "écran refusé"}
+      ]
+    },
+    {
+      "id": "EF-11.2-1",
+      "critere": "11.2",
+      "titre": "le tri par en-tête annonce son sens et passe à l’export",
+      "compte": "pilote",
+      "chemin": "/rapports",
+      "etapes": [
+        {"faire": "cliquer", "motif": "Délais des demandes de services"},
+        {"faire": "attribut", "role": "columnheader", "nom": "mediane_heures", "attribut": "aria-sort", "attendu": "^none$"},
+        {"faire": "cliquer", "dans": {"role": "columnheader", "nom": "mediane_heures"}},
+        {"faire": "attribut", "role": "columnheader", "nom": "mediane_heures", "attribut": "aria-sort", "attendu": "^ascending$"},
+        {"faire": "premiereLigne", "dans": {"role": "region", "nom": "Tableau : Délais des demandes de services"}, "texte": "4.0"},
+        {"faire": "cliquer", "dans": {"role": "columnheader", "nom": "mediane_heures"}},
+        {"faire": "attribut", "role": "columnheader", "nom": "mediane_heures", "attribut": "aria-sort", "attendu": "^descending$"},
+        {"faire": "premiereLigne", "dans": {"role": "region", "nom": "Tableau : Délais des demandes de services"}, "texte": "30.5"},
+        {"faire": "attribut", "role": "link", "motif": "Exporter en CSV", "attribut": "href", "attendu": "tri=mediane_heures&sens=DECROISSANT"},
+        {"faire": "etat", "texte": "tableau trié"}
+      ]
+    },
+    {
+      "id": "EF-11.2-2",
+      "critere": "11.2",
+      "titre": "les filtres par colonne se cumulent et disent quand rien ne correspond",
+      "compte": "pilote",
+      "chemin": "/rapports",
+      "etapes": [
+        {"faire": "cliquer", "motif": "Délais des demandes de services"},
+        {"faire": "choisir", "champ": "Colonne", "exact": true, "valeur": "territoire"},
+        {"faire": "choisir", "champ": "Comparaison", "option": "égal à"},
+        {"faire": "remplir", "champ": "Valeur", "valeur": "CN-EST", "exact": true},
+        {"faire": "cliquer", "nom": "Ajouter le filtre"},
+        {"faire": "lignes", "dans": {"role": "region", "nom": "Tableau : Délais des demandes de services"}, "nombre": 2},
+        {"faire": "element", "role": "button", "nom": "Retirer le filtre : territoire égal à CN-EST"},
+        {"faire": "etat", "texte": "filtré par territoire"},
+        {"faire": "choisir", "champ": "Colonne", "exact": true, "valeur": "service"},
+        {"faire": "remplir", "champ": "Valeur", "valeur": "introuvable", "exact": true},
+        {"faire": "cliquer", "nom": "Ajouter le filtre"},
+        {"faire": "voir", "texte": "Aucune ligne ne correspond aux filtres."},
+        {"faire": "etat", "texte": "aucune ligne"}
+      ]
+    },
+    {
+      "id": "EF-11.2-3",
+      "critere": "11.2",
+      "titre": "une vue s’enregistre et se partage; un nom en double est refusé",
+      "compte": "pilote",
+      "chemin": "/rapports",
+      "etapes": [
+        {"faire": "cliquer", "motif": "Délais des demandes de services"},
+        {"faire": "voir", "texte": "Délais de l’établissement", "dans": {"role": "list", "nom": "Vues enregistrées"}},
+        {"faire": "remplir", "champ": "Nom de la vue", "valeur": "Assignations par volume"},
+        {"faire": "choisir", "champ": "Partager avec", "option": "Tout l'établissement"},
+        {"faire": "cliquer", "nom": "Enregistrer cette vue"},
+        {"faire": "voir", "texte": "Assignations par volume", "dans": {"role": "list", "nom": "Vues enregistrées"}},
+        {"faire": "voir", "texte": "tout l'établissement", "dans": {"role": "list", "nom": "Vues enregistrées"}},
+        {"faire": "etat", "texte": "vue enregistrée"},
+        {"faire": "remplir", "champ": "Nom de la vue", "valeur": "Assignations par volume"},
+        {"faire": "cliquer", "nom": "Enregistrer cette vue"},
+        {"faire": "refus", "texte": "Vous avez déjà une vue nommée « Assignations par volume »."},
+        {"faire": "etat", "texte": "nom en double refusé"}
+      ]
+    },
+    {
+      "id": "EF-11.2-4",
+      "critere": "11.2",
+      "titre": "le détail d’un indicateur mène aux demandes qui le soutiennent",
+      "compte": "pilote",
+      "chemin": "/rapports",
+      "etapes": [
+        {"faire": "cliquer", "motif": "Délais des demandes de services"},
+        {"faire": "cliquer", "nom": "Voir le détail : Soins infirmiers · CN-EST · RECEPTION_ASSIGNATION"},
+        {"faire": "focus", "role": "heading", "nom": "Détail — Délais des demandes de services"},
+        {"faire": "attribut", "role": "link", "nom": "Boucher, Sophie", "attribut": "href", "attendu": "/demandes/d0000001-0000-4000-8000-000000000001$"},
+        {"faire": "etat", "texte": "détail ouvert"},
+        {"faire": "cliquer", "nom": "Fermer le détail"},
+        {"faire": "nePasVoir", "role": "heading", "nom": "Détail — Délais des demandes de services"}
+      ]
+    },
+    {
+      "id": "EF-11.3-1",
+      "critere": "11.3",
+      "titre": "le dictionnaire se cherche, s’ouvre et se télécharge",
+      "compte": "pilote",
+      "chemin": "/dictionnaire-de-donnees",
+      "etapes": [
+        {"faire": "attribut", "role": "link", "nom": "Télécharger le dictionnaire (CSV)", "attribut": "href", "attendu": "/api/rapports/dictionnaire-de-donnees/csv$"},
+        {"faire": "element", "role": "heading", "nom": "Ce que l'export laisse"},
+        {"faire": "voir", "texte": "Secret d’authentification"},
+        {"faire": "etat", "texte": "dictionnaire"},
+        {"faire": "remplir", "champ": "Chercher une table, une colonne ou un mot", "valeur": "reception"},
+        {"faire": "cliquerTexte", "texte": "demande_service", "dans": {"role": "list", "nom": "Tables décrites"}},
+        {"faire": "voir", "texte": "Instant de réception de la demande (UTC), premier jalon du critère 2.3."},
+        {"faire": "etat", "texte": "table ouverte"}
+      ]
+    },
+    {
+      "id": "EF-11.3-2",
+      "critere": "11.3",
+      "titre": "une recherche sans résultat le dit",
+      "compte": "pilote",
+      "chemin": "/dictionnaire-de-donnees",
+      "etapes": [
+        {"faire": "remplir", "champ": "Chercher une table, une colonne ou un mot", "valeur": "zzz"},
+        {"faire": "voir", "texte": "Aucune table ne correspond à « zzz »."},
+        {"faire": "etat", "texte": "aucune table"}
+      ]
+    },
+    {
+      "id": "EF-11.3-3",
+      "critere": "11.3",
+      "titre": "l’usager n’ouvre pas le dictionnaire de données",
+      "compte": "usager",
+      "chemin": "/dictionnaire-de-donnees",
+      "etapes": [
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "écran refusé"}
+      ]
+    },
+    {
+      "id": "EF-11.3-4",
+      "critere": "11.3",
+      "titre": "création autonome avec l’outil de BI de l’organisme",
+      "nonApplicable": {"motif": "outil externe à l’organisme, choix ouvert (Q-11.3)", "resteDansLaMatrice": "outil de BI"}
+    },
+    {
+      "id": "EF-11.4-1",
+      "critere": "11.4",
+      "titre": "une valeur se définit : définition exigée, unité, durée normée",
+      "compte": "administration",
+      "chemin": "/dictionnaire-des-interventions",
+      "etapes": [
+        {"faire": "voir", "texte": "À documenter"},
+        {"faire": "cliquer", "nom": "Définir Soins infirmiers"},
+        {"faire": "cliquer", "nom": "Enregistrer la définition"},
+        {"faire": "refus", "texte": "Une fiche du dictionnaire porte une définition."},
+        {"faire": "etat", "texte": "définition exigée"},
+        {"faire": "remplir", "champ": "Définition", "valeur": "Soins infirmiers dispensés au domicile de l’usager.", "exact": true},
+        {"faire": "choisir", "champ": "Unité de mesure", "option": "Heure de service"},
+        {"faire": "remplir", "champ": "Durée normée (minutes)", "valeur": "45"},
+        {"faire": "cliquer", "nom": "Enregistrer la définition"},
+        {"faire": "voir", "texte": "Définition de « Soins infirmiers » enregistrée."},
+        {"faire": "etat", "texte": "définition enregistrée"}
+      ]
+    },
+    {
+      "id": "EF-11.4-2",
+      "critere": "11.4",
+      "titre": "une correspondance datée à la nomenclature; une seule en vigueur",
+      "compte": "administration",
+      "chemin": "/dictionnaire-des-interventions",
+      "etapes": [
+        {"faire": "nePasVoir", "role": "button", "nom": "Ajouter une correspondance à Soins infirmiers"},
+        {"faire": "cliquer", "nom": "Définir Soins infirmiers"},
+        {"faire": "remplir", "champ": "Définition", "valeur": "Soins infirmiers dispensés au domicile de l’usager.", "exact": true},
+        {"faire": "cliquer", "nom": "Enregistrer la définition"},
+        {"faire": "fermerLesMessages"},
+        {"faire": "cliquer", "nom": "Ajouter une correspondance à Soins infirmiers"},
+        {"faire": "choisir", "champ": "Nomenclature", "option": "I-CLSC", "exact": true},
+        {"faire": "remplir", "champ": "Code dans la nomenclature", "valeur": "SI-01"},
+        {"faire": "cliquer", "nom": "Ajouter la correspondance"},
+        {"faire": "voir", "texte": "SI-01", "dans": {"role": "list", "nom": "Correspondances de Soins infirmiers"}},
+        {"faire": "cliquer", "nom": "Ajouter une correspondance à Soins infirmiers"},
+        {"faire": "choisir", "champ": "Nomenclature", "option": "I-CLSC", "exact": true},
+        {"faire": "remplir", "champ": "Code dans la nomenclature", "valeur": "SI-02"},
+        {"faire": "cliquer", "nom": "Ajouter la correspondance"},
+        {"faire": "refus", "texte": "déjà le code « SI-01 »"},
+        {"faire": "etat", "texte": "seconde correspondance refusée"},
+        {"faire": "cliquer", "nom": "Annuler"},
+        {"faire": "cliquer", "nom": "Fermer la correspondance SI-01 de Soins infirmiers"},
+        {"faire": "voir", "texte": "hors vigueur", "dans": {"role": "list", "nom": "Correspondances de Soins infirmiers"}},
+        {"faire": "etat", "texte": "correspondance fermée"}
+      ]
+    },
+    {
+      "id": "EF-11.4-3",
+      "critere": "11.4",
+      "titre": "le pilotage consulte et télécharge sans modifier",
+      "compte": "pilote",
+      "chemin": "/dictionnaire-des-interventions",
+      "etapes": [
+        {"faire": "voir", "texte": "VD-01", "dans": {"role": "list", "nom": "Correspondances de Visite à domicile"}},
+        {"faire": "nePasVoir", "role": "button", "motif": "^Définir"},
+        {"faire": "attribut", "role": "link", "nom": "Télécharger le dictionnaire (CSV)", "attribut": "href", "attendu": "/api/dictionnaire-des-interventions/csv$"},
+        {"faire": "etat", "texte": "lecture seule"}
+      ]
+    },
+    {
+      "id": "EF-11.4-4",
+      "critere": "11.4",
+      "titre": "l’usager n’ouvre pas le dictionnaire des interventions",
+      "compte": "usager",
+      "chemin": "/dictionnaire-des-interventions",
+      "etapes": [
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "écran refusé"}
+      ]
+    },
+    {
+      "id": "EF-12.1-1",
+      "critere": "12.1",
+      "titre": "un programme ajouté par paramètre s’offre aussitôt aux rattachements",
+      "compte": "administration",
+      "chemin": "/referentiels",
+      "etapes": [
+        {"faire": "cliquer", "motif": "^Programmes"},
+        {"faire": "cliquer", "nom": "Ajouter une valeur"},
+        {"faire": "remplir", "champ": "Libellé français (obligatoire)", "valeur": "Santé mentale", "dans": {"role": "dialog", "nom": "Ajouter une valeur"}},
+        {"faire": "remplir", "champ": "Code", "exact": true, "valeur": "SANTE_MENTALE", "dans": {"role": "dialog", "nom": "Ajouter une valeur"}},
+        {"faire": "etat", "texte": "ajout d’un programme"},
+        {"faire": "cliquer", "nom": "Enregistrer", "dans": {"role": "dialog", "nom": "Ajouter une valeur"}},
+        {"faire": "element", "role": "row", "motif": "Santé mentale"},
+        {"faire": "element", "role": "button", "motif": "^Programmes.*4 actives sur 4"},
+        {"faire": "etat", "texte": "programme ajouté"},
+        {"faire": "seConnecter", "compte": "pilote", "chemin": "/rattachements"},
+        {"faire": "cliquer", "nom": "Modifier le rattachement de Gagnon, Paul"},
+        {"faire": "cocher", "nom": "Santé mentale"},
+        {"faire": "etat", "texte": "rattachement au nouveau programme"},
+        {"faire": "cliquer", "nom": "Enregistrer le rattachement"},
+        {"faire": "voir", "texte": "Rattachement de Gagnon, Paul enregistré."},
+        {"faire": "requete", "methode": "(PUT|POST)", "motif": "/api/registre-usagers/[^/]+/rattachement$"}
+      ]
+    },
+    {
+      "id": "EF-12.1-2",
+      "critere": "12.1",
+      "titre": "un code de programme déjà pris est refusé",
+      "compte": "administration",
+      "chemin": "/referentiels",
+      "etapes": [
+        {"faire": "cliquer", "motif": "^Programmes"},
+        {"faire": "cliquer", "nom": "Ajouter une valeur"},
+        {"faire": "remplir", "champ": "Libellé français (obligatoire)", "valeur": "Doublon", "dans": {"role": "dialog", "nom": "Ajouter une valeur"}},
+        {"faire": "remplir", "champ": "Code", "exact": true, "valeur": "SAPA", "dans": {"role": "dialog", "nom": "Ajouter une valeur"}},
+        {"faire": "cliquer", "nom": "Enregistrer", "dans": {"role": "dialog", "nom": "Ajouter une valeur"}},
+        {"faire": "refus", "texte": "Le code « SAPA » existe déjà dans « programme »."},
+        {"faire": "element", "role": "dialog", "nom": "Ajouter une valeur"},
+        {"faire": "cliquer", "nom": "Annuler", "dans": {"role": "dialog", "nom": "Ajouter une valeur"}},
+        {"faire": "nePasVoir", "role": "row", "motif": "Doublon"},
+        {"faire": "etat", "texte": "code en double refusé"}
+      ]
+    },
+    {
+      "id": "EF-12.1-3",
+      "critere": "12.1",
+      "titre": "un territoire se désactive sans disparaître",
+      "compte": "pilote",
+      "chemin": "/organisation",
+      "etapes": [
+        {"faire": "cliquer", "motif": "^Modifier le territoire", "premier": true},
+        {"faire": "etat", "texte": "territoire en modification"},
+        {"faire": "decocher", "motif": "Actif — décoché"},
+        {"faire": "cliquer", "nom": "Enregistrer le territoire"},
+        {"faire": "voir", "texte": "Désactivé"},
+        {"faire": "etat", "texte": "territoire désactivé"}
+      ]
+    },
+    {
+      "id": "EF-12.2-1",
+      "critere": "12.2",
+      "titre": "un rôle modifié garde ses versions signées",
+      "compte": "administration",
+      "chemin": "/roles",
+      "etapes": [
+        {"faire": "cliquer", "nom": "Créer un rôle"},
+        {"faire": "remplir", "champ": "Libellé", "valeur": "Coordination", "dans": {"role": "dialog", "nom": "Créer un rôle"}},
+        {"faire": "remplir", "champ": "Code", "valeur": "COORDINATION", "dans": {"role": "dialog", "nom": "Créer un rôle"}},
+        {"faire": "cocher", "nom": "referentiel.referentiels.administrer", "dans": {"role": "dialog", "nom": "Créer un rôle"}},
+        {"faire": "cliquer", "nom": "Enregistrer", "dans": {"role": "dialog", "nom": "Créer un rôle"}},
+        {"faire": "cliquer", "nom": "Modifier — Coordination"},
+        {"faire": "remplir", "champ": "Libellé", "valeur": "Coordination SAD", "dans": {"role": "dialog", "nom": "Modifier un rôle"}},
+        {"faire": "cliquer", "nom": "Enregistrer", "dans": {"role": "dialog", "nom": "Modifier un rôle"}},
+        {"faire": "cliquer", "nom": "Historique — Coordination SAD"},
+        {"faire": "voir", "texte": "Version 2 — Coordination SAD", "dans": {"role": "dialog", "nom": "Historique du rôle"}},
+        {"faire": "voir", "texte": "Version 1 — Coordination,", "dans": {"role": "dialog", "nom": "Historique du rôle"}},
+        {"faire": "voir", "texte": "signée par admin.capitale", "dans": {"role": "dialog", "nom": "Historique du rôle"}},
+        {"faire": "etat", "texte": "historique du rôle"}
+      ]
+    },
+    {
+      "id": "EF-12.2-2",
+      "critere": "12.2",
+      "titre": "un cycle de vie évolue par version; une version incohérente est refusée",
+      "compte": "administration",
+      "chemin": "/cycles-de-vie",
+      "etapes": [
+        {"faire": "titre", "texte": "Version 1 en vigueur"},
+        {"faire": "cliquer", "nom": "Ajouter un état"},
+        {"faire": "remplir", "champ": "Code de l’état 5", "valeur": "A_VALIDER"},
+        {"faire": "remplir", "champ": "Libellé de l’état 5", "valeur": "À valider par le médecin"},
+        {"faire": "choisir", "champ": "Nature de l’état 5", "valeur": "EN_COURS"},
+        {"faire": "cliquer", "nom": "Publier la version 2"},
+        {"faire": "refus", "texte": "Publication refusée"},
+        {"faire": "refus", "texte": "n'a aucune sortie"},
+        {"faire": "etat", "texte": "publication refusée"},
+        {"faire": "cliquer", "nom": "Ajouter une transition"},
+        {"faire": "remplir", "champ": "Code de la transition 6", "valeur": "SOUMETTRE"},
+        {"faire": "remplir", "champ": "Action de la transition 6", "valeur": "Soumettre au médecin"},
+        {"faire": "choisir", "champ": "État de départ de la transition 6", "valeur": "A_VALIDER"},
+        {"faire": "choisir", "champ": "État d’arrivée de la transition 6", "valeur": "FAITE"},
+        {"faire": "remplir", "champ": "Permission de la transition 6", "valeur": "telesurveillance.taches.gerer"},
+        {"faire": "cliquer", "nom": "Publier la version 2"},
+        {"faire": "titre", "texte": "Version 2 en vigueur"},
+        {"faire": "voir", "texte": "Soumettre au médecin : À valider par le médecin → Faite"},
+        {"faire": "etat", "texte": "version 2 publiée"}
+      ]
+    },
+    {
+      "id": "EF-12.2-3",
+      "critere": "12.2",
+      "titre": "une valeur désactivée est gardée, mais ne s’offre plus",
+      "compte": "administration",
+      "chemin": "/referentiels",
+      "etapes": [
+        {"faire": "cliquer", "motif": "^Programmes"},
+        {"faire": "cliquer", "nom": "Désactiver — Santé physique"},
+        {"faire": "voir", "texte": "Désactivée", "dans": {"role": "row", "motif": "Santé physique"}},
+        {"faire": "element", "role": "button", "motif": "^Programmes.*2 actives sur 3"},
+        {"faire": "etat", "texte": "programme désactivé"},
+        {"faire": "seConnecter", "compte": "pilote", "chemin": "/rattachements"},
+        {"faire": "cliquer", "nom": "Modifier le rattachement de Gagnon, Paul"},
+        {"faire": "element", "role": "checkbox", "motif": "SAPA"},
+        {"faire": "nePasVoir", "role": "checkbox", "nom": "Santé physique"},
+        {"faire": "etat", "texte": "programme désactivé non offert"}
+      ]
+    },
+    {
+      "id": "EF-12.2-4",
+      "critere": "12.2",
+      "titre": "l’intervenante n’ouvre pas les rôles",
+      "compte": "intervenant",
+      "chemin": "/roles",
+      "etapes": [
+        {"faire": "ecranRefuse"},
+        {"faire": "etat", "texte": "écran refusé"}
+      ]
+    }
+  ]
+}

@@ -207,7 +207,9 @@ const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
     .resume { margin: 0; padding-left: var(--ts-espace-4); display: grid; gap: var(--ts-espace-1); }
     fieldset { border: 1px solid var(--ts-bordure); border-radius: 0.5rem; padding: var(--ts-espace-3); margin: 0 0 var(--ts-espace-3); display: grid; gap: var(--ts-espace-2); min-width: 0; }
     legend { font-weight: 600; padding: 0 var(--ts-espace-1); }
-    .table-defilante { overflow-x: auto; }
+    /* Positionnée : les textes de lecteur d'écran (absolus) des boutons « Retirer » s'y rattachent et défilent avec la
+       table; sans cela ils sortaient du cadre et faisaient défiler la page entière au téléphone. */
+    .table-defilante { overflow-x: auto; position: relative; }
     table { border-collapse: collapse; min-width: 100%; }
     th, td { text-align: left; padding: var(--ts-espace-1); vertical-align: middle; }
     td .ts-champ__controle { min-width: 8rem; }

@@ -96,11 +96,23 @@ export function rolesDuChemin(chemin: string): readonly Role[] {
 }
 
 /**
+ * Sous-chemins qui ne relèvent pas de l'entrée qui les préfixe : l'écran d'un objet, ouvert depuis des écrans de
+ * publics différents, et dont l'accès se décide objet par objet au serveur.
+ *
+ * <p>Le service rendu d'une occurrence s'ouvre depuis l'agenda (l'équipe) et depuis le portail partenaire (critères
+ * 7.6 et 8.5, ADR-0047) : rattaché à « /agenda », il était refusé au partenaire à qui le portail l'offre.
+ */
+const ECRANS_D_UN_OBJET: readonly RegExp[] = [/^\/agenda\/occurrences\/[^/]+\/service-rendu$/];
+
+/**
  * Entrée du plan qui couvre une adresse : la plus longue dont l'adresse est le chemin ou un
  * sous-chemin — « /exploitation/modules » relève de son entrée, non de « /exploitation ».
  */
 export function entreeDuPlan(url: string): string | null {
   const chemin = url.split(/[?#]/)[0] ?? '';
+  if (ECRANS_D_UN_OBJET.some((motif) => motif.test(chemin))) {
+    return null;
+  }
   let retenue: string | null = null;
   for (const groupe of PLAN_DE_NAVIGATION) {
     for (const entree of groupe.entrees) {

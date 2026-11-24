@@ -101,6 +101,13 @@ describe('Écrans ouverts par le serveur', () => {
       expect(entreeDuPlan('/rapportsx')).toBeNull();
       expect(entreeDuPlan('/aide')).toBeNull();
     });
+
+    it("laisse l'écran d'un objet hors de l'entrée qui le préfixe : le service rendu s'ouvre aussi au partenaire", () => {
+      expect(entreeDuPlan('/agenda/occurrences/e31/service-rendu')).toBeNull();
+      expect(entreeDuPlan('/agenda/occurrences/e31/service-rendu?retour=portail')).toBeNull();
+      expect(entreeDuPlan('/agenda')).toBe('/agenda');
+      expect(entreeDuPlan('/agenda/occurrences/e31/service-rendu/autre')).toBe('/agenda');
+    });
   });
 
   describe('garde', () => {

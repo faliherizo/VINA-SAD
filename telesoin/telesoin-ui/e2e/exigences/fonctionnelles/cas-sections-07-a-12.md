@@ -211,7 +211,7 @@ Reste : codes I-CLSC à saisir par l'établissement; jonction directe avec les l
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-11.4-1 | administration | « Soins infirmiers » à documenter | Enregistrer une définition vide; puis définition, unité, durée normée 45 | **Refus** « Une fiche du dictionnaire porte une définition. »; puis « Définition de « Soins infirmiers » enregistrée. » |
-| EF-11.4-2 | administration | idem | Correspondance I-CLSC SI-01; une seconde SI-02; fermer SI-01 | SI-01 listée; **refus** « … déjà le code « SI-01 »… »; SI-01 « hors vigueur » |
+| EF-11.4-2 | administration | idem | Constater qu'aucune correspondance ne s'ajoute avant la définition; définir; correspondance I-CLSC SI-01; une seconde SI-02; fermer SI-01 | Pas de correspondance sans définition; SI-01 listée; **refus** « … déjà le code « SI-01 »… »; SI-01 « hors vigueur » |
 | EF-11.4-3 | pilote | — | Ouvrir le dictionnaire | Lecture seule (aucun « Définir »), VD-01 lisible, CSV offert |
 | EF-11.4-4 | usager | — | Ouvrir `/dictionnaire-des-interventions` | **Refus** : « Écran non accessible » |
 
@@ -223,7 +223,7 @@ Reste : outils cliniques ciblés par profession (4.9); historisation des rattach
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-12.1-1 | administration puis pilote | Trois programmes semés | Ajouter le programme « Santé mentale » (`SANTE_MENTALE`); le pilotage rattache Gagnon, Paul à ce programme | Programmes : 4 actives sur 4; programme offert aux rattachements; « Rattachement de Gagnon, Paul enregistré. » |
-| EF-12.1-2 | administration | idem | Ajouter un programme au code `SAPA` déjà pris | **Refus** « Le code « SAPA » existe déjà… » |
+| EF-12.1-2 | administration | idem | Ajouter un programme au code `SAPA` déjà pris; annuler | **Refus** « Le code « SAPA » existe déjà dans « programme ». », la boîte reste ouverte; après annulation, aucune valeur « Doublon » |
 | EF-12.1-3 | pilote | Territoire actif | Désactiver un territoire | « Désactivé », sans disparaître de la structure |
 
 ### 12.2 ✅ Modèle, formulaires, rôles et flux évoluent sans compromettre l'historique
@@ -243,25 +243,38 @@ Reste : appliquer les mêmes mécanismes à chaque nouvel objet SAD; les flux ne
 Résultat de `E2E_PORT=4313 npx playwright test --project=exigences e2e/exigences/fonctionnelles/sections-07-a-12.spec.ts`.
 « NA » : cas non applicable, dont l'essai vérifie que la matrice nomme toujours le reste.
 
+Dernière exécution (2026-11-24) : **80 essais réussis** — 72 cas joués à l'écran, 7 cas non applicables vérifiés à la
+matrice, et l'essai de cohérence (matrice ↔ données ↔ ce fichier). Aucun essai affaibli.
+
+Défauts de l'application révélés et corrigés en chemin :
+
+1. **Critères 7.6 et 8.5** — le lien « Confirmer la visite… » du portail partenaire menait à « Écran non accessible » :
+   l'écran `/agenda/occurrences/:occurrence/service-rendu` relevait de l'entrée `/agenda` du plan, réservée à
+   l'équipe. Il est désormais l'écran d'un objet, hors du plan (`ecrans-ouverts.ts`, `ECRANS_D_UN_OBJET`); son accès
+   se décide occurrence par occurrence au serveur. Essais : EF-7.6-3, EF-8.3-3, EF-8.5-1; Karma `ecrans-ouverts.spec.ts`.
+2. **Critère 12.2** — l'écran « Cycles de vie » défilait horizontalement au téléphone (1014 px pour 390) : les textes
+   de lecteur d'écran des boutons « Retirer », positionnés en absolu, s'échappaient du cadre défilant de la table.
+   Le cadre est désormais positionné (`cycles-de-vie.ts`). Essai : EF-12.2-2.
+
 | Critère | État | Cas | Résultat |
 |---|---|---|---|
-| 7.1 | ✅ | EF-7.1-1 à 4 | à exécuter |
-| 7.2 | ✅ | EF-7.2-1 à 3 | à exécuter |
-| 7.3 | ✅ | EF-7.3-1 à 4 | à exécuter |
-| 7.4 | ✅ | EF-7.4-1 à 3 | à exécuter |
-| 7.5 | ✅ | EF-7.5-1 à 3 | à exécuter |
-| 7.6 | 🟡 | EF-7.6-1 à 4, EF-7.6-5 (NA) | à exécuter |
-| 8.1 | ✅ | EF-8.1-1 à 4 | à exécuter |
-| 8.2 | 🟡 | EF-8.2-1 à 4 | à exécuter |
-| 8.3 | 🟡 | EF-8.3-1 à 4 | à exécuter |
-| 8.4 | 🟡 | EF-8.4-1 à 4, EF-8.4-5 (NA) | à exécuter |
-| 8.5 | 🟡 | EF-8.5-1 à 3, EF-8.5-4 (NA) | à exécuter |
-| 8.6 | ✅ | EF-8.6-1 à 3, EF-8.6-4 (NA) | à exécuter |
-| 9.1 | 🟡 | EF-9.1-1 à 4, EF-9.1-5 (NA) | à exécuter |
-| 10.1 | ✅ | EF-10.1-1 à 3, EF-10.1-4 (NA) | à exécuter |
-| 11.1 | ✅ | EF-11.1-1 à 4 | à exécuter |
-| 11.2 | ✅ | EF-11.2-1 à 4 | à exécuter |
-| 11.3 | 🟡 | EF-11.3-1 à 3, EF-11.3-4 (NA) | à exécuter |
-| 11.4 | ✅ | EF-11.4-1 à 4 | à exécuter |
-| 12.1 | ✅ | EF-12.1-1 à 3 | à exécuter |
-| 12.2 | ✅ | EF-12.2-1 à 4 | à exécuter |
+| 7.1 | ✅ | EF-7.1-1 à 4 | ✅ réussi |
+| 7.2 | ✅ | EF-7.2-1 à 3 | ✅ réussi |
+| 7.3 | ✅ | EF-7.3-1 à 4 | ✅ réussi |
+| 7.4 | ✅ | EF-7.4-1 à 3 | ✅ réussi |
+| 7.5 | ✅ | EF-7.5-1 à 3 | ✅ réussi |
+| 7.6 | 🟡 | EF-7.6-1 à 4, EF-7.6-5 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 8.1 | ✅ | EF-8.1-1 à 4 | ✅ réussi |
+| 8.2 | 🟡 | EF-8.2-1 à 4 | ✅ réussi |
+| 8.3 | 🟡 | EF-8.3-1 à 4 | ✅ réussi |
+| 8.4 | 🟡 | EF-8.4-1 à 4, EF-8.4-5 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 8.5 | 🟡 | EF-8.5-1 à 3, EF-8.5-4 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 8.6 | ✅ | EF-8.6-1 à 3, EF-8.6-4 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 9.1 | 🟡 | EF-9.1-1 à 4, EF-9.1-5 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 10.1 | ✅ | EF-10.1-1 à 3, EF-10.1-4 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 11.1 | ✅ | EF-11.1-1 à 4 | ✅ réussi |
+| 11.2 | ✅ | EF-11.2-1 à 4 | ✅ réussi |
+| 11.3 | 🟡 | EF-11.3-1 à 3, EF-11.3-4 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 11.4 | ✅ | EF-11.4-1 à 4 | ✅ réussi |
+| 12.1 | ✅ | EF-12.1-1 à 3 | ✅ réussi |
+| 12.2 | ✅ | EF-12.2-1 à 4 | ✅ réussi |
