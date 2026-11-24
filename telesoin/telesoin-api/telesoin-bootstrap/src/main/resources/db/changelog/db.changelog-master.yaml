@@ -260,3 +260,5 @@ databaseChangeLog:
       file: db/changelog/132-archivage-semi-actif.sql
   - include:
       file: db/changelog/133-gardes-inter-etablissements.sql
+  - include:
+      file: db/changelog/139-exploitation-autonome-des-donnees.sql

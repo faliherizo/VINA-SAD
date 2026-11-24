@@ -50,6 +50,18 @@ const DEROGATIONS = new Map([
       + 'navigateur que le fournisseur y envoie, et l’application n’en apprend l’issue qu’au '
       + 'retour sur /connexion',
   ],
+  ['GET /api/analytique/odata',
+      'flux OData v4 en lecture (critère 11.3, ADR-0098) : lu par l’outil de BI de l’établissement (Power BI, Excel) '
+      + 'avec un compte de lecture PostgreSQL, jamais par un écran — l’écran « Lecture analytique » en remet '
+      + 'l’adresse; éprouvé par ExploitationAutonomeSurPostgresTest et les scénarios BDD des points d’entrée'],
+  ['GET /api/analytique/odata/$metadata',
+      'flux OData v4 en lecture (critère 11.3, ADR-0098) : lu par l’outil de BI de l’établissement (Power BI, Excel) '
+      + 'avec un compte de lecture PostgreSQL, jamais par un écran — l’écran « Lecture analytique » en remet '
+      + 'l’adresse; éprouvé par ExploitationAutonomeSurPostgresTest et les scénarios BDD des points d’entrée'],
+  ['GET /api/analytique/odata/{ensemble}',
+      'flux OData v4 en lecture (critère 11.3, ADR-0098) : lu par l’outil de BI de l’établissement (Power BI, Excel) '
+      + 'avec un compte de lecture PostgreSQL, jamais par un écran — l’écran « Lecture analytique » en remet '
+      + 'l’adresse; éprouvé par ExploitationAutonomeSurPostgresTest et les scénarios BDD des points d’entrée'],
 ]);
 
 function fichiers(racine, extensions) {

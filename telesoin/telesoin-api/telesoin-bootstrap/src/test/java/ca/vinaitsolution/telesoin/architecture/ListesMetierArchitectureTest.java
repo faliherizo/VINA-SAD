@@ -49,6 +49,8 @@ class ListesMetierArchitectureTest {
             Map.entry("objetconnecte/DecodeurZclIasZone.TypeDeZone", "norme Zigbee ZCL IAS Zone"),
             Map.entry("objetconnecte/ModeleAppareil.StatutCommercial", "état du catalogue fabricant"),
             Map.entry("rapport/TypeRapport", "chaque rapport est une requête codée"),
+            // ADR-0098 : chaque nature est un prédicat SQL codé par l'adaptateur de lecture analytique.
+            Map.entry("analytique/NatureDeColonne", "natures des colonnes des vues analytiques, déduites du type en base"),
             Map.entry("evaluation/JeuDeDonnees", "chaque jeu d'extraction est une requête codée"),
             Map.entry("identite/SecondFacteur.Etat", "sécurité de l'authentification"),
             // ADR-0025 : décisions de sécurité, non des listes de l'établissement.

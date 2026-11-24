@@ -321,6 +321,22 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critère 11.3 — constructeur de rapports sur les vues analytiques (ADR-0098).
+    nom: 'Constructeur de rapports',
+    compte: 'pilote' as const,
+    chemin: '/constructeur-de-rapports',
+    pret: '.ts-carte',
+    rangees: [],
+  },
+  {
+    // Critère 11.3 — comptes de lecture analytique, tenus par l'exploitation (ADR-0098).
+    nom: 'Lecture analytique',
+    compte: 'exploitation' as const,
+    chemin: '/exploitation/lecture-analytique',
+    pret: '.ts-carte',
+    rangees: [],
+  },
+  {
     // Critère 1.2 — libellés de l'interface surchargés par l'établissement (ADR-0087).
     nom: 'Libellés de l’interface',
     compte: 'administration' as const,

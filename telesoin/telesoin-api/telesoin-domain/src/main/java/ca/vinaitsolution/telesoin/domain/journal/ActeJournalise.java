@@ -628,7 +628,21 @@ public enum ActeJournalise {
             + "suppression", true),
     CONSULTER_LES_BROUILLONS_DE_NOTE("Consultation de ses brouillons de note et des gabarits proposés pour un usager",
             true),
-    DEFINIR_UN_GABARIT_DE_NOTE("Gabarit de note d'intervention défini, ciblé ou retiré", false);
+    DEFINIR_UN_GABARIT_DE_NOTE("Gabarit de note d'intervention défini, ciblé ou retiré", false),
+
+    /*
+     * Exploitation autonome des données (critère 11.3, ADR-0098). Les vues analytiques sont pseudonymisées : les lire
+     * n'est pas un acte clinique, mais qui a lu quoi, et sous quel compte de lecture, doit se retrouver.
+     */
+    CONSULTER_LES_VUES_ANALYTIQUES("Catalogue des vues analytiques ou rapports construits consultés", false),
+    CONSTRUIRE_UN_RAPPORT_ANALYTIQUE("Rapport construit sur une vue analytique pseudonymisée, affiché", false),
+    EXPORTER_UN_RAPPORT_ANALYTIQUE("Rapport construit sur une vue analytique pseudonymisée, exporté en CSV", false),
+    ENREGISTRER_UN_RAPPORT_ANALYTIQUE("Rapport construit enregistré, modifié, partagé ou supprimé", false),
+    CONSULTER_LES_COMPTES_DE_LECTURE_ANALYTIQUE("Registre des comptes de lecture analytique consulté", false),
+    OUVRIR_UN_COMPTE_DE_LECTURE_ANALYTIQUE("Compte PostgreSQL de lecture analytique ouvert pour un établissement",
+            false),
+    REVOQUER_UN_COMPTE_DE_LECTURE_ANALYTIQUE("Compte PostgreSQL de lecture analytique révoqué", false),
+    LIRE_LE_FLUX_ANALYTIQUE("Vue analytique lue par le flux OData, sous un compte de lecture", false);
 
     private final String libelle;
     private final boolean clinique;

@@ -54,6 +54,7 @@ import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesModulesDuTenant;
 import ca.vinaitsolution.telesoin.application.plateforme.SynchroniserLeCatalogue;
 import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
+import ca.vinaitsolution.telesoin.domain.analytique.ActivationAnalytique;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotCatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
@@ -494,10 +495,17 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule moduleRapports() {
         return DescripteurDeModule.declarer("rapports", VERSION, Set.of("objets-connectes"),
-                Set.of("rapport", "volumetrie", "evaluation"), false)
+                Set.of("rapport", "volumetrie", "evaluation", "analytique"), false)
                 .avecPermissions("rapports.consulter", "rapports.produire", "donnees.extraire", "volumetrie.consulter",
                         // Critères 11.2 et 11.3 (ADR-0034) : détail nominatif, partage des vues, dictionnaire.
-                        "detail.consulter", "vues.partager", "dictionnaire.consulter");
+                        "detail.consulter", "vues.partager", "dictionnaire.consulter",
+                        // Critère 11.3 (ADR-0098) : le constructeur de rapports sur les vues analytiques.
+                        "analytique.construire")
+                // Critère 11.3 (ADR-0098) : les trois mécanismes d'exploitation autonome, chacun choisi par
+                // l'établissement, éteints par défaut.
+                .avecParametres(ChampDeConfiguration.booleen(ActivationAnalytique.ACCES_EN_LECTURE, false),
+                        ChampDeConfiguration.booleen(ActivationAnalytique.FLUX_ODATA, false),
+                        ChampDeConfiguration.booleen(ActivationAnalytique.CONSTRUCTEUR, false));
     }
 
     /*

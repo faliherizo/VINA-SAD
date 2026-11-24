@@ -25,6 +25,7 @@ ecran WEB /cohorte
 ecran WEB /consentements
 ecran WEB /conservation
 ecran WEB /console-objets
+ecran WEB /constructeur-de-rapports
 ecran WEB /continuite
 ecran WEB /cycles-de-vie
 ecran WEB /demandes
@@ -38,6 +39,7 @@ ecran WEB /evenements-de-securite
 ecran WEB /exploitation
 ecran WEB /exploitation/destructions
 ecran WEB /exploitation/evenements-de-securite
+ecran WEB /exploitation/lecture-analytique
 ecran WEB /exploitation/modeles-de-parametrage
 ecran WEB /exploitation/modules
 ecran WEB /exploitation/notes-de-version
@@ -96,6 +98,7 @@ http DELETE /api/planification/intervenants/{intervenant}/competences/{competenc
 http DELETE /api/profils/moi/photo
 http DELETE /api/questionnaires/{code}/provenance/droit-d-usage
 http DELETE /api/questions-de-recuperation
+http DELETE /api/rapports/analytique/enregistres/{identifiant}
 http DELETE /api/rapports/vues/{identifiant}
 http DELETE /api/second-facteur
 http DELETE /api/second-facteur/comptes/{identifiantCompte}
@@ -124,6 +127,9 @@ http GET /api/administration/soutien/acces
 http GET /api/administration/soutien/acces/en-cours
 http GET /api/administration/soutien/acces/{acces}/actes
 http GET /api/aide
+http GET /api/analytique/odata
+http GET /api/analytique/odata/$metadata
+http GET /api/analytique/odata/{ensemble}
 http GET /api/appels/compteurs
 http GET /api/appels/usagers/{identifiantUsager}
 http GET /api/appels/usagers/{identifiantUsager}/correspondants
@@ -183,6 +189,7 @@ http GET /api/exploitation/etablissements/{code}/modules/{cle}/configuration
 http GET /api/exploitation/etablissements/{code}/soutien/{acces}/configuration
 http GET /api/exploitation/etablissements/{code}/soutien/{acces}/journal
 http GET /api/exploitation/evenements-de-securite
+http GET /api/exploitation/lecture-analytique/comptes
 http GET /api/exploitation/modeles-de-parametrage
 http GET /api/exploitation/modules
 http GET /api/exploitation/notes-de-version
@@ -296,6 +303,8 @@ http GET /api/questionnaires/{code}/versions
 http GET /api/questions-de-recuperation
 http GET /api/questions-de-recuperation/comptes/{identifiantCompte}
 http GET /api/rapports
+http GET /api/rapports/analytique/catalogue
+http GET /api/rapports/analytique/enregistres
 http GET /api/rapports/dictionnaire-de-donnees
 http GET /api/rapports/dictionnaire-de-donnees/csv
 http GET /api/rapports/vues
@@ -444,6 +453,8 @@ http POST /api/exploitation/etablissements/{code}/evenements-de-securite/{evenem
 http POST /api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/rapport
 http POST /api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/signalement
 http POST /api/exploitation/etablissements/{code}/fin-de-contrat/remise
+http POST /api/exploitation/etablissements/{code}/lecture-analytique
+http POST /api/exploitation/etablissements/{code}/lecture-analytique/{nom}/revocation
 http POST /api/exploitation/etablissements/{code}/mise-en-service
 http POST /api/exploitation/etablissements/{code}/modeles-de-parametrage/{modele}/application
 http POST /api/exploitation/etablissements/{code}/modules/{cle}/activation
@@ -548,6 +559,9 @@ http POST /api/questionnaires/{code}/publication
 http POST /api/questionnaires/{code}/series/{codeSerie}
 http POST /api/questionnaires/{code}/versions/{numero}/retrait
 http POST /api/questions-de-recuperation/comptes/{identifiantCompte}/verification
+http POST /api/rapports/analytique/apercu
+http POST /api/rapports/analytique/csv
+http POST /api/rapports/analytique/enregistres
 http POST /api/rapports/vues
 http POST /api/registre-usagers
 http POST /api/registre-usagers/dossier-clinique/rapatriement
@@ -628,6 +642,7 @@ http PUT /api/questionnaires/{code}/destination
 http PUT /api/questionnaires/{code}/provenance
 http PUT /api/questionnaires/{code}/structure
 http PUT /api/questions-de-recuperation
+http PUT /api/rapports/analytique/enregistres/{identifiant}
 http PUT /api/rapports/vues/{identifiant}
 http PUT /api/registre-usagers/{identifiant}/fiche
 http PUT /api/registre-usagers/{identifiant}/rattachement

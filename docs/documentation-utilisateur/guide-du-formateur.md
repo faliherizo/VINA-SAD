@@ -734,6 +734,15 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Lire sous un accès en cours** — Sous un accès « En cours », « Lire les paramètres » ou « Lire le journal » affiche ce que la portée permet. Chaque lecture est vérifiée à l'instant même, rattachée à l'accès et versée au journal de l'établissement.
 - **En cas de difficulté** — « Accès refusé » : l'accès a expiré, a été révoqué, ou ne couvre pas cette lecture; faites une nouvelle demande. Seule la personne qui a demandé l'accès peut l'utiliser.
 
+### Écran « Lecture analytique (exploitation) » — web, `/exploitation/lecture-analytique`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Ouvrir et révoquer les comptes PostgreSQL de lecture des vues analytiques d'un établissement. Un compte ne lit que les vues pseudonymisées du schéma « analytique » de son établissement — jamais une table, jamais un autre établissement —, directement dans la base ou par le flux OData (Power BI, Excel).
+- **Ouvrir un compte** — Choisissez l'établissement, nommez l'usage (par exemple « powerbi »), puis « Ouvrir le compte ». L'établissement doit d'abord avoir activé le paramètre « accesEnLectureAnalytique » du module « rapports ».
+- **Remettre le mot de passe** — Le mot de passe s'affiche une seule fois, avec le nom du compte, le schéma et l'adresse du flux OData. Remettez-le par un canal sûr, puis « J'ai remis le mot de passe ». Il n'est conservé nulle part : perdu, on révoque le compte et on en ouvre un autre.
+- **Révoquer** — « Révoquer » retire aussitôt la connexion et l'accès aux vues, même pour une session déjà ouverte. Le compte reste au registre, révoqué ; son nom ne se réattribue pas.
+- **En cas de difficulté** — « Opération refusée » : l'accès en lecture n'est pas activé par l'établissement, ou un compte de ce nom existe déjà — nommez un autre usage. Chaque ouverture et chaque révocation sont versées au journal de l'établissement.
+
 ### Dépannage : Pourquoi un écran m'est-il refusé ?
 
 Deux messages, deux causes. « Écran non accessible » : votre habilitation ne l'ouvre pas. « Fonction non offerte à votre établissement » : le module de cet écran n'est pas activé pour votre établissement. Dans les deux cas, adressez-vous à la personne qui gère les accès de votre établissement. Un écran absent de votre barre de navigation ne vous est pas caché par erreur, et son mode d'emploi n'est pas affiché non plus.
@@ -765,6 +774,15 @@ Après une période sans activité fixée par votre établissement, la session s
 - **Chercher** — Tapez un nom de table, de colonne ou un mot de leur signification : seules les tables qui correspondent restent affichées. Ouvrez une table pour lire ses colonnes.
 - **Télécharger** — « Télécharger le dictionnaire (CSV) » enregistre une ligne par colonne, pour un tableur ou un outil d'analyse de l'établissement.
 - **Règle** — Le dictionnaire ne contient aucune donnée : seulement des noms et des significations. « Ce que l'export laisse » dit quelles tables ou colonnes ne sortent pas, et pourquoi.
+
+### Écran « Constructeur de rapports » — web, `/constructeur-de-rapports`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données
+- **À quoi sert l'écran** — Composer vous-même un rapport sur les vues analytiques de l'établissement — demandes, occurrences planifiées, services rendus —, l'afficher, l'exporter en CSV ou l'enregistrer. Les usagers y sont pseudonymisés : aucun nom, aucun NAM, aucun texte clinique. Les vues et leurs colonnes sont celles du dictionnaire de données.
+- **Composer** — Choisissez une « Vue analytique », cochez les colonnes à montrer, puis « Ajouter un filtre » au besoin : colonne, comparaison (contient, égal à, au moins, au plus) et valeur — un jour AAAA-MM-JJ pour une date, « vrai » ou « faux » pour une case. Cochez « Compter les lignes par combinaison des colonnes choisies » pour obtenir un tableau de comptes.
+- **Afficher et exporter** — « Afficher le rapport » montre les 500 premières lignes ; « Exporter en CSV » en télécharge jusqu'à 50 000, ouvrables dans Excel.
+- **Enregistrer** — Nommez le rapport, puis « Enregistrer comme nouveau rapport ». Avec le droit de partage, il peut être montré à tout l'établissement. Un rapport ne garde que sa définition : l'ouvrir le recalcule avec les données du jour, sous vos droits. Seul son auteur le met à jour ou le supprime.
+- **En cas de difficulté** — « Constructeur non activé » : l'administration de l'établissement l'active par le paramètre « constructeurDeRapports » du module « rapports ». « Opération refusée » : le message dit quelle colonne, comparaison ou valeur corriger, ou que le nom est déjà pris.
 
 ### Écran « Extraction des données d'évaluation » — web, `/extraction`
 
