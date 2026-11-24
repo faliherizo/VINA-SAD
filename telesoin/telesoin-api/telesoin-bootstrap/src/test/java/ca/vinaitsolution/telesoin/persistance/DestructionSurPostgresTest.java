@@ -707,7 +707,12 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot H4 (114) : motifs des écarts de route; effacés avec l'établissement.
                         "justification_d_ecart_de_route",
                         // Lot E8 (116) : appels reliés aux occurrences; effacés avec l'établissement.
-                        "lien_appel_occurrence");
+                        "lien_appel_occurrence",
+                        // Critère 16.17 (117) : historiques des rattachements; effacés avec l'établissement.
+                        "historique_rattachement_usager", "historique_port_d_attache",
+                        // Les rattachements eux-mêmes portent le déclencheur qui les historise; leur effacement
+                        // reste permis, et rien n'est historisé pendant une destruction.
+                        "rattachement_usager", "port_d_attache");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

@@ -228,3 +228,5 @@ databaseChangeLog:
       file: db/changelog/115-modification-de-route.sql
   - include:
       file: db/changelog/116-appels-des-occurrences.sql
+  - include:
+      file: db/changelog/117-historique-des-rattachements.sql
