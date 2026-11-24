@@ -18,6 +18,8 @@ interface VueEntree {
   readonly dureeMillisecondes: number;
   /** Acte de l'exploitation de la plateforme sur cet établissement (DYN-SA-09). */
   readonly parLaPlateforme?: boolean;
+  /** Ce que l'acte a produit, s'il le précise : la clé d'un export chiffré, par exemple (ADR-0083). */
+  readonly precision?: string | null;
 }
 
 /** État de la chaîne d'empreintes du journal (ADR-0013). */
@@ -175,7 +177,12 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
                         <span class="ts-badge ts-badge--information">Plateforme</span>
                       }
                     </td>
-                    <td>{{ entree.libelleActe }}</td>
+                    <td>
+                      {{ entree.libelleActe }}
+                      @if (entree.precision) {
+                        <span class="precision-de-l-acte">{{ entree.precision }}</span>
+                      }
+                    </td>
                     <td class="ts-chiffres">{{ entree.usager ?? '—' }}</td>
                     <td>
                       <span class="ts-badge" [class.ts-badge--urgente]="!entree.reussi">
@@ -202,6 +209,14 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
   styles: `
     .bloc {
       margin-top: var(--ts-espace-5);
+    }
+
+    /* Une empreinte de clé est un mot de 40 signes : sans coupure, elle déborderait sur téléphone. */
+    .precision-de-l-acte {
+      display: block;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+      overflow-wrap: anywhere;
     }
 
     .rangee {

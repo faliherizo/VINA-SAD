@@ -9,7 +9,9 @@ import ca.vinaitsolution.telesoin.domain.donnees.ContenuDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotPaquetsDeDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.FichierDuPaquet;
+import ca.vinaitsolution.telesoin.domain.donnees.CleEnregistree;
 import ca.vinaitsolution.telesoin.domain.donnees.FinDeContrat;
+import ca.vinaitsolution.telesoin.domain.donnees.FormeDeLArchive;
 import ca.vinaitsolution.telesoin.domain.donnees.PaquetDeDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.SituationDeLExtraction;
@@ -66,8 +68,11 @@ class FinDeContratApplicationTest {
     private final FinsDeContratEnMemoire finsDeContrat = new FinsDeContratEnMemoire();
     private final Paquets paquets = new Paquets();
     private final Producteur producteur = new Producteur();
+    private final DoublesDuDestinataire.ClesEnMemoire cles = new DoublesDuDestinataire.ClesEnMemoire();
+    private final DoublesDuDestinataire.ChiffreurDEssai chiffreur = new DoublesDuDestinataire.ChiffreurDEssai();
     private final ConduireLaFinDeContrat conduire =
-            new ConduireLaFinDeContrat(producteur, paquets, finsDeContrat, horodatage);
+            new ConduireLaFinDeContrat(new ProductionPourLeDestinataire(producteur, cles, chiffreur), paquets,
+                    finsDeContrat, horodatage);
     private final AccuserReceptionDeFinDeContrat accuser = new AccuserReceptionDeFinDeContrat(finsDeContrat, horodatage);
 
     @BeforeEach
@@ -81,7 +86,7 @@ class FinDeContratApplicationTest {
 
     private VuePaquet produire() {
         conduire.verifierLaProduction(EXPLOITANT, "SQ-CN");
-        return conduire.produire(EXPLOITANT, "SQ-CN", new ByteArrayOutputStream());
+        return conduire.produire(EXPLOITANT, "SQ-CN", FormeDeLArchive.enClair(), new ByteArrayOutputStream());
     }
 
     private static AccuserReceptionDeFinDeContrat.Accuse demandeDAccuse(String empreinte) {
@@ -130,7 +135,7 @@ class FinDeContratApplicationTest {
         void produit() {
             ByteArrayOutputStream destination = new ByteArrayOutputStream();
 
-            VuePaquet paquet = conduire.produire(EXPLOITANT, "SQ-CN", destination);
+            VuePaquet paquet = conduire.produire(EXPLOITANT, "SQ-CN", FormeDeLArchive.enClair(), destination);
 
             assertThat(destination.toString(StandardCharsets.UTF_8)).isEqualTo("paquet de SQ-CN");
             assertThat(producteur.entetes).singleElement().satisfies(entete -> {
@@ -174,12 +179,28 @@ class FinDeContratApplicationTest {
 
             assertThatThrownBy(() -> conduire.verifierLaProduction(EXPLOITANT, "SQ-CN"))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà remis");
-            assertThatThrownBy(() -> conduire.produire(EXPLOITANT, "SQ-CN", new ByteArrayOutputStream()))
+            assertThatThrownBy(() -> conduire.produire(EXPLOITANT, "SQ-CN",
+                    FormeDeLArchive.enClair(), new ByteArrayOutputStream()))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThat(producteur.entetes).hasSize(1);
             assertThatThrownBy(() -> conduire.remettre(EXPLOITANT, "SQ-CN",
                     new ConduireLaFinDeContrat.RemiseDemandee(paquet.identifiant(), "Clé")))
                     .isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("ADR-0083 : le paquet de fin de contrat est chiffré pour la clé du destinataire de l'établissement")
+        void chiffrePourLeDestinataire() {
+            cles.enregistrer(new CleEnregistree(IdentifiantEtablissement.capitaleNationale(),
+                    DoublesDuDestinataire.cle(DoublesDuDestinataire.EMPREINTE_A), "admin", Instant.EPOCH));
+            ByteArrayOutputStream destination = new ByteArrayOutputStream();
+
+            FormeDeLArchive forme = conduire.verifierLaProduction(EXPLOITANT, "SQ-CN");
+            VuePaquet paquet = conduire.produire(EXPLOITANT, "SQ-CN", forme, destination);
+
+            assertThat(forme.destinataireEventuel()).contains(DoublesDuDestinataire.EMPREINTE_A);
+            assertThat(DoublesDuDestinataire.texte(destination)).isEqualTo("PGP[paquet de SQ-CN]");
+            assertThat(paquet.chiffrement().cleDuDestinataire()).isEqualTo("A".repeat(40));
         }
 
         @Test
@@ -195,7 +216,8 @@ class FinDeContratApplicationTest {
         void sansEngagement() {
             assertThatThrownBy(() -> conduire.consulter(EXPLOITANT, "SQ-AT"))
                     .isInstanceOf(RessourceIntrouvable.class).hasMessageContaining("« SQ-AT »");
-            assertThatThrownBy(() -> conduire.produire(EXPLOITANT, "SQ-AT", new ByteArrayOutputStream()))
+            assertThatThrownBy(() -> conduire.produire(EXPLOITANT, "SQ-AT",
+                    FormeDeLArchive.enClair(), new ByteArrayOutputStream()))
                     .isInstanceOf(RessourceIntrouvable.class);
         }
 
@@ -205,7 +227,8 @@ class FinDeContratApplicationTest {
             assertThatThrownBy(() -> conduire.consulter(ADMINISTRATION, "SQ-CN")).isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> conduire.verifierLaProduction(ADMINISTRATION, "SQ-CN"))
                     .isInstanceOf(AccesRefuse.class);
-            assertThatThrownBy(() -> conduire.produire(ADMINISTRATION, "SQ-CN", new ByteArrayOutputStream()))
+            assertThatThrownBy(() -> conduire.produire(ADMINISTRATION, "SQ-CN",
+                    FormeDeLArchive.enClair(), new ByteArrayOutputStream()))
                     .isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> conduire.remettre(ADMINISTRATION, "SQ-CN",
                     new ConduireLaFinDeContrat.RemiseDemandee(UUID.randomUUID(), "Clé")))

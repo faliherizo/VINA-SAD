@@ -66,6 +66,10 @@ public class EntreeJournalJpa {
     @Column(name = "provenance", updatable = false, length = 32)
     private String provenance;
 
+    // ADR-0083 : ce que l'acte a produit, s'il le précise (changelog 124).
+    @Column(name = "precision_de_l_acte", updatable = false, length = 255)
+    private String precision;
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
     public String getEtablissement() { return etablissement; }
@@ -92,4 +96,6 @@ public class EntreeJournalJpa {
     public void setEmpreinte(String empreinte) { this.empreinte = empreinte; }
     public String getProvenance() { return provenance; }
     public void setProvenance(String provenance) { this.provenance = provenance; }
+    public String getPrecision() { return precision; }
+    public void setPrecision(String precision) { this.precision = precision; }
 }

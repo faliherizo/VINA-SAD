@@ -61,6 +61,9 @@ public record MaillonDuJournal(long rang, EntreeJournal entree, Empreinte preced
         champ(forme, Long.toString(entree.dureeMillisecondes()));
         champ(forme, Boolean.toString(entree.reussi()));
         champ(forme, precedente.valeur());
+        // Ajoutée après coup (ADR-0083) et seulement si elle existe : une entrée sans précision garde exactement la
+        // forme de son scellement, et la chaîne déjà scellée reste vérifiable.
+        entree.precisionEventuelle().ifPresent(precision -> champ(forme, precision));
         return forme.toString();
     }
 

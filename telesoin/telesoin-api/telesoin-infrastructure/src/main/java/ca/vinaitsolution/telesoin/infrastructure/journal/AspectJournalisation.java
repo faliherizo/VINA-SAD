@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.journal;
 
 import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.journal.PrecisionAuJournal;
 import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
 import ca.vinaitsolution.telesoin.domain.journal.EntreeJournal;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -38,6 +39,8 @@ import org.springframework.stereotype.Component;
  *
  * <p>Un acte de l'exploitation qui désigne un établissement par {@link EtablissementVise} est versé
  * aussi au journal de cet établissement (DYN-SA-09).
+ *
+ * <p>Un acte réussi dont le résultat est une {@link PrecisionAuJournal} en reçoit la précision (ADR-0083).
  */
 @Aspect
 @Component
@@ -58,17 +61,18 @@ public class AspectJournalisation {
         Journalise annotation = annotationDe(point);
         Instant debut = horloge.instant();
         boolean reussi = false;
+        Object resultat = null;
         try {
-            Object resultat = point.proceed();
+            resultat = point.proceed();
             reussi = true;
             return resultat;
         } finally {
-            consigner(point, annotation, debut, reussi);
+            consigner(point, annotation, debut, reussi, resultat);
         }
     }
 
     private void consigner(ProceedingJoinPoint point, Journalise annotation, Instant debut,
-                           boolean reussi) {
+                           boolean reussi, Object resultat) {
         try {
             Optional<ContexteAutorisation> contexte = premierArgumentDeType(point,
                     ContexteAutorisation.class);
@@ -88,6 +92,9 @@ public class AspectJournalisation {
                     debut,
                     java.time.Duration.between(debut, fin).toMillis(),
                     reussi);
+            if (resultat instanceof PrecisionAuJournal precision) {
+                entree = entree.precisee(precision.precisionAuJournal());
+            }
             depotJournal.consigner(entree);
             if (reussi) {
                 verserALEtablissementVise(point, entree);

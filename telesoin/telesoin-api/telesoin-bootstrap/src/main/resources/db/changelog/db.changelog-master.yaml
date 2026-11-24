@@ -242,3 +242,5 @@ databaseChangeLog:
       file: db/changelog/122-services-declares-par-les-partenaires.sql
   - include:
       file: db/changelog/123-incompatibilites-de-permissions.sql
+  - include:
+      file: db/changelog/124-cle-du-destinataire-des-exports.sql

@@ -38,10 +38,11 @@ public class ConsulterLeJournal {
     /**
      * @param parLaPlateforme acte posé par l'exploitation de la plateforme sur cet établissement
      *                        (DYN-SA-09) — l'établissement d'origine n'est pas exposé, seulement le fait
+     * @param precision       ce que l'acte a produit, s'il le précise (ADR-0083); nulle sinon
      */
     public record VueEntree(Instant survenuA, String auteur, List<String> roles, String acte,
                             String libelleActe, String usager, boolean reussi,
-                            long dureeMillisecondes, boolean parLaPlateforme) {
+                            long dureeMillisecondes, boolean parLaPlateforme, String precision) {
     }
 
     @Journalise(ActeJournalise.CONSULTER_LE_JOURNAL)
@@ -59,6 +60,7 @@ public class ConsulterLeJournal {
                 entree.rolesDeLAuteur().stream().map(Role::name).sorted().toList(),
                 entree.acte().name(), entree.acte().libelle(),
                 entree.usagerEventuel().map(IdentifiantUsager::toString).orElse(null),
-                entree.reussi(), entree.dureeMillisecondes(), entree.provenanceEventuelle().isPresent());
+                entree.reussi(), entree.dureeMillisecondes(), entree.provenanceEventuelle().isPresent(),
+                entree.precisionEventuelle().orElse(null));
     }
 }

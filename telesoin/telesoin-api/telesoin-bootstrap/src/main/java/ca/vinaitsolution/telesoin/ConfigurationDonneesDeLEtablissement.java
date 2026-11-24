@@ -3,16 +3,24 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.application.donnees.AccuserReceptionDeFinDeContrat;
 import ca.vinaitsolution.telesoin.application.donnees.ConduireLaFinDeContrat;
 import ca.vinaitsolution.telesoin.application.donnees.ExporterLesDonnees;
+import ca.vinaitsolution.telesoin.application.donnees.GererLaCleDuDestinataire;
 import ca.vinaitsolution.telesoin.application.donnees.GererLesDemandesDeTransmission;
 import ca.vinaitsolution.telesoin.application.donnees.Horodatage;
+import ca.vinaitsolution.telesoin.application.donnees.ProductionPourLeDestinataire;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
+import ca.vinaitsolution.telesoin.domain.donnees.ChiffreurDArchive;
+import ca.vinaitsolution.telesoin.domain.donnees.DepotClesDuDestinataire;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotDemandesDeTransmission;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotFinsDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotPaquetsDeDonnees;
+import ca.vinaitsolution.telesoin.domain.donnees.LecteurDeClePublique;
 import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.infrastructure.donnees.ChiffreurOpenPgp;
+import ca.vinaitsolution.telesoin.infrastructure.donnees.LecteurDeClePubliqueOpenPgp;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
@@ -33,15 +41,40 @@ import org.springframework.context.annotation.Configuration;
 public class ConfigurationDonneesDeLEtablissement {
 
     private final Horodatage horodatage;
+    private final Clock horloge;
 
     public ConfigurationDonneesDeLEtablissement(Clock horloge, CalendrierDesEtablissements calendrier) {
+        this.horloge = horloge;
         this.horodatage = new Horodatage(horloge, UUID::randomUUID, calendrier);
     }
 
+    /** Chiffrement OpenPGP de l'archive pour la clé du destinataire (ADR-0083); aléatoire du système. */
+    @Bean
+    public ChiffreurDArchive chiffreurDArchive() {
+        return new ChiffreurOpenPgp(new SecureRandom(), horloge);
+    }
+
+    @Bean
+    public LecteurDeClePublique lecteurDeClePublique() {
+        return new LecteurDeClePubliqueOpenPgp(horloge);
+    }
+
+    @Bean
+    public GererLaCleDuDestinataire gererLaCleDuDestinataire(LecteurDeClePublique lecteur,
+                                                             DepotClesDuDestinataire cles) {
+        return new GererLaCleDuDestinataire(lecteur, cles, horodatage);
+    }
+
+    /*
+     * La production pour le destinataire n'est pas un bean : elle n'a pas de contexte d'autorisation à garder, et
+     * chaque cas d'utilisation qui produit un paquet reçoit la sienne, sans état.
+     */
     @Bean
     public ExporterLesDonnees exporterLesDonnees(ProducteurDePaquet producteur, DepotPaquetsDeDonnees paquets,
-                                                 DepotDemandesDeTransmission demandes) {
-        return new ExporterLesDonnees(producteur, paquets, demandes, horodatage);
+                                                 DepotDemandesDeTransmission demandes, DepotClesDuDestinataire cles,
+                                                 ChiffreurDArchive chiffreur) {
+        return new ExporterLesDonnees(new ProductionPourLeDestinataire(producteur, cles, chiffreur), paquets, demandes,
+                horodatage);
     }
 
     @Bean
@@ -58,8 +91,10 @@ public class ConfigurationDonneesDeLEtablissement {
 
     @Bean
     public ConduireLaFinDeContrat conduireLaFinDeContrat(ProducteurDePaquet producteur, DepotPaquetsDeDonnees paquets,
-                                                         DepotFinsDeContrat finsDeContrat) {
-        return new ConduireLaFinDeContrat(producteur, paquets, finsDeContrat, horodatage);
+                                                         DepotFinsDeContrat finsDeContrat, DepotClesDuDestinataire cles,
+                                                         ChiffreurDArchive chiffreur) {
+        return new ConduireLaFinDeContrat(new ProductionPourLeDestinataire(producteur, cles, chiffreur), paquets,
+                finsDeContrat, horodatage);
     }
 
     @Bean

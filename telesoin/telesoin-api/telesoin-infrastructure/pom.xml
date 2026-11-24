@@ -148,6 +148,25 @@
       <artifactId>azure-storage-blob</artifactId>
       <version>12.29.1</version>
     </dependency>
+    <!-- Archive d'export chiffrée pour la clé publique du destinataire (Devis 20.2, 22.1; ADR-0083) : OpenPGP
+         (RFC 4880), déchiffrable par GnuPG. bcpg 1.78, seule version disponible hors ligne. Son POM omet bcutil, dont
+         il a besoin depuis 1.78 (identifiants de courbes) : bcutil et bcprov sont donc déclarés, à la révision
+         corrective 1.78.1, la seule de bcutil disponible hors ligne. -->
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcpg-jdk18on</artifactId>
+      <version>1.78</version>
+    </dependency>
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcutil-jdk18on</artifactId>
+      <version>1.78.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcprov-jdk18on</artifactId>
+      <version>1.78.1</version>
+    </dependency>
     <!-- Bac à sable du service de clés : l'émulateur Azure Key Vault « Lowkey Vault », en conteneur (ADR-0060). -->
     <dependency>
       <groupId>com.github.nagyesta.lowkey-vault</groupId>

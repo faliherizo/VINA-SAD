@@ -137,6 +137,7 @@ public class DepotJournalJpa implements DepotJournal, ChaineDuJournal {
         entite.setEmpreintePrecedente(maillon.precedente().valeur());
         entite.setEmpreinte(maillon.empreinte().valeur());
         entite.setProvenance(entree.provenanceEventuelle().map(IdentifiantEtablissement::code).orElse(null));
+        entite.setPrecision(entree.precisionEventuelle().orElse(null));
         entite.setId(entree.identifiant());
         entite.setEtablissement(entree.etablissement().code());
         entite.setAuteur(entree.auteur());
@@ -169,6 +170,7 @@ public class DepotJournalJpa implements DepotJournal, ChaineDuJournal {
                 entite.getSurvenuA(),
                 entite.getDureeMillisecondes(),
                 entite.isReussi(),
-                entite.getProvenance() == null ? null : new IdentifiantEtablissement(entite.getProvenance()));
+                entite.getProvenance() == null ? null : new IdentifiantEtablissement(entite.getProvenance()),
+                entite.getPrecision());
     }
 }

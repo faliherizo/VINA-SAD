@@ -26,7 +26,8 @@ class RedactionCsvDuJournalTest {
     private static VueEntree entree(String auteur, String usager, boolean reussi, boolean plateforme) {
         return new VueEntree(Instant.parse("2026-11-17T14:02:11Z"), auteur,
                 List.of("ROLE_TS_INSCRIPTION", "ROLE_TS_INTERVENANT"), "CONSULTER_DOSSIER",
-                "Consultation d'un dossier", usager, reussi, 18, plateforme);
+                "Consultation d'un dossier", usager, reussi, 18, plateforme,
+                plateforme ? "Archive chiffrée pour la clé ABCD" : null);
     }
 
     @Test
@@ -43,12 +44,12 @@ class RedactionCsvDuJournalTest {
         assertThat(reponse.getHeader("Content-Disposition"))
                 .isEqualTo("attachment; filename=\"journal-SQ-CN.csv\"");
         assertThat(reponse.getContentAsString()).isEqualTo("﻿"
-                + "survenu_a;auteur;roles;acte;libelle_acte;dossier;issue;duree_ms;par_la_plateforme\r\n"
+                + "survenu_a;auteur;roles;acte;libelle_acte;dossier;issue;duree_ms;par_la_plateforme;precision\r\n"
                 + "2026-11-17T09:02:11-05:00;inf.tremblay;ROLE_TS_INSCRIPTION ROLE_TS_INTERVENANT;"
                 + "CONSULTER_DOSSIER;Consultation d'un dossier;44444444-4444-4444-8444-444444444444;"
-                + "accordé;18;non\r\n"
+                + "accordé;18;non;\r\n"
                 + "2026-11-17T09:02:11-05:00;exploitation;ROLE_TS_INSCRIPTION ROLE_TS_INTERVENANT;"
-                + "CONSULTER_DOSSIER;Consultation d'un dossier;;refusé;18;oui\r\n");
+                + "CONSULTER_DOSSIER;Consultation d'un dossier;;refusé;18;oui;Archive chiffrée pour la clé ABCD\r\n");
     }
 
     @Test

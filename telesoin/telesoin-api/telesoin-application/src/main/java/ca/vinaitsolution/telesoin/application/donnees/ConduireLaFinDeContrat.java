@@ -2,13 +2,12 @@ package ca.vinaitsolution.telesoin.application.donnees;
 
 import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
-import ca.vinaitsolution.telesoin.domain.donnees.ContenuDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotFinsDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotPaquetsDeDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.FinDeContrat;
+import ca.vinaitsolution.telesoin.domain.donnees.FormeDeLArchive;
 import ca.vinaitsolution.telesoin.domain.donnees.PaquetDeDonnees;
-import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -28,7 +27,8 @@ import java.util.UUID;
  * est celle du fournisseur (« le FOURNISSEUR doit procéder à l'extraction »), et les sessions de
  * l'établissement cessent à l'engagement de la clôture — personne de son côté ne pourrait plus le
  * faire. Le paquet est le même que celui de l'export complet (ADR-0014) : mêmes fichiers, même
- * dictionnaire, même manifeste et mêmes empreintes, produits par le même {@link ProducteurDePaquet}.
+ * dictionnaire, même manifeste et mêmes empreintes, produits par la même {@link ProductionPourLeDestinataire},
+ * et chiffrés de la même façon pour la clé du destinataire de l'établissement (ADR-0083).
  *
  * <p>Seul cas d'utilisation de ce contexte qui franchit la cloison des établissements, et il le fait
  * au même titre que le registre des établissements : sur le rôle d'exploitation, réexigé à chaque
@@ -36,14 +36,14 @@ import java.util.UUID;
  */
 public class ConduireLaFinDeContrat {
 
-    private final ProducteurDePaquet producteur;
+    private final ProductionPourLeDestinataire production;
     private final DepotPaquetsDeDonnees paquets;
     private final DepotFinsDeContrat finsDeContrat;
     private final Horodatage horodatage;
 
-    public ConduireLaFinDeContrat(ProducteurDePaquet producteur, DepotPaquetsDeDonnees paquets,
+    public ConduireLaFinDeContrat(ProductionPourLeDestinataire production, DepotPaquetsDeDonnees paquets,
                                   DepotFinsDeContrat finsDeContrat, Horodatage horodatage) {
-        this.producteur = producteur;
+        this.production = production;
         this.paquets = paquets;
         this.finsDeContrat = finsDeContrat;
         this.horodatage = horodatage;
@@ -58,23 +58,28 @@ public class ConduireLaFinDeContrat {
         return vue(engagee(code));
     }
 
-    /** Refuse, avant toute écriture, une production que {@link #produire} refuserait. */
-    public void verifierLaProduction(ContexteAutorisation contexte, String code) {
+    /**
+     * Refuse, avant toute écriture, une production que {@link #produire} refuserait, et en annonce la forme :
+     * chiffrée pour la clé du destinataire que l'établissement a enregistrée, ou en clair (ADR-0083).
+     */
+    public FormeDeLArchive verifierLaProduction(ContexteAutorisation contexte, String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
-        engagee(code).exigerQueLaRemiseResteAFaire();
+        FinDeContrat fin = engagee(code);
+        fin.exigerQueLaRemiseResteAFaire();
+        return production.forme(fin.etablissement());
     }
 
     /** Écrit le paquet de l'établissement en clôture vers la destination et en garde la preuve. */
     @Journalise(ActeJournalise.EXPORTER_LES_DONNEES)
-    public VuePaquet produire(ContexteAutorisation contexte, @EtablissementVise String code, OutputStream destination) {
+    public VuePaquet produire(ContexteAutorisation contexte, @EtablissementVise String code, FormeDeLArchive annoncee,
+                              OutputStream destination) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         FinDeContrat fin = engagee(code);
         fin.exigerQueLaRemiseResteAFaire();
 
         EnTeteDuPaquet entete = new EnTeteDuPaquet(horodatage.nouvelIdentifiant(), fin.etablissement(),
                 horodatage.maintenant(), contexte.identifiantUtilisateur());
-        ContenuDuPaquet contenu = producteur.produire(entete, destination);
-        PaquetDeDonnees paquet = new PaquetDeDonnees(entete, contenu, Optional.empty());
+        PaquetDeDonnees paquet = production.produire(entete, annoncee, Optional.empty(), destination);
         paquets.enregistrer(paquet);
         return VuePaquet.de(paquet);
     }

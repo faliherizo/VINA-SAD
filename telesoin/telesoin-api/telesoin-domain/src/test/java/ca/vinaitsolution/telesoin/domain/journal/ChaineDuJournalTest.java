@@ -116,6 +116,43 @@ class ChaineDuJournalTest {
                     .isNotEqualTo(forme);
             assertThat(MaillonDuJournal.formeCanonique(1, sansUsager, origine)).contains(";0:;");
         }
+
+        @Test
+        @DisplayName("ADR-0083 : la précision est scellée si elle existe; sans elle, la forme reste celle d'avant")
+        void precision() {
+            EntreeJournal e = entree("inf.tremblay");
+            EntreeJournal precisee = e.precisee("Archive chiffrée OpenPGP pour la clé ABC");
+            Empreinte origine = Empreinte.origine();
+            String forme = MaillonDuJournal.formeCanonique(1, e, origine);
+
+            assertThat(forme).endsWith(origine.valeur() + ";");
+            assertThat(MaillonDuJournal.formeCanonique(1, precisee, origine))
+                    .isEqualTo(forme + "40:Archive chiffrée OpenPGP pour la clé ABC;");
+            assertThat(precisee.precisionEventuelle()).contains("Archive chiffrée OpenPGP pour la clé ABC");
+            assertThat(precisee.reproduitePour(EXPLOITATION, e.identifiant()).precisionEventuelle())
+                    .isEqualTo(precisee.precisionEventuelle());
+            assertThat(e.precisionEventuelle()).isEmpty();
+            EntreeJournal deProvenance = new EntreeJournal(e.identifiant(), CAPITALE, e.auteur(), e.rolesDeLAuteur(),
+                    e.acte(), e.usagerConcerne(), e.survenuA(), e.dureeMillisecondes(), true, EXPLOITATION);
+            assertThat(deProvenance.provenanceEventuelle()).contains(EXPLOITATION);
+            assertThat(deProvenance.precisionEventuelle()).isEmpty();
+
+            MaillonDuJournal scelle = TeteDeChaine.origine().sceller(precisee, SHA256);
+            assertThat(scelle.estIntegre(SHA256)).isTrue();
+            MaillonDuJournal altere = new MaillonDuJournal(1, e.precisee("Archive en clair"), scelle.precedente(),
+                    scelle.empreinte());
+            assertThat(altere.estIntegre(SHA256)).isFalse();
+        }
+
+        @Test
+        @DisplayName("une précision vide ou de plus de 255 signes est refusée")
+        void precisionBornee() {
+            EntreeJournal e = entree("inf.tremblay");
+            assertThat(e.precisee("x".repeat(EntreeJournal.PRECISION_MAXIMALE)).precisionEventuelle()).isPresent();
+            assertThatThrownBy(() -> e.precisee(" ")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> e.precisee("x".repeat(EntreeJournal.PRECISION_MAXIMALE + 1)))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
     }
 
     @Nested

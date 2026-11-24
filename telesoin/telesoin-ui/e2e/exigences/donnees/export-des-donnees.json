@@ -58,6 +58,24 @@
       ]
     }
   },
+  "cleDuDestinataire": {
+    "armure": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmQGNBGdDestinataireDeLOrganismeExempleSimuleRSA3072\n=AbCd\n-----END PGP PUBLIC KEY BLOCK-----",
+    "cleFaible": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmQENBGdCleRSA2048TropFaible\n=EfGh\n-----END PGP PUBLIC KEY BLOCK-----",
+    "refus": "Clé trop faible : RSA de 2048 bits; il en faut au moins 3072.",
+    "vue": {
+      "empreinte": "7A1C4E9B0D3F6A2C8E5B1D4F7A0C3E6B9D2F5A8C",
+      "algorithme": "RSA",
+      "bits": 3072,
+      "enregistreePar": "admin.cn",
+      "enregistreeA": "2026-11-17T15:00:00Z"
+    },
+    "fichier": "donnees-SQ-CN-2026-11-17.zip.gpg",
+    "chiffrement": {
+      "cleDuDestinataire": "7A1C4E9B0D3F6A2C8E5B1D4F7A0C3E6B9D2F5A8C",
+      "empreinte": "5f4e3d2c1b0a99887766554433221100ffeeddccbbaa00998877665544332211",
+      "octets": 19137024
+    }
+  },
   "nouvelleDemande": {
     "objet": "Dossiers de santé des usagers de Québec",
     "recueLe": "2026-11-16",

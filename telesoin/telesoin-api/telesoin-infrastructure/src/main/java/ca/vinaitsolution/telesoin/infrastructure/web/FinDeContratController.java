@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.donnees.ConduireLaFinDeContrat;
 import ca.vinaitsolution.telesoin.application.donnees.VueFinDeContrat;
+import ca.vinaitsolution.telesoin.domain.donnees.FormeDeLArchive;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -13,7 +14,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.util.UUID;
-import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -58,15 +58,13 @@ public class FinDeContratController {
     public void produire(HttpServletRequest requete, HttpServletResponse reponse, @PathVariable String code)
             throws IOException {
         ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
-        finDeContrat.verifierLaProduction(contexte, code);
+        FormeDeLArchive forme = finDeContrat.verifierLaProduction(contexte, code);
 
-        reponse.setContentType("application/zip");
         // Le paquet porte la date du jour de l'établissement qui le reçoit (DYN-05).
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
-        reponse.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"fin-de-contrat-%s-%s.zip\""
+        ReponseDArchive.preparer(reponse, forme, "fin-de-contrat-%s-%s"
                 .formatted(etablissement.code(), calendrier.aujourdHui(etablissement)));
-        reponse.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-        finDeContrat.produire(contexte, code, reponse.getOutputStream());
+        finDeContrat.produire(contexte, code, forme, reponse.getOutputStream());
         reponse.flushBuffer();
     }
 

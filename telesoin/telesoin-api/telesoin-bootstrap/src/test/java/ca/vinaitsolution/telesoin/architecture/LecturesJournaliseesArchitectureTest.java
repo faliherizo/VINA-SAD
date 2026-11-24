@@ -210,6 +210,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("ExporterLesDonnees.verifier", GARDE + "; l'export est journalisé (EXPORTER_LES_DONNEES)"),
             Map.entry("ExporterLesDonnees.lister", REGISTRE_DES_DONNEES),
             Map.entry("GererLesDemandesDeTransmission.lister", REGISTRE_DES_DONNEES),
+            Map.entry("GererLaCleDuDestinataire.consulter", "empreinte, algorithme et date de la clé publique du "
+                    + "destinataire (ADR-0083) : aucun renseignement de santé; son enregistrement est journalisé"),
             Map.entry("GererLeContenuEducatif.bibliotheque", CONFIGURATION),
             Map.entry("GererLeContenuEducatif.mesFiches", "fiches génériques lues par la personne à qui elles ont "
                     + "été remises; la remise est journalisée (REMETTRE_FICHE_EDUCATIVE)"),

@@ -87,6 +87,7 @@ d'architecture avant le début de la release concernée.
 | [0080](ADR-0080-pieces-ouvertes-aux-partenaires.md) | Pièces jointes ouvertes une à une au partenaire mandaté, retirables; lues et téléchargées au portail tant que le mandat est en cours et l'usager consentant (Liquibase 121) | Devis 8.2, 8.4 | Lot I4 (US-432) | R1 |
 | [0081](ADR-0081-services-declares-par-les-partenaires.md) | Services rendus hors plan déclarés par le partenaire au portail, reconnus ou contestés motivés une fois par l'équipe (Liquibase 122) | Devis 8.5, 7.6 | Lot I5 (US-433) | R1 |
 | [0082](ADR-0082-separation-des-taches-et-matrice-des-roles.md) | Séparation des tâches : paires de permissions incompatibles déclarées par l'établissement, vérifiées à la composition des rôles et au cumul des attributions; matrice des rôles exportable en CSV (Liquibase 123) | Devis 18.8 | Lot 18.8 (US-434) | R1 |
+| [0083](ADR-0083-archive-chiffree-pour-le-destinataire.md) | Archive exportée chiffrée en OpenPGP (Bouncy Castle, déchiffrable par GnuPG) pour la clé publique du destinataire enregistrée par l'établissement, en clair sans clé; empreinte de la clé au journal (Liquibase 124) | Devis 20.2, 22.1, 22.3 | Lot 202 (US-435) | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

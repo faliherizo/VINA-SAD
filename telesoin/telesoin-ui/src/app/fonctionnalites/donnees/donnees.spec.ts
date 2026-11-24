@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { Donnees, VueDemande, VuePaquet } from './donnees';
+import { Donnees, VueCleDuDestinataire, VueDemande, VuePaquet } from './donnees';
 
 /** Données de l'établissement (FONC-S03, FONC-S04, FONC-T07) : export, manifeste, demandes. */
 describe('Écran des données de l’établissement', () => {
@@ -15,6 +15,11 @@ describe('Écran des données de l’établissement', () => {
   const paquets = urlApi('/api/administration/donnees/paquets');
   const demandes = urlApi('/api/administration/donnees/demandes');
   const exportation = urlApi('/api/administration/donnees/export');
+  const cle = urlApi('/api/administration/donnees/cle-du-destinataire');
+  const enVigueur: VueCleDuDestinataire = {
+    empreinte: '0123456789ABCDEF0123456789ABCDEF01234567', algorithme: 'RSA', bits: 4096,
+    enregistreePar: 'admin.cn', enregistreeA: '2026-11-20T15:00:00Z',
+  };
 
   const paquet: VuePaquet = {
     identifiant: 'p-1', produitA: '2026-11-17T15:00:00Z', produitPar: 'admin.cn', versionDuSchema: '045-dictionnaire-des-donnees',
@@ -38,9 +43,11 @@ describe('Écran des données de l’établissement', () => {
     fixture.detectChanges();
   }
 
-  async function charger(listePaquets: VuePaquet[], listeDemandes: VueDemande[]): Promise<void> {
+  async function charger(listePaquets: VuePaquet[], listeDemandes: VueDemande[],
+                         cleEnVigueur: VueCleDuDestinataire | null = null): Promise<void> {
     http.match(paquets).forEach((r) => r.flush(listePaquets));
     http.match(demandes).forEach((r) => r.flush(listeDemandes));
+    http.match((r) => r.url === cle && r.method === 'GET').forEach((r) => r.flush(cleEnVigueur));
     await stabiliser();
   }
 
@@ -61,10 +68,13 @@ describe('Écran des données de l’établissement', () => {
   it('dit qu’aucun paquet ni aucune demande n’existe encore, et survit à un échec de lecture', async () => {
     http.expectOne(paquets).flush(null, { status: 500, statusText: 'Erreur' });
     http.expectOne(demandes).flush([]);
+    http.expectOne(cle).flush(null, { status: 500, statusText: 'Erreur' });
     await stabiliser();
 
     expect(texte()).toContain('Aucun paquet produit pour l\'instant.');
     expect(texte()).toContain('Aucune demande consignée.');
+    expect(texte()).toContain('Aucune clé enregistrée : l\'archive est exportée en clair.');
+    expect(texte()).toContain('Exporter toutes les données (ZIP)');
   });
 
   it('rend le manifeste lisible : empreinte de l’archive, fichiers, lignes et empreintes', async () => {
@@ -161,6 +171,70 @@ describe('Écran des données de l’établissement', () => {
     await echoue;
     fixture.detectChanges();
     expect(texte()).toContain('Exporter toutes les données (ZIP)');
+  });
+
+  it('ADR-0083 : montre la clé en vigueur, groupée comme gpg l’affiche, et annonce une archive chiffrée', async () => {
+    await charger([{ ...paquet, chiffrement: { cleDuDestinataire: enVigueur.empreinte, empreinte: '9f'.repeat(32), octets: 4096 } },
+      { ...paquet, identifiant: 'p-0', demande: null }], [], enVigueur);
+
+    expect(texte()).toContain('0123 4567 89AB CDEF 0123 4567 89AB CDEF 0123 4567');
+    expect(texte()).toContain('RSA, 4096 bits');
+    expect(texte()).toContain('par admin.cn');
+    expect(texte()).toContain('L\'archive sera chiffrée pour la clé du destinataire');
+    expect(texte()).toContain('Exporter toutes les données (ZIP chiffré)');
+    expect(texte()).toContain('Remplacer la clé');
+    expect(texte()).toContain('Nouvelle clé publique (remplace la clé en vigueur)');
+    expect(texte()).toContain('9f'.repeat(32));
+    expect(texte()).toContain('fichier chiffré de 4 Ko');
+    expect(texte()).toContain('Remise en clair : aucune clé du destinataire n\'était enregistrée.');
+  });
+
+  it('enregistre la clé collée, l’annonce et vide le champ; la remplace ensuite', async () => {
+    await charger([], []);
+    const succes = spyOn(TestBed.inject(Notifications), 'succes');
+    (ecran['armure'] as unknown as { set(v: string): void }).set('-----BEGIN PGP PUBLIC KEY BLOCK-----');
+
+    const enregistrement = ecran['enregistrerLaCle'](new Event('submit') as never) as Promise<void>;
+    const requete = http.expectOne((r) => r.url === cle && r.method === 'PUT');
+    expect(requete.request.body).toEqual({ armure: '-----BEGIN PGP PUBLIC KEY BLOCK-----' });
+    requete.flush(enVigueur);
+    await enregistrement;
+    fixture.detectChanges();
+
+    expect(succes).toHaveBeenCalledWith('Clé du destinataire enregistrée.');
+    expect(texte()).toContain('Clé enregistrée. Empreinte : 0123 4567');
+    expect((ecran['armure'] as unknown as () => string)()).toBe('');
+
+    const remplacement = ecran['enregistrerLaCle'](new Event('submit') as never) as Promise<void>;
+    http.expectOne((r) => r.url === cle && r.method === 'PUT').flush({ ...enVigueur, empreinte: 'F'.repeat(40) });
+    await remplacement;
+    fixture.detectChanges();
+    expect(succes).toHaveBeenCalledWith('Clé du destinataire remplacée.');
+    expect(texte()).toContain('Clé remplacée.');
+  });
+
+  it('un refus dit quoi corriger sous le champ, relié à lui, et garde la saisie', async () => {
+    await charger([], []);
+    (ecran['armure'] as unknown as { set(v: string): void }).set('ssh-rsa AAAA');
+
+    const refus = ecran['enregistrerLaCle'](new Event('submit') as never) as Promise<void>;
+    http.expectOne((r) => r.url === cle && r.method === 'PUT')
+      .flush({ detail: 'Clé trop faible : RSA de 2048 bits; il en faut au moins 3072.' }, { status: 422, statusText: 'Refusé' });
+    await refus;
+    fixture.detectChanges();
+
+    const champ = (fixture.nativeElement as HTMLElement).querySelector('#cle-armure')!;
+    expect(champ.getAttribute('aria-invalid')).toBe('true');
+    expect(champ.getAttribute('aria-describedby')).toBe('cle-aide cle-erreur');
+    expect((fixture.nativeElement as HTMLElement).querySelector('#cle-erreur')!.textContent).toContain('il en faut au moins 3072');
+    expect((ecran['armure'] as unknown as () => string)()).toBe('ssh-rsa AAAA');
+
+    const panne = ecran['enregistrerLaCle'](new Event('submit') as never) as Promise<void>;
+    http.expectOne((r) => r.url === cle && r.method === 'PUT').flush(null, { status: 503, statusText: 'Indisponible' });
+    await panne;
+    fixture.detectChanges();
+    expect(texte()).toContain('vérifiez qu\'elle est copiée en entier');
+    expect((ecran['enregistrementEnCours'] as unknown as () => boolean)()).toBeFalse();
   });
 
   it('consigne une demande avec son objet, sa réception et le délai de l’organisme, puis vide le formulaire', async () => {

@@ -1,13 +1,12 @@
 package ca.vinaitsolution.telesoin.application.donnees;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
-import ca.vinaitsolution.telesoin.domain.donnees.ContenuDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.DemandeDeTransmission;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotDemandesDeTransmission;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotPaquetsDeDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
+import ca.vinaitsolution.telesoin.domain.donnees.FormeDeLArchive;
 import ca.vinaitsolution.telesoin.domain.donnees.PaquetDeDonnees;
-import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -31,37 +30,41 @@ import java.util.UUID;
  * <p>La décision d'accès est prise deux fois : par {@link #verifier}, avant que la réponse ne
  * commence (un refus doit pouvoir être un refus, non une archive tronquée), puis par
  * {@link #executer}, qui ne fait confiance à aucun appel antérieur.
+ *
+ * <p>L'archive est chiffrée pour la clé publique du destinataire que l'établissement a enregistrée, en clair s'il
+ * n'en a pas (Devis 20.2; ADR-0083). {@link #verifier} en annonce la forme, que le nom du fichier reprend.
  */
 public class ExporterLesDonnees {
 
-    private final ProducteurDePaquet producteur;
+    private final ProductionPourLeDestinataire production;
     private final DepotPaquetsDeDonnees paquets;
     private final DepotDemandesDeTransmission demandes;
     private final Horodatage horodatage;
 
-    public ExporterLesDonnees(ProducteurDePaquet producteur, DepotPaquetsDeDonnees paquets,
+    public ExporterLesDonnees(ProductionPourLeDestinataire production, DepotPaquetsDeDonnees paquets,
                               DepotDemandesDeTransmission demandes, Horodatage horodatage) {
-        this.producteur = producteur;
+        this.production = production;
         this.paquets = paquets;
         this.demandes = demandes;
         this.horodatage = horodatage;
     }
 
-    /** Refuse, avant toute écriture, un export que {@link #executer} refuserait. */
-    public void verifier(ContexteAutorisation contexte, Optional<UUID> demande) {
+    /** Refuse, avant toute écriture, un export que {@link #executer} refuserait, et en annonce la forme. */
+    public FormeDeLArchive verifier(ContexteAutorisation contexte, Optional<UUID> demande) {
         contexte.exigerPermission("plateforme.donnees.exporter", Role.ROLE_TS_ADMINISTRATION);
         demande.ifPresent(identifiant -> demandeEnAttente(contexte, identifiant));
+        return production.forme(contexte.etablissement());
     }
 
     @Journalise(ActeJournalise.EXPORTER_LES_DONNEES)
-    public VuePaquet executer(ContexteAutorisation contexte, Optional<UUID> demande, OutputStream destination) {
+    public VuePaquet executer(ContexteAutorisation contexte, Optional<UUID> demande, FormeDeLArchive annoncee,
+                              OutputStream destination) {
         contexte.exigerPermission("plateforme.donnees.exporter", Role.ROLE_TS_ADMINISTRATION);
         Optional<DemandeDeTransmission> servie = demande.map(identifiant -> demandeEnAttente(contexte, identifiant));
 
         EnTeteDuPaquet entete = new EnTeteDuPaquet(horodatage.nouvelIdentifiant(), contexte.etablissement(),
                 horodatage.maintenant(), contexte.identifiantUtilisateur());
-        ContenuDuPaquet contenu = producteur.produire(entete, destination);
-        PaquetDeDonnees paquet = new PaquetDeDonnees(entete, contenu, demande);
+        PaquetDeDonnees paquet = production.produire(entete, annoncee, demande, destination);
 
         paquets.enregistrer(paquet);
         servie.ifPresent(attente -> demandes.enregistrer(attente.remettre(paquet.remise())));

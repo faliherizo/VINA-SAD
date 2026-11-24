@@ -103,6 +103,7 @@ http GET /api/administration/comptes
 http GET /api/administration/cycles-de-vie
 http GET /api/administration/cycles-de-vie/permissions-exigibles
 http GET /api/administration/cycles-de-vie/{objet}
+http GET /api/administration/donnees/cle-du-destinataire
 http GET /api/administration/donnees/demandes
 http GET /api/administration/donnees/export
 http GET /api/administration/donnees/paquets
@@ -581,6 +582,7 @@ http POST /api/usagers/{identifiantUsager}/sante/medication/{identifiant}/arret
 http POST /api/usagers/{identifiantUsager}/sante/problemes
 http POST /api/usagers/{identifiantUsager}/sante/problemes/{identifiant}/erreur
 http POST /api/usagers/{identifiantUsager}/sante/problemes/{identifiant}/resolution
+http PUT /api/administration/donnees/cle-du-destinataire
 http PUT /api/administration/parametres/{module}/{cle}
 http PUT /api/administration/referentiels/{type}/valeurs/{id}
 http PUT /api/administration/roles/{id}

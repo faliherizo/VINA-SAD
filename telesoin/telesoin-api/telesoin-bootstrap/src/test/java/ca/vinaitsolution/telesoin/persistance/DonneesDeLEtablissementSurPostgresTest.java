@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -12,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.donnees.ClesOpenPgpDEssai;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLExport;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.SchemaDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.TableDuSchema;
@@ -154,6 +156,67 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
                         "attachment; filename=\"donnees-" + etablissement.code() + "-" + LocalDate.now(
                                 java.time.ZoneId.of("America/Toronto")) + ".zip\""))
                 .andReturn().getResponse().getContentAsByteArray();
+    }
+
+    @Test
+    @DisplayName("ADR-0083 : la clé du destinataire s'enregistre; l'archive part chiffrée pour elle, et le journal le dit")
+    void archiveChiffreePourLeDestinataire() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+        ClesOpenPgpDEssai.Trousseau trousseau = ClesOpenPgpDEssai.rsa3072();
+        String cle = "/api/administration/donnees/cle-du-destinataire";
+        mvc.perform(administration(get(cle), ici)).andExpect(status().isNoContent());
+        mvc.perform(administration(put(cle), ici).content("{\"armure\":\"\"}")).andExpect(status().isBadRequest());
+        mvc.perform(administration(put(cle), ici).content(JSON.writeValueAsString(
+                        Map.of("armure", ClesOpenPgpDEssai.rsa(2048).armure()))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("trop faible")));
+        mvc.perform(administration(put(cle), ici).content(JSON.writeValueAsString(
+                        Map.of("armure", trousseau.armureSecrete()))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("clé privée")));
+        mvc.perform(en(put(cle), ici, "ROLE_TS_INTERVENANT").content(JSON.writeValueAsString(
+                Map.of("armure", trousseau.armure())))).andExpect(status().isForbidden());
+
+        String empreinte = HexFormat.of().withUpperCase().formatHex(trousseau.publique().getPublicKey().getFingerprint());
+        mvc.perform(administration(put(cle), ici).content(JSON.writeValueAsString(Map.of("armure", trousseau.armure()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.empreinte").value(empreinte))
+                .andExpect(jsonPath("$.algorithme").value("RSA"))
+                .andExpect(jsonPath("$.bits").value(3072))
+                .andExpect(jsonPath("$.enregistreePar").value("admin.donnees"));
+        mvc.perform(administration(get(cle), ici)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.empreinte").value(empreinte));
+        mvc.perform(administration(get(cle), voisin)).andExpect(status().isNoContent());
+
+        byte[] chiffre = mvc.perform(administration(get(EXPORT), ici))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/octet-stream"))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"donnees-" + ici.code() + "-"
+                        + LocalDate.now(java.time.ZoneId.of("America/Toronto")) + ".zip.gpg\""))
+                .andReturn().getResponse().getContentAsByteArray();
+        ClesOpenPgpDEssai.Dechiffre dechiffre = ClesOpenPgpDEssai.dechiffrer(chiffre, trousseau.secrete());
+
+        assertThat(dechiffre.integre()).isTrue();
+        assertThat(decompresser(dechiffre.contenu())).containsKeys("manifeste.json", "donnees/etablissement.csv");
+        JsonNode preuve = JSON.readTree(mvc.perform(administration(get("/api/administration/donnees/paquets"), ici))
+                .andReturn().getResponse().getContentAsString()).get(0);
+        assertThat(preuve.get("empreinte").asText()).isEqualTo(sha256(dechiffre.contenu()));
+        assertThat(preuve.at("/chiffrement/cleDuDestinataire").asText()).isEqualTo(empreinte);
+        assertThat(preuve.at("/chiffrement/empreinte").asText()).isEqualTo(sha256(chiffre));
+        assertThat(preuve.at("/chiffrement/octets").asLong()).isEqualTo(chiffre.length);
+        assertThat(jdbc.queryForList("select precision_de_l_acte from journal_utilisation where etablissement = ? "
+                + "and acte in ('EXPORTER_LES_DONNEES', 'ENREGISTRER_LA_CLE_DU_DESTINATAIRE') and reussi "
+                + "order by survenu_a", String.class, ici.code()))
+                .containsExactly("Clé du destinataire " + empreinte + " (RSA 3072 bits)",
+                        "Archive chiffrée OpenPGP pour la clé " + empreinte);
+        mvc.perform(en(get("/api/utilisation/journal/integrite"), ici, "ROLE_TS_ADMINISTRATION"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.integre").value(true));
+
+        // Sans clé, l'archive du voisin part en clair, comme avant, et le journal le précise.
+        decompresser(exporter(voisin, null));
+        assertThat(jdbc.queryForObject("select precision_de_l_acte from journal_utilisation where etablissement = ? "
+                + "and acte = 'EXPORTER_LES_DONNEES'", String.class, voisin.code())).startsWith("Archive en clair");
     }
 
     @Test

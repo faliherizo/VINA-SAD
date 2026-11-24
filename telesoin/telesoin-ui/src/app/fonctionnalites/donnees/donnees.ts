@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams, HttpResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
@@ -14,6 +14,22 @@ export interface VueFichier {
   readonly empreinte: string;
 }
 
+/** Le fichier chiffré remis (ADR-0083) : la clé de son destinataire, son empreinte SHA-256 et sa taille. */
+export interface VueChiffrement {
+  readonly cleDuDestinataire: string;
+  readonly empreinte: string;
+  readonly octets: number;
+}
+
+/** Clé publique OpenPGP du destinataire en vigueur (Devis 20.2, ADR-0083). */
+export interface VueCleDuDestinataire {
+  readonly empreinte: string;
+  readonly algorithme: string;
+  readonly bits: number;
+  readonly enregistreePar: string;
+  readonly enregistreeA: string;
+}
+
 /** Preuve d'un paquet produit : la plateforme ne garde pas le paquet, seulement ceci. */
 export interface VuePaquet {
   readonly identifiant: string;
@@ -25,6 +41,8 @@ export interface VuePaquet {
   readonly lignes: number;
   readonly demande?: string | null;
   readonly fichiers: readonly VueFichier[];
+  /** Absent ou nul : archive remise en clair. */
+  readonly chiffrement?: VueChiffrement | null;
 }
 
 export type SituationDeLaDemande = 'EN_COURS' | 'ECHEANCE_DEPASSEE' | 'REMISE_DANS_LE_DELAI' | 'REMISE_EN_RETARD';
@@ -55,6 +73,9 @@ const PREFIXE = '/api/administration/donnees';
  *
  * <p>Le registre consigne les demandes de transmission de l'organisme avec le délai qu'il a fixé;
  * un export fait « en réponse » à une demande en inscrit la remise, avec la date et l'empreinte.
+ *
+ * <p>Si l'administration a enregistré la clé publique OpenPGP du destinataire que l'organisme désigne,
+ * l'archive est chiffrée pour elle (Devis 20.2, 22.1; ADR-0083) et se déchiffre avec GnuPG.
  */
 @Component({
   selector: 'ts-donnees',
@@ -85,6 +106,14 @@ const PREFIXE = '/api/administration/donnees';
           d'authentification n'en font pas partie; le dictionnaire dit pourquoi. L'export est
           journalisé.
         </p>
+        <p class="explication forme-de-l-archive">
+          @if (cle(); as enVigueur) {
+            L'archive sera chiffrée pour la clé du destinataire d'empreinte
+            <code class="empreinte">{{ groupee(enVigueur.empreinte) }}</code> (fichier <code>.zip.gpg</code>).
+          } @else {
+            Aucune clé du destinataire n'est enregistrée : l'archive sera exportée en clair.
+          }
+        </p>
         <form class="rangee" (submit)="exporter($event)">
           <div class="ts-champ">
             <label class="ts-champ__intitule" for="donnees-demande">En réponse à une demande (facultatif)</label>
@@ -97,12 +126,68 @@ const PREFIXE = '/api/administration/donnees';
             </select>
           </div>
           <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="exportEnCours()">
-            {{ exportEnCours() ? 'Export en cours…' : 'Exporter toutes les données (ZIP)' }}
+            {{ exportEnCours() ? 'Export en cours…' : cle() ? 'Exporter toutes les données (ZIP chiffré)' : 'Exporter toutes les données (ZIP)' }}
           </button>
         </form>
         <!-- Durable, non passagère : une confirmation qui s'efface peut disparaître avant d'être
              lue (WCAG 2.2.1). -->
         <p class="precision confirmation" role="status">{{ dernierExport() }}</p>
+      </div>
+    </section>
+
+    <section class="ts-carte bloc" aria-labelledby="titre-cle">
+      <div class="ts-carte__entete">
+        <h2 id="titre-cle">Clé publique du destinataire</h2>
+      </div>
+      <div class="ts-carte__corps">
+        <p class="explication">
+          Enregistrez la clé publique OpenPGP du destinataire que l'organisme désigne : chaque archive
+          exportée ensuite est chiffrée pour elle (OpenPGP, AES-256 avec contrôle d'intégrité), et seul
+          le détenteur de la clé privée l'ouvre, par exemple avec
+          <code>gpg --output donnees.zip --decrypt donnees.zip.gpg</code>. Exigé : RSA d'au moins
+          3072 bits ou courbe elliptique d'au moins 256 bits. Ne collez jamais la clé privée.
+        </p>
+        @if (cle(); as enVigueur) {
+          <dl class="cle-en-vigueur">
+            <div>
+              <dt>Empreinte de la clé en vigueur</dt>
+              <dd><code class="empreinte">{{ groupee(enVigueur.empreinte) }}</code></dd>
+            </div>
+            <div>
+              <dt>Algorithme</dt>
+              <dd>{{ enVigueur.algorithme }}, {{ enVigueur.bits }} bits</dd>
+            </div>
+            <div>
+              <dt>Enregistrée</dt>
+              <dd>le {{ enVigueur.enregistreeA | date: 'yyyy-MM-dd HH:mm' }} par {{ enVigueur.enregistreePar }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <p class="vide">Aucune clé enregistrée : l'archive est exportée en clair.</p>
+        }
+        <form class="formulaire-cle" (submit)="enregistrerLaCle($event)">
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="cle-armure">
+              {{ cle() ? 'Nouvelle clé publique (remplace la clé en vigueur)' : 'Clé publique OpenPGP du destinataire' }}
+            </label>
+            <span id="cle-aide" class="ts-champ__aide">
+              Du début « -----BEGIN PGP PUBLIC KEY BLOCK----- » à la ligne de fin, par exemple la sortie de
+              <code>gpg --armor --export</code>.
+            </span>
+            <textarea id="cle-armure" class="ts-champ__controle armure" rows="6" required maxlength="65536"
+                      spellcheck="false" autocomplete="off"
+                      [attr.aria-invalid]="erreurCle() ? 'true' : null"
+                      [attr.aria-describedby]="erreurCle() ? 'cle-aide cle-erreur' : 'cle-aide'"
+                      [value]="armure()" (input)="armure.set($any($event.target).value)"></textarea>
+            @if (erreurCle()) {
+              <span id="cle-erreur" class="ts-champ__aide ts-champ__aide--erreur">{{ erreurCle() }}</span>
+            }
+          </div>
+          <button type="submit" class="ts-bouton" [disabled]="enregistrementEnCours()">
+            {{ cle() ? 'Remplacer la clé' : 'Enregistrer la clé' }}
+          </button>
+        </form>
+        <p class="ts-lecteur-ecran" role="status">{{ annonceCle() }}</p>
       </div>
     </section>
 
@@ -113,7 +198,8 @@ const PREFIXE = '/api/administration/donnees';
       <div class="ts-carte__corps">
         <p class="precision">
           La plateforme ne conserve pas les paquets. Pour vérifier un fichier reçu, comparez son
-          empreinte SHA-256 (par exemple <code>shasum -a 256 fichier.zip</code>) à celle inscrite ici.
+          empreinte SHA-256 (par exemple <code>shasum -a 256 fichier.zip</code>) à celle inscrite ici :
+          celle du fichier chiffré avant de le déchiffrer, celle de l'archive après.
         </p>
         @if (paquets().length === 0) {
           <p class="vide">Aucun paquet produit pour l'instant.</p>
@@ -132,6 +218,16 @@ const PREFIXE = '/api/administration/donnees';
                 <p class="precision">
                   Empreinte de l'archive : <code class="empreinte">{{ paquet.empreinte }}</code>
                 </p>
+                @if (paquet.chiffrement; as chiffrement) {
+                  <p class="precision">
+                    <span class="ts-badge ts-badge--succes">Chiffrée</span>
+                    pour la clé <code class="empreinte">{{ groupee(chiffrement.cleDuDestinataire) }}</code>;
+                    fichier chiffré de {{ kilooctets(chiffrement.octets) }}, empreinte
+                    <code class="empreinte">{{ chiffrement.empreinte }}</code>
+                  </p>
+                } @else {
+                  <p class="precision">Remise en clair : aucune clé du destinataire n'était enregistrée.</p>
+                }
                 <details>
                   <summary>Manifeste ({{ paquet.fichiers.length }} fichiers, schéma {{ paquet.versionDuSchema }})</summary>
                   <div class="tableau-defilant">
@@ -276,6 +372,40 @@ const PREFIXE = '/api/administration/donnees';
       display: none;
     }
 
+    .cle-en-vigueur {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--ts-espace-2);
+      margin: 0 0 var(--ts-espace-3);
+    }
+
+    .cle-en-vigueur dt {
+      font-weight: 600;
+    }
+
+    .cle-en-vigueur dd {
+      margin: 0;
+      min-width: 0;
+    }
+
+    .formulaire-cle {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      gap: var(--ts-espace-3);
+    }
+
+    .formulaire-cle .ts-champ {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .armure {
+      font-family: var(--ts-police-chiffres);
+      font-size: var(--ts-taille-s);
+      resize: vertical;
+    }
+
     /* Une empreinte est un seul mot de 64 signes : sans coupure, elle déborderait sur téléphone. */
     .empreinte {
       overflow-wrap: anywhere;
@@ -331,6 +461,12 @@ export class Donnees implements OnInit {
   protected readonly exportEnCours = signal(false);
   protected readonly dernierExport = signal('');
 
+  protected readonly cle = signal<VueCleDuDestinataire | null>(null);
+  protected readonly armure = signal('');
+  protected readonly erreurCle = signal('');
+  protected readonly enregistrementEnCours = signal(false);
+  protected readonly annonceCle = signal('');
+
   protected readonly objet = signal('');
   protected readonly recueLe = signal('');
   protected readonly echeance = signal('');
@@ -340,6 +476,42 @@ export class Donnees implements OnInit {
   ngOnInit(): void {
     void this.chargerLesPaquets();
     void this.chargerLesDemandes();
+    void this.chargerLaCle();
+  }
+
+  /** Enregistre la clé du destinataire, ou remplace celle en vigueur; un refus dit quoi corriger, sous le champ. */
+  protected async enregistrerLaCle(evenement: Event): Promise<void> {
+    evenement.preventDefault();
+    this.enregistrementEnCours.set(true);
+    this.erreurCle.set('');
+    const remplacement = this.cle() !== null;
+    try {
+      const cle = await firstValueFrom(this.http.put<VueCleDuDestinataire>(urlApi(`${PREFIXE}/cle-du-destinataire`), {
+        armure: this.armure(),
+      }));
+      this.cle.set(cle);
+      this.armure.set('');
+      this.annonceCle.set(`${remplacement ? 'Clé remplacée' : 'Clé enregistrée'}. Empreinte : ${Donnees.groupee(cle.empreinte)}.`);
+      this.notifications.succes(remplacement ? 'Clé du destinataire remplacée.' : 'Clé du destinataire enregistrée.');
+    } catch (erreur) {
+      this.erreurCle.set(Donnees.detail(erreur));
+    } finally {
+      this.enregistrementEnCours.set(false);
+    }
+  }
+
+  /** L'empreinte par groupes de quatre signes, comme gpg --fingerprint l'affiche, pour la comparer à l'œil. */
+  protected groupee(empreinte: string): string {
+    return Donnees.groupee(empreinte);
+  }
+
+  private static groupee(empreinte: string): string {
+    return empreinte.match(/.{1,4}/g)?.join(' ') ?? empreinte;
+  }
+
+  private static detail(erreur: unknown): string {
+    const detail = erreur instanceof HttpErrorResponse ? (erreur.error as { detail?: string } | null)?.detail : undefined;
+    return detail ?? 'La clé n\'a pas pu être enregistrée : vérifiez qu\'elle est copiée en entier.';
   }
 
   protected async exporter(evenement: Event): Promise<void> {
@@ -435,6 +607,11 @@ export class Donnees implements OnInit {
 
   private async chargerLesPaquets(): Promise<void> {
     this.paquets.set(await firstValueFrom(this.http.get<VuePaquet[]>(urlApi(`${PREFIXE}/paquets`))).catch(() => []));
+  }
+
+  private async chargerLaCle(): Promise<void> {
+    this.cle.set(await firstValueFrom(this.http.get<VueCleDuDestinataire | null>(urlApi(`${PREFIXE}/cle-du-destinataire`)))
+      .catch(() => null));
   }
 
   private async chargerLesDemandes(): Promise<void> {

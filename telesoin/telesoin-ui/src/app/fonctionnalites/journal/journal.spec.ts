@@ -22,7 +22,7 @@ describe('Écran du journal', () => {
         dureeMillisecondes: 4, parLaPlateforme: false },
       { survenuA: '2026-11-17T14:10:00Z', auteur: 'exploitation', roles: ['ROLE_TS_SUPER_ADMIN'], acte: 'ADMINISTRER_LES_MODULES',
         libelleActe: 'Activation ou désactivation d’un module', usager: null, reussi: true, dureeMillisecondes: 9,
-        parLaPlateforme: true },
+        parLaPlateforme: true, precision: 'Archive chiffrée OpenPGP pour la clé ABCD' },
     ],
     numeroPage: 0, taillePage: 25, total: 2,
   };
@@ -103,6 +103,8 @@ describe('Écran du journal', () => {
     expect(lignes[0].textContent).toContain('Refusé');
     expect(lignes[0].textContent).not.toContain('Plateforme');
     expect(lignes[1].textContent).toContain('Plateforme');
+    expect(lignes[0].querySelector('.precision-de-l-acte')).toBeNull();
+    expect(lignes[1].querySelector('.precision-de-l-acte')!.textContent).toContain('pour la clé ABCD');
   });
 
   it('exporte la période choisie, enregistre le fichier et le dit', async () => {

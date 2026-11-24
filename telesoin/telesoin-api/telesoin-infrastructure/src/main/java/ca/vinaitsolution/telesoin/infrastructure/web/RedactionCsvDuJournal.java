@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 final class RedactionCsvDuJournal {
 
     static final List<String> COLONNES = List.of("survenu_a", "auteur", "roles", "acte", "libelle_acte",
-            "dossier", "issue", "duree_ms", "par_la_plateforme");
+            "dossier", "issue", "duree_ms", "par_la_plateforme", "precision");
 
     private static final char SEPARATEUR = ';';
     private static final DateTimeFormatter DATE = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
@@ -58,7 +58,8 @@ final class RedactionCsvDuJournal {
                 entree.usager() == null ? "" : entree.usager(),
                 entree.reussi() ? "accordé" : "refusé",
                 Long.toString(entree.dureeMillisecondes()),
-                entree.parLaPlateforme() ? "oui" : "non")));
+                entree.parLaPlateforme() ? "oui" : "non",
+                entree.precision() == null ? "" : entree.precision())));
     }
 
     /** Termine le fichier — l'en-tête seul s'il n'y avait aucune entrée sur la période. */

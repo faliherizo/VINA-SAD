@@ -19,6 +19,9 @@ import donnees from './donnees/export-des-donnees.json' with { type: 'json' };
  * toutes ses données, librement; le manifeste se lit à l'écran; les demandes de l'organisme sont
  * consignées avec leur délai, et la remise s'inscrit quand l'export y répond.
  *
+ * <p>Devis 20.2, 22.1 (ADR-0083) : la clé publique du destinataire s'enregistre ici; l'archive est alors chiffrée
+ * pour elle. Que GnuPG la déchiffre est prouvé par DechiffrementParGnuPgTest.
+ *
  * <p>Que l'archive contienne toutes les tables de l'établissement et aucune ligne d'un autre, et que
  * ses empreintes soient exactes, est prouvé sur PostgreSQL (DonneesDeLEtablissementSurPostgresTest) :
  * ici, c'est ce que voit et peut faire l'administration.
@@ -101,6 +104,48 @@ test.describe('FONC-S03 — export complet des données, manifeste et demandes d
     await expect(page.getByLabel('En réponse à une demande (facultatif)').locator('option'))
       .toHaveCount(donnees.demandes.length);
     await verifierLAccessibilite(page, 'FONC-S03 — export confirmé, remise inscrite');
+  });
+
+  test('Devis 20.2 — une clé trop faible est refusée sous le champ, qui le signale; la saisie reste', async ({ page }) => {
+    await page.goto('/donnees');
+    const { cleFaible, refus } = donnees.cleDuDestinataire;
+    await expect(page.getByText("Aucune clé enregistrée : l'archive est exportée en clair.")).toBeVisible();
+
+    const champ = page.getByLabel('Clé publique OpenPGP du destinataire');
+    await champ.fill(cleFaible);
+    await page.getByRole('button', { name: 'Enregistrer la clé' }).click();
+
+    await expect(champ).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#cle-erreur')).toHaveText(refus);
+    await expect(champ).toHaveAccessibleDescription(/il en faut au moins 3072/);
+    await expect(champ).toHaveValue(cleFaible);
+    await verifierLAccessibilite(page, 'Devis 20.2 — clé du destinataire refusée');
+  });
+
+  test('Devis 20.2 — la clé enregistrée chiffre l’export : fichier .zip.gpg, preuve du chiffrement au paquet', async ({ page }) => {
+    await page.goto('/donnees');
+    const { armure, vue, fichier, chiffrement } = donnees.cleDuDestinataire;
+    const groupee = vue.empreinte.match(/.{4}/g)!.join(' ');
+
+    const envoi = page.waitForRequest((r) => r.url().endsWith('/cle-du-destinataire') && r.method() === 'PUT');
+    await page.getByLabel('Clé publique OpenPGP du destinataire').fill(armure);
+    await page.getByRole('button', { name: 'Enregistrer la clé' }).click();
+    expect((await envoi).postDataJSON()).toEqual({ armure });
+    await expect(page.getByRole('status').filter({ hasText: `Clé enregistrée. Empreinte : ${groupee}.` })).toBeAttached();
+    await expect(page.getByText(`${vue.algorithme}, ${vue.bits} bits`)).toBeVisible();
+    await expect(page.getByLabel('Nouvelle clé publique (remplace la clé en vigueur)')).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'Remplacer la clé' })).toBeVisible();
+    await verifierLAccessibilite(page, 'Devis 20.2 — clé du destinataire enregistrée');
+
+    const telechargement = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Exporter toutes les données (ZIP chiffré)' }).click();
+    const recu = await telechargement;
+    expect(recu.suggestedFilename()).toBe(fichier);
+    expect((await readFile((await recu.path())!))[0]).toBe(0xc1);
+    const preuve = page.getByRole('listitem').filter({ hasText: chiffrement.empreinte });
+    await expect(preuve).toContainText('Chiffrée');
+    await expect(preuve).toContainText(groupee);
+    await verifierLAccessibilite(page, 'Devis 20.2 — export chiffré');
   });
 
   for (const { nom, largeur, hauteur } of LARGEURS) {

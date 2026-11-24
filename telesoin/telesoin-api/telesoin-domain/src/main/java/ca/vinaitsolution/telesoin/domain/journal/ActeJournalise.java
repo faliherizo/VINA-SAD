@@ -93,6 +93,12 @@ public enum ActeJournalise {
      */
     EXPORTER_LES_DONNEES("Export complet des données de l'établissement", false),
 
+    /*
+     * Clé publique du destinataire des exports enregistrée ou remplacée (Devis 20.2; ADR-0083) : elle décide qui
+     * pourra lire les prochaines archives; son empreinte est précisée à l'entrée.
+     */
+    ENREGISTRER_LA_CLE_DU_DESTINATAIRE("Clé publique du destinataire des exports enregistrée", false),
+
     /* Demande de transmission de l'organisme inscrite au registre (FONC-S04, Contrat 10.23.03 d) vi)). */
     CONSIGNER_UNE_DEMANDE_DE_TRANSMISSION("Demande de transmission consignée", false),
 

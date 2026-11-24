@@ -1780,14 +1780,45 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     }
     await route.fulfill({ json: demandesDeTransmission });
   });
+  /*
+   * Devis 20.2 (ADR-0083) — clé publique du destinataire : aucune au départ; une clé « trop faible » est refusée
+   * avec le motif du serveur; une fois enregistrée, l'export rend un fichier .zip.gpg et son paquet porte la preuve
+   * du chiffrement — comme le fait le serveur.
+   */
+  let cleDuDestinataire: object | null = null;
+  await page.route('**/api/administration/donnees/cle-du-destinataire', async (route) => {
+    if (route.request().method() === 'PUT') {
+      const { armure } = route.request().postDataJSON() as { armure: string };
+      if (armure.trim() !== exportDesDonnees.cleDuDestinataire.armure) {
+        await route.fulfill({ status: 422, json: { title: 'Règle métier non respectée',
+          detail: exportDesDonnees.cleDuDestinataire.refus } });
+        return;
+      }
+      cleDuDestinataire = exportDesDonnees.cleDuDestinataire.vue;
+      await route.fulfill({ json: cleDuDestinataire });
+      return;
+    }
+    await route.fulfill(cleDuDestinataire ? { json: cleDuDestinataire } : { status: 204 });
+  });
   await page.route('**/api/administration/donnees/export**', async (route) => {
     const demande = new URL(route.request().url()).searchParams.get('demande');
-    const paquet = { ...exportDesDonnees.export.paquet, demande };
+    const chiffrement = cleDuDestinataire ? exportDesDonnees.cleDuDestinataire.chiffrement : null;
+    const paquet = { ...exportDesDonnees.export.paquet, demande, chiffrement };
     paquetsExportes.unshift(paquet);
     const servie = demandesDeTransmission.find((candidate) => candidate['identifiant'] === demande);
     if (servie) {
       servie['situation'] = 'REMISE_DANS_LE_DELAI';
       servie['remise'] = { paquet: paquet.identifiant, remiseA: paquet.produitA, empreinte: paquet.empreinte };
+    }
+    if (chiffrement) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/octet-stream',
+        headers: { 'Content-Disposition': `attachment; filename="${exportDesDonnees.cleDuDestinataire.fichier}"` },
+        // En-tête d'un message OpenPGP binaire : paquet de clé de session chiffrée (étiquette 1, nouveau format).
+        body: Buffer.from([0xc1, 0x00]),
+      });
+      return;
     }
     await route.fulfill({
       status: 200,

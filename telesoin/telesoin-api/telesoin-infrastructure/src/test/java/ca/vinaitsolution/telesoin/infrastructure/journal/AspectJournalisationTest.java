@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.journal.PrecisionAuJournal;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
 import ca.vinaitsolution.telesoin.domain.journal.EntreeJournal;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -44,6 +46,11 @@ class AspectJournalisationTest {
         @Journalise(ActeJournalise.CONSULTER_DOSSIER)
         public String consulter(ContexteAutorisation contexte, IdentifiantUsager usager) {
             return "dossier";
+        }
+
+        @Journalise(ActeJournalise.EXPORTER_LES_DONNEES)
+        public PrecisionAuJournal exporter(ContexteAutorisation contexte) {
+            return () -> "Archive chiffrée OpenPGP pour la clé ABCD";
         }
 
         @Journalise(ActeJournalise.CONSULTER_DOSSIER)
@@ -127,6 +134,17 @@ class AspectJournalisationTest {
             assertThat(entree.usagerConcerne()).isEqualTo(USAGER);
             assertThat(entree.reussi()).isTrue();
         });
+    }
+
+    @Test
+    @DisplayName("ADR-0083 : un résultat qui précise son acte en précise l'entrée; un autre la laisse sans précision")
+    void precision() {
+        Actes actes = actes();
+        actes.exporter(infirmiere());
+        actes.consulter(infirmiere(), USAGER);
+
+        assertThat(journal.entrees).extracting(EntreeJournal::precisionEventuelle).containsExactly(
+                Optional.of("Archive chiffrée OpenPGP pour la clé ABCD"), Optional.empty());
     }
 
     @Test

@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.DepotDemandesDeTransmission;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotPaquetsDeDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.FichierDuPaquet;
+import ca.vinaitsolution.telesoin.domain.donnees.FormeDeLArchive;
 import ca.vinaitsolution.telesoin.domain.donnees.PaquetDeDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.SituationDeLaDemande;
@@ -52,6 +53,7 @@ class DonneesDeLEtablissementApplicationTest {
     private static final IdentifiantEtablissement CAPITALE = IdentifiantEtablissement.capitaleNationale();
     private static final IdentifiantEtablissement ABITIBI = IdentifiantEtablissement.abitibiTemiscamingue();
     private static final Empreinte EMPREINTE = new Empreinte("b".repeat(64));
+    private static final FormeDeLArchive EN_CLAIR = FormeDeLArchive.enClair();
 
     private final AtomicInteger compteur = new AtomicInteger();
     private final Horodatage horodatage = new Horodatage(HORLOGE,
@@ -60,7 +62,12 @@ class DonneesDeLEtablissementApplicationTest {
     private final PaquetsEnMemoire paquets = new PaquetsEnMemoire();
     private final DemandesEnMemoire demandes = new DemandesEnMemoire();
     private final ProducteurDEssai producteur = new ProducteurDEssai();
-    private final ExporterLesDonnees exporter = new ExporterLesDonnees(producteur, paquets, demandes, horodatage);
+    private final DoublesDuDestinataire.ClesEnMemoire cles = new DoublesDuDestinataire.ClesEnMemoire();
+    private final DoublesDuDestinataire.ChiffreurDEssai chiffreur = new DoublesDuDestinataire.ChiffreurDEssai();
+    private final ExporterLesDonnees exporter = new ExporterLesDonnees(
+            new ProductionPourLeDestinataire(producteur, cles, chiffreur), paquets, demandes, horodatage);
+    private final GererLaCleDuDestinataire cleDuDestinataire = new GererLaCleDuDestinataire(
+            new DoublesDuDestinataire.LecteurDEssai(), cles, horodatage);
     private final GererLesDemandesDeTransmission registre = new GererLesDemandesDeTransmission(demandes, horodatage);
 
     /** L'Abitibi est à l'heure de Kiritimati (DYN-05) : au même instant, un jour d'avance sur Toronto. */
@@ -91,7 +98,7 @@ class DonneesDeLEtablissementApplicationTest {
         void exporte() {
             ByteArrayOutputStream destination = new ByteArrayOutputStream();
 
-            VuePaquet vue = exporter.executer(administration(CAPITALE), Optional.empty(), destination);
+            VuePaquet vue = exporter.executer(administration(CAPITALE), Optional.empty(), EN_CLAIR, destination);
 
             assertThat(destination.toString(StandardCharsets.UTF_8)).isEqualTo("paquet de SQ-CN");
             assertThat(producteur.entetes).singleElement().satisfies(entete -> {
@@ -117,7 +124,7 @@ class DonneesDeLEtablissementApplicationTest {
 
             exporter.verifier(administration(CAPITALE), Optional.of(demande.identifiant()));
             VuePaquet paquet = exporter.executer(administration(CAPITALE), Optional.of(demande.identifiant()),
-                    new ByteArrayOutputStream());
+                    EN_CLAIR, new ByteArrayOutputStream());
 
             assertThat(paquet.demande()).isEqualTo(demande.identifiant());
             VueDemande remise = registre.lister(administration(CAPITALE)).get(0);
@@ -131,12 +138,12 @@ class DonneesDeLEtablissementApplicationTest {
         void dejaRemise() {
             VueDemande demande = registre.consigner(administration(CAPITALE), termes());
             Optional<UUID> visee = Optional.of(demande.identifiant());
-            exporter.executer(administration(CAPITALE), visee, new ByteArrayOutputStream());
+            exporter.executer(administration(CAPITALE), visee, EN_CLAIR, new ByteArrayOutputStream());
 
             assertThatThrownBy(() -> exporter.verifier(administration(CAPITALE), visee))
                     .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> exporter.executer(administration(CAPITALE), visee, new ByteArrayOutputStream()))
-                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> exporter.executer(administration(CAPITALE), visee, EN_CLAIR,
+                    new ByteArrayOutputStream())).isInstanceOf(RegleMetierViolee.class);
             assertThat(producteur.entetes).hasSize(1);
         }
 
@@ -148,8 +155,8 @@ class DonneesDeLEtablissementApplicationTest {
 
             assertThatThrownBy(() -> exporter.verifier(administration(CAPITALE), visee))
                     .isInstanceOf(RessourceIntrouvable.class);
-            assertThatThrownBy(() -> exporter.executer(administration(CAPITALE), visee, new ByteArrayOutputStream()))
-                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> exporter.executer(administration(CAPITALE), visee, EN_CLAIR,
+                    new ByteArrayOutputStream())).isInstanceOf(RessourceIntrouvable.class);
             assertThat(producteur.entetes).isEmpty();
         }
 
@@ -158,8 +165,8 @@ class DonneesDeLEtablissementApplicationTest {
         void sansPermission() {
             Optional<UUID> aucune = Optional.empty();
             assertThatThrownBy(() -> exporter.verifier(intervenant(), aucune)).isInstanceOf(AccesRefuse.class);
-            assertThatThrownBy(() -> exporter.executer(intervenant(), aucune, new ByteArrayOutputStream()))
-                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> exporter.executer(intervenant(), aucune, EN_CLAIR,
+                    new ByteArrayOutputStream())).isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> exporter.lister(intervenant())).isInstanceOf(AccesRefuse.class);
             assertThat(producteur.entetes).isEmpty();
         }
@@ -173,6 +180,97 @@ class DonneesDeLEtablissementApplicationTest {
 
             assertThatThrownBy(() -> exporter.lister(sansLaPermission)).isInstanceOf(AccesRefuse.class);
             assertThat(exporter.lister(avecLaPermission)).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("Archive chiffrée pour la clé du destinataire (Devis 20.2, ADR-0083)")
+    class Chiffrement {
+
+        @Test
+        @DisplayName("sans clé, l'archive est annoncée et écrite en clair, comme avant; le journal le précise")
+        void sansCleEnClair() {
+            FormeDeLArchive forme = exporter.verifier(administration(CAPITALE), Optional.empty());
+            ByteArrayOutputStream destination = new ByteArrayOutputStream();
+
+            VuePaquet vue = exporter.executer(administration(CAPITALE), Optional.empty(), forme, destination);
+
+            assertThat(forme.estChiffree()).isFalse();
+            assertThat(DoublesDuDestinataire.texte(destination)).isEqualTo("paquet de SQ-CN");
+            assertThat(vue.chiffrement()).isNull();
+            assertThat(vue.precisionAuJournal()).startsWith("Archive en clair");
+            assertThat(chiffreur.cles).isEmpty();
+        }
+
+        @Test
+        @DisplayName("avec une clé, l'archive entière passe par le chiffreur, pour cette clé, et la preuve le garde")
+        void avecCleChiffree() {
+            cleDuDestinataire.enregistrer(administration(CAPITALE), "A");
+            FormeDeLArchive forme = exporter.verifier(administration(CAPITALE), Optional.empty());
+            ByteArrayOutputStream destination = new ByteArrayOutputStream();
+
+            VuePaquet vue = exporter.executer(administration(CAPITALE), Optional.empty(), forme, destination);
+
+            assertThat(forme.destinataireEventuel()).contains(DoublesDuDestinataire.EMPREINTE_A);
+            assertThat(DoublesDuDestinataire.texte(destination)).isEqualTo("PGP[paquet de SQ-CN]");
+            assertThat(vue.chiffrement()).isEqualTo(new VuePaquet.VueChiffrement(
+                    DoublesDuDestinataire.EMPREINTE_A.valeur(), DoublesDuDestinataire.EMPREINTE_DU_CHIFFRE.valeur(), 42));
+            assertThat(vue.empreinte()).as("la remise reste l'empreinte du ZIP").isEqualTo(EMPREINTE.valeur());
+            assertThat(vue.precisionAuJournal()).isEqualTo("Archive chiffrée OpenPGP pour la clé " + "A".repeat(40));
+            assertThat(exporter.lister(administration(CAPITALE))).containsExactly(vue);
+        }
+
+        @Test
+        @DisplayName("la clé d'un établissement ne chiffre pas l'archive d'un autre")
+        void cloisonnee() {
+            cleDuDestinataire.enregistrer(administration(ABITIBI), "A");
+
+            assertThat(exporter.verifier(administration(CAPITALE), Optional.empty()).estChiffree()).isFalse();
+        }
+
+        @Test
+        @DisplayName("une clé remplacée entre l'annonce et l'écriture fait refuser l'export, avant le premier octet")
+        void cleChangeeEntreTemps() {
+            cleDuDestinataire.enregistrer(administration(CAPITALE), "A");
+            FormeDeLArchive annoncee = exporter.verifier(administration(CAPITALE), Optional.empty());
+            cleDuDestinataire.enregistrer(administration(CAPITALE), "B");
+            ByteArrayOutputStream destination = new ByteArrayOutputStream();
+
+            assertThatThrownBy(() -> exporter.executer(administration(CAPITALE), Optional.empty(), annoncee,
+                    destination)).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("relancez");
+            assertThatThrownBy(() -> exporter.executer(administration(CAPITALE), Optional.empty(), EN_CLAIR,
+                    destination)).isInstanceOf(RegleMetierViolee.class);
+            assertThat(destination.size()).isZero();
+            assertThat(producteur.entetes).isEmpty();
+        }
+
+        @Test
+        @DisplayName("la clé s'enregistre, se consulte et se remplace; la vue en précise le journal")
+        void enregistreEtRemplace() {
+            assertThat(cleDuDestinataire.consulter(administration(CAPITALE))).isEmpty();
+
+            VueCleDuDestinataire premiere = cleDuDestinataire.enregistrer(administration(CAPITALE), "A");
+            VueCleDuDestinataire seconde = cleDuDestinataire.enregistrer(administration(CAPITALE), "B");
+
+            assertThat(premiere.empreinte()).isEqualTo("A".repeat(40));
+            assertThat(seconde).isEqualTo(new VueCleDuDestinataire("B".repeat(40), "RSA", 4096, "admin.SQ-CN",
+                    HORLOGE.instant()));
+            assertThat(cleDuDestinataire.consulter(administration(CAPITALE))).contains(seconde);
+            assertThat(cles.lignes).hasSize(2);
+            assertThat(seconde.precisionAuJournal()).isEqualTo("Clé du destinataire " + "B".repeat(40)
+                    + " (RSA 4096 bits)");
+        }
+
+        @Test
+        @DisplayName("une clé illisible n'est pas enregistrée; sans la permission, ni lecture ni enregistrement")
+        void refus() {
+            ContexteAutorisation admin = administration(CAPITALE);
+            assertThatThrownBy(() -> cleDuDestinataire.enregistrer(admin, "illisible"))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> cleDuDestinataire.consulter(intervenant())).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> cleDuDestinataire.enregistrer(intervenant(), "A"))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(cles.lignes).isEmpty();
         }
     }
 
