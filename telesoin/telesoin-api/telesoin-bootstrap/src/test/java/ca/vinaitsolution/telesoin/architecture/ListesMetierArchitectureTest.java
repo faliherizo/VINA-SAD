@@ -77,6 +77,12 @@ class ListesMetierArchitectureTest {
                     + " partenaire, lu pour dire à chacun ce qui lui est adressé"),
             Map.entry("partenaire/NatureDAvis", "faits que le portail reconnaît et date pour aviser le partenaire"
                     + " (critère 8.6)"),
+            // ADR-0089 : le verdict que l'analyseur antivirus rend, lu par le code pour permettre ou interdire
+            // l'acceptation; aucun établissement n'y ajoute de valeur.
+            Map.entry("partenaire/EtatDAnalyse", "verdicts de l'analyse antivirus d'une pièce déposée par un "
+                    + "partenaire : non analysé, sain ou menace (critère 8.4)"),
+            Map.entry("partenaire/FormatDePieceDeposee", "liste blanche des formats qu'un partenaire peut déposer, "
+                    + "reconnus par le code à leurs premiers octets (critère 8.4)"),
             Map.entry("continuite/NatureDeCharge", "nature de la charge d'un intervenant, une par module qui offre "
                     + "son adaptateur au transfert (critère 5.12, ADR-0044)"),
             Map.entry("tournee/NatureDOperation", "saisies de terrain rejouées chacune par un cas d'utilisation codé "

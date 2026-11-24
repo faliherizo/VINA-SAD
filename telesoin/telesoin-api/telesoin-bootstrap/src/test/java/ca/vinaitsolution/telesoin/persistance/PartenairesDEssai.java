@@ -67,6 +67,15 @@ final class PartenairesDEssai {
                 + "decide_par, decide_le) values (?, ?, ?, false, ?, ?, ?)", declare, ici, usager,
                 "conteste-" + marque,
                 "intervenant-" + marque, le.plusHours(3));
+        UUID depose = UUID.randomUUID();
+        jdbc.update("insert into piece_deposee_partenaire (identifiant, etablissement, mandat_id, partenaire_id, "
+                + "usager_id, titre, nom_du_fichier, format, taille, empreinte, verdict_analyse, detail_analyse, depose_par, "
+                + "depose_le) values (?, ?, ?, ?, ?, ?, ?, 'PDF', 12, ?, 'NON_ANALYSE', null, ?, ?)", depose, ici,
+                mandat, partenaire, usager, "depot-" + marque, "rapport.pdf", "0".repeat(64), "compte-" + marque,
+                le.plusHours(2));
+        jdbc.update("insert into decision_piece_deposee (depot_id, etablissement, usager_id, acceptee, motif, "
+                + "categorie_id, piece_id, decide_par, decide_le) values (?, ?, ?, false, ?, null, null, ?, ?)", depose,
+                ici, usager, "refus-" + marque, "intervenant-" + marque, le.plusHours(3));
         jdbc.update("insert into mandat_message (identifiant, mandat_id, etablissement, usager_id, auteur, cote, ecrit_le, "
                 + "texte) values (?, ?, ?, ?, ?, 'PARTENAIRE', ?, ?)", UUID.randomUUID(), mandat, ici, usager,
                 "compte-" + marque, le.plusHours(2), "message-" + marque);

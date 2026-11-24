@@ -370,7 +370,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         // ne nomme aucun usager, reste.
         for (String table : java.util.List.of("mandat_partenaire", "mandat_message", "mandat_signalement",
                 "partage_piece_partenaire", "retrait_partage_piece", "service_declare_partenaire",
-                "decision_service_declare")) {
+                "decision_service_declare", "piece_deposee_partenaire", "decision_piece_deposee")) {
             assertThat(lignes(table, "usager_id", vise)).as("mandat détruit, verrous compris : " + table).isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isOne();
         }
@@ -744,7 +744,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "reconciliation_de_terrain",
                         // Critère 1.2 (127) : surcharges des libellés de l'interface, en ajout seul; effacées avec
                         // l'établissement seulement (elles ne nomment aucun usager).
-                        "surcharge_de_libelle");
+                        "surcharge_de_libelle",
+                        // Lot I6 (129) : pièces déposées par les partenaires et décisions; effacées avec
+                        // l'établissement, ou avec l'usager qu'elles nomment.
+                        "piece_deposee_partenaire", "decision_piece_deposee");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

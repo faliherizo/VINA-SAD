@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.partenaire.GererLeRepertoireDesPar
 import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.PartagerLesPieces;
 import ca.vinaitsolution.telesoin.application.partenaire.PartenairesPourLesAutresModules;
+import ca.vinaitsolution.telesoin.application.partenaire.PiecesDeposeesParLesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.PortailDuPartenaire;
 import ca.vinaitsolution.telesoin.application.partenaire.ServicesDeclaresParLesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.SourcesDesPartenaires;
@@ -19,11 +20,13 @@ import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.partenaire.AnalyseurDeFichiers;
 import ca.vinaitsolution.telesoin.domain.partenaire.CourrierDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotInvitationsAuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotMandats;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotPiecesDeposees;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
@@ -33,6 +36,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.infrastructure.documents.AnalyseurDeFichiersNonBranche;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -98,6 +102,29 @@ public class ConfigurationPartenaires {
     @Bean
     public ServicesDeclaresParLesPartenaires servicesDeclaresParLesPartenaires(DepotServicesDeclares services) {
         return new ServicesDeclaresParLesPartenaires(sources, services);
+    }
+
+    /**
+     * L'analyse antivirus des pièces déposées par les partenaires (critère 8.4, ADR-0089) : aucun analyseur n'est
+     * choisi par l'organisme; celui-ci répond « non analysé ». Brancher un antivirus remplace ce seul bean.
+     */
+    @Bean
+    public AnalyseurDeFichiers analyseurDeFichiers() {
+        return new AnalyseurDeFichiersNonBranche();
+    }
+
+    /** Les pièces déposées par les partenaires, en quarantaine (critère 8.4, ADR-0089). */
+    @Bean
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
+    public PiecesDeposeesParLesPartenaires piecesDeposeesParLesPartenaires(DepotPiecesDeposees depots,
+                                                                           AnalyseurDeFichiers analyseur,
+                                                                           DepotPiecesJointes pieces,
+                                                                           EntrepotDeDocuments entrepot,
+                                                                           ChiffrementDesDonnees chiffrement,
+                                                                           ConsulterLesReferentiels referentiels) {
+        return new PiecesDeposeesParLesPartenaires(sources, depots, new PiecesDeposeesParLesPartenaires.Reception(
+                analyseur, new DossierPourLesPiecesDeposeesParLesPartenaires(
+                        new PiecesDuDossierPourLesPartenaires.Stockage(pieces, entrepot, chiffrement), referentiels)));
     }
 
     /** Invitations par courriel au portail partenaire (critère 8.6, ADR-0059). */

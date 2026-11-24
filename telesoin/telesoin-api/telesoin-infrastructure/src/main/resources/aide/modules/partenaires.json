@@ -73,6 +73,10 @@
         {
           "titre": "Reconnaître ou contester un service déclaré",
           "texte": "Sous « Services rendus hors plan », le partenaire déclare les services rendus sur le mandat que vous n'aviez pas planifiés : jour, durée et ce qui a été fait. « Reconnaître » les accepte; « Contester » demande un motif, que le partenaire lira à son portail. La décision ne se prend qu'une fois."
+        },
+        {
+          "titre": "Accepter ou refuser une pièce déposée par le partenaire",
+          "texte": "Sous « Pièces déposées par le partenaire », les fichiers que le partenaire a déposés attendent en quarantaine : rien n'entre seul au dossier. « Télécharger » vous permet de l'examiner. « Accepter » demande la catégorie où verser la pièce : elle rejoint alors les pièces jointes du dossier. « Refuser » demande un motif, que le partenaire lira à son portail. La ligne « Antivirus » dit l'état de l'analyse; « non analysé » signifie qu'aucun antivirus n'est branché : vous pouvez accepter la pièce, et l'acceptation est consignée avec cet état. La décision ne se prend qu'une fois."
         }
       ]
     },
@@ -113,6 +117,10 @@
         {
           "titre": "Déclarer un service rendu hors plan",
           "texte": "Sur un mandat en cours, sous « Services rendus hors plan », indiquez le jour du service, sa durée en minutes et ce qui a été fait, puis « Déclarer le service ». Un service se déclare une fois rendu, jamais à l'avance. L'établissement le reconnaît ou le conteste avec un motif; l'état s'affiche à côté du service. Les visites que l'établissement a planifiées se confirment, elles, sous « Visites à confirmer »."
+        },
+        {
+          "titre": "Déposer une pièce pour l'établissement",
+          "texte": "Sur un mandat en cours, sous « Pièces déposées par le partenaire », donnez un titre, choisissez un fichier PDF, JPEG ou PNG de 8 Mo au plus, puis « Déposer la pièce ». Le contenu du fichier doit correspondre à son type : un fichier renommé est refusé. La pièce attend en quarantaine que l'établissement l'accepte ou la refuse; son état et, s'il y a lieu, le motif du refus s'affichent à côté d'elle."
         }
       ]
     }

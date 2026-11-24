@@ -1,0 +1,294 @@
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { urlApi } from '../../noyau/configuration';
+import { Notifications } from '../../noyau/notifications';
+
+export interface VueDepot {
+  readonly identifiant: string;
+  readonly mandat: string;
+  readonly titre: string;
+  readonly nomDuFichier: string;
+  readonly typeDuContenu: string;
+  readonly taille: number;
+  readonly empreinte: string;
+  readonly analyse: 'NON_ANALYSE' | 'SAIN' | 'MENACE';
+  readonly detailDeLAnalyse: string | null;
+  readonly deposePar: string;
+  readonly deposeLe: string;
+  readonly etat: 'EN_QUARANTAINE' | 'ACCEPTEE' | 'REFUSEE';
+  readonly motif: string | null;
+  readonly decidePar: string | null;
+  readonly decideLe: string | null;
+}
+
+export interface CategorieDeVersement {
+  readonly identifiant: string;
+  readonly libelle: string;
+}
+
+export interface VueDepotsDuMandat {
+  readonly mandat: string;
+  readonly depots: readonly VueDepot[];
+  readonly categories: readonly CategorieDeVersement[];
+}
+
+const ETATS: Record<VueDepot['etat'], string> = {
+  EN_QUARANTAINE: 'en quarantaine',
+  ACCEPTEE: 'acceptée et versée au dossier',
+  REFUSEE: 'refusée',
+};
+
+const ANALYSES: Record<VueDepot['analyse'], string> = {
+  NON_ANALYSE: 'non analysé',
+  SAIN: 'aucune menace détectée',
+  MENACE: 'menace détectée',
+};
+
+/** Le geste ouvert sur une pièce en quarantaine : la verser au dossier, ou la refuser. */
+type Geste = 'accepter' | 'refuser';
+
+/**
+ * Les pièces déposées par le partenaire, en quarantaine (critère 8.4, ADR-0089). Au portail, le partenaire dépose un
+ * fichier sur son mandat en cours et suit l'état de ses dépôts; sur le mandat, l'équipe télécharge la pièce, puis
+ * l'accepte — elle est versée au dossier dans une catégorie — ou la refuse avec un motif. L'état de l'analyse
+ * antivirus s'affiche tel quel : « non analysé » tant que l'organisme n'a pas branché d'analyseur.
+ */
+@Component({
+  selector: 'ts-pieces-deposees',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="depots">
+      <p class="sous-titre" [id]="'titre-depots-' + mandat()">Pièces déposées par le partenaire</p>
+      <ul class="liste" [attr.aria-labelledby]="'titre-depots-' + mandat()">
+        @for (un of duMandat(); track un.identifiant) {
+          <li class="depot">
+            <p class="ligne-texte">
+              <strong>{{ un.titre }}</strong> — {{ un.nomDuFichier }} · {{ taille(un.taille) }} · déposée le
+              {{ un.deposeLe.slice(0, 10) }} ({{ etat(un) }}@if (un.motif) { : {{ un.motif }}})
+            </p>
+            <p class="precision">Antivirus : {{ analyse(un) }}@if (un.detailDeLAnalyse) { — {{ un.detailDeLAnalyse }}}</p>
+            @if (mode() === 'mandat') {
+              <div class="boutons">
+                <button type="button" class="ts-bouton" [attr.aria-label]="'Télécharger la pièce déposée ' + un.titre"
+                        (click)="telecharger(un)">Télécharger</button>
+                @if (un.etat === 'EN_QUARANTAINE') {
+                  <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('accepter', un)"
+                          [attr.aria-label]="'Accepter la pièce déposée ' + un.titre"
+                          (click)="ouvrir('accepter', un)">Accepter</button>
+                  <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('refuser', un)"
+                          [attr.aria-label]="'Refuser la pièce déposée ' + un.titre"
+                          (click)="ouvrir('refuser', un)">Refuser</button>
+                }
+              </div>
+              @if (estOuvert('accepter', un)) {
+                <form class="formulaire" novalidate (submit)="$event.preventDefault(); accepter(un)">
+                  @if (un.analyse === 'NON_ANALYSE') {
+                    <p class="avertissement" [id]="'depot-avertissement-' + un.identifiant">
+                      Cette pièce n'a pas été analysée par un antivirus : son acceptation sera consignée avec cet état.
+                    </p>
+                  }
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" [for]="'depot-categorie-' + un.identifiant">Catégorie au dossier</label>
+                    <select [id]="'depot-categorie-' + un.identifiant" class="ts-champ__controle" [value]="categorie()"
+                            [attr.aria-describedby]="un.analyse === 'NON_ANALYSE' ? 'depot-avertissement-' + un.identifiant : null"
+                            (change)="categorie.set($any($event.target).value)">
+                      <option value="">Choisir une catégorie</option>
+                      @for (choix of categories(); track choix.identifiant) {
+                        <option [value]="choix.identifiant">{{ choix.libelle }}</option>
+                      }
+                    </select>
+                  </div>
+                  <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!categorie()">
+                    Verser au dossier
+                  </button>
+                </form>
+              }
+              @if (estOuvert('refuser', un)) {
+                <form class="formulaire" novalidate (submit)="$event.preventDefault(); refuser(un)">
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" [for]="'depot-motif-' + un.identifiant">Motif du refus</label>
+                    <input [id]="'depot-motif-' + un.identifiant" class="ts-champ__controle" maxlength="500"
+                           [value]="motif()" (input)="motif.set($any($event.target).value)" />
+                  </div>
+                  <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()">
+                    Refuser la pièce
+                  </button>
+                </form>
+              }
+            }
+          </li>
+        } @empty {
+          <li>Aucune pièce déposée par le partenaire.</li>
+        }
+      </ul>
+      @if (mode() === 'portail' && enCours()) {
+        <form class="formulaire" novalidate (submit)="$event.preventDefault(); deposer()">
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" [for]="'depot-titre-' + mandat()">Titre de la pièce</label>
+            <input [id]="'depot-titre-' + mandat()" class="ts-champ__controle" maxlength="200" [value]="titre()"
+                   (input)="titre.set($any($event.target).value)" />
+          </div>
+          <div class="ts-champ ts-champ--large">
+            <label class="ts-champ__intitule" [for]="'depot-fichier-' + mandat()">Fichier à déposer</label>
+            <input [id]="'depot-fichier-' + mandat()" type="file" class="ts-champ__controle" accept=".pdf,.jpg,.jpeg,.png"
+                   [attr.aria-describedby]="'depot-aide-' + mandat()" (change)="choisir($any($event.target).files)" />
+            <p class="precision" [id]="'depot-aide-' + mandat()">
+              PDF, JPEG ou PNG; 8 Mo au plus. La pièce attend en quarantaine que l'établissement l'accepte.
+            </p>
+          </div>
+          <button type="submit" class="ts-bouton ts-bouton--principal"
+                  [disabled]="!titre().trim() || !fichier() || envoi()">Déposer la pièce</button>
+        </form>
+      }
+    </div>
+  `,
+  styles: `
+    :host { display: block; min-width: 0; grid-column: 1 / -1; }
+    .sous-titre { font-weight: 600; margin: var(--ts-espace-2) 0; }
+    .liste { list-style: none; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--ts-espace-2); }
+    .liste > li { min-width: 0; overflow-wrap: anywhere; }
+    .ligne-texte, .precision, .avertissement { margin: 0 0 var(--ts-espace-1); overflow-wrap: anywhere; }
+    .precision { font-size: var(--ts-taille-s); color: var(--ts-texte-attenue); }
+    .avertissement { flex: 1 1 100%; font-weight: 600; }
+    .boutons { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
+    .ts-bouton { min-height: 44px; }
+    .formulaire { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); align-items: end; margin-top: var(--ts-espace-2); width: 100%; }
+    .formulaire .ts-champ { flex: 1 1 12rem; min-width: 0; }
+    .formulaire .ts-champ--large { flex: 2 1 14rem; }
+    .formulaire input, .formulaire select { width: 100%; max-width: 100%; min-width: 0; }
+    /* Le sélecteur de fichier a une largeur intrinsèque qui déborde sur un téléphone. */
+    .formulaire input[type='file'] { inline-size: 100%; max-inline-size: 100%; }
+  `,
+})
+export class PiecesDeposees implements OnInit {
+  private readonly http = inject(HttpClient);
+  private readonly notifications = inject(Notifications);
+
+  /** « portail » : le partenaire dépose; « mandat » : l'équipe télécharge, accepte ou refuse. */
+  readonly mode = input<'portail' | 'mandat'>('mandat');
+  readonly mandat = input<string>('');
+  readonly enCours = input<boolean>(false);
+
+  protected readonly depots = signal<readonly VueDepot[]>([]);
+  protected readonly categories = signal<readonly CategorieDeVersement[]>([]);
+  protected readonly duMandat = computed(() => this.depots().filter((un) => un.mandat === this.mandat()));
+  protected readonly titre = signal('');
+  protected readonly fichier = signal<File | null>(null);
+  protected readonly envoi = signal(false);
+  protected readonly ouvert = signal('');
+  protected readonly categorie = signal('');
+  protected readonly motif = signal('');
+
+  private urlDuMandat(): string {
+    return urlApi(`/api/mandats-partenaires/${encodeURIComponent(this.mandat())}/pieces-deposees`);
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      if (this.mode() === 'portail') {
+        this.depots.set(await firstValueFrom(this.http.get<VueDepot[]>(urlApi('/api/portail-partenaire/pieces-deposees'))));
+      } else {
+        this.afficher(await firstValueFrom(this.http.get<VueDepotsDuMandat>(this.urlDuMandat())));
+      }
+    } catch {
+      // Sans droit sur le mandat ni portail, la liste reste vide.
+      this.depots.set([]);
+    }
+  }
+
+  protected etat(un: VueDepot): string {
+    return ETATS[un.etat];
+  }
+
+  protected analyse(un: VueDepot): string {
+    return ANALYSES[un.analyse];
+  }
+
+  protected taille(octets: number): string {
+    return octets < 1024 * 1024 ? `${Math.max(1, Math.round(octets / 1024))} Ko` : `${(octets / (1024 * 1024)).toFixed(1)} Mo`;
+  }
+
+  protected choisir(fichiers: FileList | null): void {
+    this.fichier.set(fichiers?.item(0) ?? null);
+  }
+
+  protected estOuvert(geste: Geste, un: VueDepot): boolean {
+    return this.ouvert() === `${geste}:${un.identifiant}`;
+  }
+
+  protected ouvrir(geste: Geste, un: VueDepot): void {
+    this.categorie.set('');
+    this.motif.set('');
+    this.ouvert.set(this.estOuvert(geste, un) ? '' : `${geste}:${un.identifiant}`);
+  }
+
+  protected async deposer(): Promise<void> {
+    const fichier = this.fichier();
+    if (!fichier) {
+      return;
+    }
+    const formulaire = new FormData();
+    formulaire.append('titre', this.titre().trim());
+    formulaire.append('fichier', fichier, fichier.name);
+    this.envoi.set(true);
+    try {
+      this.depots.set(await firstValueFrom(this.http.post<VueDepot[]>(
+        urlApi(`/api/portail-partenaire/mandats/${encodeURIComponent(this.mandat())}/pieces-deposees`), formulaire)));
+      this.notifications.succes('Pièce déposée', `« ${this.titre().trim()} » attend que l’établissement l’accepte.`);
+      this.titre.set('');
+      this.fichier.set(null);
+    } catch {
+      // Le refus du serveur (format, type déclaré, taille, mandat terminé) est affiché par l'intercepteur.
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+
+  protected async telecharger(un: VueDepot): Promise<void> {
+    try {
+      const contenu = await firstValueFrom(this.http.get(
+        `${this.urlDuMandat()}/${encodeURIComponent(un.identifiant)}/contenu`, { responseType: 'blob' }));
+      const url = URL.createObjectURL(contenu);
+      try {
+        const lien = document.createElement('a');
+        lien.href = url;
+        lien.download = un.nomDuFichier;
+        lien.click();
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      // Pièce introuvable ou altérée : l'intercepteur le dit.
+    }
+  }
+
+  protected async accepter(un: VueDepot): Promise<void> {
+    try {
+      const acceptation = await firstValueFrom(this.http.post<{ file: VueDepotsDuMandat }>(
+        `${this.urlDuMandat()}/${encodeURIComponent(un.identifiant)}/acceptation`, { categorie: this.categorie() }));
+      this.afficher(acceptation.file);
+      this.ouvert.set('');
+      this.notifications.succes('Pièce versée au dossier', `« ${un.titre} » est jointe au dossier de l’usager.`);
+    } catch {
+      // Le refus du serveur (catégorie qui n'accepte pas le format, menace détectée) est affiché par l'intercepteur.
+    }
+  }
+
+  protected async refuser(un: VueDepot): Promise<void> {
+    try {
+      this.afficher(await firstValueFrom(this.http.post<VueDepotsDuMandat>(
+        `${this.urlDuMandat()}/${encodeURIComponent(un.identifiant)}/refus`, { motif: this.motif().trim() })));
+      this.ouvert.set('');
+      this.notifications.succes('Pièce refusée', `Le partenaire lira le motif du refus de « ${un.titre} ».`);
+    } catch {
+      // L'intercepteur d'erreurs a déjà dit pourquoi.
+    }
+  }
+
+  private afficher(file: VueDepotsDuMandat): void {
+    this.depots.set(file.depots);
+    this.categories.set(file.categories);
+  }
+}

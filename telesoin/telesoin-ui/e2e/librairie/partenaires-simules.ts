@@ -201,6 +201,14 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
     description: string; declarePar: string; declareLe: string; etat: string; motif: string | null;
     decidePar: string | null; decideLe: string | null }[] = [];
 
+  // Pièces déposées par le partenaire, en quarantaine (critère 8.4, ADR-0089) : aucun antivirus branché.
+  const categoriesDuDossier = [{ identifiant: 'cp000001-0000-4000-8000-000000000001', libelle: 'Document clinique' }];
+  const depots: { identifiant: string; mandat: string; titre: string; nomDuFichier: string; typeDuContenu: string;
+    taille: number; empreinte: string; analyse: string; detailDeLAnalyse: string | null; deposePar: string;
+    deposeLe: string; etat: string; motif: string | null; decidePar: string | null; decideLe: string | null }[] = [];
+  const vueDepots = (mandat: string) => ({ mandat, depots: depots.filter((un) => un.mandat === mandat),
+    categories: categoriesDuDossier });
+
   await page.route('**/api/mandats-partenaires**', async (route) => {
     const morceaux = new URL(route.request().url()).pathname.split('/').slice(3);
     if (estPartenaire()) return probleme(route, 403, 'Permission requise absente : partenaires.mandats.consulter');
@@ -216,6 +224,26 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
     }
     const mandat = mandats.find((m) => m.identifiant === morceaux[0]);
     if (!mandat) return probleme(route, 404, 'Mandat introuvable.');
+    if (morceaux[1] === 'pieces-deposees') {
+      if (route.request().method() === 'GET' && !morceaux[2]) return route.fulfill({ json: vueDepots(mandat.identifiant) });
+      const depot = depots.find((un) => un.identifiant === morceaux[2] && un.mandat === mandat.identifiant);
+      if (!depot) return probleme(route, 404, 'Pièce déposée introuvable.');
+      if (morceaux[3] === 'contenu') {
+        return route.fulfill({ body: '%PDF-1.7 rapport', contentType: 'application/pdf',
+          headers: { 'content-disposition': `attachment; filename="${depot.nomDuFichier}"`, 'cache-control': 'no-store',
+            'x-content-type-options': 'nosniff' } });
+      }
+      if (depot.etat !== 'EN_QUARANTAINE') return probleme(route, 422, 'Cette pièce déposée a déjà été acceptée ou refusée.');
+      if (morceaux[3] === 'refus') {
+        if (!String(saisie['motif'] ?? '').trim()) return probleme(route, 422, 'Refuser une pièce déposée exige un motif.');
+        Object.assign(depot, { etat: 'REFUSEE', motif: saisie['motif'], decidePar: moi(), decideLe: '2026-11-24T11:00' });
+        return route.fulfill({ json: vueDepots(mandat.identifiant) });
+      }
+      if (!saisie['categorie']) return probleme(route, 422, 'Choisissez la catégorie où verser la pièce au dossier.');
+      Object.assign(depot, { etat: 'ACCEPTEE', decidePar: moi(), decideLe: '2026-11-24T11:00' });
+      return route.fulfill({ json: { pieceAuDossier: 'pj000009-0000-4000-8000-000000000001', analyse: depot.analyse,
+        file: vueDepots(mandat.identifiant) } });
+    }
     if (morceaux[1] === 'services-declares') {
       if (route.request().method() === 'GET') {
         return route.fulfill({ json: servicesDeclares.filter((un) => un.mandat === mandat.identifiant) });
@@ -261,6 +289,30 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
     const morceaux = new URL(route.request().url()).pathname.split('/').slice(3);
     if (!estPartenaire()) return probleme(route, 403, 'Permission requise absente : partenaires.portail.utiliser');
     if (morceaux.length === 0) return route.fulfill({ json: portail() });
+    if (morceaux[0] === 'pieces-deposees') return route.fulfill({ json: depots });
+    if (morceaux[0] === 'mandats' && morceaux[2] === 'pieces-deposees') {
+      // Le corps est un formulaire en plusieurs parties : le contenu du fichier décide, comme au serveur.
+      const mandat = mandats.find((m) => m.identifiant === morceaux[1]);
+      if (!mandat || !mandat.enCours) return probleme(route, 422, 'Ce mandat a pris fin : il ne s’y échange plus rien.');
+      const brut = route.request().postDataBuffer()?.toString('latin1') ?? '';
+      const titre = /name="titre"\r\n\r\n([^\r]*)/.exec(brut)?.[1] ?? '';
+      const fichier = /name="fichier"; filename="([^"]*)"\r\nContent-Type: ([^\r]*)\r\n\r\n/.exec(brut);
+      const contenu = fichier ? brut.slice(brut.indexOf(fichier[0]) + fichier[0].length) : '';
+      if (!fichier || !contenu.startsWith('%PDF-')) {
+        return probleme(route, 422, 'Seuls les fichiers PDF, JPEG et PNG se déposent : le contenu reçu n’en est pas un.');
+      }
+      if (fichier[2] !== 'application/pdf') {
+        return probleme(route, 422, 'Le contenu du fichier (application/pdf) ne correspond pas au type déclaré.');
+      }
+      depots.unshift({ identifiant: `dp000001-0000-4000-8000-${String(depots.length + 1).padStart(12, '0')}`,
+        mandat: mandat.identifiant, titre: Buffer.from(titre, 'latin1').toString('utf8'),
+        nomDuFichier: fichier[1].split(/[\\/]/).pop() ?? 'document.pdf', typeDuContenu: 'application/pdf',
+        taille: contenu.length, empreinte: '0'.repeat(64), analyse: 'NON_ANALYSE',
+        detailDeLAnalyse: 'Aucun analyseur antivirus n’est branché : l’organisme doit en choisir un (ADR-0089).',
+        deposePar: moi(), deposeLe: '2026-11-24T10:00', etat: 'EN_QUARANTAINE', motif: null, decidePar: null,
+        decideLe: null });
+      return route.fulfill({ status: 201, json: depots });
+    }
     const saisie = corps(route);
     if (morceaux[0] === 'disponibilites') {
       if (route.request().method() === 'POST') {

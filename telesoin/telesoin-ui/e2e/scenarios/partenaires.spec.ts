@@ -253,6 +253,56 @@ test.describe('Portail du partenaire (critères 8.2, 8.4 à 8.6)', () => {
     await expect(page.getByText('(contesté : Aucune visite ce jour au registre)')).toBeVisible();
   });
 
+  test('le partenaire dépose une pièce en quarantaine; l’équipe la télécharge, la verse au dossier non analysée ou la refuse (8.4)',
+    async ({ page }) => {
+      await ouvrir(page, 'partenaire', '/portail-partenaire');
+      const messages = page.getByRole('region', { name: 'Messages' });
+      await page.getByLabel('Titre de la pièce').first().fill('Rapport de visite');
+      await page.getByLabel('Fichier à déposer').first().setInputFiles({ name: 'rapport.pdf', mimeType: 'application/pdf',
+        buffer: Buffer.from('MZ exécutable renommé') });
+      await page.getByRole('button', { name: 'Déposer la pièce' }).first().click();
+      await expect(messages).toContainText('PDF, JPEG et PNG');
+      await verifierLEtat(page, 'Portail partenaire — dépôt refusé');
+
+      await page.getByLabel('Fichier à déposer').first().setInputFiles({ name: '../rapport.pdf', mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF-1.7 rapport de visite') });
+      await page.getByRole('button', { name: 'Déposer la pièce' }).first().click();
+      await expect(page.getByText('Rapport de visite — rapport.pdf', { exact: false }).first()).toContainText('(en quarantaine)');
+      await expect(page.getByText('Antivirus : non analysé', { exact: false }).first()).toBeVisible();
+      await fermerLesMessages(page);
+      await page.getByLabel('Titre de la pièce').first().fill('Photo de la plaie');
+      await page.getByLabel('Fichier à déposer').first().setInputFiles({ name: 'plaie.pdf', mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF-1.7 photo') });
+      await page.getByRole('button', { name: 'Déposer la pièce' }).first().click();
+      await expect(page.getByText('Photo de la plaie — plaie.pdf', { exact: false }).first()).toBeVisible();
+      await verifierLEtat(page, 'Portail partenaire — pièce déposée en quarantaine');
+
+      await seConnecter(page, 'intervenant');
+      await page.goto('/mandats-partenaires');
+      const telechargement = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Télécharger la pièce déposée Rapport de visite' }).click();
+      expect((await telechargement).suggestedFilename()).toBe('rapport.pdf');
+      await page.getByRole('button', { name: 'Accepter la pièce déposée Rapport de visite' }).click();
+      await expect(page.getByText('n\'a pas été analysée par un antivirus', { exact: false })).toBeVisible();
+      await verifierLEtat(page, 'Mandats — acceptation d’une pièce non analysée');
+      await page.getByLabel('Catégorie au dossier').selectOption({ label: 'Document clinique' });
+      await page.getByRole('button', { name: 'Verser au dossier', exact: true }).click();
+      await expect(page.getByText('Rapport de visite — rapport.pdf', { exact: false }).first())
+        .toContainText('(acceptée et versée au dossier)');
+      await fermerLesMessages(page);
+
+      await page.getByRole('button', { name: 'Refuser la pièce déposée Photo de la plaie' }).click();
+      await page.getByLabel('Motif du refus').fill('Photo floue, à reprendre');
+      await verifierLEtat(page, 'Mandats — refus d’une pièce déposée');
+      await page.getByRole('button', { name: 'Refuser la pièce', exact: true }).click();
+      await expect(page.getByText('(refusée : Photo floue, à reprendre)', { exact: false })).toBeVisible();
+
+      await seConnecter(page, 'partenaire');
+      await page.goto('/portail-partenaire');
+      await expect(page.getByText('(refusée : Photo floue, à reprendre)', { exact: false })).toBeVisible();
+      await expect(page.getByText('(acceptée et versée au dossier)', { exact: false }).first()).toBeVisible();
+    });
+
   test('le partenaire déclare ses disponibilités; le pilotage les lit au répertoire (8.4)', async ({ page }) => {
     await ouvrir(page, 'partenaire', '/portail-partenaire');
     await expect(page.getByText('Disponibilité aujourd\'hui : 3 place(s)', { exact: false })).toBeVisible();

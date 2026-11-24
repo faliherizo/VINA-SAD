@@ -936,4 +936,174 @@ class PartenairesApplicationTest {
                     .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
         }
     }
+
+    @Nested
+    @DisplayName("Pièces déposées par le partenaire, en quarantaine (8.4, ADR-0089)")
+    class PiecesDeposees {
+
+        private final java.util.List<ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire> depots =
+                new java.util.ArrayList<>();
+        private final java.util.Map<UUID, byte[]> quarantaine = new java.util.HashMap<>();
+        private final java.util.Map<UUID, ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire>
+                verses = new java.util.HashMap<>();
+        private final byte[] pdf = "%PDF-1.7 rapport".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        private final UUID documents = new UUID(0x89, 1);
+        private ca.vinaitsolution.telesoin.domain.partenaire.EtatDAnalyse verdict =
+                ca.vinaitsolution.telesoin.domain.partenaire.EtatDAnalyse.NON_ANALYSE;
+        private PiecesDeposeesParLesPartenaires recevoir;
+
+        @BeforeEach
+        void preparer() {
+            var depot = new ca.vinaitsolution.telesoin.domain.partenaire.DepotPiecesDeposees() {
+                @Override
+                public void ajouter(ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire un) {
+                    depots.add(0, un);
+                }
+
+                @Override
+                public void decider(ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire un) {
+                    depots.replaceAll(autre -> autre.identifiant().equals(un.identifiant()) ? un : autre);
+                }
+
+                @Override
+                public Optional<ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire> depot(
+                        ContexteAutorisation contexte, UUID identifiant) {
+                    return depots.stream().filter(un -> un.identifiant().equals(identifiant)).findFirst();
+                }
+
+                @Override
+                public List<ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire> desMandats(
+                        ContexteAutorisation contexte, java.util.Collection<UUID> mandats) {
+                    return depots.stream().filter(un -> mandats.contains(un.mandat())).toList();
+                }
+            };
+            var dossier = new ca.vinaitsolution.telesoin.domain.partenaire.DossierPourLesPiecesDeposees() {
+                @Override
+                public void mettreEnQuarantaine(ContexteAutorisation contexte,
+                                                ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire un,
+                                                byte[] contenu) {
+                    quarantaine.put(un.identifiant(), contenu);
+                }
+
+                @Override
+                public byte[] contenuEnQuarantaine(ContexteAutorisation contexte,
+                                                   ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire un) {
+                    return quarantaine.get(un.identifiant());
+                }
+
+                @Override
+                public List<Categorie> categories(ContexteAutorisation contexte) {
+                    return List.of(new Categorie(documents.toString(), "Document clinique"));
+                }
+
+                @Override
+                public void verser(ContexteAutorisation contexte,
+                                   ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire accepte,
+                                   byte[] contenu) {
+                    verses.put(accepte.decision().orElseThrow().piece(), accepte);
+                }
+            };
+            recevoir = new PiecesDeposeesParLesPartenaires(monde.sources, depot,
+                    new PiecesDeposeesParLesPartenaires.Reception((nom, contenu) ->
+                            new ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire.Analyse(verdict,
+                                    "Aucun analyseur branché"), dossier));
+        }
+
+        private PiecesDeposeesParLesPartenaires.CommandeDepot rapport() {
+            return new PiecesDeposeesParLesPartenaires.CommandeDepot("Rapport de visite", "../rapport.pdf",
+                    "application/pdf", pdf);
+        }
+
+        @Test
+        @DisplayName("le partenaire dépose en quarantaine; l'équipe télécharge, accepte (versée, non analysée), refuse")
+        void deposerEtDecider() {
+            String id = mandatDeLouise().identifiant().toString();
+            assertThat(recevoir.mesDepots(duPartenaire(JULIE))).isEmpty();
+            List<PiecesDeposeesParLesPartenaires.VueDepot> deposes = recevoir.deposer(duPartenaire(JULIE), id, rapport());
+            assertThat(deposes).singleElement().satisfies(un -> {
+                assertThat(un.etat()).isEqualTo("EN_QUARANTAINE");
+                assertThat(un.nomDuFichier()).isEqualTo("rapport.pdf");
+                assertThat(un.typeDuContenu()).isEqualTo("application/pdf");
+                assertThat(un.analyse()).isEqualTo("NON_ANALYSE");
+                assertThat(un.detailDeLAnalyse()).isEqualTo("Aucun analyseur branché");
+                assertThat(un.empreinte()).hasSize(64);
+                assertThat(un.deposePar()).isEqualTo(JULIE);
+                assertThat(un.decidePar()).isNull();
+            });
+            assertThat(verses).as("rien n'entre seul au dossier").isEmpty();
+            recevoir.deposer(duPartenaire(JULIE), id, rapport());
+
+            PiecesDeposeesParLesPartenaires.VueDepotsDuMandat file = recevoir.duMandat(intervenante(), id);
+            assertThat(file.depots()).hasSize(2);
+            assertThat(file.categories()).extracting(c -> c.libelle()).containsExactly("Document clinique");
+            String premier = file.depots().get(1).identifiant();
+            String second = file.depots().get(0).identifiant();
+            ca.vinaitsolution.telesoin.domain.partenaire.PiecesPourLesPartenaires.Contenu contenu = recevoir.telecharger(intervenante(), id, premier);
+            assertThat(contenu.octets()).isEqualTo(pdf);
+            assertThat(contenu.nomDuFichier()).isEqualTo("rapport.pdf");
+            assertThat(contenu.typeDuContenu()).isEqualTo("application/pdf");
+
+            PiecesDeposeesParLesPartenaires.VueAcceptation acceptation = recevoir.accepter(intervenante(), id, premier,
+                    documents);
+            assertThat(acceptation.analyse()).isEqualTo("NON_ANALYSE");
+            assertThat(acceptation.precisionAuJournal()).contains("analyse antivirus : NON_ANALYSE")
+                    .contains(acceptation.pieceAuDossier());
+            assertThat(verses).containsKey(UUID.fromString(acceptation.pieceAuDossier()));
+            assertThat(acceptation.file().depots().get(1).etat()).isEqualTo("ACCEPTEE");
+
+            PiecesDeposeesParLesPartenaires.VueDepotsDuMandat apres = recevoir.refuser(intervenante(), id, second,
+                    "Document illisible");
+            assertThat(apres.depots().getFirst()).satisfies(un -> {
+                assertThat(un.etat()).isEqualTo("REFUSEE");
+                assertThat(un.motif()).isEqualTo("Document illisible");
+                assertThat(un.decideLe()).isNotBlank();
+            });
+            assertThat(recevoir.mesDepots(duPartenaire(JULIE))).extracting(PiecesDeposeesParLesPartenaires.VueDepot::etat)
+                    .containsExactly("REFUSEE", "ACCEPTEE");
+            assertThatThrownBy(() -> recevoir.accepter(intervenante(), id, second, documents))
+                    .hasMessageContaining("déjà");
+        }
+
+        @Test
+        @DisplayName("refus : fichier non conforme, contenu altéré, menace, sans catégorie, rôle, consentement, fin")
+        void refus() {
+            String id = mandatDeLouise().identifiant().toString();
+            assertThatThrownBy(() -> recevoir.deposer(duPartenaire(JULIE), id, null)).hasMessageContaining("fichier");
+            assertThatThrownBy(() -> recevoir.deposer(duPartenaire(JULIE), id,
+                    new PiecesDeposeesParLesPartenaires.CommandeDepot("Rapport", "rapport.pdf", "application/pdf",
+                            new byte[] {'M', 'Z', 0, 0}))).hasMessageContaining("PDF, JPEG et PNG");
+            assertThatThrownBy(() -> recevoir.deposer(intervenante(), id, rapport())).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> recevoir.duMandat(duPartenaire(JULIE), id)).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> recevoir.telecharger(intervenante(), id, UUID.randomUUID().toString()))
+                    .isInstanceOf(RessourceIntrouvable.class);
+
+            String depose = recevoir.deposer(duPartenaire(JULIE), id, rapport()).getFirst().identifiant();
+            assertThatThrownBy(() -> recevoir.accepter(intervenante(), id, depose, null))
+                    .hasMessageContaining("catégorie");
+            quarantaine.replaceAll((cle, contenu) -> new byte[] {1, 2, 3});
+            assertThatThrownBy(() -> recevoir.telecharger(intervenante(), id, depose))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> recevoir.accepter(intervenante(), id, depose, documents))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(verses).isEmpty();
+            assertThatThrownBy(() -> recevoir.refuser(intervenante(), id, depose, " "))
+                    .hasMessageContaining("motif");
+
+            verdict = ca.vinaitsolution.telesoin.domain.partenaire.EtatDAnalyse.MENACE;
+            String menace = recevoir.deposer(duPartenaire(JULIE), id, rapport()).getFirst().identifiant();
+            assertThatThrownBy(() -> recevoir.accepter(intervenante(), id, menace, documents))
+                    .hasMessageContaining("menace");
+
+            monde.consentementsEnVigueur = ConsentementsParFinaliteDEssai.refuse(
+                    ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement.PARTENAIRES,
+                    monde.louise);
+            assertThatThrownBy(() -> recevoir.deposer(duPartenaire(JULIE), id, rapport()))
+                    .isInstanceOf(ConsentementManquant.class);
+            monde.suivi.terminer(intervenante(), id, "Fin des soins");
+            assertThatThrownBy(() -> recevoir.deposer(duPartenaire(JULIE), id, rapport()))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("pris fin");
+            assertThat(recevoir.refuser(intervenante(), id, menace, "Menace détectée").depots().getFirst().etat())
+                    .as("une pièce se refuse encore après la fin du mandat").isEqualTo("REFUSEE");
+        }
+    }
 }

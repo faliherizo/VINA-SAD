@@ -51,6 +51,7 @@
 | D-08 | 11.3 — exploitation autonome attendue (vue analytique, connecteur BI, constructeur de rapports) | 11.3 | Dictionnaire de données, extraction pseudonymisée, rapports filtrables avec vues enregistrées |
 | D-09 | 16.18 — l'extraction d'évaluation relève-t-elle de la recherche? | 16.18 | Extraction pseudonymisée, non filtrée par consentement de recherche tant que la réponse manque |
 | D-10 | Signatures et engagements contractuels (13.x, 14.x, 15.x, 20.x, 21.x, 22.x) | sections 13 à 22 | Documents produits, à signer |
+| D-11 | 8.4 — pièces déposées par les partenaires : règle d'intégration au dossier (qui accepte, quelles catégories) et **antivirus** à brancher (produit, mise à jour des signatures) | 8.4 | Dépôt contrôlé (liste blanche, signature binaire, 8 Mo, nom assaini, SHA-256) en quarantaine chiffrée; acceptation par l'équipe du mandat qui verse au dossier, refus motivé; port `AnalyseurDeFichiers` dont l'implémentation par défaut répond « non analysé », affiché et journalisé (ADR-0089) |
 
 ## 5. Comment lever une dépendance
 
