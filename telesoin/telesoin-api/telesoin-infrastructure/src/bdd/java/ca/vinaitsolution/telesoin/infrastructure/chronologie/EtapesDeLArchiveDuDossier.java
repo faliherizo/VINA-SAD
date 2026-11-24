@@ -98,10 +98,14 @@ public class EtapesDeLArchiveDuDossier {
         assertThat(manifeste.get("formatDArchivage").asText()).startsWith(debut);
     }
 
-    @Alors("le manifeste ne prétend ni à {string} ni à {string}")
-    public void aucunePretention(String premier, String second) {
-        String texte = manifeste.toString();
-        assertThat(texte).doesNotContain(premier).doesNotContain(second);
+    @Alors("le manifeste décrit le document lisible comme {string}")
+    public void documentLisible(String profil) {
+        assertThat(manifeste.get("formatDArchivage").asText()).contains("Le document lisible est un " + profil);
+    }
+
+    @Alors("le manifeste ne prétend pas à {string}")
+    public void aucunePretention(String format) {
+        assertThat(manifeste.toString()).doesNotContain(format);
     }
 
     @Alors("le nom de l'archive est l'identifiant au registre suivi du jour {string}")

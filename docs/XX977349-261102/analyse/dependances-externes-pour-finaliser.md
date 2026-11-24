@@ -16,7 +16,7 @@
 | E-04 | **DCI de l'organisme** : point d'entrée, documents acceptés, contexte signé (QR-24) | Organisme | 19.10 | Notes versées en MDM sur MLLP, appel contextuel par NAM sous session (ADR-0066) |
 | E-05 | **Émetteur de jetons OAuth2 / mTLS** pour les échanges de système à système (QR-29) | Organisme | 8.4 (API externe), 19.2 | Échanges authentifiés par session et portail partenaire; aucune API ouverte sans émetteur |
 | E-06 | **Format des factures** et grilles tarifaires réelles (le TFP1 actuel est une hypothèse) | Organisme, prestataires | 9.1 | Import TFP1, rapprochement ligne à ligne, facturé dans la file des écarts (ADR-0067, ADR-0071) |
-| E-07 | **Format d'archivage** (PDF/A, FHIR, CDA) et règles d'archivage de l'établissement (question 3.8) | Organisme | 3.8, 16.19, 22.2 | Export complet JSON et PDF selon les droits, derrière un port qui accueillera le format retenu |
+| E-07 | **Format d'archivage** (PDF/A, FHIR, CDA) et règles d'archivage de l'établissement (question 3.8) | Organisme | 3.8, 16.19, 22.2 | Export complet derrière un même port : archive ZIP (document **PDF/A-2b validé par veraPDF** à chaque construction, ADR-0099; JSON par rubrique; manifeste SHA-256) ou Bundle **FHIR R4** (ADR-0088); même paquet scellé à l'archivage (ADR-0092). Reste à l'organisme : le format retenu (partie et niveau de PDF/A, PDF unique PDF/A-3, profil FHIR ou CDA), les règles d'archivage (durée, lieu, signature) et le versement à BAnQ |
 
 ## 2. Hébergement et exploitation
 

@@ -10,11 +10,10 @@ import com.lowagie.text.Document;
 import com.lowagie.text.Font;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
+import ca.vinaitsolution.telesoin.infrastructure.pdf.DocumentPdfA;
 import com.lowagie.text.pdf.BaseFont;
-import com.lowagie.text.pdf.PdfWriter;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -26,18 +25,16 @@ import java.util.stream.Collectors;
  * ses éléments puis son historique, du plus ancien au plus récent —, les rubriques exclues avec leur raison,
  * et le format d'archivage tel qu'il est, non tel qu'on le voudrait.
  *
- * <p><strong>Police incorporée</strong> : Liberation Sans, livrée avec OpenPDF. Les quatorze polices
- * standard du PDF ne savent écrire que le jeu Windows-1252, et un dossier contient des flèches et des
- * guillemets qu'elles perdraient; incorporée, la police rend aussi le document lisible sans celle du poste.
- * Ce n'est pas pour autant un PDF/A : aucune validation de conformité n'est faite, et le document ne le
- * prétend pas.
+ * <p><strong>PDF/A-2b</strong> (ADR-0099) : le document est écrit par {@link DocumentPdfA} — police Liberation
+ * Sans incorporée en entier (les quatorze polices standard du PDF ne savent écrire que le jeu Windows-1252, et un
+ * dossier contient des flèches et des guillemets qu'elles perdraient), intention de sortie sRGB, métadonnées XMP
+ * concordantes. Sa conformité est vérifiée par veraPDF dans les essais; le format d'archivage attendu par
+ * l'établissement, lui, reste à confirmer (question 3.8), et le document le dit.
  *
  * <p>Les dates sont dites au fuseau de l'établissement, comme ses écrans; le contenu structuré garde le
  * temps universel.
  */
 final class DossierEnPdf {
-
-    static final String POLICE = "font-fallback/LiberationSans-Regular.ttf";
 
     private static final DateTimeFormatter JOUR_ET_HEURE =
             DateTimeFormatter.ofPattern("d MMMM uuuu 'à' HH 'h' mm", Locale.CANADA_FRENCH);
@@ -59,29 +56,20 @@ final class DossierEnPdf {
         this.texte = new Font(police, 8.5f);
     }
 
-    static byte[] rendre(DossierExporte dossier) {
+    static byte[] rendre(DossierExporte dossier) throws IOException {
         ByteArrayOutputStream octets = new ByteArrayOutputStream();
         Document document = new Document(PageSize.LETTER, 48, 48, 48, 48);
-        PdfWriter.getInstance(document, octets);
-        document.open();
-        document.addTitle("Dossier de l'usager — " + nom(dossier.entete().usager()));
-        document.addAuthor(dossier.entete().auteur());
-        DossierEnPdf redaction = new DossierEnPdf(document, dossier.entete().produitLe().getZone(), police(POLICE));
+        DocumentPdfA.ouvrir(document, octets, new DocumentPdfA.Identification(
+                "Dossier de l'usager — " + nom(dossier.entete().usager()), dossier.entete().auteur(),
+                dossier.entete().produitLe()));
+        DossierEnPdf redaction = new DossierEnPdf(document, dossier.entete().produitLe().getZone(),
+                DocumentPdfA.police());
         redaction.entete(dossier);
         dossier.incluses().forEach(redaction::rubrique);
         redaction.exclusions(dossier);
         redaction.format();
         document.close();
         return octets.toByteArray();
-    }
-
-    /* Visible des essais : le rattrapage d'une police introuvable y devient atteignable. */
-    static BaseFont police(String chemin) {
-        try {
-            return BaseFont.createFont(chemin, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-        } catch (IOException absente) {
-            throw new UncheckedIOException("Police du document lisible introuvable : " + chemin, absente);
-        }
     }
 
     private void entete(DossierExporte dossier) {
