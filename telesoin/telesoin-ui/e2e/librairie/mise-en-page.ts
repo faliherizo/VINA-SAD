@@ -259,8 +259,21 @@ export async function verifierAucunRecouvrementGeneral(page: Page, ecran: string
       }
     });
 
+    /*
+     * L'interrupteur de React Native Web est un seul contrôle fait de trois couches empilées à
+     * dessein : le rail, le curseur qui glisse dessus, et la case à cocher native, transparente,
+     * étendue sur le tout pour recevoir le toucher et porter le rôle « switch ». Leurs boîtes se
+     * superposent par construction, comme les barres d'un SVG. L'interrupteur lui-même reste
+     * comparé à ses voisins : seul son intérieur est écarté.
+     */
+    const estUnInterrupteur = (parent: Element) =>
+      Array.from(parent.children).some((enfant) => enfant.matches('input[role="switch"]'));
+
     const trouvees: string[] = [];
     for (const parent of parents) {
+      if (estUnInterrupteur(parent)) {
+        continue;
+      }
       const freres = Array.from(parent.children).filter(visible);
       for (let premier = 0; premier < freres.length; premier++) {
         for (let second = premier + 1; second < freres.length; second++) {
