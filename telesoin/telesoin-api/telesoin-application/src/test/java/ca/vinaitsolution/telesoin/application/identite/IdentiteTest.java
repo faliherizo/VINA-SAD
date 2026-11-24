@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.application.identite;
 
+import ca.vinaitsolution.telesoin.application.doubles.IncompatibilitesEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.RolesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ContratsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai;
 
@@ -31,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -121,7 +124,11 @@ class IdentiteTest {
                 EMPREINTES, authentification.encadrement(horloge));
         gererLesComptes = new GererLesComptes(comptes, EMPREINTES,
                 new ReglesDesComptes(new PolitiqueDesMotsDePasse(new ParametresDEssai().lecture(), EMPREINTES),
-                        new PlafondDesLicences(new ContratsEnMemoire(), new ContratsEnMemoire())), horloge);
+                        new PlafondDesLicences(new ContratsEnMemoire(), new ContratsEnMemoire()),
+                        new CumulDesRolesDeDepart(new ChargementDesRoles(List.of(),
+                                new RolesEnMemoire(), UUID::randomUUID,
+                                horloge), new IncompatibilitesEnMemoire())),
+                horloge);
 
         comptes.enregistrer(CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
                 "inf.tremblay", null, SQ_CN, "Julie Tremblay",

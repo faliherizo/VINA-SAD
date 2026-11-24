@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Page, Route } from '@playwright/test';
 
 import { PLAN_DE_NAVIGATION } from '../../src/app/noyau/plan-de-navigation';
 import { identiteDuScenario } from './connexion';
@@ -1164,10 +1164,56 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     versionsDesRoles.set(role.id, versions);
   };
   roles.forEach((role) => publierLeRole(role, signataires.plateforme));
+  // Critère 18.8 (ADR-0082) — séparation des tâches : aucune règle livrée; le serveur refuse une paire
+  // déjà déclarée ou qu'un rôle réunit, et tout rôle composé qui réunirait une paire déclarée.
+  const { separation } = donneesRoles;
+  const incompatibilites: { id: string; premiere: string; seconde: string; motif: string; declareePar: string; declareeLe: string }[] = [];
+  const refusMetier = (detail: string) => ({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier', status: 422, detail } });
+  const paireRangee = (une: string, autre: string) => (une < autre ? [une, autre] : [autre, une]) as [string, string];
+  const incompatibiliteReunie = (permissions: readonly string[]) =>
+    incompatibilites.find((regle) => permissions.includes(regle.premiere) && permissions.includes(regle.seconde));
+  const routerLaSeparation = async (route: Route, id: string, regle?: string): Promise<void> => {
+    const methode = route.request().method();
+    if (id === 'matrice') {
+      const entete = ['Module', 'Permission', ...roles.map((role) => `${role.code} — ${role.libelle}`), 'Incompatible avec'];
+      const lignes = donneesRoles.permissions.map((permission) => [permission.split('.')[0], permission,
+        ...roles.map((role) => (role.permissions.includes(permission) ? 'X' : '')), '']);
+      const csv = [entete, ...lignes].map((ligne) => ligne.map((cellule) => (cellule.includes(',') ? `"${cellule}"` : cellule)).join(',')).join('\r\n');
+      await route.fulfill({ contentType: 'text/csv;charset=UTF-8', headers: { 'Content-Disposition': 'attachment; filename="matrice-des-roles.csv"' }, body: `${csv}\r\n` });
+      return;
+    }
+    if (methode === 'GET') {
+      await route.fulfill({ json: incompatibilites });
+      return;
+    }
+    if (regle) {
+      incompatibilites.splice(incompatibilites.findIndex((candidate) => candidate.id === regle), 1);
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
+    const corps = (route.request().postDataJSON() ?? {}) as { une: string; autre: string; motif: string };
+    const [premiere, seconde] = paireRangee(corps.une, corps.autre);
+    if (incompatibilites.some((candidate) => candidate.premiere === premiere && candidate.seconde === seconde)) {
+      await route.fulfill(refusMetier(`Les permissions « ${premiere} » et « ${seconde} » sont déjà déclarées incompatibles.`));
+      return;
+    }
+    const reunissant = roles.find((role) => role.permissions.includes(premiere) && role.permissions.includes(seconde));
+    if (reunissant) {
+      await route.fulfill(refusMetier(`Le rôle « ${reunissant.libelle} » réunit déjà « ${premiere} » et « ${seconde} » : retirez l'une des deux de ce rôle avant de les déclarer incompatibles.`));
+      return;
+    }
+    const nouvelle = { id: `0000000c-0000-4000-8000-00000000${String(incompatibilites.length + 1).padStart(4, '0')}`, premiere, seconde, motif: corps.motif, declareePar: separation.declareePar, declareeLe: separation.declareeLe };
+    incompatibilites.push(nouvelle);
+    await route.fulfill({ status: 201, json: nouvelle });
+  };
   await page.route('**/api/administration/roles**', async (route) => {
     const chemin = new URL(route.request().url()).pathname;
     const methode = route.request().method();
     const [, id, action, compte] = chemin.match(/roles(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? [];
+    if (id === 'incompatibilites' || id === 'matrice') {
+      await routerLaSeparation(route, id, action);
+      return;
+    }
     if (methode === 'GET' && action === 'historique') {
       const role = roles.find((candidat) => candidat.id === id);
       await route.fulfill({ json: { role: id, code: role?.code ?? '', versions: versionsDesRoles.get(id ?? '') ?? [], mouvements: mouvementsDesRoles.get(id ?? '') ?? [] } });
@@ -1178,6 +1224,11 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       return;
     }
     const corps = (route.request().postDataJSON() ?? {}) as { code?: string; libelle?: string; permissions?: string[]; portee?: string };
+    const violee = corps.permissions ? incompatibiliteReunie(corps.permissions) : undefined;
+    if (violee && (methode === 'POST' || methode === 'PUT')) {
+      await route.fulfill(refusMetier(`Séparation des tâches : les permissions « ${violee.premiere} » et « ${violee.seconde} » ne peuvent appartenir à une même personne, et le rôle « ${corps.libelle ?? ''} » les réunirait. Motif de la règle : ${violee.motif}`));
+      return;
+    }
     if (methode === 'POST' && !id) {
       const nouveau = { id: `0000000b-0000-4000-8000-00000000${String(roles.length + 10).padStart(4, '0')}`, code: corps.code ?? '', libelle: corps.libelle ?? '', permissions: corps.permissions ?? [], actif: true, deDepart: false, comptes: [] as string[], portee: 'ETABLISSEMENT' };
       roles.push(nouveau);

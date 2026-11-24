@@ -794,9 +794,11 @@ Après une période sans activité fixée par votre établissement, la session s
 ### Écran « Rôles » — web, `/roles`
 
 - **Ouvert à** : Administration des comptes
-- **À quoi sert l'écran** — Composer des rôles à partir des permissions des modules, puis les attribuer aux comptes.
+- **À quoi sert l'écran** — Composer des rôles à partir des permissions des modules, les attribuer aux comptes, séparer les tâches entre permissions et exporter la matrice des rôles.
 - **Composer et attribuer** — « Créer un rôle » : libellé, code (majuscules, chiffres ou soulignement) et permissions par module, puis « Enregistrer ». « Attribuer » demande l'identifiant du compte ; « Retirer » enlève le rôle à un titulaire ; « Désactiver » et « Réactiver » le mettent hors d'usage ou l'y remettent.
 - **Historique** — « Historique » liste les versions publiées du rôle, de la plus récente à la plus ancienne — libellé, permissions, portée, activation — avec qui l'a signée et quand, puis ses attributions et retraits. Chaque modification publie une nouvelle version ; aucune ne se modifie ni ne s'efface. Les rôles de départ sont signés « plateforme ».
+- **Séparation des tâches** — Sous « Séparation des tâches », choisissez une « Première permission », une « Seconde permission » et un « Motif », puis « Déclarer l'incompatibilité » : aucun rôle ne pourra plus réunir ces deux permissions, et aucune attribution ne pourra les faire cumuler à une même personne, rôles de départ et rôles désactivés compris. Un refus nomme les deux permissions et cite le motif. Une paire qu'un rôle réunit déjà est refusée : retirez d'abord l'une des deux de ce rôle. « Lever » remet la paire en usage; la règle levée reste inscrite. Aucune règle n'est livrée : l'établissement déclare les siennes.
+- **Matrice des rôles** — « Exporter la matrice des rôles (CSV) » télécharge une ligne par permission et une colonne par rôle — X quand le rôle l'accorde, rôles désactivés signalés —, et pour chaque permission celles qui lui sont déclarées incompatibles. L'export est inscrit au journal.
 - **Règle** — Les rôles de départ reprennent les accès d'origine et ne se modifient pas : composez un rôle personnalisé pour un besoin particulier.
 
 ### Écran « Règles de consignation » — web, `/regles-de-consignation`

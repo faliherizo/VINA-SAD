@@ -18,5 +18,16 @@
     "permission": "referentiel.referentiels.administrer",
     "compte": "inf.tremblay",
     "soiMeme": "admin.capitale"
+  },
+  "separation": {
+    "source": "Critère 18.8 — séparation des tâches entre permissions et matrice des rôles (ADR-0082, US-434)",
+    "dejaReunies": { "une": "identite.roles.administrer", "autre": "referentiel.referentiels.administrer" },
+    "paire": {
+      "une": "telesurveillance.alertes.traiter", "autre": "referentiel.referentiels.administrer",
+      "motif": "Qui traite les alertes n'administre pas les référentiels"
+    },
+    "roleRefuse": { "code": "POLYVALENT", "libelle": "Polyvalent" },
+    "declareePar": "admin.capitale",
+    "declareeLe": "2026-11-24T15:00:00Z"
   }
 }

@@ -444,6 +444,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                     .andExpect(status().isOk());
             // FONC-T05 : la lecture des rôles les sème, et publie leur version 1, protégée en ajout seul (057).
             mvc.perform(administration(get("/api/administration/roles"), etablissement)).andExpect(status().isOk());
+            // Critère 18.8 (123) : une incompatibilité de permissions, configuration de l'établissement effacée avec lui.
+            jdbc.update("insert into incompatibilite_permissions (identifiant, etablissement, premiere, seconde, motif, "
+                    + "declaree_par, declaree_le) values (?, ?, 'identite.roles.administrer', 'rapports.donnees.extraire', "
+                    + "'essai', 'essai', now())", UUID.randomUUID(), etablissement.code());
         }
         // DYN-05 : l'établissement qui finit vit à l'heure de Kiritimati (UTC+14), un jour d'avance sur Toronto.
         ZoneId kiritimati = ZoneId.of("Pacific/Kiritimati");
@@ -454,6 +458,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(voisinAvant.get("cycle_de_vie_version")).isEqualTo(1L);
         assertThat(voisinAvant.get("role_version")).isPositive();
         assertThat(volumes(fin).get("role_version")).isPositive();
+        assertThat(volumes(fin).get("incompatibilite_permissions")).isOne();
         String corps = """
                 {"portee":"ETABLISSEMENT","donneePar":"Jean Roy, directeur des ressources informationnelles","recueLe":"%s","finDuContrat":"%s"}
                 """.formatted(LocalDate.now(ZoneId.of("America/Toronto")), LocalDate.now(ZoneId.of("America/Toronto")).minusDays(5));

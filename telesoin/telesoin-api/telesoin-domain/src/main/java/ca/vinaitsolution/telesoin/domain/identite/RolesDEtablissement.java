@@ -103,6 +103,20 @@ public final class RolesDEtablissement {
         return permissions;
     }
 
+    /**
+     * Critère 18.8 (ADR-0082) : toutes les permissions que réunissent les rôles d'une personne, rôles
+     * désactivés compris — la séparation des tâches vaut pour ce qu'une simple réactivation rendrait.
+     */
+    public SortedSet<String> permissionsCumulees(Set<Role> rolesCodes, Set<IdentifiantRole> attribues) {
+        SortedSet<String> permissions = new TreeSet<>();
+        for (RoleDEtablissement role : roles) {
+            if (role.depart().map(rolesCodes::contains).orElse(false) || attribues.contains(role.id())) {
+                permissions.addAll(role.permissions());
+            }
+        }
+        return permissions;
+    }
+
     /** Restreint un rôle personnalisé à une portée (FONC-T01); un rôle de départ garde la sienne. */
     public RolesDEtablissement porter(IdentifiantRole id, PorteeDuRole portee) {
         if (portee == null) {

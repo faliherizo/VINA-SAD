@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { Dialogue } from '../../partage/dialogue';
+import { SeparationDesTaches } from './separation-des-taches';
 
 interface VueRole {
   readonly id: string;
@@ -72,11 +73,14 @@ interface GroupeDePermissions {
  *
  * <p>Historique (FONC-T05) : chaque changement d'un rôle en publie une version signée, et chaque
  * attribution ou retrait est inscrit. L'écran les relit, jamais ne les modifie.
+ *
+ * <p>Critère 18.8 (ADR-0082) : la matrice des rôles et des permissions s'exporte en CSV, et la séparation
+ * des tâches se déclare sous la liste des rôles.
  */
 @Component({
   selector: 'ts-roles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dialogue, DatePipe],
+  imports: [Dialogue, DatePipe, SeparationDesTaches],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -87,6 +91,9 @@ interface GroupeDePermissions {
         </p>
       </div>
       <div class="ts-entete-page__actions">
+        <button type="button" class="ts-bouton" [disabled]="exportEnCours()" (click)="exporterLaMatrice()">
+          Exporter la matrice des rôles (CSV)
+        </button>
         <button type="button" class="ts-bouton ts-bouton--principal" (click)="ouvrirLaCreation()">
           Créer un rôle
         </button>
@@ -176,6 +183,8 @@ interface GroupeDePermissions {
         </ul>
       </div>
     </section>
+
+    <ts-separation-des-taches [permissions]="composables()" />
 
     <ts-dialogue [titre]="enModification() ? 'Modifier un rôle' : 'Créer un rôle'" [ouvert]="compositionOuverte()" (ferme)="fermer()">
       @if (compositionOuverte()) {
@@ -425,7 +434,8 @@ export class Roles implements OnInit {
   protected readonly roles = signal<readonly VueRole[]>([]);
   protected readonly portees = PORTEES;
   protected readonly chargement = signal(true);
-  private readonly composables = signal<readonly string[]>([]);
+  protected readonly composables = signal<readonly string[]>([]);
+  protected readonly exportEnCours = signal(false);
   protected readonly groupes = computed<readonly GroupeDePermissions[]>(() => {
     const parModule = new Map<string, string[]>();
     for (const permission of this.composables()) {
@@ -555,6 +565,34 @@ export class Roles implements OnInit {
     await this.agir(() =>
       firstValueFrom(this.http.post(urlApi(`/api/administration/roles/${encodeURIComponent(role.id)}/${action}`), {})),
     );
+  }
+
+  /** Critère 18.8 : une ligne par permission, une colonne par rôle; l'export est journalisé. */
+  protected async exporterLaMatrice(): Promise<void> {
+    this.exportEnCours.set(true);
+    try {
+      const contenu = await firstValueFrom(
+        this.http.get(urlApi('/api/administration/roles/matrice'), { responseType: 'blob' }),
+      );
+      this.enregistrerLeFichier(contenu, 'matrice-des-roles.csv');
+      this.notifications.succes('Matrice exportée', 'matrice-des-roles.csv : une ligne par permission, une colonne par rôle.');
+    } catch {
+      // L'intercepteur d'erreurs a déjà informé l'utilisateur.
+    } finally {
+      this.exportEnCours.set(false);
+    }
+  }
+
+  private enregistrerLeFichier(contenu: Blob, nomDuFichier: string): void {
+    const url = URL.createObjectURL(contenu);
+    try {
+      const lien = document.createElement('a');
+      lien.href = url;
+      lien.download = nomDuFichier;
+      lien.click();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
   private adresseDuCompte(role: VueRole, compte: string): string {

@@ -150,6 +150,9 @@ public enum ActeJournalise {
      * l'accès aux dossiers : la trace dit qui a donné quelle permission, et à qui (ADR-0007).
      */
     ADMINISTRER_UN_ROLE("Composition ou attribution d'un rôle", false),
+    // Critère 18.8 (ADR-0082) : séparation des tâches et matrice des rôles.
+    ADMINISTRER_LA_SEPARATION_DES_TACHES("Incompatibilité de permissions déclarée ou levée", false),
+    EXPORTER_LA_MATRICE_DES_ROLES("Matrice des rôles et des permissions exportée", false),
 
     /** Valeur d'un paramètre de l'établissement fixée, avec sa date d'effet (DYN-05). */
     FIXER_UN_PARAMETRE("Paramètre de l'établissement fixé", false),

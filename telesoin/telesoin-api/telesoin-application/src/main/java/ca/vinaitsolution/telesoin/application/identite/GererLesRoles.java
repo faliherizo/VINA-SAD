@@ -5,18 +5,21 @@ import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.identite.DepotIncompatibilitesDePermissions;
 import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
 import ca.vinaitsolution.telesoin.domain.identite.MouvementDAttribution;
 import ca.vinaitsolution.telesoin.domain.identite.PorteeDuRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.RoleInvalide;
 import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.SeparationDesTaches;
 import ca.vinaitsolution.telesoin.domain.identite.VersionDeRole;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -32,6 +35,9 @@ import java.util.function.UnaryOperator;
  *
  * <p>FONC-T05 : chaque changement d'un rôle en publie une version signée, et chaque attribution ou
  * retrait est inscrit au registre des mouvements — l'historique se relit, jamais ne se réécrit.
+ *
+ * <p>Critère 18.8 (ADR-0082) : aucun rôle composé, et aucun cumul de rôles attribué à une personne, ne
+ * réunit deux permissions que l'établissement a déclarées incompatibles.
  */
 public class GererLesRoles {
 
@@ -39,13 +45,15 @@ public class GererLesRoles {
     private final DepotAttributionsDeRoles attributions;
     private final DepotComptes comptes;
     private final CatalogueDesPermissions catalogue;
+    private final DepotIncompatibilitesDePermissions incompatibilites;
 
     public GererLesRoles(ChargementDesRoles roles, DepotAttributionsDeRoles attributions, DepotComptes comptes,
-                         CatalogueDesPermissions catalogue) {
+                         CatalogueDesPermissions catalogue, DepotIncompatibilitesDePermissions incompatibilites) {
         this.roles = roles;
         this.attributions = attributions;
         this.comptes = comptes;
         this.catalogue = catalogue;
+        this.incompatibilites = incompatibilites;
     }
 
     /**
@@ -90,14 +98,19 @@ public class GererLesRoles {
         IdentifiantRole id = new IdentifiantRole(roles.nouvelIdentifiant());
         RolesDEtablissement crees = roles.charger(contexte.etablissement()).creer(id, composition.code(),
                 composition.libelle(), composition.permissions(), catalogue);
+        separation(contexte).exigerRoleCompatible(crees.role(id));
         roles.enregistrer(crees, roles.signature(contexte));
         return versVue(contexte, crees.role(id));
     }
 
     @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
     public VueRole modifier(ContexteAutorisation contexte, UUID id, Composition composition) {
-        return appliquer(contexte, id, tous -> tous.modifier(new IdentifiantRole(id), composition.libelle(),
-                composition.permissions(), catalogue));
+        return appliquer(contexte, id, tous -> {
+            RolesDEtablissement modifies = tous.modifier(new IdentifiantRole(id), composition.libelle(),
+                    composition.permissions(), catalogue);
+            exigerCompatibles(contexte, modifies, modifies.role(new IdentifiantRole(id)));
+            return modifies;
+        });
     }
 
     @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
@@ -119,6 +132,9 @@ public class GererLesRoles {
     @Journalise(ActeJournalise.ADMINISTRER_UN_ROLE)
     public VueRole attribuer(ContexteAutorisation contexte, UUID id, String compte) {
         RoleDEtablissement role = personnalise(contexte, id, compte);
+        Set<IdentifiantRole> apres = new HashSet<>(attributions.rolesDe(contexte.etablissement(), compte));
+        apres.add(role.id());
+        exigerCumulCompatible(separation(contexte), roles.charger(contexte.etablissement()), compte, apres);
         attributions.attribuer(contexte.etablissement(), compte, role.id(), roles.signature(contexte));
         return versVue(contexte, role);
     }
@@ -166,6 +182,28 @@ public class GererLesRoles {
             throw new RoleInvalide("Un rôle de départ s'attribue avec le compte, à l'écran des comptes.");
         }
         return role;
+    }
+
+    /**
+     * Le rôle modifié, et le cumul de chacun de ses titulaires : retoucher un rôle déjà attribué ne doit pas
+     * réunir, chez une personne, ce qu'aucune attribution n'aurait laissé passer.
+     */
+    private void exigerCompatibles(ContexteAutorisation contexte, RolesDEtablissement tous, RoleDEtablissement role) {
+        SeparationDesTaches separation = separation(contexte);
+        separation.exigerRoleCompatible(role);
+        for (String titulaire : attributions.comptesAyant(contexte.etablissement(), role.id())) {
+            exigerCumulCompatible(separation, tous, titulaire, attributions.rolesDe(contexte.etablissement(), titulaire));
+        }
+    }
+
+    private void exigerCumulCompatible(SeparationDesTaches separation, RolesDEtablissement tous, String compte,
+                                       Set<IdentifiantRole> attribues) {
+        Set<Role> codes = comptes.parIdentifiantDeConnexion(compte).map(CompteUtilisateur::roles).orElse(Set.of());
+        separation.exigerCumulCompatible(compte, tous.permissionsCumulees(codes, attribues));
+    }
+
+    private SeparationDesTaches separation(ContexteAutorisation contexte) {
+        return SeparationDesTaches.de(incompatibilites.enVigueur(contexte.etablissement()));
     }
 
     private VueRole appliquer(ContexteAutorisation contexte, UUID id, UnaryOperator<RolesDEtablissement> operation) {

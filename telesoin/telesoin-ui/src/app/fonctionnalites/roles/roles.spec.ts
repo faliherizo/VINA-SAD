@@ -32,6 +32,7 @@ describe('Écran des rôles', () => {
     await fixture.whenStable();
     http.match(racine).forEach((r) => r.flush(roles));
     http.match(`${racine}/permissions`).forEach((r) => r.flush(permissions));
+    http.match(`${racine}/incompatibilites`).forEach((r) => r.flush([]));
     await new Promise((resolution) => setTimeout(resolution, 0));
     fixture.detectChanges();
   }
@@ -50,6 +51,31 @@ describe('Écran des rôles', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('critère 18.8 : exporte la matrice des rôles en CSV, et passe les permissions à la séparation des tâches', async () => {
+    const succes = spyOn(TestBed.inject(Notifications), 'succes');
+    const creation = spyOn(URL, 'createObjectURL').and.returnValue('blob:matrice');
+    const revocation = spyOn(URL, 'revokeObjectURL');
+    const clic = spyOn(HTMLAnchorElement.prototype, 'click');
+    const bouton = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((candidat) =>
+      candidat.textContent?.includes('Exporter la matrice'),
+    )!;
+    bouton.click();
+    http.expectOne(`${racine}/matrice`).flush(new Blob(['Module,Permission']));
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    expect(creation).toHaveBeenCalled();
+    expect(clic).toHaveBeenCalled();
+    expect(revocation).toHaveBeenCalledWith('blob:matrice');
+    expect(succes).toHaveBeenCalledWith('Matrice exportée', jasmine.stringContaining('matrice-des-roles.csv'));
+    expect(texte()).toContain('Séparation des tâches');
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('#incompatibilite-une option').length).toBe(3);
+
+    const echec = ecran['exporterLaMatrice']() as Promise<void>;
+    http.expectOne(`${racine}/matrice`).flush(new Blob(['refus']), { status: 403, statusText: 'Interdit' });
+    await echec;
+    expect(succes).toHaveBeenCalledTimes(1);
+    expect((ecran['exportEnCours'] as unknown as () => boolean)()).toBeFalse();
+  });
 
   it('montre les rôles de départ sans action, les rôles personnalisés avec leurs titulaires', () => {
     expect(texte()).toContain('Rôle de départ');
@@ -217,6 +243,7 @@ describe('Écran des rôles', () => {
     await vide.whenStable();
     http.match(racine).forEach((r) => r.flush('panne', { status: 503, statusText: 'Indisponible' }));
     http.match(`${racine}/permissions`).forEach((r) => r.flush([]));
+    http.match(`${racine}/incompatibilites`).forEach((r) => r.flush([]));
     await new Promise((resolution) => setTimeout(resolution, 0));
     vide.detectChanges();
     expect((vide.nativeElement as HTMLElement).textContent).toContain('Rôles indisponibles.');

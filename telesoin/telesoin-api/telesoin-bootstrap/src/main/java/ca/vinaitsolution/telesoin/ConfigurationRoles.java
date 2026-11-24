@@ -13,11 +13,15 @@ import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PROCHE;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_USAGER;
 
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
+import ca.vinaitsolution.telesoin.application.identite.CumulDesRolesDeDepart;
+import ca.vinaitsolution.telesoin.application.identite.ExporterLaMatriceDesRoles;
+import ca.vinaitsolution.telesoin.application.identite.GererLaSeparationDesTaches;
 import ca.vinaitsolution.telesoin.application.identite.GererLesRoles;
 import ca.vinaitsolution.telesoin.application.identite.ResoudreLesPermissions;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.identite.DepotIncompatibilitesDePermissions;
 import ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
@@ -341,7 +345,29 @@ public class ConfigurationRoles {
 
     @Bean
     public GererLesRoles gererLesRoles(ChargementDesRoles roles, DepotAttributionsDeRoles attributions,
-                                       DepotComptes comptes, CatalogueDesPermissions catalogue) {
-        return new GererLesRoles(roles, attributions, comptes, catalogue);
+                                       DepotComptes comptes, CatalogueDesPermissions catalogue,
+                                       DepotIncompatibilitesDePermissions incompatibilites) {
+        return new GererLesRoles(roles, attributions, comptes, catalogue, incompatibilites);
+    }
+
+    /** Critère 18.8 (ADR-0082) : aucune incompatibilité n'est semée, l'organisme déclare les siennes. */
+    @Bean
+    public GererLaSeparationDesTaches gererLaSeparationDesTaches(ChargementDesRoles roles,
+                                                                 DepotIncompatibilitesDePermissions incompatibilites,
+                                                                 CatalogueDesPermissions catalogue) {
+        return new GererLaSeparationDesTaches(roles, incompatibilites, catalogue);
+    }
+
+    @Bean
+    public CumulDesRolesDeDepart cumulDesRolesDeDepart(ChargementDesRoles roles,
+                                                       DepotIncompatibilitesDePermissions incompatibilites) {
+        return new CumulDesRolesDeDepart(roles, incompatibilites);
+    }
+
+    @Bean
+    public ExporterLaMatriceDesRoles exporterLaMatriceDesRoles(ChargementDesRoles roles,
+                                                               DepotIncompatibilitesDePermissions incompatibilites,
+                                                               CatalogueDesPermissions catalogue) {
+        return new ExporterLaMatriceDesRoles(roles, incompatibilites, catalogue);
     }
 }

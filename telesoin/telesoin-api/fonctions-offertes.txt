@@ -111,6 +111,8 @@ http GET /api/administration/referentiels
 http GET /api/administration/referentiels/{type}/export
 http GET /api/administration/referentiels/{type}/valeurs
 http GET /api/administration/roles
+http GET /api/administration/roles/incompatibilites
+http GET /api/administration/roles/matrice
 http GET /api/administration/roles/permissions
 http GET /api/administration/roles/{id}/historique
 http GET /api/administration/soutien/acces
@@ -354,6 +356,8 @@ http POST /api/administration/referentiels/{type}/valeurs/{id}/desactivation
 http POST /api/administration/referentiels/{type}/valeurs/{id}/rang
 http POST /api/administration/referentiels/{type}/valeurs/{id}/reactivation
 http POST /api/administration/roles
+http POST /api/administration/roles/incompatibilites
+http POST /api/administration/roles/incompatibilites/{id}/levee
 http POST /api/administration/roles/{id}/desactivation
 http POST /api/administration/roles/{id}/reactivation
 http POST /api/administration/soutien/acces/{acces}/approbation

@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.questionnaire.RemplirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.identite.PlafondDesLicences;
+import ca.vinaitsolution.telesoin.application.identite.CumulDesRolesDeDepart;
 import ca.vinaitsolution.telesoin.application.identite.ReglesDesComptes;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesContrats;
 import ca.vinaitsolution.telesoin.domain.tenant.CompteurDeLicences;
@@ -714,8 +715,10 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public GererLesComptes gererLesComptes(DepotComptes depotComptes, EmpreinteMotDePasse empreintes,
                                            PolitiqueDesMotsDePasse politique, PlafondDesLicences plafond,
+                                           CumulDesRolesDeDepart separation,
                                            Clock horloge) {
-        return new GererLesComptes(depotComptes, empreintes, new ReglesDesComptes(politique, plafond), horloge);
+        return new GererLesComptes(depotComptes, empreintes, new ReglesDesComptes(politique, plafond, separation),
+                horloge);
     }
 
     @Bean

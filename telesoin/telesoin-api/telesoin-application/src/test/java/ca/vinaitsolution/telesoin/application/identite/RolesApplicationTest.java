@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.IncompatibilitesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.RolesEnMemoire;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
@@ -69,7 +70,8 @@ class RolesApplicationTest {
     private final AtomicLong compteur = new AtomicLong();
     private final ChargementDesRoles chargement =
             new ChargementDesRoles(MODELES, depotRoles, () -> new UUID(9, compteur.incrementAndGet()), HORLOGE);
-    private final GererLesRoles gerer = new GererLesRoles(chargement, depotAttributions, comptes, CATALOGUE);
+    private final GererLesRoles gerer = new GererLesRoles(chargement, depotAttributions, comptes, CATALOGUE,
+            new IncompatibilitesEnMemoire());
     private final ResoudreLesPermissions resoudre = new ResoudreLesPermissions(chargement, depotAttributions);
 
     private static CompteUtilisateur compte(String identifiant, IdentifiantEtablissement etablissement) {

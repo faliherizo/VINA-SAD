@@ -86,6 +86,7 @@ d'architecture avant le début de la release concernée.
 | [0079](ADR-0079-vues-analytiques.md) | Vues analytiques pseudonymisées, filtrées sur l'établissement du compte de connexion, pour tout outil de BI (Liquibase 120) | Devis 11.3 | Lot K2 | R1 |
 | [0080](ADR-0080-pieces-ouvertes-aux-partenaires.md) | Pièces jointes ouvertes une à une au partenaire mandaté, retirables; lues et téléchargées au portail tant que le mandat est en cours et l'usager consentant (Liquibase 121) | Devis 8.2, 8.4 | Lot I4 (US-432) | R1 |
 | [0081](ADR-0081-services-declares-par-les-partenaires.md) | Services rendus hors plan déclarés par le partenaire au portail, reconnus ou contestés motivés une fois par l'équipe (Liquibase 122) | Devis 8.5, 7.6 | Lot I5 (US-433) | R1 |
+| [0082](ADR-0082-separation-des-taches-et-matrice-des-roles.md) | Séparation des tâches : paires de permissions incompatibles déclarées par l'établissement, vérifiées à la composition des rôles et au cumul des attributions; matrice des rôles exportable en CSV (Liquibase 123) | Devis 18.8 | Lot 18.8 (US-434) | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

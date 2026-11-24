@@ -44,6 +44,7 @@ public class GererLesComptes {
     private final EmpreinteMotDePasse empreintes;
     private final PolitiqueDesMotsDePasse politique;
     private final PlafondDesLicences plafond;
+    private final CumulDesRolesDeDepart separation;
     private final Clock horloge;
 
     public GererLesComptes(DepotComptes depot, EmpreinteMotDePasse empreintes, ReglesDesComptes regles,
@@ -52,6 +53,7 @@ public class GererLesComptes {
         this.empreintes = empreintes;
         this.politique = regles.motsDePasse();
         this.plafond = regles.licences();
+        this.separation = regles.separation();
         this.horloge = horloge;
     }
 
@@ -84,6 +86,7 @@ public class GererLesComptes {
 
         Set<Role> roles = rolesAccordables(contexte, creation.roles());
         plafond.exigerUnePlaceLibre(contexte.etablissement(), roles);
+        separation.exigerCompatible(contexte.etablissement(), creation.identifiant(), roles);
 
         CompteUtilisateur compte = CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
                 creation.identifiant(),
