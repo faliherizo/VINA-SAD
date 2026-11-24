@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
 import ca.vinaitsolution.telesoin.application.partenaire.DisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.GererLeRepertoireDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
@@ -20,7 +21,6 @@ import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
-import ca.vinaitsolution.telesoin.domain.partenaire.AnalyseurDeFichiers;
 import ca.vinaitsolution.telesoin.domain.partenaire.CourrierDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotInvitationsAuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotMandats;
@@ -36,7 +36,6 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
-import ca.vinaitsolution.telesoin.infrastructure.documents.AnalyseurDeFichiersNonBranche;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -105,25 +104,19 @@ public class ConfigurationPartenaires {
     }
 
     /**
-     * L'analyse antivirus des pièces déposées par les partenaires (critère 8.4, ADR-0089) : aucun analyseur n'est
-     * choisi par l'organisme; celui-ci répond « non analysé ». Brancher un antivirus remplace ce seul bean.
+     * Les pièces déposées par les partenaires, en quarantaine (critère 8.4, ADR-0089), après le contrôle antivirus
+     * configuré par {@link ConfigurationAntivirus} (ADR-0094).
      */
-    @Bean
-    public AnalyseurDeFichiers analyseurDeFichiers() {
-        return new AnalyseurDeFichiersNonBranche();
-    }
-
-    /** Les pièces déposées par les partenaires, en quarantaine (critère 8.4, ADR-0089). */
     @Bean
     @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
     public PiecesDeposeesParLesPartenaires piecesDeposeesParLesPartenaires(DepotPiecesDeposees depots,
-                                                                           AnalyseurDeFichiers analyseur,
+                                                                           ControleAntivirus antivirus,
                                                                            DepotPiecesJointes pieces,
                                                                            EntrepotDeDocuments entrepot,
                                                                            ChiffrementDesDonnees chiffrement,
                                                                            ConsulterLesReferentiels referentiels) {
         return new PiecesDeposeesParLesPartenaires(sources, depots, new PiecesDeposeesParLesPartenaires.Reception(
-                analyseur, new DossierPourLesPiecesDeposeesParLesPartenaires(
+                antivirus, new DossierPourLesPiecesDeposeesParLesPartenaires(
                         new PiecesDuDossierPourLesPartenaires.Stockage(pieces, entrepot, chiffrement), referentiels)));
     }
 

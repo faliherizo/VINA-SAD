@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.partenaire;
 
+import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -85,18 +86,6 @@ public record PieceDeposeeParLePartenaire(UUID identifiant, IdentifiantEtablisse
         }
     }
 
-    /** Le verdict de l'analyseur antivirus et ce qu'il en dit. */
-    public record Analyse(EtatDAnalyse etat, String detail) {
-
-        public Analyse {
-            Objects.requireNonNull(etat, "etat");
-            detail = detail == null || detail.isBlank() ? null : detail.strip();
-            if (detail != null && detail.length() > TEXTE_MAXIMAL) {
-                detail = detail.substring(0, TEXTE_MAXIMAL);
-            }
-        }
-    }
-
     /** Qui a déposé, et quand. */
     public record Trace(String par, Instant le) {
 
@@ -156,7 +145,7 @@ public record PieceDeposeeParLePartenaire(UUID identifiant, IdentifiantEtablisse
      */
     public PieceDeposeeParLePartenaire accepter(UUID piece, UUID categorie, String par, Instant le) {
         exigerEnQuarantaine();
-        if (analyse.etat() == EtatDAnalyse.MENACE) {
+        if (analyse.estUneMenace()) {
             throw new RegleMetierViolee("L'analyse antivirus a détecté une menace : cette pièce ne s'accepte pas.");
         }
         return decidee(new Decision(true, null, categorie, piece, par, le));

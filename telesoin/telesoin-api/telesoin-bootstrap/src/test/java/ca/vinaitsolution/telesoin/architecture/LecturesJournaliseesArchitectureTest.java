@@ -121,6 +121,8 @@ class LecturesJournaliseesArchitectureTest {
      * usager restent néanmoins soumises à la règle.
      */
     private static final Map<String, String> CONTEXTES_SANS_SANTE = Map.ofEntries(
+            Map.entry("antivirus", "contrôle antivirus d'un fichier reçu : il rend un verdict, ne lit ni ne garde "
+                    + "rien; les dépôts qui l'appellent sont journalisés, avec le verdict d'un refus (ADR-0094)"),
             Map.entry("compte", "compte de la personne connectée"),
             Map.entry("cyclevie", "définition des cycles de vie : configuration"),
             Map.entry("dictionnaire", "dictionnaire des interventions et des services : définitions, unités et "

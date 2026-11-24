@@ -58,6 +58,11 @@ class AspectJournalisationTest {
             throw new IllegalStateException("refus métier");
         }
 
+        @Journalise(ActeJournalise.DEPOSER_UNE_PIECE_JOINTE)
+        public String refuserUnFichier(ContexteAutorisation contexte) {
+            throw new RefusPrecise();
+        }
+
         @Journalise(ActeJournalise.CONSULTER_COHORTE)
         public String sansContexte(String parametre) {
             return parametre;
@@ -71,6 +76,18 @@ class AspectJournalisationTest {
         @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
         public void refuserSur(ContexteAutorisation contexte, @EtablissementVise String code) {
             throw new IllegalStateException("établissement suspendu");
+        }
+    }
+
+    /** Un refus qui précise son entrée de journal, comme celui de l'antivirus (ADR-0094). */
+    private static final class RefusPrecise extends IllegalStateException implements PrecisionAuJournal {
+        RefusPrecise() {
+            super("fichier refusé");
+        }
+
+        @Override
+        public String precisionAuJournal() {
+            return "Fichier refusé par l'antivirus : MENACE (Eicar-Test-Signature)";
         }
     }
 
@@ -155,7 +172,21 @@ class AspectJournalisationTest {
 
         assertThatThrownBy(() -> actes.echouer(contexte)).hasMessage("refus métier");
         assertThat(journal.entrees).singleElement()
-                .satisfies(entree -> assertThat(entree.reussi()).isFalse());
+                .satisfies(entree -> assertThat(entree.reussi()).isFalse())
+                .satisfies(entree -> assertThat(entree.precisionEventuelle()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("ADR-0094 : un refus qui se précise consigne l'échec avec sa précision")
+    void refusPrecise() {
+        Actes actes = actes();
+
+        assertThatThrownBy(() -> actes.refuserUnFichier(infirmiere())).hasMessage("fichier refusé");
+        assertThat(journal.entrees).singleElement().satisfies(entree -> {
+            assertThat(entree.reussi()).isFalse();
+            assertThat(entree.precisionEventuelle()).contains(
+                    "Fichier refusé par l'antivirus : MENACE (Eicar-Test-Signature)");
+        });
     }
 
     @Test

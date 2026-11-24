@@ -16,7 +16,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partenaire.DossierPourLesPiecesDeposees;
-import ca.vinaitsolution.telesoin.domain.partenaire.EtatDAnalyse;
+import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
+import ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse;
 import ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire;
 import ca.vinaitsolution.telesoin.domain.piecejointe.CategorieDePieceJointe;
 import ca.vinaitsolution.telesoin.domain.piecejointe.DepotPiecesJointes;
@@ -60,7 +61,7 @@ class DossierPourLesPiecesDeposeesParLesPartenairesTest {
     private static PieceDeposeeParLePartenaire depose() {
         return new PieceDeposeeParLePartenaire(UUID.randomUUID(), ICI, UUID.randomUUID(), UUID.randomUUID(), LOUISE,
                 PieceDeposeeParLePartenaire.Fichier.recu("Rapport de visite", "rapport.pdf", "application/pdf", PDF),
-                new PieceDeposeeParLePartenaire.Analyse(EtatDAnalyse.NON_ANALYSE, null),
+                new Analyse(EtatDAnalyse.NON_ANALYSE, null),
                 new PieceDeposeeParLePartenaire.Trace("julie", MIDI), Optional.empty());
     }
 
@@ -118,7 +119,8 @@ class DossierPourLesPiecesDeposeesParLesPartenairesTest {
         assertThat(versee.getValue().description().categorie()).isEqualTo(documents.id());
         assertThat(versee.getValue().fichier()).isEqualTo(new PieceJointe.Fichier("rapport.pdf", FormatDeFichier.PDF,
                 PDF.length, accepte.fichier().empreinte()));
-        assertThat(versee.getValue().depot()).isEqualTo(new PieceJointe.Depot("julie", MIDI));
+        assertThat(versee.getValue().depot()).isEqualTo(new PieceJointe.Depot("julie", MIDI,
+                new Analyse(EtatDAnalyse.NON_ANALYSE, null)));
 
         PieceDeposeeParLePartenaire versPhotos = depose().accepter(UUID.randomUUID(), photos.id().valeur(), "inf.a",
                 MIDI);

@@ -188,7 +188,7 @@ Reste : essai contre l'index régional (QR-24, externe); identifiants I-CLSC re�
 | EF-3.7-3 | intervenant | Une pièce jointe | La retirer avec le motif « Mauvais usager » | « Retirée par inf.tremblay »; plus de téléchargement offert. |
 | EF-3.7-4 | pilote | Dossier de santé `{sante}` | Lire les pièces | **Refus** : lecture seule, « Joindre au dossier » n'est pas offert. |
 
-Reste : stockage réel (QR-19, externe); conservation par catégorie; antivirus à l'entrepôt.
+Reste : stockage réel (QR-19, externe); conservation par catégorie; antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, D-11, ADR-0094).
 
 ### 3.8 — Export complet du dossier · 🟡
 

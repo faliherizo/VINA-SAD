@@ -42,7 +42,8 @@ import org.springframework.stereotype.Component;
  * <p>Un acte de l'exploitation qui désigne un établissement par {@link EtablissementVise} est versé
  * aussi au journal de cet établissement (DYN-SA-09).
  *
- * <p>Un acte réussi dont le résultat est une {@link PrecisionAuJournal} en reçoit la précision (ADR-0083).
+ * <p>Un acte réussi dont le résultat est une {@link PrecisionAuJournal} en reçoit la précision (ADR-0083); un acte
+ * refusé dont l'exception en est une aussi (ADR-0094 : le verdict de l'antivirus qui a refusé un fichier).
  *
  * <p>Précédence juste au-dessus de la plus basse : la garde de lecture seule des dossiers archivés (ADR-0092)
  * s'exerce sous cet aspect, et son refus est consigné comme tout autre.
@@ -72,6 +73,9 @@ public class AspectJournalisation {
             resultat = point.proceed();
             reussi = true;
             return resultat;
+        } catch (Throwable echec) {
+            resultat = echec;
+            throw echec;
         } finally {
             consigner(point, annotation, debut, reussi, resultat);
         }

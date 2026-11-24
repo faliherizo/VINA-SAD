@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { EtatDAnalyse, libelleDAnalyse } from '../../partage/analyse-antivirus';
 
 export interface VueDepot {
   readonly identifiant: string;
@@ -13,7 +14,7 @@ export interface VueDepot {
   readonly typeDuContenu: string;
   readonly taille: number;
   readonly empreinte: string;
-  readonly analyse: 'NON_ANALYSE' | 'SAIN' | 'MENACE';
+  readonly analyse: EtatDAnalyse;
   readonly detailDeLAnalyse: string | null;
   readonly deposePar: string;
   readonly deposeLe: string;
@@ -40,12 +41,6 @@ const ETATS: Record<VueDepot['etat'], string> = {
   REFUSEE: 'refusée',
 };
 
-const ANALYSES: Record<VueDepot['analyse'], string> = {
-  NON_ANALYSE: 'non analysé',
-  SAIN: 'aucune menace détectée',
-  MENACE: 'menace détectée',
-};
-
 /** Le geste ouvert sur une pièce en quarantaine : la verser au dossier, ou la refuser. */
 type Geste = 'accepter' | 'refuser';
 
@@ -53,7 +48,8 @@ type Geste = 'accepter' | 'refuser';
  * Les pièces déposées par le partenaire, en quarantaine (critère 8.4, ADR-0089). Au portail, le partenaire dépose un
  * fichier sur son mandat en cours et suit l'état de ses dépôts; sur le mandat, l'équipe télécharge la pièce, puis
  * l'accepte — elle est versée au dossier dans une catégorie — ou la refuse avec un motif. L'état de l'analyse
- * antivirus s'affiche tel quel : « non analysé » tant que l'organisme n'a pas branché d'analyseur.
+ * antivirus s'affiche tel quel (ADR-0094) : « non analysé » tant qu'aucun analyseur n'est branché ou quand le service
+ * n'a pas répondu; une menace est refusée dès le dépôt.
  */
 @Component({
   selector: 'ts-pieces-deposees',
@@ -68,7 +64,7 @@ type Geste = 'accepter' | 'refuser';
               <strong>{{ un.titre }}</strong> — {{ un.nomDuFichier }} · {{ taille(un.taille) }} · déposée le
               {{ un.deposeLe.slice(0, 10) }} ({{ etat(un) }}@if (un.motif) { : {{ un.motif }}})
             </p>
-            <p class="precision">Antivirus : {{ analyse(un) }}@if (un.detailDeLAnalyse) { — {{ un.detailDeLAnalyse }}}</p>
+            <p class="precision">{{ analyse(un) }}</p>
             @if (mode() === 'mandat') {
               <div class="boutons">
                 <button type="button" class="ts-bouton" [attr.aria-label]="'Télécharger la pièce déposée ' + un.titre"
@@ -203,7 +199,7 @@ export class PiecesDeposees implements OnInit {
   }
 
   protected analyse(un: VueDepot): string {
-    return ANALYSES[un.analyse];
+    return libelleDAnalyse(un.analyse, un.detailDeLAnalyse);
   }
 
   protected taille(octets: number): string {

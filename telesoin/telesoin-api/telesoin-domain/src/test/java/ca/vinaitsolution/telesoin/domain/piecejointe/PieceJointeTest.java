@@ -3,6 +3,8 @@ package ca.vinaitsolution.telesoin.domain.piecejointe;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
+import ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -28,6 +30,7 @@ class PieceJointeTest {
     private static final IdentifiantUsager LOUISE = new IdentifiantUsager(UUID.randomUUID());
     private static final Instant LE = Instant.parse("2027-03-01T15:00:00Z");
     private static final String EMPREINTE = "a".repeat(64);
+    private static final Analyse SAINE = new Analyse(EtatDAnalyse.SAIN, "ClamAV : aucune menace");
     private static final IdentifiantValeur DOCUMENTS = new IdentifiantValeur(UUID.randomUUID());
 
     private static CategorieDePieceJointe categorie(boolean active, Set<FormatDeFichier.Famille> familles, long taille) {
@@ -41,7 +44,7 @@ class PieceJointeTest {
     private static PieceJointe deposee() {
         return PieceJointe.deposer(UUID.randomUUID(), ICI, LOUISE, categorie(true,
                 EnumSet.of(FormatDeFichier.Famille.DOCUMENTS), 100), "Résumé", fichier(FormatDeFichier.PDF, 10),
-                new PieceJointe.Depot("inf.tremblay", LE));
+                new PieceJointe.Depot("inf.tremblay", LE, SAINE));
     }
 
     @Nested
@@ -122,8 +125,16 @@ class PieceJointeTest {
         @Test
         @DisplayName("une catégorie inactive, un format refusé ou un fichier trop gros ne se déposent pas")
         void refus() {
-            PieceJointe.Depot depot = new PieceJointe.Depot("inf.tremblay", LE);
+            PieceJointe.Depot depot = new PieceJointe.Depot("inf.tremblay", LE, SAINE);
             Set<FormatDeFichier.Famille> documents = EnumSet.of(FormatDeFichier.Famille.DOCUMENTS);
+            PieceJointe.Depot infecte = new PieceJointe.Depot("inf.tremblay", LE,
+                    new Analyse(EtatDAnalyse.MENACE, "Eicar-Test-Signature"));
+            assertThatThrownBy(() -> PieceJointe.deposer(UUID.randomUUID(), ICI, LOUISE, categorie(true, documents,
+                    100), "Titre", fichier(FormatDeFichier.PDF, 10), infecte)).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("menace");
+            assertThat(PieceJointe.deposer(UUID.randomUUID(), ICI, LOUISE, categorie(true, documents, 100), "Titre",
+                    fichier(FormatDeFichier.PDF, 10), new PieceJointe.Depot("inf.tremblay", LE,
+                            Analyse.nonAnalysee("Service indisponible"))).depot().analyse().estNonAnalysee()).isTrue();
             assertThatThrownBy(() -> PieceJointe.deposer(UUID.randomUUID(), ICI, LOUISE, categorie(false, documents,
                     100), "Titre", fichier(FormatDeFichier.PDF, 10), depot)).isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("n'est plus une catégorie active");
@@ -164,9 +175,10 @@ class PieceJointeTest {
             assertThatThrownBy(() -> new PieceJointe.Fichier("x".repeat(256), FormatDeFichier.PDF, 1, EMPREINTE))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("dépasse");
             assertThatThrownBy(() -> new PieceJointe.Description(DOCUMENTS, null)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new PieceJointe.Depot(null, LE)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new PieceJointe.Depot(" ", LE)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new PieceJointe.Depot("x", null)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceJointe.Depot(null, LE, SAINE)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceJointe.Depot(" ", LE, SAINE)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceJointe.Depot("x", null, SAINE)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceJointe.Depot("x", LE, null)).isInstanceOf(NullPointerException.class);
             assertThatThrownBy(() -> new PieceJointe.Retrait(null, LE, "m")).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new PieceJointe.Retrait(" ", LE, "m")).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new PieceJointe.Retrait("x", null, "m")).isInstanceOf(RegleMetierViolee.class);

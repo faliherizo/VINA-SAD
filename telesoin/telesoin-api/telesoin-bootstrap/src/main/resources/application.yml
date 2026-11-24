@@ -178,6 +178,21 @@ telesoin:
     # plateforme. Vide : les pièces jointes sont indisponibles, et le disent. Le bac à sable est l'émulateur Azurite.
     entrepot: ${TELESOIN_ENTREPOT_DE_DOCUMENTS:}
     bac-a-sable: ${TELESOIN_ENTREPOT_BAC_A_SABLE:false}
+  antivirus:
+    # Analyse antivirus des fichiers reçus (critères 3.7 et 8.4, ADR-0094). Sans hôte, aucun analyseur n'est branché :
+    # chaque fichier est « non analysé », et le dit. Avec un hôte, le service clamd (ClamAV) est interrogé par
+    # INSTREAM en TCP. Le bac à sable est le service « clamav » du docker-compose de développement.
+    clamav:
+      hote: ${TELESOIN_ANTIVIRUS_CLAMAV_HOTE:}
+      port: ${TELESOIN_ANTIVIRUS_CLAMAV_PORT:3310}
+      delai-de-connexion: ${TELESOIN_ANTIVIRUS_DELAI_DE_CONNEXION:PT2S}
+      delai-de-reponse: ${TELESOIN_ANTIVIRUS_DELAI_DE_REPONSE:PT30S}
+      # Octets transmis au plus (25 Mio) : sous le StreamMaxLength par défaut de clamd, au-dessus du plafond des pièces.
+      taille-maximale: ${TELESOIN_ANTIVIRUS_TAILLE_MAXIMALE:26214400}
+    # Ce qu'on fait d'un fichier non analysé (service indisponible, délai dépassé, aucun analyseur) : REFUSER, ou
+    # ACCEPTER_EN_LE_SIGNALANT (l'état « non analysé » est conservé, affiché et journalisé). Une menace est toujours
+    # refusée.
+    si-non-analyse: ${TELESOIN_ANTIVIRUS_SI_NON_ANALYSE:ACCEPTER_EN_LE_SIGNALANT}
   ordonnanceur:
     echeances-ms: 300000      # 5 minutes
     # Une minute : le délai de réponse d'un appel est de deux minutes, et un appel manqué doit

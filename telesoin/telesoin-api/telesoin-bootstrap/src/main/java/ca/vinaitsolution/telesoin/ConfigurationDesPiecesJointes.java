@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
 import ca.vinaitsolution.telesoin.application.piecejointe.JoindreAuDossier;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
@@ -50,12 +51,14 @@ public class ConfigurationDesPiecesJointes {
         return new ProducteurDePaquetZip.Contenus(entrepot, chiffrement);
     }
 
+    /** Joindre au dossier, après le contrôle antivirus configuré par {@link ConfigurationAntivirus} (ADR-0094). */
     @Bean
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
     public JoindreAuDossier joindreAuDossier(DepotPiecesJointes depot, EntrepotDeDocuments entrepot,
-                                             ChiffrementDesDonnees chiffrement, DepotUsagers usagers,
-                                             PorteeDuDossier portee, ConsulterLesReferentiels referentiels,
-                                             Clock horloge) {
-        return new JoindreAuDossier(new JoindreAuDossier.Stockage(depot, entrepot, chiffrement),
+                                             ChiffrementDesDonnees chiffrement, ControleAntivirus antivirus,
+                                             DepotUsagers usagers, PorteeDuDossier portee,
+                                             ConsulterLesReferentiels referentiels, Clock horloge) {
+        return new JoindreAuDossier(new JoindreAuDossier.Stockage(depot, entrepot, chiffrement, antivirus),
                 new JoindreAuDossier.Dossiers(usagers, portee, referentiels), horloge, UUID::randomUUID);
     }
 }

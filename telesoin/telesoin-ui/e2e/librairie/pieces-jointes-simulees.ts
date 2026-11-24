@@ -1,8 +1,9 @@
 import { Page } from '@playwright/test';
 
 /**
- * Pièces jointes au dossier (critère 3.7, ADR-0061), simulées : les catégories de l'établissement, le dépôt — format
- * reconnu aux premiers octets, comme au serveur —, la liste, le téléchargement et le retrait motivé.
+ * Pièces jointes au dossier (critère 3.7, ADR-0061), simulées : les catégories de l'établissement, le dépôt — analysé
+ * par l'antivirus puis format reconnu aux premiers octets, comme au serveur (ADR-0094) —, la liste, le téléchargement
+ * et le retrait motivé.
  */
 export const CATEGORIES_DE_PIECES = [
   { id: 'c7000000-0000-4000-8000-000000000001', code: 'DOCUMENT_CLINIQUE', libelle: 'Document clinique', active: true,
@@ -16,6 +17,23 @@ const FORMATS: { type: string; famille: string; signature: number[] }[] = [
   { type: 'image/jpeg', famille: 'PHOTOS', signature: [0xff, 0xd8, 0xff] },
   { type: 'image/png', famille: 'PHOTOS', signature: [0x89, 0x50, 0x4e, 0x47] },
 ];
+
+/**
+ * L'antivirus simulé (ADR-0094) : un contenu qui porte {@link MARQUE_DE_MENACE} est une menace — le fichier d'essai
+ * EICAR n'est jamais écrit dans le dépôt —; un fichier dont le nom commence par {@link PREFIXE_NON_ANALYSE} trouve le
+ * service indisponible et entre « non analysé », comme sous la règle ACCEPTER_EN_LE_SIGNALANT; le reste est sain.
+ */
+export const MARQUE_DE_MENACE = 'ESSAI-MENACE-SIMULEE';
+export const PREFIXE_NON_ANALYSE = 'non-analyse';
+
+function analyser(nom: string, contenu: Buffer): { analyse: string; detailDeLAnalyse: string } | null {
+  if (contenu.includes(MARQUE_DE_MENACE)) {
+    return null;
+  }
+  return nom.startsWith(PREFIXE_NON_ANALYSE)
+    ? { analyse: 'NON_ANALYSE', detailDeLAnalyse: 'Service antivirus indisponible : Connection refused' }
+    : { analyse: 'SAIN', detailDeLAnalyse: 'ClamAV : aucune menace détectée.' };
+}
 
 function refus(detail: string) {
   return { status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier non respectée', status: 422, detail } };
@@ -40,6 +58,12 @@ export async function simulerLesPiecesJointes(page: Page): Promise<void> {
     const debut = texte.indexOf('\r\n\r\n', texte.indexOf('name="fichier"')) + 4;
     const fin = texte.indexOf('\r\n--', debut);
     const contenu = corps.subarray(debut, fin);
+    const analyse = analyser(nom, contenu);
+    if (!analyse) {
+      await route.fulfill(refus('L\'antivirus a détecté une menace dans ce fichier (Eicar-Test-Signature) : il est refusé. '
+        + 'Ne le transmettez pas; signalez-le à la sécurité de l\'information.'));
+      return;
+    }
     const format = FORMATS.find((f) => f.signature.every((octet, i) => contenu[i] === octet));
     if (!format) {
       await route.fulfill(refus('Format de fichier non reconnu : seuls PDF, JPEG, PNG, MP3 et MP4 se joignent au dossier.'));
@@ -52,7 +76,7 @@ export async function simulerLesPiecesJointes(page: Page): Promise<void> {
     }
     const identifiant = `p7000000-0000-4000-8000-${String(++compteur).padStart(12, '0')}`;
     const piece = { identifiant, categorie: categorie.id, libelleCategorie: categorie.libelle, titre: Buffer.from(champ('titre'), 'latin1').toString('utf8'), nomDuFichier: nom, typeDuContenu: format.type, taille: contenu.length,
-      deposeePar: 'inf.tremblay', deposeeLe: '2026-11-22T15:00:00Z', retiree: false, retireePar: null, retireeLe: null,
+      deposeePar: 'inf.tremblay', deposeeLe: '2026-11-22T15:00:00Z', ...analyse, retiree: false, retireePar: null, retireeLe: null,
       motifRetrait: null };
     pieces.push(piece);
     contenus.set(identifiant, Buffer.from(contenu));

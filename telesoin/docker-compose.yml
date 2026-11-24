@@ -42,6 +42,10 @@ services:
     depends_on:
       base:
         condition: service_healthy
+      # L'antivirus démarre en une à deux minutes (chargement des signatures) : l'API ne l'attend pas. D'ici là,
+      # un fichier reçu est « non analysé », admis ou refusé selon TELESOIN_ANTIVIRUS_SI_NON_ANALYSE (ADR-0094).
+      clamav:
+        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # Nature de l'environnement (Devis 16.12, ADR-0086) : production, recette, formation ou developpement — la même
@@ -80,10 +84,34 @@ services:
       TELESOIN_EXPLOITANT_NOM: ${TELESOIN_EXPLOITANT_NOM:-}
       TELESOIN_EXPLOITANT_ETABLISSEMENT: ${TELESOIN_EXPLOITANT_ETABLISSEMENT:-EXPLOITATION}
       TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE: ${TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE:-}
+      # Analyse antivirus des fichiers reçus (Devis 3.7 et 8.4, ADR-0094) : le service clamd de la pile, par
+      # INSTREAM en TCP. Vide : aucun analyseur, chaque fichier est « non analysé ». La règle d'un fichier non
+      # analysé (service indisponible, délai dépassé) : ACCEPTER_EN_LE_SIGNALANT ou REFUSER.
+      TELESOIN_ANTIVIRUS_CLAMAV_HOTE: ${TELESOIN_ANTIVIRUS_CLAMAV_HOTE:-clamav}
+      TELESOIN_ANTIVIRUS_SI_NON_ANALYSE: ${TELESOIN_ANTIVIRUS_SI_NON_ANALYSE:-ACCEPTER_EN_LE_SIGNALANT}
     restart: unless-stopped
     read_only: true
     tmpfs:
       - /tmp
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Antivirus des fichiers reçus (Devis 3.7 et 8.4, ADR-0094) : ClamAV, image officielle avec ses signatures. Il
+  # n'est joignable que depuis le réseau interne de la pile, par l'API. freshclam met les signatures à jour au fil de
+  # l'eau (accès sortant requis); le produit et la politique de mise à jour retenus par l'organisme restent à fixer
+  # (D-11).
+  clamav:
+    image: clamav/clamav:1.4
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    volumes:
+      - signatures-antivirus:/var/lib/clamav
+    restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     networks: [interne]
@@ -144,6 +172,7 @@ services:
 
 volumes:
   donnees-base:
+  signatures-antivirus:
 
 networks:
   interne:

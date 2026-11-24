@@ -75,11 +75,14 @@ ne sert jamais contre un compte réel, atteint par l'identité gérée.
 - Négatives : 8 Mo par fichier (plafond de la plateforme, nginx compris); un aller-retour à l'entrepôt et au coffre
   par téléchargement.
 - Hors portée : analyse antivirus des contenus (à brancher sur l'entrepôt de l'hébergeur), aperçu en ligne des
-  images, durée de conservation propre à une catégorie.
+  images, durée de conservation propre à une catégorie. **Précisé par ADR-0094** : l'analyse antivirus se fait à la
+  réception, sur le clair et avant le chiffrement (un entrepôt qui ne voit que du chiffré ne peut rien analyser), par
+  un adaptateur ClamAV derrière le port `AnalyseurDeFichiers`.
 
 ## Décisions à faire valider
 
 1. Catégories semées et leurs formats (document clinique, photo clinique, formulaire signé, enregistrement).
 2. Plafond de 8 Mo par fichier, ou relèvement de la chaîne de téléversement pour des vidéos plus longues.
 3. Durée de conservation propre aux pièces, ou celle du dossier.
-4. Analyse antivirus à l'entrepôt (service de l'hébergeur).
+4. Analyse antivirus à l'entrepôt (service de l'hébergeur). → Réalisée à la réception (ADR-0094); reste le produit
+   retenu par l'organisme et sa mise à jour des signatures (D-11).
