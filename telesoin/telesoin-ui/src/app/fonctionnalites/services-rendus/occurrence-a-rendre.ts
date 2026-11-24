@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { Notifications } from '../../noyau/notifications';
 import { AppelsDeLOccurrenceEncart, HeuresDeLAppel } from './appels-de-l-occurrence';
+import { ConsultationsDeLOccurrenceEncart } from './consultations-de-l-occurrence';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import {
   LIBELLES_DES_MECANISMES,
@@ -33,7 +34,7 @@ type Geste = 'confirmer' | 'corriger';
 @Component({
   selector: 'ts-occurrence-a-rendre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppelsDeLOccurrenceEncart, FormsModule, RouterLink],
+  imports: [AppelsDeLOccurrenceEncart, ConsultationsDeLOccurrenceEncart, FormsModule, RouterLink],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -129,6 +130,7 @@ type Geste = 'confirmer' | 'corriger';
       </section>
 
       <ts-appels-de-l-occurrence [occurrence]="occurrence()" (heures)="reprendre($event)" />
+      <ts-consultations-de-l-occurrence [occurrence]="occurrence()" />
 
       <section class="ts-carte" aria-labelledby="titre-ecarts">
         <div class="ts-carte__entete">

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
+import { DisponibilitesDuPartenaire } from './disponibilites-du-partenaire';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import { refusEnClair } from '../services-rendus/service-services-rendus';
 import {
@@ -58,7 +59,7 @@ function texte(valeur: string): string | null {
 @Component({
   selector: 'ts-repertoire-des-partenaires',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, NgTemplateOutlet],
+  imports: [DisponibilitesDuPartenaire, FormsModule, NgTemplateOutlet],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -147,6 +148,8 @@ function texte(valeur: string): string | null {
                       {{ detail.partenaire.fiche.telephone ?? '' }} {{ detail.partenaire.fiche.courriel ?? '' }}
                       {{ detail.partenaire.fiche.adresse ?? '' }}
                     </p>
+                    <!-- Critère 8.4 (ADR-0077) : la disponibilité que le partenaire déclare, lue avant d'orienter. -->
+                    <ts-disponibilites-du-partenaire mode="repertoire" [partenaire]="detail.partenaire.identifiant" />
                     <h3>Responsables</h3>
                     <ul class="sous-liste">
                       @for (responsable of detail.partenaire.fiche.responsables; track $index) {

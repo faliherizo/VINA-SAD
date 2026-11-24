@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.partenaire.DisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.GererLeRepertoireDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.PartenairesPourLesAutresModules;
@@ -8,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.partenaire.SourcesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.SuivreLesMandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotDisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
 import ca.vinaitsolution.telesoin.domain.demande.DepotDemandes;
 import ca.vinaitsolution.telesoin.domain.demande.DepotOrientations;
@@ -68,6 +70,12 @@ public class ConfigurationPartenaires {
     @Bean
     public PortailDuPartenaire portailDuPartenaire() {
         return new PortailDuPartenaire(sources);
+    }
+
+    /** Les disponibilités déclarées par les partenaires (critère 8.4, ADR-0077). */
+    @Bean
+    public DisponibilitesDesPartenaires disponibilitesDesPartenaires(DepotDisponibilitesDesPartenaires depot) {
+        return new DisponibilitesDesPartenaires(sources, depot);
     }
 
     /** Invitations par courriel au portail partenaire (critère 8.6, ADR-0059). */

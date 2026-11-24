@@ -204,4 +204,17 @@ test.describe('Portail du partenaire (critères 8.2, 8.4 à 8.6)', () => {
     await expect(page.getByRole('heading', { name: /Portail partenaire/ })).toHaveCount(0);
     await verifierLEtat(page, 'Portail — non offert');
   });
+
+  test('le partenaire déclare ses disponibilités; le pilotage les lit au répertoire (8.4)', async ({ page }) => {
+    await ouvrir(page, 'partenaire', '/portail-partenaire');
+    await expect(page.getByText('Disponibilité aujourd\'hui : 3 place(s)', { exact: false })).toBeVisible();
+    await page.getByLabel('Du', { exact: true }).fill('2026-11-24');
+    await page.getByLabel('Au', { exact: true }).fill('2026-11-30');
+    await page.getByLabel('Places disponibles').fill('0');
+    await page.getByLabel('Précision (facultative)').fill('Fermé pour formation');
+    await page.getByRole('button', { name: 'Déclarer' }).click();
+    await expect(page.getByRole('list', { name: 'Disponibilités déclarées' }))
+      .toContainText('Du 2026-11-24 au 2026-11-30 : 0 place(s) — Fermé pour formation');
+    await verifierLEtat(page, 'Portail partenaire — disponibilités');
+  });
 });

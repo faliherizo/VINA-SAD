@@ -834,4 +834,76 @@ class ServicesRendusApplicationTest {
             assertThat(lies).isEmpty();
         }
     }
+
+    @Nested
+    @DisplayName("Consultations reliées aux occurrences planifiées (5.8, ADR-0076)")
+    class Consultations {
+
+        private final List<ca.vinaitsolution.telesoin.domain.servicerendu.ConsultationTenue> tenues = new ArrayList<>();
+        private final List<ca.vinaitsolution.telesoin.domain.servicerendu.LienDeConsultation> reliees = new ArrayList<>();
+        private RelierLesConsultations relier;
+
+        @BeforeEach
+        void preparer() {
+            relier = new RelierLesConsultations(sources, (contexte, usager, periode) -> tenues.stream()
+                    .filter(une -> une.usager().equals(usager))
+                    .filter(une -> !une.realiseeA().isBefore(periode.debut()) && une.realiseeA().isBefore(periode.fin()))
+                    .toList(),
+                    new ca.vinaitsolution.telesoin.domain.servicerendu.DepotLiensDeConsultation() {
+                        @Override
+                        public void lier(ca.vinaitsolution.telesoin.domain.servicerendu.LienDeConsultation lien) {
+                            reliees.add(lien);
+                        }
+
+                        @Override
+                        public List<ca.vinaitsolution.telesoin.domain.servicerendu.LienDeConsultation> deLOccurrence(
+                                ContexteAutorisation contexte, UUID occurrence) {
+                            return reliees.stream().filter(lien -> lien.occurrence().equals(occurrence)).toList();
+                        }
+                    });
+        }
+
+        private ca.vinaitsolution.telesoin.domain.servicerendu.ConsultationTenue consulter(IdentifiantUsager qui,
+                                                                                           LocalDateTime realisee) {
+            var tenue = new ca.vinaitsolution.telesoin.domain.servicerendu.ConsultationTenue(UUID.randomUUID(), qui,
+                    realisee.atZone(TORONTO).toInstant(), "Suivi de plaie", "inf.a");
+            tenues.add(tenue);
+            return tenue;
+        }
+
+        @Test
+        @DisplayName("les consultations du jour avec l'usager sont proposées; reliée une fois, elle ne l'est plus")
+        void relier() {
+            var duJour = consulter(louise, HIER.atTime(9, 10));
+            consulter(louise, HIER.minusDays(1).atTime(9, 0));
+            consulter(new IdentifiantUsager(UUID.randomUUID()), HIER.atTime(9, 0));
+
+            RelierLesConsultations.VueConsultationsDeLOccurrence avant = relier.consultations(infA,
+                    visite.identifiant().toString());
+            assertThat(avant.reliees()).isEmpty();
+            assertThat(avant.candidates()).singleElement().satisfies(candidate -> {
+                assertThat(candidate.consultation()).isEqualTo(duJour.consultation().toString());
+                assertThat(candidate.realiseeA()).isEqualTo("2027-03-01T09:10");
+                assertThat(candidate.motif()).isEqualTo("Suivi de plaie");
+                assertThat(candidate.auteur()).isEqualTo("inf.a");
+            });
+
+            RelierLesConsultations.VueConsultationsDeLOccurrence apres = relier.relier(infA,
+                    visite.identifiant().toString(), duJour.consultation());
+            relier.relier(infA, visite.identifiant().toString(), duJour.consultation());
+            assertThat(apres.reliees()).extracting(RelierLesConsultations.VueConsultationTenue::consultation)
+                    .containsExactly(duJour.consultation().toString());
+            assertThat(apres.candidates()).isEmpty();
+            assertThat(reliees).as("relier deux fois ne relie qu'une fois").hasSize(1);
+        }
+
+        @Test
+        @DisplayName("une consultation d'un autre jour ne se relie pas")
+        void refus() {
+            var veille = consulter(louise, HIER.minusDays(1).atTime(9, 0));
+            assertThatThrownBy(() -> relier.relier(infA, visite.identifiant().toString(), veille.consultation()))
+                    .hasMessageContaining("le jour de l'occurrence");
+            assertThat(reliees).isEmpty();
+        }
+    }
 }

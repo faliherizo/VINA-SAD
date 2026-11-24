@@ -624,4 +624,82 @@ class PartenairesApplicationTest {
         assertThat(monde.portail.consulter(duPartenaire(JULIE)).avis()).isEmpty();
         assertThat(monde.ports.destinataire(pilote(), eesad).orElseThrow().servicesCouverts()).isEmpty();
     }
+
+    @Nested
+    @DisplayName("Disponibilités déclarées par le partenaire (8.4, ADR-0077)")
+    class Disponibilites {
+
+        private final java.util.List<ca.vinaitsolution.telesoin.domain.partenaire.DisponibiliteDuPartenaire> declarees =
+                new java.util.ArrayList<>();
+        private DisponibilitesDesPartenaires disponibilites;
+
+        @BeforeEach
+        void preparer() {
+            disponibilites = new DisponibilitesDesPartenaires(monde.sources,
+                    new ca.vinaitsolution.telesoin.domain.partenaire.DepotDisponibilitesDesPartenaires() {
+                        @Override
+                        public void ajouter(ca.vinaitsolution.telesoin.domain.partenaire.DisponibiliteDuPartenaire une) {
+                            declarees.add(0, une);
+                        }
+
+                        @Override
+                        public java.util.List<ca.vinaitsolution.telesoin.domain.partenaire.DisponibiliteDuPartenaire>
+                        depuis(ContexteAutorisation contexte, UUID partenaire, java.time.LocalDate jour) {
+                            return declarees.stream().filter(une -> une.partenaire().equals(partenaire))
+                                    .filter(une -> !une.au().isBefore(jour)).toList();
+                        }
+                    });
+        }
+
+        @Test
+        @DisplayName("le partenaire déclare ses places; l'établissement lit celle du jour au répertoire")
+        void declarerEtLire() {
+            UUID eesad = monde.partenaireAvecEntente("EÉSAD de la Côte", "EESAD");
+            monde.rattacher(eesad, JULIE);
+
+            disponibilites.declarer(duPartenaire(JULIE), new DisponibilitesDesPartenaires.CommandeDisponibilite(
+                    AUJOURDHUI, AUJOURDHUI.plusDays(30), 4, "Équipe de jour"));
+            DisponibilitesDesPartenaires.VueDisponibilites apres = disponibilites.declarer(duPartenaire(JULIE),
+                    new DisponibilitesDesPartenaires.CommandeDisponibilite(AUJOURDHUI, AUJOURDHUI.plusDays(2), 0,
+                            "Fermé pour formation"));
+
+            assertThat(apres.aujourdhui().places()).as("la plus récente fait foi").isZero();
+            assertThat(apres.declarees()).hasSize(2);
+            DisponibilitesDesPartenaires.VueDisponibilites vue = disponibilites.duPartenaire(pilote(),
+                    eesad.toString());
+            assertThat(vue.partenaire()).isEqualTo(eesad.toString());
+            assertThat(vue.aujourdhui().precision()).isEqualTo("Fermé pour formation");
+            assertThat(vue.aujourdhui().par()).isEqualTo(JULIE);
+            assertThat(vue.aujourdhui().du()).isEqualTo(AUJOURDHUI.toString());
+            assertThat(disponibilites.mesDisponibilites(duPartenaire(JULIE)).declarees()).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("refus : période passée ou incomplète, sans portail, répertoire sans permission; sans déclaration, rien")
+        void refus() {
+            UUID eesad = monde.partenaireAvecEntente("EÉSAD de la Côte", "EESAD");
+            monde.rattacher(eesad, JULIE);
+            assertThat(disponibilites.duPartenaire(pilote(), eesad.toString()).aujourdhui()).isNull();
+            assertThatThrownBy(() -> disponibilites.declarer(duPartenaire(JULIE),
+                    new DisponibilitesDesPartenaires.CommandeDisponibilite(AUJOURDHUI.minusDays(5),
+                            AUJOURDHUI.minusDays(1), 2, null))).hasMessageContaining("aujourd'hui ou plus tard");
+            assertThatThrownBy(() -> disponibilites.declarer(duPartenaire(JULIE), null))
+                    .hasMessageContaining("la période et le nombre de places");
+            assertThatThrownBy(() -> disponibilites.declarer(duPartenaire(JULIE),
+                    new DisponibilitesDesPartenaires.CommandeDisponibilite(AUJOURDHUI, null, 2, null)))
+                    .hasMessageContaining("la période et le nombre de places");
+            assertThatThrownBy(() -> disponibilites.declarer(duPartenaire(JULIE),
+                    new DisponibilitesDesPartenaires.CommandeDisponibilite(null, AUJOURDHUI, 2, null)))
+                    .hasMessageContaining("la période et le nombre de places");
+            assertThatThrownBy(() -> disponibilites.declarer(duPartenaire(JULIE),
+                    new DisponibilitesDesPartenaires.CommandeDisponibilite(AUJOURDHUI, AUJOURDHUI, null, null)))
+                    .hasMessageContaining("la période et le nombre de places");
+            assertThatThrownBy(() -> disponibilites.declarer(pilote(),
+                    new DisponibilitesDesPartenaires.CommandeDisponibilite(AUJOURDHUI, AUJOURDHUI, 1, null)))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> disponibilites.duPartenaire(duPartenaire(JULIE), eesad.toString()))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(declarees).isEmpty();
+        }
+    }
 }

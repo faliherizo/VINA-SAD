@@ -1,0 +1,60 @@
+# Dépendances externes pour finaliser l'application
+
+- **Date** : 2026-11-23
+- **Objet** : tout ce que l'équipe de réalisation ne peut pas fournir seule pour porter chaque exigence à ✅. Pour
+  chaque dépendance : ce qu'il faut, de qui, les critères qui l'attendent, et le **comportement de base déjà livré**,
+  valide quelle que soit la réponse — il s'ajustera quand la dépendance sera levée, sans être refait.
+- **Source** : matrice `01_analyse/10_exigences_du_devis.md` (colonne « Reste »), registre des questions `questions/`.
+
+## 1. Systèmes et services de l'organisme ou du réseau
+
+| # | Dépendance | De qui | Critères | Comportement de base livré |
+|---|---|---|---|---|
+| E-01 | **I-CLSC** : format réel (le TSI1 actuel est une hypothèse), transport, nomenclature, environnement d'essai (QR-24) | Organisme, MSSS | 2.6, 19.8 | Transmission par lots TSI1 en SFTP, consignée au journal d'interface, rejouable (ADR-0064) |
+| E-02 | **Index patient régional** : protocole, autorité d'attribution, règles d'appariement, environnement d'essai (QR-24) | Organisme, CIUSSS | 3.1, 19.9 | ADT A28/A31/A04/A08/A47 reçus, doublons proposés jamais fusionnés d'office (ADR-0065) |
+| E-03 | **ADT des centres hospitaliers et registre des décès** : codes réels de type de patient et de disposition (QR-24) | Organisme | 5.4 | Moteur HL7 v2 MLLP/TLS, situations signalées à l'équipe qui suspend ou écarte (ADR-0063) |
+| E-04 | **DCI de l'organisme** : point d'entrée, documents acceptés, contexte signé (QR-24) | Organisme | 19.10 | Notes versées en MDM sur MLLP, appel contextuel par NAM sous session (ADR-0066) |
+| E-05 | **Émetteur de jetons OAuth2 / mTLS** pour les échanges de système à système (QR-29) | Organisme | 8.4 (API externe), 19.2 | Échanges authentifiés par session et portail partenaire; aucune API ouverte sans émetteur |
+| E-06 | **Format des factures** et grilles tarifaires réelles (le TFP1 actuel est une hypothèse) | Organisme, prestataires | 9.1 | Import TFP1, rapprochement ligne à ligne, facturé dans la file des écarts (ADR-0067, ADR-0071) |
+| E-07 | **Format d'archivage** (PDF/A, FHIR, CDA) et règles d'archivage de l'établissement (question 3.8) | Organisme | 3.8, 16.19, 22.2 | Export complet JSON et PDF selon les droits, derrière un port qui accueillera le format retenu |
+
+## 2. Hébergement et exploitation
+
+| # | Dépendance | De qui | Critères | Comportement de base livré |
+|---|---|---|---|---|
+| E-10 | **Hébergeur qualifié au Canada** : sites, zones, redondance, relève, sauvegardes immuables, NTP, WORM | Hébergeur à désigner (Q-13.3) | 13.4, 13.7, 13.14, 17.1–17.5, 20.3, 20.4 | Application conteneurisée, sondes de santé, configuration par environnement |
+| E-11 | **Service cartographique hébergé au Canada** (itinéraires, optimisation, géocodage, tuiles) | Organisme / hébergeur (question 6.1) | 6.1, 6.2, 6.3, 6.5, 6.6 | OSRM, VROOM et géocodeur au format Nominatim, éprouvés en conteneur sur le réseau routier de Rimouski; schéma des routes sans fond de carte (ADR-0062) |
+| E-12 | **Stockage objet et coffre de clés réels** : région, redondance, séquestre (QR-19) | Organisme / hébergeur | 3.7, 16.8, 16.10, 22.4 | Pièces jointes chiffrées par établissement sur Azurite; clés sur Lowkey Vault (ADR-0060, ADR-0061) |
+| E-13 | **Terminaison TLS** (1.2+/1.3, HSTS) et domaines, certificats | Hébergeur | 16.9, 23.10 | Témoins `Secure` derrière TLS, en-têtes de sécurité (essais d'intrusion PT-D02) |
+| E-14 | **CI/CD et outillage de sécurité** : exécution de Trivy, Dependency-Check, balayage ZAP, test d'intrusion par un tiers | Hébergeur, tiers qualifié | 13.11, 16.3, 16.4, PT-F01 à PT-F04 | Tâches CI écrites; 36 cas d'intrusion documentés, 31 automatisés (`02_architecture/13_tests_d_intrusion.md`) |
+| E-15 | **Supervision et billetterie** : Prometheus, Alertmanager, astreinte, outil ITSM | Hébergeur, organisme (Q-14.1, Q-14.2) | 13.8, 14.1–14.5 | Métriques exposées sous jeton; rapport d'exploitation sans source d'incidents |
+| E-16 | **Notifications poussées** (APNs, FCM) et canal pour le répartiteur | Organisme (canal), hébergeur | 6.5, 6.7 | Avis d'affectation lus à l'agenda; anomalies relevées à l'écran des routes (ADR-0069, ADR-0072) |
+
+## 3. Application mobile
+
+| # | Dépendance | De qui | Critères | Comportement de base livré |
+|---|---|---|---|---|
+| E-20 | **Modules natifs** : trousseau (`expo-secure-store`), chiffrement natif, détection du réseau (`@react-native-community/netinfo`) | Équipe de réalisation (registre npm désormais joignable) | 4.5, 6.8, 6.9, 16.11, 23.9 | File hors ligne en mémoire, rejouée à la reconnexion, conflits lus au serveur (ADR-0050) |
+| E-21 | **Appareils réels et MDM** : démonstration, distribution (magasins ou MDM), effacement à distance | Organisme (question 6.8) | 6.4, 6.8, 23.7, 23.11 | Application Expo exportable, essais sur simulateur |
+
+## 4. Décisions et réponses attendues de l'organisme
+
+| # | Question | Critères | Comportement de base livré (valide quelle que soit la réponse) |
+|---|---|---|---|
+| D-01 | 1.2 — « administrateurs du FOURNISSEUR » et libellés d'interface configurables | 1.2 | Référentiels, formulaires, règles, paramètres datés administrables sans livraison |
+| D-02 | 4.1 / 4.9 — éléments du dossier de santé soumis aux champs d'exercice; profession déclarée au profil | 4.1, 4.9 | Règles par champ d'exercice pour notes, formulaires, plans et mesures; sans règle, la permission seule décide |
+| D-03 | 4.2 — gabarits normés des plans (PTI, PSI, PII) | 4.2 | Types de plan configurables, versions signées, évolution consultable |
+| D-04 | 4.8 — niveau de signature au sens de la LCCJTI | 4.8 | Signature authentifiée, cosignature, approbation par rôle, empreinte du contenu (ADR-0041) |
+| D-05 | 6.1 — ensemble minimal de critères de routes | 6.1 | Fenêtres, durées, compétences, priorité, quarts, points de départ |
+| D-06 | 7.6 / 8.5 — mécanismes de confirmation attendus (signature de l'usager, géolocalisation, appel…) | 7.6, 8.5 | Confirmation par l'intervenant, saisie administrative citant sa provenance, confirmation par le partenaire sous mandat |
+| D-07 | 8.2 / 8.3 — renseignements « nécessaires » ouverts au partenaire; provisionnement et licences des comptes | 8.2, 8.3, 8.4 | Portail limité aux orientations et mandats, sous consentement; isolement vérifié par essai d'architecture |
+| D-08 | 11.3 — exploitation autonome attendue (vue analytique, connecteur BI, constructeur de rapports) | 11.3 | Dictionnaire de données, extraction pseudonymisée, rapports filtrables avec vues enregistrées |
+| D-09 | 16.18 — l'extraction d'évaluation relève-t-elle de la recherche? | 16.18 | Extraction pseudonymisée, non filtrée par consentement de recherche tant que la réponse manque |
+| D-10 | Signatures et engagements contractuels (13.x, 14.x, 15.x, 20.x, 21.x, 22.x) | sections 13 à 22 | Documents produits, à signer |
+
+## 5. Comment lever une dépendance
+
+1. La réponse ou l'accès est consigné au registre des questions (`questions/`).
+2. L'ajustement se fait derrière le port déjà en place (format, service, canal) — le comportement de base n'est pas
+   refait.
+3. Le critère est rejoué contre le service réel; il passe à ✅ quand la preuve automatisée existe sur ce service.

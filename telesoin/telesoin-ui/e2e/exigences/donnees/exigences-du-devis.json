@@ -643,7 +643,7 @@
     {
       "id": "5.8",
       "titre": "Agenda unifié et suivi",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Agenda »",
       "verifications": [
         {

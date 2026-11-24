@@ -19,6 +19,10 @@
           "texte": "Choisissez le statut « Suspendu » et dites pourquoi. Un partenaire suspendu ne reçoit plus d'orientation et son portail se ferme; ses mandats et ses échanges restent lisibles."
         },
         {
+          "titre": "Disponibilités du partenaire",
+          "texte": "La fiche ouverte d'un partenaire montre la disponibilité qu'il a déclarée pour aujourd'hui (nombre de nouvelles prises en charge qu'il peut accepter, et jusqu'à quand) et ses déclarations à venir. Consultez-la avant d'orienter une demande; zéro place dit qu'il n'en prend aucune."
+        },
+        {
           "titre": "Ententes de base",
           "texte": "Une entente dit quels services l'établissement peut confier au partenaire, et pendant quelle période. On n'oriente une demande vers un partenaire que si une entente en vigueur couvre le service demandé. Une entente ne se modifie pas : une entente révisée s'inscrit comme une nouvelle. Les tarifs ne sont pas tenus ici."
         },
@@ -77,6 +81,10 @@
         {
           "titre": "Vos avis",
           "texte": "Les avis disent ce qui attend un geste de votre part (nouvelle demande à accepter ou refuser, message de l'établissement, échéance prochaine d'une demande), puis ce qui a changé (demande retirée, mandat terminé, signalement pris en charge, fin prochaine d'une entente). Ils sont dans le portail. Quand un avis nouveau vous attend, un courriel vous en prévient à l'adresse de votre fiche, au plus une fois l'heure : il dit seulement que du nouveau vous attend, jamais quoi ni pour qui; ouvrez le portail pour le lire."
+        },
+        {
+          "titre": "Déclarer vos disponibilités",
+          "texte": "Sous « Mes disponibilités », indiquez la période (du, au), le nombre de nouvelles prises en charge que vous pouvez accepter et, au besoin, une précision, puis « Déclarer ». La déclaration la plus récente qui couvre un jour fait foi : pour fermer une semaine, déclarez zéro place sur cette semaine. L'établissement la lit au répertoire avant de vous orienter une demande."
         },
         {
           "titre": "Accepter ou refuser une demande",

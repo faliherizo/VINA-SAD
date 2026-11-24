@@ -9,6 +9,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.servicerendu.AppelTenu;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ConsultationTenue;
+import ca.vinaitsolution.telesoin.domain.servicerendu.LienDeConsultation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.LienDAppel;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import io.cucumber.java.fr.Alors;
@@ -59,6 +61,24 @@ public class EtapesDesAppelsRelies {
     public void sansReponse(String usager, String jour) {
         appel = new AppelTenu(UUID.randomUUID(), USAGERS.get(usager), a(jour, "11:00"), Optional.empty(),
                 Optional.empty(), false);
+    }
+
+    private ConsultationTenue consultation;
+
+    @Etantdonné("une consultation avec {string} le {string} à {string}")
+    public void consultation(String usager, String jour, String heure) {
+        consultation = new ConsultationTenue(UUID.randomUUID(), USAGERS.get(usager), a(jour, heure), "Suivi", "inf.a");
+    }
+
+    @Quand("on relie la consultation à l'occurrence")
+    public void relierLaConsultation() {
+        try {
+            LienDeConsultation.exigerCompatible(prevue, consultation,
+                    consultation.realiseeA().atZone(FUSEAU).toLocalDate());
+            relie = true;
+        } catch (RegleMetierViolee violee) {
+            refus = violee;
+        }
     }
 
     @Quand("on relie l'appel à l'occurrence")

@@ -214,6 +214,7 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
   };
 
   const appelsRelies = new Set<string>();
+  const consultationsReliees = new Set<string>();
   await page.route('**/api/services-rendus/**', async (route) => {
     const requete = route.request();
     const url = new URL(requete.url());
@@ -229,6 +230,17 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
       const relie = appelsRelies.has(appelsDeLOccurrence[1]);
       return route.fulfill({ json: { occurrence: appelsDeLOccurrence[1], relies: relie ? [appel] : [],
         candidats: relie ? [] : [appel] } });
+    }
+
+    // Critère 5.8 (ADR-0076) : une consultation close, consignée le jour de l'occurrence, à relier.
+    const consultationsDeLOccurrence = /^\/occurrences\/([^/]+)\/consultations$/.exec(chemin);
+    if (consultationsDeLOccurrence) {
+      const consultation = { consultation: 'c5800000-0000-4000-8000-000000000001', realiseeA: '2026-11-24T09:45',
+        motif: 'Suivi de plaie', auteur: 'inf.tremblay' };
+      if (methode === 'POST') consultationsReliees.add(consultationsDeLOccurrence[1]);
+      const reliee = consultationsReliees.has(consultationsDeLOccurrence[1]);
+      return route.fulfill({ json: { occurrence: consultationsDeLOccurrence[1], reliees: reliee ? [consultation] : [],
+        candidates: reliee ? [] : [consultation] } });
     }
 
     const occurrence = /^\/occurrences\/([^/]+)$/.exec(chemin);

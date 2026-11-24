@@ -13,3 +13,5 @@
 | CE-02 | Appel avec Louise la veille | Relier | Refus : pas le jour de l'occurrence | 5.8 : on ne relie que l'appel du jour |
 | CE-03 | Appel avec un autre usager | Relier | Refus : pas l'usager de l'occurrence | Vie privée : rien n'est rattaché au mauvais dossier |
 | CE-04 | Appel sans réponse | Lire | Aucune conversation, donc aucune heure à reprendre | 5.8 : seul le réalisé se reprend |
+| CE-05 | Consultation close avec Louise le jour de l'occurrence | Relier | Reliée | 5.8 (ADR-0076) : la consultation consignée réalise l'occurrence |
+| CE-06 | Consultation avec Louise la veille | Relier | Refus : pas le jour de l'occurrence | 5.8 : on ne relie que la consultation du jour |

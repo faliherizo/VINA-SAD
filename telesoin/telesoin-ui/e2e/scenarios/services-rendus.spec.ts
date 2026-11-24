@@ -101,6 +101,10 @@ test.describe('Confirmation par l’intervenante (critères 7.1, 7.2, 7.3, 7.5, 
       await expect(page.getByLabel('Début')).toHaveValue('2026-11-24T09:03');
       await expect(page.getByLabel('Fin')).toHaveValue('2026-11-24T09:41');
       await verifierLEtat(page, 'Service rendu — appel relié');
+      // Critère 5.8 (ADR-0076) : la consultation consignée ce jour-là se relie aussi.
+      await page.getByRole('button', { name: 'Relier la consultation de 09:45' }).click();
+      await expect(page.getByRole('list', { name: 'Consultations reliées à l\'occurrence' }))
+        .toContainText('Reliée : Consultation de 09:45 par inf.tremblay — Suivi de plaie');
       await page.getByLabel('Début').fill('2026-11-24T09:05');
       await page.getByLabel('Fin').fill('2026-11-24T09:50');
       await page.getByRole('checkbox', { name: 'Prise des signes vitaux' }).check();

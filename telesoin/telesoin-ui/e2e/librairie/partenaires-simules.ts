@@ -134,10 +134,16 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
 
   await page.route('**/api/referentiels/type-de-partenaire', (route) => route.fulfill({ json: TYPES }));
 
+  // Critère 8.4 (ADR-0077) : les disponibilités déclarées par le partenaire, la plus récente d'abord.
+  const disponibilites: { du: string; au: string; places: number; precision: string | null; par: string; le: string }[] = [
+    { du: '2026-11-20', au: '2026-12-31', places: 3, precision: 'Équipe de jour', par: 'eesad.julie', le: '2026-11-20T09:00' }];
+  const vueDisponibilites = (partenaire: string) => ({ partenaire, aujourdhui: disponibilites[0] ?? null,
+    declarees: disponibilites });
   await page.route('**/api/partenaires**', async (route) => {
     const morceaux = new URL(route.request().url()).pathname.split('/').slice(3);
     const methode = route.request().method();
     if (estPartenaire()) return probleme(route, 403, 'Permission requise absente : partenaires.repertoire.consulter');
+    if (morceaux[1] === 'disponibilites') return route.fulfill({ json: vueDisponibilites(morceaux[0]) });
     if (morceaux.length === 0) {
       if (methode === 'GET') return route.fulfill({ json: partenaires.map(vuePartenaire) });
       const refus = refusDeFiche(corps(route));
@@ -213,6 +219,17 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
     if (!estPartenaire()) return probleme(route, 403, 'Permission requise absente : partenaires.portail.utiliser');
     if (morceaux.length === 0) return route.fulfill({ json: portail() });
     const saisie = corps(route);
+    if (morceaux[0] === 'disponibilites') {
+      if (route.request().method() === 'POST') {
+        if (String(saisie['au'] ?? '') < '2026-11-24') {
+          return probleme(route, 422, 'Une disponibilité se déclare pour aujourd\'hui ou plus tard.');
+        }
+        disponibilites.unshift({ du: String(saisie['du']), au: String(saisie['au']), places: Number(saisie['places']),
+          precision: (saisie['precision'] as string | null) ?? null, par: moi(), le: '2026-11-24T10:00' });
+        return route.fulfill({ status: 201, json: vueDisponibilites('moi') });
+      }
+      return route.fulfill({ json: vueDisponibilites('moi') });
+    }
     if (morceaux[0] === 'orientations') {
       const orientation = orientations.find((o) => o.identifiant === morceaux[1]);
       if (!orientation) return probleme(route, 404, 'Orientation introuvable.');

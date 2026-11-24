@@ -51,7 +51,7 @@ Comptes de la simulation : `intervenant` (inf.tremblay), `pilote`, `administrati
 | 5.5 Transfert, réassignation | ✅ | pilote → `/continuite` | « Continuité des suivis » | — |
 | 5.6 Suivi des tâches | ✅ | pilote → `/suivi-des-interventions`; intervenant → `/taches` | « Suivi des interventions », « Tâches de suivi » | usager → `/suivi-des-interventions` |
 | 5.7 Tâche ponctuelle | ✅ | intervenant → `/taches` | « Tâches de suivi » | — |
-| 5.8 Agenda unifié et suivi | 🟡 | intervenant → `/agenda` | « Agenda » | — |
+| 5.8 Agenda unifié et suivi | ✅ | intervenant → `/agenda` | « Agenda » | — |
 | 5.9 Charge de travail | ✅ | pilote → `/charge-de-travail` | « Charge de travail » | usager → `/charge-de-travail` |
 | 5.10 Charges de cas | ✅ | pilote → `/charges-de-cas` | « Charges de cas » | usager → `/charges-de-cas` |
 | 5.11 Suspendre, reprendre | ✅ | pilote → `/continuite` | « Continuité des suivis » | — |

@@ -48,7 +48,7 @@
         },
         {
           "titre": "Relier un appel au service rendu",
-          "texte": "Pour un appel ou une téléconsultation planifiés, ouvrez « Service rendu » : les appels tenus avec l'usager ce jour-là y sont proposés. « Relier » rattache l'appel à l'intervention; « Reprendre ces heures » copie le début, la fin et la durée de la conversation dans le constat, que vous confirmez ensuite."
+          "texte": "Pour un appel ou une téléconsultation planifiés, ouvrez « Service rendu » : les appels tenus avec l'usager ce jour-là y sont proposés. « Relier » rattache l'appel à l'intervention; « Reprendre ces heures » copie le début, la fin et la durée de la conversation dans le constat, que vous confirmez ensuite. Les consultations consignées au dossier de santé de l'usager ce jour-là, une fois closes, y sont proposées aussi : « Relier » les rattache à l'intervention."
         }
       ]
     },

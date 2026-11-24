@@ -712,7 +712,11 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "historique_rattachement_usager", "historique_port_d_attache",
                         // Les rattachements eux-mêmes portent le déclencheur qui les historise; leur effacement
                         // reste permis, et rien n'est historisé pendant une destruction.
-                        "rattachement_usager", "port_d_attache");
+                        "rattachement_usager", "port_d_attache",
+                        // Lot E9 (118) : consultations reliées aux occurrences; effacées avec l'établissement.
+                        "lien_consultation_occurrence",
+                        // Lot I3 (119) : disponibilités déclarées par les partenaires; effacées avec l'établissement.
+                        "disponibilite_partenaire");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

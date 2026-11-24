@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.application.servicerendu.ConfirmerLesServicesR
 import ca.vinaitsolution.telesoin.application.servicerendu.CorrigerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.servicerendu.RapprocherLesServices;
 import ca.vinaitsolution.telesoin.application.servicerendu.RelierLesAppels;
+import ca.vinaitsolution.telesoin.application.servicerendu.RelierLesConsultations;
 import ca.vinaitsolution.telesoin.application.servicerendu.ServicesRendusAuDossier;
 import ca.vinaitsolution.telesoin.application.servicerendu.ReglesDesServicesRendusDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.servicerendu.SourcesDesServicesRendus;
@@ -16,7 +17,9 @@ import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.AutorisationsDesServices;
 import ca.vinaitsolution.telesoin.domain.servicerendu.AppelsTenus;
+import ca.vinaitsolution.telesoin.domain.sante.DepotConsultations;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotLiensDAppel;
+import ca.vinaitsolution.telesoin.domain.servicerendu.DepotLiensDeConsultation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ServicesFactures;
 import ca.vinaitsolution.telesoin.domain.servicerendu.InterventionsASuivre;
@@ -74,6 +77,13 @@ public class ConfigurationServicesRendus {
     @Bean
     public RelierLesAppels relierLesAppels(AppelsTenus appels, DepotLiensDAppel liens) {
         return new RelierLesAppels(sources, appels, liens);
+    }
+
+    /** Les consultations consignées qui réalisent une occurrence planifiée (critère 5.8, ADR-0076). */
+    @Bean
+    public RelierLesConsultations relierLesConsultations(DepotConsultations consultations,
+                                                         DepotLiensDeConsultation liens) {
+        return new RelierLesConsultations(sources, new ConsultationsTenuesDuDossier(consultations), liens);
     }
 
     /** Les services rendus dans la chronologie du dossier (critère 3.6, ADR-0042). */

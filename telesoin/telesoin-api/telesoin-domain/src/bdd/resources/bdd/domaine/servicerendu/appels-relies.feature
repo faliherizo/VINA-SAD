@@ -26,3 +26,13 @@ Fonctionnalité: Relier un appel à l'occurrence planifiée qu'il réalise (Devi
   Scénario: CE-04 — un appel sans réponse n'a pas de conversation
     Étant donné un appel sans réponse avec "Louise" le "2027-03-01"
     Alors l'appel n'a aucune conversation
+
+  Scénario: CE-05 — la consultation du jour avec Louise se relie
+    Étant donné une consultation avec "Louise" le "2027-03-01" à "09:10"
+    Quand on relie la consultation à l'occurrence
+    Alors l'appel est relié
+
+  Scénario: CE-06 — la consultation de la veille ne se relie pas
+    Étant donné une consultation avec "Louise" le "2027-02-28" à "09:10"
+    Quand on relie la consultation à l'occurrence
+    Alors la liaison est refusée : "le jour de l'occurrence"
