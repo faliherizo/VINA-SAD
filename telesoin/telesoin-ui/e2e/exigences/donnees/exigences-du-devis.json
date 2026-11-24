@@ -1,0 +1,1192 @@
+{
+  "source": "docs/XX977349-261102/analyse/01_analyse/10_exigences_du_devis.md",
+  "exigences": [
+    {
+      "id": "1.1",
+      "titre": "Français",
+      "statut": "implementee",
+      "critere": "Titres en français, `lang=\"fr\"`",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/agenda",
+          "titre": "Agenda"
+        },
+        {
+          "compte": "administration",
+          "chemin": "/parametres",
+          "titre": "Paramètres"
+        }
+      ]
+    },
+    {
+      "id": "1.2",
+      "titre": "Configuration sans développement",
+      "statut": "partielle",
+      "critere": "Les quatre écrans d'administration s'ouvrent",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/referentiels",
+          "titre": "Référentiels"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/questionnaires",
+          "titre": "Questionnaires"
+        },
+        {
+          "compte": "administration",
+          "chemin": "/parametres",
+          "titre": "Paramètres"
+        },
+        {
+          "compte": "administration",
+          "chemin": "/cycles-de-vie",
+          "titre": "Cycles de vie"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/referentiels"
+        }
+      ]
+    },
+    {
+      "id": "1.3",
+      "titre": "Paramètres par territoire",
+      "statut": "implementee",
+      "critere": "« Paramètres par territoire »",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/parametres-locaux",
+          "titre": "Paramètres par territoire"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/parametres-locaux"
+        }
+      ]
+    },
+    {
+      "id": "2.1",
+      "titre": "File des demandes",
+      "statut": "implementee",
+      "critere": "« Demandes de services »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/demandes",
+          "titre": "Demandes de services"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/demandes"
+        }
+      ]
+    },
+    {
+      "id": "2.2",
+      "titre": "Prioriser, assigner, suspendre…",
+      "statut": "implementee",
+      "critere": "File des demandes",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/demandes",
+          "titre": "Demandes de services"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "proche",
+          "chemin": "/demandes"
+        }
+      ]
+    },
+    {
+      "id": "2.3",
+      "titre": "Délais",
+      "statut": "implementee",
+      "critere": "« Rapports »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/rapports",
+          "titre": "Rapports"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/rapports"
+        }
+      ]
+    },
+    {
+      "id": "2.4",
+      "titre": "Orientation vers une équipe ou un partenaire",
+      "statut": "implementee",
+      "critere": "« Mandats des partenaires »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/mandats-partenaires",
+          "titre": "Mandats des partenaires"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/mandats-partenaires"
+        }
+      ]
+    },
+    {
+      "id": "2.5",
+      "titre": "Listes d'attente",
+      "statut": "implementee",
+      "critere": "« Listes d'attente »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/listes-d-attente",
+          "titre": "Listes d'attente"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/listes-d-attente"
+        }
+      ]
+    },
+    {
+      "id": "2.6",
+      "titre": "Transmission à I-CLSC",
+      "statut": "partielle",
+      "critere": "« Suivi des interfaces »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/interfaces",
+          "titre": "Suivi des interfaces"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/interfaces"
+        }
+      ]
+    },
+    {
+      "id": "2.7",
+      "titre": "Continuité des suivis",
+      "statut": "implementee",
+      "critere": "« Continuité des suivis »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/continuite",
+          "titre": "Continuité des suivis"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/continuite"
+        }
+      ]
+    },
+    {
+      "id": "3.1",
+      "titre": "Index patient et doublons",
+      "statut": "partielle",
+      "critere": "« Doublons d'usagers »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/doublons-d-usagers",
+          "titre": "Doublons d'usagers"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/doublons-d-usagers"
+        }
+      ]
+    },
+    {
+      "id": "3.2",
+      "titre": "Fiche usager",
+      "statut": "implementee",
+      "critere": "« Dossier de télésuivi »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+          "titre": "Dossier de télésuivi"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "proche",
+          "chemin": "/registre-usagers"
+        }
+      ]
+    },
+    {
+      "id": "3.3",
+      "titre": "Recherche",
+      "statut": "implementee",
+      "critere": "« Usagers »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/registre-usagers",
+          "titre": "Usagers"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/registre-usagers"
+        }
+      ]
+    },
+    {
+      "id": "3.4",
+      "titre": "Historique des modifications",
+      "statut": "implementee",
+      "critere": "« Historique de la fiche »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/fiche/historique",
+          "titre": "Historique de la fiche"
+        }
+      ]
+    },
+    {
+      "id": "3.5",
+      "titre": "Consignes de sécurité",
+      "statut": "implementee",
+      "critere": "Agenda et suivi s'ouvrent",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/agenda",
+          "titre": "Agenda"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/suivi-des-interventions",
+          "titre": "Suivi des interventions"
+        }
+      ]
+    },
+    {
+      "id": "3.6",
+      "titre": "Vue chronologique",
+      "statut": "implementee",
+      "critere": "Chronologie du dossier",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/chronologie",
+          "titre": "Chronologie du dossier"
+        }
+      ]
+    },
+    {
+      "id": "3.7",
+      "titre": "Pièces jointes",
+      "statut": "partielle",
+      "critere": "« Dossier de santé »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/sante",
+          "titre": "Dossier de santé"
+        }
+      ]
+    },
+    {
+      "id": "3.8",
+      "titre": "Export complet du dossier",
+      "statut": "partielle",
+      "critere": "« Données de l'établissement »",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/donnees",
+          "titre": "Données de l'établissement"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/donnees"
+        }
+      ]
+    },
+    {
+      "id": "4.1",
+      "titre": "Documentation par catégorie d'intervenants",
+      "statut": "partielle",
+      "critere": "« Dossier de santé »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/sante",
+          "titre": "Dossier de santé"
+        }
+      ]
+    },
+    {
+      "id": "4.2",
+      "titre": "Plans (PTI, PSI…)",
+      "statut": "partielle",
+      "critere": "« Plans d'intervention »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/plans-d-intervention",
+          "titre": "Plans d'intervention"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/plans-d-intervention"
+        }
+      ]
+    },
+    {
+      "id": "4.3",
+      "titre": "Formulaires configurables",
+      "statut": "implementee",
+      "critere": "« Questionnaires »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/questionnaires",
+          "titre": "Questionnaires"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/questionnaires"
+        }
+      ]
+    },
+    {
+      "id": "4.4",
+      "titre": "Préremplissage",
+      "statut": "implementee",
+      "critere": "« Questionnaires »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/questionnaires",
+          "titre": "Questionnaires"
+        }
+      ]
+    },
+    {
+      "id": "4.5",
+      "titre": "Saisie progressive, brouillon",
+      "statut": "partielle",
+      "critere": "« Dossier de santé »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/sante",
+          "titre": "Dossier de santé"
+        }
+      ]
+    },
+    {
+      "id": "4.6",
+      "titre": "Notes tardives, addendas",
+      "statut": "implementee",
+      "critere": "« Dossier de santé »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/sante",
+          "titre": "Dossier de santé"
+        }
+      ]
+    },
+    {
+      "id": "4.7",
+      "titre": "Correction associée à son auteur",
+      "statut": "implementee",
+      "critere": "Historique du dossier",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/historique",
+          "titre": "Historique du dossier"
+        }
+      ]
+    },
+    {
+      "id": "4.8",
+      "titre": "Signature, approbation, cosignature",
+      "statut": "partielle",
+      "critere": "« Documents à cosigner ou à approuver », « Règles de signature »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/signatures",
+          "titre": "Documents à cosigner ou à approuver"
+        },
+        {
+          "compte": "administration",
+          "chemin": "/signatures/regles",
+          "titre": "Règles de signature"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/signatures"
+        }
+      ]
+    },
+    {
+      "id": "4.9",
+      "titre": "Outils par profession",
+      "statut": "partielle",
+      "critere": "« Règles de consignation »",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/regles-de-consignation",
+          "titre": "Règles de consignation"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/regles-de-consignation"
+        }
+      ]
+    },
+    {
+      "id": "4.10",
+      "titre": "Cycle de vie des formulaires",
+      "statut": "implementee",
+      "critere": "« Questionnaires »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/questionnaires",
+          "titre": "Questionnaires"
+        }
+      ]
+    },
+    {
+      "id": "4.11",
+      "titre": "Évolution des plans",
+      "statut": "implementee",
+      "critere": "« Plans d'intervention »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/plans-d-intervention",
+          "titre": "Plans d'intervention"
+        }
+      ]
+    },
+    {
+      "id": "5.1",
+      "titre": "Horaires, disponibilités",
+      "statut": "implementee",
+      "critere": "Trois écrans",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/horaires",
+          "titre": "Gestion des horaires"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/disponibilites-de-l-equipe",
+          "titre": "Disponibilités de l'équipe"
+        },
+        {
+          "compte": "intervenant",
+          "chemin": "/mon-horaire",
+          "titre": "Mon horaire"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/horaires"
+        }
+      ]
+    },
+    {
+      "id": "5.2",
+      "titre": "Planification unique ou récurrente",
+      "statut": "implementee",
+      "critere": "« Agenda »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/agenda",
+          "titre": "Agenda"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/agenda"
+        }
+      ]
+    },
+    {
+      "id": "5.3",
+      "titre": "Conflits",
+      "statut": "implementee",
+      "critere": "« Agenda »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/agenda",
+          "titre": "Agenda"
+        }
+      ]
+    },
+    {
+      "id": "5.4",
+      "titre": "Changements de situation",
+      "statut": "partielle",
+      "critere": "« Changements de situation »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/changements-de-situation",
+          "titre": "Changements de situation"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/changements-de-situation"
+        }
+      ]
+    },
+    {
+      "id": "5.5",
+      "titre": "Transfert, réassignation",
+      "statut": "implementee",
+      "critere": "« Continuité des suivis »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/continuite",
+          "titre": "Continuité des suivis"
+        }
+      ]
+    },
+    {
+      "id": "5.6",
+      "titre": "Suivi des tâches",
+      "statut": "implementee",
+      "critere": "« Suivi des interventions », « Tâches de suivi »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/suivi-des-interventions",
+          "titre": "Suivi des interventions"
+        },
+        {
+          "compte": "intervenant",
+          "chemin": "/taches",
+          "titre": "Tâches de suivi"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/suivi-des-interventions"
+        }
+      ]
+    },
+    {
+      "id": "5.7",
+      "titre": "Tâche ponctuelle",
+      "statut": "implementee",
+      "critere": "« Tâches de suivi »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/taches",
+          "titre": "Tâches de suivi"
+        }
+      ]
+    },
+    {
+      "id": "5.8",
+      "titre": "Agenda unifié et suivi",
+      "statut": "partielle",
+      "critere": "« Agenda »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/agenda",
+          "titre": "Agenda"
+        }
+      ]
+    },
+    {
+      "id": "5.9",
+      "titre": "Charge de travail",
+      "statut": "implementee",
+      "critere": "« Charge de travail »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/charge-de-travail",
+          "titre": "Charge de travail"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/charge-de-travail"
+        }
+      ]
+    },
+    {
+      "id": "5.10",
+      "titre": "Charges de cas",
+      "statut": "implementee",
+      "critere": "« Charges de cas »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/charges-de-cas",
+          "titre": "Charges de cas"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/charges-de-cas"
+        }
+      ]
+    },
+    {
+      "id": "5.11",
+      "titre": "Suspendre, reprendre",
+      "statut": "implementee",
+      "critere": "« Continuité des suivis »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/continuite",
+          "titre": "Continuité des suivis"
+        }
+      ]
+    },
+    {
+      "id": "5.12",
+      "titre": "Transfert en bloc",
+      "statut": "implementee",
+      "critere": "« Continuité des suivis »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/continuite",
+          "titre": "Continuité des suivis"
+        }
+      ]
+    },
+    {
+      "id": "6.1",
+      "titre": "Routes optimisées",
+      "statut": "partielle",
+      "critere": "« Routes de l'équipe »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/routes",
+          "titre": "Routes de l'équipe"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/routes"
+        }
+      ]
+    },
+    {
+      "id": "6.2",
+      "titre": "Modifier, verrouiller, relancer",
+      "statut": "partielle",
+      "critere": "« Routes de l'équipe », « Anomalies de planification »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/routes",
+          "titre": "Routes de l'équipe",
+          "textes": [
+            "Anomalies de planification"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6.3",
+      "titre": "Carte des routes",
+      "statut": "partielle",
+      "critere": "« Routes de l'équipe »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/routes",
+          "titre": "Routes de l'équipe"
+        }
+      ]
+    },
+    {
+      "id": "6.4",
+      "titre": "Horaire et route transmis à l'intervenant",
+      "statut": "partielle",
+      "critere": "« Mon horaire »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/mon-horaire",
+          "titre": "Mon horaire"
+        }
+      ]
+    },
+    {
+      "id": "6.5",
+      "titre": "Réaffectation rapide",
+      "statut": "partielle",
+      "critere": "« Routes de l'équipe »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/routes",
+          "titre": "Routes de l'équipe"
+        }
+      ]
+    },
+    {
+      "id": "6.6",
+      "titre": "Route exécutée",
+      "statut": "partielle",
+      "critere": "« Routes de l'équipe »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/routes",
+          "titre": "Routes de l'équipe"
+        }
+      ]
+    },
+    {
+      "id": "6.7",
+      "titre": "Anomalies signalées",
+      "statut": "partielle",
+      "critere": "« Anomalies de planification »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/routes",
+          "titre": "Routes de l'équipe",
+          "textes": [
+            "Anomalies de planification"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6.8",
+      "titre": "Hors ligne sécurisé",
+      "statut": "partielle",
+      "critere": "« Mon horaire » (l'application mobile porte le hors-ligne)",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/mon-horaire",
+          "titre": "Mon horaire"
+        }
+      ]
+    },
+    {
+      "id": "6.9",
+      "titre": "Synchronisation au retour du réseau",
+      "statut": "partielle",
+      "critere": "« Mon horaire »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/mon-horaire",
+          "titre": "Mon horaire"
+        }
+      ]
+    },
+    {
+      "id": "7.1",
+      "titre": "Confirmation du service",
+      "statut": "implementee",
+      "critere": "« Services rendus »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/services-rendus",
+          "titre": "Services rendus"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/services-rendus"
+        }
+      ]
+    },
+    {
+      "id": "7.2",
+      "titre": "Natures de réalisation",
+      "statut": "implementee",
+      "critere": "« Services rendus »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/services-rendus",
+          "titre": "Services rendus"
+        }
+      ]
+    },
+    {
+      "id": "7.3",
+      "titre": "Justification",
+      "statut": "implementee",
+      "critere": "« Services rendus »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/services-rendus",
+          "titre": "Services rendus"
+        }
+      ]
+    },
+    {
+      "id": "7.4",
+      "titre": "Autorisé, planifié, rendu, facturé",
+      "statut": "implementee",
+      "critere": "« File des écarts »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/services-rendus",
+          "titre": "Services rendus",
+          "textes": [
+            "File des écarts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "7.5",
+      "titre": "Correction journalisée et approuvée",
+      "statut": "implementee",
+      "critere": "« Services rendus »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/services-rendus",
+          "titre": "Services rendus"
+        }
+      ]
+    },
+    {
+      "id": "7.6",
+      "titre": "Mécanismes de confirmation",
+      "statut": "partielle",
+      "critere": "« Services rendus »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/services-rendus",
+          "titre": "Services rendus"
+        }
+      ]
+    },
+    {
+      "id": "8.1",
+      "titre": "Répertoire des partenaires",
+      "statut": "implementee",
+      "critere": "« Répertoire des partenaires »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/partenaires",
+          "titre": "Répertoire des partenaires"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/partenaires"
+        }
+      ]
+    },
+    {
+      "id": "8.2",
+      "titre": "Portail partenaire",
+      "statut": "partielle",
+      "critere": "« Portail partenaire »",
+      "verifications": [
+        {
+          "compte": "partenaire",
+          "chemin": "/portail-partenaire",
+          "titre": "Portail partenaire"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/portail-partenaire"
+        }
+      ]
+    },
+    {
+      "id": "8.3",
+      "titre": "Types de prestataires, isolement",
+      "statut": "partielle",
+      "critere": "« Portail partenaire »",
+      "verifications": [
+        {
+          "compte": "partenaire",
+          "chemin": "/portail-partenaire",
+          "titre": "Portail partenaire"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "partenaire",
+          "chemin": "/registre-usagers"
+        }
+      ]
+    },
+    {
+      "id": "8.4",
+      "titre": "Échanges bidirectionnels",
+      "statut": "partielle",
+      "critere": "Deux écrans",
+      "verifications": [
+        {
+          "compte": "partenaire",
+          "chemin": "/portail-partenaire",
+          "titre": "Portail partenaire"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/mandats-partenaires",
+          "titre": "Mandats des partenaires"
+        }
+      ]
+    },
+    {
+      "id": "8.5",
+      "titre": "Confirmation par le partenaire",
+      "statut": "partielle",
+      "critere": "« Portail partenaire »",
+      "verifications": [
+        {
+          "compte": "partenaire",
+          "chemin": "/portail-partenaire",
+          "titre": "Portail partenaire"
+        }
+      ]
+    },
+    {
+      "id": "8.6",
+      "titre": "Notifications aux partenaires",
+      "statut": "implementee",
+      "critere": "« Mandats des partenaires »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/mandats-partenaires",
+          "titre": "Mandats des partenaires"
+        }
+      ]
+    },
+    {
+      "id": "9.1",
+      "titre": "Facturation concordante",
+      "statut": "partielle",
+      "critere": "« Factures des prestataires »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/factures-des-prestataires",
+          "titre": "Factures des prestataires"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/factures-des-prestataires"
+        }
+      ]
+    },
+    {
+      "id": "10.1",
+      "titre": "Communications protégées",
+      "statut": "implementee",
+      "critere": "« Messagerie et appels »",
+      "verifications": [
+        {
+          "compte": "intervenant",
+          "chemin": "/messagerie",
+          "titre": "Messagerie et appels"
+        }
+      ]
+    },
+    {
+      "id": "11.1",
+      "titre": "Extraction de rapports",
+      "statut": "implementee",
+      "critere": "« Rapports », « Extraction des données d'évaluation »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/rapports",
+          "titre": "Rapports"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/extraction",
+          "titre": "Extraction des données d'évaluation"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/extraction"
+        }
+      ]
+    },
+    {
+      "id": "11.2",
+      "titre": "Filtrer, trier, vues",
+      "statut": "implementee",
+      "critere": "« Rapports »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/rapports",
+          "titre": "Rapports"
+        }
+      ]
+    },
+    {
+      "id": "11.3",
+      "titre": "Dictionnaire de données",
+      "statut": "partielle",
+      "critere": "« Dictionnaire de données »",
+      "verifications": [
+        {
+          "compte": "pilote",
+          "chemin": "/dictionnaire-de-donnees",
+          "titre": "Dictionnaire de données"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/dictionnaire-de-donnees"
+        }
+      ]
+    },
+    {
+      "id": "11.4",
+      "titre": "Dictionnaire des interventions",
+      "statut": "implementee",
+      "critere": "« Dictionnaire des interventions et des services »",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/dictionnaire-des-interventions",
+          "titre": "Dictionnaire des interventions et des services"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "usager",
+          "chemin": "/dictionnaire-des-interventions"
+        }
+      ]
+    },
+    {
+      "id": "12.1",
+      "titre": "Professions progressives",
+      "statut": "implementee",
+      "critere": "« Règles de consignation », « Rôles »",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/regles-de-consignation",
+          "titre": "Règles de consignation"
+        },
+        {
+          "compte": "administration",
+          "chemin": "/roles",
+          "titre": "Rôles"
+        }
+      ]
+    },
+    {
+      "id": "12.2",
+      "titre": "Évolution du modèle",
+      "statut": "implementee",
+      "critere": "Trois écrans",
+      "verifications": [
+        {
+          "compte": "administration",
+          "chemin": "/referentiels",
+          "titre": "Référentiels"
+        },
+        {
+          "compte": "administration",
+          "chemin": "/cycles-de-vie",
+          "titre": "Cycles de vie"
+        },
+        {
+          "compte": "exploitation",
+          "chemin": "/exploitation/modules",
+          "titre": "Catalogue des modules"
+        }
+      ],
+      "refus": [
+        {
+          "compte": "intervenant",
+          "chemin": "/roles"
+        }
+      ]
+    }
+  ]
+}

@@ -71,3 +71,12 @@ Fonctionnalité: Signature des documents cliniques — cas d'utilisation (Devis 
   Scénario: CE-12 — configurer les règles est réservé à l'administration
     Quand "inf.tremblay" lit les règles de signature
     Alors le geste est refusé pour accès
+
+  Scénario: CE-13 — une note d'intervention se signe
+    Quand "inf.tremblay" signe sa note d'intervention
+    Alors l'état est "SIGNE"
+
+  Scénario: CE-14 — un addenda se signe à part, sans changer la note
+    Quand "inf.tremblay" signe l'addenda de sa note
+    Alors l'état est "SIGNE"
+    Et sa note d'intervention reste "NON_SIGNE"

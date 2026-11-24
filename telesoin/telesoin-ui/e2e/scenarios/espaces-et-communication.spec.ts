@@ -323,7 +323,7 @@ test.describe("Ce que l'intervenante peut, et que le pilote ne peut pas", () => 
     });
 
     const bloc = page.getByRole('region', { name: 'Interventions réalisées' });
-    await bloc.getByLabel('Nature').selectOption({ index: 0 });
+    await bloc.getByRole('combobox', { name: /^Nature/ }).selectOption({ index: 0 });
     await bloc.getByLabel('Ce qui a été fait').fill('Appel de suivi, tout va bien');
     await bloc.getByRole('button', { name: 'Inscrire la note' }).click();
 

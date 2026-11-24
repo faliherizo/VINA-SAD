@@ -186,7 +186,7 @@ test.describe('Portail du partenaire (critères 8.2, 8.4 à 8.6)', () => {
   test('le partenaire écrit et signale un écart sur son mandat', async ({ page }) => {
     await ouvrir(page, 'partenaire', '/portail-partenaire');
     await page.getByRole('button', { name: 'Signaler un écart ou un événement au sujet de Tremblay, Louise' }).click();
-    await page.getByLabel('Nature').selectOption({ label: 'Événement nécessitant un suivi' });
+    await page.getByLabel('Nature', { exact: true }).selectOption({ label: 'Événement nécessitant un suivi' });
     await page.getByLabel('Description').fill('Chute sans blessure apparente');
     await verifierLEtat(page, 'Portail — signalement');
     await page.getByRole('button', { name: 'Envoyer' }).click();

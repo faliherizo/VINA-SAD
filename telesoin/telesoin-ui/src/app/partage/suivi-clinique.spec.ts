@@ -127,6 +127,31 @@ describe('Suivi clinique — notes d’intervention', () => {
     expect(notes[0].querySelector('.addenda')!.textContent).toContain('inf.lavoie');
   });
 
+  it('ouvre le panneau de signature d’une note, puis celui de son addenda (critère 4.8)', async () => {
+    await demarrer(['ROLE_TS_INTERVENANT'], [note]);
+    const signatures = Array.from(racine().querySelectorAll<HTMLButtonElement>('button'))
+      .filter((b) => b.textContent?.trim() === 'Signature');
+    expect(signatures.length).withContext('celui de l’addenda, puis celui de la note').toBe(2);
+
+    signatures[1].click();
+    fixture.detectChanges();
+    expect(signatures[1].getAttribute('aria-expanded')).toBe('true');
+    http.expectOne(urlApi(`/api/signatures/usagers/${USAGER}/documents/note-d-intervention/n-1`))
+      .flush({}, { status: 404, statusText: 'Introuvable' });
+    await stabiliser();
+
+    signatures[0].click();
+    fixture.detectChanges();
+    expect(signatures[1].getAttribute('aria-expanded')).toBe('false');
+    http.expectOne(urlApi(`/api/signatures/usagers/${USAGER}/documents/addenda-de-note/n-1-a-a-1`))
+      .flush({}, { status: 404, statusText: 'Introuvable' });
+    await stabiliser();
+
+    signatures[0].click();
+    fixture.detectChanges();
+    expect(racine().querySelector('ts-panneau-de-signature')).toBeNull();
+  });
+
   it('ajoute un addenda par un dialogue; un texte vide ne part pas', async () => {
     await demarrer(['ROLE_TS_INTERVENANT'], [note]);
 

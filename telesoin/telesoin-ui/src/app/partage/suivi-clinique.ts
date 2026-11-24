@@ -5,6 +5,7 @@ import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ModulesOfferts } from '../noyau/modules-offerts';
 import { ChargeurProgressif } from './chargeur-progressif';
 import { Dialogue } from './dialogue';
+import { PanneauDeSignature } from './panneau-de-signature';
 import { RedactionDeNote } from './redaction-de-note';
 import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossier-clinique';
 
@@ -22,7 +23,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
   selector: 'ts-suivi-clinique',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ServiceDossierClinique],
-  imports: [ChargeurProgressif, DatePipe, Dialogue, RedactionDeNote],
+  imports: [ChargeurProgressif, DatePipe, Dialogue, PanneauDeSignature, RedactionDeNote],
   template: `
     @if (vueProfessionnelle()) {
       <section class="ts-carte bloc" aria-label="Interventions réalisées">
@@ -103,9 +104,36 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                           Addenda du {{ complement.consigneA | date: 'medium' }} · {{ complement.auteur }}
                         </span>
                         <span class="addenda__texte">{{ complement.texte }}</span>
+                        <button
+                          type="button"
+                          class="ts-bouton ts-bouton--discret"
+                          [attr.aria-expanded]="signatureOuverte() === idAddenda(note, complement)"
+                          [attr.aria-label]="'Signature de l’addenda du ' + (complement.consigneA | date: 'medium')"
+                          (click)="basculerLaSignature(idAddenda(note, complement))"
+                        >
+                          Signature
+                        </button>
+                        @if (signatureOuverte() === idAddenda(note, complement)) {
+                          <ts-panneau-de-signature [usager]="identifiantUsager()" type="addenda-de-note"
+                                                   [document]="idAddenda(note, complement)" />
+                        }
                       </li>
                     }
                   </ul>
+                }
+                <!-- Critère 4.8 (ADR-0041) : la note se signe, se cosigne et s'approuve selon la règle de l'établissement. -->
+                <button
+                  type="button"
+                  class="ts-bouton ts-bouton--discret"
+                  [attr.aria-expanded]="signatureOuverte() === note.identifiant"
+                  [attr.aria-label]="'Signature de la note du ' + (note.consigneeA | date: 'medium')"
+                  (click)="basculerLaSignature(note.identifiant)"
+                >
+                  Signature
+                </button>
+                @if (signatureOuverte() === note.identifiant) {
+                  <ts-panneau-de-signature [usager]="identifiantUsager()" type="note-d-intervention"
+                                           [document]="note.identifiant" />
                 }
                 @if (peutConsigner()) {
                   <!-- Rectifier ajoute une note qui désigne la précédente; un addenda la complète
@@ -622,6 +650,18 @@ export class SuiviClinique {
       return `${Math.floor(minutes / 60)} h`;
     }
     return `${minutes} min`;
+  }
+
+  /** Le document dont le panneau de signature est ouvert (critère 4.8); un seul à la fois. */
+  protected readonly signatureOuverte = signal<string | null>(null);
+
+  protected basculerLaSignature(document: string): void {
+    this.signatureOuverte.set(this.signatureOuverte() === document ? null : document);
+  }
+
+  /** L'identifiant de document d'un addenda : celui de sa note, suivi de « -a- » et du sien (ADR-0041). */
+  protected idAddenda(note: VueNote, addenda: { readonly identifiant: string }): string {
+    return `${note.identifiant}-a-${addenda.identifiant}`;
   }
 
   /** Note visée par le dialogue d'addenda; une seule à la fois. */

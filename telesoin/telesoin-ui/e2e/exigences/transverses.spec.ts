@@ -129,7 +129,7 @@ test.describe('Exigences transversales', () => {
     await simulerLApi(page);
     await page.goto('/usagers/44444444-4444-4444-8444-444444444444');
 
-    const nature = page.getByRole('region', { name: 'Interventions réalisées' }).getByLabel('Nature');
+    const nature = page.getByRole('region', { name: 'Interventions réalisées' }).getByRole('combobox', { name: /^Nature/ });
     const attendus = referentiels.valeurs['type-d-intervention'].filter((v) => v.active).map((v) => v.libelleFrancais);
     await expect(nature.locator('option')).toHaveText(attendus);
   });

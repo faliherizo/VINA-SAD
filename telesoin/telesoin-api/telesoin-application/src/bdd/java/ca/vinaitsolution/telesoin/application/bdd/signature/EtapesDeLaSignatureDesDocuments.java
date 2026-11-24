@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.application.signature.ConfigurerLesSignatures;
 import ca.vinaitsolution.telesoin.application.signature.MondeDesSignatures;
+import ca.vinaitsolution.telesoin.application.signature.NotesDInterventionSignables;
 import ca.vinaitsolution.telesoin.application.signature.SignerLesDocuments;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.Action;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueATraiter;
@@ -65,6 +66,28 @@ public class EtapesDeLaSignatureDesDocuments {
     public void litLaReponse(String qui) {
         tenter(() -> monde.signer.consulter(PERSONNES.get(qui), monde.usager,
                 new SignerLesDocuments.Designation("fiche-de-formulaire", monde.ficheDeLUsager.toString())));
+    }
+
+    private SignerLesDocuments.Designation laNote() {
+        return new SignerLesDocuments.Designation("note-d-intervention", monde.note.identifiant().toString());
+    }
+
+    @Quand("{string} signe sa note d'intervention")
+    public void signeLaNote(String qui) {
+        tenter(() -> monde.signer.signer(PERSONNES.get(qui), monde.usager, laNote()));
+    }
+
+    @Quand("{string} signe l'addenda de sa note")
+    public void signeLAddenda(String qui) {
+        tenter(() -> monde.signer.signer(PERSONNES.get(qui), monde.usager, new SignerLesDocuments.Designation(
+                "addenda-de-note", NotesDInterventionSignables.identifiant(monde.note.identifiant(),
+                monde.addenda.identifiant()))));
+    }
+
+    @Alors("sa note d'intervention reste {string}")
+    public void noteReste(String etat) {
+        assertThat(monde.signer.consulter(MondeDesSignatures.AUTRICE, monde.usager, laNote()).etat())
+                .isEqualTo(EtatDeSignature.valueOf(etat));
     }
 
     @Etantdonné("{string} a signé le plan")

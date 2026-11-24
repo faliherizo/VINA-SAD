@@ -6,12 +6,14 @@ import ca.vinaitsolution.telesoin.application.plan.VersionsDePlanSignables;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.signature.ConfigurerLesSignatures;
 import ca.vinaitsolution.telesoin.application.signature.FichesDeFormulaireSignables;
+import ca.vinaitsolution.telesoin.application.signature.NotesDInterventionSignables;
 import ca.vinaitsolution.telesoin.application.signature.FileDesSignatures;
 import ca.vinaitsolution.telesoin.application.signature.PortesDesSignatures;
 import ca.vinaitsolution.telesoin.application.signature.QualitesDesIntervenants;
 import ca.vinaitsolution.telesoin.application.signature.SignerLesDocuments;
 import ca.vinaitsolution.telesoin.application.signature.SourcesDeDocuments;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
@@ -41,12 +43,16 @@ public class ConfigurationSignatures {
 
     public ConfigurationSignatures(DepotDossiersDeSignature dossiers, DepotReglesDeSignature regles,
                                    DepotPlansDIntervention plans, DepotQuestionnaires questionnaires,
+                                   DepotInterventions interventions,
                                    ChargementDesRoles roles, DepotAttributionsDeRoles attributions,
                                    DepotProfils profils, ConsulterLesReferentiels referentiels, DepotUsagers usagers,
                                    PorteeDuDossier portee, CalendrierDesEtablissements calendrier, Clock horloge) {
         this.portes = new PortesDesSignatures(dossiers, regles,
                 new SourcesDeDocuments(List.of(new VersionsDePlanSignables(plans),
-                        new FichesDeFormulaireSignables(questionnaires))),
+                        new FichesDeFormulaireSignables(questionnaires),
+                        // Critères 4.6 et 4.8 : la note d'intervention et chacun de ses addenda se signent.
+                        NotesDInterventionSignables.notes(interventions),
+                        NotesDInterventionSignables.addenda(interventions))),
                 new QualitesDesIntervenants(roles, attributions, profils, referentiels), usagers, portee,
                 new Horodatage(horloge, UUID::randomUUID, calendrier));
     }

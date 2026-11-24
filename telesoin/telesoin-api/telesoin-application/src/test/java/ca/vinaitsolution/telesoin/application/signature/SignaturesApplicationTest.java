@@ -90,6 +90,33 @@ class SignaturesApplicationTest {
         }
 
         @Test
+        @DisplayName("une note d'intervention et son addenda se signent chacun; un identifiant mal formé est introuvable")
+        void notesEtAddenda() {
+            String note = monde.note.identifiant().toString();
+            String addenda = NotesDInterventionSignables.identifiant(monde.note.identifiant(),
+                    monde.addenda.identifiant());
+            assertThat(monde.signer.signer(AUTRICE, monde.usager,
+                    new SignerLesDocuments.Designation("note-d-intervention", note)).titre())
+                    .isEqualTo("Note d'intervention");
+            assertThat(monde.signer.signer(AUTRICE, monde.usager,
+                    new SignerLesDocuments.Designation("addenda-de-note", addenda)).titre())
+                    .isEqualTo("Addenda d'une note d'intervention");
+            for (SignerLesDocuments.Designation inconnue : java.util.List.of(
+                    new SignerLesDocuments.Designation("note-d-intervention", "pas-un-uuid"),
+                    new SignerLesDocuments.Designation("note-d-intervention", java.util.UUID.randomUUID().toString()),
+                    new SignerLesDocuments.Designation("addenda-de-note", note),
+                    new SignerLesDocuments.Designation("addenda-de-note", NotesDInterventionSignables.identifiant(
+                            monde.note.identifiant(), java.util.UUID.randomUUID())),
+                    new SignerLesDocuments.Designation("addenda-de-note", NotesDInterventionSignables.identifiant(
+                            java.util.UUID.randomUUID(), monde.addenda.identifiant())))) {
+                assertThatThrownBy(() -> monde.signer.consulter(AUTRICE, monde.usager, inconnue))
+                        .as(inconnue.toString()).isInstanceOf(RessourceIntrouvable.class);
+            }
+            assertThatThrownBy(() -> monde.signer.consulter(VOISINE, monde.usager,
+                    new SignerLesDocuments.Designation("note-d-intervention", note))).isNotNull();
+        }
+
+        @Test
         @DisplayName("seule l'autrice signe; sans permission, rien; type, document ou usager inconnus : introuvables")
         void refus() {
             assertThatThrownBy(() -> monde.signer.signer(SUPERVISEUR, monde.usager, monde.duPlan()))
@@ -228,14 +255,15 @@ class SignaturesApplicationTest {
             VueDesRegles vierges = monde.configurer.regles(ADMINISTRATRICE);
             assertThat(vierges.aujourdHui()).isEqualTo(AUJOURD_HUI);
             assertThat(vierges.types()).extracting(VuesDesSignatures.VueDuType::code)
-                    .containsExactly("fiche-de-formulaire", "version-de-plan");
+                    .containsExactly("addenda-de-note", "fiche-de-formulaire", "note-d-intervention", "version-de-plan");
             assertThat(vierges.roles()).extracting(VuesDesSignatures.VueRole::code)
                     .contains(SUPERVISION, "PILOTAGE").doesNotContain("ANCIEN");
 
             monde.regle("version-de-plan", SUPERVISION, null);
             VueDesRegles apres = monde.configurer.publier(ADMINISTRATRICE, new ConfigurerLesSignatures.NouvelleRegle(
                     "version-de-plan", AUJOURD_HUI.plusDays(5), true, null, "PILOTAGE", "Approbation au programme"));
-            VuesDesSignatures.VueDuType plans = apres.types().get(1);
+            VuesDesSignatures.VueDuType plans = apres.types().stream()
+                    .filter(type -> type.code().equals("version-de-plan")).findFirst().orElseThrow();
             assertThat(plans.versions()).hasSize(2);
             assertThat(plans.enVigueur().version()).isEqualTo(1);
             assertThat(plans.versions().get(1).approbateur().code()).isEqualTo("PILOTAGE");

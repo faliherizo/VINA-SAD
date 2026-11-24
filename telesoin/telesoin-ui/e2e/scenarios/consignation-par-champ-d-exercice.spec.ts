@@ -132,7 +132,7 @@ test.describe('Notes et fiches au dossier (critères 4.1, 4.6 et 4.7)', () => {
         libelle: 'Appel téléphonique', motifDeCorrectionExige: false }],
     });
     const bloc = page.getByRole('region', { name: 'Interventions réalisées' });
-    await expect(bloc.getByLabel('Nature').locator('option')).toHaveText(['Appel téléphonique']);
+    await expect(bloc.getByRole('combobox', { name: /^Nature/ }).locator('option')).toHaveText(['Appel téléphonique']);
     await expect(bloc.getByText('Note tardive')).toBeVisible();
     await expect(bloc).toContainText('2 jours après');
     await expect(bloc.getByRole('list', { name: 'Addenda de la note' })).toContainText('Résultat de laboratoire reçu');

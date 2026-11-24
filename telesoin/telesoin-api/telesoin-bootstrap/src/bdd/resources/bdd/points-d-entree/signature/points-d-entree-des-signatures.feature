@@ -136,7 +136,7 @@ Fonctionnalité: Points d'entrée de la signature des documents cliniques (Devis
   Scénario: CE-24 — l'administration lit les règles
     Quand l'administration lit les règles de signature
     Alors la réponse est 200
-    Et les règles lues comptent 2 types et le rôle "PILOTAGE"
+    Et les règles lues comptent 4 types et le rôle "PILOTAGE"
 
   Scénario: CE-25 — lire les règles sans permission
     Quand "inf.bdd" lit les règles de signature

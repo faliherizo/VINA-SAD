@@ -10,6 +10,8 @@ import ca.vinaitsolution.telesoin.application.doubles.RolesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.SignaturesEnMemoire;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.plan.VersionsDePlanSignables;
+import ca.vinaitsolution.telesoin.domain.intervention.AddendaDeNote;
+import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
@@ -78,6 +80,7 @@ public final class MondeDesSignatures {
     public final PlansDInterventionEnMemoire plans = new PlansDInterventionEnMemoire();
     public final DepotsEnMemoire.Questionnaires questionnaires = new DepotsEnMemoire.Questionnaires();
     public final DepotsEnMemoire.Usagers usagers = new DepotsEnMemoire.Usagers();
+    public final DepotsEnMemoire.Interventions interventions = new DepotsEnMemoire.Interventions();
     public final RolesEnMemoire roles = new RolesEnMemoire();
     public final FormulairesEnrichisEnMemoire.Profils profils = new FormulairesEnrichisEnMemoire.Profils();
     public final ReferentielsDEssai referentiels = new ReferentielsDEssai();
@@ -88,6 +91,8 @@ public final class MondeDesSignatures {
     public final UUID plan = UUID.randomUUID();
     public final UUID fiche = UUID.randomUUID();
     public final UUID ficheDeLUsager = UUID.randomUUID();
+    public NoteIntervention note;
+    public AddendaDeNote addenda;
     private final List<IdentifiantRole> superviseurs = new ArrayList<>();
 
     public MondeDesSignatures() {
@@ -99,7 +104,8 @@ public final class MondeDesSignatures {
         semerLesRoles();
         PortesDesSignatures portes = new PortesDesSignatures(signatures, signatures,
                 new SourcesDeDocuments(List.of(new VersionsDePlanSignables(plans),
-                        new FichesDeFormulaireSignables(questionnaires))),
+                        new FichesDeFormulaireSignables(questionnaires), NotesDInterventionSignables.notes(interventions),
+                        NotesDInterventionSignables.addenda(interventions))),
                 new QualitesDesIntervenants(chargement, roles, profils, referentiels.consultation()), usagers,
                 PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), horloge), horodatage);
         signer = new SignerLesDocuments(portes);
@@ -158,6 +164,11 @@ public final class MondeDesSignatures {
                 List.of(Question.ouiNon("TOUX", "Toux ?", true)), List.of(), MAINTENANT, Destination.USAGER));
         questionnaires.enregistrerReponse(new ReponseQuestionnaire(fiche, usager, ICI, "EVAL-PLAIE", 1, MAINTENANT,
                 "inf.tremblay", ModeCollecte.SAISIE_INTERVENANT, Map.of("ODEUR", "NON")));
+        note = NoteIntervention.consigner(usager, ICI, new IdentifiantValeur(UUID.randomUUID()), "Visite : plaie propre",
+                java.time.Duration.ofMinutes(30), null, "inf.tremblay", MAINTENANT, MAINTENANT);
+        interventions.consigner(note);
+        addenda = note.completer("Rappel : pansement refait le soir", "inf.tremblay", MAINTENANT.plusSeconds(3600));
+        interventions.ajouterAddenda(addenda);
         questionnaires.enregistrerReponse(new ReponseQuestionnaire(ficheDeLUsager, usager, ICI, "MPOC", 1, MAINTENANT,
                 "usager.gagnon", ModeCollecte.SAISIE_USAGER, Map.of("TOUX", "OUI")));
     }

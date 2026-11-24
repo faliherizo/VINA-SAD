@@ -37,7 +37,7 @@ Situation commune : un établissement neuf, un usager, une version de plan rédi
 | CE-21 | Même règle; refusé | Le pilotage refuse de nouveau | 409 | Un refus clôt le circuit |
 | CE-22 | Règle : cosignature « PILOTAGE »; signé | Le pilotage lit sa file | 200, le plan « COSIGNATURE » | File à cosigner |
 | CE-23 | — | L'inscription lit la file | 403 | Permission exigée |
-| CE-24 | — | L'administration lit les règles | 200, deux types, rôles actifs | Configuration lisible |
+| CE-24 | — | L'administration lit les règles | 200, quatre types (fiche, version de plan, note, addenda), rôles actifs | Configuration lisible |
 | CE-25 | — | L'intervenante lit les règles | 403 | Réservé à l'administration |
 | CE-26 | — | L'administration publie une règle | 201, version 1 en vigueur | Configuration versionnée et datée |
 | CE-27 | — | Publier sans motif | 400 | Validation |

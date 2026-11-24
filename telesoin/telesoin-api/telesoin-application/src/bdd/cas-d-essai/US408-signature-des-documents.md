@@ -21,3 +21,5 @@
 | CE-10 | Administratrice | Publier une règle exigeant le rôle désactivé « ANCIEN » | Refus (règle) | Une règle n'exige qu'un rôle actif de l'établissement |
 | CE-11 | Administratrice | Publier une règle pour le type « note » | Introuvable | Un type sans source n'existe pas |
 | CE-12 | « inf.tremblay » | Lire les règles | Refus (accès) | Configurer les règles est réservé à l'administration |
+| CE-13 | Note d'intervention de « inf.tremblay » | Elle la signe | Signée | Critère 4.8 : la note d'intervention est un document signable |
+| CE-14 | Addenda de cette note | Elle le signe; la note reste inchangée | L'addenda est signé, la note non | Critère 4.6 : un addenda se signe à part, sans changer la note signée ou non |
