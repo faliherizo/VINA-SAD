@@ -205,6 +205,33 @@ test.describe('Portail du partenaire (critères 8.2, 8.4 à 8.6)', () => {
     await verifierLEtat(page, 'Portail — non offert');
   });
 
+  test('l’équipe ouvre une pièce au partenaire, qui la télécharge; retirée, elle disparaît (8.2)', async ({ page }) => {
+    await ouvrir(page, 'intervenant', '/mandats-partenaires');
+    const ouvertes = page.getByRole('list', { name: 'Pièces ouvertes au partenaire' });
+    await expect(ouvertes).toContainText('rien n\'est partagé par défaut');
+    await page.getByLabel('Pièce du dossier à ouvrir').selectOption({ label: 'Ordonnance de pansements · Ordonnance' });
+    await page.getByRole('button', { name: 'Ouvrir au partenaire' }).click();
+    await expect(ouvertes).toContainText('Ordonnance de pansements — ouverte le 2026-11-24');
+    await verifierLEtat(page, 'Mandats — pièce ouverte au partenaire');
+
+    await seConnecter(page, 'partenaire');
+    await page.goto('/portail-partenaire');
+    const documents = page.getByRole('list', { name: 'Documents partagés par l\'établissement' });
+    await expect(documents).toContainText('Ordonnance de pansements · Ordonnance');
+    const telechargement = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Télécharger Ordonnance de pansements' }).click();
+    expect((await telechargement).suggestedFilename()).toBe('ordonnance.pdf');
+    await verifierLEtat(page, 'Portail partenaire — documents partagés');
+
+    await seConnecter(page, 'intervenant');
+    await page.goto('/mandats-partenaires');
+    await page.getByRole('button', { name: 'Retirer le partage de Ordonnance de pansements' }).click();
+    await expect(ouvertes).toContainText('partage retiré');
+    await seConnecter(page, 'partenaire');
+    await page.goto('/portail-partenaire');
+    await expect(documents).toContainText('Aucun document partagé avec vous.');
+  });
+
   test('le partenaire déclare ses disponibilités; le pilotage les lit au répertoire (8.4)', async ({ page }) => {
     await ouvrir(page, 'partenaire', '/portail-partenaire');
     await expect(page.getByText('Disponibilité aujourd\'hui : 3 place(s)', { exact: false })).toBeVisible();

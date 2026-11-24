@@ -188,6 +188,14 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
     return route.fulfill({ status: 201, json: detail(partenaire) });
   });
 
+  // Pièces ouvertes aux partenaires (critères 8.2 et 8.4, ADR-0080) : rien par défaut, une pièce disponible.
+  const pieceDuDossier = { piece: 'pj000001-0000-4000-8000-000000000001', titre: 'Ordonnance de pansements',
+    categorie: 'Ordonnance', nomDuFichier: 'ordonnance.pdf' };
+  const partages: { identifiant: string; mandat: string; piece: string; titre: string; categorie: string | null;
+    nomDuFichier: string | null; par: string; le: string; actif: boolean }[] = [];
+  const vuePartages = (mandat: string) => ({ mandat, partages: partages.filter((p) => p.mandat === mandat),
+    disponibles: partages.some((p) => p.mandat === mandat && p.actif) ? [] : [pieceDuDossier] });
+
   await page.route('**/api/mandats-partenaires**', async (route) => {
     const morceaux = new URL(route.request().url()).pathname.split('/').slice(3);
     if (estPartenaire()) return probleme(route, 403, 'Permission requise absente : partenaires.mandats.consulter');
@@ -203,6 +211,22 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
     }
     const mandat = mandats.find((m) => m.identifiant === morceaux[0]);
     if (!mandat) return probleme(route, 404, 'Mandat introuvable.');
+    if (morceaux[1] === 'pieces') {
+      if (route.request().method() === 'GET') return route.fulfill({ json: vuePartages(mandat.identifiant) });
+      if (!mandat.enCours) return probleme(route, 422, 'Ce mandat a pris fin : il ne s’y partage plus rien.');
+      if (morceaux[3] === 'retrait') {
+        const partage = partages.find((p) => p.identifiant === morceaux[2]);
+        if (!partage) return probleme(route, 404, 'Partage introuvable.');
+        partage.actif = false;
+        return route.fulfill({ json: vuePartages(mandat.identifiant) });
+      }
+      if (saisie['piece'] !== pieceDuDossier.piece) return probleme(route, 404, 'Pièce introuvable au dossier de l’usager.');
+      partages.unshift({ identifiant: `pp000001-0000-4000-8000-${String(partages.length + 1).padStart(12, '0')}`,
+        mandat: mandat.identifiant, piece: pieceDuDossier.piece, titre: pieceDuDossier.titre,
+        categorie: pieceDuDossier.categorie, nomDuFichier: pieceDuDossier.nomDuFichier, par: moi(),
+        le: '2026-11-24T10:00', actif: true });
+      return route.fulfill({ status: 201, json: vuePartages(mandat.identifiant) });
+    }
     if (!mandat.enCours) return probleme(route, 422, 'Ce mandat a pris fin : il ne s’y échange plus rien.');
     if (morceaux[1] === 'fin') {
       if (!String(saisie['motif'] ?? '').trim()) return probleme(route, 422, 'La fin d’un mandat dit qui y a mis fin, quand et pourquoi.');
@@ -229,6 +253,14 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
         return route.fulfill({ status: 201, json: vueDisponibilites('moi') });
       }
       return route.fulfill({ json: vueDisponibilites('moi') });
+    }
+    if (morceaux[0] === 'pieces') {
+      const lisibles = partages.filter((p) => p.actif && mandats.some((m) => m.identifiant === p.mandat && m.enCours));
+      if (!morceaux[1]) return route.fulfill({ json: lisibles });
+      const partage = lisibles.find((p) => p.identifiant === morceaux[1]);
+      if (!partage) return probleme(route, 404, 'Pièce partagée introuvable.');
+      return route.fulfill({ body: '%PDF-1.7 ordonnance', contentType: 'application/pdf',
+        headers: { 'content-disposition': 'attachment; filename="ordonnance.pdf"' } });
     }
     if (morceaux[0] === 'orientations') {
       const orientation = orientations.find((o) => o.identifiant === morceaux[1]);

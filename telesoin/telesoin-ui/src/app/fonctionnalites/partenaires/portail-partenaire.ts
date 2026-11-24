@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import { Notifications } from '../../noyau/notifications';
 import { DisponibilitesDuPartenaire } from './disponibilites-du-partenaire';
+import { PiecesPartagees } from './pieces-partagees';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import { refusEnClair } from '../services-rendus/service-services-rendus';
 import { Mandat, OrientationRecue, Portail, ServicePartenaires, VisiteDuMandat, dateEnClair } from './service-partenaires';
@@ -23,7 +24,7 @@ interface Geste {
 @Component({
   selector: 'ts-portail-partenaire',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DisponibilitesDuPartenaire, FormsModule, NgTemplateOutlet, RouterLink],
+  imports: [DisponibilitesDuPartenaire, FormsModule, PiecesPartagees, NgTemplateOutlet, RouterLink],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -75,6 +76,7 @@ interface Geste {
 
     @if (portail(); as p) {
       <ts-disponibilites-du-partenaire mode="portail" />
+      <ts-pieces-partagees mode="portail" />
 
       <section class="ts-carte" aria-labelledby="titre-avis">
         <div class="ts-carte__entete"><h2 id="titre-avis">Avis</h2></div>

@@ -83,6 +83,8 @@ d'architecture avant le début de la release concernée.
 | [0076](ADR-0076-consultations-reliees-aux-occurrences.md) | Relier une consultation consignée et close, du jour et de l'usager, à l'occurrence planifiée qu'elle réalise (Liquibase 118) | Devis 5.8 | Lot E9 (US-430) | R1 |
 | [0077](ADR-0077-disponibilites-des-partenaires.md) | Disponibilités déclarées par le partenaire au portail (période, places), la plus récente fait foi; lues au répertoire (Liquibase 119) | Devis 8.4 | Lot I3 (US-431) | R1 |
 | [0078](ADR-0078-coffre-mobile-natif.md) | Coffre mobile : trousseau du système (expo-secure-store), AES-GCM par @noble/ciphers sans WebCrypto, synchronisation au retour du réseau (NetInfo) | Devis 4.5, 6.8, 6.9, 16.11, 23.9 | Lot F2 | R1 |
+| [0079](ADR-0079-vues-analytiques.md) | Vues analytiques pseudonymisées, filtrées sur l'établissement du compte de connexion, pour tout outil de BI (Liquibase 120) | Devis 11.3 | Lot K2 | R1 |
+| [0080](ADR-0080-pieces-ouvertes-aux-partenaires.md) | Pièces jointes ouvertes une à une au partenaire mandaté, retirables; lues et téléchargées au portail tant que le mandat est en cours et l'usager consentant (Liquibase 121) | Devis 8.2, 8.4 | Lot I4 (US-432) | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

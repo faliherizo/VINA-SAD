@@ -702,4 +702,126 @@ class PartenairesApplicationTest {
             assertThat(declarees).isEmpty();
         }
     }
+
+    @Nested
+    @DisplayName("Pièces jointes ouvertes au partenaire (8.2, 8.4, ADR-0080)")
+    class PiecesPartagees {
+
+        private final java.util.List<ca.vinaitsolution.telesoin.domain.partenaire.PartageDePiece> partages =
+                new java.util.ArrayList<>();
+        private final UUID ordonnance = new UUID(0x80, 1);
+        private final UUID retiree = new UUID(0x80, 2);
+        private PartagerLesPieces partager;
+
+        @BeforeEach
+        void preparer() {
+            var depot = new ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces() {
+                @Override
+                public void ajouter(ca.vinaitsolution.telesoin.domain.partenaire.PartageDePiece partage) {
+                    partages.add(0, partage);
+                }
+
+                @Override
+                public void retirer(ca.vinaitsolution.telesoin.domain.partenaire.PartageDePiece retire) {
+                    partages.replaceAll(un -> un.identifiant().equals(retire.identifiant()) ? retire : un);
+                }
+
+                @Override
+                public java.util.Optional<ca.vinaitsolution.telesoin.domain.partenaire.PartageDePiece> partage(
+                        ContexteAutorisation contexte, UUID identifiant) {
+                    return partages.stream().filter(un -> un.identifiant().equals(identifiant)).findFirst();
+                }
+
+                @Override
+                public java.util.List<ca.vinaitsolution.telesoin.domain.partenaire.PartageDePiece> desMandats(
+                        ContexteAutorisation contexte, java.util.Collection<UUID> mandats) {
+                    return partages.stream().filter(un -> mandats.contains(un.mandat())).toList();
+                }
+            };
+            var pieces = new ca.vinaitsolution.telesoin.domain.partenaire.PiecesPourLesPartenaires() {
+                private final java.util.List<PieceDecrite> toutes = java.util.List.of(
+                        new PieceDecrite(ordonnance, "Ordonnance de pansements", "Ordonnance", "ordonnance.pdf", false),
+                        new PieceDecrite(retiree, "Ancienne photo", "Photo", "photo.jpg", true));
+
+                @Override
+                public java.util.List<PieceDecrite> deLUsager(ContexteAutorisation contexte,
+                                                              ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager u) {
+                    return toutes.stream().filter(piece -> !piece.retiree()).toList();
+                }
+
+                @Override
+                public java.util.Optional<PieceDecrite> piece(ContexteAutorisation contexte,
+                                                              ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager u,
+                                                              UUID piece) {
+                    return toutes.stream().filter(une -> une.piece().equals(piece)).findFirst();
+                }
+
+                @Override
+                public Contenu contenu(ContexteAutorisation contexte,
+                                       ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager u, UUID piece) {
+                    return new Contenu("ordonnance.pdf", "application/pdf", new byte[] {1, 2, 3});
+                }
+            };
+            partager = new PartagerLesPieces(monde.sources, depot, pieces);
+        }
+
+        @Test
+        @DisplayName("l'équipe ouvre une pièce au partenaire; il la lit et la télécharge; retirée, elle ne se lit plus")
+        void partagerLireRetirer() {
+            Mandat mandat = mandatDeLouise();
+            PartagerLesPieces.VuePartagesDuMandat avant = partager.duMandat(intervenante(),
+                    mandat.identifiant().toString());
+            assertThat(avant.partages()).isEmpty();
+            assertThat(avant.disponibles()).extracting(PartagerLesPieces.VuePieceDisponible::titre)
+                    .containsExactly("Ordonnance de pansements");
+
+            PartagerLesPieces.VuePartagesDuMandat apres = partager.partager(intervenante(),
+                    mandat.identifiant().toString(), ordonnance);
+            assertThat(apres.partages()).singleElement().satisfies(un -> {
+                assertThat(un.titre()).isEqualTo("Ordonnance de pansements");
+                assertThat(un.actif()).isTrue();
+            });
+            assertThat(apres.disponibles()).isEmpty();
+            assertThatThrownBy(() -> partager.partager(intervenante(), mandat.identifiant().toString(), ordonnance))
+                    .hasMessageContaining("déjà ouverte");
+
+            java.util.List<PartagerLesPieces.VuePartage> auPortail = partager.auPortail(duPartenaire(JULIE));
+            assertThat(auPortail).extracting(PartagerLesPieces.VuePartage::nomDuFichier).containsExactly("ordonnance.pdf");
+            String identifiant = auPortail.getFirst().identifiant();
+            assertThat(partager.telecharger(duPartenaire(JULIE), identifiant).octets()).containsExactly(1, 2, 3);
+
+            PartagerLesPieces.VuePartagesDuMandat sansPartage = partager.retirer(intervenante(),
+                    mandat.identifiant().toString(), identifiant, "Plus nécessaire");
+            assertThat(sansPartage.partages().getFirst().actif()).isFalse();
+            assertThat(partager.auPortail(duPartenaire(JULIE))).isEmpty();
+            assertThatThrownBy(() -> partager.telecharger(duPartenaire(JULIE), identifiant))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable.class);
+        }
+
+        @Test
+        @DisplayName("refus : pièce retirée ou inconnue, mandat terminé, sans permission; consentement retiré : illisible")
+        void refus() {
+            Mandat mandat = mandatDeLouise();
+            String id = mandat.identifiant().toString();
+            assertThatThrownBy(() -> partager.partager(intervenante(), id, retiree))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable.class);
+            assertThatThrownBy(() -> partager.partager(intervenante(), id, UUID.randomUUID()))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable.class);
+            assertThatThrownBy(() -> partager.partager(duPartenaire(JULIE), id, ordonnance))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> partager.auPortail(intervenante())).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> partager.retirer(intervenante(), id, UUID.randomUUID().toString(), "x"))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable.class);
+
+            partager.partager(intervenante(), id, ordonnance);
+            monde.consentementsEnVigueur = ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai
+                    .refuse(ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement.PARTENAIRES,
+                            monde.louise);
+            assertThat(partager.auPortail(duPartenaire(JULIE))).as("consentement retiré").isEmpty();
+
+            monde.suivi.terminer(intervenante(), id, "Fin des soins");
+            assertThatThrownBy(() -> partager.partager(intervenante(), id, ordonnance))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
+        }
+    }
 }

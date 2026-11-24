@@ -65,6 +65,10 @@
         {
           "titre": "Consentement retiré",
           "texte": "Si l'usager retire son consentement au partage avec les partenaires, le mandat ne montre plus son nom ni les échanges, ni à vous ni au partenaire, et rien ne s'y écrit plus."
+        },
+        {
+          "titre": "Ouvrir une pièce jointe au partenaire",
+          "texte": "Rien du dossier n'est partagé par défaut. Sur un mandat en cours, sous « Pièces ouvertes au partenaire », choisissez une pièce du dossier puis « Ouvrir au partenaire » : il la lira et la téléchargera depuis son portail, tant que le mandat est en cours et que l'usager admet le partage avec les partenaires. « Retirer le partage » la lui referme aussitôt; partages et retraits restent consignés."
         }
       ]
     },
@@ -97,6 +101,10 @@
         {
           "titre": "Ce que vous ne voyez pas",
           "texte": "Le dossier de l'usager ne vous est pas ouvert. Si l'usager n'admet pas le partage avec les partenaires, son nom et les échanges sont retenus. Un mandat terminé reste lisible, sans plus rien y écrire."
+        },
+        {
+          "titre": "Lire les documents partagés",
+          "texte": "Sous « Documents partagés », vous trouvez les pièces que l'établissement vous a ouvertes sur vos mandats en cours. « Télécharger » enregistre le document sur votre poste : conservez-le selon votre entente. Un document disparaît de la liste quand l'établissement retire le partage, quand le mandat prend fin ou quand l'usager n'admet plus le partage."
         }
       ]
     }

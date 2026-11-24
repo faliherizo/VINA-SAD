@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.application.partenaire.DisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.GererLeRepertoireDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
+import ca.vinaitsolution.telesoin.application.partenaire.PartagerLesPieces;
 import ca.vinaitsolution.telesoin.application.partenaire.PartenairesPourLesAutresModules;
 import ca.vinaitsolution.telesoin.application.partenaire.PortailDuPartenaire;
 import ca.vinaitsolution.telesoin.application.partenaire.SourcesDesPartenaires;
@@ -20,8 +21,12 @@ import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partenaire.CourrierDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotInvitationsAuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotMandats;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
+import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
+import ca.vinaitsolution.telesoin.domain.piecejointe.DepotPiecesJointes;
+import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
@@ -76,6 +81,15 @@ public class ConfigurationPartenaires {
     @Bean
     public DisponibilitesDesPartenaires disponibilitesDesPartenaires(DepotDisponibilitesDesPartenaires depot) {
         return new DisponibilitesDesPartenaires(sources, depot);
+    }
+
+    /** Les pièces jointes ouvertes aux partenaires (critères 8.2 et 8.4, ADR-0080). */
+    @Bean
+    public PartagerLesPieces partagerLesPieces(DepotPartagesDePieces partages, DepotPiecesJointes pieces,
+                                               EntrepotDeDocuments entrepot, ChiffrementDesDonnees chiffrement,
+                                               ConsulterLesReferentiels referentiels) {
+        return new PartagerLesPieces(sources, partages, new PiecesDuDossierPourLesPartenaires(
+                new PiecesDuDossierPourLesPartenaires.Stockage(pieces, entrepot, chiffrement), referentiels));
     }
 
     /** Invitations par courriel au portail partenaire (critère 8.6, ADR-0059). */

@@ -378,6 +378,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Prendre en charge un signalement** — Un écart ou un événement signalé par le partenaire attend votre prise en charge : dites la suite que vous y donnez. Le partenaire en est avisé dans son portail.
 - **Mettre fin au mandat** — « Mettre fin au mandat » exige un motif. Le partenaire ne peut plus y écrire ni y signaler; ce qui a été échangé reste lisible.
 - **Consentement retiré** — Si l'usager retire son consentement au partage avec les partenaires, le mandat ne montre plus son nom ni les échanges, ni à vous ni au partenaire, et rien ne s'y écrit plus.
+- **Ouvrir une pièce jointe au partenaire** — Rien du dossier n'est partagé par défaut. Sur un mandat en cours, sous « Pièces ouvertes au partenaire », choisissez une pièce du dossier puis « Ouvrir au partenaire » : il la lira et la téléchargera depuis son portail, tant que le mandat est en cours et que l'usager admet le partage avec les partenaires. « Retirer le partage » la lui referme aussitôt; partages et retraits restent consignés.
 
 ### Écran « Portail du partenaire » — web, `/portail-partenaire`
 
@@ -388,6 +389,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Accepter ou refuser une demande** — « Accepter » vous confie un mandat sur la demande. « Refuser » exige un motif. Vous pouvez commenter la demande avant de répondre. Si aucune entente en vigueur ne couvre le service, l'établissement doit d'abord la renouveler.
 - **Échanger, signaler, confirmer** — Sous chaque mandat, écrivez à l'équipe qui le suit et signalez un écart ou un événement qui demande un suivi. Les visites planifiées sur la demande paraissent sous « Visites à confirmer » : ouvrez-en une pour confirmer le service rendu, par le mécanisme « Confirmation par le partenaire ».
 - **Ce que vous ne voyez pas** — Le dossier de l'usager ne vous est pas ouvert. Si l'usager n'admet pas le partage avec les partenaires, son nom et les échanges sont retenus. Un mandat terminé reste lisible, sans plus rien y écrire.
+- **Lire les documents partagés** — Sous « Documents partagés », vous trouvez les pièces que l'établissement vous a ouvertes sur vos mandats en cours. « Télécharger » enregistre le document sur votre poste : conservez-le selon votre entente. Un document disparaît de la liste quand l'établissement retire le partage, quand le mandat prend fin ou quand l'usager n'admet plus le partage.
 
 ### Parcours : Confier une demande à un partenaire
 
