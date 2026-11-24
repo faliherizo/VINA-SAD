@@ -67,7 +67,9 @@ public class PerimetreDeLaDestruction {
             "verrou_ordonnanceur", "Verrou des tâches planifiées de la plateforme (ADR-0049) : un nom de tâche, des "
                     + "instants et un nom d'hôte, sans renseignement personnel.",
             "compteur_de_debit", "Compteurs de quotas (ADR-0049) : empreintes de clients, jamais en clair, et nombres "
-                    + "de requêtes; chaque fenêtre est effacée dans la minute qui suit sa fin.");
+                    + "de requêtes; chaque fenêtre est effacée dans la minute qui suit sa fin.",
+            "empreinte_d_environnement", "Empreinte d'environnement de la base de la plateforme (Devis 16.12, "
+                    + "ADR-0086) : nature et identifiant de la base, sans renseignement personnel.");
 
     private static final String COMMUNE = "Référentiel commun à tous les établissements, sans ligne propre à celui-ci.";
 

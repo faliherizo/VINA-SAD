@@ -104,7 +104,10 @@ Tous sont fournis par l'environnement; aucun n'est versionné (`.env` ignoré, `
    fédérée, avec second facteur levé).
 3. Amorcer le compte d'exploitation par l'environnement (ADR-0053; `docs/deploiement/01-ovh-vps.md`), changer le mot de passe provisoire à la première connexion, activer le second facteur, puis retirer les variables d'amorçage.
 4. Vérifier qu'aucun compte de démonstration n'existe (contexte `demo` absent).
-5. Consigner l'inventaire (comptes et secrets, date de génération, responsable) et le remettre à
+5. Vérifier que la nature de l'environnement (`TELESOIN_ENVIRONNEMENT` : `production`, `recette`, `formation`)
+   était déclarée dès le premier démarrage : elle estampille la base (journal de l'API, « Base estampillée »), et une
+   instance hors production refuse ensuite toute base de production (Devis 16.12, ADR-0086, document 19).
+6. Consigner l'inventaire (comptes et secrets, date de génération, responsable) et le remettre à
    l'organisme.
 
 ---

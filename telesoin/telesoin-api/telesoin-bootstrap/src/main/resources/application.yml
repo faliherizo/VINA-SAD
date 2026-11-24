@@ -82,6 +82,14 @@ management:
         http.server.requests: 200ms, 500ms, 800ms, 1500ms, 2s
 
 telesoin:
+  environnement:
+    # Devis 16.12 (ADR-0086) : nature de cette instance — production, recette (ou test), formation, developpement —,
+    # la même variable que le bandeau d'environnement de l'interface. Au démarrage, elle est confrontée à l'empreinte
+    # de la base : une instance qui n'est pas de production refuse une base marquée production (sauvegarde restaurée
+    # hors de la production), et inversement. Une base sans empreinte (neuve ou antérieure à la migration 126) reçoit
+    # cette nature au premier démarrage. « developpement » par défaut, comme l'interface : une instance de test qui
+    # l'oublie refuse toujours une base de production; la production la déclare explicitement.
+    nature: ${TELESOIN_ENVIRONNEMENT:developpement}
   # Devis 19.2 (ADR-0049) : quota de requêtes par client, sur une fenêtre fixe. Un client connecté est
   # compté par son compte, un client anonyme par son adresse.
   quota:

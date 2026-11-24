@@ -56,6 +56,8 @@ class JournauxTechniquesArchitectureTest {
     private static final Map<String, String> CLASSES_QUI_JOURNALISENT = Map.ofEntries(
             Map.entry("ConfigurationModules", "clé et date de retrait d'un module absent de la version "
                     + "déployée"),
+            Map.entry("GardeDeLEnvironnement", "nature, identifiant, instant et origine de l'empreinte "
+                    + "d'environnement de la base; aucune donnée (ADR-0086)"),
             Map.entry("AmorcageDeLExploitation", "identifiant du compte d'exploitation amorcé ou déjà présent; "
                     + "jamais son mot de passe (ADR-0053)"),
             Map.entry("OrdonnanceurEcheances", "nombres d'éléments traités par les tâches planifiées"),

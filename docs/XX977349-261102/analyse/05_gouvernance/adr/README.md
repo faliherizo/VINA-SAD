@@ -90,6 +90,7 @@ d'architecture avant le début de la release concernée.
 | [0083](ADR-0083-archive-chiffree-pour-le-destinataire.md) | Archive exportée chiffrée en OpenPGP (Bouncy Castle, déchiffrable par GnuPG) pour la clé publique du destinataire enregistrée par l'établissement, en clair sans clé; empreinte de la clé au journal (Liquibase 124) | Devis 20.2, 22.1, 22.3 | Lot 202 (US-435) | R1 |
 | [0084](ADR-0084-reconciliation-des-saisies-de-terrain.md) | Réconciliation des saisies de terrain en conflit : écran depuis la tâche, saisie rejouable, appliquée sous la version lue (409 sinon) ou écartée motivée, une fois, tâche achevée (Liquibase 125) | Devis 6.9 | Lot F3 (US-436) | R1 |
 | [0085](ADR-0085-orientation-de-l-application-mobile.md) | Application de l'usager dans les deux orientations : disposition calculée à chaque rendu, barre d'onglets sur le côté d'un téléphone couché, deux colonnes sur tablette couchée (WCAG 1.3.4) | Devis 23.6 | Lot 23.6 | R1 |
+| [0086](ADR-0086-empreinte-d-environnement-de-la-base.md) | Empreinte d'environnement de la base (nature, identifiant), confrontée au démarrage à `TELESOIN_ENVIRONNEMENT` : une instance hors production refuse une base de production restaurée, et inversement; ré-estampillage par la seule procédure d'anonymisation (Liquibase 126) | Devis 16.12 | Lot 16.12 (US-437) | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

@@ -135,6 +135,9 @@ class ListesMetierArchitectureTest {
             // ADR-0038 : les rubriques et les publics sont ceux que nomme le critère 15.3 du Devis.
             Map.entry("plateforme/RubriqueDeNote", "nouveautés, modifications, impacts connus, actions attendues : les"
                     + " quatre rubriques exigées par le Devis (15.3); la publication en exige une des deux premières"),
+            // ADR-0086 : chaque nature est lue par le code au démarrage, qui garde la frontière de la production.
+            Map.entry("plateforme/NatureDEnvironnement", "production, test, formation, développement : la nature d'une"
+                    + " base et d'une instance, confrontées au démarrage (16.12)"),
             Map.entry("plateforme/PublicDeLaNote", "utilisateurs ou administrateurs : les deux publics que nomme le"
                     + " Devis (15.3)"),
             Map.entry("securite/EtatDeLaMesure", "mesure prise ou envisagée, les deux cas du contrat (10.23.05 b vi)"),

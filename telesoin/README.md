@@ -131,7 +131,7 @@ cp .env.exemple .env               # puis renseigner le mot de passe de la base
 docker compose up --build          # PostgreSQL + serveur + interface
 ```
 
-L'interface est alors sur `http://localhost:4200`. Trois choix méritent d'être connus :
+L'interface est alors sur `http://localhost:4200`. Quatre choix méritent d'être connus :
 
 - **Le serveur n'est pas publié** hors du réseau de la pile. L'interface l'atteint par le relais
   nginx, sur son propre domaine : le navigateur n'émet aucune requête inter-origine, il n'y a donc
@@ -140,6 +140,11 @@ L'interface est alors sur `http://localhost:4200`. Trois choix méritent d'être
 - **Aucun secret dans le dépôt.** `docker-compose.yml` exige `TELESOIN_BD_MOTDEPASSE` et refuse de
   démarrer s'il est absent, plutôt que de retomber sur une valeur par défaut. Le fichier `.env` est
   ignoré par Git ; seul le modèle `.env.exemple` est versionné.
+- **Chaque environnement déclare sa nature** (`TELESOIN_ENVIRONNEMENT` : `production`, `recette`, `formation`,
+  `developpement` par défaut). L'interface en tire son bandeau; l'API l'inscrit dans la base au premier démarrage,
+  et refuse ensuite de démarrer sur une base de l'autre côté de la production — une sauvegarde de production
+  restaurée en recette ou en formation, par exemple (Devis 16.12, ADR-0086; procédure
+  [`05_gouvernance/19`](../docs/XX977349-261102/analyse/05_gouvernance/19_environnements_de_test_et_de_formation.md)).
 - **La configuration de l'interface est écrite au démarrage du conteneur**, pas à la compilation
   ([`point-entree.sh`](telesoin-ui/point-entree.sh)) : le même artefact passe de la recette à la
   formation puis à la production sans être reconstruit. C'est le principe déjà retenu par le socle

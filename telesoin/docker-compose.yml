@@ -44,6 +44,11 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # Nature de l'environnement (Devis 16.12, ADR-0086) : production, recette, formation ou developpement — la même
+      # valeur que l'interface. Elle estampille la base au premier démarrage; ensuite, une instance hors production
+      # refuse une base de production (sauvegarde restaurée), et inversement. Défaut sûr « developpement », comme
+      # l'interface : il refuse toute base de production; la production le déclare dans le .env.
+      TELESOIN_ENVIRONNEMENT: ${TELESOIN_ENVIRONNEMENT:-developpement}
       TELESOIN_BD_URL: jdbc:postgresql://base:5432/${TELESOIN_BD_NOM:-telesoin}
       TELESOIN_BD_UTILISATEUR: ${TELESOIN_BD_UTILISATEUR:-telesoin}
       TELESOIN_BD_MOTDEPASSE: ${TELESOIN_BD_MOTDEPASSE:?le mot de passe de la base doit être défini dans .env}
