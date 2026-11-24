@@ -8,9 +8,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
 import ca.vinaitsolution.telesoin.domain.cles.ServiceDeCles;
+import ca.vinaitsolution.telesoin.domain.conservation.DepotArchives;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -59,6 +61,7 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private DepotArchives archives;
 
     /** L'entrepôt en mémoire et un service de clés qui n'enveloppe pas. */
     @TestConfiguration
@@ -273,6 +276,10 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
         lire(admin(post("/api/conservation/epurations/" + identifiant + "/approbation"), ici, "admin.b")
                 .content("{}"), 200);
 
+        // Un second archivage du même dossier se heurte à l'unicité (établissement, usager) : refus métier rédigé,
+        // et non une erreur technique de clé dupliquée.
+        assertThatThrownBy(() -> archives.archiver(archives.de(ici, ancien).orElseThrow()))
+                .isInstanceOf(RegleMetierViolee.class).hasMessage("Le dossier de cet usager est déjà archivé.");
         assertThatThrownBy(() -> jdbc.update("update element_archive set nom_du_fichier = 'autre.zip' where usager_id = ?",
                 ancien)).hasMessageContaining("ajout seul");
         assertThatThrownBy(() -> jdbc.update("delete from element_archive where usager_id = ?", ancien))
