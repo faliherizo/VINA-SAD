@@ -1,10 +1,12 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
+import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -34,6 +36,10 @@ import java.util.UUID;
  *
  * <p><strong>Portée</strong> (FONC-T01). Lire, consigner et réviser ne s'exercent, à portée
  * d'équipe, que sur les usagers dont une équipe active de la personne est responsable.
+ *
+ * <p><strong>Champ d'exercice</strong> (Devis 4.1, US-452). Consigner, réviser et déclarer « aucune allergie
+ * connue » exigent qu'un champ d'exercice de la personne ouvre la règle du volet, si l'établissement en a
+ * défini une — l'agent d'inscription compris : c'est à l'établissement de lui reconnaître ce champ.
  */
 public class TenirLesAllergies {
 
@@ -43,13 +49,25 @@ public class TenirLesAllergies {
     private final DepotAllergies depotAllergies;
     private final PorteeDuDossier portee;
     private final ConsulterLesReferentiels referentiels;
+    private final ReglesDeConsignation regles;
     private final Clock horloge;
 
+    /** Les dépendances, regroupées : la règle de consignation s'ajoute aux sources (US-452). */
+    public record Sources(DepotAllergies depotAllergies, PorteeDuDossier portee,
+                          ConsulterLesReferentiels referentiels, ReglesDeConsignation regles) {
+    }
+
+    /** Sans règle de consignation : la permission seule décide, comme avant US-452. */
     public TenirLesAllergies(DepotAllergies depotAllergies, PorteeDuDossier portee,
                              ConsulterLesReferentiels referentiels, Clock horloge) {
-        this.depotAllergies = depotAllergies;
-        this.portee = portee;
-        this.referentiels = referentiels;
+        this(new Sources(depotAllergies, portee, referentiels, ReglesDeConsignation.AUCUNE), horloge);
+    }
+
+    public TenirLesAllergies(Sources sources, Clock horloge) {
+        this.depotAllergies = sources.depotAllergies();
+        this.portee = sources.portee();
+        this.referentiels = sources.referentiels();
+        this.regles = sources.regles();
         this.horloge = horloge;
     }
 
@@ -95,6 +113,7 @@ public class TenirLesAllergies {
         // L'agent d'inscription recueille les allergies au moment de l'inscription : les lui
         // refuser obligerait à rappeler l'usager plus tard pour une question déjà posée.
         contexte.exigerPermission("dossier-sante.allergies.consigner", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        exigerLeVolet(contexte);
         portee.exiger(contexte, CONSIGNER_UNE_ALLERGIE, commande.usager());
         Instant maintenant = horloge.instant();
 
@@ -120,6 +139,7 @@ public class TenirLesAllergies {
     @Journalise(ActeJournalise.CONSIGNER_ALLERGIE)
     public VoletAllergique reviser(ContexteAutorisation contexte, Revision commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        exigerLeVolet(contexte);
         AllergieOuIntolerance allergie = depotAllergies
                 .parIdentifiant(contexte, commande.allergie())
                 .orElseThrow(() -> new RessourceIntrouvable("Allergie introuvable."));
@@ -155,6 +175,7 @@ public class TenirLesAllergies {
     public VoletAllergique declarerAucuneAllergieConnue(ContexteAutorisation contexte,
                                                         IdentifiantUsager usager) {
         contexte.exigerPermission("dossier-sante.allergies.consigner", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
+        exigerLeVolet(contexte);
         portee.exiger(contexte, CONSIGNER_UNE_ALLERGIE, usager);
         if (!depotAllergies.duDossier(contexte, usager).isEmpty()) {
             throw new RegleMetierViolee(
@@ -171,6 +192,10 @@ public class TenirLesAllergies {
         return depotAllergies.statut(contexte, usager)
                 .orElseGet(() -> StatutAllergiqueDuDossier.nonDocumente(usager,
                         contexte.etablissement()));
+    }
+
+    private void exigerLeVolet(ContexteAutorisation contexte) {
+        regles.exigerOuverte(contexte, NatureDeConsignation.ALLERGIE, NatureDeConsignation.REFERENCE_DU_VOLET);
     }
 
     private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {

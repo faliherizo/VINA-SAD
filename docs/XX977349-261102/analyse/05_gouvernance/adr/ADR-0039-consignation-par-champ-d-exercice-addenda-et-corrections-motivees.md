@@ -121,6 +121,31 @@ la charge d'intervention (durée) et se lirait comme une intervention nouvelle.
 - Interface : `consignation-par-champ-d-exercice.spec.ts` (axe-core par état, quatre largeurs),
   `mise-en-page.spec.ts`.
 
+## Complément (2026-11-24, US-452, Liquibase 141) — volets du dossier de santé
+
+La même règle s'étend aux quatre volets du dossier de santé : **problèmes de santé, allergies, médication et
+consultations** (natures `PROBLEME_DE_SANTE`, `ALLERGIE`, `MEDICATION`, `CONSULTATION`, catalogue
+`VoletDuDossierConsignable`).
+
+- **Une règle par volet, non par ligne** : la référence est le volet entier (`volet`). Une ligne de problème, de
+  médication ou d'allergie n'a pas de type avant d'être écrite; régler par catégorie d'allergie ou par type de
+  consultation se fera par une nature de plus, sans toucher celles-ci. Écartée : régler les consultations par type
+  dès maintenant — l'écran de consultation choisit son type dans le référentiel générique, et le filtrer
+  demanderait une liste propre sans demande exprimée de l'organisme (D-02).
+- **Vérifiée au serveur à chaque écriture** : consigner, résoudre et retirer un problème; consigner, réviser et
+  déclarer « aucune allergie connue »; consigner et arrêter une médication; consigner, rectifier et conclure une
+  consultation (`ChampDExerciceNonAutorise`, 403), juste après la permission, avant toute lecture du dossier.
+- **L'écran ne propose que ce qui est permis** : `GET /api/sante/volets-permis` rend, pour la personne connectée,
+  les volets qu'elle peut écrire — permission **et** champ d'exercice; sans réponse, l'écran n'offre aucune
+  écriture.
+- **Aucune semence** : sans règle, la permission seule décide, comme avant. Le partage des volets entre champs
+  d'exercice est une décision de l'établissement et de ses ordres professionnels (D-02).
+- L'agent d'inscription, qui recueille les allergies, est soumis à la règle du volet allergique comme les autres :
+  c'est à l'établissement de lui reconnaître un champ si le volet est réservé.
+
+Conformité : `ConsignationDuDossierDeSanteApplicationTest`, BDD `US-452-*` (application; points d'entrée sur
+PostgreSQL, CE-45 à CE-51), Karma `dossier-sante.spec.ts`, Playwright `consignation-du-dossier-de-sante.spec.ts`.
+
 ## Liens
 
-ADR-0007 · ADR-0018 · ADR-0023 · ADR-0031 · ADR-0032 · Liquibase 085 · Devis 4.1, 4.6, 4.7.
+ADR-0007 · ADR-0018 · ADR-0023 · ADR-0031 · ADR-0032 · ADR-0056 · Liquibase 085, 141 · US-452 · Devis 4.1, 4.6, 4.7.

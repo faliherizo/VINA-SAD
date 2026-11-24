@@ -19,6 +19,10 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
   { valeur: 'FICHE_DE_FORMULAIRE', libelle: 'Formulaire clinique' },
   { valeur: 'TYPE_DE_PLAN', libelle: 'Type de plan d’intervention' },
   { valeur: 'PARAMETRE_DE_MESURE', libelle: 'Paramètre mesuré' },
+  { valeur: 'PROBLEME_DE_SANTE', libelle: 'Problèmes de santé' },
+  { valeur: 'ALLERGIE', libelle: 'Allergies' },
+  { valeur: 'MEDICATION', libelle: 'Médication' },
+  { valeur: 'CONSULTATION', libelle: 'Consultations' },
 ];
 
 /**
@@ -28,7 +32,7 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
  * chaque type de note, formulaire clinique, type de plan et paramètre mesuré, et si leur correction exige un
  * motif; puis quels champs d'exercice il reconnaît à chaque compte. La référence d'une règle se choisit dans
  * le catalogue de sa catégorie; un refus du serveur se lit sous le formulaire. Le serveur vérifie les règles à
- * chaque consignation; les écrans des notes et des plans ne proposent que les types permis.
+ * chaque consignation; les écrans des notes, des plans et du dossier de santé ne proposent que ce qui est permis.
  *
  * <p>Les formulaires sont dans le flux, sans panneau superposé; chaque case et chaque bouton mesure au
  * moins 44 px.
@@ -42,8 +46,9 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
       <div class="ts-entete-page__titre">
         <h1>Règles de consignation</h1>
         <p class="ts-entete-page__precision">
-          Qui peut consigner chaque type de note, chaque formulaire clinique, chaque type de plan d'intervention et
-          chaque paramètre mesuré, selon son champ d'exercice, et si leur correction exige un motif. Sans règle, la
+          Qui peut consigner chaque type de note, chaque formulaire clinique, chaque type de plan d'intervention,
+          chaque paramètre mesuré et chaque volet du dossier de santé (problèmes, allergies, médication,
+          consultations), selon son champ d'exercice, et si leur correction exige un motif. Sans règle, la
           permission de consigner suffit et le motif est exigé.
         </p>
       </div>

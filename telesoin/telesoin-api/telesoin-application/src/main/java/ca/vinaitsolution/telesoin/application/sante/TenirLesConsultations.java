@@ -3,8 +3,10 @@ package ca.vinaitsolution.telesoin.application.sante;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -37,6 +39,9 @@ import java.util.UUID;
  *
  * <p><strong>Portée</strong> (FONC-T01). Lire, consigner et clore ne s'exercent, à portée d'équipe,
  * que sur les usagers dont une équipe active de la personne est responsable.
+ *
+ * <p><strong>Champ d'exercice</strong> (Devis 4.1, US-452). Consigner, rectifier et conclure exigent qu'un champ
+ * d'exercice de la personne ouvre la règle du volet, si l'établissement en a défini une.
  */
 public class TenirLesConsultations {
 
@@ -49,12 +54,22 @@ public class TenirLesConsultations {
     private final DepotAllergies depotAllergies;
     private final PorteeDuDossier portee;
     private final ConsulterLesReferentiels referentiels;
+    private final ReglesDeConsignation regles;
     private final Clock horloge;
 
     /** Les sources du cas d'utilisation, regroupées : six dépendances se permuteraient. */
     public record Sources(DepotConsultations depotConsultations, DepotProblemes depotProblemes,
                           DepotMedication depotMedication, DepotAllergies depotAllergies,
-                          PorteeDuDossier portee, ConsulterLesReferentiels referentiels) {
+                          PorteeDuDossier portee, ConsulterLesReferentiels referentiels,
+                          ReglesDeConsignation regles) {
+
+        /** Sans règle de consignation : la permission seule décide, comme avant US-452. */
+        public Sources(DepotConsultations depotConsultations, DepotProblemes depotProblemes,
+                       DepotMedication depotMedication, DepotAllergies depotAllergies,
+                       PorteeDuDossier portee, ConsulterLesReferentiels referentiels) {
+            this(depotConsultations, depotProblemes, depotMedication, depotAllergies, portee, referentiels,
+                    ReglesDeConsignation.AUCUNE);
+        }
     }
 
     public TenirLesConsultations(Sources sources, Clock horloge) {
@@ -64,6 +79,7 @@ public class TenirLesConsultations {
         this.depotAllergies = sources.depotAllergies();
         this.portee = sources.portee();
         this.referentiels = sources.referentiels();
+        this.regles = sources.regles();
         this.horloge = horloge;
     }
 
@@ -90,6 +106,7 @@ public class TenirLesConsultations {
     public VuesDuDossierDeSante.VueConsultation consigner(ContexteAutorisation contexte,
                                                            Consignation commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        regles.exigerOuverte(contexte, NatureDeConsignation.CONSULTATION, NatureDeConsignation.REFERENCE_DU_VOLET);
         portee.exiger(contexte, CONSIGNER, commande.usager());
         Instant maintenant = horloge.instant();
 
@@ -133,6 +150,7 @@ public class TenirLesConsultations {
     public VuesDuDossierDeSante.VueConsultation clore(ContexteAutorisation contexte,
                                                        Cloture commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        regles.exigerOuverte(contexte, NatureDeConsignation.CONSULTATION, NatureDeConsignation.REFERENCE_DU_VOLET);
         Consultation consultation = charger(contexte, commande.consultation());
 
         // Le niveau se lit dans le référentiel : son attribut « exige une suite » décide, et une

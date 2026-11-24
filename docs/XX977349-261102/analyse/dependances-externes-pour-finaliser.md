@@ -42,7 +42,7 @@
 | # | Question | Critères | Comportement de base livré (valide quelle que soit la réponse) |
 |---|---|---|---|
 | D-01 | 1.2 — « administrateurs du FOURNISSEUR » et libellés d'interface configurables | 1.2 | Référentiels, formulaires, règles, paramètres datés administrables sans livraison |
-| D-02 | 4.1 / 4.9 — éléments du dossier de santé soumis aux champs d'exercice; profession déclarée au profil | 4.1, 4.9 | Règles par champ d'exercice pour notes, formulaires, plans et mesures; sans règle, la permission seule décide |
+| D-02 | 4.1 / 4.9 — éléments du dossier de santé soumis aux champs d'exercice (confirmation du partage); profession déclarée au profil | 4.1, 4.9 | Règles par champ d'exercice pour notes, formulaires, plans, mesures et les quatre volets du dossier de santé (problèmes, allergies, médication, consultations : US-452), vérifiées au serveur à chaque écriture; sans règle, la permission seule décide |
 | D-03 | 4.2 — gabarits normés des plans (PTI, PSI, PII) | 4.2 | Types de plan configurables, versions signées, évolution consultable |
 | D-04 | 4.8 — niveau de signature au sens de la LCCJTI | 4.8 | Signature authentifiée, cosignature, approbation par rôle, empreinte du contenu (ADR-0041) |
 | D-05 | 6.1 — ensemble minimal de critères de routes | 6.1 | Fenêtres, durées, compétences, priorité, quarts, points de départ |

@@ -652,6 +652,8 @@ interface Options {
   readonly notes?: unknown;
   /** Types de note permis (Devis 4.1); à défaut, tous les types actifs du référentiel. */
   readonly typesPermis?: unknown;
+  /** Volets du dossier de santé permis (US-452); par défaut, tous. */
+  readonly voletsPermis?: unknown;
   readonly taches?: unknown;
   /** Historique rendu pour toute tâche (DYN-08); à défaut, l'ouverture seule. */
   readonly historiqueTache?: unknown;
@@ -2547,6 +2549,13 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   await page.route('**/api/usagers/*/sante', async (route) => {
     await route.fulfill({ json: DOSSIER_DE_SANTE_SIMULE as object });
+  });
+
+  // Devis 4.1 (US-452) : sans règle de consignation, la permission seule décide — tous les volets.
+  await page.route('**/api/sante/volets-permis', async (route) => {
+    await route.fulfill({
+      json: options.voletsPermis ?? { problemes: true, allergies: true, medication: true, consultations: true },
+    });
   });
 
   await page.route('**/api/espace-usager/*/sante', async (route) => {

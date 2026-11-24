@@ -320,6 +320,7 @@ http GET /api/registre-usagers/{identifiant}/dossier/export
 http GET /api/registre-usagers/{identifiant}/dossier/historique
 http GET /api/registre-usagers/{identifiant}/fiche
 http GET /api/registre-usagers/{identifiant}/fiche/historique
+http GET /api/sante/volets-permis
 http GET /api/second-facteur
 http GET /api/services-rendus/corrections
 http GET /api/services-rendus/ecarts

@@ -41,7 +41,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /**
  * Étapes de « Points d'entrée de la consignation par champ d'exercice » (US-421, lot D2, CE-01 à CE-34; lot
- * D3, CE-35 à CE-44),
+ * D3, CE-35 à CE-44) et de « Volets du dossier de santé sous les règles de consignation » (US-452, CE-45 à
+ * CE-51),
  * dans l'application démarrée sur PostgreSQL : l'identité passe par les en-têtes du profil
  * {@code test-postgres}. Les comptes portent le code de l'établissement : l'identifiant d'un compte est
  * unique sur toute la plateforme.
@@ -64,6 +65,7 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
     private String note;
     private String fiche;
     private String nouvelleFiche;
+    private String probleme;
     private MockHttpServletResponse reponse;
 
     public EtapesDesPointsDEntreeDeLaConsignation(MockMvc mvc, JdbcTemplate jdbc, DepotUsagers usagers,
@@ -581,6 +583,99 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
         assertThat(trouve).as("ciblage du type %s", type).isNotNull();
         assertThat(trouve.get("dimensions").get("professions").get(0).asText()).isEqualTo(profession);
         assertThat(trouve.get("definiPar").asText()).isEqualTo("pilote-" + ici.code().toLowerCase());
+    }
+
+    // US-452 (Devis 4.1) : les volets du dossier de santé sous les règles de consignation.
+
+    @Etantdonné("le volet {string} réservé au champ {string}")
+    public void voletReserve(String nature, String champ) throws Exception {
+        executer(admin(put(regle(nature, "volet"))).content(regleDe(List.of(profession(champ)), true)));
+        statut(200);
+    }
+
+    @Quand("l'administration règle le volet {string} avec la référence {string}")
+    public void reglerLeVolet(String nature, String reference) throws Exception {
+        executer(admin(put(regle(nature, reference))).content(regleDe(List.of(profession("INFIRMIERE")), true)));
+    }
+
+    @Quand("la travailleuse sociale demande ses volets permis")
+    public void voletsDeLaTravailleuse() throws Exception {
+        executer(comme(get("/api/sante/volets-permis"), travailleuseSociale, INTERVENANT));
+    }
+
+    @Quand("l'infirmière demande ses volets permis")
+    public void voletsDeLInfirmiere() throws Exception {
+        executer(comme(get("/api/sante/volets-permis"), infirmiere, INTERVENANT));
+    }
+
+    @Alors("les volets permis sont {string}")
+    public void voletsPermis(String volets) throws Exception {
+        List<String> permis = new ArrayList<>();
+        for (String volet : List.of("problemes", "allergies", "medication", "consultations")) {
+            if (corps().get(volet).asBoolean()) {
+                permis.add(volet);
+            }
+        }
+        assertThat(permis).containsExactly(volets.split(","));
+    }
+
+    @Quand("la travailleuse sociale consigne un problème de santé à l'usager")
+    public void travailleuseConsigneUnProbleme() throws Exception {
+        consignerUnProbleme(travailleuseSociale);
+    }
+
+    @Quand("l'infirmière consigne un problème de santé à l'usager")
+    public void infirmiereConsigneUnProbleme() throws Exception {
+        consignerUnProbleme(infirmiere);
+    }
+
+    @Etantdonné("un problème de santé consigné par l'infirmière à l'usager")
+    public void problemeConsigne() throws Exception {
+        consignerUnProbleme(infirmiere);
+        statut(201);
+        probleme = corps().get("identifiant").asText();
+    }
+
+    private void consignerUnProbleme(String qui) throws Exception {
+        executer(comme(post(sante("/problemes")), qui, INTERVENANT).content(JSON.writeValueAsString(Map.of(
+                "libelle", "Insuffisance cardiaque", "constateA", Instant.now().minus(Duration.ofDays(1)).toString()))));
+    }
+
+    @Quand("la travailleuse sociale résout ce problème de santé")
+    public void travailleuseResout() throws Exception {
+        executer(comme(post(sante("/problemes/" + probleme + "/resolution")), travailleuseSociale, INTERVENANT)
+                .content(JSON.writeValueAsString(Map.of("resoluA", Instant.now().toString()))));
+    }
+
+    @Quand("la travailleuse sociale retire ce problème de santé")
+    public void travailleuseRetire() throws Exception {
+        executer(comme(post(sante("/problemes/" + probleme + "/erreur")), travailleuseSociale, INTERVENANT)
+                .content(JSON.writeValueAsString(Map.of("motif", "Mauvais dossier"))));
+    }
+
+    @Quand("la travailleuse sociale déclare aucune allergie connue à l'usager")
+    public void aucuneAllergie() throws Exception {
+        executer(comme(post(sante("/allergies/aucune-connue")), travailleuseSociale, INTERVENANT));
+    }
+
+    @Quand("la travailleuse sociale consigne un médicament à l'usager")
+    public void travailleuseConsigneUnMedicament() throws Exception {
+        // La règle se vérifie avant les listes : des valeurs quelconques suffisent à éprouver le refus.
+        executer(comme(post(sante("/medication")), travailleuseSociale, INTERVENANT).content(JSON.writeValueAsString(
+                Map.of("denomination", "Metoprolol 50 mg", "posologie", "1 comprimé par jour",
+                        "voie", UUID.randomUUID().toString(), "source", UUID.randomUUID().toString(),
+                        "debutA", Instant.now().minus(Duration.ofDays(1)).toString()))));
+    }
+
+    @Quand("la travailleuse sociale consigne une consultation à l'usager")
+    public void travailleuseConsigneUneConsultation() throws Exception {
+        executer(comme(post(sante("/consultations")), travailleuseSociale, INTERVENANT).content(
+                JSON.writeValueAsString(Map.of("type", UUID.randomUUID().toString(), "motif", "Essoufflement",
+                        "realiseeA", Instant.now().minus(Duration.ofHours(1)).toString()))));
+    }
+
+    private String sante(String suite) {
+        return "/api/usagers/" + usager + "/sante" + suite;
     }
 
     private MockHttpServletRequestBuilder pilote(MockHttpServletRequestBuilder requete) {

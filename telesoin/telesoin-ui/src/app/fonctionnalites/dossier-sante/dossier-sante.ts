@@ -21,7 +21,9 @@ import {
   Probleme,
   Produit,
   ListesDuDossier,
+  AUCUN_VOLET_PERMIS,
   ValeurAttribuee,
+  VoletsPermis,
   attributVrai,
   tonDeGravite,
 } from '../../partage/modeles-sante';
@@ -122,7 +124,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
         >
           <div class="ts-carte__entete">
             <h2>Problèmes de santé</h2>
-            @if (peutEcrire()) {
+            @if (peutEcrire() && volets().problemes) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('probleme')">
                 {{ saisieOuverte() === 'probleme' ? 'Annuler' : 'Consigner un problème' }}
               </button>
@@ -251,7 +253,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       </p>
                     </div>
 
-                    @if (peutEcrire() && probleme.actif) {
+                    @if (peutEcrire() && volets().problemes && probleme.actif) {
                       <div class="ligne__actions">
                         <button
                           type="button"
@@ -288,7 +290,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
         >
           <div class="ts-carte__entete">
             <h2>Allergies et intolérances</h2>
-            @if (peutEcrire()) {
+            @if (peutEcrire() && volets().allergies) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('allergie')">
                 {{ saisieOuverte() === 'allergie' ? 'Annuler' : 'Consigner une allergie' }}
               </button>
@@ -304,7 +306,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
               }
             </p>
 
-            @if (peutEcrire() && !dossier.allergies.statut.questionPosee) {
+            @if (peutEcrire() && volets().allergies && !dossier.allergies.statut.questionPosee) {
               <p class="vide">
                 Personne n'a encore posé la question à cette personne. Tant qu'elle ne l'est pas,
                 l'absence de ligne ne veut pas dire qu'il n'y a pas d'allergie.
@@ -409,7 +411,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       </p>
                     </div>
 
-                    @if (peutEcrire() && allergie.statut === 'CONFIRMEE') {
+                    @if (peutEcrire() && volets().allergies && allergie.statut === 'CONFIRMEE') {
                       <div class="ligne__actions">
                         <button
                           type="button"
@@ -446,7 +448,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
         >
           <div class="ts-carte__entete">
             <h2>Profil médicamenteux</h2>
-            @if (peutEcrire()) {
+            @if (peutEcrire() && volets().medication) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('medicament')">
                 {{ saisieOuverte() === 'medicament' ? 'Annuler' : 'Consigner un médicament' }}
               </button>
@@ -632,7 +634,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       </p>
                     </div>
 
-                    @if (peutEcrire() && ligne.active) {
+                    @if (peutEcrire() && volets().medication && ligne.active) {
                       <div class="ligne__actions">
                         <button
                           type="button"
@@ -662,7 +664,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
         >
           <div class="ts-carte__entete">
             <h2>Consultations</h2>
-            @if (peutEcrire()) {
+            @if (peutEcrire() && volets().consultations) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('consultation')">
                 {{ saisieOuverte() === 'consultation' ? 'Annuler' : 'Consigner une consultation' }}
               </button>
@@ -873,7 +875,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       </p>
                     </div>
 
-                    @if (peutEcrire()) {
+                    @if (peutEcrire() && volets().consultations) {
                       <div class="ligne__actions">
                         @if (consultation.statut === 'EN_COURS') {
                           <button
@@ -1077,7 +1079,14 @@ export class DossierSante {
     });
     void this.service.voiesDeTemperature().then((voies) => this.voiesDeTemperature.set(voies));
     void this.service.listesDuDossier().then((listes) => this.listes.set(listes));
+    void this.service.voletsPermis().then((volets) => this.volets.set(volets));
   }
+
+  /**
+   * Les volets que la personne peut écrire, selon sa permission et son champ d'exercice (Devis 4.1, US-452).
+   * Aucun tant que le serveur n'a pas répondu : l'écran n'offre pas un geste qu'il refuserait.
+   */
+  protected readonly volets = signal<VoletsPermis>(AUCUN_VOLET_PERMIS);
 
   /** Listes du dossier avec leurs attributs : l'écran annonce les règles, sans connaître aucun code. */
   protected readonly listes = signal<ListesDuDossier>({ categories: [], criticites: [], sources: [], niveaux: [] });
