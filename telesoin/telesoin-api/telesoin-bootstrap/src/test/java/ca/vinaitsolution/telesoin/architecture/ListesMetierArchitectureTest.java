@@ -77,6 +77,16 @@ class ListesMetierArchitectureTest {
                     + " partenaire, lu pour dire à chacun ce qui lui est adressé"),
             Map.entry("partenaire/NatureDAvis", "faits que le portail reconnaît et date pour aviser le partenaire"
                     + " (critère 8.6)"),
+            // ADR-0095 : canaux, plateformes, sujets et issues de livraison des notifications poussées; chacun est lu
+            // par un adaptateur ou un texte fixé dans le code (aucun texte libre, aucun renseignement de santé).
+            Map.entry("notification/Canal", "canal d'envoi d'une notification : un adaptateur codé par canal "
+                    + "(dans l'application, mobile) (ADR-0095)"),
+            Map.entry("notification/JetonDAppareil.Plateforme", "plateforme de l'appareil dont la passerelle connaît "
+                    + "le jeton (ADR-0095)"),
+            Map.entry("notification/SujetDeNotification", "sujets dont le texte poussé est fixé par le code, sans "
+                    + "renseignement de santé (critères 6.5 et 6.7, ADR-0095)"),
+            Map.entry("notification/TentativeDeLivraison.Issue", "issues d'une tentative de livraison lues par le "
+                    + "relais pour reprendre ou abandonner (ADR-0095)"),
             // ADR-0089, ADR-0094 : le verdict que l'analyseur antivirus rend, lu par le code pour admettre ou
             // refuser un fichier; aucun établissement n'y ajoute de valeur.
             Map.entry("antivirus/EtatDAnalyse", "verdicts de l'analyse antivirus d'un fichier reçu : non analysé, "
@@ -233,6 +243,8 @@ class ListesMetierArchitectureTest {
             Map.entry("plateforme/EtatDeLaNote", "brouillon, puis publiée et figée : la publication se décide par le"
                     + " code (NoteDeVersion.publier) avant la date d'effet (ADR-0038)"),
             Map.entry("alerte/EtatAlerte", "US-208"),
+            Map.entry("notification/EnvoiDeNotification.Etat", "à livrer, livré ou abandonné : se déduit des "
+                    + "tentatives du relais (ADR-0095)"),
             Map.entry("demande/NatureDeDemande", "natures que lit le code; les états d'une demande sont ceux du "
                     + "cycle de vie configuré par l'établissement (DYN-08, ADR-0029)"),
             Map.entry("demande/StatutDOrientation", "proposée puis une réponse unique, dont l'acceptation seule "

@@ -231,8 +231,8 @@ http GET /api/mandats-partenaires/{mandat}/services-declares
 http GET /api/mon-compte
 http GET /api/navigation
 http GET /api/navigation/modules
-http GET /api/nouveautes
 http GET /api/notifications
+http GET /api/nouveautes
 http GET /api/objets-connectes/appairages
 http GET /api/objets-connectes/contrat-d-integration
 http GET /api/objets-connectes/modeles
