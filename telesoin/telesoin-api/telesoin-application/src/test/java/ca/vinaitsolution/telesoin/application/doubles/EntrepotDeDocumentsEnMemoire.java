@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Entrepôt de documents en mémoire, fidèle au contrat du port (suite {@code ContratDeLEntrepotDeDocuments}). */
@@ -39,6 +40,13 @@ public class EntrepotDeDocumentsEnMemoire implements EntrepotDeDocuments {
     @Override
     public int effacerLEtablissement(IdentifiantEtablissement etablissement) {
         return effacer(etablissement.code() + "/");
+    }
+
+    @Override
+    public int effacerDesPieces(IdentifiantEtablissement etablissement, IdentifiantUsager usager, Set<UUID> pieces) {
+        int avant = contenus.size();
+        pieces.forEach(piece -> contenus.remove(cle(etablissement, usager, piece)));
+        return avant - contenus.size();
     }
 
     /** Nombre de contenus rangés, tous établissements confondus. */

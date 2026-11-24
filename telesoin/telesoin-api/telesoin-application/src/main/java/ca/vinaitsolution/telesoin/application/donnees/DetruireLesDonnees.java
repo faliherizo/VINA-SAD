@@ -25,6 +25,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -99,6 +100,29 @@ public class DetruireLesDonnees {
         if (!approbation.vise(usager)) {
             throw new RegleMetierViolee("Cette approbation ne vise pas la destruction de cet usager.");
         }
+        return detruireSurApprobation(approbation, CibleDeLaDestruction.usager(usager));
+    }
+
+    /**
+     * Devis 16.19 (ADR-0091) — efface ces pièces jointes du dossier d'un usager, et elles seules, sur
+     * l'approbation d'une épuration de l'établissement : l'approbation est consignée comme instruction de
+     * portée PIECES_JOINTES qui nomme chaque pièce, puis exécutée par le même moteur — la base n'ouvre ses
+     * verrous en ajout seul qu'aux lignes de ces pièces —, journal d'effacement compris, puis les contenus
+     * de ces pièces quittent l'entrepôt.
+     *
+     * @return l'instruction consignée et son journal d'effacement
+     */
+    public VueInstructionDeDestruction detruireDesPiecesSurApprobation(DestructionApprouvee approbation, UUID usager,
+                                                                       Set<UUID> pieces) {
+        if (!approbation.viseDesPieces(usager)) {
+            throw new RegleMetierViolee("Cette approbation ne vise pas l'effacement des pièces jointes de cet usager.");
+        }
+        return detruireSurApprobation(approbation, CibleDeLaDestruction.piecesJointes(usager, pieces));
+    }
+
+    private VueInstructionDeDestruction detruireSurApprobation(DestructionApprouvee approbation,
+                                                               CibleDeLaDestruction cible) {
+        UUID usager = cible.usager().orElseThrow();
         Etablissement etablissement = etablissements.parIdentifiant(approbation.etablissement())
                 .orElseThrow(() -> new RessourceIntrouvable("Établissement inconnu du registre."));
         if (!portes.effaceur().usagerPresent(etablissement.identifiant(), usager)) {
@@ -109,8 +133,7 @@ public class DetruireLesDonnees {
         InstructionDeDestruction instruction = InstructionDeDestruction.consigner(
                 new Consignation(horodatage.nouvelIdentifiant(), etablissement.identifiant(), approbation.approuveePar(),
                         horodatage.maintenant()),
-                new TermesDeLInstruction(CibleDeLaDestruction.usager(usager), approbation.donneePar(), jour, jour),
-                horloge);
+                new TermesDeLInstruction(cible, approbation.donneePar(), jour, jour), horloge);
         portes.registre().consigner(instruction);
         JournalDEffacement journal = effacer(instruction, approbation.approuveePar(), horloge);
         effacerHorsDeLaBase(instruction, approbation.approuveePar());
@@ -128,9 +151,11 @@ public class DetruireLesDonnees {
         if (cible.toutLEtablissement()) {
             portes.hors().contenus().effacerLEtablissement(etablissement);
             portes.hors().cles().effacer(etablissement, executant);
+        } else if (cible.portee() == PorteeDeLaDestruction.PIECES_JOINTES) {
+            portes.hors().contenus().effacerDesPieces(etablissement, new IdentifiantUsager(cible.usager().orElseThrow()),
+                    cible.pieces());
         } else {
-            cible.usager().ifPresent(usager -> portes.hors().contenus().effacerLUsager(etablissement,
-                    new IdentifiantUsager(usager)));
+            portes.hors().contenus().effacerLUsager(etablissement, new IdentifiantUsager(cible.usager().orElseThrow()));
         }
     }
 
@@ -192,10 +217,14 @@ public class DetruireLesDonnees {
      * Un compte visé subsiste-t-il ? Posée dans la transaction de l'effacement, après lui : l'usager
      * agit sous l'UUID de son dossier; au terme du contrat, aucun compte de l'établissement ne doit
      * rester. Les comptes des proches et du milieu de vie ne sont pas visés par une destruction
-     * ciblée : ils demeurent, seul leur accès à l'usager disparaît avec lui.
+     * ciblée : ils demeurent, seul leur accès à l'usager disparaît avec lui. L'effacement de pièces jointes
+     * ne vise aucun compte : l'usager garde le sien (ADR-0091).
      */
     private boolean compteVisePresent(InstructionDeDestruction instruction) {
         IdentifiantEtablissement etablissement = instruction.consignation().etablissement();
+        if (instruction.termes().cible().portee() == PorteeDeLaDestruction.PIECES_JOINTES) {
+            return false;
+        }
         return instruction.termes().cible().usager()
                 .map(usager -> portes.comptes().subsiste(usager.toString(), etablissement))
                 .orElseGet(() -> portes.comptes().auMoinsUnDans(etablissement));

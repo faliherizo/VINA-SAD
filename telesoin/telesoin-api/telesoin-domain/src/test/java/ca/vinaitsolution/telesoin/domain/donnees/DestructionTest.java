@@ -15,6 +15,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -72,6 +73,35 @@ class DestructionTest {
     @Nested
     @DisplayName("Cible")
     class Cible {
+
+        @Test
+        @DisplayName("ADR-0091 : une destruction de pièces jointes nomme l'usager et chaque pièce, et seulement elle")
+        void piecesJointes() {
+            UUID piece = UUID.fromString("22222222-2222-4222-8222-222222222222");
+            CibleDeLaDestruction pieces = CibleDeLaDestruction.piecesJointes(USAGER, Set.of(piece));
+
+            assertThat(pieces.portee()).isEqualTo(PorteeDeLaDestruction.PIECES_JOINTES);
+            assertThat(pieces.usager()).contains(USAGER);
+            assertThat(pieces.usagerEntier()).as("le dossier entier n'est pas visé").isEmpty();
+            assertThat(pieces.pieces()).containsExactly(piece);
+            assertThat(pieces.toutLEtablissement()).isFalse();
+            assertThat(pieces.enClair()).contains("1 pièce(s) jointe(s)", USAGER.toString(), piece.toString(),
+                    "elles seules");
+            assertThat(CibleDeLaDestruction.usager(USAGER).usagerEntier()).contains(USAGER);
+            assertThat(CibleDeLaDestruction.usager(USAGER).pieces()).isEmpty();
+            assertThat(CibleDeLaDestruction.usager(USAGER).enClair()).isEqualTo("renseignements de l'usager " + USAGER);
+            assertThat(CibleDeLaDestruction.etablissement().enClair()).contains("tous les renseignements");
+            assertThatThrownBy(() -> CibleDeLaDestruction.piecesJointes(USAGER, Set.of()))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("nomme chacune de ses pièces");
+            assertThatThrownBy(() -> CibleDeLaDestruction.piecesJointes(USAGER, null))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> CibleDeLaDestruction.piecesJointes(null, Set.of(piece)))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("nomme son usager");
+            assertThatThrownBy(() -> new CibleDeLaDestruction(PorteeDeLaDestruction.USAGER, Optional.of(USAGER),
+                    Set.of(piece))).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new CibleDeLaDestruction(PorteeDeLaDestruction.USAGER, Optional.of(USAGER), null))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
 
         @Test
         @DisplayName("une destruction ciblée nomme son usager; celle de l'établissement n'en nomme aucun")
@@ -358,6 +388,22 @@ class DestructionTest {
     @Nested
     @DisplayName("Attestation")
     class Attestation {
+
+        @Test
+        @DisplayName("ADR-0091 : le compte rendu d'un effacement de pièces jointes nomme chaque pièce")
+        void piecesJointes() {
+            UUID piece = UUID.fromString("22222222-2222-4222-8222-222222222222");
+            InstructionDeDestruction pieces = new InstructionDeDestruction(consignation(), new TermesDeLInstruction(
+                    CibleDeLaDestruction.piecesJointes(USAGER, Set.of(piece)), "Épuration approuvée", RECUE,
+                    LocalDate.of(2026, 11, 24)));
+
+            String texte = texte(AttestationDeDestruction.de("Capitale-Nationale",
+                    JournalDEffacement.etablir(pieces, "admin.b", effacement(0), QUEBEC)));
+
+            assertThat(texte).startsWith("Compte rendu de destruction").contains("Portée : 1 pièce(s) jointe(s)",
+                    piece.toString());
+            assertThat(pieces.finDuContrat()).isEmpty();
+        }
 
         private static String texte(AttestationDeDestruction attestation) {
             StringBuilder tout = new StringBuilder(attestation.titre()).append('\n');

@@ -90,6 +90,14 @@ class DestructionApplicationTest {
                     contenusEffaces.add(etablissement.code() + "/*");
                     return 2;
                 }
+
+                @Override
+                public int effacerDesPieces(IdentifiantEtablissement etablissement,
+                                            ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager usager,
+                                            Set<UUID> pieces) {
+                    contenusEffaces.add(etablissement.code() + "/" + usager + "/" + pieces.size() + " pièce(s)");
+                    return pieces.size();
+                }
             }, (etablissement, executant) -> effacementsCryptographiques.add(etablissement.code() + "/" + executant)));
     private final DetruireLesDonnees detruire = new DetruireLesDonnees(etablissements, contrats, portes, horodatage);
     private final ConsulterLesDestructions consulter = new ConsulterLesDestructions(etablissements, portes, horodatage);
@@ -317,6 +325,84 @@ class DestructionApplicationTest {
             assertThatThrownBy(() -> detruire.executer(EXPLOITATION, "SQ-AT", instruction))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("clôturé");
             assertThat(effaceur.effacements).isZero();
+        }
+    }
+
+    /** Une approbation d'épuration d'essai : elle vise ce qu'on lui dit, et rien d'autre. */
+    private static ca.vinaitsolution.telesoin.domain.donnees.DestructionApprouvee approbation(boolean dossier,
+                                                                                            boolean pieces) {
+        return new ca.vinaitsolution.telesoin.domain.donnees.DestructionApprouvee() {
+            @Override
+            public IdentifiantEtablissement etablissement() {
+                return CAPITALE;
+            }
+
+            @Override
+            public String approuveePar() {
+                return "admin.b";
+            }
+
+            @Override
+            public Instant approuveeA() {
+                return HORLOGE.instant();
+            }
+
+            @Override
+            public String donneePar() {
+                return "Épuration approuvée par admin.b";
+            }
+
+            @Override
+            public boolean vise(UUID usager) {
+                return dossier && USAGER.equals(usager);
+            }
+
+            @Override
+            public boolean viseDesPieces(UUID usager) {
+                return pieces && USAGER.equals(usager);
+            }
+        };
+    }
+
+    @Nested
+    @DisplayName("Pièces jointes sur approbation (ADR-0091)")
+    class PiecesSurApprobation {
+
+        private final UUID piece = UUID.fromString("22222222-2222-4222-8222-222222222222");
+
+        @Test
+        @DisplayName("consigne une instruction PIECES_JOINTES qui nomme chaque pièce, l'exécute, et n'efface que leurs contenus")
+        void efface() {
+            VueInstructionDeDestruction vue = detruire.detruireDesPiecesSurApprobation(approbation(false, true), USAGER,
+                    Set.of(piece));
+
+            assertThat(vue.portee()).isEqualTo(PorteeDeLaDestruction.PIECES_JOINTES);
+            assertThat(vue.usager()).isEqualTo(USAGER);
+            assertThat(vue.pieces()).containsExactly(piece);
+            assertThat(vue.execution().executeePar()).isEqualTo("admin.b");
+            assertThat(registre.journaux.get(vue.identifiant()).sessions()).isEqualTo(SortDesSessions.REFUSEES);
+            assertThat(comptes.questions).as("aucun compte n'est visé : celui de l'usager demeure").isEmpty();
+            assertThat(contenusEffaces).containsExactly("SQ-CN/" + USAGER + "/1 pièce(s)");
+            assertThat(effacementsCryptographiques).isEmpty();
+        }
+
+        @Test
+        @DisplayName("une approbation qui ne vise que le dossier n'ouvre pas les pièces, ni l'inverse")
+        void cloisonne() {
+            assertThatThrownBy(() -> detruire.detruireDesPiecesSurApprobation(approbation(true, false), USAGER,
+                    Set.of(piece))).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("pièces jointes");
+            assertThatThrownBy(() -> detruire.detruireSurApprobation(approbation(false, true), USAGER))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("ne vise pas la destruction");
+            assertThat(effaceur.effacements).isZero();
+        }
+
+        @Test
+        @DisplayName("un usager absent de l'établissement : rien n'est consigné")
+        void usagerAbsent() {
+            effaceur.usagers.put(CAPITALE, Set.of());
+            assertThatThrownBy(() -> detruire.detruireDesPiecesSurApprobation(approbation(false, true), USAGER,
+                    Set.of(piece))).isInstanceOf(RessourceIntrouvable.class);
+            assertThat(registre.instructions).isEmpty();
         }
     }
 

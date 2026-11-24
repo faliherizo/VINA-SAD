@@ -14,6 +14,10 @@ import java.util.stream.Collectors;
  * objet. Le dossier d'un usager n'est échu que lorsque <strong>toutes</strong> les règles qui le visent
  * le sont : la plus longue l'emporte. Le journal ne s'épure que par le début de sa chaîne (ADR-0013) :
  * il ne sait pas épargner l'entrée d'un usager gelé au milieu des autres, et tout gel actif le suspend.
+ *
+ * <p>Les pièces jointes (ADR-0091) se repèrent par catégorie documentaire : les catégories de conservation qui
+ * désignent la même catégorie de pièce s'appliquent ensemble, la plus longue l'emporte, et une seule à fixer ou
+ * permanente retient toutes ces pièces. Le gel d'un usager retient ses pièces comme son dossier.
  */
 public final class RepereurDEcheances {
 
@@ -24,7 +28,8 @@ public final class RepereurDEcheances {
         List<String> raisons = new ArrayList<>();
         List<ElementDEpuration> dossiers = dossiers(situation, raisons);
         Optional<Reperage.SeuilDuJournal> journal = journal(situation, raisons);
-        return new Reperage(dossiers, journal, raisons);
+        List<ElementDEpuration> pieces = PiecesEchues.reperer(situation, raisons);
+        return new Reperage(dossiers, journal, pieces, raisons);
     }
 
     private static List<ElementDEpuration> dossiers(SituationDeLaConservation situation, List<String> raisons) {
@@ -96,6 +101,16 @@ public final class RepereurDEcheances {
             raisons.add("Aucune catégorie active ne vise « %s » : rien n'en est épuré.".formatted(objet.libelle()));
             return Optional.empty();
         }
+        return reglesEnMois(situation, visees, raisons);
+    }
+
+    /**
+     * Les règles en vigueur de ces catégories, si toutes ont une durée en mois et qu'aucune n'est gelée; rien
+     * sinon, la raison étant consignée.
+     */
+    static Optional<List<RegleDeConservation>> reglesEnMois(SituationDeLaConservation situation,
+                                                            List<CategorieDeConservation> visees,
+                                                            List<String> raisons) {
         List<RegleDeConservation> regles = new ArrayList<>();
         for (CategorieDeConservation categorie : visees) {
             Optional<RegleDeConservation> regle = situation.calendrier().enVigueur(categorie.id(), situation.jour());
@@ -113,7 +128,7 @@ public final class RepereurDEcheances {
         return Optional.of(regles);
     }
 
-    private static String fondement(List<RegleDeConservation> regles) {
+    static String fondement(List<RegleDeConservation> regles) {
         return regles.stream().map(regle -> "version %d : %s (%s)".formatted(regle.version(), regle.enClair(),
                 regle.termes().referenceDApprobation())).collect(Collectors.joining("; "));
     }

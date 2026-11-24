@@ -9,5 +9,10 @@ package ca.vinaitsolution.telesoin.domain.donnees;
  */
 public enum PorteeDeLaDestruction {
     USAGER,
-    ETABLISSEMENT
+    ETABLISSEMENT,
+    /**
+     * Certaines pièces jointes du dossier d'un usager, et elles seules (Devis 16.19, ADR-0091) : l'épuration
+     * selon le calendrier de conservation, approuvée par l'établissement, en nomme chacune.
+     */
+    PIECES_JOINTES
 }

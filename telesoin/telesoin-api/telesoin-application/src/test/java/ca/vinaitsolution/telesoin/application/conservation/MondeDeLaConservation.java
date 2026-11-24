@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.conservation.DepotGelsDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.EpurateurDuJournal;
 import ca.vinaitsolution.telesoin.domain.conservation.EpurationApprouvee;
 import ca.vinaitsolution.telesoin.domain.conservation.FaitsDeConservation;
+import ca.vinaitsolution.telesoin.domain.conservation.FaitsDUnePiece;
 import ca.vinaitsolution.telesoin.domain.conservation.FaitsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.conservation.GelDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.ObjetConserve;
@@ -24,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.EffaceurDeDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.InstructionDeDestruction;
 import ca.vinaitsolution.telesoin.domain.donnees.JournalDEffacement;
 import ca.vinaitsolution.telesoin.domain.donnees.OperationDEffacement;
+import ca.vinaitsolution.telesoin.domain.donnees.PorteeDeLaDestruction;
 import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.journal.TeteDeChaine;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -69,7 +71,19 @@ public final class MondeDeLaConservation {
             new IdentifiantValeur(UUID.fromString("00000000-0000-4000-8000-0000000000d2")), "Journal d'utilisation", true,
             Optional.of(ObjetConserve.JOURNAL_D_UTILISATION));
 
+    /** La catégorie de pièce jointe « Photo clinique » de l'établissement (ADR-0061). */
+    public static final IdentifiantValeur PHOTO_CLINIQUE =
+            new IdentifiantValeur(UUID.fromString("00000000-0000-4000-8000-0000000000f1"));
+    /** Une catégorie de conservation des pièces jointes « Photo clinique » (ADR-0091). */
+    public static final CategorieDeConservation PHOTOS = new CategorieDeConservation(
+            new IdentifiantValeur(UUID.fromString("00000000-0000-4000-8000-0000000000d3")), "Photos cliniques", true,
+            Optional.of(ObjetConserve.PIECES_JOINTES), Optional.of("PHOTO_CLINIQUE"));
+
     private final AtomicInteger compteur = new AtomicInteger();
+    /** Les catégories de conservation de l'établissement ICI; un essai y ajoute {@link #PHOTOS}. */
+    public final List<CategorieDeConservation> categories = new ArrayList<>(List.of(DOSSIER, JOURNAL));
+    /** Les pièces jointes des usagers de l'établissement ICI. */
+    public final List<FaitsDUnePiece> pieces = new ArrayList<>();
     public final List<RegleDeConservation> regles = new ArrayList<>();
     public final Map<UUID, GelDeConservation> gels = new LinkedHashMap<>();
     public final List<PropositionDEpuration> propositions = new ArrayList<>();
@@ -92,7 +106,7 @@ public final class MondeDeLaConservation {
                 () -> UUID.fromString("00000000-0000-4000-8000-%012d".formatted(compteur.incrementAndGet())),
                 etablissement -> HORLOGE);
         portes = new PortesDeLaConservation(new Calendrier(), new Gels(), new Epurations(), new Faits(),
-                etablissement -> etablissement.equals(ICI) ? List.of(DOSSIER, JOURNAL) : List.of(), horodatage);
+                etablissement -> etablissement.equals(ICI) ? List.copyOf(categories) : List.of(), horodatage);
         destruction = new DetruireLesDonnees(new Etablissements(), new Contrats(),
                 new PortesDeLaDestruction(new Registre(), new Effaceur(), new Comptes()), horodatage);
         calendrier = new GererLeCalendrierDeConservation(portes);
@@ -119,6 +133,14 @@ public final class MondeDeLaConservation {
         usagers.computeIfAbsent(ICI, cle -> new LinkedHashMap<>())
                 .put(usager, new FaitsDeLUsager(usager, inscription, inscription, Optional.empty()));
         return usager;
+    }
+
+    /** Une photo clinique jointe au dossier de l'usager ce jour-là (midi au fuseau de l'établissement). */
+    public UUID joindre(UUID usager, LocalDate jour) {
+        UUID piece = UUID.randomUUID();
+        pieces.add(new FaitsDUnePiece(piece, usager, PHOTO_CLINIQUE, "PHOTO_CLINIQUE",
+                jour.atTime(12, 0).atZone(HORLOGE.getZone()).toInstant()));
+        return piece;
     }
 
     public boolean present(UUID usager) {
@@ -214,6 +236,11 @@ public final class MondeDeLaConservation {
         }
 
         @Override
+        public List<FaitsDUnePiece> piecesJointes(IdentifiantEtablissement etablissement) {
+            return etablissement.equals(ICI) ? List.copyOf(pieces) : List.of();
+        }
+
+        @Override
         public long entreesDuJournalAvant(IdentifiantEtablissement etablissement, Instant avant) {
             return journal.stream().filter(entree -> entree.isBefore(avant)).count();
         }
@@ -302,7 +329,16 @@ public final class MondeDeLaConservation {
                 throw new IllegalStateException("connexion perdue");
             }
             UUID usager = instruction.termes().cible().usager().orElseThrow();
+            if (instruction.termes().cible().portee() == PorteeDeLaDestruction.PIECES_JOINTES) {
+                Set<UUID> visees = instruction.termes().cible().pieces();
+                long avant = pieces.size();
+                pieces.removeIf(piece -> visees.contains(piece.piece()));
+                return consigner.apply(new Effacement(List.of(new OperationDEffacement("piece_jointe",
+                        avant - pieces.size(), new Empreinte("a".repeat(64)), 0)), List.of(), HORLOGE.instant(),
+                        HORLOGE.instant()));
+            }
             usagers.get(instruction.consignation().etablissement()).remove(usager);
+            pieces.removeIf(piece -> piece.usager().equals(usager));
             return consigner.apply(new Effacement(List.of(new OperationDEffacement("usager", 1,
                     new Empreinte("e".repeat(64)), 0), new OperationDEffacement("mesure", 4, new Empreinte("f".repeat(64)), 0)),
                     List.of(new Conservation("journal_utilisation", "chaîne")), HORLOGE.instant(), HORLOGE.instant()));

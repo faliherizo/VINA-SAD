@@ -42,7 +42,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * fin de contrat fait céder les verrous en ajout seul du journal (041), du registre de sécurité (046)
  * et des versions publiées — pour cette instruction, cet établissement clôturé, et nulle autre ligne
  * (Liquibase 051). L'historique clinique (062) cède aussi à la destruction d'un usager, pour ses seules
- * lignes : le journal et le registre, eux, ne s'ouvrent qu'à la fin du contrat. L'effacement repose
+ * lignes : le journal et le registre, eux, ne s'ouvrent qu'à la fin du contrat. Une destruction de pièces
+ * jointes (ADR-0091, Liquibase 131) n'ouvre que les lignes des pièces que l'instruction nomme. L'effacement repose
  * sur des fonctions de PostgreSQL ({@code sha256}, {@code set_config}) : il n'existe pas sur la base
  * en mémoire du développement.
  */

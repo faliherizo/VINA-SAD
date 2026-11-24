@@ -63,8 +63,7 @@ public record AttestationDeDestruction(String titre, List<Rubrique> rubriques) {
         TermesDeLInstruction termes = instruction.termes();
         List<String> lignes = new ArrayList<>(List.of(
                 "Établissement : %s (%s)".formatted(nomEtablissement, instruction.consignation().etablissement().code()),
-                "Portée : " + termes.cible().usager().map(usager -> "renseignements de l'usager " + usager)
-                        .orElse("tous les renseignements de l'établissement (fin du contrat)"),
+                "Portée : " + termes.cible().enClair(),
                 "Instruction donnée pour l'organisme par : " + termes.donneePar(),
                 "Date de l'instruction : " + termes.recueLe(),
                 "Échéance : " + termes.echeance(),

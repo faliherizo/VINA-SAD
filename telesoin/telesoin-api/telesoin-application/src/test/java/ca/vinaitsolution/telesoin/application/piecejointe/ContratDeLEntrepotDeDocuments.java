@@ -66,6 +66,25 @@ public abstract class ContratDeLEntrepotDeDocuments {
     }
 
     @Test
+    @DisplayName("effacer des pièces nommées ne touche qu'elles; une pièce déjà absente ne lève pas (ADR-0091)")
+    void effacementDePieces() {
+        EntrepotDeDocuments entrepot = entrepot();
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        IdentifiantUsager louise = usager();
+        UUID visee = UUID.randomUUID();
+        UUID gardee = UUID.randomUUID();
+        entrepot.deposer(ici, louise, visee, new byte[] {1});
+        entrepot.deposer(ici, louise, gardee, new byte[] {2});
+
+        assertThat(entrepot.effacerDesPieces(ici, louise, java.util.Set.of(visee, UUID.randomUUID()))).isEqualTo(1);
+
+        assertThatThrownBy(() -> entrepot.lire(ici, louise, visee)).isInstanceOf(RessourceIntrouvable.class);
+        assertThat(entrepot.lire(ici, louise, gardee)).containsExactly(2);
+        assertThat(entrepot.effacerDesPieces(ici, louise, java.util.Set.of(visee))).isZero();
+        assertThat(entrepot.effacerDesPieces(nouvelEtablissement(), louise, java.util.Set.of(gardee))).isZero();
+    }
+
+    @Test
     @DisplayName("effacer là où rien n'a jamais été déposé ne lève pas, et ne compte rien")
     void rienAEffacer() {
         EntrepotDeDocuments entrepot = entrepot();

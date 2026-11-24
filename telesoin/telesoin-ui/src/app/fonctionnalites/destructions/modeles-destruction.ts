@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 
-export type PorteeDeLaDestruction = 'USAGER' | 'ETABLISSEMENT';
+export type PorteeDeLaDestruction = 'USAGER' | 'ETABLISSEMENT' | 'PIECES_JOINTES';
 export type SituationDeLInstruction = 'A_EXECUTER' | 'ECHEANCE_DEPASSEE' | 'EXECUTEE_DANS_LE_DELAI' | 'EXECUTEE_HORS_DELAI';
 
 /** Ce qui a été effacé d'une table : lignes, empreinte SHA-256 du contenu, recomptage après coup. */
@@ -46,12 +46,20 @@ export interface VueInstructionDeDestruction {
   readonly situation: SituationDeLInstruction;
   readonly joursRestants: number;
   readonly execution: VueExecution | null;
+  /** Pièces jointes effacées, pour une destruction de portée PIECES_JOINTES seulement (ADR-0091). */
+  readonly pieces?: readonly string[];
 }
 
 export function libellePortee(instruction: VueInstructionDeDestruction): string {
-  return instruction.portee === 'USAGER'
-    ? `Usager ${instruction.usager} (en cours de contrat, 10.23.06 a)`
-    : `Tout l’établissement (fin du contrat, 10.23.06 b)`;
+  switch (instruction.portee) {
+    case 'USAGER':
+      return `Usager ${instruction.usager} (en cours de contrat, 10.23.06 a)`;
+    case 'PIECES_JOINTES':
+      return `${instruction.pieces?.length ?? 0} pièce(s) jointe(s) de l’usager ${instruction.usager}, et elles seules `
+        + '(épuration selon le calendrier de conservation, 16.19)';
+    default:
+      return `Tout l’établissement (fin du contrat, 10.23.06 b)`;
+  }
 }
 
 export function libelleSituation(instruction: VueInstructionDeDestruction): string {

@@ -29,7 +29,7 @@ public record FaitsDeLUsager(UUID usager, Instant inscription, Instant derniereA
             case INSCRIPTION -> Optional.of(inscription);
             case DERNIERE_ACTIVITE -> Optional.of(derniereActivite);
             case FIN_DU_DERNIER_EPISODE -> finDuDernierEpisode;
-            case DATE_DE_L_ENTREE -> Optional.empty();
+            case DATE_DE_L_ENTREE, DATE_DU_DEPOT -> Optional.empty();
         };
         return instant.map(moment -> LocalDate.ofInstant(moment, zone));
     }

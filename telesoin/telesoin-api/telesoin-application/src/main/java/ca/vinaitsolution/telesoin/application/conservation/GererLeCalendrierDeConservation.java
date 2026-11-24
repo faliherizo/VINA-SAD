@@ -62,9 +62,11 @@ public class GererLeCalendrierDeConservation {
      * @param objet               ce que la plateforme épure pour la catégorie, {@code null} si rien
      * @param pointsDeDepartAdmis les points de départ que le code sait dater pour cet objet
      * @param enVigueur           la règle en vigueur aujourd'hui, {@code null} : à fixer
+     * @param categorieDePiece    code de la catégorie de pièce jointe visée (ADR-0091), {@code null} sinon
      */
     public record VueCategorie(UUID identifiant, String libelle, boolean active, String objet, String objetEnClair,
-                               List<String> pointsDeDepartAdmis, VueRegle enVigueur, List<VueRegle> versions) {
+                               List<String> pointsDeDepartAdmis, VueRegle enVigueur, List<VueRegle> versions,
+                               String categorieDePiece) {
     }
 
     public record VuePointDeDepart(String code, String libelle) {
@@ -116,6 +118,7 @@ public class GererLeCalendrierDeConservation {
                 categorie.objet().map(Enum::name).orElse(null),
                 categorie.objet().map(ObjetConserve::libelle).orElse("Aucune épuration par la plateforme"), admis,
                 calendrier.enVigueur(categorie.id(), aujourdhui).map(VueRegle::de).orElse(null),
-                calendrier.versions(categorie.id()).stream().map(VueRegle::de).toList());
+                calendrier.versions(categorie.id()).stream().map(VueRegle::de).toList(),
+                categorie.categorieDePiece().orElse(null));
     }
 }

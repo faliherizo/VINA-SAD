@@ -169,6 +169,57 @@ class DestructionInfrastructureTest {
     }
 
     @Nested
+    @DisplayName("Pièces jointes nommées (ADR-0091)")
+    class PourDesPieces {
+
+        private final List<TableDuSchema> schema = avec(
+                table("piece_jointe", "identifiant", "etablissement", "usager_id"),
+                table("piece_jointe_retrait", "piece_id", "etablissement", "usager_id"),
+                table("partage_piece_partenaire", "identifiant", "piece_id", "etablissement", "usager_id"),
+                table("retrait_partage_piece", "partage_id", "etablissement", "usager_id"),
+                table("piece_visee_par_destruction", "instruction", "piece_id", "etablissement", "usager"));
+        private final List<Relation> relations = List.of(
+                new Relation("piece_jointe_retrait", "piece_id", "piece_jointe", "identifiant"),
+                new Relation("retrait_partage_piece", "partage_id", "partage_piece_partenaire", "identifiant"),
+                new Relation("mesure", "usager_id", "usager", "identifiant"));
+
+        @Test
+        @DisplayName("les seules pièces nommées par l'instruction, leurs retraits et leurs partages; rien d'autre du dossier")
+        void piecesNommees() {
+            Plan plan = new PerimetreDeLaDestruction().planifier(PorteeDeLaDestruction.PIECES_JOINTES, schema, relations);
+
+            assertThat(filtres(plan)).containsOnlyKeys("piece_jointe", "piece_jointe_retrait", "partage_piece_partenaire",
+                    "retrait_partage_piece");
+            assertThat(filtres(plan).get("piece_jointe")).contains("\"piece_visee_par_destruction\"",
+                    "cast(:instruction as uuid)", ":etablissement", ":usager");
+            assertThat(filtres(plan).get("partage_piece_partenaire")).contains("\"piece_id\" in");
+            assertThat(filtres(plan).get("piece_jointe_retrait")).contains("\"piece_jointe\"");
+            assertThat(plan.conservees()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("sans table de partages, les pièces seules; une table qui nomme un usager n'a pas à être classée")
+        void sansPartages() {
+            List<TableDuSchema> sansPartage = avec(table("piece_jointe", "identifiant", "etablissement", "usager_id"),
+                    table("rendez_vous", "id", "usager"));
+
+            assertThat(filtres(new PerimetreDeLaDestruction().planifier(PorteeDeLaDestruction.PIECES_JOINTES, sansPartage,
+                    RELATIONS))).containsOnlyKeys("piece_jointe");
+        }
+
+        @Test
+        @DisplayName("la preuve de la destruction de pièces demeure, pour un usager comme au terme du contrat")
+        void preuveConservee() {
+            List<Relation> toutes = new ArrayList<>(RELATIONS);
+            toutes.addAll(relations);
+            assertThat(motifs(new PerimetreDeLaDestruction().planifier(PorteeDeLaDestruction.USAGER, schema, toutes)))
+                    .containsKey("piece_visee_par_destruction");
+            assertThat(motifs(new PerimetreDeLaDestruction().planifier(PorteeDeLaDestruction.ETABLISSEMENT, schema,
+                    toutes))).containsKey("piece_visee_par_destruction");
+        }
+    }
+
+    @Nested
     @DisplayName("Ordre")
     class Ordre {
 

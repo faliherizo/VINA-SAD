@@ -113,7 +113,7 @@ class CalendrierEtGelsTest {
         @DisplayName("les choix de l'attribut : le défaut, puis chaque objet que le code sait épurer")
         void choix() {
             assertThat(CategorieDeConservation.choixDObjet())
-                    .containsExactly("AUCUN", "DOSSIER_DE_L_USAGER", "JOURNAL_D_UTILISATION");
+                    .containsExactly("AUCUN", "DOSSIER_DE_L_USAGER", "JOURNAL_D_UTILISATION", "PIECES_JOINTES");
             assertThat(ObjetConserve.DOSSIER_DE_L_USAGER.libelle()).isEqualTo("Dossier de l'usager");
             assertThat(ObjetConserve.JOURNAL_D_UTILISATION.pointsDeDepartAdmis())
                     .containsExactly(PointDeDepart.DATE_DE_L_ENTREE);

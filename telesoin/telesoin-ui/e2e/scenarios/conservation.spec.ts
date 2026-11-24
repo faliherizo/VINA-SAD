@@ -3,6 +3,7 @@ import { Page, expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
+import { PIECES_ECHUES } from '../librairie/conservation-simulee';
 import {
   verifierAucunDebordement,
   verifierAucunRecouvrementGeneral,
@@ -12,7 +13,9 @@ import {
 
 /**
  * Lot TI 9 — critère 16.19 du Devis (ADR-0036) : calendrier de conservation par catégorie, gels,
- * épurations proposées puis approuvées, avec leur rapport d'exécution.
+ * épurations proposées puis approuvées, avec leur rapport d'exécution. Critère 16.19, suite (ADR-0091, US-442) :
+ * une catégorie des pièces jointes vise une catégorie documentaire; seules ces pièces s'effacent, et le rapport
+ * nomme chacune.
  *
  * <p>Chaque état est éprouvé — calendrier sans durée fixée, formulaire de version ouvert puis en
  * erreur, gel posé, proposition affichée, rapport après approbation, refus — par axe-core
@@ -36,7 +39,17 @@ async function ouvrir(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Calendrier de conservation' })).toBeVisible();
 }
 
+/* Les messages de l'application se lisent dans leur région, puis se ferment : ils ne masquent rien au geste suivant. */
+async function fermerLesMessages(page: Page): Promise<void> {
+  const fermer = page.getByRole('region', { name: 'Messages' }).getByRole('button', { name: 'Fermer le message' });
+  for (let essai = 0; essai < 10 && (await fermer.count()) > 0; essai++) {
+    await fermer.first().click({ timeout: 3000 }).catch(() => undefined);
+  }
+  await expect(fermer).toHaveCount(0);
+}
+
 async function verifierLEtat(page: Page, ecran: string, cibleMinimale = 44): Promise<void> {
+  await fermerLesMessages(page);
   await verifierLAccessibilite(page, ecran);
   for (const { nom, largeur, hauteur } of LARGEURS) {
     await page.setViewportSize({ width: largeur, height: hauteur });
@@ -109,7 +122,7 @@ test.describe('Conservation et épuration (critère 16.19)', () => {
     await page.getByRole('checkbox', { name: 'Je comprends que cette destruction est irréversible.' }).check();
     await page.getByRole('button', { name: 'Approuver et détruire' }).click();
     await expect(page.getByRole('heading', { name: 'Rapport d’exécution' })).toBeVisible();
-    await expect(page.getByText('0 détruit(s), 2 épargné(s), 0 échec(s)').first()).toBeVisible();
+    await expect(page.getByText('0 détruit(s), 3 épargné(s), 0 échec(s)').first()).toBeVisible();
     await expect(page.getByText('Un gel actif suspend l’épuration de cet usager.')).toBeVisible();
     await verifierLEtat(page, 'Conservation — rapport après approbation', 24);
 
@@ -118,6 +131,42 @@ test.describe('Conservation et épuration (critère 16.19)', () => {
     await page.getByLabel('Autorité qui la décide').fill('Cour supérieure');
     await page.getByRole('button', { name: 'Lever le gel', exact: true }).click();
     await expect(page.getByRole('heading', { name: `Usager ${USAGER} — Levé` })).toBeVisible();
+  });
+
+  test('les pièces jointes d’une catégorie documentaire : seules elles s’effacent, et le rapport nomme chacune', async ({ page }) => {
+    await ouvrir(page);
+    const photos = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Photos cliniques' }) });
+    await expect(photos).toContainText('catégorie de pièce jointe « PHOTO_CLINIQUE »');
+    await expect(photos).toContainText('Durée à fixer par l’établissement : rien n’est détruit');
+
+    await page.getByRole('button', { name: 'Consigner une nouvelle version pour Photos cliniques', exact: true }).click();
+    await page.getByRole('radio', { name: 'Durée en mois' }).check();
+    await page.getByLabel('Nombre de mois (1 à 1200)').fill('24');
+    await page.getByLabel('Point de départ').selectOption({ label: 'Dépôt de la pièce jointe' });
+    await page.getByLabel('Référence de l’approbation du calendrier').fill('Calendrier 2026, règle 300-04');
+    await page.getByRole('button', { name: 'Consigner la version' }).click();
+    await expect(page.getByRole('region', { name: 'Messages' })).toContainText('consignée');
+    await fermerLesMessages(page);
+    await expect(photos).toContainText('Pièces « PHOTO_CLINIQUE » épurables 24 mois après leur dépôt');
+    await expect(photos).toContainText('le reste du dossier n’est pas touché');
+    await verifierLEtat(page, 'Conservation — règle des pièces jointes', 24);
+
+    await page.getByRole('button', { name: 'Voir le détail de l’épuration proposée par ordonnanceur' }).click();
+    await expect(page.getByText(/Pièces déposées avant le 2024-11-19 · 2 pièce\(s\)/)).toBeVisible();
+    await expect(page.getByText(/le reste du dossier demeure/)).toBeVisible();
+    await verifierLEtat(page, 'Conservation — pièces jointes proposées', 24);
+
+    await page.getByRole('checkbox', { name: 'Je comprends que cette destruction est irréversible.' }).check();
+    await page.getByRole('button', { name: 'Approuver et détruire', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Messages' })).toContainText('Épuration approuvée et exécutée');
+    await fermerLesMessages(page);
+    await expect(page.getByText('3 détruit(s), 0 épargné(s), 0 échec(s)').first()).toBeVisible();
+    await expect(page.getByText('Éléments effacés (2) :')).toBeVisible();
+    for (const piece of PIECES_ECHUES) {
+      await expect(page.getByText(`Pièce jointe ${piece}`)).toBeVisible();
+    }
+    await verifierLEtat(page, 'Conservation — pièces jointes effacées au rapport', 24);
+    await verifierLesCiblesDeLEcran(page);
   });
 
   test('refuse une épuration avec son motif : rien n’est détruit', async ({ page }) => {

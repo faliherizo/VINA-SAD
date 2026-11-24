@@ -25,5 +25,6 @@ class EntrepotDeDocumentsIndisponibleTest {
         assertThatThrownBy(() -> entrepot.lire(ICI, LOUISE, UUID.randomUUID())).isInstanceOf(IllegalStateException.class);
         assertThat(entrepot.effacerLUsager(ICI, LOUISE)).isZero();
         assertThat(entrepot.effacerLEtablissement(ICI)).isZero();
+        assertThat(entrepot.effacerDesPieces(ICI, LOUISE, java.util.Set.of(UUID.randomUUID()))).isZero();
     }
 }

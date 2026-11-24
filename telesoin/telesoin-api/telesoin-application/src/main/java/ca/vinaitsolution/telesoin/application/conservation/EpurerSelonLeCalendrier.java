@@ -6,8 +6,8 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.conservation.ElementDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.EpurateurDuJournal;
 import ca.vinaitsolution.telesoin.domain.conservation.EpurationApprouvee;
+import ca.vinaitsolution.telesoin.domain.conservation.FaitsDUnePiece;
 import ca.vinaitsolution.telesoin.domain.conservation.IssueDeLEpuration;
-import ca.vinaitsolution.telesoin.domain.conservation.ObjetConserve;
 import ca.vinaitsolution.telesoin.domain.conservation.PropositionDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.RapportDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.RapportDEpuration.Resultat;
@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.domain.tenant.EtatDuTenant;
@@ -29,7 +30,10 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Devis 16.19 (ADR-0036) — l'épuration selon le calendrier de conservation : repérer l'échu,
@@ -41,6 +45,11 @@ import java.util.UUID;
  * le début de sa chaîne, sous ancrage. Ce qui a cessé d'être échu entre la proposition et
  * l'approbation — un gel posé, une règle allongée, un dossier déjà détruit — est épargné, et le
  * rapport dit pourquoi.
+ *
+ * <p>Les pièces jointes d'une catégorie documentaire (ADR-0091) s'effacent seules, par la destruction ciblée
+ * du moteur ({@link DetruireLesDonnees#detruireDesPiecesSurApprobation}) : la liste des pièces est arrêtée à
+ * l'exécution — déposées avant le plus proche des deux seuils, celui de la proposition et celui du calendrier
+ * en vigueur —, et le rapport nomme chacune.
  */
 public class EpurerSelonLeCalendrier {
 
@@ -66,15 +75,17 @@ public class EpurerSelonLeCalendrier {
                             long epargnes, long echecs) {
     }
 
+    /** @param categorieDePiece catégorie de pièce jointe visée, pour les pièces jointes seulement */
     public record VueElement(int rang, String objet, String objetEnClair, UUID usager, LocalDate echeance,
-                             long volume, String fondement) {
+                             long volume, String fondement, UUID categorieDePiece) {
     }
 
     public record VueDecision(boolean approuvee, String par, Instant a, String motif) {
     }
 
+    /** @param effaces éléments effacés un à un — les pièces jointes, par leur identifiant (ADR-0091) */
     public record VueResultat(int rang, String issue, String issueEnClair, String detail, UUID instruction,
-                              Long volume) {
+                              Long volume, List<UUID> effaces) {
     }
 
     public record VueRapport(String executeePar, Instant debut, Instant fin, long detruits, long epargnes,
@@ -167,6 +178,7 @@ public class EpurerSelonLeCalendrier {
         Reperage reperage = portes.reperer(etablissement);
         ZoneId zone = portes.horlogeDe(etablissement).getZone();
         List<ElementDEpuration> elements = new ArrayList<>(reperage.dossiers());
+        elements.addAll(reperage.pieces());
         reperage.journal().ifPresent(seuil -> {
             long entrees = portes.faits().entreesDuJournalAvant(etablissement,
                     seuil.avant().atStartOfDay(zone).toInstant());
@@ -187,9 +199,11 @@ public class EpurerSelonLeCalendrier {
     private Resultat executer(EpurationApprouvee approbation, int rang, ElementDEpuration element, Reperage actuel,
                               ZoneId zone) {
         try {
-            return element.objet() == ObjetConserve.DOSSIER_DE_L_USAGER
-                    ? detruireLeDossier(approbation, rang, element.usager().orElseThrow(), actuel)
-                    : epurerLeJournal(approbation, rang, element, actuel, zone);
+            return switch (element.objet()) {
+                case DOSSIER_DE_L_USAGER -> detruireLeDossier(approbation, rang, element.usager().orElseThrow(), actuel);
+                case JOURNAL_D_UTILISATION -> epurerLeJournal(approbation, rang, element, actuel, zone);
+                case PIECES_JOINTES -> effacerLesPieces(approbation, rang, element, actuel, zone);
+            };
         } catch (RegleMetierViolee | RessourceIntrouvable refus) {
             return Resultat.echec(rang, refus.getMessage());
         } catch (RuntimeException panne) {
@@ -219,6 +233,39 @@ public class EpurerSelonLeCalendrier {
         }
         return "Le dossier n'est plus échu au calendrier en vigueur (règle modifiée, gel de catégorie ou activité "
                 + "nouvelle) : il est conservé.";
+    }
+
+    private Resultat effacerLesPieces(EpurationApprouvee approbation, int rang, ElementDEpuration element,
+                                      Reperage actuel, ZoneId zone) {
+        UUID usager = element.usager().orElseThrow();
+        IdentifiantValeur categorie = element.categorieDePiece().orElseThrow();
+        Optional<ElementDEpuration> enVigueur = actuel.piecesEchues(usager, categorie);
+        if (enVigueur.isEmpty()) {
+            return Resultat.epargne(rang, pourquoiPiecesEpargnees(approbation.etablissement(), usager));
+        }
+        LocalDate seuil = enVigueur.get().echeance().isBefore(element.echeance()) ? enVigueur.get().echeance()
+                : element.echeance();
+        Set<UUID> pieces = portes.faits().piecesJointes(approbation.etablissement()).stream()
+                .filter(piece -> piece.usager().equals(usager) && piece.categorie().equals(categorie)
+                        && piece.deposeeAvant(seuil, zone))
+                .map(FaitsDUnePiece::piece).collect(Collectors.toCollection(TreeSet::new));
+        if (pieces.isEmpty()) {
+            return Resultat.epargne(rang, "Aucune pièce de cette catégorie n'est plus échue au dossier : elles ont été "
+                    + "effacées depuis la proposition, ou le seuil en vigueur est plus ancien.");
+        }
+        VueInstructionDeDestruction effacees = destruction.detruireDesPiecesSurApprobation(approbation, usager, pieces);
+        return Resultat.piecesEffacees(rang, "%d pièce(s) jointe(s) déposée(s) avant le %s effacée(s), et elles seules; "
+                .formatted(pieces.size(), seuil) + "le journal d'effacement de l'instruction en détaille les tables, "
+                + "les lignes et les empreintes.", effacees.identifiant(), effacees.execution().lignesEffacees(),
+                List.copyOf(pieces));
+    }
+
+    private String pourquoiPiecesEpargnees(IdentifiantEtablissement etablissement, UUID usager) {
+        if (portes.gels().de(etablissement).stream().anyMatch(gel -> gel.suspendLUsager(usager))) {
+            return "Un gel a été posé sur cet usager depuis la proposition : ses pièces jointes sont conservées.";
+        }
+        return "Ces pièces jointes ne sont plus échues au calendrier en vigueur (règle modifiée, gel de catégorie, "
+                + "pièces déjà effacées) : elles sont conservées.";
     }
 
     private Resultat epurerLeJournal(EpurationApprouvee approbation, int rang, ElementDEpuration element,
@@ -254,7 +301,8 @@ public class EpurerSelonLeCalendrier {
         for (int rang = 1; rang <= elements.size(); rang++) {
             ElementDEpuration element = elements.get(rang - 1);
             vues.add(new VueElement(rang, element.objet().name(), element.objet().libelle(),
-                    element.usager().orElse(null), element.echeance(), element.volume(), element.fondement()));
+                    element.usager().orElse(null), element.echeance(), element.volume(), element.fondement(),
+                    element.categorieDePiece().map(IdentifiantValeur::valeur).orElse(null)));
         }
         return new VueEpuration(identifiant, proposition.consignation().par(), proposition.consignation().a(),
                 proposition.situation().name(), proposition.situation().libelle(), vues,
@@ -268,7 +316,8 @@ public class EpurerSelonLeCalendrier {
                 rapport.compter(IssueDeLEpuration.DETRUIT), rapport.compter(IssueDeLEpuration.EPARGNE),
                 rapport.compter(IssueDeLEpuration.ECHEC), rapport.resultats().stream().map(resultat -> new VueResultat(
                         resultat.rang(), resultat.issue().name(), resultat.issue().libelle(), resultat.detail(),
-                        resultat.instruction().orElse(null), resultat.volume().orElse(null))).toList());
+                        resultat.instruction().orElse(null), resultat.volume().orElse(null), resultat.effaces()))
+                        .toList());
     }
 
     private static VueResume resume(PropositionDEpuration proposition, Optional<RapportDEpuration> rapport) {

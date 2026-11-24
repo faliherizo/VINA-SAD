@@ -15,6 +15,9 @@ public interface FaitsDeConservation {
 
     boolean usagerPresent(IdentifiantEtablissement etablissement, UUID usager);
 
+    /** Les pièces jointes de l'établissement, retirées comprises : elles restent au dossier (ADR-0091). */
+    List<FaitsDUnePiece> piecesJointes(IdentifiantEtablissement etablissement);
+
     /** Entrées du journal d'utilisation de l'établissement survenues avant cet instant. */
     long entreesDuJournalAvant(IdentifiantEtablissement etablissement, Instant avant);
 }

@@ -27,6 +27,11 @@ import java.util.stream.Collectors;
  * par clé étrangère ou par rattachement déclaré. Toute table qui nomme un usager doit être classée,
  * effacée ou conservée avec son motif : la destruction est refusée sinon.
  *
+ * <p><strong>Pour des pièces jointes</strong> (portée PIECES_JOINTES, ADR-0091), la destruction efface les seules
+ * pièces que l'instruction nomme ({@code piece_visee_par_destruction}), leurs retraits, leurs partages aux
+ * partenaires et ce qui en dépend par clé étrangère; rien d'autre du dossier. La base vérifie elle-même que
+ * chaque ligne effacée appartient à une pièce nommée.
+ *
  * <p>Le cloisonnement tient au filtre de chaque table, toujours ancré sur l'établissement — y compris
  * pour l'usager, dont l'identifiant ne suffit pas : il faut qu'il soit de l'établissement visé.
  */
@@ -47,6 +52,7 @@ public class PerimetreDeLaDestruction {
             "contrat_etablissement", "Contrat de licence (dates, lot, options, plafond) : engagement du fournisseur, "
                     + "sans renseignement personnel; donne la fin du contrat dont court le délai de 60 jours.",
             "instruction_destruction", CONSERVATION_DES_PREUVES,
+            "piece_visee_par_destruction", CONSERVATION_DES_PREUVES,
             "journal_effacement", CONSERVATION_DES_PREUVES,
             "journal_effacement_table", CONSERVATION_DES_PREUVES,
             "registre_des_cles", "Registre du cycle de vie des clés (ADR-0060) : identifiants de version au coffre, "
@@ -96,6 +102,7 @@ public class PerimetreDeLaDestruction {
             "appareil", "Inventaire du parc de l'établissement : l'appareil n'est pas un renseignement de l'usager. "
                     + "Seul l'identifiant technique de son dernier porteur y demeure, sans plus rien à quoi le relier.",
             "instruction_destruction", CONSERVATION_DES_PREUVES,
+            "piece_visee_par_destruction", CONSERVATION_DES_PREUVES,
             "gel_de_conservation", CONSERVATION_DE_L_EPURATION,
             "element_d_epuration", CONSERVATION_DE_L_EPURATION);
 
@@ -107,6 +114,13 @@ public class PerimetreDeLaDestruction {
             // ADR-0034 : une vue de rapport appartient au compte de son auteur, et part avec lui — partagée
             // ou non, elle n'est que des paramètres, que personne d'autre ne peut modifier.
             new Relation("vue_de_rapport", "proprietaire", "compte_utilisateur", "identifiant"));
+
+    /*
+     * ADR-0091 : les pièces que nomme l'instruction exécutée, de l'usager et de l'établissement visés; l'identifiant
+     * de l'instruction est celui que la transaction annonce à la base.
+     */
+    private static final String PIECES_NOMMEES = "(select \"piece_id\" from \"piece_visee_par_destruction\" where "
+            + "\"instruction\" = cast(:instruction as uuid) and \"etablissement\" = :etablissement and \"usager\" = :usager)";
 
     private static final Pattern COLONNE_D_USAGER = Pattern.compile("usager(_id|_courant)?");
     private static final Pattern TABLE_CITEE = Pattern.compile("\"([a-z0-9_]+)\"");
@@ -140,6 +154,8 @@ public class PerimetreDeLaDestruction {
         Map<String, String> conservees = new TreeMap<>();
         if (portee == PorteeDeLaDestruction.ETABLISSEMENT) {
             racinesDeLEtablissement(schema, filtres, conservees);
+        } else if (portee == PorteeDeLaDestruction.PIECES_JOINTES) {
+            racinesDesPieces(schema, filtres);
         } else {
             racinesDeLUsager(schema, filtres, conservees);
         }
@@ -189,6 +205,15 @@ public class PerimetreDeLaDestruction {
                                 + "where \"etablissement\" = :etablissement)"));
     }
 
+    private static void racinesDesPieces(List<TableDuSchema> schema, Map<String, String> filtres) {
+        Set<String> presentes = schema.stream().map(TableDuSchema::nom).collect(Collectors.toSet());
+        String deLUsager = " and \"etablissement\" = :etablissement and \"usager_id\" = :usager";
+        filtres.put("piece_jointe", "\"identifiant\" in " + PIECES_NOMMEES + deLUsager);
+        if (presentes.contains("partage_piece_partenaire")) {
+            filtres.put("partage_piece_partenaire", "\"piece_id\" in " + PIECES_NOMMEES + deLUsager);
+        }
+    }
+
     /** Une table qui désigne une ligne effacée est effacée avec elle, jusqu'à ce que plus rien ne change. */
     private static void propager(List<TableDuSchema> schema, List<Relation> relations, Map<String, String> filtres,
                                  Set<String> conservees) {
@@ -212,7 +237,8 @@ public class PerimetreDeLaDestruction {
     private static void exigerToutClasse(PorteeDeLaDestruction portee, List<TableDuSchema> schema,
                                          Map<String, String> filtres, Map<String, String> conservees) {
         List<String> nonClassees = schema.stream()
-                .filter(table -> portee == PorteeDeLaDestruction.ETABLISSEMENT || nommeUnUsager(table))
+                .filter(table -> portee == PorteeDeLaDestruction.ETABLISSEMENT
+                        || portee == PorteeDeLaDestruction.USAGER && nommeUnUsager(table))
                 .map(TableDuSchema::nom)
                 .filter(nom -> !filtres.containsKey(nom) && !conservees.containsKey(nom))
                 .sorted().toList();

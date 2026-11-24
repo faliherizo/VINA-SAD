@@ -85,6 +85,11 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
       overflow-wrap: anywhere;
     }
 
+    .effaces {
+      margin: 0;
+      padding-left: var(--ts-espace-5);
+    }
+
     .effet {
       margin: var(--ts-espace-1) 0 0;
       font-size: var(--ts-taille-s);
@@ -222,7 +227,12 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                       <span class="ts-etiquette">Retirée de la liste</span>
                     }
                   </h3>
-                  <p class="ligne__meta">{{ categorie.objetEnClair }}</p>
+                  <p class="ligne__meta">
+                    {{ categorie.objetEnClair }}
+                    @if (categorie.categorieDePiece) {
+                      — catégorie de pièce jointe « {{ categorie.categorieDePiece }} »
+                    }
+                  </p>
                   @if (categorie.enVigueur; as regle) {
                     <p class="ligne__meta">
                       Version {{ regle.version }} en vigueur depuis le {{ regle.enVigueurLe }} :
@@ -525,7 +535,14 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                       — usager {{ element.usager }}
                     }
                   </p>
-                  <p class="ligne__meta">Échu depuis le {{ element.echeance }} · volume : {{ element.volume }}</p>
+                  @if (element.objet === 'PIECES_JOINTES') {
+                    <p class="ligne__meta">
+                      Pièces déposées avant le {{ element.echeance }} · {{ element.volume }} pièce(s) · seules ces
+                      pièces seront effacées, le reste du dossier demeure
+                    </p>
+                  } @else {
+                    <p class="ligne__meta">Échu depuis le {{ element.echeance }} · volume : {{ element.volume }}</p>
+                  }
                   <p class="ligne__meta">{{ element.fondement }}</p>
                 </div>
               </li>
@@ -582,6 +599,14 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                     }
                     @if ((resultat.volume ?? null) !== null) {
                       <p class="ligne__meta">Volume : {{ resultat.volume }}</p>
+                    }
+                    @if (resultat.effaces?.length) {
+                      <p class="ligne__meta" [id]="'effaces-' + resultat.rang">Éléments effacés ({{ resultat.effaces?.length }}) :</p>
+                      <ul class="effaces" [attr.aria-labelledby]="'effaces-' + resultat.rang">
+                        @for (efface of resultat.effaces; track efface) {
+                          <li class="ligne__meta">Pièce jointe {{ efface }}</li>
+                        }
+                      </ul>
                     }
                   </div>
                 </li>

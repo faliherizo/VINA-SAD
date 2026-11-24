@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 
-export type ObjetConserve = 'DOSSIER_DE_L_USAGER' | 'JOURNAL_D_UTILISATION';
+export type ObjetConserve = 'DOSSIER_DE_L_USAGER' | 'JOURNAL_D_UTILISATION' | 'PIECES_JOINTES';
 export type SituationDeLEpuration = 'EN_ATTENTE' | 'APPROUVEE' | 'REFUSEE';
 export type IssueDEpuration = 'DETRUIT' | 'EPARGNE' | 'ECHEC';
 
@@ -33,6 +33,8 @@ export interface CategorieDeConservation {
   readonly pointsDeDepartAdmis: readonly string[];
   readonly enVigueur: VueRegle | null;
   readonly versions: readonly VueRegle[];
+  /** Code de la catégorie de pièce jointe visée, pour les pièces jointes seulement (ADR-0091). */
+  readonly categorieDePiece?: string | null;
 }
 
 export interface PointDeDepart {
@@ -111,6 +113,8 @@ export interface ElementDEpuration {
   readonly echeance: string;
   readonly volume: number;
   readonly fondement: string;
+  /** Catégorie de pièce jointe visée, pour les pièces jointes seulement (ADR-0091). */
+  readonly categorieDePiece?: string | null;
 }
 
 export interface ResultatDEpuration {
@@ -120,6 +124,8 @@ export interface ResultatDEpuration {
   readonly detail: string;
   readonly instruction: string | null;
   readonly volume: number | null;
+  /** Éléments effacés un à un — les pièces jointes, par leur identifiant (ADR-0091). */
+  readonly effaces?: readonly string[];
 }
 
 export interface RapportDEpuration {
@@ -218,11 +224,18 @@ export function effetDeLaRegle(categorie: CategorieDeConservation): string {
   if (!categorie.objet) {
     return 'Catégorie documentaire : la plateforme n’en épure rien.';
   }
+  if (categorie.objet === 'PIECES_JOINTES' && !categorie.categorieDePiece) {
+    return 'Aucune catégorie de pièce jointe n’est désignée (attribut du référentiel) : rien n’est épuré.';
+  }
   if (!regle || ((regle.dureeMois ?? null) === null && !regle.permanente)) {
     return 'Durée à fixer par l’établissement : rien n’est détruit tant qu’elle ne l’est pas.';
   }
   if (regle.permanente) {
     return 'Conservation permanente : rien n’est détruit.';
+  }
+  if (categorie.objet === 'PIECES_JOINTES') {
+    return `Pièces « ${categorie.categorieDePiece} » épurables ${regle.dureeEnClair} après leur dépôt, sur approbation `
+      + 'seulement; le reste du dossier n’est pas touché.';
   }
   return `Épurable ${regle.dureeEnClair} après ${regle.pointDeDepartEnClair.toLowerCase()}, sur approbation seulement.`;
 }

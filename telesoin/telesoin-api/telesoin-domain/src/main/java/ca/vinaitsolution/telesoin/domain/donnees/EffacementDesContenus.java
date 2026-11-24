@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin.domain.donnees;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Port de l'effacement des contenus rangés hors de la base — documents et médias joints aux dossiers (critère 3.7,
@@ -20,6 +22,12 @@ public interface EffacementDesContenus {
         public int effacerLEtablissement(IdentifiantEtablissement etablissement) {
             return 0;
         }
+
+        @Override
+        public int effacerDesPieces(IdentifiantEtablissement etablissement, IdentifiantUsager usager,
+                                    Set<UUID> pieces) {
+            return 0;
+        }
     };
 
     /** Efface les contenus de l'usager; rend leur nombre. */
@@ -27,4 +35,10 @@ public interface EffacementDesContenus {
 
     /** Efface les contenus de l'établissement; rend leur nombre. */
     int effacerLEtablissement(IdentifiantEtablissement etablissement);
+
+    /**
+     * Efface les contenus de ces pièces de l'usager, et d'elles seules (ADR-0091); rend le nombre effacé. Une pièce
+     * dont le contenu est déjà absent ne lève pas : l'effacement se rejoue sans dommage.
+     */
+    int effacerDesPieces(IdentifiantEtablissement etablissement, IdentifiantUsager usager, Set<UUID> pieces);
 }

@@ -368,6 +368,48 @@ describe('Conservation et épuration', () => {
     expect(notifications.succes).toHaveBeenCalledWith('Épuration approuvée et exécutée : le rapport d’exécution est affiché.');
   });
 
+  it('montre les pièces jointes échues d’une catégorie, puis nomme au rapport chaque pièce effacée (ADR-0091)', async () => {
+    const photos: CategorieDeConservation = {
+      ...dossier, identifiant: 'c-photos', libelle: 'Photos cliniques', objet: 'PIECES_JOINTES',
+      objetEnClair: 'Pièces jointes d’une catégorie documentaire', pointsDeDepartAdmis: ['DATE_DU_DEPOT'],
+      categorieDePiece: 'PHOTO_CLINIQUE',
+    };
+    const pieces: VueEpuration = {
+      ...enAttente, identifiant: 'e3',
+      elements: [{ rang: 1, objet: 'PIECES_JOINTES', objetEnClair: 'Pièces jointes d’une catégorie documentaire', usager,
+        echeance: '2024-11-19', volume: 2, fondement: 'Catégorie de pièce jointe « PHOTO_CLINIQUE » — version 1',
+        categorieDePiece: 'v-photo' }],
+    };
+    await creer({ calendrier: { ...calendrier, categories: [photos] }, epurations: [{ ...resume, identifiant: 'e3' }] });
+    expect(texte()).toContain('catégorie de pièce jointe « PHOTO_CLINIQUE »');
+    expect(texte()).toContain('le reste du dossier n’est pas touché');
+
+    const lecture = ecran.voir({ ...resume, identifiant: 'e3' });
+    serveur.expectOne(urlApi('/api/conservation/epurations/e3')).flush(pieces);
+    await lecture;
+    await stabiliser();
+    expect(texte()).toContain('Pièces déposées avant le 2024-11-19 · 2 pièce(s)');
+    expect(texte()).toContain('le reste du dossier demeure');
+
+    const lectureExecutee = ecran.voir({ ...resume, identifiant: 'e3' });
+    serveur.expectOne(urlApi('/api/conservation/epurations/e3')).flush({
+      ...pieces, situation: 'APPROUVEE', situationEnClair: 'Approuvée et exécutée',
+      decision: { approuvee: true, par: 'admin.b', a: '2026-11-19T11:00:00Z', motif: null },
+      rapport: {
+        executeePar: 'admin.b', debut: '2026-11-19T11:00:00Z', fin: '2026-11-19T11:00:02Z', detruits: 1, epargnes: 0,
+        echecs: 0, resultats: [{ rang: 1, issue: 'DETRUIT', issueEnClair: 'Détruit', detail: '2 pièce(s) effacée(s)',
+          instruction: 'i9', volume: 4, effaces: ['p-1', 'p-2'] }],
+      },
+    });
+    await lectureExecutee;
+    await stabiliser();
+    expect(texte()).toContain('Éléments effacés (2)');
+    expect(texte()).toContain('Pièce jointe p-1');
+    expect(texte()).toContain('Pièce jointe p-2');
+    const liste = (fixture.nativeElement as HTMLElement).querySelector('ul.effaces');
+    expect(liste?.getAttribute('aria-labelledby')).toBe('effaces-1');
+  });
+
   it('refuse une épuration avec motif; un refus du serveur garde la proposition', async () => {
     await creer();
     const lecture = ecran.voir(resume);

@@ -55,6 +55,19 @@ describe('Écran de la destruction des renseignements (établissement)', () => {
     expect(texte()).toContain('Aucune instruction de destruction.');
   });
 
+  it('nomme les pièces jointes d’une destruction de pièces (ADR-0091), sans viser l’usager entier', async () => {
+    http.expectOne(liste).flush([
+      { ...INSTRUCTION_EXECUTEE, identifiant: 'i-6', portee: 'PIECES_JOINTES', pieces: ['p-1', 'p-2'] },
+      { ...INSTRUCTION_EXECUTEE, identifiant: 'i-7', portee: 'PIECES_JOINTES' },
+    ]);
+    await stabiliser();
+
+    const instructions = (fixture.nativeElement as HTMLElement).querySelectorAll('li.instruction');
+    expect(instructions[0].textContent).toContain('2 pièce(s) jointe(s) de l’usager u-42, et elles seules');
+    expect(instructions[0].textContent).not.toContain('en cours de contrat');
+    expect(instructions[1].textContent).toContain('0 pièce(s) jointe(s)');
+  });
+
   it('montre chaque instruction, son échéance et, une fois exécutée, le journal d’effacement', async () => {
     http.expectOne(liste).flush([
       INSTRUCTION_A_EXECUTER,

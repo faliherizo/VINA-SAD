@@ -5,6 +5,8 @@ import static ca.vinaitsolution.telesoin.application.conservation.MondeDeLaConse
 import static ca.vinaitsolution.telesoin.application.conservation.MondeDeLaConservation.HORLOGE;
 import static ca.vinaitsolution.telesoin.application.conservation.MondeDeLaConservation.ICI;
 import static ca.vinaitsolution.telesoin.application.conservation.MondeDeLaConservation.JOURNAL;
+import static ca.vinaitsolution.telesoin.application.conservation.MondeDeLaConservation.PHOTOS;
+import static ca.vinaitsolution.telesoin.application.conservation.MondeDeLaConservation.PHOTO_CLINIQUE;
 import static ca.vinaitsolution.telesoin.application.conservation.MondeDeLaConservation.administration;
 import static ca.vinaitsolution.telesoin.application.conservation.MondeDeLaConservation.intervenante;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,7 +67,7 @@ class ConservationApplicationTest {
             assertThat(vide.categories().getFirst().enVigueur()).isNull();
             assertThat(vide.categories().getFirst().pointsDeDepartAdmis())
                     .containsExactlyInAnyOrder("INSCRIPTION", "DERNIERE_ACTIVITE", "FIN_DU_DERNIER_EPISODE");
-            assertThat(vide.pointsDeDepart()).hasSize(4);
+            assertThat(vide.pointsDeDepart()).hasSize(5);
             assertThat(vide.fuseau()).isEqualTo("America/Toronto");
             assertThat(vide.aujourdhui()).isEqualTo(LocalDate.of(2026, 11, 19));
 
@@ -372,5 +374,105 @@ class ConservationApplicationTest {
     @DisplayName("un acte de gel complet sert aussi à la levée (contrat du dépôt en mémoire)")
     void acteDeGel() {
         assertThat(new ActeDeGel("m", "a", "p", HORLOGE.instant()).par()).isEqualTo("p");
+    }
+
+    @Nested
+    @DisplayName("Pièces jointes d'une catégorie documentaire (ADR-0091)")
+    class PiecesJointes {
+
+        private void regleDesPhotos(int mois, LocalDate enVigueur) {
+            monde.calendrier.consigner(adminA, new NouvelleRegle(PHOTOS.id().valeur(), mois, false,
+                    PointDeDepart.DATE_DU_DEPOT, enVigueur, "Calendrier approuvé, règle 300-04"));
+        }
+
+        @Test
+        @DisplayName("la catégorie dit quelle catégorie documentaire elle vise, et ne se date que du dépôt")
+        void calendrier() {
+            monde.categories.add(PHOTOS);
+            GererLeCalendrierDeConservation.VueCategorie photos = monde.calendrier.consulter(adminA).categories().getLast();
+            assertThat(photos.categorieDePiece()).isEqualTo("PHOTO_CLINIQUE");
+            assertThat(photos.objet()).isEqualTo("PIECES_JOINTES");
+            assertThat(photos.pointsDeDepartAdmis()).containsExactly("DATE_DU_DEPOT");
+            assertThat(monde.calendrier.consulter(adminA).categories().getFirst().categorieDePiece()).isNull();
+        }
+
+        @Test
+        @DisplayName("US-442 : seules les pièces échues s'effacent, par une instruction qui les nomme; le dossier demeure")
+        void effacees() {
+            monde.categories.add(PHOTOS);
+            regleDesPhotos(24, LocalDate.of(2020, 1, 1));
+            UUID usager = monde.inscrire(LocalDate.of(2020, 1, 1));
+            UUID ancienne = monde.joindre(usager, LocalDate.of(2020, 6, 1));
+            UUID recente = monde.joindre(usager, LocalDate.of(2026, 1, 1));
+
+            VueEpuration proposee = monde.epurer.proposer(adminA);
+            assertThat(proposee.elements()).singleElement().satisfies(element -> {
+                assertThat(element.objet()).isEqualTo("PIECES_JOINTES");
+                assertThat(element.usager()).isEqualTo(usager);
+                assertThat(element.categorieDePiece()).isEqualTo(PHOTO_CLINIQUE.valeur());
+                assertThat(element.volume()).isOne();
+                assertThat(element.echeance()).isEqualTo(LocalDate.of(2024, 11, 19));
+            });
+
+            VueEpuration executee = monde.epurer.approuver(adminB, proposee.identifiant(), null);
+
+            EpurerSelonLeCalendrier.VueResultat resultat = executee.rapport().resultats().getFirst();
+            assertThat(resultat.issue()).isEqualTo("DETRUIT");
+            assertThat(resultat.effaces()).containsExactly(ancienne);
+            assertThat(resultat.instruction()).isNotNull();
+            assertThat(resultat.detail()).contains("1 pièce(s) jointe(s)", "elles seules");
+            assertThat(monde.pieces).extracting(piece -> piece.piece()).containsExactly(recente);
+            assertThat(monde.present(usager)).as("le dossier de l'usager demeure").isTrue();
+            assertThat(monde.instructions).singleElement().satisfies(instruction -> {
+                assertThat(instruction.termes().cible().portee()).isEqualTo(PorteeDeLaDestruction.PIECES_JOINTES);
+                assertThat(instruction.termes().cible().pieces()).containsExactly(ancienne);
+            });
+            assertThat(monde.epurer.consulter(adminA, proposee.identifiant()).rapport().resultats().getFirst()
+                    .effaces()).containsExactly(ancienne);
+        }
+
+        @Test
+        @DisplayName("un gel posé sur l'usager depuis la proposition épargne ses pièces; le rapport dit pourquoi")
+        void gelEntreTemps() {
+            monde.categories.add(PHOTOS);
+            regleDesPhotos(24, LocalDate.of(2020, 1, 1));
+            UUID usager = monde.inscrire(LocalDate.of(2020, 1, 1));
+            monde.joindre(usager, LocalDate.of(2020, 6, 1));
+            VueEpuration proposee = monde.epurer.proposer(adminA);
+            monde.gelsDeConservation.gelerLUsager(adminA, new IdentifiantUsager(usager), new Motifs("Plainte", "CAP"));
+
+            VueEpuration executee = monde.epurer.approuver(adminB, proposee.identifiant(), null);
+
+            assertThat(executee.rapport().epargnes()).isOne();
+            assertThat(executee.rapport().resultats().getFirst().detail()).contains("gel", "pièces jointes");
+            assertThat(executee.rapport().resultats().getFirst().effaces()).isEmpty();
+            assertThat(monde.pieces).hasSize(1);
+            assertThat(monde.instructions).isEmpty();
+        }
+
+        @Test
+        @DisplayName("des pièces effacées entre-temps, ou un seuil qui les épargne désormais : rien n'est effacé")
+        void plusEchues() {
+            monde.categories.add(PHOTOS);
+            regleDesPhotos(60, LocalDate.of(2020, 1, 1));
+            UUID usager = monde.inscrire(LocalDate.of(2020, 1, 1));
+            UUID ancienne = monde.joindre(usager, LocalDate.of(2020, 6, 1));
+            monde.joindre(usager, LocalDate.of(2023, 6, 1));
+            VueEpuration proposee = monde.epurer.proposer(adminA);
+            regleDesPhotos(24, LocalDate.of(2026, 11, 19));
+            monde.pieces.removeIf(piece -> piece.piece().equals(ancienne));
+
+            VueEpuration executee = monde.epurer.approuver(adminB, proposee.identifiant(), null);
+
+            assertThat(executee.rapport().resultats().getFirst().detail()).contains("n'est plus échue");
+            assertThat(monde.instructions).isEmpty();
+
+            monde.pieces.clear();
+            monde.joindre(usager, LocalDate.of(2020, 6, 1));
+            VueEpuration seconde = monde.epurer.proposer(adminA);
+            monde.pieces.clear();
+            assertThat(monde.epurer.approuver(adminB, seconde.identifiant(), null).rapport().resultats().getFirst()
+                    .detail()).contains("ne sont plus échues");
+        }
     }
 }

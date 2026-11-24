@@ -12,6 +12,7 @@ import com.azure.storage.blob.models.BlobStorageException;
 import com.azure.storage.blob.models.ListBlobsOptions;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -83,5 +84,20 @@ public class EntrepotDeDocumentsAzureBlob implements EntrepotDeDocuments {
         int nombre = (int) conteneur.listBlobs().stream().count();
         conteneur.delete();
         return nombre;
+    }
+
+    @Override
+    public int effacerDesPieces(IdentifiantEtablissement etablissement, IdentifiantUsager usager, Set<UUID> pieces) {
+        BlobContainerClient conteneur = service.getBlobContainerClient(conteneur(etablissement));
+        if (!conteneur.exists()) {
+            return 0;
+        }
+        int effaces = 0;
+        for (UUID piece : pieces) {
+            if (Boolean.TRUE.equals(conteneur.getBlobClient(objet(usager, piece)).deleteIfExists())) {
+                effaces++;
+            }
+        }
+        return effaces;
     }
 }

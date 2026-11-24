@@ -374,7 +374,9 @@ public class ConfigurationReferentiels {
      *
      * <p>Seuls les deux objets que la plateforme sait épurer sont semés, et sans durée : la règle de
      * chacun reste « à fixer par l'établissement » d'après son calendrier approuvé, et rien n'est détruit
-     * d'ici là. L'établissement ajoute d'autres catégories (types de document) sans livraison.
+     * d'ici là. L'établissement ajoute d'autres catégories (types de document) sans livraison : une catégorie
+     * d'objet PIECES_JOINTES désigne, par l'attribut categorieDePieceJointe, le code de la catégorie de pièce
+     * jointe dont elle gouverne l'effacement (ADR-0091).
      */
     @Bean
     public TypeDeReferentiel categorieDeConservation() {
@@ -382,6 +384,7 @@ public class ConfigurationReferentiels {
         return TypeDeReferentiel.declarer(CategorieDeConservation.REFERENTIEL, "conservation")
                 .attribut(ChampDeConfiguration.choix(objet, CategorieDeConservation.AUCUN_OBJET,
                         CategorieDeConservation.choixDObjet()))
+                .attribut(ChampDeConfiguration.texteFacultatif(CategorieDeConservation.ATTRIBUT_CATEGORIE_DE_PIECE))
                 .valeurs(
                         de("DOSSIER_USAGER", "Dossier de l'usager").enAnglais("Patient record")
                                 .avec(objet, ObjetConserve.DOSSIER_DE_L_USAGER.name()),

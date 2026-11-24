@@ -63,7 +63,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Set<String> CONSERVEES_A_LA_FIN = Set.of("etablissement", "contrat_etablissement",
-            "instruction_destruction", "journal_effacement", "journal_effacement_table");
+            "instruction_destruction", "journal_effacement", "journal_effacement_table", "piece_visee_par_destruction");
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
@@ -618,6 +618,44 @@ class DestructionSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("ADR-0091 — la destruction de l'usager emporte ses pièces restantes et garde la preuve des pièces déjà effacées")
+    void preuveDesPiecesEffaceesConservee() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID vise = peupler(ici, "pieces-" + ici.code());
+        UUID categorie = UUID.randomUUID();
+        jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
+                + "values (?, ?, 'categorie-de-piece-jointe', 'PHOTO_ESSAI', null, 99, true)", categorie, ici.code());
+        UUID restante = UUID.randomUUID();
+        jdbc.update("insert into piece_jointe (identifiant, etablissement, usager_id, categorie_valeur_id, titre, "
+                + "nom_du_fichier, format, taille, empreinte, deposee_par, deposee_le) values (?, ?, ?, ?, 'Photo', "
+                + "'photo.png', 'PNG', 10, ?, 'essai', ?)", restante, ici.code(), vise, categorie, "a".repeat(64),
+                Timestamp.from(Instant.now()));
+        UUID effacee = UUID.randomUUID();
+        UUID ancienne = UUID.randomUUID();
+        jdbc.update("insert into instruction_destruction (identifiant, etablissement, portee, usager, donnee_par, "
+                + "recue_le, echeance, consignee_par, consignee_a) values (?, ?, 'PIECES_JOINTES', ?, 'Épuration', ?, ?, "
+                + "'admin.b', ?)", ancienne, ici.code(), vise, java.sql.Date.valueOf(LocalDate.now()),
+                java.sql.Date.valueOf(LocalDate.now()), Timestamp.from(Instant.now()));
+        jdbc.update("insert into piece_visee_par_destruction (instruction, piece_id, etablissement, usager) "
+                + "values (?, ?, ?, ?)", ancienne, effacee, ici.code(), vise);
+        String recue = LocalDate.now(ZoneId.of("America/Toronto")).toString();
+
+        String instruction = consigner(ici, """
+                {"portee":"USAGER","usager":"%s","donneePar":"Marie Côté, responsable PRP","recueLe":"%s","echeance":"%s"}
+                """.formatted(vise, recue, recue));
+        mvc.perform(exploitation(post("/api/exploitation/etablissements/{code}/destructions/{id}/execution",
+                        ici.code(), instruction)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.execution.operations[?(@.table == 'piece_jointe')].lignes").value(1))
+                .andExpect(jsonPath("$.execution.conservations[?(@.table == 'piece_visee_par_destruction')]").exists());
+
+        assertThat(lignes("piece_jointe", "usager_id", vise)).isZero();
+        assertThat(lignes("piece_visee_par_destruction", "usager", vise)).as("preuve conservée").isOne();
+        assertThatThrownBy(() -> jdbc.update("delete from piece_visee_par_destruction where instruction = ?", ancienne))
+                .hasMessageContaining("ajout seul");
+    }
+
+    @Test
     @DisplayName("les tables protégées par déclencheur sont exactement celles dont la destruction a décidé le sort")
     void tablesProtegeesConnues() {
         Set<String> protegees = new TreeSet<>(jdbc.queryForList("select distinct cl.relname from pg_trigger t "
@@ -747,7 +785,11 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "surcharge_de_libelle",
                         // Lot I6 (129) : pièces déposées par les partenaires et décisions; effacées avec
                         // l'établissement, ou avec l'usager qu'elles nomment.
-                        "piece_deposee_partenaire", "decision_piece_deposee");
+                        "piece_deposee_partenaire", "decision_piece_deposee",
+                        // Critère 16.19 (131, ADR-0091) : pièces nommées par une destruction de pièces jointes,
+                        // preuve conservée avec l'instruction; éléments effacés nommés au rapport d'épuration,
+                        // effacés avec l'établissement seulement.
+                        "piece_visee_par_destruction", "element_efface_d_epuration");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -764,8 +806,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'partenaires_clos_une_fois', 'continuite_en_ajout_seul', 'operations_de_terrain_en_ajout_seul', "
                 + "'ciblages_des_types_de_plan_en_ajout_seul', 'brouillon_de_note_clos_fige', "
                 + "'invitations_au_portail_en_ajout_seul', 'pieces_jointes_en_ajout_seul', 'routes_en_ajout_seul', "
-                + "'interfaces_en_ajout_seul', 'doublons_en_ajout_seul', 'facturation_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(36).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'interfaces_en_ajout_seul', 'doublons_en_ajout_seul', 'facturation_en_ajout_seul', "
+                + "'partages_de_pieces_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(37).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

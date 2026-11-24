@@ -1,9 +1,11 @@
 package ca.vinaitsolution.telesoin.infrastructure.conservation;
 
 import ca.vinaitsolution.telesoin.domain.conservation.FaitsDeConservation;
+import ca.vinaitsolution.telesoin.domain.conservation.FaitsDUnePiece;
 import ca.vinaitsolution.telesoin.domain.conservation.FaitsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -55,6 +57,23 @@ public class FaitsDeConservationJdbc implements FaitsDeConservation {
     public boolean usagerPresent(IdentifiantEtablissement etablissement, UUID usager) {
         return jdbc.sql("select count(*) from usager where etablissement = ? and identifiant = ?")
                 .params(etablissement.code(), usager).query(Long.class).single() > 0;
+    }
+
+    /**
+     * ADR-0091 : de chaque pièce jointe, l'identifiant, l'usager, la catégorie (et son code) et le dépôt; ni titre ni
+     * nom de fichier. Les pièces retirées en sont : retirées du dossier courant, elles y restent conservées.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<FaitsDUnePiece> piecesJointes(IdentifiantEtablissement etablissement) {
+        return jdbc.sql("select p.identifiant, p.usager_id, p.categorie_valeur_id, v.code, p.deposee_le "
+                        + "from piece_jointe p join valeur_referentiel v on v.id = p.categorie_valeur_id "
+                        + "where p.etablissement = ? order by p.usager_id, p.deposee_le, p.identifiant")
+                .params(etablissement.code())
+                .query((ligne, rang) -> new FaitsDUnePiece(ligne.getObject("identifiant", UUID.class),
+                        ligne.getObject("usager_id", UUID.class),
+                        new IdentifiantValeur(ligne.getObject("categorie_valeur_id", UUID.class)), ligne.getString("code"),
+                        Horodatages.depuisBase(ligne, "deposee_le"))).list();
     }
 
     @Override

@@ -1,8 +1,9 @@
 import { Page, Route } from '@playwright/test';
 
 /**
- * Doublure de la conservation, des gels et des épurations (lot TI 9, critère 16.19, ADR-0036) : les
- * deux catégories semées par le serveur, sans durée fixée (« à fixer », rien n'est détruit), un
+ * Doublure de la conservation, des gels et des épurations (lot TI 9, critère 16.19, ADR-0036, ADR-0091) : les
+ * deux catégories semées par le serveur et une catégorie des pièces jointes « Photos cliniques » administrée par
+ * l'établissement, sans durée fixée (« à fixer », rien n'est détruit), un
  * historique propre à la page que les gestes allongent, et une épuration en attente proposée par
  * l'ordonnanceur — comme le serveur.
  *
@@ -29,10 +30,11 @@ interface Categorie {
   identifiant: string;
   libelle: string;
   active: boolean;
-  objet: 'DOSSIER_DE_L_USAGER' | 'JOURNAL_D_UTILISATION';
+  objet: 'DOSSIER_DE_L_USAGER' | 'JOURNAL_D_UTILISATION' | 'PIECES_JOINTES';
   objetEnClair: string;
   pointsDeDepartAdmis: string[];
   versions: Regle[];
+  categorieDePiece: string | null;
 }
 
 interface Gel {
@@ -54,7 +56,11 @@ const POINTS_DE_DEPART = [
   { code: 'DERNIERE_ACTIVITE', libelle: 'La dernière activité au dossier' },
   { code: 'FIN_DU_DERNIER_EPISODE', libelle: 'La fin du dernier épisode de suivi' },
   { code: 'DATE_DE_L_ENTREE', libelle: 'La date de l’entrée au journal' },
+  { code: 'DATE_DU_DEPOT', libelle: 'Dépôt de la pièce jointe' },
 ];
+
+/** Les deux photos cliniques échues que l'épuration des pièces efface, et elles seules (ADR-0091). */
+export const PIECES_ECHUES = ['00000131-0000-4000-8000-000000000001', '00000131-0000-4000-8000-000000000002'];
 
 const USAGER = '9629ae7d-c43e-47d5-bb40-74b3af9d01a8';
 const AUJOURDHUI = '2026-11-19';
@@ -73,8 +79,9 @@ function dureeEnClair(regle: { dureeMois: number | null; permanente: boolean }):
 
 export async function simulerLaConservation(page: Page): Promise<void> {
   const categories: Categorie[] = [
-    { identifiant: '00000082-0000-4000-8000-000000000001', libelle: 'Dossier de l’usager', active: true, objet: 'DOSSIER_DE_L_USAGER', objetEnClair: 'Dossier de l’usager', pointsDeDepartAdmis: ['INSCRIPTION', 'DERNIERE_ACTIVITE', 'FIN_DU_DERNIER_EPISODE'], versions: [] },
-    { identifiant: '00000082-0000-4000-8000-000000000002', libelle: 'Journal d’utilisation', active: true, objet: 'JOURNAL_D_UTILISATION', objetEnClair: 'Journal d’utilisation', pointsDeDepartAdmis: ['DATE_DE_L_ENTREE'], versions: [] },
+    { identifiant: '00000082-0000-4000-8000-000000000001', libelle: 'Dossier de l’usager', active: true, objet: 'DOSSIER_DE_L_USAGER', objetEnClair: 'Dossier de l’usager', pointsDeDepartAdmis: ['INSCRIPTION', 'DERNIERE_ACTIVITE', 'FIN_DU_DERNIER_EPISODE'], versions: [], categorieDePiece: null },
+    { identifiant: '00000082-0000-4000-8000-000000000002', libelle: 'Journal d’utilisation', active: true, objet: 'JOURNAL_D_UTILISATION', objetEnClair: 'Journal d’utilisation', pointsDeDepartAdmis: ['DATE_DE_L_ENTREE'], versions: [], categorieDePiece: null },
+    { identifiant: '00000131-0000-4000-8000-000000000003', libelle: 'Photos cliniques', active: true, objet: 'PIECES_JOINTES', objetEnClair: 'Pièces jointes d’une catégorie documentaire', pointsDeDepartAdmis: ['DATE_DU_DEPOT'], versions: [], categorieDePiece: 'PHOTO_CLINIQUE' },
   ];
   const gels: Gel[] = [];
   const epuration = {
@@ -84,6 +91,7 @@ export async function simulerLaConservation(page: Page): Promise<void> {
     elements: [
       { rang: 1, objet: 'DOSSIER_DE_L_USAGER', objetEnClair: 'Dossier de l’usager', usager: USAGER, echeance: '2026-10-31', volume: 1, fondement: 'Dossier de l’usager, version 1 : 120 mois après la fin du dernier épisode de suivi (Calendrier 2026, règle 4.2).' },
       { rang: 2, objet: 'JOURNAL_D_UTILISATION', objetEnClair: 'Journal d’utilisation', usager: null, echeance: '2025-11-19', volume: 340, fondement: 'Journal d’utilisation, version 1 : 12 mois après la date de l’entrée (Contrat 10.12.01).' },
+      { rang: 3, objet: 'PIECES_JOINTES', objetEnClair: 'Pièces jointes d’une catégorie documentaire', usager: USAGER, echeance: '2024-11-19', volume: 2, fondement: 'Catégorie de pièce jointe « PHOTO_CLINIQUE » — version 1 : 24 mois après « Dépôt de la pièce jointe » (Calendrier 2026, règle 300-04).', categorieDePiece: '00000061-0000-4000-8000-000000000002' },
     ],
     decision: null as null | { approuvee: boolean; par: string; a: string; motif: string | null },
     rapport: null as null | object,
@@ -208,7 +216,7 @@ export async function simulerLaConservation(page: Page): Promise<void> {
     epuration.decision = { approuvee: true, par: PERSONNE, a: '2026-11-19T16:30:00Z', motif: corps.motif };
     epuration.rapport = {
       executeePar: PERSONNE, debut: '2026-11-19T16:30:00Z', fin: '2026-11-19T16:30:02Z',
-      detruits: gelee ? 0 : 2, epargnes: gelee ? 2 : 0, echecs: 0,
+      detruits: gelee ? 0 : 3, epargnes: gelee ? 3 : 0, echecs: 0,
       resultats: [
         gelee
           ? { rang: 1, issue: 'EPARGNE', issueEnClair: 'Épargné', detail: 'Un gel actif suspend l’épuration de cet usager.', instruction: null, volume: null }
@@ -216,6 +224,9 @@ export async function simulerLaConservation(page: Page): Promise<void> {
         gelee
           ? { rang: 2, issue: 'EPARGNE', issueEnClair: 'Épargné', detail: 'Un gel actif suspend l’épuration du journal.', instruction: null, volume: null }
           : { rang: 2, issue: 'DETRUIT', issueEnClair: 'Détruit', detail: 'Entrées du journal épurées; tête d’ancrage conservée au rang 340.', instruction: null, volume: 340 },
+        gelee
+          ? { rang: 3, issue: 'EPARGNE', issueEnClair: 'Épargné', detail: 'Un gel a été posé sur cet usager depuis la proposition : ses pièces jointes sont conservées.', instruction: null, volume: null, effaces: [] }
+          : { rang: 3, issue: 'DETRUIT', issueEnClair: 'Détruit', detail: '2 pièce(s) jointe(s) déposée(s) avant le 2024-11-19 effacée(s), et elles seules.', instruction: '00000131-0000-4000-8000-0000000000a2', volume: 4, effaces: PIECES_ECHUES },
       ],
     };
     await route.fulfill({ json: vue() });

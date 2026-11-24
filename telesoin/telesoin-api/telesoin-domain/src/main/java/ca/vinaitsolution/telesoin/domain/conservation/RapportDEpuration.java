@@ -21,18 +21,37 @@ public record RapportDEpuration(UUID proposition, IdentifiantEtablissement etabl
      * @param rang        rang de l'élément de la proposition
      * @param instruction instruction de destruction inscrite au registre, pour un dossier détruit
      * @param volume      lignes ou entrées effacées, quand l'élément a été détruit
+     * @param effaces     les éléments effacés un à un — les pièces jointes, par leur identifiant (ADR-0091)
      */
     public record Resultat(int rang, IssueDeLEpuration issue, String detail, Optional<UUID> instruction,
-                           Optional<Long> volume) {
+                           Optional<Long> volume, List<UUID> effaces) {
 
         public Resultat {
-            if (issue == null || detail == null || detail.isBlank() || instruction == null || volume == null) {
+            if (issue == null || detail == null || detail.isBlank() || instruction == null || volume == null
+                    || effaces == null) {
                 throw new RegleMetierViolee("Chaque résultat d'épuration dit son issue et pourquoi.");
             }
+            if (issue != IssueDeLEpuration.DETRUIT && !effaces.isEmpty()) {
+                throw new RegleMetierViolee("Seul un élément détruit nomme ce qui a été effacé.");
+            }
+            effaces = List.copyOf(effaces);
+        }
+
+        /** Un résultat qui ne nomme pas d'élément effacé un à un. */
+        public Resultat(int rang, IssueDeLEpuration issue, String detail, Optional<UUID> instruction,
+                        Optional<Long> volume) {
+            this(rang, issue, detail, instruction, volume, List.of());
         }
 
         public static Resultat detruit(int rang, String detail, Optional<UUID> instruction, long volume) {
             return new Resultat(rang, IssueDeLEpuration.DETRUIT, detail, instruction, Optional.of(volume));
+        }
+
+        /** Des pièces jointes effacées par la destruction ciblée, nommées une à une au rapport. */
+        public static Resultat piecesEffacees(int rang, String detail, UUID instruction, long volume,
+                                              List<UUID> pieces) {
+            return new Resultat(rang, IssueDeLEpuration.DETRUIT, detail, Optional.of(instruction), Optional.of(volume),
+                    pieces);
         }
 
         public static Resultat epargne(int rang, String detail) {

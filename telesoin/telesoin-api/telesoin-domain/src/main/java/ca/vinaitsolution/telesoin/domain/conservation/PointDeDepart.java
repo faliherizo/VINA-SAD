@@ -12,7 +12,8 @@ public enum PointDeDepart {
     INSCRIPTION("Inscription de l'usager"),
     DERNIERE_ACTIVITE("Dernière activité au dossier de l'usager"),
     FIN_DU_DERNIER_EPISODE("Fin du dernier épisode de suivi"),
-    DATE_DE_L_ENTREE("Date de l'entrée du journal");
+    DATE_DE_L_ENTREE("Date de l'entrée du journal"),
+    DATE_DU_DEPOT("Dépôt de la pièce jointe");
 
     private final String libelle;
 

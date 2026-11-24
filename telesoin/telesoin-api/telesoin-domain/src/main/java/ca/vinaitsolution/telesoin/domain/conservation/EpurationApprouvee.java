@@ -46,8 +46,19 @@ public final class EpurationApprouvee implements DestructionApprouvee {
                 .formatted(proposition.consignation().identifiant(), approuveePar());
     }
 
+    /** Seul un élément « dossier de l'usager » ouvre la destruction du dossier entier. */
     @Override
     public boolean vise(UUID usager) {
-        return proposition.elements().stream().anyMatch(element -> element.usager().filter(usager::equals).isPresent());
+        return vise(ObjetConserve.DOSSIER_DE_L_USAGER, usager);
+    }
+
+    @Override
+    public boolean viseDesPieces(UUID usager) {
+        return vise(ObjetConserve.PIECES_JOINTES, usager);
+    }
+
+    private boolean vise(ObjetConserve objet, UUID usager) {
+        return proposition.elements().stream().anyMatch(element -> element.objet() == objet
+                && element.usager().filter(usager::equals).isPresent());
     }
 }

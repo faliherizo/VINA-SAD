@@ -36,7 +36,8 @@ public record PortesDeLaConservation(DepotCalendrierDeConservation calendrier, D
         Clock horloge = horlogeDe(etablissement);
         return RepereurDEcheances.reperer(new SituationDeLaConservation(
                 new CalendrierDeConservation(calendrier.de(etablissement)), categories.de(etablissement),
-                gels.de(etablissement), faits.usagers(etablissement), LocalDate.now(horloge), horloge.getZone()));
+                gels.de(etablissement), faits.usagers(etablissement), faits.piecesJointes(etablissement),
+                LocalDate.now(horloge), horloge.getZone()));
     }
 
     /** Une catégorie de l'établissement, ou 404 : son identifiant ne traverse pas les cloisons. */

@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.conservation.RapportDEpuration.Resultat
 import ca.vinaitsolution.telesoin.domain.donnees.Consignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -23,7 +24,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Propositions d'épuration, décisions et rapports d'exécution (Liquibase 082; ADR-0036), en ajout
+ * Propositions d'épuration, décisions et rapports d'exécution (Liquibase 082 et 131; ADR-0036, ADR-0091), en ajout
  * seul : la décision et le rapport s'ajoutent à la proposition, une fois chacun (clés primaires).
  */
 @Repository
@@ -52,10 +53,11 @@ public class DepotEpurationsJdbc implements DepotEpurations {
         for (int rang = 1; rang <= elements.size(); rang++) {
             ElementDEpuration element = elements.get(rang - 1);
             jdbc.sql("insert into element_d_epuration (proposition, rang, etablissement, objet, usager, echeance, "
-                            + "volume, fondement) values (?, ?, ?, ?, ?, ?, ?, ?)")
+                            + "volume, fondement, categorie_de_piece) values (?, ?, ?, ?, ?, ?, ?, ?, ?)")
                     .params(consignation.identifiant(), rang, consignation.etablissement().code(),
                             element.objet().name(), element.usager().orElse(null), element.echeance(),
-                            element.volume(), element.fondement())
+                            element.volume(), element.fondement(),
+                            element.categorieDePiece().map(IdentifiantValeur::valeur).orElse(null))
                     .update();
         }
     }
@@ -92,6 +94,14 @@ public class DepotEpurationsJdbc implements DepotEpurations {
                             resultat.issue().name(), resultat.detail(), resultat.instruction().orElse(null),
                             resultat.volume().orElse(null))
                     .update();
+            List<UUID> effaces = resultat.effaces();
+            for (int ordre = 1; ordre <= effaces.size(); ordre++) {
+                jdbc.sql("insert into element_efface_d_epuration (proposition, rang, ordre, etablissement, element) "
+                                + "values (?, ?, ?, ?, ?)")
+                        .params(rapport.proposition(), resultat.rang(), ordre, rapport.etablissement().code(),
+                                effaces.get(ordre - 1))
+                        .update();
+            }
         }
     }
 
@@ -117,13 +127,20 @@ public class DepotEpurationsJdbc implements DepotEpurations {
                 .params(etablissement.code(), proposition)
                 .query((ligne, rang) -> new Resultat(ligne.getInt("rang"), IssueDeLEpuration.valueOf(ligne.getString("issue")),
                         ligne.getString("detail"), Optional.ofNullable(ligne.getObject("instruction", UUID.class)),
-                        Optional.ofNullable(ligne.getObject("volume", Long.class)))).list();
+                        Optional.ofNullable(ligne.getObject("volume", Long.class)),
+                        effaces(etablissement, proposition, ligne.getInt("rang")))).list();
         return jdbc.sql("select executee_par, debut, fin from rapport_d_epuration where etablissement = ? "
                         + "and proposition = ?")
                 .params(etablissement.code(), proposition)
                 .query((ligne, rang) -> new RapportDEpuration(proposition, etablissement, ligne.getString("executee_par"),
                         Horodatages.depuisBase(ligne, "debut"), Horodatages.depuisBase(ligne, "fin"), resultats))
                 .optional();
+    }
+
+    private List<UUID> effaces(IdentifiantEtablissement etablissement, UUID proposition, int rang) {
+        return jdbc.sql("select element from element_efface_d_epuration where etablissement = ? and proposition = ? "
+                        + "and rang = ? order by ordre")
+                .params(etablissement.code(), proposition, rang).query(UUID.class).list();
     }
 
     private PropositionDEpuration versDomaine(ResultSet ligne, int rang) throws SQLException {
@@ -137,12 +154,13 @@ public class DepotEpurationsJdbc implements DepotEpurations {
     }
 
     private List<ElementDEpuration> elements(IdentifiantEtablissement etablissement, UUID proposition) {
-        return jdbc.sql("select objet, usager, echeance, volume, fondement from element_d_epuration "
+        return jdbc.sql("select objet, usager, echeance, volume, fondement, categorie_de_piece from element_d_epuration "
                         + "where etablissement = ? and proposition = ? order by rang")
                 .params(etablissement.code(), proposition)
                 .query((ligne, rang) -> new ElementDEpuration(ObjetConserve.valueOf(ligne.getString("objet")),
                         Optional.ofNullable(ligne.getObject("usager", UUID.class)),
                         ligne.getObject("echeance", LocalDate.class), ligne.getLong("volume"),
-                        ligne.getString("fondement"))).list();
+                        ligne.getString("fondement"), Optional.ofNullable(ligne.getObject("categorie_de_piece", UUID.class))
+                        .map(IdentifiantValeur::new))).list();
     }
 }

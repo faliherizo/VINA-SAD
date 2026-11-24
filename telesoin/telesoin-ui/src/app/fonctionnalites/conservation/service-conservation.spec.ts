@@ -102,6 +102,14 @@ describe('Service de la conservation', () => {
     expect(effetDeLaRegle({ ...dossier, objet: null })).toContain('Catégorie documentaire');
   });
 
+  it('dit l’effet d’une règle des pièces jointes : ces pièces seules, ou rien sans catégorie désignée (ADR-0091)', () => {
+    const photos: CategorieDeConservation = { ...dossier, objet: 'PIECES_JOINTES', categorieDePiece: 'PHOTO_CLINIQUE' };
+    expect(effetDeLaRegle(photos)).toBe('Pièces « PHOTO_CLINIQUE » épurables 24 mois après leur dépôt, sur approbation '
+      + 'seulement; le reste du dossier n’est pas touché.');
+    expect(effetDeLaRegle({ ...photos, categorieDePiece: null })).toContain('Aucune catégorie de pièce jointe');
+    expect(effetDeLaRegle({ ...photos, enVigueur: null })).toContain('Durée à fixer');
+  });
+
   it('dit le bilan en mots', () => {
     expect(bilanEnClair({ detruits: 2, epargnes: 1, echecs: 0 })).toBe('2 détruit(s), 1 épargné(s), 0 échec(s)');
   });

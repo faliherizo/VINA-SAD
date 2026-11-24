@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.documents;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -31,6 +32,11 @@ public class EntrepotDeDocumentsIndisponible implements EntrepotDeDocuments {
 
     @Override
     public int effacerLEtablissement(IdentifiantEtablissement etablissement) {
+        return 0;
+    }
+
+    @Override
+    public int effacerDesPieces(IdentifiantEtablissement etablissement, IdentifiantUsager usager, Set<UUID> pieces) {
         return 0;
     }
 }

@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -57,6 +58,14 @@ public class DepotDestructionsJdbc implements DepotDestructions {
                         termes.cible().usager().orElse(null), termes.donneePar(), termes.recueLe(), termes.echeance(),
                         consignation.par(), utc(consignation.a()))
                 .update();
+        // ADR-0091 : la base n'ouvre les verrous d'une pièce jointe qu'à l'instruction qui la nomme ici.
+        for (UUID piece : termes.cible().pieces()) {
+            jdbc.sql("insert into piece_visee_par_destruction (instruction, piece_id, etablissement, usager) "
+                            + "values (?, ?, ?, ?)")
+                    .params(consignation.identifiant(), piece, consignation.etablissement().code(),
+                            termes.cible().usager().orElseThrow())
+                    .update();
+        }
     }
 
     @Override
@@ -86,13 +95,13 @@ public class DepotDestructionsJdbc implements DepotDestructions {
     @Transactional(readOnly = true)
     public List<InstructionDeDestruction> de(IdentifiantEtablissement etablissement) {
         return jdbc.sql(INSTRUCTIONS + "where etablissement = ?" + ORDRE).param(etablissement.code())
-                .query(DepotDestructionsJdbc::versInstruction).list();
+                .query(this::versInstruction).list();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<InstructionDeDestruction> toutes() {
-        return jdbc.sql(INSTRUCTIONS + ORDRE).query(DepotDestructionsJdbc::versInstruction).list();
+        return jdbc.sql(INSTRUCTIONS + ORDRE).query(this::versInstruction).list();
     }
 
     @Override
@@ -100,7 +109,7 @@ public class DepotDestructionsJdbc implements DepotDestructions {
     public Optional<InstructionDeDestruction> instruction(IdentifiantEtablissement etablissement, UUID identifiant) {
         return jdbc.sql(INSTRUCTIONS + "where etablissement = ? and identifiant = ?")
                 .params(etablissement.code(), identifiant)
-                .query(DepotDestructionsJdbc::versInstruction).optional();
+                .query(this::versInstruction).optional();
     }
 
     @Override
@@ -130,13 +139,19 @@ public class DepotDestructionsJdbc implements DepotDestructions {
                 .optional();
     }
 
-    private static InstructionDeDestruction versInstruction(ResultSet ligne, int rang) throws SQLException {
+    private InstructionDeDestruction versInstruction(ResultSet ligne, int rang) throws SQLException {
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(ligne.getString("etablissement"));
-        CibleDeLaDestruction cible = PorteeDeLaDestruction.valueOf(ligne.getString("portee")) == PorteeDeLaDestruction.USAGER
-                ? CibleDeLaDestruction.usager(ligne.getObject("usager", UUID.class))
-                : CibleDeLaDestruction.etablissement();
+        UUID identifiant = ligne.getObject("identifiant", UUID.class);
+        UUID usager = ligne.getObject("usager", UUID.class);
+        CibleDeLaDestruction cible = switch (PorteeDeLaDestruction.valueOf(ligne.getString("portee"))) {
+            case USAGER -> CibleDeLaDestruction.usager(usager);
+            case ETABLISSEMENT -> CibleDeLaDestruction.etablissement();
+            case PIECES_JOINTES -> CibleDeLaDestruction.piecesJointes(usager, new HashSet<>(jdbc.sql(
+                    "select piece_id from piece_visee_par_destruction where instruction = ?")
+                    .param(identifiant).query(UUID.class).list()));
+        };
         return new InstructionDeDestruction(
-                new Consignation(ligne.getObject("identifiant", UUID.class), etablissement,
+                new Consignation(identifiant, etablissement,
                         ligne.getString("consignee_par"), instant(ligne, "consignee_a")),
                 new TermesDeLInstruction(cible, ligne.getString("donnee_par"), ligne.getObject("recue_le", LocalDate.class),
                         ligne.getObject("echeance", LocalDate.class)));

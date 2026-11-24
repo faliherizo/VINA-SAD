@@ -21,12 +21,13 @@ import java.util.UUID;
  * @param finDuContrat  fin du contrat, pour une destruction de l'établissement seulement
  * @param joursRestants jours jusqu'à l'échéance : négatif une fois dépassée
  * @param execution     journal d'effacement, vide tant que l'instruction n'est pas exécutée
+ * @param pieces        pièces jointes effacées, pour une destruction de pièces jointes seulement (ADR-0091)
  */
 public record VueInstructionDeDestruction(UUID identifiant, String etablissement, PorteeDeLaDestruction portee,
                                           UUID usager, String donneePar, LocalDate recueLe, LocalDate echeance,
                                           LocalDate finDuContrat, String consigneePar, Instant consigneeA,
                                           SituationDeLInstruction situation, long joursRestants,
-                                          VueExecution execution) {
+                                          VueExecution execution, List<UUID> pieces) {
 
     /** Ce que le journal d'effacement retient de l'exécution. */
     public record VueExecution(String executeePar, Instant debut, Instant fin, long lignesEffacees,
@@ -54,6 +55,7 @@ public record VueInstructionDeDestruction(UUID identifiant, String etablissement
                 termes.cible().usager().orElse(null), termes.donneePar(), termes.recueLe(), termes.echeance(),
                 instruction.finDuContrat().orElse(null), instruction.consignation().par(),
                 instruction.consignation().a(), instruction.situation(journal, horloge),
-                instruction.joursRestants(horloge), journal.map(VueExecution::de).orElse(null));
+                instruction.joursRestants(horloge), journal.map(VueExecution::de).orElse(null),
+                List.copyOf(termes.cible().pieces()));
     }
 }

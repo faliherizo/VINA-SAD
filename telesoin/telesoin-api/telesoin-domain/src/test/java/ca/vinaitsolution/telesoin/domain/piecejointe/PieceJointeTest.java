@@ -111,6 +111,8 @@ class PieceJointeTest {
     void aucunContenu() {
         assertThat(ca.vinaitsolution.telesoin.domain.donnees.EffacementDesContenus.AUCUN.effacerLUsager(ICI, LOUISE)).isZero();
         assertThat(ca.vinaitsolution.telesoin.domain.donnees.EffacementDesContenus.AUCUN.effacerLEtablissement(ICI)).isZero();
+        assertThat(ca.vinaitsolution.telesoin.domain.donnees.EffacementDesContenus.AUCUN.effacerDesPieces(ICI, LOUISE,
+                java.util.Set.of(java.util.UUID.randomUUID()))).isZero();
     }
 
     @Nested

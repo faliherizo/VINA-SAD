@@ -15,6 +15,10 @@
           "texte": "Dans « Calendrier de conservation », « Nouvelle version » sous la catégorie : choisissez « À fixer », une durée en mois ou « Conservation permanente », le point de départ (inscription, dernière activité, fin du dernier épisode, ou date de l'entrée pour le journal), la date d'entrée en vigueur et la référence de l'approbation du calendrier, puis « Consigner la version ». Les versions précédentes restent lisibles sous « Versions de… ». Tant qu'une durée est à fixer, rien n'est détruit. Le journal d'utilisation se conserve au moins 12 mois."
         },
         {
+          "titre": "Épurer les pièces jointes d'une catégorie documentaire",
+          "texte": "Pour conserver un type de document moins longtemps que le dossier, créez, à l'écran Référentiels, une catégorie de conservation dont l'objet conservé est « PIECES_JOINTES » et dont l'attribut « Code de la catégorie de pièce jointe visée » reprend le code d'une catégorie de pièce jointe (par exemple PHOTO_CLINIQUE). Fixez ensuite sa durée ici, à partir du « Dépôt de la pièce jointe ». À l'échéance, seules les pièces de cette catégorie déposées avant le seuil sont proposées, usager par usager; à l'approbation, elles sont effacées avec leurs retraits et leurs partages aux partenaires, et le reste du dossier demeure. Un gel sur l'usager ou sur la catégorie les retient. L'archivage (conservation semi-active) et le versement à BAnQ ne sont pas offerts."
+        },
+        {
           "titre": "Poser ou lever un gel",
           "texte": "Dans « Gels », « Poser un gel » : visez un usager (son identifiant, tel qu'à sa fiche) ou une catégorie, indiquez le motif et l'autorité qui l'ordonne, puis « Poser le gel ». Tant qu'il est actif, rien de ce qu'il vise n'est épuré, et le journal d'utilisation ne l'est pas non plus. « Lever » le retire, avec son propre motif et son autorité; le gel levé reste à l'historique."
         },
@@ -24,7 +28,7 @@
         },
         {
           "titre": "Lire le rapport d'exécution",
-          "texte": "Après l'approbation, « Rapport d'exécution » dit, élément par élément, ce qui a été détruit (avec l'instruction de destruction, visible aussi à l'écran Destruction des renseignements), épargné — gelé ou plus échu au moment d'agir — ou en échec. Le rapport est conservé."
+          "texte": "Après l'approbation, « Rapport d'exécution » dit, élément par élément, ce qui a été détruit (avec l'instruction de destruction, visible aussi à l'écran Destruction des renseignements), épargné — gelé ou plus échu au moment d'agir — ou en échec. Pour des pièces jointes, « Éléments effacés » nomme chaque pièce effacée par son identifiant. Le rapport est conservé."
         },
         {
           "titre": "En cas de difficulté",
