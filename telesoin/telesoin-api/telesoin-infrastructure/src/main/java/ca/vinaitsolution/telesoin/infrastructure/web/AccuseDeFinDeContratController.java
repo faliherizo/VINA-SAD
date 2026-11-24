@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.donnees.AccuserReceptionDeFinDeContrat;
 import ca.vinaitsolution.telesoin.application.donnees.VueFinDeContrat;
 import jakarta.validation.Valid;
@@ -37,6 +39,7 @@ public class AccuseDeFinDeContratController {
     }
 
     @PostMapping
+    @HorsCloisonnement(MotifDeContournement.FIN_DE_CONTRAT)
     @ResponseStatus(HttpStatus.CREATED)
     public VueFinDeContrat.VueAccuse accuser(@Valid @RequestBody DemandeDAccuse demande) {
         return accuser.accuser(new AccuserReceptionDeFinDeContrat.Accuse(demande.etablissement(),

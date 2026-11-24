@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.application.interfacage.GererLesChangementsDeSituation;
 import ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7;
 import ca.vinaitsolution.telesoin.application.interfacage.SignalerLesChangementsDeSituation;
@@ -237,13 +238,23 @@ public class ConfigurationDesInterfaces {
                                      @Value("${telesoin.interfaces.hl7.tls.mot-de-passe:}") String motDePasse,
                                      List<DeclarationDeFlux> declarations, MoteurHl7 moteur,
                                      CompteurDesInterfaces compteur, ParametresDEtablissement parametres,
-                                     Clock horloge) {
+                                     Clock horloge, CloisonnementDeLaBase cloisonnement) {
         ServerSocketFactory sockets = magasin.isBlank() ? ServerSocketFactory.getDefault() : tls(magasin, motDePasse);
         List<EcouteurMllp> ecouteurs = ecoute ? declarations.stream().map(declaration -> new EcouteurMllp(
                 declaration.flux(), new EcouteurMllp.Reglage(declaration.port(), declaration.jeuDeCaracteres(),
                 tailleMaximale, sockets, (flux, taille) -> tropVolumineux(flux, taille, compteur, parametres, horloge)),
-                moteur::recevoir)).toList() : List.of();
+                (flux, brut) -> recevoirPourLEtablissementDuFlux(cloisonnement, moteur, flux, brut))).toList()
+                : List.of();
         return new EcouteursHl7(ecouteurs);
+    }
+
+    /**
+     * Un message HL7 arrive sur un fil d'écoute, sans session : il est traité restreint à l'établissement que déclare son
+     * flux, et la base refuse tout le reste (critère 13.9, ADR-0090).
+     */
+    static String recevoirPourLEtablissementDuFlux(CloisonnementDeLaBase cloisonnement, MoteurHl7 moteur, FluxHl7 flux,
+                                                   String brut) {
+        return cloisonnement.restreindreA(flux.etablissement(), () -> moteur.recevoir(flux, brut));
     }
 
     static String tropVolumineux(FluxHl7 flux, int taille, CompteurDesInterfaces compteur,

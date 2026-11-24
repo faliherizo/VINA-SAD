@@ -34,6 +34,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @SpringBootTest
 @ActiveProfiles("test-postgres")
 @EnabledIf("dockerDisponible")
+@org.junit.jupiter.api.extension.ExtendWith(PrepareCommeLesMigrations.class)
 public abstract class SurPostgresReel {
 
     private static PostgreSQLContainer<?> postgres;

@@ -35,7 +35,7 @@ appareil mobile ↔ API.
 | **T**altération | Modifier un journal d'audit | Chaînage d'empreintes, droits en insertion seule | Vérification de chaîne (US-301) |
 | **T**altération | Changer une note signée | Verrouillage, correction = nouvelle version liée | Essais de domaine |
 | **R**épudiation | Nier une action clinique | Journal date + auteur + permission, signature avec empreinte | US-301, US-408 |
-| **I**nformation | Lire les dossiers d'un autre tenant | RLS PostgreSQL + filtrage applicatif + clé par tenant | Essai : sans tenant positionné, 0 ligne |
+| **I**nformation | Lire les dossiers d'un autre tenant | RLS PostgreSQL + filtrage applicatif + clé par tenant (§5.7) | `CloisonnementEnProfondeurSurPostgresTest` : sans contexte, 0 ligne; sous A, aucune ligne de B |
 | **I**nformation | Donnée de santé dans un journal technique | Journalisation sans contenu clinique, pseudonymes | Essai de journalisation |
 | **I**nformation | Fuite par un fournisseur d'IA hors Canada | Module IA inactif par défaut, moteur par tenant, registre | US-310, US-311 |
 | **I**nformation | Appareil d'intervenant perdu | Stockage local chiffré, durée bornée, effacement à distance (MDM) | ADR-0012 |
@@ -52,7 +52,7 @@ appareil mobile ↔ API.
 | Identité | Session serveur `HttpOnly`, `Secure`, `SameSite`; MFA; fédération par tenant; mots de passe BCrypt coût 12 |
 | Autorisation | Garde unique : session → tenant actif → module actif → permission → portée; refus par défaut |
 | Application | Validation à la frontière (Bean Validation), erreurs typées sans détail interne, en-têtes de sécurité (CSP, HSTS — `politique-contenu.conf` existant), protection CSRF |
-| Données | RLS, chiffrement au repos par tenant, NAM chiffré au niveau colonne, minimisation |
+| Données | RLS PostgreSQL sur chaque table portant `etablissement` (§5.7, ADR-0090), chiffrement au repos par tenant, NAM chiffré au niveau colonne, minimisation |
 | Fichiers | Taille bornée, type vérifié par contenu, ré-encodage des images (métadonnées retirées), analyse antivirale |
 | Mobile | Stockage chiffré (pas `AsyncStorage` en clair), durée de conservation paramétrable, épinglage TLS à évaluer |
 | Exploitation | Journaux techniques sans santé, alertes, gestion des vulnérabilités, correctifs sous 72 h pour une faille critique |
@@ -95,3 +95,55 @@ valeurs de référentiel) : un établissement qui n'utilise pas I-CLSC ne la voi
 | RSIPA (évaluations SAPA) | À confirmer | `sad-evaluation` | QM-05 |
 | Fédération d'identité de l'établissement | Moyenne | socle | QM-38 |
 | FHIR R4 (export structuré) | Option de réversibilité | `reversibilite` | ADR-0014 |
+
+## 5.7 Isolation des établissements (Devis 13.9)
+
+> Révision 2026-11-24 (ADR-0090, Liquibase 130, US-441). Trois barrières indépendantes : chacune suffit à refuser
+> l'accès d'un établissement aux données d'un autre, et aucune ne compte sur les deux autres.
+
+| Barrière | Données | Traitements | Accès |
+|---|---|---|---|
+| **1. Identité** | — | — | L'établissement vient de la session serveur (`UtilisateurTelesoin`), jamais d'un paramètre ni d'un en-tête hors essais; `FournisseurContexte` le traduit en `ContexteAutorisation` |
+| **2. Application** | Chaque requête des adaptateurs filtre `etablissement` | Chaque cas d'utilisation reçoit le contexte en paramètre (la signature rend l'oubli inexprimable); garde des modules | Permission + portée (équipe) |
+| **3. Base (RLS)** | Politique `cloisonnement_par_etablissement` (`USING` + `WITH CHECK`) sur les 197 tables qui portent `etablissement`, énumérées depuis le catalogue | Rôle `telesoin_application` (non propriétaire, sans `BYPASSRLS`) endossé à chaque emprunt; portée posée par `SourceDeDonneesCloisonnee` | Contournements fermés : sept motifs nommés, admis par la base, journalisés |
+
+**Mécanisme de la barrière 3.**
+
+1. À chaque emprunt d'une connexion, une seule instruction pose `role = telesoin_application`,
+   `telesoin.etablissement` et `telesoin.contournement` selon la portée du fil : restriction explicite à un
+   établissement, sinon identité authentifiée, sinon contournement nommé, sinon **aucune**.
+2. Tout cas d'utilisation ou adaptateur appelé avec un `ContexteAutorisation` ou un `IdentifiantEtablissement` en
+   premier paramètre s'exécute restreint à cet établissement (`AspectDuCloisonnement`, autour de la transaction). Une
+   restriction ne fait jamais changer d'établissement : sous A, un appel pour B reste sous A, et la base refuse B.
+3. Sans portée, une table cloisonnée ne rend rien et refuse toute écriture : un traitement qui a oublié son contexte
+   échoue fermé.
+4. Les traitements sans établissement courant passent par un contournement nommé (`MotifDeContournement`) :
+   `migration` (Liquibase, seul à garder les droits du propriétaire), `amorcage`, `authentification`,
+   `fin-de-contrat`, `exploitation` (super-administration), `ordonnanceur` (les 9 tâches planifiées), `appareil-inconnu`
+   (trames d'appareils sans appairage, archivées sous le code `INCONNU`). La base n'admet
+   que ces sept valeurs. La destruction de fin de contrat est restreinte à l'établissement de l'instruction.
+5. Au démarrage, `GardeDuCloisonnement` refuse de servir si la connexion de l'application échappe à la RLS
+   (super-utilisateur, `BYPASSRLS`, propriétaire, rôle absent).
+
+```mermaid
+sequenceDiagram
+  participant R as Requête (session de A)
+  participant C as Cas d'utilisation
+  participant S as SourceDeDonneesCloisonnee
+  participant P as PostgreSQL
+  R->>C: executer(contexte A, …)
+  C->>S: emprunt de connexion
+  S->>P: set_config(role, telesoin_application), (telesoin.etablissement, A), (telesoin.contournement, '')
+  C->>P: select … from usager (filtre oublié)
+  P-->>C: lignes de A seulement (politique USING)
+  C->>P: insert … etablissement = B
+  P-->>C: refus « new row violates row-level security policy »
+```
+
+**Preuves.** `CloisonnementEnProfondeurSurPostgresTest` (essai d'architecture sur le catalogue, requêtes sans filtre,
+insertion refusée, oubli du contexte, identités, contournements, garde), `CloisonnementDeLaBaseTest`,
+`SourceDeDonneesCloisonneeTest`, `CloisonnementDesAdaptateursTest`; toute la suite `*SurPostgresTest` s'exécute sous RLS;
+barrières 1 et 2 : `CloisonnementMultiLocataireTest`, `CloisonnementParLocataireTest`,
+`LecturesCloisonneesSurPostgresTest`, `IntrusionHttpSurPostgresTest`.
+
+**Reste hors du logiciel** : le schéma physique avec les emplacements réels d'hébergement, qui dépend de l'hébergeur.

@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.communication.NotifierLesMesuresManquees;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.application.mesure.EchoirOccurrencesAttendues;
@@ -48,6 +50,7 @@ public class OrdonnanceurEcheances {
      * <p>Cinq minutes, et non le quart d'heure des rappels : le verrou d'un compte dure quinze minutes et
      * s'efface à la connexion suivante; un passage plus espacé que lui laisserait filer des verrouillages.
      */
+    @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
     @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.securite-ms:300000}")
     @SchedulerLock(name = "detecter-les-evenements-de-securite",
             lockAtLeastFor = "${telesoin.ordonnanceur.securite-verrou:PT4M}")
@@ -58,6 +61,7 @@ public class OrdonnanceurEcheances {
         }
     }
 
+    @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
     @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.echeances-ms:300000}")
     @SchedulerLock(name = "faire-echoir-les-occurrences",
             lockAtLeastFor = "${telesoin.ordonnanceur.echeances-verrou:PT4M}")
@@ -90,6 +94,7 @@ public class OrdonnanceurEcheances {
      * décide déjà de la fenêtre pendant laquelle un rappel est pertinent ; repasser plus souvent
      * n'avancerait rien et multiplierait les lectures de la table pour rien.
      */
+    @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
     @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.notifications-ms:900000}")
     @SchedulerLock(name = "notifier-les-mesures-manquees",
             lockAtLeastFor = "${telesoin.ordonnanceur.notifications-verrou:PT14M}")
@@ -100,6 +105,7 @@ public class OrdonnanceurEcheances {
         }
     }
 
+    @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
     @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.appels-ms:60000}")
     @SchedulerLock(name = "clore-les-appels-sans-reponse",
             lockAtLeastFor = "${telesoin.ordonnanceur.appels-verrou:PT50S}")

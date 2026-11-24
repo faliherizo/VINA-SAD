@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
@@ -25,6 +27,7 @@ public class OrdonnanceurDesInvitationsAuPortail {
         this.inviter = inviter;
     }
 
+    @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
     @Scheduled(initialDelayString = "${telesoin.ordonnanceur.invitations-delai-ms:600000}",
             fixedDelayString = "${telesoin.ordonnanceur.invitations-ms:3600000}")
     @SchedulerLock(name = "inviter-les-partenaires",

@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.securite.Occurrence;
@@ -29,8 +31,11 @@ public class SourceDesSignauxJpa implements SourceDesSignaux {
 
     private final RepositoriesDeSecurite.SignauxDeSecurite signaux;
 
-    public SourceDesSignauxJpa(RepositoriesDeSecurite.SignauxDeSecurite signaux) {
+    private final CloisonnementDeLaBase cloisonnement;
+
+    public SourceDesSignauxJpa(RepositoriesDeSecurite.SignauxDeSecurite signaux, CloisonnementDeLaBase cloisonnement) {
         this.signaux = signaux;
+        this.cloisonnement = cloisonnement;
     }
 
     @Override
@@ -41,7 +46,10 @@ public class SourceDesSignauxJpa implements SourceDesSignaux {
         ajouter(occurrences, RegleDeDetection.REFUS_REPETES, signaux.refus(code, depuis, jusqua), UnaryOperator.identity());
         ajouter(occurrences, RegleDeDetection.VERROUILLAGE_DE_COMPTE,
                 signaux.finsDeVerrou(code, depuis.plus(VERROU), jusqua.plus(VERROU)), fin -> fin.minus(VERROU));
-        ajouter(occurrences, RegleDeDetection.TRAME_D_APPAREIL_INCONNU, signaux.tramesInconnues(code, depuis, jusqua),
+        // Les trames d'appareils inconnus n'ont pas d'établissement (ADR-0090) : relues nommément hors cloisonnement,
+        // rapprochées du dernier appairage de l'appareil dans cet établissement.
+        ajouter(occurrences, RegleDeDetection.TRAME_D_APPAREIL_INCONNU, cloisonnement.contourner(
+                MotifDeContournement.APPAREIL_INCONNU, () -> signaux.tramesInconnues(code, depuis, jusqua)),
                 UnaryOperator.identity());
         return occurrences;
     }

@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.conservation.EpurerSelonLeCalendrier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +29,7 @@ public class OrdonnanceurDesEpurations {
         this.epurer = epurer;
     }
 
+    @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
     @Scheduled(initialDelayString = "${telesoin.ordonnanceur.epurations-delai-ms:3600000}",
             fixedDelayString = "${telesoin.ordonnanceur.epurations-ms:86400000}")
     @SchedulerLock(name = "proposer-les-epurations", lockAtMostFor = "PT23H",

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 import ca.vinaitsolution.telesoin.application.donnees.ComptesEnVigueur;
 import ca.vinaitsolution.telesoin.application.donnees.ComptesSubsistants;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -28,13 +29,23 @@ public class ComptesEnVigueurJdbc implements ComptesEnVigueur, ComptesSubsistant
     private static final String ETABLISSEMENT_OUVERT = "ACTIF";
 
     private final JdbcClient jdbc;
+    private final CloisonnementDeLaBase cloisonnement;
 
-    public ComptesEnVigueurJdbc(JdbcClient jdbc) {
+    public ComptesEnVigueurJdbc(JdbcClient jdbc, CloisonnementDeLaBase cloisonnement) {
         this.jdbc = jdbc;
+        this.cloisonnement = cloisonnement;
     }
 
+    /**
+     * Restreinte à l'établissement du compte (critère 13.9, ADR-0090) : la voie temps réel la consulte sur ses
+     * propres fils, où ne court aucune requête HTTP qui porterait l'identité.
+     */
     @Override
     public boolean enVigueur(String identite, IdentifiantEtablissement etablissement) {
+        return cloisonnement.restreindreA(etablissement, () -> compterEnVigueur(identite, etablissement));
+    }
+
+    private boolean compterEnVigueur(String identite, IdentifiantEtablissement etablissement) {
         return jdbc.sql("""
                         select count(*) from compte_utilisateur c
                         join etablissement e on e.code = c.etablissement
@@ -45,9 +56,9 @@ public class ComptesEnVigueurJdbc implements ComptesEnVigueur, ComptesSubsistant
 
     @Override
     public boolean subsiste(String identite, IdentifiantEtablissement etablissement) {
-        return jdbc.sql("select count(*) from compte_utilisateur where etablissement = ? and identifiant_metier = ?")
+        return cloisonnement.restreindreA(etablissement, () -> jdbc.sql("select count(*) from compte_utilisateur where etablissement = ? and identifiant_metier = ?")
                 .params(etablissement.code(), identite)
-                .query(Long.class).single() > 0;
+                .query(Long.class).single() > 0);
     }
 
     @Override

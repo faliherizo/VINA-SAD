@@ -254,3 +254,5 @@ databaseChangeLog:
       file: db/changelog/129-pieces-deposees-par-les-partenaires.sql
   - include:
       file: db/changelog/131-epuration-des-pieces-par-categorie.sql
+  - include:
+      file: db/changelog/130-cloisonnement-par-securite-au-niveau-des-lignes.sql

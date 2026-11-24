@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.interfacage.TransmettreAICLSC;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
@@ -32,6 +34,7 @@ public class OrdonnanceurDeLaTransmissionICLSC {
         this.garde = garde;
     }
 
+    @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
     @Scheduled(cron = "${telesoin.interfaces.iclsc.horaire:0 30 2 * * *}", zone = "${telesoin.fuseau-horaire:America/Toronto}")
     @SchedulerLock(name = "transmettre-a-iclsc", lockAtLeastFor = "PT5M", lockAtMostFor = "PT2H")
     public void transmettre() {

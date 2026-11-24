@@ -57,6 +57,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * étant alors ignorés plutôt que de faire échouer la construction.
  */
 @Testcontainers(disabledWithoutDocker = true)
+@org.junit.jupiter.api.extension.ExtendWith(PrepareCommeLesMigrations.class)
 @SpringBootTest
 @ActiveProfiles("test-postgres")
 @DisplayName("Persistance sur PostgreSQL réel")

@@ -52,6 +52,9 @@ services:
       TELESOIN_BD_URL: jdbc:postgresql://base:5432/${TELESOIN_BD_NOM:-telesoin}
       TELESOIN_BD_UTILISATEUR: ${TELESOIN_BD_UTILISATEUR:-telesoin}
       TELESOIN_BD_MOTDEPASSE: ${TELESOIN_BD_MOTDEPASSE:?le mot de passe de la base doit être défini dans .env}
+      # Devis 13.9 (ADR-0090) : rôle non propriétaire, sans BYPASSRLS, endossé à chaque connexion — la base cloisonne
+      # alors les établissements. Créé par la migration 130; l'API refuse de démarrer si la RLS ne la vise pas.
+      TELESOIN_BD_ROLE_APPLICATIF: ${TELESOIN_BD_ROLE_APPLICATIF:-telesoin_application}
       # Le serveur média est joint par le navigateur, non par l'API : l'adresse
       # annoncée dans le jeton est donc celle vue depuis le poste de l'usager.
       TELESOIN_MEDIA_ADRESSE: ${TELESOIN_MEDIA_ADRESSE:-ws://localhost:7980}

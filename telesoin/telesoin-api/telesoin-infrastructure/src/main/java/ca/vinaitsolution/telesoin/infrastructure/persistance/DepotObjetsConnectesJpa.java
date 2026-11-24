@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.AppairageAppareil;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.DepotObjetsConnectes;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.TrameRecue;
@@ -21,14 +23,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotObjetsConnectesJpa implements DepotObjetsConnectes {
 
     private static final int CHARGE_MAXIMALE = 4000;
+    private static final String INCONNU = "INCONNU";
 
     private final Repositories.AppairageAppareilRepository appairages;
     private final Repositories.TrameObjetConnecteRepository trames;
+    private final CloisonnementDeLaBase cloisonnement;
 
     public DepotObjetsConnectesJpa(Repositories.AppairageAppareilRepository appairages,
-                                   Repositories.TrameObjetConnecteRepository trames) {
+                                   Repositories.TrameObjetConnecteRepository trames,
+                                   CloisonnementDeLaBase cloisonnement) {
         this.appairages = appairages;
         this.trames = trames;
+        this.cloisonnement = cloisonnement;
     }
 
     @Override
@@ -88,9 +94,23 @@ public class DepotObjetsConnectesJpa implements DepotObjetsConnectes {
                 .toList(), pagination, resultat.getTotalElements());
     }
 
+    /**
+     * La trame d'un appareil inconnu n'a pas d'établissement : elle s'archive sous le code {@code INCONNU}, hors
+     * cloisonnement et nommément (critère 13.9, ADR-0090); toute autre s'archive sous la portée courante.
+     */
     @Override
-    @Transactional
     public void archiverLaTrame(TrameRecue trame, String etablissement, String resultat) {
+        if (INCONNU.equals(etablissement)) {
+            cloisonnement.contourner(MotifDeContournement.APPAREIL_INCONNU, () -> {
+                archiver(trame, etablissement, resultat);
+                return null;
+            });
+            return;
+        }
+        archiver(trame, etablissement, resultat);
+    }
+
+    private void archiver(TrameRecue trame, String etablissement, String resultat) {
         TrameRecueJpa entite = new TrameRecueJpa();
         entite.setNumeroDeSerie(trame.numeroDeSerieAppareil());
         entite.setCodeModele(trame.codeModele());
@@ -100,7 +120,8 @@ public class DepotObjetsConnectesJpa implements DepotObjetsConnectes {
         // Le motif du refus est tronqué plutôt que de faire échouer l'archivage : perdre la trace
         // d'une trame refusée serait perdre précisément ce qu'on cherchait à conserver.
         entite.setResultat(resultat.length() > 512 ? resultat.substring(0, 512) : resultat);
-        trames.save(entite);
+        // Écrite sous la portée de l'appel, et non à la validation d'une transaction englobante.
+        trames.saveAndFlush(entite);
     }
 
     @Override

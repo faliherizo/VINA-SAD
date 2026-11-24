@@ -82,6 +82,12 @@ management:
         http.server.requests: 200ms, 500ms, 800ms, 1500ms, 2s
 
 telesoin:
+  cloisonnement:
+    # Devis 13.9 (ADR-0090) : rôle PostgreSQL endossé par chaque connexion de l'application (« set role »), non
+    # propriétaire des tables et sans BYPASSRLS — la sécurité au niveau des lignes cloisonne alors les établissements
+    # en base. Créé par la migration 130. Vide : la connexion garde son rôle de connexion, qui doit alors être ce rôle
+    # non propriétaire; l'application refuse de démarrer si la base ne la cloisonne pas (GardeDuCloisonnement).
+    role-applicatif: ${TELESOIN_BD_ROLE_APPLICATIF:telesoin_application}
   environnement:
     # Devis 16.12 (ADR-0086) : nature de cette instance — production, recette (ou test), formation, developpement —,
     # la même variable que le bandeau d'environnement de l'interface. Au démarrage, elle est confrontée à l'empreinte

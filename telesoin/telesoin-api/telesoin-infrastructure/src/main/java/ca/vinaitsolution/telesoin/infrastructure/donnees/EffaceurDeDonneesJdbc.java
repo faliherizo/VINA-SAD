@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLaDestruction.Plan;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLaDestruction.Relation;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLaDestruction.TableAEffacer;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -66,13 +67,16 @@ public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
     private final SchemaDeLaBase schema;
     private final TransactionTemplate transaction;
     private final Clock horloge;
+    private final CloisonnementDeLaBase cloisonnement;
 
     public EffaceurDeDonneesJdbc(NamedParameterJdbcTemplate jdbc, SchemaDeLaBase schema,
-                                 PlatformTransactionManager transactions, Clock horloge) {
+                                 PlatformTransactionManager transactions, Clock horloge,
+                                 CloisonnementDeLaBase cloisonnement) {
         this.jdbc = jdbc;
         this.schema = schema;
         this.transaction = new TransactionTemplate(transactions);
         this.horloge = horloge;
+        this.cloisonnement = cloisonnement;
     }
 
     @Override
@@ -83,9 +87,19 @@ public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
                 Boolean.class));
     }
 
+    /**
+     * La transaction d'effacement est restreinte à l'établissement de l'instruction (critère 13.9, ADR-0090) : lancée
+     * par l'exploitation, hors cloisonnement, elle ne peut pourtant rien effacer d'un autre établissement.
+     */
     @Override
     public JournalDEffacement effacer(InstructionDeDestruction instruction,
                                       Function<Effacement, JournalDEffacement> consigner) {
+        return cloisonnement.restreindreA(instruction.consignation().etablissement(),
+                () -> effacerSousRestriction(instruction, consigner));
+    }
+
+    private JournalDEffacement effacerSousRestriction(InstructionDeDestruction instruction,
+                                                      Function<Effacement, JournalDEffacement> consigner) {
         return transaction.execute(etat -> {
             Instant debut = horloge.instant();
             MapSqlParameterSource parametres = parametres(instruction);

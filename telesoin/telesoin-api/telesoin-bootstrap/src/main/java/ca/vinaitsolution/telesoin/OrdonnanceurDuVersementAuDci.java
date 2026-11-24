@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.interfacage.TransmettreAuDci;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
@@ -32,6 +34,7 @@ public class OrdonnanceurDuVersementAuDci {
         this.garde = garde;
     }
 
+    @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
     @Scheduled(initialDelayString = "${telesoin.interfaces.dci.delai-ms:300000}",
             fixedDelayString = "${telesoin.interfaces.dci.intervalle-ms:300000}")
     @SchedulerLock(name = "verser-au-dci", lockAtLeastFor = "PT1M", lockAtMostFor = "PT30M")

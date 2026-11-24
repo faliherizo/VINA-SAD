@@ -1,6 +1,6 @@
 # ADR-0003 — Cloisonnement par colonne tenant + Row Level Security PostgreSQL
 
-- **Statut** : Proposé
+- **Statut** : Accepté — réalisé et précisé par [ADR-0090](ADR-0090-securite-au-niveau-des-lignes-realisee.md) (colonne `etablissement`, variable `telesoin.etablissement`, rôle `telesoin_application` endossé par `set role`, contournements nommés)
 - **Date** : 2026-11-16
 - **Stories** : US-101, toutes les stories créant des tables
 

@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.identite.FreinDesTentatives;
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
 import ca.vinaitsolution.telesoin.application.identite.SeConnecterParFederation;
@@ -67,6 +69,7 @@ public class FederationController {
      * fournisseur, ce qui figure de toute façon sur leurs boutons.
      */
     @GetMapping
+    @HorsCloisonnement(MotifDeContournement.AUTHENTIFICATION)
     public List<VueOffre> offres() {
         return seConnecter.offres().stream().map(offre -> new VueOffre(offre.etablissement(), offre.libelle()))
                 .toList();
@@ -85,6 +88,7 @@ public class FederationController {
      * @param invite {@code reauthentification} pour confirmer l'identité de la session en cours
      */
     @GetMapping("/depart")
+    @HorsCloisonnement(MotifDeContournement.AUTHENTIFICATION)
     public VueDepart partir(HttpServletRequest requete, @RequestParam String etablissement,
                             @RequestParam(required = false) String invite) {
         frein.exiger(requete.getRemoteAddr(), null);
@@ -110,6 +114,7 @@ public class FederationController {
      * l'adresse : ce qu'on y écrirait figurerait dans l'historique du navigateur.
      */
     @GetMapping("/retour")
+    @HorsCloisonnement(MotifDeContournement.AUTHENTIFICATION)
     public ResponseEntity<Void> revenir(HttpServletRequest requete, HttpServletResponse reponse,
                                         @RequestParam(required = false) String code,
                                         @RequestParam(required = false) String state) {

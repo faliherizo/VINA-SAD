@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.identite.GererLesComptes;
 import ca.vinaitsolution.telesoin.application.identite.FreinDesTentatives;
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
@@ -139,6 +141,7 @@ public class SessionController {
     }
 
     @PostMapping
+    @HorsCloisonnement(MotifDeContournement.AUTHENTIFICATION)
     public VueSession ouvrir(HttpServletRequest requete, HttpServletResponse reponse,
                              @Valid @RequestBody DemandeConnexion demande) {
         frein.exiger(requete.getRemoteAddr(), demande.identifiant());
@@ -177,6 +180,7 @@ public class SessionController {
      * tentative de sauter le mot de passe.
      */
     @PostMapping("/second-facteur")
+    @HorsCloisonnement(MotifDeContournement.AUTHENTIFICATION)
     public VueSession confirmerLeSecondFacteur(HttpServletRequest requete,
                                                HttpServletResponse reponse,
                                                @Valid @RequestBody DemandeSecondFacteur demande) {

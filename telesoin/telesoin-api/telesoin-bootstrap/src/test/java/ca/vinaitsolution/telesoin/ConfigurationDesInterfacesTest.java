@@ -85,13 +85,13 @@ class ConfigurationDesInterfacesTest {
         List<ConfigurationDesInterfaces.DeclarationDeFlux> declarations = List.of(
                 new ConfigurationDesInterfaces.DeclarationDeFlux("adt-chu", "cn", 0, List.of("DCI"), null, null));
         ConfigurationDesInterfaces configuration = new ConfigurationDesInterfaces();
-        assertThat(configuration.ecouteursHl7(false, 1024, "", "", declarations, null, null, null, null).isRunning())
-                .isFalse();
+        assertThat(configuration.ecouteursHl7(false, 1024, "", "", declarations, null, null, null, null, null)
+                .isRunning()).isFalse();
         // Un moteur jamais appelé : l'essai ne porte que sur l'ouverture chiffrée des écouteurs.
         ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7 inerte =
                 new ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7(null, null, null, null);
         ConfigurationDesInterfaces.EcouteursHl7 chiffres = configuration.ecouteursHl7(true, 1024,
-                magasin(dossier).toString(), MOT_DE_PASSE, declarations, inerte, null, null, null);
+                magasin(dossier).toString(), MOT_DE_PASSE, declarations, inerte, null, null, null, null);
         chiffres.start();
         try {
             assertThat(chiffres.ouverts()).hasSize(1);

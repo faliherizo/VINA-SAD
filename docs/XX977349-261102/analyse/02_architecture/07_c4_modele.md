@@ -67,7 +67,7 @@ C4Container
   Rel(mobi, api, "JSON/HTTPS, synchronisation idempotente")
   Rel(mobu, api, "JSON/HTTPS")
   Rel(web, rt, "WebSocket")
-  Rel(api, db, "JDBC, tenant positionné par transaction")
+  Rel(api, db, "JDBC, rôle applicatif et établissement posés à chaque emprunt (RLS, ADR-0090)")
   Rel(api, obj, "S3")
   Rel(api, kms, "Chiffre / déchiffre")
   Rel(ordo, db, "JDBC")

@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.debit.ConsommerUnQuota;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -21,6 +23,7 @@ public class OrdonnanceurDesCompteursDeDebit {
         this.quotas = quotas;
     }
 
+    @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
     @Scheduled(fixedDelayString = "${telesoin.ordonnanceur.compteurs-ms:60000}")
     @SchedulerLock(name = "oublier-les-fenetres-de-quota-closes",
             lockAtLeastFor = "${telesoin.ordonnanceur.compteurs-verrou:PT50S}")

@@ -36,13 +36,17 @@ base, jamais en production.
 ### Identité et cloisonnement multi-locataire
 
 L'identité voyageait auparavant dans des en-têtes `X-Telesoin-*`. Le cloisonnement était donc
-rigoureux en base — chaque table porte son établissement, chaque requête le filtre — et **ouvert à
-la porte** : il suffisait de changer un en-tête pour lire les dossiers d'un autre établissement.
+rigoureux dans l'application — chaque table porte son établissement, chaque requête le filtre — et
+**ouvert à la porte** : il suffisait de changer un en-tête pour lire les dossiers d'un autre établissement.
 
 Désormais : un compte, un mot de passe, une session côté serveur dont le témoin est `HttpOnly`.
 L'établissement vient du compte, personne ne le choisit. Les en-têtes ne subsistent que sous le
 drapeau `telesoin.securite.entetes-de-developpement`, faux partout sauf en développement et dans
 les essais — et un essai vérifie qu'à faux, aucun en-tête n'authentifie quoi que ce soit.
+
+En profondeur, PostgreSQL applique lui-même le cloisonnement (sécurité au niveau des lignes, ADR-0090) : une requête
+qui oublierait son filtre ne verrait que l'établissement de la personne, et un traitement sans contexte ne verrait
+rien.
 
 ---
 
@@ -145,6 +149,13 @@ L'interface est alors sur `http://localhost:4200`. Quatre choix méritent d'êtr
   et refuse ensuite de démarrer sur une base de l'autre côté de la production — une sauvegarde de production
   restaurée en recette ou en formation, par exemple (Devis 16.12, ADR-0086; procédure
   [`05_gouvernance/19`](../docs/XX977349-261102/analyse/05_gouvernance/19_environnements_de_test_et_de_formation.md)).
+- **La base cloisonne elle-même les établissements** (Devis 13.9, ADR-0090). La migration 130 crée le rôle
+  `telesoin_application`, non propriétaire des tables et sans `BYPASSRLS`, et une politique de sécurité au niveau des
+  lignes sur chaque table qui porte `etablissement`. L'API se connecte avec le compte de la base
+  (`TELESOIN_BD_UTILISATEUR`), qui applique les migrations, puis endosse ce rôle à chaque emprunt de connexion avec
+  l'établissement de la personne. Rien à configurer : `TELESOIN_BD_ROLE_APPLICATIF` vaut `telesoin_application` par
+  défaut. Une API dont la connexion échapperait à la RLS (rôle absent, valeur vidée avec un compte propriétaire)
+  refuse de démarrer.
 - **La configuration de l'interface est écrite au démarrage du conteneur**, pas à la compilation
   ([`point-entree.sh`](telesoin-ui/point-entree.sh)) : le même artefact passe de la recette à la
   formation puis à la production sans être reconstruit. C'est le principe déjà retenu par le socle

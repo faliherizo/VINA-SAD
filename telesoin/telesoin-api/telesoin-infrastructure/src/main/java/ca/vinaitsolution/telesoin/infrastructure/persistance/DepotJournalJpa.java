@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.journal.ChaineDuJournal;
 import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
@@ -39,17 +40,31 @@ public class DepotJournalJpa implements DepotJournal, ChaineDuJournal {
     private final Repositories.JournalRepository repository;
     private final Repositories.TeteDeChaineRepository tetes;
     private final FonctionDEmpreinte fonction;
+    private final CloisonnementDeLaBase cloisonnement;
 
     public DepotJournalJpa(Repositories.JournalRepository repository,
-                           Repositories.TeteDeChaineRepository tetes, FonctionDEmpreinte fonction) {
+                           Repositories.TeteDeChaineRepository tetes, FonctionDEmpreinte fonction,
+                           CloisonnementDeLaBase cloisonnement) {
         this.repository = repository;
         this.tetes = tetes;
         this.fonction = fonction;
+        this.cloisonnement = cloisonnement;
     }
 
+    /**
+     * L'entrée désigne son établissement : elle s'écrit restreinte à lui (critère 13.9, ADR-0090), quel que soit le
+     * fil qui la consigne — acte d'un utilisateur, refus d'authentification ou tâche planifiée.
+     */
     @Override
     @Transactional
     public void consigner(EntreeJournal entree) {
+        cloisonnement.restreindreA(entree.etablissement(), () -> {
+            sceller(entree);
+            return null;
+        });
+    }
+
+    private void sceller(EntreeJournal entree) {
         String etablissement = entree.etablissement().code();
         tetes.amorcer(etablissement, Empreinte.origine().valeur());
         TeteDeChaineJpa tete = tetes.verrouiller(etablissement).orElseThrow();
@@ -58,6 +73,8 @@ public class DepotJournalJpa implements DepotJournal, ChaineDuJournal {
         repository.save(versJpa(maillon));
         tete.setRang(maillon.rang());
         tete.setEmpreinte(maillon.empreinte().valeur());
+        // Écrit sous la restriction, et non à la validation de la transaction, qui peut venir après elle.
+        repository.flush();
     }
 
     @Override

@@ -87,7 +87,11 @@ class JournauxTechniquesArchitectureTest {
             Map.entry("EcouteurMllp", "code du flux, port d'écoute et nature d'une coupure; jamais le contenu d'un "
                     + "message (ADR-0063)"),
             Map.entry("RevalidationDesDiffusions", "identifiant de la connexion temps réel et motif du refus "
-                    + "d'accès"));
+                    + "d'accès"),
+            Map.entry("CloisonnementDeLaBase", "motif nommé d'un contournement du cloisonnement de la base, et état SQL "
+                    + "d'un report de portée refusé; aucune donnée (ADR-0090)"),
+            Map.entry("GardeDuCloisonnement", "nom du rôle PostgreSQL de la connexion de l'application; aucune donnée "
+                    + "(ADR-0090)"));
 
     /**
      * Argument d'appel admis malgré la liste des noms interdits (classe : argument) → motif. Les
