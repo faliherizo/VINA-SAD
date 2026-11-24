@@ -76,13 +76,13 @@ public class ConnecterUnAppareil {
 
         consentements.exiger(contexte.etablissement(), usager, TraitementSoumisAuConsentement.OBJETS_CONNECTES);
 
-        depot.appairageActif(numeroDeSerie).ifPresent(existant -> {
+        if (depot.appareilApparie(numeroDeSerie)) {
             throw new RegleMetierViolee(
                     "L'appareil « %s » est déjà apparié à un autre usager. Clôturez l'appairage "
                             .formatted(numeroDeSerie)
                             + "précédent avant de le réattribuer — sans quoi ses mesures iraient au "
                             + "dossier de l'usager précédent.");
-        });
+        }
 
         depot.enregistrerAppairage(AppairageAppareil.appairer(numeroDeSerie, modele, usager,
                 contexte.etablissement(), contexte.identifiantUtilisateur(), horloge.instant()));

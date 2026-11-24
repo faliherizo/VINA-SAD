@@ -32,11 +32,15 @@ public class PerimetreDeLExport {
 
     private static final String SECRETS = "Secret d'authentification : inutilisable hors de la plateforme, "
             + "et sa sortie affaiblirait la protection des comptes.";
+    /*
+     * « Aucun autre établissement ne possède ce code » : sous la sécurité au niveau des lignes, une sous-requête ne
+     * voit pas les autres établissements, et la garde serait vide. Les fonctions du propriétaire (Liquibase 133,
+     * ADR-0090) rendent les seuls codes possédés ailleurs, sans aucune ligne.
+     */
     private static final String PROTOCOLE_SANS_AUTRE_PROPRIETAIRE =
-            "code_protocole not in (select code from protocole_version where etablissement <> :etablissement)"
-                    + " and code_protocole not in (select code from protocole_brouillon where etablissement <> :etablissement)";
+            "code_protocole not in (select telesoin_protocoles_d_autres_etablissements(:etablissement))";
     private static final String QUESTIONNAIRE_SANS_AUTRE_PROPRIETAIRE =
-            " not in (select code from questionnaire_brouillon where etablissement <> :etablissement)";
+            " not in (select telesoin_questionnaires_d_autres_etablissements(:etablissement))";
 
     private static final String ETAT_TECHNIQUE_EPHEMERE = "État technique éphémère du fonctionnement à plusieurs "
             + "instances (ADR-0049) : sessions, verrous des tâches planifiées ou compteurs de quotas, effacés "

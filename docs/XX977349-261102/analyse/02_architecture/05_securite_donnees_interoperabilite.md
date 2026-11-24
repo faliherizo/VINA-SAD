@@ -105,7 +105,7 @@ valeurs de référentiel) : un établissement qui n'utilise pas I-CLSC ne la voi
 |---|---|---|---|
 | **1. Identité** | — | — | L'établissement vient de la session serveur (`UtilisateurTelesoin`), jamais d'un paramètre ni d'un en-tête hors essais; `FournisseurContexte` le traduit en `ContexteAutorisation` |
 | **2. Application** | Chaque requête des adaptateurs filtre `etablissement` | Chaque cas d'utilisation reçoit le contexte en paramètre (la signature rend l'oubli inexprimable); garde des modules | Permission + portée (équipe) |
-| **3. Base (RLS)** | Politique `cloisonnement_par_etablissement` (`USING` + `WITH CHECK`) sur les 197 tables qui portent `etablissement`, énumérées depuis le catalogue | Rôle `telesoin_application` (non propriétaire, sans `BYPASSRLS`) endossé à chaque emprunt; portée posée par `SourceDeDonneesCloisonnee` | Contournements fermés : sept motifs nommés, admis par la base, journalisés |
+| **3. Base (RLS)** | Politique `cloisonnement_par_etablissement` (`USING` + `WITH CHECK`) sur les 197 tables qui portent `etablissement`, énumérées depuis le catalogue | Rôle `telesoin_application` (non propriétaire, sans `BYPASSRLS`) endossé à chaque emprunt; portée posée par `SourceDeDonneesCloisonnee` | Contournements fermés : huit motifs nommés, admis par la base, journalisés |
 
 **Mécanisme de la barrière 3.**
 
@@ -120,8 +120,10 @@ valeurs de référentiel) : un établissement qui n'utilise pas I-CLSC ne la voi
 4. Les traitements sans établissement courant passent par un contournement nommé (`MotifDeContournement`) :
    `migration` (Liquibase, seul à garder les droits du propriétaire), `amorcage`, `authentification`,
    `fin-de-contrat`, `exploitation` (super-administration), `ordonnanceur` (les 9 tâches planifiées), `appareil-inconnu`
-   (trames d'appareils sans appairage, archivées sous le code `INCONNU`). La base n'admet
-   que ces sept valeurs. La destruction de fin de contrat est restreinte à l'établissement de l'instruction.
+   (trames d'appareils sans appairage, archivées sous le code `INCONNU`), `verification-d-unicite` (identifiant ou
+   appareil déjà pris ailleurs, booléen seulement). Les gardes « aucun autre établissement » de l'export et de la
+   destruction passent par des fonctions du propriétaire qui ne rendent que des codes (Liquibase 133). La base n'admet
+   que ces huit valeurs. La destruction de fin de contrat est restreinte à l'établissement de l'instruction.
 5. Au démarrage, `GardeDuCloisonnement` refuse de servir si la connexion de l'application échappe à la RLS
    (super-utilisateur, `BYPASSRLS`, propriétaire, rôle absent).
 

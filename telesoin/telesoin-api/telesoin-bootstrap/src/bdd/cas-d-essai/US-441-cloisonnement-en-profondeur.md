@@ -2,7 +2,7 @@
 
 - **Exigence** : Devis 13.9 — démontrer les mécanismes d'isolation logique des données, des traitements et des accès
   entre les clients ou locataires; Contrat 10.23.03 d) i).
-- **Objets essayés** : la migration Liquibase 130 (politiques `cloisonnement_par_etablissement`, rôle
+- **Objets essayés** : les migrations Liquibase 130 et 133 (politiques `cloisonnement_par_etablissement`, rôle
   `telesoin_application`), `SourceDeDonneesCloisonnee`, `CloisonnementDeLaBase`, `AspectDuCloisonnement`,
   `GardeDuCloisonnement` — ADR-0090, qui réalise ADR-0003.
 - **Pourquoi pas de fonctionnalité Gherkin** : la règle n'appartient ni au domaine ni à la couche application — elle
@@ -26,3 +26,9 @@
 | CE-09 | Transaction ouverte sans restriction | Restreindre à A pendant la transaction, puis en sortir | A seulement, puis A et B | La portée suit la transaction en cours |
 | CE-10 | Portée de A | Restreindre à B, puis lire sans filtre | A seulement | Une restriction ne fait jamais changer d'établissement |
 | CE-11 | Connexion du propriétaire sans rôle applicatif | Démarrer (`GardeDuCloisonnement`) | Refus de démarrer; la connexion de l'application, elle, passe | Sûr par défaut : pas de service sans cloisonnement en base |
+| CE-12 | B publie le protocole X, A une autre version de X et seul Y; règles d'alerte sur X et Y | Exporter les règles d'alerte de A | Règles de Y seulement, aucune de X | Les gardes « aucun autre établissement » voient les autres par une fonction qui ne rend que des codes (Liquibase 133) |
+| CE-13 | Même situation | Exécuter le filtre de destruction de A sur les règles d'alerte | Les règles de X, dont celle de B, restent; celle de Y disparaît | La destruction de A n'efface rien de B |
+| CE-14 | Un identifiant de connexion et un appareil apparié dans B | Sous A : lire le compte, l'appairage; vérifier leur disponibilité | Lecture vide; « déjà pris » | Unicité sur toute la plateforme, sans rien montrer de B (`verification-d-unicite`) |
+
+CE-12 à CE-14 : `GardesInterEtablissementsSurPostgresTest`; `GardesInterEtablissementsArchitectureTest` interdit toute
+inégalité sur l'établissement hors de ce mécanisme.

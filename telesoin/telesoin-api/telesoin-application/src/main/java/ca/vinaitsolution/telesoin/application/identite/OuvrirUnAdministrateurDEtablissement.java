@@ -84,9 +84,9 @@ public class OuvrirUnAdministrateurDEtablissement {
     }
 
     private void exigerLibre(String identifiant) {
-        comptes.parIdentifiantDeConnexion(identifiant).ifPresent(existant -> {
+        if (comptes.identifiantDeConnexionPris(identifiant)) {
             throw new RegleMetierViolee(
                     "L'identifiant « %s » est déjà pris.".formatted(identifiant));
-        });
+        }
     }
 }

@@ -21,6 +21,14 @@ public interface DepotObjetsConnectes {
      */
     Optional<AppairageAppareil> appairageActif(String numeroDeSerie);
 
+    /**
+     * Vrai si l'appareil est apparié en ce moment, <strong>dans n'importe quel établissement</strong> : un appareil
+     * n'émet que pour un seul usager. Ne rend qu'un booléen, sans rien de l'appairage trouvé ailleurs (ADR-0090).
+     */
+    default boolean appareilApparie(String numeroDeSerie) {
+        return appairageActif(numeroDeSerie).isPresent();
+    }
+
     Optional<AppairageAppareil> appairageActif(ContexteAutorisation contexte, String numeroDeSerie);
 
     List<AppairageAppareil> appairagesDe(ContexteAutorisation contexte, IdentifiantUsager usager);

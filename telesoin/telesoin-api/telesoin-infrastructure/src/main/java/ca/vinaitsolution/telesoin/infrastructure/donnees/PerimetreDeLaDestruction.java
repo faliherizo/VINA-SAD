@@ -80,14 +80,17 @@ public class PerimetreDeLaDestruction {
     private static final String COMMUNE = "Référentiel commun à tous les établissements, sans ligne propre à celui-ci.";
 
     /*
+     * Les codes possédés par d'autres établissements viennent d'une fonction du propriétaire (Liquibase 133,
+     * ADR-0090) : sous la sécurité au niveau des lignes, une sous-requête ne les verrait pas, et la destruction
+     * effacerait les règles d'un autre établissement qui partage le code.
+     *
      * Lignes que l'établissement possède seul, dans les tables qu'il partage avec le catalogue commun :
      * l'export emporte aussi les lignes communes, la destruction ne les touche pas.
      */
     private static final String PROTOCOLE_EN_PROPRE = "\"code_protocole\" in (select \"code\" from \"protocole_version\" "
             + "where \"etablissement\" = :etablissement union select \"code\" from \"protocole_brouillon\" where "
-            + "\"etablissement\" = :etablissement) and \"code_protocole\" not in (select \"code\" from \"protocole_version\" "
-            + "where \"etablissement\" <> :etablissement) and \"code_protocole\" not in (select \"code\" from "
-            + "\"protocole_brouillon\" where \"etablissement\" <> :etablissement)";
+            + "\"etablissement\" = :etablissement) and \"code_protocole\" not in "
+            + "(select telesoin_protocoles_d_autres_etablissements(:etablissement))";
     private static final Map<String, String> PROPRES_A_L_ETABLISSEMENT = Map.of(
             "questionnaire_version", "\"etablissement\" = :etablissement",
             "regle_alerte", PROTOCOLE_EN_PROPRE,

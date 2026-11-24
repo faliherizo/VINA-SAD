@@ -7,7 +7,7 @@
 - **Réalise et précise** : ADR-0003 (cloisonnement par colonne + RLS PostgreSQL, resté « Proposé » sans réalisation)
 - **S'appuie sur** : ADR-0049 (sessions et verrous partagés), ADR-0053 (amorçage de l'exploitation), ADR-0079 (vues
   analytiques)
-- **Migration** : Liquibase 130 · **Story** : US-441
+- **Migration** : Liquibase 130, complétée par la Liquibase 133 (gardes inter-établissements) · **Story** : US-441
 
 ## Contexte et problème
 
@@ -58,7 +58,7 @@ B. Rôle `BYPASSRLS` séparé, endossé par les traitements hors cloisonnement.
 - Fonctions de politique : `telesoin_etablissement_lisible(e)` — la ligne est de l'établissement courant, ou commune
   (`etablissement is null`), ou un contournement admis est déclaré; `telesoin_etablissement_inscriptible(e)` — même
   règle, sans les lignes communes : seul un contournement les écrit. `telesoin_contournement_admis()` n'admet que les
-  sept motifs de l'inventaire : une autre valeur ne contourne rien.
+  huit motifs de l'inventaire (redéfinie par la Liquibase 133) : une autre valeur ne contourne rien.
 - `telesoin_cloisonner(table)` active la RLS et crée la politique `cloisonnement_par_etablissement`
   (`USING` + `WITH CHECK`). La migration l'applique à **toutes** les tables qui portent une colonne `etablissement`,
   énumérées depuis le catalogue (`pg_attribute`), et non depuis une liste écrite. Toute migration future qui crée une
@@ -93,6 +93,43 @@ B. Rôle `BYPASSRLS` séparé, endossé par les traitements hors cloisonnement.
   défaut**. Vide, la connexion garde son rôle de connexion — ce qui n'est admis que si ce rôle est lui-même non
   propriétaire (option 3, voie d'évolution); la garde le vérifie.
 
+### Gardes qui doivent voir les autres établissements (Liquibase 133)
+
+La RLS rend muette toute condition qui suppose de voir les autres établissements : sous A,
+`code not in (select code … where etablissement <> :etablissement)` ne voit que A, la sous-requête est vide et la
+garde laisse tout passer. La vérification complète l'a révélé sur `regle_alerte` et `questionnaire_protocole`, tables
+sans colonne `etablissement` rattachées par le code de leur protocole : l'export de A emportait les règles des
+protocoles que B possède aussi, et la destruction de A les aurait effacées.
+
+Inventaire de ces conditions et sort de chacune :
+
+| Condition | Où | Sous RLS | Traitement |
+|---|---|---|---|
+| Protocole / questionnaire « sans autre propriétaire » | `PerimetreDeLExport` (`regle_alerte`, `questionnaire_protocole`) | garde vide : **fuite à l'export** | fonctions `telesoin_protocoles_d_autres_etablissements`, `telesoin_questionnaires_d_autres_etablissements` |
+| Protocole « en propre » | `PerimetreDeLaDestruction` (`regle_alerte`, `questionnaire_protocole`) | garde vide : **effacement des règles d'un autre** | même fonction |
+| Identifiant de connexion « déjà pris » (unique sur la plateforme) | `GererLesComptes.creer`, `OuvrirUnAdministrateurDEtablissement` | identifiant d'un autre établissement invisible : refus remplacé par une violation de clé primaire | `DepotComptes.identifiantDeConnexionPris`, contournement `verification-d-unicite` |
+| Appareil « déjà apparié » (unique sur la plateforme) | `ConnecterUnAppareil` | appairage d'un autre établissement invisible : refus remplacé par une violation d'index unique | `DepotObjetsConnectes.appareilApparie`, contournement `verification-d-unicite` |
+| `not exists` sur les enfants d'une ligne (actes de signature, notes versées, faits I-CLSC, versions plus récentes, prises de connaissance, retraits de participant, décisions de correction, qualifications de détection) | adaptateurs JDBC/JPA | même établissement que la ligne parente : inchangé | sûr |
+| Gardes des déclencheurs (`destruction_*_en_cours`, `epuration_du_journal_en_cours`, ajout seul de l'historique clinique, des cycles de vie, du registre de sécurité, des partages) | migrations 051, 052, 062, 082, 131 | conditions **positives** sur l'instruction ou la ligne parente : moins de visibilité ne peut que refuser (échec fermé); la destruction s'exécute restreinte à l'établissement de l'instruction, qui les voit | sûr |
+| Vues analytiques (120) | propriétaire des vues | hors RLS, filtrées sur le compte de connexion | sûr |
+| `GererLesAccesLocaux`, `GererLesRoles`, rattachement d'un compte à un partenaire | lecture d'un compte puis filtre « même établissement » | l'invisible est déjà refusé par le filtre : même issue | sûr |
+
+**Choix du mécanisme.**
+
+- **Pour une garde intégrée à une requête plus large (export, destruction)** : une **fonction `security definer`**
+  appartenant au propriétaire, qui ne rend que des **codes** de protocole ou de questionnaire possédés par d'autres
+  établissements, jamais une ligne. Un contournement nommé aurait ouvert *toute* la requête englobante — l'export et
+  l'effacement eux-mêmes — à tous les établissements; la fonction ne lève la RLS que pour la question posée. Ces
+  requêtes n'existent que sur PostgreSQL (l'export et la destruction s'appuient déjà sur des fonctions qui manquent à
+  H2) : aucun équivalent H2 n'est nécessaire. Exécution révoquée à `public`, accordée à `telesoin_application`.
+- **Pour une vérification d'unicité isolée, côté Java** : le contournement nommé **`verification-d-unicite`**, limité à
+  une requête d'existence dans l'adaptateur, qui ne rend qu'un **booléen**. Il fonctionne aussi sur la base en mémoire
+  du développement, où une fonction PostgreSQL n'existe pas; la lecture du compte ou de l'appairage, elle, reste
+  cloisonnée (`parIdentifiantDeConnexion`, `appairageActif` ne rendent rien d'un autre établissement).
+- **Garde-fou** : `GardesInterEtablissementsArchitectureTest` interdit toute inégalité sur l'établissement
+  (`etablissement <> …`, `… != :etablissement`) dans les littéraux SQL du code et dans les migrations, hors des
+  fonctions du propriétaire de la Liquibase 133.
+
 ### Inventaire des contournements (`MotifDeContournement`)
 
 | Motif | Traitement | Point d'application | Restreint de nouveau ? |
@@ -104,6 +141,7 @@ B. Rôle `BYPASSRLS` séparé, endossé par les traitements hors cloisonnement.
 | `exploitation` | Super-administration : registre, premier compte d'administration, fin de contrat et destruction | dérivé de l'identité `ROLE_TS_SUPER_ADMIN` | oui, par tout contexte ou établissement désigné |
 | `ordonnanceur` | Les 9 tâches planifiées (échéances, appels sans réponse, rappels, détection de sécurité, épurations, invitations au portail, quotas, I-CLSC, DCI) | `@HorsCloisonnement` sur chaque méthode `@Scheduled` | oui : chaque cas d'utilisation appelé pour un établissement s'y restreint |
 | `appareil-inconnu` | Trame d'un appareil qu'aucun appairage ne rattache à un établissement : archivée sous le code `INCONNU`, relue par la détection de sécurité | `DepotObjetsConnectesJpa.archiverLaTrame` (code `INCONNU` seulement); `SourceDesSignauxJpa` (trames inconnues) | la détection rapproche la trame de l'appairage de l'établissement examiné |
+| `verification-d-unicite` | Identifiant de connexion ou appareil apparié déjà pris dans un autre établissement; ne rend qu'un booléen | `DepotComptesJpa.identifiantDeConnexionPris`, `DepotObjetsConnectesJpa.appareilApparie` | — |
 
 Les autres entrées n'en ont pas besoin, et ne contournent rien :
 
@@ -178,6 +216,10 @@ Chaque contournement est consigné au journal technique (`Contournement du clois
   établissement, la super-administration contourne nommément; chaque motif de l'inventaire est admis, une autre valeur
   ne l'est pas; une restriction posée pendant une transaction s'applique à sa connexion puis se lève; une restriction
   ne fait pas changer d'établissement; la garde refuse une connexion qui échappe à la RLS.
+- `GardesInterEtablissementsSurPostgresTest` : sous A, la sous-requête « etablissement <> A » est vide et la fonction
+  rend le code de B; l'export de A n'emporte aucune règle d'un protocole que B possède aussi; la destruction de A laisse
+  les règles de B; un identifiant ou un appareil pris dans B reste pris sous A, sans rien en montrer.
+  `GardesInterEtablissementsArchitectureTest` : aucune inégalité sur l'établissement hors du mécanisme.
 - `CloisonnementDeLaBaseTest`, `SourceDeDonneesCloisonneeTest`, `CloisonnementDesAdaptateursTest` (unitaires).
 - Toute la suite `*SurPostgresTest` du démarrage, désormais sous RLS.
 - Cas d'essai US-441 : `telesoin-bootstrap/src/bdd/cas-d-essai/US-441-cloisonnement-en-profondeur.md`.

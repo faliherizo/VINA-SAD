@@ -48,7 +48,13 @@ public enum MotifDeContournement {
      * Trame d'un appareil qu'aucun appairage ne rattache à un établissement : archivée sous le code {@code INCONNU},
      * puis relue par la détection des événements de sécurité, qui la rapproche du dernier appairage de l'appareil.
      */
-    APPAREIL_INCONNU("appareil-inconnu", false);
+    APPAREIL_INCONNU("appareil-inconnu", false),
+
+    /**
+     * Vérification qu'un identifiant unique sur toute la plateforme — identifiant de connexion, appareil apparié —
+     * n'est pas déjà pris dans un autre établissement. La lecture ne rend qu'un booléen.
+     */
+    VERIFICATION_D_UNICITE("verification-d-unicite", false);
 
     private final String valeur;
     private final boolean droitsDuProprietaire;

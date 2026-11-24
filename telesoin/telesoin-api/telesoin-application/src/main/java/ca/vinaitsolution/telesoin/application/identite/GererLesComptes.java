@@ -79,10 +79,10 @@ public class GererLesComptes {
         contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
         politique.exigerAcceptable(contexte.etablissement(), creation.motDePasseInitial());
 
-        depot.parIdentifiantDeConnexion(creation.identifiant()).ifPresent(existant -> {
+        if (depot.identifiantDeConnexionPris(creation.identifiant())) {
             throw new RegleMetierViolee(
                     "L'identifiant « %s » est déjà pris.".formatted(creation.identifiant()));
-        });
+        }
 
         Set<Role> roles = rolesAccordables(contexte, creation.roles());
         plafond.exigerUnePlaceLibre(contexte.etablissement(), roles);

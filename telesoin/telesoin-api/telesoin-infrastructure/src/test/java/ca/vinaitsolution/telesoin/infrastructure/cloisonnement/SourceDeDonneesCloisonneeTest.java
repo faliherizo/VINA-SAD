@@ -89,6 +89,6 @@ class SourceDeDonneesCloisonneeTest {
                 .isInstanceOf(NullPointerException.class);
         assertThat(java.util.Arrays.stream(MotifDeContournement.values()).map(MotifDeContournement::valeur))
                 .containsExactly("migration", "amorcage", "authentification", "fin-de-contrat", "exploitation",
-                        "ordonnanceur", "appareil-inconnu");
+                        "ordonnanceur", "appareil-inconnu", "verification-d-unicite");
     }
 }

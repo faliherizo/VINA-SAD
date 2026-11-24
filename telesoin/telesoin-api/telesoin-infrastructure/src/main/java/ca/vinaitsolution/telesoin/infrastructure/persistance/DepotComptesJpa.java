@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.domain.identite.AnnuaireDesAdministrateurs;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
@@ -22,8 +24,21 @@ public class DepotComptesJpa implements DepotComptes, AnnuaireDesAdministrateurs
 
     private final Repositories.CompteRepository comptes;
 
-    public DepotComptesJpa(Repositories.CompteRepository comptes) {
+    private final CloisonnementDeLaBase cloisonnement;
+
+    public DepotComptesJpa(Repositories.CompteRepository comptes, CloisonnementDeLaBase cloisonnement) {
         this.comptes = comptes;
+        this.cloisonnement = cloisonnement;
+    }
+
+    /**
+     * L'identifiant est unique sur toute la plateforme : sa disponibilité se vérifie hors cloisonnement, nommément, et
+     * ne rend qu'un booléen (ADR-0090).
+     */
+    @Override
+    public boolean identifiantDeConnexionPris(String identifiant) {
+        String cle = identifiant == null ? "" : identifiant.trim().toLowerCase();
+        return cloisonnement.contourner(MotifDeContournement.VERIFICATION_D_UNICITE, () -> comptes.existsById(cle));
     }
 
     @Override

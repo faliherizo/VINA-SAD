@@ -21,6 +21,15 @@ public interface DepotComptes {
      */
     Optional<CompteUtilisateur> parIdentifiantDeConnexion(String identifiant);
 
+    /**
+     * Vrai si cet identifiant de connexion est déjà pris, <strong>dans n'importe quel établissement</strong> : il est
+     * unique sur toute la plateforme. Ne rend qu'un booléen, sans rien du compte trouvé : la base cloisonnée ne montre
+     * pas les comptes des autres établissements, mais leur identifiant reste réservé (ADR-0090).
+     */
+    default boolean identifiantDeConnexionPris(String identifiant) {
+        return parIdentifiantDeConnexion(identifiant).isPresent();
+    }
+
     /** Comptes d'un établissement — lecture d'administration, cloisonnée comme le reste. */
     List<CompteUtilisateur> deLEtablissement(ContexteAutorisation contexte,
                                              IdentifiantEtablissement etablissement);

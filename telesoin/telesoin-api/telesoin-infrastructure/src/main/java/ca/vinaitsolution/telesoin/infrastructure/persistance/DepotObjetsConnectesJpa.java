@@ -66,6 +66,16 @@ public class DepotObjetsConnectesJpa implements DepotObjetsConnectes {
                 .map(DepotObjetsConnectesJpa::versDomaine);
     }
 
+    /**
+     * Un appareil n'est apparié qu'à un usager, tous établissements confondus : la vérification se fait hors
+     * cloisonnement, nommément, et ne rend qu'un booléen (ADR-0090).
+     */
+    @Override
+    public boolean appareilApparie(String numeroDeSerie) {
+        return cloisonnement.contourner(MotifDeContournement.VERIFICATION_D_UNICITE,
+                () -> !appairages.actifPourAppareil(normaliser(numeroDeSerie)).isEmpty());
+    }
+
     @Override
     @Transactional(readOnly = true)
     public Optional<AppairageAppareil> appairageActif(ContexteAutorisation contexte,
