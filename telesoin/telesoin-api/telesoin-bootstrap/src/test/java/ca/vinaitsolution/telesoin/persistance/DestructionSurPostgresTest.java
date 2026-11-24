@@ -388,7 +388,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .as("la compétence d'un intervenant ne nomme aucun usager").isEqualTo(2);
         // Lot A4 (087) : les signatures de l'usager partent avec lui, verrous compris; la règle, qui ne nomme
         // personne, reste.
-        for (String table : java.util.List.of("document_signe", "acte_de_signature")) {
+        for (String table : java.util.List.of("document_signe", "acte_de_signature", "sceau_de_signature")) {
             assertThat(lignes(table, "usager_id", vise)).as("signature détruite : " + table).isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
         }
@@ -717,6 +717,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot A4 (087) : règles et actes de signature; les signatures partent avec l'usager ou
                         // l'établissement, les règles avec l'établissement seulement.
                         "regle_de_signature", "document_signe", "acte_de_signature",
+                        // ADR-0093 (134) : sceaux électroniques des actes, partis avec l'usager ou l'établissement.
+                        "sceau_de_signature",
                         // Lot G (089) : services rendus, leurs versions, tâches et décisions, en ajout seul.
                         "service_rendu", "service_rendu_version", "service_rendu_tache", "decision_correction_service",
                         // Lot E4 (091) : attributions de cas et leurs fins, en ajout seul.

@@ -261,6 +261,8 @@ databaseChangeLog:
   - include:
       file: db/changelog/133-gardes-inter-etablissements.sql
   - include:
+      file: db/changelog/134-sceaux-electroniques-des-signatures.sql
+  - include:
       file: db/changelog/135-analyse-antivirus-des-pieces-jointes.sql
   - include:
       file: db/changelog/136-notifications-poussees.sql

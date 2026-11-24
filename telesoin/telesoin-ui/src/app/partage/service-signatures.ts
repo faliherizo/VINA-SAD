@@ -63,6 +63,31 @@ export interface VueDuDocument {
   readonly fuseau: string;
 }
 
+/** Le sceau d'un acte accordé, vérifié contre l'empreinte du contenu relu (ADR-0093). */
+export interface VueDuSceau {
+  readonly etape: EtapeDeSignature;
+  readonly nom: string;
+  /** Absent pour un acte consigné avant les sceaux électroniques. */
+  readonly fournisseur: string | null;
+  readonly scelleLe: string | null;
+  readonly scelleLeLocal: string | null;
+  readonly horodate: boolean;
+  readonly valide: boolean;
+  readonly signataire: string | null;
+  readonly horodatage: string | null;
+  readonly horodatageLocal: string | null;
+  readonly niveau: string | null;
+}
+
+/** La vérification de la signature d'un document (critère 4.8, ADR-0093). */
+export interface VueDeLaVerification {
+  readonly empreinteSignee: string;
+  readonly empreinteRecalculee: string;
+  readonly contenuIntegre: boolean;
+  readonly sceaux: readonly VueDuSceau[];
+  readonly fuseau: string;
+}
+
 export interface VueATraiter {
   readonly usager: string;
   readonly nomDeLUsager: string;
@@ -135,6 +160,11 @@ export class ServiceSignatures {
     return firstValueFrom(
       this.http.post<VueDuDocument>(urlApi(`${adresse(usager, type, document)}/refus`), { etape, motif }),
     );
+  }
+
+  /** Recalcule l'empreinte et fait vérifier chaque sceau par son fournisseur (ADR-0093); simple lecture. */
+  verifier(usager: string, type: string, document: string): Promise<VueDeLaVerification> {
+    return firstValueFrom(this.http.get<VueDeLaVerification>(urlApi(`${adresse(usager, type, document)}/verification`)));
   }
 
   aTraiter(): Promise<VueATraiter[]> {

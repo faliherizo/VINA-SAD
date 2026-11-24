@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.signature;
 
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueActe;
+import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDuSceau;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VuePublication;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueRegle;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueRole;
@@ -9,6 +10,8 @@ import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.DossierDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.ExigencesDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.RegleDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
+import ca.vinaitsolution.telesoin.domain.signature.VerificationDuSceau;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -63,6 +66,25 @@ final class LectureDesSignatures {
                            VuePublication publication) {
         return new VueRegle(version, publiee == null ? null : publiee.enVigueurLe(), exigences.signatureRequise(),
                 role(exigences.roleCosignataire()), role(exigences.roleApprobateur()), publication);
+    }
+
+    /** Un sceau et ce que son fournisseur en atteste. */
+    record Verifie(SceauElectronique sceau, VerificationDuSceau verification) {
+    }
+
+    /** Le sceau d'un acte accordé, vérifié; sans sceau, l'acte est dit tel, jamais valide. */
+    VueDuSceau sceau(ActeDeSignature acte, Optional<Verifie> verifie) {
+        if (verifie.isEmpty()) {
+            return new VueDuSceau(acte.etape(), acte.signataire().nom(), null, null, null, false, false, null, null,
+                    null, null);
+        }
+        SceauElectronique sceau = verifie.get().sceau();
+        VerificationDuSceau verification = verifie.get().verification();
+        Optional<Instant> horodatage = verification.horodatage();
+        return new VueDuSceau(acte.etape(), acte.signataire().nom(), sceau.fournisseur(), sceau.scelleLe(),
+                local(sceau.scelleLe()), sceau.horodate(), verification.valide(),
+                verification.signataire().orElse(null), horodatage.orElse(null), horodatage.map(this::local).orElse(null),
+                verification.niveau().orElse(null));
     }
 
     VueActe acte(ActeDeSignature acte) {

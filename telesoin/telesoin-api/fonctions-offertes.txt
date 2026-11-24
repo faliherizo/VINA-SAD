@@ -336,6 +336,7 @@ http GET /api/session/federation/retour
 http GET /api/signatures/a-traiter
 http GET /api/signatures/regles
 http GET /api/signatures/usagers/{usager}/documents/{type}/{document}
+http GET /api/signatures/usagers/{usager}/documents/{type}/{document}/verification
 http GET /api/suivis/{identifiantUsager}/consentements
 http GET /api/tableau-bord/alertes
 http GET /api/tableau-bord/cohorte

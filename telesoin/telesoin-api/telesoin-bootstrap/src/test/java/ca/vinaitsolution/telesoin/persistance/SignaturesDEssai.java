@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Une règle, un document signé et sa signature dans chaque table du lot A4 (Liquibase 087, ADR-0041), pour
+ * Une règle, un document signé, sa signature et son sceau dans chaque table du lot A4 (Liquibase 087 et 134), pour
  * que l'export complet et les destructions s'éprouvent sur ces tables en ajout seul.
  */
 final class SignaturesDEssai {
@@ -27,9 +27,14 @@ final class SignaturesDEssai {
                 + "titre, empreinte, regle_version, signature_requise, role_cosignataire, role_approbateur) "
                 + "values (?, ?, ?, 'version-de-plan', ?, 'inf', ?, ?, 1, true, 'PILOTAGE', null)", document, code,
                 usager, UUID.randomUUID() + "-v1", "signe-" + marque, "0".repeat(64));
+        UUID acte = UUID.randomUUID();
         jdbc.update("insert into acte_de_signature (identifiant, document_signe, etablissement, usager_id, etape, issue, "
                 + "signataire, nom, qualite, libelle_qualite, profession, survenu_le, motif) values (?, ?, ?, ?, "
-                + "'SIGNATURE', 'ACCORDEE', 'inf', ?, 'INTERVENANT', 'Intervenant', null, ?, null)", UUID.randomUUID(),
+                + "'SIGNATURE', 'ACCORDEE', 'inf', ?, 'INTERVENANT', 'Intervenant', null, ?, null)", acte,
                 document, code, usager, "signataire-" + marque, LocalDateTime.of(2027, 3, 1, 15, 0));
+        // Liquibase 134 (ADR-0093) : le sceau électronique de l'acte, que l'export emporte et que les destructions effacent.
+        jdbc.update("insert into sceau_de_signature (acte_de_signature, etablissement, usager_id, fournisseur, empreinte, "
+                + "signature, horodate, scelle_le) values (?, ?, ?, 'vinasign', ?, ?, true, ?)", acte, code, usager,
+                "0".repeat(64), "sceau-" + marque, LocalDateTime.of(2027, 3, 1, 15, 0));
     }
 }

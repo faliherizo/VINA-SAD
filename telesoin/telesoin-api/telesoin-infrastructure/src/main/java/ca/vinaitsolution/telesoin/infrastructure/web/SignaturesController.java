@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.signature.ConfigurerLesSignatures;
 import ca.vinaitsolution.telesoin.application.signature.FileDesSignatures;
 import ca.vinaitsolution.telesoin.application.signature.SignerLesDocuments;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueATraiter;
+import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDeLaVerification;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDesRegles;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDuDocument;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -11,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignatureEnConflit;
 import ca.vinaitsolution.telesoin.domain.signature.Etape;
+import ca.vinaitsolution.telesoin.domain.signature.SignatureElectroniqueIndisponible;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -79,6 +81,14 @@ public class SignaturesController {
                 new SignerLesDocuments.Designation(type, document));
     }
 
+    /** Recalcule l'empreinte et fait vérifier chaque sceau par son fournisseur (ADR-0093); lecture, sans preuve fraîche. */
+    @GetMapping("/api/signatures/usagers/{usager}/documents/{type}/{document}/verification")
+    public VueDeLaVerification verifier(HttpServletRequest requete, @PathVariable UUID usager, @PathVariable String type,
+                                        @PathVariable String document) {
+        return signer.verifier(contexte(requete), new IdentifiantUsager(usager),
+                new SignerLesDocuments.Designation(type, document));
+    }
+
     @PostMapping("/api/signatures/usagers/{usager}/documents/{type}/{document}/signature")
     public VueDuDocument signer(HttpServletRequest requete, @PathVariable UUID usager, @PathVariable String type,
                                 @PathVariable String document) {
@@ -131,6 +141,15 @@ public class SignaturesController {
         ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.CONFLICT);
         probleme.setTitle("Document dans un autre état");
         probleme.setDetail(conflit.getMessage());
+        return probleme;
+    }
+
+    /** Le fournisseur de signature ne répond pas : rien n'est consigné, la personne réessaie (ADR-0093). */
+    @ExceptionHandler(SignatureElectroniqueIndisponible.class)
+    public ProblemDetail indisponible(SignatureElectroniqueIndisponible indisponible) {
+        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.SERVICE_UNAVAILABLE);
+        probleme.setTitle("Signature électronique indisponible");
+        probleme.setDetail(indisponible.getMessage() + " Aucun acte n'a été consigné.");
         return probleme;
     }
 

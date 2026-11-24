@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.application.signature.NotesDInterventionSignab
 import ca.vinaitsolution.telesoin.application.signature.FileDesSignatures;
 import ca.vinaitsolution.telesoin.application.signature.PortesDesSignatures;
 import ca.vinaitsolution.telesoin.application.signature.QualitesDesIntervenants;
+import ca.vinaitsolution.telesoin.application.signature.ScellementDesSignatures;
 import ca.vinaitsolution.telesoin.application.signature.SignerLesDocuments;
 import ca.vinaitsolution.telesoin.application.signature.SourcesDeDocuments;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
@@ -57,9 +58,10 @@ public class ConfigurationSignatures {
                 new Horodatage(horloge, UUID::randomUUID, calendrier));
     }
 
+    /** Chaque acte accordé est scellé par le fournisseur de l'établissement (ADR-0093). */
     @Bean
-    public SignerLesDocuments signerLesDocuments() {
-        return new SignerLesDocuments(portes);
+    public SignerLesDocuments signerLesDocuments(ScellementDesSignatures scellement) {
+        return new SignerLesDocuments(portes, scellement);
     }
 
     @Bean

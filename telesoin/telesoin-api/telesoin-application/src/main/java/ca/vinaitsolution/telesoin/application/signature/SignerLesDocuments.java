@@ -2,12 +2,15 @@ package ca.vinaitsolution.telesoin.application.signature;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.Action;
+import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDeLaVerification;
+import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDuSceau;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDuDocument;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignatureEnConflit;
 import ca.vinaitsolution.telesoin.domain.signature.DocumentSignable;
 import ca.vinaitsolution.telesoin.domain.signature.DossierDeSignature;
@@ -15,9 +18,12 @@ import ca.vinaitsolution.telesoin.domain.signature.Etape;
 import ca.vinaitsolution.telesoin.domain.signature.EtatDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.Intervenant;
 import ca.vinaitsolution.telesoin.domain.signature.RegleDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Signer, cosigner, approuver ou refuser un document clinique, et lire où en est sa signature (critère 4.8
@@ -36,9 +42,11 @@ public class SignerLesDocuments {
     static final String APPROUVER = "dossier-sante.signatures.approuver";
 
     private final PortesDesSignatures portes;
+    private final ScellementDesSignatures scellement;
 
-    public SignerLesDocuments(PortesDesSignatures portes) {
+    public SignerLesDocuments(PortesDesSignatures portes, ScellementDesSignatures scellement) {
         this.portes = portes;
+        this.scellement = scellement;
     }
 
     /** Un document que la personne désigne : son type et son identifiant. */
@@ -63,7 +71,7 @@ public class SignerLesDocuments {
         DossierDeSignature signe = DossierDeSignature.signer(portes.horodatage().nouvelIdentifiant(), document,
                 DossierDeSignature.RegleAppliquee.de(regleDuJour(contexte, document)), portes.qualites().de(contexte),
                 portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant());
-        portes.dossiers().ouvrir(signe);
+        scellement.consigner(signe, portes.dossiers()::ouvrir);
         return vue(contexte, document, Optional.of(signe));
     }
 
@@ -73,7 +81,7 @@ public class SignerLesDocuments {
         DocumentSignable document = lire(contexte, COSIGNER, usager, designation);
         DossierDeSignature cosigne = signe(contexte, document).cosigner(portes.qualites().de(contexte),
                 document.empreinte(), portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant());
-        portes.dossiers().consigner(cosigne);
+        scellement.consigner(cosigne, portes.dossiers()::consigner);
         return vue(contexte, document, Optional.of(cosigne));
     }
 
@@ -83,7 +91,7 @@ public class SignerLesDocuments {
         DocumentSignable document = lire(contexte, APPROUVER, usager, designation);
         DossierDeSignature approuve = signe(contexte, document).approuver(portes.qualites().de(contexte),
                 document.empreinte(), portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant());
-        portes.dossiers().consigner(approuve);
+        scellement.consigner(approuve, portes.dossiers()::consigner);
         return vue(contexte, document, Optional.of(approuve));
     }
 
@@ -98,6 +106,29 @@ public class SignerLesDocuments {
                 document.empreinte(), portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant(), motif);
         portes.dossiers().consigner(refuse);
         return vue(contexte, document, Optional.of(refuse));
+    }
+
+    /**
+     * Vérifie la signature d'un document (critère 4.8, ADR-0093) : l'empreinte du contenu relu est recalculée, puis
+     * chaque sceau est vérifié contre elle par le fournisseur qui l'a apposé. Un contenu modifié rend chaque sceau
+     * invalide; un acte consigné avant les sceaux est dit sans sceau, jamais valide par défaut.
+     */
+    @Journalise(ActeJournalise.VERIFIER_UNE_SIGNATURE)
+    public VueDeLaVerification verifier(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                        Designation designation) {
+        contexte.exigerPermission(CONSULTER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        DocumentSignable document = lire(contexte, CONSULTER, usager, designation);
+        DossierDeSignature signe = signe(contexte, document);
+        Map<UUID, SceauElectronique> sceaux = scellement.sceaux(contexte.etablissement(),
+                signe.document().identifiant());
+        LectureDesSignatures lecture = new LectureDesSignatures(List.of(), portes.fuseau(contexte.etablissement()));
+        List<VueDuSceau> verifies = signe.actes().stream().filter(ActeDeSignature::estAccordee)
+                .map(acte -> lecture.sceau(acte, Optional.ofNullable(sceaux.get(acte.identifiant())).map(
+                        sceau -> new LectureDesSignatures.Verifie(sceau, scellement.verifier(document.empreinte(),
+                                sceau)))))
+                .toList();
+        return new VueDeLaVerification(signe.document().empreinte().hex(), document.empreinte().hex(),
+                signe.estIntegre(document.empreinte()), verifies, lecture.fuseau());
     }
 
     private DocumentSignable lire(ContexteAutorisation contexte, String permission, IdentifiantUsager usager,

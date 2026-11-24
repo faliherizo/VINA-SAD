@@ -43,3 +43,16 @@ Situation commune : un établissement neuf, un usager, une version de plan rédi
 | CE-27 | — | Publier sans motif | 400 | Validation |
 | CE-28 | — | L'intervenante publie une règle | 403 | Réservé à l'administration |
 | CE-29 | — | Publier pour un type inconnu | 404 | Type sans source |
+
+### US-444 — vérification de la signature (ADR-0093)
+
+Objet de plus : `GET /api/signatures/usagers/{usager}/documents/{type}/{document}/verification`. Le profil d'essai
+scelle par la signature authentifiée interne (fournisseur par défaut); le vrai VinaSign est éprouvé par
+`SignatureVinaSignContratTest` (infrastructure).
+
+| Cas | Situation de départ | Geste | Résultat attendu | Règle vérifiée |
+|---|---|---|---|---|
+| CE-30 | « inf.bdd » a signé le plan | Elle vérifie la signature | 200, contenu intact, un sceau « interne » valide; journal « VERIFIER_UNE_SIGNATURE » | L'acte est scellé et sa vérification journalisée |
+| CE-31 | Plan non signé | Vérifier la signature | 409 | Rien à vérifier avant la signature |
+| CE-32 | Plan signé | L'inscription vérifie | 403 | Permission de consulter les signatures |
+| CE-33 | Plan signé | Vérifier depuis un autre établissement | 404 | Cloisonnement |

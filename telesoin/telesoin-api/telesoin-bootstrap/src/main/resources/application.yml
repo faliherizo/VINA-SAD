@@ -201,6 +201,20 @@ telesoin:
     # ACCEPTER_EN_LE_SIGNALANT (l'état « non analysé » est conservé, affiché et journalisé). Une menace est toujours
     # refusée.
     si-non-analyse: ${TELESOIN_ANTIVIRUS_SI_NON_ANALYSE:ACCEPTER_EN_LE_SIGNALANT}
+  signature-electronique:
+    # Sceau électronique des actes de signature (critère 4.8, ADR-0093). « interne » : signature authentifiée de
+    # Télésoin (ADR-0041), sans tiers. « vinasign » : l'empreinte SHA-256 est scellée par VinaSign (CMS CAdES horodaté
+    # RFC 3161); aucune donnée de santé n'est transmise. Par établissement : par-etablissement.<code>: vinasign.
+    fournisseur: ${TELESOIN_SIGNATURE_FOURNISSEUR:interne}
+    par-etablissement: {}
+    vinasign:
+      # Application cliente enregistrée chez VinaSign (private_key_jwt, portée empreintes-signer). Vide : non offert.
+      serveur: ${TELESOIN_VINASIGN_SERVEUR:}
+      emetteur: ${TELESOIN_VINASIGN_EMETTEUR:}
+      client-id: ${TELESOIN_VINASIGN_CLIENT_ID:}
+      cle-privee: ${TELESOIN_VINASIGN_CLE_PRIVEE:}
+      kid: ${TELESOIN_VINASIGN_KID:}
+      delai-secondes: 20
   ordonnanceur:
     echeances-ms: 300000      # 5 minutes
     # Une minute : le délai de réponse d'un appel est de deux minutes, et un appel manqué doit

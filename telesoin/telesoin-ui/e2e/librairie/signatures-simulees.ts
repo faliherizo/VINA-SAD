@@ -10,7 +10,8 @@ import { identiteDuScenario } from './connexion';
  * <p>Les règles sont celles du domaine : seul l'auteur signe; une autre personne du rôle exigé cosigne
  * puis approuve; un refus se motive et clôt le circuit; une étape décidée ne se redécide pas (409). Comme
  * le serveur, chaque acte exige une preuve d'identité qu'il consomme : le premier essai répond 403
- * « reauthentification-exigee », l'écran ouvre « Confirmez votre identité », puis rejoue.
+ * « reauthentification-exigee », l'écran ouvre « Confirmez votre identité », puis rejoue. La vérification d'un
+ * document signé (ADR-0093) rend un sceau VinaSign valide et horodaté pour chaque acte accordé.
  */
 
 type Etape = 'SIGNATURE' | 'COSIGNATURE' | 'APPROBATION';
@@ -155,6 +156,20 @@ export async function simulerLesSignatures(page: Page): Promise<void> {
     };
   };
 
+  /** ADR-0093 : chaque acte accordé a été scellé par VinaSign; le contenu relu est intact. */
+  const verification = (type: string, document: string) => {
+    const dossier = dossiers.get(`${type}|${document}`);
+    const empreinte = 'a3f1c0de'.repeat(8);
+    return {
+      empreinteSignee: empreinte, empreinteRecalculee: empreinte, contenuIntegre: true, fuseau: 'America/Toronto',
+      sceaux: (dossier?.actes ?? []).filter((un) => un.issue === 'ACCORDEE').map((un) => ({
+        etape: un.etape, nom: un.nom, fournisseur: 'vinasign', scelleLe: un.le, scelleLeLocal: un.leLocal,
+        horodate: true, valide: true, signataire: 'C=CA,O=Vina IT Solution,CN=Cachet VinaSign',
+        horodatage: un.le, horodatageLocal: un.leLocal, niveau: 'CAdES-B-T',
+      })),
+    };
+  };
+
   await page.route('**/api/session/reauthentification', async (route) => {
     preuveFraiche = true;
     await route.fulfill({ status: 204, body: '' });
@@ -166,6 +181,10 @@ export async function simulerLesSignatures(page: Page): Promise<void> {
       url.pathname.match(/\/api\/signatures\/usagers\/([^/]+)\/documents\/([^/]+)\/([^/]+)(?:\/([^/]+))?$/) ?? [];
     if (!TYPES.some((un) => un.code === type)) {
       await probleme(route, 404, `Type de document inconnu : « ${type} ».`);
+      return;
+    }
+    if (route.request().method() === 'GET' && geste === 'verification') {
+      await route.fulfill({ json: verification(type, document) });
       return;
     }
     if (route.request().method() === 'GET') {
