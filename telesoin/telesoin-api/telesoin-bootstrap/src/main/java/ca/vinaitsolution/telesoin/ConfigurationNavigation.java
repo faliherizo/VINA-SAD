@@ -171,6 +171,9 @@ public class ConfigurationNavigation {
                 web("/regles-de-consignation", "identite", ROLE_TS_ADMINISTRATION)
                         .ouvertPar("identite.exercice.administrer"),
                 web("/parametres", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.parametres.administrer"),
+                // Critère 1.2 (ADR-0087) : les libellés des écrans et des menus, surchargés par l'établissement.
+                web("/libelles-de-l-interface", PLATEFORME, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("plateforme.libelles.administrer"),
                 web("/cycles-de-vie", PLATEFORME, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("plateforme.cycles-de-vie.administrer"),
                 web("/gouvernance-ia", PLATEFORME, ROLE_TS_ADMINISTRATION)

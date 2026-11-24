@@ -1,4 +1,4 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -6,7 +6,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 
 import { ContexteUtilisateur } from './contexte-utilisateur';
-import { intercepteurContexte, intercepteurErreurs } from './intercepteurs';
+import { SANS_ANNONCE, intercepteurContexte, intercepteurErreurs } from './intercepteurs';
 import { Notifications } from './notifications';
 
 /**
@@ -135,6 +135,19 @@ describe('Intercepteurs HTTP', () => {
 
       expect(erreurAffichee()?.titre).toBe('Fonction non offerte à votre établissement');
       expect(erreurAffichee()?.detail).toContain('« education »');
+    });
+
+    it('reste muet pour une requête marquée sans annonce, et transmet quand même l’erreur', () => {
+      const erreur = spyOn(notifications, 'erreur');
+      let transmise = false;
+      http
+        .get('/api/interface/libelles', { context: new HttpContext().set(SANS_ANNONCE, true) })
+        .subscribe({ error: () => (transmise = true) });
+
+      serveur.expectOne('/api/interface/libelles').flush({}, { status: 503, statusText: 'Indisponible' });
+
+      expect(erreur).not.toHaveBeenCalled();
+      expect(transmise).toBeTrue();
     });
 
     it('reste muet quand la sonde de session ne trouve pas de session', () => {

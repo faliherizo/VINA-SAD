@@ -9,13 +9,35 @@ import { ContexteUtilisateur } from './noyau/contexte-utilisateur';
 import { EcransOuverts, entreeDuPlan } from './noyau/ecrans-ouverts';
 import { ModulesOfferts } from './noyau/modules-offerts';
 import { Notifications } from './noyau/notifications';
-import { GroupeDeNavigation, PLAN_DE_NAVIGATION } from './noyau/plan-de-navigation';
+import { LibellesDeLInterface } from './noyau/libelles';
+import {
+  EntreeDeNavigation,
+  GroupeDeNavigation,
+  PLAN_DE_NAVIGATION,
+  cleDeLEntree,
+  cleDuGroupe,
+} from './noyau/plan-de-navigation';
 import { Session } from './noyau/session';
 import { ServiceMessagerie } from './fonctionnalites/messagerie/service-messagerie';
 import { BanniereDuSoutien } from './partage/banniere-du-soutien';
 import { DialogueReauthentification } from './partage/dialogue-reauthentification';
 
 type Theme = 'clair' | 'sombre' | 'systeme';
+
+/** Une entrée du menu, avec les libellés qu'elle affiche (critère 1.2, ADR-0087). */
+interface EntreeAffichee extends EntreeDeNavigation {
+  readonly affiche: string;
+  readonly precisionAffichee: string;
+}
+
+/** Un groupe du menu, avec le libellé qu'il affiche; son identité reste celle du plan. */
+interface GroupeAffiche extends GroupeDeNavigation {
+  readonly affiche: string;
+  readonly entrees: readonly EntreeAffichee[];
+}
+
+/** Le bandeau d'environnement livré; l'établissement peut le reformuler, en gardant son paramètre. */
+const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les données affichées ne sont pas réelles.';
 
 /**
  * Coquille de l'application : en-tête, navigation, zone de contenu et messages.
@@ -43,7 +65,7 @@ type Theme = 'clair' | 'sombre' | 'systeme';
 
     @if (avecCoquille() && environnement() !== 'production') {
       <p class="bandeau-environnement" role="status">
-        Environnement de {{ libelleEnvironnement() }} — les données affichées ne sont pas réelles.
+        {{ bandeauDEnvironnement() }}
       </p>
     }
 
@@ -85,7 +107,7 @@ type Theme = 'clair' | 'sombre' | 'systeme';
                 (click)="basculerLeGroupe(groupe.libelle)"
                 (keydown)="auClavierSurLeBouton($event, groupe.libelle)"
               >
-                {{ groupe.libelle }}
+                {{ groupe.affiche }}
                 <span class="groupe__chevron" aria-hidden="true">▾</span>
               </button>
 
@@ -98,8 +120,8 @@ type Theme = 'clair' | 'sombre' | 'systeme';
                       routerLinkActive="groupe__entree--actif"
                       (click)="fermerLesGroupes()"
                     >
-                      <strong>{{ entree.libelle }}</strong>
-                      <span class="groupe__precision">{{ entree.precision }}</span>
+                      <strong>{{ entree.affiche }}</strong>
+                      <span class="groupe__precision">{{ entree.precisionAffichee }}</span>
                     </a>
                   }
                 </div>
@@ -657,6 +679,7 @@ export class App implements OnInit {
   protected readonly contexte = inject(ContexteUtilisateur);
   private readonly ecransOuverts = inject(EcransOuverts);
   private readonly modulesOfferts = inject(ModulesOfferts);
+  private readonly libelles = inject(LibellesDeLInterface);
   protected readonly notifications = inject(Notifications);
   protected readonly messagerie = inject(ServiceMessagerie);
   private readonly session = inject(Session);
@@ -762,6 +785,18 @@ export class App implements OnInit {
     }
   });
 
+  /*
+   * Les libellés renommés par l'établissement (critère 1.2, ADR-0087) suivent aussi l'identité : lus à la
+   * connexion, oubliés à la déconnexion — ceux d'un établissement ne servent pas au suivant.
+   */
+  private readonly suiviDesLibelles = effect(() => {
+    const utilisateur = this.contexte.utilisateur();
+    this.libelles.oublier();
+    if (utilisateur) {
+      void this.libelles.charger();
+    }
+  });
+
   /* L'offre de modules suit aussi l'identité (FONC-T06) : celle d'un établissement ne sert pas au suivant. */
   private readonly suiviDesModulesOfferts = effect(() => {
     this.modulesOfferts.suivre(this.contexte.utilisateur()?.identifiant ?? null);
@@ -800,14 +835,19 @@ export class App implements OnInit {
       .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
   }
 
-  protected readonly groupesVisibles = computed<readonly GroupeDeNavigation[]>(() => {
+  protected readonly groupesVisibles = computed<readonly GroupeAffiche[]>(() => {
     // Lecture du signal d'identité : la barre se recompose si les habilitations changent.
     this.contexte.utilisateur();
     return PLAN_DE_NAVIGATION.map((groupe) => ({
       ...groupe,
-      entrees: groupe.entrees.filter((entree) =>
-        this.ecransOuverts.estVisible(entree, (roles) => this.contexte.possedeUnDes(...roles)),
-      ),
+      affiche: this.libelles.libelle(cleDuGroupe(groupe), groupe.libelle),
+      entrees: groupe.entrees
+        .filter((entree) => this.ecransOuverts.estVisible(entree, (roles) => this.contexte.possedeUnDes(...roles)))
+        .map((entree) => ({
+          ...entree,
+          affiche: this.libelles.libelle(cleDeLEntree(groupe, entree, 'libelle'), entree.libelle),
+          precisionAffichee: this.libelles.libelle(cleDeLEntree(groupe, entree, 'precision'), entree.precision),
+        })),
     })).filter((groupe) => groupe.entrees.length > 0);
   });
 
@@ -827,6 +867,12 @@ export class App implements OnInit {
   });
 
   protected readonly environnement = signal(config().environnement).asReadonly();
+
+  protected readonly bandeauDEnvironnement = computed(() =>
+    this.libelles.libelle('coquille.environnement.bandeau', BANDEAU_D_ENVIRONNEMENT, {
+      environnement: this.libelleEnvironnement() ?? '',
+    }),
+  );
 
   protected readonly libelleEnvironnement = computed(() => {
     switch (this.environnement()) {

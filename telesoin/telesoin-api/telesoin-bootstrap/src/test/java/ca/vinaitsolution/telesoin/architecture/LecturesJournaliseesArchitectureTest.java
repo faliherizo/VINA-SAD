@@ -132,6 +132,8 @@ class LecturesJournaliseesArchitectureTest {
                     + "écritures sont journalisées (ADR-0033)"),
             Map.entry("identite", "comptes, rôles et facteurs d'authentification, journalisés au titre des "
                     + "privilèges"),
+            Map.entry("libelle", "libellés des écrans et des menus de l'interface : configuration, aucun usager; les "
+                    + "écritures sont journalisées (ADR-0087)"),
             Map.entry("journal", "journal d'utilisation : références seulement (ADR-0013); sa consultation et son "
                     + "export sont eux-mêmes journalisés"),
             Map.entry("modele", "modèles de paramétrage"),

@@ -321,6 +321,14 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critère 1.2 — libellés de l'interface surchargés par l'établissement (ADR-0087).
+    nom: 'Libellés de l’interface',
+    compte: 'administration' as const,
+    chemin: '/libelles-de-l-interface',
+    pret: '.ts-carte',
+    rangees: [{ conteneur: '.recherche', enfants: '.ts-bouton' }],
+  },
+  {
     // Critère 6.9 — réconciliation d'une saisie de terrain en conflit, ouverte depuis sa tâche (ADR-0084).
     nom: 'Réconciliation d’une saisie de terrain',
     compte: 'pilote' as const,

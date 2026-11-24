@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, from, switchMap, throwError } from 'rxjs';
@@ -9,6 +9,15 @@ import { Reauthentification } from './reauthentification';
 
 /** En-tête par lequel le serveur dit pourquoi il refuse une session (ADR-0025). */
 export const ENTETE_SESSION = 'X-Telesoin-Session';
+
+/**
+ * Requête dont l'échec ne s'annonce pas : l'appelant a de quoi s'en passer.
+ *
+ * <p>C'est le cas des libellés de l'interface (critère 1.2, ADR-0087) : s'ils ne peuvent pas être lus,
+ * l'interface garde ses libellés livrés. Annoncer cet échec ouvrirait un message d'erreur à chaque
+ * chargement, pour une panne que personne n'a à corriger.
+ */
+export const SANS_ANNONCE = new HttpContextToken<boolean>(() => false);
 
 /**
  * Transmet l'identité et l'établissement de l'utilisateur au serveur.
@@ -53,7 +62,11 @@ export const intercepteurErreurs: HttpInterceptorFn = (requete, suivant) => {
       // Un refus d'encadrement de session (inactivité, revalidation, réauthentification, second
       // facteur à enrôler) n'est pas une erreur à annoncer : il est traité par
       // l'intercepteur de session, qui conduit à l'écran qui convient.
-      if (!estUneSondeDeSession(requete.url, requete.method) && !erreur.headers?.get(ENTETE_SESSION)) {
+      if (
+        !requete.context.get(SANS_ANNONCE) &&
+        !estUneSondeDeSession(requete.url, requete.method) &&
+        !erreur.headers?.get(ENTETE_SESSION)
+      ) {
         notifications.erreur(titrePour(erreur), erreur.error?.detail ?? undefined);
       }
       return throwError(() => erreur);

@@ -247,7 +247,9 @@ public class ConfigurationSecurite {
                                 "/api/administration/parametres/**", "/api/administration/donnees/**",
                                 "/api/administration/cycles-de-vie/**", "/api/administration/comptes/**",
                                 // Devis 16.7 (ADR-0037) : accès de soutien, par permission.
-                                "/api/administration/soutien/**")
+                                "/api/administration/soutien/**",
+                                // Critère 1.2 (ADR-0087) : libellés de l'interface, par permission.
+                                "/api/administration/libelles/**")
                             .authenticated()
                         .requestMatchers("/api/administration/**")
                             .hasAuthority("ROLE_TS_ADMINISTRATION")
@@ -259,6 +261,8 @@ public class ConfigurationSecurite {
                         .requestMatchers("/api/navigation", "/api/navigation/modules").authenticated()
                         // FONC-S12 : la version servie et les notes de livraison, pour tous.
                         .requestMatchers("/api/nouveautes").authenticated()
+                        // Critère 1.2 (ADR-0087) : les libellés de l'interface de son établissement, pour tous.
+                        .requestMatchers("/api/interface/libelles").authenticated()
                         // DYN-07 : la saisie d'un formulaire décide par permission dans le cas
                         // d'utilisation, comme l'administration des rôles.
                         .requestMatchers("/api/formulaires/**").authenticated()

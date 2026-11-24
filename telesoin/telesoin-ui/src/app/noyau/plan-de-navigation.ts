@@ -12,6 +12,11 @@ export interface EntreeDeNavigation {
 
 /** Un regroupement d'écrans, présenté comme un menu. */
 export interface GroupeDeNavigation {
+  /**
+   * Nom stable du groupe, qui ne change pas quand l'établissement renomme son libellé (critère 1.2,
+   * ADR-0087) : il forme la clé de traduction du groupe et de ses entrées.
+   */
+  readonly cle: string;
   readonly libelle: string;
   readonly entrees: readonly EntreeDeNavigation[];
 }
@@ -47,6 +52,7 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
      * En tête et non en fin de liste : ces personnes n'ont que ce groupe, et une barre qui
      * commence par le seul menu qu'on peut ouvrir se lit sans apprentissage.
      */
+    cle: 'domicile',
     libelle: 'Mon suivi',
     entrees: [
       {
@@ -76,6 +82,7 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
     ],
   },
   {
+    cle: 'suivi',
     libelle: 'Suivi',
     entrees: [
       {
@@ -231,6 +238,7 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
     ],
   },
   {
+    cle: 'configuration',
     libelle: 'Configuration',
     entrees: [
       {
@@ -278,6 +286,7 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
     ],
   },
   {
+    cle: 'equipement',
     libelle: 'Équipement',
     entrees: [
       {
@@ -312,6 +321,7 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
     ],
   },
   {
+    cle: 'analyse',
     libelle: 'Analyse',
     entrees: [
       {
@@ -347,6 +357,7 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
     ],
   },
   {
+    cle: 'administration',
     libelle: 'Administration',
     entrees: [
       {
@@ -440,6 +451,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Listes de valeurs proposées dans les écrans',
       },
       {
+        // Critère 1.2 (ADR-0087) : les libellés des écrans et des menus, surchargés par l'établissement.
+        libelle: 'Libellés de l’interface',
+        chemin: '/libelles-de-l-interface',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Renommer les écrans et les menus, par langue',
+      },
+      {
         libelle: 'Registre des établissements',
         chemin: '/exploitation',
         roles: ['ROLE_TS_SUPER_ADMIN'],
@@ -491,6 +509,7 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
      * (ConfigurationNavigation) : un écran que seuls certains verraient ferait croire aux autres
      * que rien n'a changé.
      */
+    cle: 'a-propos',
     libelle: 'À propos',
     entrees: [
       {
@@ -513,3 +532,17 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
     ],
   },
 ];
+
+/**
+ * Clés de traduction du plan (critère 1.2, ADR-0087), celles du fichier de référence
+ * {@code i18n/interface_fr.properties} du serveur : le groupe, puis chaque entrée par son chemin.
+ * Le libellé écrit dans ce plan est la valeur livrée en français, montrée tant qu'aucune surcharge
+ * n'est connue — un test du serveur vérifie qu'elle est la même des deux côtés.
+ */
+export function cleDuGroupe(groupe: GroupeDeNavigation): string {
+  return `navigation.${groupe.cle}.libelle`;
+}
+
+export function cleDeLEntree(groupe: GroupeDeNavigation, entree: EntreeDeNavigation, partie: 'libelle' | 'precision'): string {
+  return `navigation.${groupe.cle}.${entree.chemin.slice(1).replaceAll('/', '.')}.${partie}`;
+}

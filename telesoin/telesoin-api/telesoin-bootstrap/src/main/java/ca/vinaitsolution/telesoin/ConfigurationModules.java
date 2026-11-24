@@ -61,6 +61,10 @@ import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleAuCatalogue;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.TraductionParRessources;
+import ca.vinaitsolution.telesoin.application.libelle.GererLesLibellesDeLInterface;
+import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
+import ca.vinaitsolution.telesoin.domain.libelle.DepotSurchargesDeLibelles;
+import ca.vinaitsolution.telesoin.infrastructure.plateforme.CatalogueDesLibellesParRessources;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.util.List;
@@ -90,7 +94,7 @@ public class ConfigurationModules {
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
                 Set.of("tenant", "journal", "plateforme", "securite", "donnees", "cles", "cyclevie", "documentation",
-                        "soutien"), true)
+                        "soutien", "libelle"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "gouvernance-ia.choisir-moteur", "evenements-securite.consulter",
                         "evenements-securite.observer",
@@ -99,7 +103,9 @@ public class ConfigurationModules {
                         // Devis 16.7 (ADR-0037) : l'établissement voit et décide des accès de soutien.
                         "soutien.consulter", "soutien.decider",
                         // Devis 15.3 (ADR-0038) : réservée à l'exploitation, comme l'activation des modules.
-                        "notes-de-version.rediger")
+                        "notes-de-version.rediger",
+                        // Critère 1.2 (ADR-0087) : les libellés de l'interface, surchargés par l'établissement.
+                        "libelles.administrer")
                 .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
                         // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une
@@ -550,6 +556,18 @@ public class ConfigurationModules {
     public GererLesParametres gererLesParametres(ParametresDEtablissement parametres, DepotParametres depot,
                                                  CatalogueDesModules catalogue, GardeDesModules garde) {
         return new GererLesParametres(parametres, depot, catalogue, garde);
+    }
+
+    /* Critère 1.2 (ADR-0087) : un fichier de libellés incohérent empêche le démarrage. */
+    @Bean
+    public CatalogueDesLibelles catalogueDesLibelles() {
+        return new CatalogueDesLibellesParRessources().charger();
+    }
+
+    @Bean
+    public GererLesLibellesDeLInterface gererLesLibellesDeLInterface(CatalogueDesLibelles catalogue,
+                                                                     DepotSurchargesDeLibelles depot, Clock horloge) {
+        return new GererLesLibellesDeLInterface(catalogue, depot, horloge);
     }
 
     @Bean

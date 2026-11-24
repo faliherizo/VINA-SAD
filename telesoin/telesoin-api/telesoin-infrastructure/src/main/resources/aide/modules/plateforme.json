@@ -74,6 +74,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/libelles-de-l-interface",
+      "titre": "Libellés de l'interface",
+      "pourQui": "Administration des comptes",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Renommer, pour votre établissement seulement, les écrans et les menus de l'interface — le nom d'un menu, d'une entrée et la phrase qui la précise —, en français comme en anglais. Le texte livré avec la plateforme reste la référence : on peut toujours y revenir."
+        },
+        {
+          "titre": "Trouver un libellé",
+          "texte": "Saisissez un mot dans « Rechercher un libellé » puis « Rechercher » : la recherche porte sur la clé, le texte livré et votre texte, sans égard aux accents ni aux majuscules. Chaque ligne montre la clé, puis, pour chaque langue, le texte livré et le vôtre s'il y en a un, avec qui l'a saisi et quand."
+        },
+        {
+          "titre": "Renommer",
+          "texte": "« Modifier » ouvre le champ de la langue choisie. Saisissez le nouveau texte, puis « Enregistrer ». Le menu change au prochain chargement de l'interface, sans redémarrage ; votre propre écran est relu aussitôt. « Revenir au libellé livré » rend le texte d'origine. « Historique » montre chaque changement de la clé, le plus récent d'abord ; rien ne s'y efface."
+        },
+        {
+          "titre": "Règles",
+          "texte": "Un libellé tient sur une ligne, en 200 caractères au plus, et ne contient ni chevron « < > », ni balise, ni entité HTML. Un texte livré qui contient un paramètre entre doubles accolades, comme « {{environnement}} », doit le garder tel quel : l'interface y place la valeur à l'affichage. Seules les clés livrées se renomment."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Opération refusée » : le message dit la règle à respecter — texte vide, trop long, HTML, paramètre perdu ou ajouté. « Aucun libellé ne correspond » : élargissez la recherche ou videz-la. Un menu qui garde l'ancien nom se met à jour au prochain chargement de la page."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/gouvernance-ia",
       "titre": "Gouvernance de l'IA",
       "pourQui": "Administration des comptes",

@@ -299,6 +299,8 @@ public class ConfigurationRoles {
                 de(ROLE_TS_ADMINISTRATION, "Administration de l'établissement", true, PROFIL, LICENCES,
                         "identite.comptes.gerer", "identite.roles.administrer", "referentiel.referentiels.administrer",
                         "plateforme.journal.consulter", "plateforme.parametres.administrer",
+                        // ADR-0087 : les libellés de l'interface de l'établissement.
+                        "plateforme.libelles.administrer",
                         "plateforme.gouvernance-ia.consulter", "plateforme.gouvernance-ia.choisir-moteur",
                         "plateforme.evenements-securite.consulter",
                         "plateforme.evenements-securite.observer", "plateforme.donnees.exporter",

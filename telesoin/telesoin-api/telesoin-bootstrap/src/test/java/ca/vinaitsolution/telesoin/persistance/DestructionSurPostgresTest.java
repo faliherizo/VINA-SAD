@@ -452,6 +452,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             jdbc.update("insert into incompatibilite_permissions (identifiant, etablissement, premiere, seconde, motif, "
                     + "declaree_par, declaree_le) values (?, ?, 'identite.roles.administrer', 'rapports.donnees.extraire', "
                     + "'essai', 'essai', now())", UUID.randomUUID(), etablissement.code());
+            // Critère 1.2 (127) : un libellé de l'interface surchargé, configuration de l'établissement effacée avec lui.
+            jdbc.update("insert into surcharge_de_libelle (identifiant, etablissement, cle, langue, valeur, auteur, "
+                    + "saisie_a) values (?, ?, 'navigation.administration.libelle', 'fr', 'Gestion', 'essai', now())",
+                    UUID.randomUUID(), etablissement.code());
         }
         // DYN-05 : l'établissement qui finit vit à l'heure de Kiritimati (UTC+14), un jour d'avance sur Toronto.
         ZoneId kiritimati = ZoneId.of("Pacific/Kiritimati");
@@ -463,6 +467,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(voisinAvant.get("role_version")).isPositive();
         assertThat(volumes(fin).get("role_version")).isPositive();
         assertThat(volumes(fin).get("incompatibilite_permissions")).isOne();
+        assertThat(volumes(fin).get("surcharge_de_libelle")).isOne();
         String corps = """
                 {"portee":"ETABLISSEMENT","donneePar":"Jean Roy, directeur des ressources informationnelles","recueLe":"%s","finDuContrat":"%s"}
                 """.formatted(LocalDate.now(ZoneId.of("America/Toronto")), LocalDate.now(ZoneId.of("America/Toronto")).minusDays(5));
@@ -736,7 +741,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "service_declare_partenaire", "decision_service_declare",
                         // Critère 6.9 (125) : décisions de réconciliation des saisies de terrain; effacées avec
                         // l'établissement, ou avec l'usager qu'elles nomment.
-                        "reconciliation_de_terrain");
+                        "reconciliation_de_terrain",
+                        // Critère 1.2 (127) : surcharges des libellés de l'interface, en ajout seul; effacées avec
+                        // l'établissement seulement (elles ne nomment aucun usager).
+                        "surcharge_de_libelle");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

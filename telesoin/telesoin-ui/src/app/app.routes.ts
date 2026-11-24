@@ -490,6 +490,14 @@ const declarees: Routes = [
       import('./fonctionnalites/parametres/parametres').then((module) => module.Parametres),
   },
   {
+    // Critère 1.2 (ADR-0087) : les libellés des écrans et des menus, surchargés par l'établissement.
+    path: 'libelles-de-l-interface',
+    title: 'Libellés de l’interface — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/libelles/libelles-de-l-interface').then((module) => module.LibellesDeLInterface),
+  },
+  {
     // Critère 1.3 — paramètres distincts par territoire ou unité administrative (ADR-0024).
     path: 'parametres-locaux',
     title: 'Paramètres par territoire — VINA TÉLÉSOIN',

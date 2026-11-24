@@ -52,6 +52,7 @@ ecran WEB /interfaces
 ecran WEB /interpretations
 ecran WEB /journal
 ecran WEB /lancement-contextuel
+ecran WEB /libelles-de-l-interface
 ecran WEB /listes-d-attente
 ecran WEB /mandats-partenaires
 ecran WEB /mes-acces
@@ -85,6 +86,7 @@ ecran WEB /tableau-bord
 ecran WEB /taches
 ecran WEB /utilisation
 
+http DELETE /api/administration/libelles/{cle}/{langue}
 http DELETE /api/administration/roles/{id}/comptes/{compte}
 http DELETE /api/exploitation/etablissements/{code}/acces-locaux/{compte}
 http DELETE /api/formulaires/usagers/{usager}/saisies/{saisie}
@@ -107,6 +109,8 @@ http GET /api/administration/donnees/cle-du-destinataire
 http GET /api/administration/donnees/demandes
 http GET /api/administration/donnees/export
 http GET /api/administration/donnees/paquets
+http GET /api/administration/libelles
+http GET /api/administration/libelles/{cle}/historique
 http GET /api/administration/parametres
 http GET /api/administration/referentiels
 http GET /api/administration/referentiels/{type}/export
@@ -202,6 +206,7 @@ http GET /api/horaires/equipes/{equipe}/semaine
 http GET /api/horaires/intervenants
 http GET /api/horaires/intervenants/{intervenant}
 http GET /api/horaires/mon-horaire
+http GET /api/interface/libelles
 http GET /api/interfaces/changements-de-situation
 http GET /api/interfaces/messages
 http GET /api/interfaces/messages/{message}
@@ -586,6 +591,7 @@ http POST /api/usagers/{identifiantUsager}/sante/problemes
 http POST /api/usagers/{identifiantUsager}/sante/problemes/{identifiant}/erreur
 http POST /api/usagers/{identifiantUsager}/sante/problemes/{identifiant}/resolution
 http PUT /api/administration/donnees/cle-du-destinataire
+http PUT /api/administration/libelles/{cle}/{langue}
 http PUT /api/administration/parametres/{module}/{cle}
 http PUT /api/administration/referentiels/{type}/valeurs/{id}
 http PUT /api/administration/roles/{id}

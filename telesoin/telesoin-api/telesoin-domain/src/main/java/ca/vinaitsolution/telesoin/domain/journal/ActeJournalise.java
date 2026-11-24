@@ -167,6 +167,13 @@ public enum ActeJournalise {
     SURCHARGER_UN_PARAMETRE("Paramètre d'un territoire ou d'une unité fixé", false),
 
     /*
+     * Libellés de l'interface (critère 1.2 du Devis, ADR-0087). Non cliniques : ils renomment un écran
+     * ou un menu pour tout l'établissement; la trace dit qui a changé ce que tous lisent, et quand.
+     */
+    SURCHARGER_UN_LIBELLE("Libellé de l'interface surchargé pour l'établissement", false),
+    RETABLIR_UN_LIBELLE("Libellé de l'interface rendu à sa valeur livrée", false),
+
+    /*
      * Rattachements (critère 1.3 du Devis). Non cliniques : ils répartissent la charge sans rien écrire
      * au dossier; la trace dit qui a déplacé un usager ou un intervenant d'un territoire à un autre.
      */

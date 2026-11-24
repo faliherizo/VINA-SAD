@@ -612,6 +612,15 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Règles** — Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique. Une valeur est obligatoire et doit respecter les bornes indiquées ; une valeur programmée s'affiche sous « À venir ». « fuseauHoraire » (module plateforme) est le fuseau de l'établissement, par exemple America/Toronto : il fixe le jour où une date d'effet commence et les bornes du journal des accès. Module identite : « connexionInstitutionnelleObligatoire » refuse le mot de passe local au personnel, sauf accès locaux autorisés par l'exploitation ; « verrouillageApresEchecs » et « verrouillageDureeMinutes » règlent le verrouillage ; « sessionInactiviteMinutes » ferme une session inactive ; « reauthentificationApresMinutes » fixe l'ancienneté au-delà de laquelle une action sensible redemande votre identité ; « revalidationInstitutionnelleMinutes » borne la durée d'une session ouverte par le service d'identités. Ces valeurs s'appliquent aux sessions ouvertes après leur date d'effet.
 - **En cas de difficulté** — « Aucun paramètre pour vos modules » : aucun module actif de l'établissement ne déclare de paramètre.
 
+### Écran « Libellés de l'interface » — web, `/libelles-de-l-interface`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Renommer, pour votre établissement seulement, les écrans et les menus de l'interface — le nom d'un menu, d'une entrée et la phrase qui la précise —, en français comme en anglais. Le texte livré avec la plateforme reste la référence : on peut toujours y revenir.
+- **Trouver un libellé** — Saisissez un mot dans « Rechercher un libellé » puis « Rechercher » : la recherche porte sur la clé, le texte livré et votre texte, sans égard aux accents ni aux majuscules. Chaque ligne montre la clé, puis, pour chaque langue, le texte livré et le vôtre s'il y en a un, avec qui l'a saisi et quand.
+- **Renommer** — « Modifier » ouvre le champ de la langue choisie. Saisissez le nouveau texte, puis « Enregistrer ». Le menu change au prochain chargement de l'interface, sans redémarrage ; votre propre écran est relu aussitôt. « Revenir au libellé livré » rend le texte d'origine. « Historique » montre chaque changement de la clé, le plus récent d'abord ; rien ne s'y efface.
+- **Règles** — Un libellé tient sur une ligne, en 200 caractères au plus, et ne contient ni chevron « < > », ni balise, ni entité HTML. Un texte livré qui contient un paramètre entre doubles accolades, comme « {{environnement}} », doit le garder tel quel : l'interface y place la valeur à l'affichage. Seules les clés livrées se renomment.
+- **En cas de difficulté** — « Opération refusée » : le message dit la règle à respecter — texte vide, trop long, HTML, paramètre perdu ou ajouté. « Aucun libellé ne correspond » : élargissez la recherche ou videz-la. Un menu qui garde l'ancien nom se met à jour au prochain chargement de la page.
+
 ### Écran « Gouvernance de l'IA » — web, `/gouvernance-ia`
 
 - **Ouvert à** : Administration des comptes
