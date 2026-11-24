@@ -1,0 +1,347 @@
+# Cas d'essai fonctionnels — Devis, sections 1 à 4
+
+- **Source** : matrice `docs/XX977349-261102/analyse/01_analyse/10_exigences_du_devis.md`, première occurrence de chaque
+  critère 1.x, 2.x, 3.x et 4.x — **29 critères** (19 ✅, 10 🟡 au moment de l'écriture).
+- **Données** : `../donnees/fonctionnelles-sections-01-a-04.json` — une entrée par cas, mêmes identifiants.
+- **Essais** : `sections-01-a-04.spec.ts`, projet Playwright `exigences`, sur l'API simulée
+  (`e2e/librairie/api-simulee.ts`, complétée par `e2e/librairie/fonctionnelles-01-a-04-simulees.ts`).
+- **Portée** : là où `../cas-des-exigences-du-devis.md` se contente d'ouvrir l'écran avec le compte habilité, chaque
+  cas ci-dessous **exerce le comportement exigé** : il agit, puis constate le résultat ou le refus.
+- **Règle commune** : chaque état atteint (écran ouvert, formulaire ouvert, erreur affichée, résultat) passe par
+  axe-core (WCAG 2.2 AA, zéro violation) et par le contrôle de recouvrement (aucun élément n'en recouvre un autre).
+  Les messages de la coquille sont fermés avant de mesurer ou de cliquer de nouveau.
+- **Critère 🟡** : seul ce qui est livré est validé; la ligne « Reste » rappelle ce qui ne l'est pas.
+- **Non applicable (NA)** : une fonction absente ou externe est écrite comme cas « non applicable », avec son motif;
+  l'essai correspondant est déclaré et sauté (`test.skip`) avec ce motif — rien n'est simulé pour la faire passer.
+
+Comptes fictifs de la simulation (`e2e/donnees/comptes.json`) : `intervenant` (inf.tremblay), `pilote`
+(pilote.clinique), `administration`, `inscription`, `usager`, `proche`. Usagers fictifs : `{fiche}` =
+`9629ae7d-c43e-47d5-bb40-74b3af9d01a8` (Boucher, Sophie), `{dossier}` = `44444444-4444-4444-8444-444444444444`,
+`{sante}` = `11111111-1111-4111-8111-111111111111`, `{refuse}` = `22222222-2222-4222-8222-222222222222` (export refusé).
+Demandes fictives : `{urgente}` = `d0000001-…-000000000001`, `{suivie}` = `d0000001-…-000000000002`.
+
+---
+
+## Section 1 — Exigences générales
+
+### 1.1 — Solution et documentation en français · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-1.1-1 | intervenant | Session ouverte | Ouvrir `/agenda` | Document `lang="fr"`, titre « Agenda », navigation principale en français (« Accueil »). |
+| EF-1.1-2 | intervenant | Écran `/agenda` ouvert | Activer « Mode d'emploi de cet écran » | L'aide s'ouvre sur la section de l'écran, titrée « Sur l'écran « Agenda » », en français. |
+| EF-1.1-3 | administration | `/libelles-de-l-interface` | Saisir un libellé contenant du HTML et enregistrer | **Refus** : le message du serveur, en français, dit qu'un libellé est du « texte seul ». |
+| EF-1.1-4 | — | — | Export PDF du guide | **NA** : non livré, à prévoir seulement si l'organisme l'exige (colonne « Reste »). |
+
+### 1.2 — Libellés, listes, règles, formulaires et paramètres configurables sans développement · 🟡
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-1.2-1 | administration | `/referentiels`, type « Types d'intervention » | Ajouter « Visite conjointe » (code saisi en minuscules), puis ajouter un doublon du même code | La valeur apparaît, son code est normalisé en majuscules; **refus** du doublon : « existe déjà ». |
+| EF-1.2-2 | administration | `/libelles-de-l-interface` | Renommer le menu « Administration » en « Gestion », puis revenir au libellé livré | La navigation affiche « Gestion », puis de nouveau « Administration »; l'historique garde les deux gestes. |
+| EF-1.2-3 | administration | `/parametres` | Fixer `motDePasseLongueurMinimale` à 16 maintenant, puis à 20 au 2027-01-01 | « Paramètre fixé », valeur en vigueur 16, valeur à venir 20, « Historique (2) ». |
+| EF-1.2-4 | intervenant | — | Ouvrir `/referentiels` | **Refus** : l'écran d'administration ne s'ouvre pas pour un intervenant. |
+
+Reste : libellés propres à chaque écran encore dans les gabarits; interface servie en français seulement; 2
+énumérations métier codées (`Role`, `NiveauAlerte`); règles hors formulaires limitées; DYN-06.
+
+### 1.3 — Paramètres distincts par territoire ou unité administrative · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-1.3-1 | administration | `/parametres-locaux` | Lire « Charge de cas cible » | Chaque lieu dit sa valeur et sa provenance : « fixée pour le territoire », « valeur de l'établissement ». |
+| EF-1.3-2 | administration | `/parametres-locaux` | Fixer 22 pour « CLSC de Charlesbourg », puis « Revenir à la valeur héritée » | La valeur est « fixée pour l'unité », puis rendue; « Historique de CLSC de Charlesbourg (2) ». |
+| EF-1.3-3 | intervenant | — | Ouvrir `/parametres-locaux` | **Refus** : l'écran ne s'ouvre pas. |
+| EF-1.3-4 | — | — | Limiter l'**accès** au dossier par territoire | **NA** : non fait, attend la réponse à QR-06 (colonne « Reste »). |
+
+---
+
+## Section 2 — Accueil, demandes et orientation
+
+### 2.1 — File de travail filtrable · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-2.1-1 | intervenant | `/demandes` | Lire la file | « Toutes (2) » sélectionné, « Urgentes (1) », « Échues (1) », « Incomplètes (1) »; l'urgente échue (Boucher, Sophie) en tête. |
+| EF-2.1-2 | intervenant | `/demandes` | Filtrer « Assignées (1) », puis « En attente (0) » | Une seule demande (Gagnon, Robert); puis « Aucune demande dans cette catégorie. » |
+| EF-2.1-3 | usager | — | Ouvrir `/demandes` | **Refus** : la file ne s'ouvre pas pour un usager. |
+| EF-2.1-4 | — | — | Filtrer par territoire | **NA** : non offert, la portée reste l'équipe (QR-06). |
+
+### 2.2 — Prioriser, assigner, suspendre, refuser, fermer, rouvrir avec motif et traçabilité · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-2.2-1 | intervenant | Demande `{urgente}` reçue | « Prendre en charge » sans motif; puis « Suspendre » sans motif, puis avec « Hospitalisation de l'usagère » | Prise en charge enregistrée (motif facultatif); **refus** : « « Suspendre » exige un motif »; suspension inscrite à l'historique avec son motif. |
+| EF-2.2-2 | intervenant | Demande `{urgente}` reçue | « Refuser » avec motif « Hors territoire desservi », puis « Rouvrir » avec motif « Adresse corrigée » | Les deux gestes figurent à l'historique, chacun avec son motif. |
+| EF-2.2-3 | intervenant | Demande `{urgente}` | « Changer la priorité » sans motif, puis avec motif; « Assigner » à dr.gagnon | **Refus** : « Le changement de priorité exige un motif. »; puis priorité changée; « Assignation enregistrée. », l'assigné est affiché. |
+| EF-2.2-4 | inscription | Demande `{urgente}` | Ouvrir la demande | **Refus** : la demande se lit, la section « Traiter la demande » n'est pas offerte. |
+
+### 2.3 — Délais réception → assignation → première intervention → prise en charge · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-2.3-1 | pilote | Demande `{suivie}`, première intervention déjà déclarée | Ouvrir la demande | « Jalons et délais » affiche le délai « 1 j 16 h »; « Première intervention » n'est plus proposée. |
+| EF-2.3-2 | pilote | `/rapports` | Produire « Délais des demandes de services », filtrer territoire = CN-EST | Deux lignes, toutes CN-EST; le filtre se retire par son bouton nommé. |
+| EF-2.3-3 | usager | — | Ouvrir `/rapports` | **Refus** : l'écran ne s'ouvre pas. |
+
+### 2.4 — Orientation vers une équipe ou un partenaire, avec suivi de la réponse · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-2.4-1 | intervenant | Demande `{urgente}` | « Orienter » vers « Soutien à domicile Est » avec motif; commenter « Visite possible jeudi » | « Proposée — vers Soutien à domicile Est »; le commentaire figure sous l'orientation. |
+| EF-2.4-2 | intervenant | Orientation proposée | « Accepter » | « Acceptée — vers Soutien à domicile Est »; la demande est confiée à cette équipe; « Orientation acceptée » à l'historique. |
+| EF-2.4-3 | intervenant | Orientation proposée | « Refuser » sans motif, puis avec « Secteur complet » | **Refus** : « Un refus ou un retrait d'orientation exige un motif. »; puis « Refusée — vers Soutien à domicile Est ». |
+| EF-2.4-4 | usager | — | Ouvrir `/mandats-partenaires` | **Refus** : l'écran des mandats ne s'ouvre pas. |
+
+### 2.5 — Listes d'attente par service · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-2.5-1 | pilote | `/listes-d-attente` | Choisir « Soins infirmiers » | Gagnon, Robert inscrit, « 12 jour(s) d'attente ». |
+| EF-2.5-2 | pilote | Liste « Soins infirmiers » | Changer la priorité en « Urgente » sans motif, puis avec « Proche aidant épuisé »; ouvrir l'historique | **Refus** : « exige un motif »; puis « Urgente »; historique « Inscription à Régulière », « Régulière → Urgente ». |
+| EF-2.5-3 | pilote | Liste « Soins infirmiers » | Sortir Gagnon, Robert avec le motif « Prise en charge » | « Aucune demande n'attend pour ce service. » |
+| EF-2.5-4 | usager | — | Ouvrir `/listes-d-attente` | **Refus** : l'écran ne s'ouvre pas. |
+
+### 2.6 — Transmission à I-CLSC · 🟡
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-2.6-1 | pilote | `/interfaces` | Lire le tableau de suivi | Le flux `iclsc` est listé, direction « Sortant », source TELESOIN : la transmission est suivie comme les flux entrants. |
+| EF-2.6-2 | intervenant | — | Ouvrir `/interfaces` | **Refus** : le suivi des interfaces ne s'ouvre pas. |
+| EF-2.6-3 | — | — | Dépôt nocturne des lots TSI1 par SFTP | **NA** : traitement serveur sans écran, prouvé par `TransmissionICLSCSurPostgresTest`; l'essai contre I-CLSC réel est externe (QR-24). |
+
+Reste : format, transport et nomenclature réels d'I-CLSC (QR-24); essai contre l'environnement d'I-CLSC.
+
+### 2.7 — Continuité des suivis lors d'un changement d'intervenant · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-2.7-1 | pilote | `/continuite` | Remplacer inf.tremblay le 2026-11-25 à 09:00 par inf.gagnon, sans puis avec motif d'acceptation | Les remplaçants bloqués ne sont pas proposés; **refus** : « acceptez les avertissements »; puis l'intervention passe (1 restante). |
+| EF-2.7-2 | pilote | `/continuite` | Transfert en bloc de inf.tremblay à inf.tremblay, puis à inf.gagnon, aperçu, puis transfert | **Refus** : « d'un intervenant à un autre »; aperçu : tâches et plan passent, « 4 élément(s) passent, 1 reste(nt) en place »; transfert inscrit aux transferts récents. |
+| EF-2.7-3 | intervenant | — | Ouvrir `/continuite` | **Refus** : renvoyé à l'accueil (« Bonjour »). |
+
+---
+
+## Section 3 — Dossier de l'usager
+
+### 3.1 — Création ou rapprochement depuis l'index patient, prévention des doublons · 🟡
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-3.1-1 | pilote | `/doublons-d-usagers`, doublon proposé par l'index | Tenter de fusionner sans motif, puis avec « Même personne à l'index » | **Refus** : « Fusionner » reste désactivé sans motif; puis « Aucun doublon à décider. » |
+| EF-3.1-2 | pilote | Fusion déjà décidée | Annuler la fusion avec le motif « Deux personnes : jumeaux » | « Fusion annulée ». |
+| EF-3.1-3 | intervenant | `/registre-usagers`, onglet « Dossier clinique » | Chercher, puis comparer une fiche déjà au registre | « Déjà au registre »; les écarts sont montrés champ par champ avant tout rapatriement. |
+| EF-3.1-4 | intervenant | `/registre-usagers`, « Nouvelle fiche » | Saisir un NAM qui ne passe pas la clé, puis un NAM valide | **Refus** : « ne passe pas la clé de contrôle », création désactivée; puis activée. |
+
+Reste : essai contre l'index régional (QR-24, externe); identifiants I-CLSC reçus d'I-CLSC.
+
+### 3.2 — Fiche usager · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-3.2-1 | intervenant | Fiche `{fiche}` | Lire la fiche | Nom, NAM « BOUS-7306-2012 », dossier « D-2026-0173 », langue « Français », personne-ressource « Julie Boucher », identifiant source « ICLSC-0173 », section allergies. |
+| EF-3.2-2 | intervenant | Fiche `{fiche}` | Modifier la municipalité en « Percé », enregistrer | « Fiche enregistrée. », l'adresse affichée contient Percé. |
+| EF-3.2-3 | inscription | Fiche `{fiche}` | Lire la fiche | La fiche se modifie, mais **refus** de lire la santé : « Réservé à qui consulte le dossier de santé. » |
+| EF-3.2-4 | proche | — | Ouvrir `/registre-usagers` | **Refus** : le registre ne s'ouvre pas. |
+
+### 3.3 — Recherche multicritère · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-3.3-1 | intervenant | Recherche détaillée ouverte | Rechercher sans critère | **Refus** : « Précisez au moins un critère. » |
+| EF-3.3-2 | intervenant | Recherche détaillée ouverte | Numéro de dossier « d-2026-0173 » + adresse « Gaspé » | « 1 usager(s) trouvé(s). »; le lien mène à la fiche. |
+| EF-3.3-3 | intervenant | Recherche détaillée ouverte | Nom « zzz » | « Aucun usager ne répond à tous ces critères. » |
+| EF-3.3-4 | usager | — | Ouvrir `/registre-usagers` | **Refus** : la recherche ne s'ouvre pas. |
+
+### 3.4 — Historique des modifications (auteur, date, heure) · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-3.4-1 | pilote | Fiche `{fiche}` | Ouvrir l'historique de la fiche | « Version 1 », « par agent.inscription », colonnes « Avant » / « Après ». |
+| EF-3.4-2 | intervenant | Fiche `{fiche}` | Modifier la municipalité, puis ouvrir l'historique | Une « Version 2 » porte la nouvelle adresse. |
+| EF-3.4-3 | intervenant | Dossier `{sante}` | Ouvrir l'historique du dossier | Rubriques « Coordonnées », « Personne ressource »; « Téléphone modifié » par adm.leblanc. |
+
+### 3.5 — Consignes de sécurité mises en évidence · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-3.5-1 | intervenant | Fiche `{fiche}` | Lire la fiche, puis le dossier de santé | Bandeau « consignes de sécurité en vigueur » (« Intervention à deux », « Chien non attaché ») en tête des deux écrans. |
+| EF-3.5-2 | intervenant | Fiche `{fiche}` | Ajouter « Escalier extérieur sans rampe » (Risque au domicile) | « Consigne de sécurité enregistrée. », visible au bandeau. |
+| EF-3.5-3 | intervenant | Fiche `{fiche}` | Retirer « Chien non attaché » avec le motif « Chien donné » | « Retirée par inf.tremblay … : Chien donné »; la consigne quitte le bandeau, reste lisible. |
+| EF-3.5-4 | inscription | Fiche `{fiche}` | Lire la fiche | **Refus** : « Ajouter une consigne » n'est pas offert. |
+
+### 3.6 — Vue chronologique et filtres · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-3.6-1 | intervenant | Dossier `{sante}` | Ouvrir la chronologie; déplier « Visite à domicile » | Cinq éléments dans l'ordre; « Note tardive » signalée; le détail se déplie sur place. |
+| EF-3.6-2 | intervenant | Chronologie | Filtrer par rubrique « Plan d'intervention », puis par texte introuvable | Un seul élément (PTI version 2); puis « Aucun élément au dossier ne correspond à ces filtres. » |
+| EF-3.6-3 | intervenant | Chronologie | Filtrer par acte « Bain », puis par service « Soins infirmiers » | « Soins infirmiers — Réalisé » seul, actes « Bain, Pansement »; puis deux éléments. |
+| EF-3.6-4 | intervenant | Chronologie | Période du 2026-11-20 au 2026-11-01 | **Refus** : la date de fin est marquée invalide (`aria-invalid`). |
+
+### 3.7 — Pièces jointes selon les droits · 🟡
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-3.7-1 | intervenant | Dossier de santé `{sante}`, aucune pièce | Joindre une image JPEG comme « Document clinique » | **Refus** : « n'accepte pas ce format de fichier »; rien n'est joint. |
+| EF-3.7-2 | intervenant | Idem | Joindre `resume.pdf` titré « Résumé de sortie », puis le télécharger | La pièce est listée; le téléchargement rend `resume.pdf`. |
+| EF-3.7-3 | intervenant | Une pièce jointe | La retirer avec le motif « Mauvais usager » | « Retirée par inf.tremblay »; plus de téléchargement offert. |
+| EF-3.7-4 | pilote | Dossier de santé `{sante}` | Lire les pièces | **Refus** : lecture seule, « Joindre au dossier » n'est pas offert. |
+
+Reste : stockage réel (QR-19, externe); conservation par catégorie; antivirus à l'entrepôt.
+
+### 3.8 — Export complet du dossier · 🟡
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-3.8-1 | pilote | Fiche `{fiche}` | « Exporter le dossier » (archive) | Fichier `dossier-{fiche}-2026-11-20.zip`; « Dossier exporté » avec l'empreinte SHA-256 de l'archive. |
+| EF-3.8-2 | pilote | Fiche `{fiche}` | Choisir FHIR R4, exporter | Fichier `….fhir.json`; empreinte du Bundle annoncée. |
+| EF-3.8-3 | pilote | Fiche `{refuse}` | Exporter | **Refus** en clair : « L'export du dossier a échoué », « Vous n'avez pas la permission d'exporter ce dossier ». |
+| EF-3.8-4 | intervenant | Fiche `{fiche}` | Lire la fiche | **Refus** : « Exporter le dossier » n'est pas offert. |
+
+Reste : format d'archivage à confirmer (PDF/A, FHIR, CDA); règles d'archivage de l'établissement non paramétrées.
+
+---
+
+## Section 4 — Documentation clinique
+
+### 4.1 — Documentation selon le rôle et le champ d'exercice · 🟡
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.1-1 | administration | `/regles-de-consignation` | Définir une règle pour un formulaire retiré, puis pour « Grille de risque de chute » | **Refus** : « n'existe pas au catalogue »; puis la règle est listée. |
+| EF-4.1-2 | intervenant | Dossier `{dossier}`, un seul type de note permis | Lire la liste « Nature » | Seul « Appel téléphonique » est proposé. |
+| EF-4.1-3 | intervenant | Dossier `{dossier}`, aucun type permis | Lire le bloc de consignation | « Aucun type de note ne vous est permis ». |
+| EF-4.1-4 | intervenant | — | Ouvrir `/regles-de-consignation` | **Refus** : l'écran ne s'ouvre pas. |
+
+Reste : éléments du dossier de santé sous leur seule permission, sans règle par champ d'exercice.
+
+### 4.2 — Plans (PTI, PI, PII, PSI…) · 🟡
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.2-1 | intervenant | `/plans-d-intervention` | Ouvrir les plans de Boucher, Sophie, lire « PTI — soins de plaie » | « Version 2 — En vigueur », « Version 1 — Remplacée », « 1 ajouté, 1 modifié ». |
+| EF-4.2-2 | intervenant | Ouverture d'un plan | PTI avec un partenaire hors établissement, puis PSI | **Refus** : « n'engage pas de partenaire hors de l'établissement »; le PSI s'enregistre en version 1, partenaire nommé. |
+| EF-4.2-3 | intervenant | PTI lu | Réviser : élément 1 atteint, élément 2 cessé (motif) | « Version 3 enregistrée. », « 1 atteint, 1 cessé ». |
+| EF-4.2-4 | pilote | PTI lu | Lire | **Refus** : ni « Ouvrir un plan » ni « Réviser le plan ». |
+
+Reste : gabarits normés non confirmés; lecture mobile (lot F); lien plan → demande opaque.
+
+### 4.3 — Formulaires configurables (obligatoires, listes, calculs, conditions, validations croisées) · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.3-1 | pilote | `/questionnaires`, « Essoufflement quotidien » | Ajouter une section et la validation croisée `somme(SURFACE) <= 30`, enregistrer | « Sections et validations enregistrées. » |
+| EF-4.3-2 | intervenant | Dossier `{dossier}`, « Suivi des plaies » ouvert | Deux plaies de 12 et 25 cm², finaliser | Calcul « 37 »; **refus** : « La surface totale dépasse 30 cm² ». |
+| EF-4.3-3 | intervenant | Idem | Corriger à 15, cocher « Écoulement », remplir le champ apparu, finaliser | Le champ conditionnel « Avis demandé au médecin (obligatoire) » apparaît; la fiche est finalisée. |
+| EF-4.3-4 | usager | — | Ouvrir `/questionnaires` | **Refus** : la conception ne s'ouvre pas. |
+
+### 4.4 — Préremplissage avec provenance · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.4-1 | intervenant | Dossier `{dossier}` | Ouvrir « Suivi des plaies » | Date de naissance préremplie « 1940-03-01 », « Prérempli depuis : Date de naissance (fiche de l'usager) », liée au champ; âge calculé « 86 ». |
+| EF-4.4-2 | intervenant | Saisie préremplie | Compléter et finaliser | La fiche relue porte « prérempli depuis ». |
+
+### 4.5 — Saisie progressive, brouillon, reprise · 🟡
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.5-1 | intervenant | Dossier `{dossier}` | Écrire une note, attendre, recharger, reprendre le brouillon | « Brouillon enregistré à »; après rechargement, « Brouillon repris » avec le texte. |
+| EF-4.5-2 | intervenant | Note non enregistrée | Quitter l'écran | Boîte « Quitter sans perdre votre note ? »; « Rester sur la page » garde la saisie. |
+| EF-4.5-3 | intervenant | « Suivi des plaies » ouvert | Saisir, recharger, reprendre, abandonner | « Saisies en cours » après rechargement; valeur reprise; « abandonnée ». |
+| EF-4.5-4 | — | — | Brouillon chiffré sur appareil réel (Keychain, Keystore) | **NA** : démonstration sur appareil réel, hors navigateur (colonne « Reste »). |
+
+### 4.6 — Notes tardives, addendas, corrections sans masquer l'original · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.6-1 | intervenant | Une note tardive avec addenda | Lire la note; ouvrir « Ajouter un addenda » vide, puis le remplir | « Note tardive », « 2 jours après », addenda listé; bouton désactivé sans texte; l'addenda envoyé est le texte saisi. |
+| EF-4.6-2 | intervenant | Note dont la correction exige un motif | « Rectifier » sans motif, puis avec motif | Le texte original reste affiché dans la boîte; **refus** : « Rectifier » désactivé sans motif; puis envoi du texte et du motif. |
+| EF-4.6-3 | intervenant | Une note et ses deux rectifications | Lire les notes | L'originale reste listée, sans motif; la rectification dit son motif. |
+
+### 4.7 — Correction associée à son auteur, sa date et son motif · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.7-1 | intervenant | Fiche « Grille de risque de chute » remplie | Corriger sans motif, puis avec « Chute rapportée par la fille » | **Refus** : « Le motif de la correction est obligatoire pour ce formulaire. »; puis « Corrigée par une fiche plus récente », l'originale lisible. |
+| EF-4.7-2 | intervenant | Rectifications ancienne et motivée | Lire les notes | « Motif : Symptôme omis à la saisie »; « Motif : non consigné (antérieur) ». |
+| EF-4.7-3 | intervenant | Note à motif facultatif | Rectifier sans motif | L'envoi porte `motif: null` : la règle configurée l'autorise. |
+
+### 4.8 — Signature, approbation, cosignature · 🟡
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.8-1 | intervenant | PTI à signer | « Signer le document », confirmer son identité | « Signé — cosignature attendue », signataire et empreinte SHA-256 affichés. |
+| EF-4.8-2 | pilote | `/signatures` | Ouvrir « Évaluation de plaie », cosigner | « Cosignature faite par Marc Pilote ». |
+| EF-4.8-3 | pilote | Document à cosigner | Refuser sans motif, puis avec « Objectif imprécis » | **Refus** : « Indiquez le motif du refus »; puis « Refusé — à corriger par ajout ». |
+| EF-4.8-4 | administration | `/signatures/regles` | Publier une règle sans motif, puis avec motif | **Refus** : « Indiquez le motif du changement »; puis la version publiée est listée. |
+
+Reste : niveau de signature au sens de la LCCJTI non décidé; démonstration sur la pile réelle.
+
+### 4.9 — Outils selon profession, rôle, service, programme, territoire, contexte · 🟡
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.9-1 | intervenant | Ouverture d'un plan | Lire les types non proposés; déclarer le contexte « Visite à domicile » | Le PI n'est pas proposé, avec sa raison; le PII devient proposé. |
+| EF-4.9-2 | pilote | `/plans-d-intervention`, ciblage | Cibler le PTI (infirmière, téléconsultation); puis un code inconnu | Le ciblage est listé; **refus** : « PLOMBIER » nommé dans le message. |
+| EF-4.9-3 | intervenant | Dossier `{dossier}` | Lire les gabarits de note, déclarer le contexte « DOMICILE » | 2 gabarits, puis 3 : « Visite à domicile — constat et suite » n'apparaît qu'avec le contexte. |
+| EF-4.9-4 | intervenant | Dossier `{dossier}` | Chercher « Suivi des plaies » avant et après le contexte « DOMICILE » | Absent avant, proposé après. |
+
+Reste : validation par l'organisme de la profession déclarée au profil.
+
+### 4.10 — Créer, modifier, tester, publier, versionner, retirer les outils cliniques · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.10-1 | pilote | `/questionnaires`, « Essoufflement quotidien » | Essayer en bac à sable avec une date de naissance | « Verdict du serveur » nommant le calcul « AGE ». |
+| EF-4.10-2 | pilote | Version 1 publiée | Retirer la version 1 avec le motif « Remplacée par l'échelle validée » | « Version 1 retirée », motif conservé. |
+| EF-4.10-3 | pilote | `/questionnaires`, gabarits de notes | Définir « Évaluation du risque de chute », puis le retirer | « version 1 », puis « version 2) — retiré ». |
+
+### 4.11 — Évolution des plans dans le temps · ✅
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-4.11-1 | intervenant | PTI lu | « Lire la version 1 » | « Version 1 — Remplacée, en vigueur le … ». |
+| EF-4.11-2 | intervenant | PTI lu | Comparer la version 1 à la version 2 | « Modifié : Cicatrisation complète de la plaie », l'avant et l'après de l'objectif, « Ajouté : Prévenir les chutes à domicile ». |
+| EF-4.11-3 | intervenant | PTI révisé (version 3) | Comparer la version 2 à la version 3 | « Atteint : … », « Cessé : … », « Motif de cessation — avant : (vide); après : Hébergement en CHSLD ». |
+
+---
+
+## Synthèse — critère → cas → résultat
+
+Résultat : ✅ = essai exécuté et vert; NA = non applicable, essai déclaré et sauté avec son motif. Colonne remplie
+à l'exécution des essais (« à exécuter » tant qu'ils ne l'ont pas été).
+
+| Critère | État matrice | Cas | Résultat |
+|---|---|---|---|
+| 1.1 | ✅ | EF-1.1-1 à 3; EF-1.1-4 (NA) | à exécuter |
+| 1.2 | 🟡 | EF-1.2-1 à 4 | à exécuter |
+| 1.3 | ✅ | EF-1.3-1 à 3; EF-1.3-4 (NA) | à exécuter |
+| 2.1 | ✅ | EF-2.1-1 à 3; EF-2.1-4 (NA) | à exécuter |
+| 2.2 | ✅ | EF-2.2-1 à 4 | à exécuter |
+| 2.3 | ✅ | EF-2.3-1 à 3 | à exécuter |
+| 2.4 | ✅ | EF-2.4-1 à 4 | à exécuter |
+| 2.5 | ✅ | EF-2.5-1 à 4 | à exécuter |
+| 2.6 | 🟡 | EF-2.6-1, 2; EF-2.6-3 (NA) | à exécuter |
+| 2.7 | ✅ | EF-2.7-1 à 3 | à exécuter |
+| 3.1 | 🟡 | EF-3.1-1 à 4 | à exécuter |
+| 3.2 | ✅ | EF-3.2-1 à 4 | à exécuter |
+| 3.3 | ✅ | EF-3.3-1 à 4 | à exécuter |
+| 3.4 | ✅ | EF-3.4-1 à 3 | à exécuter |
+| 3.5 | ✅ | EF-3.5-1 à 4 | à exécuter |
+| 3.6 | ✅ | EF-3.6-1 à 4 | à exécuter |
+| 3.7 | 🟡 | EF-3.7-1 à 4 | à exécuter |
+| 3.8 | 🟡 | EF-3.8-1 à 4 | à exécuter |
+| 4.1 | 🟡 | EF-4.1-1 à 4 | à exécuter |
+| 4.2 | 🟡 | EF-4.2-1 à 4 | à exécuter |
+| 4.3 | ✅ | EF-4.3-1 à 4 | à exécuter |
+| 4.4 | ✅ | EF-4.4-1, 2 | à exécuter |
+| 4.5 | 🟡 | EF-4.5-1 à 3; EF-4.5-4 (NA) | à exécuter |
+| 4.6 | ✅ | EF-4.6-1 à 3 | à exécuter |
+| 4.7 | ✅ | EF-4.7-1 à 3 | à exécuter |
+| 4.8 | 🟡 | EF-4.8-1 à 4 | à exécuter |
+| 4.9 | 🟡 | EF-4.9-1 à 4 | à exécuter |
+| 4.10 | ✅ | EF-4.10-1 à 3 | à exécuter |
+| 4.11 | ✅ | EF-4.11-1 à 3 | à exécuter |
+| **Total** | 19 ✅ · 10 🟡 | **106 cas**, dont 5 NA | à exécuter |
