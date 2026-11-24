@@ -667,12 +667,19 @@ public class ConfigurationCasDUtilisation {
                 sources, horloge);
     }
 
-    /** Volet des modèles de paramétrage (DYN-06) : les formulaires publiés se capturent en brouillons. */
+    /*
+     * Volet des modèles de paramétrage (DYN-06) : les formulaires publiés se capturent en brouillons, avec leur
+     * définition enrichie (US-453), vérifiée dans la cible — sources déclarées, codes d'applicabilité connus.
+     */
     @Bean
     public FormulairesDansLesModeles formulairesDansLesModeles(DepotRedactionQuestionnaires depot,
                                                                DepotProvenanceQuestionnaires depotProvenance,
-                                                               Clock horloge) {
-        return new FormulairesDansLesModeles(depot, depotProvenance, horloge);
+                                                               CatalogueDesSourcesDuDossier sources,
+                                                               ConsulterLesReferentiels referentiels,
+                                                               DepotOrganisation organisation, Clock horloge) {
+        return new FormulairesDansLesModeles(depot, depotProvenance, new FormulairesDansLesModeles.Verifications(
+                sources, new ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage(referentiels,
+                organisation)), horloge);
     }
 
     @Bean
