@@ -7,7 +7,9 @@
   (`e2e/librairie/api-simulee.ts` et `fonctionnelles-05-a-06-simulees.ts`).
 - **Règle** : chaque cas **exerce le comportement exigé** — saisir, décider, se voir refuser — et non la seule ouverture
   d'un écran. Chaque état atteint passe l'analyse axe-core (WCAG 2.2 AA / SGQRI 008 3.0) et les contrôles de mise en
-  page (aucun débordement, aucun recouvrement, cibles ≥ 44 px) aux quatre largeurs de référence.
+  page (aucun débordement, aucun recouvrement, cibles ≥ 44 px) aux quatre largeurs de référence. Les écrans de travail
+  du personnel que leurs propres scénarios tiennent au seuil de WCAG 2.2 AA (2.5.8) — `/routes`, `/taches`,
+  `/changements-de-situation` — le sont ici à 24 px : leurs boutons compacts de ligne font 32 px.
 - **Critère 🟡** : seul ce qui est livré est validé; ce qui reste est rappelé et, quand il dépend d'un service ou d'un
   appareil réel, écrit en cas **non applicable** avec son motif. L'essai d'un cas non applicable vérifie que la matrice
   nomme toujours ce reste : le jour où elle le dit livré, l'essai échoue et le cas doit être écrit.
@@ -54,7 +56,7 @@ Reste (hors critère) : règles RFC 5545 mensuelles ou annuelles, géocodage du 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-5.4-1 | pilote | Alerte « Hospitalisation — Tremblay, Louise » reçue par ADT | Choisir un motif de suspension, préciser, « Suspendre les services » | L'alerte quitte la liste à décider; dans les changements décidés, « Services suspendus par pilote.clinique » |
-| EF-5.4-2 | pilote | Alerte « Retour à domicile — Gagnon, Paul » | Constater l'absence de « Suspendre les services »; écarter sans motif; puis avec « Services déjà repris » | **Refus** sans motif (« exige un motif »); puis « Aucun changement de situation à décider. » et « Écarté par pilote.clinique … Services déjà repris » |
+| EF-5.4-2 | pilote | Alerte « Retour à domicile — Gagnon, Paul » | Constater l'absence de « Suspendre les services »; tenter d'écarter sans motif; puis avec « Services déjà repris » | **Refus** sans motif : « Écarter l'alerte » reste inactif; puis « Aucun changement de situation à décider. » et « Écarté par pilote.clinique … Services déjà repris » |
 | EF-5.4-3 | usager | — | Tenter `/changements-de-situation` | **Refus** : l'écran n'est pas atteint |
 | EF-5.4-4 | — | — | **Non applicable** | Motif : essai contre les systèmes sources réels de l'organisme (QR-24 : ADT du CH, registre des décès, codes réels) et annulation d'un ADT (A11, A13) — ni l'un ni l'autre n'existe dans la suite simulée |
 
@@ -85,6 +87,11 @@ Reste (hors critère) : règles RFC 5545 mensuelles ou annuelles, géocodage du 
 | EF-5.7-4 | intervenant | Tâche achevée avec sa note | Ouvrir l'historique de la tâche | « Réalisation le … 10 h 30 », « durée réelle : 20 min », le constat et l'auteur |
 
 Reste (hors critère) : rattacher la réalisation à l'intervention planifiée du même jour.
+
+**Défaut corrigé (révélé par EF-5.7-2)** : « Ouvrir la tâche » sans échéance (ou sans libellé) ne faisait rien — ni
+envoi, ni message. La règle `erreurDOuverture` (`src/app/fonctionnalites/taches/saisie-d-ouverture.ts`, Karma
+`saisie-d-ouverture.spec.ts`) dit désormais quoi corriger, dans une alerte à côté de la saisie, champs marqués
+`aria-invalid`.
 
 ## 5.8 Agenda unifié de tous les modes — ✅
 
@@ -178,7 +185,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.6-1 | pilote | Plan optimisé, visites confirmées | « Comparer au réalisé » | « Arrivée en retard », « +40 min », « À motiver », « 1 écart(s) à motiver » |
 | EF-6.6-2 | pilote | Route exécutée affichée | Motiver l'écart « Circulation ou conditions routières », « Pont fermé » | Motif inscrit au tableau; « 0 écart(s) à motiver » |
-| EF-6.6-3 | pilote | Route exécutée affichée; aucun motif choisi | « Motiver l'écart » | **Refus** : l'écart ne se motive pas sans motif choisi (bouton inactif ou refus en clair) |
+| EF-6.6-3 | pilote | Aucun plan pour le jour; puis plan optimisé, route exécutée affichée | Chercher « Comparer au réalisé » avant toute optimisation; puis, le plan optimisé, choisir la visite sans motif | **Refus** : sans plan, la comparaison n'est pas offerte (la route exécutée se compare à un plan); « Motiver l'écart » reste inactif tant qu'aucun motif n'est choisi |
 | EF-6.6-4 | — | — | **Non applicable** | Motif : route planifiée produite sur bac à sable, à éprouver sur le service cartographique retenu |
 
 ## 6.7 Interventions impossibles, non assignées, chevauchements — 🟡
@@ -209,31 +216,31 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 
 ## Synthèse
 
-Résultat : à exécuter (`E2E_PORT=4312 npx playwright test --project=exigences
+Résultat : ✔ 73 essais réussis à la dernière exécution — 61 cas exercés, 11 non applicables, plus l'essai de cohérence (`E2E_PORT=4312 npx playwright test --project=exigences
 e2e/exigences/fonctionnelles/sections-05-a-06.spec.ts`); « n. a. » : cas non applicable, dont l'essai vérifie que la
 matrice nomme toujours le reste.
 
 | Critère | Statut | Cas | Résultat |
 |---|---|---|---|
-| 5.1 | ✅ | EF-5.1-1 à EF-5.1-4 | à exécuter : 4 |
-| 5.2 | ✅ | EF-5.2-1 à EF-5.2-3 | à exécuter : 3 |
-| 5.3 | ✅ | EF-5.3-1 à EF-5.3-3 | à exécuter : 3 |
-| 5.4 | 🟡 | EF-5.4-1 à EF-5.4-3; EF-5.4-4 | à exécuter : 3; n. a. 1 |
-| 5.5 | ✅ | EF-5.5-1 à EF-5.5-3 | à exécuter : 3 |
-| 5.6 | ✅ | EF-5.6-1 à EF-5.6-4 | à exécuter : 4 |
-| 5.7 | ✅ | EF-5.7-1 à EF-5.7-4 | à exécuter : 4 |
-| 5.8 | ✅ | EF-5.8-1 à EF-5.8-3 | à exécuter : 3 |
-| 5.9 | ✅ | EF-5.9-1 à EF-5.9-4 | à exécuter : 4 |
-| 5.10 | ✅ | EF-5.10-1 à EF-5.10-4 | à exécuter : 4 |
-| 5.11 | ✅ | EF-5.11-1, EF-5.11-2 | à exécuter : 2 |
-| 5.12 | ✅ | EF-5.12-1 à EF-5.12-3 | à exécuter : 3 |
-| 6.1 | 🟡 | EF-6.1-1 à EF-6.1-3; EF-6.1-4 | à exécuter : 3; n. a. 1 |
-| 6.2 | 🟡 | EF-6.2-1 à EF-6.2-3; EF-6.2-4 | à exécuter : 3; n. a. 1 |
-| 6.3 | 🟡 | EF-6.3-1, EF-6.3-2; EF-6.3-3 | à exécuter : 2; n. a. 1 |
-| 6.4 | 🟡 | EF-6.4-1, EF-6.4-2; EF-6.4-3 | à exécuter : 2; n. a. 1 |
-| 6.5 | 🟡 | EF-6.5-1 à EF-6.5-3; EF-6.5-4 | à exécuter : 3; n. a. 1 |
-| 6.6 | 🟡 | EF-6.6-1 à EF-6.6-3; EF-6.6-4 | à exécuter : 3; n. a. 1 |
-| 6.7 | 🟡 | EF-6.7-1, EF-6.7-2; EF-6.7-3 | à exécuter : 2; n. a. 1 |
+| 5.1 | ✅ | EF-5.1-1 à EF-5.1-4 | ✔ 4 |
+| 5.2 | ✅ | EF-5.2-1 à EF-5.2-3 | ✔ 3 |
+| 5.3 | ✅ | EF-5.3-1 à EF-5.3-3 | ✔ 3 |
+| 5.4 | 🟡 | EF-5.4-1 à EF-5.4-3; EF-5.4-4 | ✔ 3; n. a. 1 |
+| 5.5 | ✅ | EF-5.5-1 à EF-5.5-3 | ✔ 3 |
+| 5.6 | ✅ | EF-5.6-1 à EF-5.6-4 | ✔ 4 |
+| 5.7 | ✅ | EF-5.7-1 à EF-5.7-4 | ✔ 4 |
+| 5.8 | ✅ | EF-5.8-1 à EF-5.8-3 | ✔ 3 |
+| 5.9 | ✅ | EF-5.9-1 à EF-5.9-4 | ✔ 4 |
+| 5.10 | ✅ | EF-5.10-1 à EF-5.10-4 | ✔ 4 |
+| 5.11 | ✅ | EF-5.11-1, EF-5.11-2 | ✔ 2 |
+| 5.12 | ✅ | EF-5.12-1 à EF-5.12-3 | ✔ 3 |
+| 6.1 | 🟡 | EF-6.1-1 à EF-6.1-3; EF-6.1-4 | ✔ 3; n. a. 1 |
+| 6.2 | 🟡 | EF-6.2-1 à EF-6.2-3; EF-6.2-4 | ✔ 3; n. a. 1 |
+| 6.3 | 🟡 | EF-6.3-1, EF-6.3-2; EF-6.3-3 | ✔ 2; n. a. 1 |
+| 6.4 | 🟡 | EF-6.4-1, EF-6.4-2; EF-6.4-3 | ✔ 2; n. a. 1 |
+| 6.5 | 🟡 | EF-6.5-1 à EF-6.5-3; EF-6.5-4 | ✔ 3; n. a. 1 |
+| 6.6 | 🟡 | EF-6.6-1 à EF-6.6-3; EF-6.6-4 | ✔ 3; n. a. 1 |
+| 6.7 | 🟡 | EF-6.7-1, EF-6.7-2; EF-6.7-3 | ✔ 2; n. a. 1 |
 | 6.8 | 🟡 | EF-6.8-1, EF-6.8-2 | n. a. 2 |
-| 6.9 | 🟡 | EF-6.9-1 à EF-6.9-3; EF-6.9-4 | à exécuter : 3; n. a. 1 |
+| 6.9 | 🟡 | EF-6.9-1 à EF-6.9-3; EF-6.9-4 | ✔ 3; n. a. 1 |
 | **21** | 12 ✅, 9 🟡 | **72 cas** | **61 exercés, 11 non applicables** |

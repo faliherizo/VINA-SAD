@@ -23,6 +23,7 @@ import {
 } from './service-taches';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Horloge } from '../../noyau/horloge';
+import { erreurDOuverture } from './saisie-d-ouverture';
 import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
 
 /**
@@ -117,14 +118,20 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
 
           <label class="ts-champ">
             <span class="ts-champ__intitule">Ce qu'il y a à faire</span>
-            <input #libelle type="text" class="ts-champ__controle" autocomplete="off" required />
+            <input #libelle type="text" class="ts-champ__controle" autocomplete="off" required
+                   [attr.aria-invalid]="erreurDOuverture() ? true : null" />
           </label>
 
           <label class="ts-champ">
             <span class="ts-champ__intitule">Échéance</span>
-            <input #echeance type="date" class="ts-champ__controle" required />
+            <input #echeance type="date" class="ts-champ__controle" required
+                   [attr.aria-invalid]="erreurDOuverture() ? true : null" />
           </label>
         </div>
+
+        @if (erreurDOuverture(); as erreur) {
+          <p class="realisation__erreur" role="alert">{{ erreur }}</p>
+        }
 
         <div class="formulaire__actions">
           <button type="button" class="ts-bouton" (click)="basculerLeFormulaire()">Annuler</button>
@@ -810,7 +817,11 @@ export class Taches implements OnInit {
     void this.service.rafraichir();
   }
 
+  /** Ce qui empêche d'ouvrir la tâche, dit à côté de la saisie (Devis 5.7); `null` tant que rien n'est refusé. */
+  protected readonly erreurDOuverture = signal<string | null>(null);
+
   protected basculerLeFormulaire(): void {
+    this.erreurDOuverture.set(null);
     this.formulaire.update((ouvert) => !ouvert);
   }
 
@@ -819,7 +830,9 @@ export class Taches implements OnInit {
 
   protected async ouvrir(libelle: HTMLInputElement, echeance: HTMLInputElement): Promise<void> {
     const usager = this.usagerChoisi();
-    if (!usager || !libelle.value.trim() || !echeance.value) {
+    const erreur = erreurDOuverture(libelle.value, echeance.value);
+    this.erreurDOuverture.set(erreur);
+    if (!usager || erreur) {
       return;
     }
 

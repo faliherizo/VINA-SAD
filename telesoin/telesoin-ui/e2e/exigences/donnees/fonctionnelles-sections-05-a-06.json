@@ -1,0 +1,4828 @@
+{
+  "source": "docs/XX977349-261102/analyse/01_analyse/10_exigences_du_devis.md",
+  "cas_decrits_dans": "e2e/exigences/fonctionnelles/cas-sections-05-a-06.md",
+  "criteres": [
+    {
+      "id": "5.1",
+      "titre": "Horaires, disponibilités, absences, quarts",
+      "statut": "implementee"
+    },
+    {
+      "id": "5.2",
+      "titre": "Planification unique ou récurrente",
+      "statut": "implementee"
+    },
+    {
+      "id": "5.3",
+      "titre": "Conflits d’horaire et qualifications",
+      "statut": "implementee"
+    },
+    {
+      "id": "5.4",
+      "titre": "Changements de situation",
+      "statut": "partielle"
+    },
+    {
+      "id": "5.5",
+      "titre": "Transfert et réassignation tracés",
+      "statut": "implementee"
+    },
+    {
+      "id": "5.6",
+      "titre": "Suivi des interventions par état",
+      "statut": "implementee"
+    },
+    {
+      "id": "5.7",
+      "titre": "Tâche ponctuelle et réalisation",
+      "statut": "implementee"
+    },
+    {
+      "id": "5.8",
+      "titre": "Agenda unifié",
+      "statut": "implementee"
+    },
+    {
+      "id": "5.9",
+      "titre": "Charge de travail",
+      "statut": "implementee"
+    },
+    {
+      "id": "5.10",
+      "titre": "Charges de cas",
+      "statut": "implementee"
+    },
+    {
+      "id": "5.11",
+      "titre": "Suspendre, annuler, reporter, reprendre",
+      "statut": "implementee"
+    },
+    {
+      "id": "5.12",
+      "titre": "Transfert en bloc",
+      "statut": "implementee"
+    },
+    {
+      "id": "6.1",
+      "titre": "Routes optimisées",
+      "statut": "partielle"
+    },
+    {
+      "id": "6.2",
+      "titre": "Modifier, verrouiller, relancer",
+      "statut": "partielle"
+    },
+    {
+      "id": "6.3",
+      "titre": "Carte, séquence, distances",
+      "statut": "partielle",
+      "sansRefus": "consultation seule : aucune saisie à refuser, l’accès est éprouvé en 6.1"
+    },
+    {
+      "id": "6.4",
+      "titre": "Horaire et renseignements transmis",
+      "statut": "partielle",
+      "sansRefus": "consultation de ses propres données : aucune saisie à refuser"
+    },
+    {
+      "id": "6.5",
+      "titre": "Réaffectation rapide",
+      "statut": "partielle"
+    },
+    {
+      "id": "6.6",
+      "titre": "Route planifiée et exécutée",
+      "statut": "partielle"
+    },
+    {
+      "id": "6.7",
+      "titre": "Anomalies signalées",
+      "statut": "partielle"
+    },
+    {
+      "id": "6.8",
+      "titre": "Hors ligne sécurisé",
+      "statut": "partielle"
+    },
+    {
+      "id": "6.9",
+      "titre": "Synchronisation et conflits",
+      "statut": "partielle"
+    }
+  ],
+  "cas": [
+    {
+      "id": "EF-5.1-1",
+      "critere": "5.1",
+      "titre": "sa semaine jour par jour, absence partielle, heures et port d’attache",
+      "refus": false,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/mon-horaire",
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Mon horaire"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "heading",
+            "nom": "Semaine du 2026-11-23"
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Mes jours de la semaine"
+            }
+          },
+          "nombre": 7
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Mes jours de la semaine"
+            },
+            "rang": 0
+          },
+          "texte": "Disponible"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Mes jours de la semaine"
+            },
+            "rang": 1
+          },
+          "texte": "Disponible en partie"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Mes jours de la semaine"
+            },
+            "rang": 1
+          },
+          "texte": "Absence (Formation) : 13:00 – 15:00"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Mes jours de la semaine"
+            },
+            "rang": 5
+          },
+          "texte": "Aucun quart prévu"
+        },
+        {
+          "action": "voir",
+          "texte": "Heures prévues : 37 h 30 · heures disponibles : 35 h 30"
+        },
+        {
+          "action": "voir",
+          "motif": "Port d.attache : CLSC de Charlesbourg"
+        },
+        {
+          "action": "etat",
+          "nom": "semaine"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Semaine suivante"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "heading",
+            "nom": "Semaine du 2026-11-30"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Cette semaine"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "heading",
+            "nom": "Semaine du 2026-11-23"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EF-5.1-2",
+      "critere": "5.1",
+      "titre": "déclare une absence, se voit refuser un chevauchement, annule avec un motif",
+      "refus": true,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/mon-horaire",
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Déclarer une absence"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "déclaration ouverte"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Type d'absence"
+          },
+          "libelle": "Maladie"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Du",
+            "exact": true
+          },
+          "valeur": "2026-11-25"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Au",
+            "exact": true
+          },
+          "valeur": "2026-11-25"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Déclarer l'absence"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Mes jours de la semaine"
+            },
+            "rang": 2
+          },
+          "texte": "Absent"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Mes absences"
+          },
+          "texte": "Maladie"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Déclarer une absence"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Type d'absence"
+          },
+          "libelle": "Autre"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Du",
+            "exact": true
+          },
+          "valeur": "2026-11-25"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Au",
+            "exact": true
+          },
+          "valeur": "2026-11-25"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Déclarer l'absence"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "couvre déjà une partie de cette période"
+        },
+        {
+          "action": "etat",
+          "nom": "chevauchement refusé"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Annuler",
+            "exact": true,
+            "premier": true
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "Annuler l’absence Formation"
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif de l'annulation"
+          },
+          "valeur": "Formation reportée"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer l'annulation"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Mes absences"
+          },
+          "texte": "Formation — Annulée"
+        },
+        {
+          "action": "nePasVoir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Mes jours de la semaine"
+            },
+            "rang": 1
+          },
+          "texte": "Disponible en partie"
+        },
+        {
+          "action": "etat",
+          "nom": "absence annulée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.1-3",
+      "critere": "5.1",
+      "titre": "version datée sans rétroactivité, quart de nuit, exception",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/horaires",
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Gestion des horaires"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Intervenant"
+          },
+          "valeur": "inf.tremblay"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Versions de l'horaire"
+          },
+          "texte": "Version 1 — En vigueur"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Nouvelle version de l'horaire"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "group",
+            "nom": "Quart 1"
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "À compter du"
+          },
+          "valeur": "2026-11-01"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Enregistrer la version"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "ne s’applique pas rétroactivement"
+        },
+        {
+          "action": "etat",
+          "nom": "rétroactivité refusée"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "À compter du"
+          },
+          "valeur": "2026-11-30"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Ajouter un quart"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Jour",
+            "dans": {
+              "role": "group",
+              "nom": "Quart 6"
+            }
+          },
+          "valeur": "SUNDAY"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Début",
+            "exact": true,
+            "dans": {
+              "role": "group",
+              "nom": "Quart 6"
+            }
+          },
+          "valeur": "22:00"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Fin (plus tôt que le début : le lendemain)",
+            "dans": {
+              "role": "group",
+              "nom": "Quart 6"
+            }
+          },
+          "valeur": "06:00"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Enregistrer la version"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Versions de l'horaire"
+          },
+          "texte": "Version 2 — À venir"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Versions de l'horaire"
+          },
+          "texte": "dimanche : 22:00 – 06:00 (lendemain)"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Prévoir une exception"
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Jour",
+            "exact": true
+          },
+          "valeur": "2026-11-27"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif",
+            "exact": true
+          },
+          "valeur": "Échange de quart"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Enregistrer l'exception"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Exceptions"
+          },
+          "texte": "Jour non travaillé · Échange de quart"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Semaine de inf.tremblay"
+            },
+            "rang": 4
+          },
+          "texte": "Aucun quart prévu"
+        },
+        {
+          "action": "etat",
+          "nom": "version et exception enregistrées"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.1-4",
+      "critere": "5.1",
+      "titre": "la semaine d’une équipe, une liste par jour; l’usager n’atteint pas les horaires",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/disponibilites-de-l-equipe",
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Disponibilités de l'équipe"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Équipe"
+          },
+          "valeur": "e1000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Membres, mardi 24 novembre"
+            },
+            "filtre": "inf.tremblay"
+          },
+          "texte": "Disponible en partie"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "heading",
+            "nom": "samedi 28 novembre — 0 disponible(s) sur 2"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "semaine de l’équipe"
+        },
+        {
+          "action": "seConnecter",
+          "compte": "usager"
+        },
+        {
+          "action": "refuse",
+          "chemin": "/horaires",
+          "titre": "Gestion des horaires"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.2-1",
+      "critere": "5.2",
+      "titre": "planifie une téléconsultation récurrente, chaque semaine le mercredi",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Agenda de"
+          },
+          "valeur": "equipe"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Équipe",
+            "exact": true
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Planifier une intervention"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Équipe responsable"
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Mode",
+            "exact": true
+          },
+          "libelle": "Téléconsultation"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Lieu"
+          },
+          "valeur": "En ligne"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Premier jour"
+          },
+          "valeur": "2026-11-25"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Se répète"
+          },
+          "valeur": "HEBDOMADAIRE"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Nombre d'occurrences"
+          },
+          "valeur": "2"
+        },
+        {
+          "action": "cocher",
+          "cible": {
+            "role": "checkbox",
+            "nom": "Mercredi"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "planification récurrente ouverte"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Planifier",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mercredi 25 novembre 2026"
+          },
+          "texte": "Téléconsultation"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Suivant"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mercredi 2 décembre 2026"
+          },
+          "texte": "Téléconsultation"
+        },
+        {
+          "action": "etat",
+          "nom": "série planifiée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.2-2",
+      "critere": "5.2",
+      "titre": "une intervention ne se planifie pas dans le passé",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Agenda de"
+          },
+          "valeur": "equipe"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Équipe",
+            "exact": true
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Planifier une intervention"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Équipe responsable"
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Mode",
+            "exact": true
+          },
+          "libelle": "Téléconsultation"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Lieu"
+          },
+          "valeur": "En ligne"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Premier jour"
+          },
+          "valeur": "2026-11-20"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Planifier",
+            "exact": true
+          }
+        },
+        {
+          "action": "message",
+          "texte": "se planifie à compter d'aujourd'hui"
+        },
+        {
+          "action": "etat",
+          "nom": "planification refusée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.2-3",
+      "critere": "5.2",
+      "titre": "l’intervenante voit son agenda sans pouvoir planifier",
+      "refus": true,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Agenda"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "Visite à domicile"
+        },
+        {
+          "action": "nePasVoir",
+          "cible": {
+            "role": "button",
+            "nom": "Planifier une intervention"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "agenda de l’intervenante"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.3-1",
+      "critere": "5.3",
+      "titre": "une compétence manquante bloque l’assignation",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Agenda de"
+          },
+          "valeur": "equipe"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Équipe",
+            "exact": true
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Assigner",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Rencontre interprofessionnelle"
+            }
+          }
+        },
+        {
+          "action": "cocher",
+          "cible": {
+            "role": "checkbox",
+            "nom": "inf.gagnon",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Rencontre interprofessionnelle"
+            }
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Assigner",
+            "exact": true,
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Rencontre interprofessionnelle"
+            },
+            "dernier": true
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Rencontre interprofessionnelle"
+            }
+          },
+          "texte": "Assignation bloquée"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Rencontre interprofessionnelle"
+            }
+          },
+          "texte": "Compétence ou qualification manquante"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
+            },
+            "filtre": "Rencontre interprofessionnelle"
+          },
+          "texte": "participants : À assigner"
+        },
+        {
+          "action": "etat",
+          "nom": "assignation bloquée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.3-2",
+      "critere": "5.3",
+      "titre": "une indisponibilité avertit et s’accepte avec un motif consigné",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Agenda de"
+          },
+          "valeur": "equipe"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Équipe",
+            "exact": true
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Assigner",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          }
+        },
+        {
+          "action": "cocher",
+          "cible": {
+            "role": "checkbox",
+            "nom": "inf.gagnon",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Assigner",
+            "exact": true,
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            },
+            "dernier": true
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          },
+          "texte": "Avertissements : acceptez-les en donnant un motif."
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          },
+          "texte": "Hors de sa disponibilité"
+        },
+        {
+          "action": "etat",
+          "nom": "avertissement à accepter"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif d'acceptation",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          },
+          "valeur": "Remplacement de dernière minute"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Accepter et assigner",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
+            },
+            "filtre": "Visite à domicile"
+          },
+          "texte": "participants : inf.tremblay, inf.gagnon"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
+            },
+            "filtre": "Visite à domicile"
+          },
+          "texte": "motif : Remplacement de dernière minute"
+        },
+        {
+          "action": "etat",
+          "nom": "avertissement accepté"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.3-3",
+      "critere": "5.3",
+      "titre": "une assignation sans intervenant est refusée en clair",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Agenda de"
+          },
+          "valeur": "equipe"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Équipe",
+            "exact": true
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Assigner",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Assigner",
+            "exact": true,
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            },
+            "dernier": true
+          }
+        },
+        {
+          "action": "message",
+          "texte": "Choisissez au moins un intervenant à assigner."
+        },
+        {
+          "action": "etat",
+          "nom": "assignation vide refusée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.4-1",
+      "critere": "5.4",
+      "titre": "une hospitalisation reçue suspend les services de l’usagère",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/changements-de-situation",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Changements de situation"
+        },
+        {
+          "action": "etat",
+          "nom": "alertes à décider"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Motif de suspension",
+            "dans": {
+              "role": "region",
+              "nom": "Hospitalisation — Tremblay, Louise"
+            }
+          },
+          "index": 1
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Précision",
+            "dans": {
+              "role": "region",
+              "nom": "Hospitalisation — Tremblay, Louise"
+            }
+          },
+          "valeur": "Hospitalisée au CHU"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Suspendre les services",
+            "dans": {
+              "role": "region",
+              "nom": "Hospitalisation — Tremblay, Louise"
+            }
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "region",
+            "nom": "Hospitalisation — Tremblay, Louise"
+          },
+          "nombre": 0
+        },
+        {
+          "action": "cocher",
+          "cible": {
+            "libelle": "Afficher aussi les changements déjà décidés"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Services suspendus par pilote\\.clinique"
+        },
+        {
+          "action": "etat",
+          "nom": "hospitalisation décidée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.4-2",
+      "critere": "5.4",
+      "titre": "un retour à domicile ne suspend rien et ne s’écarte pas sans motif",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/changements-de-situation",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "compter",
+          "cible": {
+            "role": "button",
+            "nom": "Suspendre les services",
+            "dans": {
+              "role": "region",
+              "nom": "Retour à domicile — Gagnon, Paul"
+            }
+          },
+          "nombre": 0
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Écarter l'alerte",
+            "dans": {
+              "role": "region",
+              "nom": "Retour à domicile — Gagnon, Paul"
+            }
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "écart sans motif impossible"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif pour écarter",
+            "dans": {
+              "role": "region",
+              "nom": "Retour à domicile — Gagnon, Paul"
+            }
+          },
+          "valeur": "Services déjà repris"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Écarter l'alerte",
+            "dans": {
+              "role": "region",
+              "nom": "Retour à domicile — Gagnon, Paul"
+            }
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "region",
+            "nom": "Retour à domicile — Gagnon, Paul"
+          },
+          "nombre": 0
+        },
+        {
+          "action": "cocher",
+          "cible": {
+            "libelle": "Afficher aussi les changements déjà décidés"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Écarté par pilote\\.clinique .* Services déjà repris"
+        },
+        {
+          "action": "etat",
+          "nom": "retour écarté"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.4-3",
+      "critere": "5.4",
+      "titre": "l’usager n’atteint pas les changements de situation",
+      "refus": true,
+      "applicable": true,
+      "compte": "usager",
+      "chemin": "/",
+      "etapes": [
+        {
+          "action": "refuse",
+          "chemin": "/changements-de-situation",
+          "titre": "Changements de situation"
+        },
+        {
+          "action": "etat",
+          "nom": "accès refusé"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.4-4",
+      "critere": "5.4",
+      "titre": "réception depuis les systèmes sources réels de l’organisme",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "essai contre les ADT réels du CH et le registre des décès (QR-24), annulation A11/A13 : absents de la suite simulée",
+      "resteDansLaMatrice": [
+        "QR-24",
+        "A11"
+      ]
+    },
+    {
+      "id": "EF-5.5-1",
+      "critere": "5.5",
+      "titre": "remplace une intervenante absente; l’avertissement exige un motif d’acceptation",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/continuite",
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Continuité des suivis"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant à remplacer"
+          },
+          "valeur": "inf.tremblay"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Afficher ses interventions"
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions à venir de inf.tremblay"
+            }
+          },
+          "nombre": 2
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Remplaçants pour le 2026-11-25 à 09:00"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Remplaçants possibles"
+          },
+          "texte": "inf.gagnon — proposable"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Remplaçants possibles"
+          },
+          "texte": "pilote.clinique — bloqué"
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "css": "option",
+            "filtre": "pilote.clinique",
+            "dans": {
+              "libelle": "Remplaçant",
+              "exact": true
+            }
+          },
+          "nombre": 0
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Remplaçant",
+            "exact": true
+          },
+          "valeur": "inf.gagnon"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Motif",
+            "exact": true,
+            "premier": true
+          },
+          "libelle": "Absence de l'intervenant"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Remplacer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "filtre": "acceptez les avertissements"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Conflits du remplacement"
+          },
+          "texte": "Hors de sa disponibilité"
+        },
+        {
+          "action": "etat",
+          "nom": "avertissement à accepter"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif d'acceptation des avertissements"
+          },
+          "valeur": "Seule disponible, heures ajustées"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Remplacer",
+            "exact": true
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions à venir de inf.tremblay"
+            }
+          },
+          "nombre": 1
+        },
+        {
+          "action": "etat",
+          "nom": "remplacement fait"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.5-2",
+      "critere": "5.5",
+      "titre": "réassigne une tâche : sans motif rien ne part, avec motif il est transmis",
+      "refus": true,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/taches",
+      "options": "tache-ponctuelle",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "^Réassigner… — Rappeler"
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "role": "textbox",
+            "nom": "Confier à",
+            "dans": {
+              "role": "dialog",
+              "nom": "Réassigner la tâche"
+            }
+          },
+          "valeur": "inf.lavoie"
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Réassigner",
+            "exact": true,
+            "dans": {
+              "role": "dialog",
+              "nom": "Réassigner la tâche"
+            }
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "réassignation sans motif"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "role": "textbox",
+            "nomMotif": "Motif \\(obligatoire\\)",
+            "dans": {
+              "role": "dialog",
+              "nom": "Réassigner la tâche"
+            }
+          },
+          "valeur": "Congé de l’infirmière"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Réassigner",
+            "exact": true,
+            "dans": {
+              "role": "dialog",
+              "nom": "Réassigner la tâche"
+            }
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "dialog",
+            "nom": "Réassigner la tâche"
+          },
+          "nombre": 0
+        },
+        {
+          "action": "envoi",
+          "methode": "POST",
+          "url": "/reassignation",
+          "corps": {
+            "assigneA": "inf.lavoie",
+            "motif": "Congé de l’infirmière"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "tâche réassignée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.5-3",
+      "critere": "5.5",
+      "titre": "l’intervenante n’atteint pas la continuité des suivis",
+      "refus": true,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/",
+      "etapes": [
+        {
+          "action": "refuse",
+          "chemin": "/continuite",
+          "titre": "Continuité des suivis"
+        },
+        {
+          "action": "etat",
+          "nom": "accès refusé"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.6-1",
+      "critere": "5.6",
+      "titre": "chaque intervention avec son état en toutes lettres, décompte par état",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/suivi-des-interventions",
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Suivi des interventions"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Nombre d'interventions par état"
+            },
+            "filtre": "Non assignée"
+          },
+          "texte": "1"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Nombre d'interventions par état"
+            },
+            "filtre": "Reportée"
+          },
+          "texte": "0"
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions suivies",
+            "enfants": true
+          },
+          "nombre": 5
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions suivies"
+          },
+          "texte": "État : Réalisée (constat : Réalisé)"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions suivies"
+          },
+          "texte": "État : Refusée (constat : Refusé)"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions suivies"
+          },
+          "texte": "10:00–10:45, déplacée"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions suivies"
+          },
+          "texte": "Participants : Aucun intervenant assigné"
+        },
+        {
+          "action": "etat",
+          "nom": "suivi affiché"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.6-2",
+      "critere": "5.6",
+      "titre": "filtre par état, puis par intervenant",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/suivi-des-interventions",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "État",
+            "exact": true
+          },
+          "libelle": "Non assignée"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Afficher"
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions suivies",
+            "enfants": true
+          },
+          "nombre": 1
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions suivies"
+          },
+          "texte": "État : Non assignée"
+        },
+        {
+          "action": "etat",
+          "nom": "filtré par état"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "État",
+            "exact": true
+          },
+          "libelle": "Tous les états"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant",
+            "exact": true
+          },
+          "valeur": "inf.gagnon"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Afficher"
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions suivies",
+            "enfants": true
+          },
+          "nombre": 2
+        },
+        {
+          "action": "voir",
+          "texte": "2 intervention(s)."
+        },
+        {
+          "action": "etat",
+          "nom": "filtré par intervenant"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.6-3",
+      "critere": "5.6",
+      "titre": "une période inversée est refusée",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/suivi-des-interventions",
+      "etapes": [
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Du",
+            "exact": true
+          },
+          "valeur": "2026-11-25"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Au",
+            "exact": true
+          },
+          "valeur": "2026-11-24"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Afficher"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "filtre": "La période va du premier au dernier jour"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "période refusée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.6-4",
+      "critere": "5.6",
+      "titre": "l’intervenante n’atteint pas le suivi des interventions",
+      "refus": true,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/",
+      "etapes": [
+        {
+          "action": "refuse",
+          "chemin": "/suivi-des-interventions",
+          "titre": "Suivi des interventions"
+        },
+        {
+          "action": "etat",
+          "nom": "accès refusé"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.7-1",
+      "critere": "5.7",
+      "titre": "ouvre une tâche ponctuelle à échéance",
+      "refus": false,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/taches",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Ouvrir une tâche",
+            "exact": true
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Usager"
+          },
+          "valeur": "11111111"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "dans": {
+              "role": "list",
+              "nom": "Usagers trouvés"
+            },
+            "premier": true
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Ce qu'il y a à faire"
+          },
+          "valeur": "Rappeler la fille de l’usagère"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Échéance"
+          },
+          "valeur": "2026-12-01"
+        },
+        {
+          "action": "etat",
+          "nom": "ouverture remplie"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Ouvrir la tâche"
+          }
+        },
+        {
+          "action": "envoi",
+          "methode": "POST",
+          "url": "/api/taches",
+          "corps": {
+            "usager": "11111111-1111-4111-8111-111111111111",
+            "libelle": "Rappeler la fille de l’usagère"
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "region",
+            "nom": "Ouverture d'une tâche"
+          },
+          "nombre": 0
+        },
+        {
+          "action": "etat",
+          "nom": "tâche ouverte"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.7-2",
+      "critere": "5.7",
+      "titre": "sans échéance, la tâche ne part pas et l’erreur le dit",
+      "refus": true,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/taches",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Ouvrir une tâche",
+            "exact": true
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Usager"
+          },
+          "valeur": "11111111"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "dans": {
+              "role": "list",
+              "nom": "Usagers trouvés"
+            },
+            "premier": true
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Ce qu'il y a à faire"
+          },
+          "valeur": "Rappeler la fille de l’usagère"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Ouvrir la tâche"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "dans": {
+              "role": "region",
+              "nom": "Ouverture d'une tâche"
+            }
+          },
+          "texte": "échéance"
+        },
+        {
+          "action": "aucunEnvoi",
+          "methode": "POST",
+          "url": "/api/taches"
+        },
+        {
+          "action": "etat",
+          "nom": "échéance manquante"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.7-3",
+      "critere": "5.7",
+      "titre": "l’achèvement exige un constat et une durée bornée, puis part avec la note",
+      "refus": true,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/taches",
+      "options": "tache-ponctuelle",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "^Terminer… — Rappeler"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Terminer et consigner",
+            "dans": {
+              "role": "region",
+              "nom": "Documenter la réalisation"
+            }
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "dans": {
+              "role": "region",
+              "nom": "Documenter la réalisation"
+            }
+          },
+          "texte": "constat est obligatoire"
+        },
+        {
+          "action": "etat",
+          "nom": "constat manquant"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "role": "textbox",
+            "nomMotif": "Constat \\(obligatoire\\)",
+            "dans": {
+              "role": "region",
+              "nom": "Documenter la réalisation"
+            }
+          },
+          "valeur": "Usager joint, saturation stable à 94 %"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "role": "spinbutton",
+            "nomMotif": "Durée réelle en minutes",
+            "dans": {
+              "role": "region",
+              "nom": "Documenter la réalisation"
+            }
+          },
+          "valeur": "1441"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Terminer et consigner",
+            "dans": {
+              "role": "region",
+              "nom": "Documenter la réalisation"
+            }
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "dans": {
+              "role": "region",
+              "nom": "Documenter la réalisation"
+            }
+          },
+          "texte": "de 1 à 1440"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "role": "spinbutton",
+            "nomMotif": "Durée réelle en minutes",
+            "dans": {
+              "role": "region",
+              "nom": "Documenter la réalisation"
+            }
+          },
+          "valeur": "20"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Réalisée le",
+            "dans": {
+              "role": "region",
+              "nom": "Documenter la réalisation"
+            }
+          },
+          "valeur": "2026-11-23T10:30"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Terminer et consigner",
+            "dans": {
+              "role": "region",
+              "nom": "Documenter la réalisation"
+            }
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "region",
+            "nom": "Documenter la réalisation"
+          },
+          "nombre": 0
+        },
+        {
+          "action": "envoi",
+          "methode": "POST",
+          "url": "/transitions/TERMINER",
+          "corps": {
+            "realisation": {
+              "constat": "Usager joint, saturation stable à 94 %",
+              "dureeEnMinutes": 20,
+              "realiseeLe": "2026-11-23T10:30"
+            }
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "tâche terminée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.7-4",
+      "critere": "5.7",
+      "titre": "l’historique relit la note de réalisation",
+      "refus": false,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/taches",
+      "options": "tache-ponctuelle",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "^Historique — Rappeler"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "dialog",
+              "nom": "Historique de la tâche"
+            },
+            "rang": 1
+          },
+          "texte": "Réalisation le"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "dialog",
+              "nom": "Historique de la tâche"
+            },
+            "rang": 1
+          },
+          "texte": "10 h 30"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "dialog",
+              "nom": "Historique de la tâche"
+            },
+            "rang": 1
+          },
+          "texte": "durée réelle : 20 min"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "dialog",
+              "nom": "Historique de la tâche"
+            },
+            "rang": 1
+          },
+          "texte": "Constat : Usager joint, saturation stable à 94 %"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "dialog",
+              "nom": "Historique de la tâche"
+            },
+            "rang": 1
+          },
+          "texte": "inf.tremblay"
+        },
+        {
+          "action": "etat",
+          "nom": "historique ouvert"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.8-1",
+      "critere": "5.8",
+      "titre": "l’agenda de l’intervenante, une liste par jour, mode et statut écrits",
+      "refus": false,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "compter",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
+            }
+          },
+          "nombre": 1
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "09:00–09:45 · Visite à domicile"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "Boucher, Sophie"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "Prévue"
+        },
+        {
+          "action": "etat",
+          "nom": "semaine"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Affichage"
+          },
+          "valeur": "JOUR"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Suivant"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Du 2026-11-24 au 2026-11-24"
+        },
+        {
+          "action": "etat",
+          "nom": "jour"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.8-2",
+      "critere": "5.8",
+      "titre": "l’agenda d’équipe réunit les modes dans une même liste",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Agenda de"
+          },
+          "valeur": "equipe"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Équipe",
+            "exact": true
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
+            }
+          },
+          "nombre": 2
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "Visite à domicile"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "Rencontre interprofessionnelle"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "participants : À assigner"
+        },
+        {
+          "action": "etat",
+          "nom": "agenda d’équipe"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.8-3",
+      "critere": "5.8",
+      "titre": "déplacer, puis annuler — le motif d’annulation est exigé",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Agenda de"
+          },
+          "valeur": "equipe"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Équipe",
+            "exact": true
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Déplacer",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Nouveau début",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          },
+          "valeur": "2026-11-24T10:30"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Déplacer",
+            "exact": true,
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            },
+            "dernier": true
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "10:30–11:15 · Visite à domicile"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "Déplacée"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Annuler",
+            "exact": true,
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Annuler l'occurrence",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          }
+        },
+        {
+          "action": "message",
+          "texte": "le motif est obligatoire"
+        },
+        {
+          "action": "etat",
+          "nom": "annulation sans motif refusée"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif de l'annulation",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          },
+          "valeur": "Usagère hospitalisée"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Annuler l'occurrence",
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "Annulée : Usagère hospitalisée"
+        },
+        {
+          "action": "etat",
+          "nom": "occurrence annulée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.9-1",
+      "critere": "5.9",
+      "titre": "le planifié contre le réalisé, par intervenant, heures directes comprises",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/charge-de-travail",
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Charge de travail"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "nomMotif": "inf\\.gagnon",
+            "dans": {
+              "role": "region",
+              "nom": "Par intervenant"
+            }
+          },
+          "texte": "1 h 30"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "nomMotif": "inf\\.gagnon",
+            "dans": {
+              "role": "region",
+              "nom": "Par intervenant"
+            }
+          },
+          "texte": "1 h 15"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "nomMotif": "inf\\.gagnon",
+            "dans": {
+              "role": "region",
+              "nom": "Par intervenant"
+            }
+          },
+          "texte": "83 %"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "texte": "Activités sans intervenant assigné"
+          },
+          "texte": "directes avec l'usager : 1 h 30 planifiées, 1 h 15 réalisées"
+        },
+        {
+          "action": "etat",
+          "nom": "charge affichée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.9-2",
+      "critere": "5.9",
+      "titre": "filtre par type d’activité",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/charge-de-travail",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Type d'activité",
+            "exact": true
+          },
+          "libelle": "Appel"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Afficher"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Heures par type d'activité"
+          },
+          "texte": "Aucune activité sur cette période."
+        },
+        {
+          "action": "etat",
+          "nom": "charge filtrée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.9-3",
+      "critere": "5.9",
+      "titre": "une période inversée est refusée",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/charge-de-travail",
+      "etapes": [
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Du",
+            "exact": true
+          },
+          "valeur": "2026-11-25"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Au",
+            "exact": true
+          },
+          "valeur": "2026-11-24"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Afficher"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "filtre": "La période va du premier au dernier jour"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "période refusée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.9-4",
+      "critere": "5.9",
+      "titre": "l’intervenante n’atteint pas la charge de travail",
+      "refus": true,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/",
+      "etapes": [
+        {
+          "action": "refuse",
+          "chemin": "/charge-de-travail",
+          "titre": "Charge de travail"
+        },
+        {
+          "action": "etat",
+          "nom": "accès refusé"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.10-1",
+      "critere": "5.10",
+      "titre": "charge par intervenant contre sa cible, et par territoire",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/charges-de-cas",
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Charges de cas"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "nomMotif": "inf\\.gagnon",
+            "dans": {
+              "role": "region",
+              "nom": "Charge par intervenant"
+            }
+          },
+          "texte": "Cible atteinte"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "nomMotif": "pilote\\.clinique",
+            "dans": {
+              "role": "region",
+              "nom": "Charge par intervenant"
+            }
+          },
+          "texte": "Aucune cible fixée"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Charge de cas par territoire"
+          },
+          "texte": "1 avec un intervenant"
+        },
+        {
+          "action": "etat",
+          "nom": "charges affichées"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.10-2",
+      "critere": "5.10",
+      "titre": "attribue un pivot; un second pivot est refusé",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/charges-de-cas",
+      "etapes": [
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Nom ou NAM de l'usager"
+          },
+          "valeur": "Boucher"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Rechercher"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Voir les attributions de Boucher, Sophie"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Historique des attributions de Boucher, Sophie"
+          },
+          "texte": "inf.gagnon — Professionnel au dossier (en cours)"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant",
+            "exact": true
+          },
+          "valeur": "inf.tremblay"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Rôle auprès de l'usager"
+          },
+          "libelle": "Intervenant pivot"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Attribuer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Historique des attributions de Boucher, Sophie"
+          },
+          "texte": "inf.tremblay — Intervenant pivot (en cours)"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant",
+            "exact": true
+          },
+          "valeur": "pilote.clinique"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Attribuer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "filtre": "un titulaire à la fois"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "second pivot refusé"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.10-3",
+      "critere": "5.10",
+      "titre": "une attribution prend fin avec un motif, jamais sans",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/charges-de-cas",
+      "etapes": [
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Nom ou NAM de l'usager"
+          },
+          "valeur": "Boucher"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Rechercher"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Voir les attributions de Boucher, Sophie"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Historique des attributions de Boucher, Sophie"
+          },
+          "texte": "inf.gagnon — Professionnel au dossier (en cours)"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Terminer l'attribution de inf.gagnon",
+            "dans": {
+              "role": "form",
+              "nom": "Terminer l’attribution de inf.gagnon"
+            }
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "dans": {
+              "role": "form",
+              "nom": "Terminer l’attribution de inf.gagnon"
+            },
+            "filtre": "pourquoi l'attribution prend fin"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "fin sans motif refusée"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif de la fin",
+            "dans": {
+              "role": "form",
+              "nom": "Terminer l’attribution de inf.gagnon"
+            }
+          },
+          "valeur": "Réorientation vers le CLSC de Caplan"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Terminer l'attribution de inf.gagnon",
+            "dans": {
+              "role": "form",
+              "nom": "Terminer l’attribution de inf.gagnon"
+            }
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Historique des attributions de Boucher, Sophie"
+          },
+          "texte": "inf.gagnon — Professionnel au dossier (terminée)"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Historique des attributions de Boucher, Sophie"
+          },
+          "texte": "Réorientation vers le CLSC de Caplan"
+        },
+        {
+          "action": "etat",
+          "nom": "attribution terminée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.10-4",
+      "critere": "5.10",
+      "titre": "l’usager n’atteint pas les charges de cas",
+      "refus": true,
+      "applicable": true,
+      "compte": "usager",
+      "chemin": "/",
+      "etapes": [
+        {
+          "action": "refuse",
+          "chemin": "/charges-de-cas",
+          "titre": "Charges de cas"
+        },
+        {
+          "action": "etat",
+          "nom": "accès refusé"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.11-1",
+      "critere": "5.11",
+      "titre": "une suspension exige un motif et ne commence pas dans le passé",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/continuite",
+      "etapes": [
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Nom de l'usager"
+          },
+          "valeur": "Boucher"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Rechercher"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Choisir Boucher, Sophie"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Suspensions des services de Boucher, Sophie"
+          },
+          "texte": "Aucune suspension pour cet usager."
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "À compter du",
+            "premier": true
+          },
+          "valeur": "2026-11-20"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Suspendre les services"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "filtre": "motif-de-suspension"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "css": "#suspension-motif"
+          },
+          "libelle": "Hospitalisation"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Suspendre les services"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "filtre": "ne commence pas dans le passé"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "suspension refusée"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.11-2",
+      "critere": "5.11",
+      "titre": "suspend, garde les interventions en attente, refuse une reprise antérieure, reprend",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/continuite",
+      "etapes": [
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Nom de l'usager"
+          },
+          "valeur": "Boucher"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Rechercher"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Choisir Boucher, Sophie"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Suspensions des services de Boucher, Sophie"
+          },
+          "texte": "Aucune suspension pour cet usager."
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "css": "#suspension-motif"
+          },
+          "libelle": "Hospitalisation"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "css": "#suspension-du"
+          },
+          "valeur": "2026-11-25"
+        },
+        {
+          "action": "cocher",
+          "cible": {
+            "role": "checkbox",
+            "nom": "Soins infirmiers"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Suspendre les services"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Suspensions des services de Boucher, Sophie"
+          },
+          "texte": "Hospitalisation — à compter du 2026-11-25, jusqu'à la reprise"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Suspensions des services de Boucher, Sophie"
+          },
+          "texte": "2 intervention(s) tenue(s) en attente"
+        },
+        {
+          "action": "etat",
+          "nom": "services suspendus"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Reprise le",
+            "dans": {
+              "role": "form",
+              "nom": "Reprendre les services suspendus le 2026-11-25"
+            }
+          },
+          "valeur": "2026-11-24"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Reprendre les services",
+            "dans": {
+              "role": "form",
+              "nom": "Reprendre les services suspendus le 2026-11-25"
+            }
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "dans": {
+              "role": "form",
+              "nom": "Reprendre les services suspendus le 2026-11-25"
+            },
+            "filtre": "pas avant le début de la suspension"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "reprise refusée"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Reprise le",
+            "dans": {
+              "role": "form",
+              "nom": "Reprendre les services suspendus le 2026-11-25"
+            }
+          },
+          "valeur": "2026-12-01"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Note (facultative)",
+            "dans": {
+              "role": "form",
+              "nom": "Reprendre les services suspendus le 2026-11-25"
+            }
+          },
+          "valeur": "Retour à domicile"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Reprendre les services",
+            "dans": {
+              "role": "form",
+              "nom": "Reprendre les services suspendus le 2026-11-25"
+            }
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Suspensions des services de Boucher, Sophie"
+          },
+          "texte": "Reprise le 2026-12-01 par pilote.clinique : Retour à domicile"
+        },
+        {
+          "action": "etat",
+          "nom": "services repris"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.12-1",
+      "critere": "5.12",
+      "titre": "un transfert va d’un intervenant à un autre",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/continuite",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant qui part"
+          },
+          "valeur": "inf.tremblay"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant qui reçoit"
+          },
+          "valeur": "inf.tremblay"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "css": "#transfert-date"
+          },
+          "valeur": "2026-11-24"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "css": "#transfert-motif"
+          },
+          "libelle": "Départ de l'intervenant"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Voir l'aperçu"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "filtre": "d'un intervenant à un autre"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "transfert refusé"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.12-2",
+      "critere": "5.12",
+      "titre": "l’aperçu dit ce qui passe — tâches, plans — et ce qui reste en place",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/continuite",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant qui part"
+          },
+          "valeur": "inf.tremblay"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant qui reçoit"
+          },
+          "valeur": "inf.gagnon"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "css": "#transfert-date"
+          },
+          "valeur": "2026-11-24"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "css": "#transfert-motif"
+          },
+          "libelle": "Départ de l'intervenant"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Voir l'aperçu"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "heading",
+            "nomMotif": "Aperçu : transfert en bloc de inf\\.tremblay à inf\\.gagnon"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Éléments de la charge"
+          },
+          "texte": "Tâche — Rappeler la fille de l'usagère"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Éléments de la charge"
+          },
+          "texte": "Plan d'intervention — PTI de Mme Tremblay"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Éléments de la charge"
+          },
+          "texte": "Reste en place : inf.gagnon n'est pas membre de l'équipe"
+        },
+        {
+          "action": "voir",
+          "texte": "4 élément(s) passent, 1 reste(nt) en place, 2 avertissement(s)."
+        },
+        {
+          "action": "etat",
+          "nom": "aperçu du transfert"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.12-3",
+      "critere": "5.12",
+      "titre": "le transfert en bloc s’exécute avec le motif d’acceptation",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/continuite",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant qui part"
+          },
+          "valeur": "inf.tremblay"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant qui reçoit"
+          },
+          "valeur": "inf.gagnon"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "css": "#transfert-date"
+          },
+          "valeur": "2026-11-24"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "css": "#transfert-motif"
+          },
+          "libelle": "Départ de l'intervenant"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Voir l'aperçu"
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "css": "#transfert-acceptation"
+          },
+          "valeur": "Départ à la retraite, horaires ajustés"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Transférer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Transferts récents"
+          },
+          "texte": "inf.tremblay → inf.gagnon, à compter du 2026-11-24 (en bloc)"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Transferts récents"
+          },
+          "texte": "4 élément(s) transféré(s), 1 laissé(s) en place"
+        },
+        {
+          "action": "etat",
+          "nom": "transfert exécuté"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.1-1",
+      "critere": "6.1",
+      "titre": "sans plan, le dit; optimise et donne la séquence avec adresses et consignes",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Routes de l'équipe"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Lire le plan"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Aucun plan pour cette équipe"
+        },
+        {
+          "action": "etat",
+          "nom": "sans plan"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nomMotif": "Séquence de la route de inf\\.tremblay"
+          },
+          "texte": "12, rue des Érables"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nomMotif": "Séquence de la route de inf\\.tremblay"
+          },
+          "texte": "Attention — consignes de sécurité en vigueur"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nomMotif": "Séquence de la route de inf\\.tremblay"
+          },
+          "texte": "Risque au domicile : Chien non attaché : sonner et attendre"
+        },
+        {
+          "action": "etat",
+          "nom": "plan optimisé"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.1-2",
+      "critere": "6.1",
+      "titre": "une intervention qu’aucune route n’accueille est nommée avec sa raison",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions non affectées"
+          },
+          "texte": "n'a pas pu être localisée"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions non affectées"
+          },
+          "texte": "1, rue Inconnue"
+        },
+        {
+          "action": "etat",
+          "nom": "non affectées"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.1-3",
+      "critere": "6.1",
+      "titre": "l’usager n’atteint pas les routes",
+      "refus": true,
+      "applicable": true,
+      "compte": "usager",
+      "chemin": "/",
+      "etapes": [
+        {
+          "action": "refuse",
+          "chemin": "/routes",
+          "titre": "Routes de l'équipe"
+        },
+        {
+          "action": "etat",
+          "nom": "accès refusé"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.1-4",
+      "critere": "6.1",
+      "titre": "optimisation sur le service cartographique de l’organisme",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "service cartographique hébergé au Canada à fixer (question 6.1); professions et prestataires externes non distingués",
+      "resteDansLaMatrice": [
+        "service cartographique",
+        "question 6.1"
+      ]
+    },
+    {
+      "id": "EF-6.2-1",
+      "critere": "6.2",
+      "titre": "modifie l’ordre à la main, au clavier, sans glisser-déposer",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Monter la visite 1 de inf.tremblay"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "dans": {
+              "role": "table",
+              "nomMotif": "Séquence de la route de inf\\.tremblay"
+            },
+            "rang": 1
+          },
+          "texte": "12, rue des Érables"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Descendre la visite 1 de inf.tremblay"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 2 — Modification à la main"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "dans": {
+              "role": "table",
+              "nomMotif": "Séquence de la route de inf\\.tremblay"
+            },
+            "rang": 1
+          },
+          "texte": "150, avenue Rouleau"
+        },
+        {
+          "action": "etat",
+          "nom": "route modifiée"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.2-2",
+      "critere": "6.2",
+      "titre": "verrouille une visite et relance l’optimisation",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Verrouiller la visite 1 chez"
+          },
+          "valeur": "inf.tremblay"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Relancer l’optimisation"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 2 — Relance après verrouillage"
+        },
+        {
+          "action": "etat",
+          "nom": "relance après verrou"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.2-3",
+      "critere": "6.2",
+      "titre": "un ordre qui dépasse une fenêtre est refusé, le plan reste intact",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "simulations": [
+        "modification-de-route-refusee"
+      ],
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Descendre la visite 1 de inf.tremblay"
+          }
+        },
+        {
+          "action": "message",
+          "texte": "Dans cet ordre, la visite 2 arriverait après sa fenêtre."
+        },
+        {
+          "action": "nePasVoir",
+          "texte": "Version 2"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "dans": {
+              "role": "table",
+              "nomMotif": "Séquence de la route de inf\\.tremblay"
+            },
+            "rang": 1
+          },
+          "texte": "12, rue des Érables"
+        },
+        {
+          "action": "etat",
+          "nom": "modification refusée"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.2-4",
+      "critere": "6.2",
+      "titre": "relance sur le service cartographique réel",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "matrice des déplacements éprouvée sur bac à sable (OSRM en conteneur) seulement; service réel à fixer",
+      "resteDansLaMatrice": [
+        "bac à sable",
+        "service cartographique réel"
+      ]
+    },
+    {
+      "id": "EF-6.3-1",
+      "critere": "6.3",
+      "titre": "schéma des routes et séquence avec trajets et distances",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "img",
+            "nomMotif": "Schéma des routes"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nomMotif": "Séquence de la route de inf\\.tremblay"
+          },
+          "texte": "min"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nomMotif": "Séquence de la route de inf\\.tremblay"
+          },
+          "texte": "km"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nomMotif": "Séquence de la route de inf\\.tremblay"
+          },
+          "texte": "150, avenue Rouleau"
+        },
+        {
+          "action": "etat",
+          "nom": "schéma et tableau"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.3-2",
+      "critere": "6.3",
+      "titre": "le tableau, alternative textuelle, reste lisible au téléphone",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nomMotif": "Séquence de la route de inf\\.tremblay"
+          },
+          "texte": "12, rue des Érables"
+        },
+        {
+          "action": "etat",
+          "nom": "tableau à toutes les largeurs"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.3-3",
+      "critere": "6.3",
+      "titre": "fond de carte",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "tuiles à héberger au Canada : service cartographique à fixer",
+      "resteDansLaMatrice": [
+        "Sans fond de carte"
+      ]
+    },
+    {
+      "id": "EF-6.4-1",
+      "critere": "6.4",
+      "titre": "l’agenda transmet à l’intervenante chaque visite avec ses consignes de sécurité",
+      "refus": false,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "09:00–09:45 · Visite à domicile"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "Boucher, Sophie"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "Attention — consignes de sécurité en vigueur"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mardi 24 novembre 2026"
+          },
+          "texte": "Risque au domicile : Chien à attacher avant d'entrer"
+        },
+        {
+          "action": "etat",
+          "nom": "visites et consignes"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.4-2",
+      "critere": "6.4",
+      "titre": "son horaire de la semaine et son port d’attache lui sont transmis",
+      "refus": false,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/mon-horaire",
+      "etapes": [
+        {
+          "action": "compter",
+          "cible": {
+            "role": "listitem",
+            "dans": {
+              "role": "list",
+              "nom": "Mes jours de la semaine"
+            }
+          },
+          "nombre": 7
+        },
+        {
+          "action": "voir",
+          "texte": "Heures prévues : 37 h 30"
+        },
+        {
+          "action": "voir",
+          "motif": "Port d.attache : CLSC de Charlesbourg"
+        },
+        {
+          "action": "etat",
+          "nom": "horaire transmis"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.4-3",
+      "critere": "6.4",
+      "titre": "route transmise et « Ma tournée » sur l’appareil",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "la route (cartographie, lot H) n’est pas transmise; « Ma tournée » est un écran mobile à démontrer sur appareil réel",
+      "resteDansLaMatrice": [
+        "Route",
+        "appareil réel"
+      ]
+    },
+    {
+      "id": "EF-6.5-1",
+      "critere": "6.5",
+      "titre": "applique le plan aux assignations, motif obligatoire",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Appliquer aux assignations"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Motif de la réaffectation"
+          },
+          "libelle": "Absence de l'intervenant"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Précision (facultative)"
+          },
+          "valeur": "Grippe"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Appliquer aux assignations"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "status",
+            "filtre": "appliquée"
+          },
+          "texte": "2 intervention(s) réaffectée(s), 3 avis envoyé(s)"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions laissées telles quelles"
+          },
+          "texte": "à réaffecter à la main"
+        },
+        {
+          "action": "etat",
+          "nom": "plan appliqué"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.5-2",
+      "critere": "6.5",
+      "titre": "l’intervenante touchée lit son avis et en prend connaissance",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Appliquer aux assignations"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Motif de la réaffectation"
+          },
+          "libelle": "Absence de l'intervenant"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Précision (facultative)"
+          },
+          "valeur": "Grippe"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Appliquer aux assignations"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "status",
+            "filtre": "appliquée"
+          }
+        },
+        {
+          "action": "seConnecter",
+          "compte": "intervenant"
+        },
+        {
+          "action": "aller",
+          "chemin": "/agenda"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Avis d'affectation"
+          },
+          "texte": "Intervention qui vous est confiée — 2026-11-24 à 10 h 00"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Avis d'affectation"
+          },
+          "texte": "Plan de routes — Absence de l'intervenant : Grippe"
+        },
+        {
+          "action": "voir",
+          "texte": "2 avis à lire"
+        },
+        {
+          "action": "etat",
+          "nom": "avis à lire"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "J’en prends connaissance : Intervention qui vous est confiée, 2026-11-24 à 10 h 00"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "1 avis à lire"
+        },
+        {
+          "action": "etat",
+          "nom": "avis lu"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.5-3",
+      "critere": "6.5",
+      "titre": "réaffecte en relançant avec un motif",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Verrouiller la visite 1 chez"
+          },
+          "valeur": "inf.tremblay"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif de réaffectation (facultatif)"
+          },
+          "valeur": "Absence imprévue"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Relancer l’optimisation"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 2 — Réaffectation"
+        },
+        {
+          "action": "etat",
+          "nom": "réaffectation"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.5-4",
+      "critere": "6.5",
+      "titre": "avis poussé hors de l’application",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "notification mobile à décider; plan produit par l’optimiseur sur bac à sable (ADR-0062)",
+      "resteDansLaMatrice": [
+        "notification mobile",
+        "bac à sable"
+      ]
+    },
+    {
+      "id": "EF-6.6-1",
+      "critere": "6.6",
+      "titre": "compare la route exécutée au plan, étape par étape",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Comparer au réalisé"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nom": "Route exécutée de inf.tremblay"
+          },
+          "texte": "Arrivée en retard"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nom": "Route exécutée de inf.tremblay"
+          },
+          "texte": "+40 min"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nom": "Route exécutée de inf.tremblay"
+          },
+          "texte": "À motiver"
+        },
+        {
+          "action": "voir",
+          "texte": "1 écart(s) à motiver"
+        },
+        {
+          "action": "etat",
+          "nom": "route exécutée"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.6-2",
+      "critere": "6.6",
+      "titre": "motive l’écart, la plus récente justification fait foi",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Comparer au réalisé"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Visite",
+            "exact": true
+          },
+          "index": 1
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Motif de l'écart"
+          },
+          "libelle": "Circulation ou conditions routières"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Précision sur l'écart (facultative)"
+          },
+          "valeur": "Pont fermé"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Motiver l’écart"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "table",
+            "nom": "Route exécutée de inf.tremblay"
+          },
+          "texte": "Circulation ou conditions routières — Pont fermé"
+        },
+        {
+          "action": "voir",
+          "texte": "0 écart(s) à motiver"
+        },
+        {
+          "action": "etat",
+          "nom": "écart motivé"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.6-3",
+      "critere": "6.6",
+      "titre": "pas de comparaison sans plan, pas de justification sans motif",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "compter",
+          "cible": {
+            "role": "button",
+            "nom": "Comparer au réalisé"
+          },
+          "nombre": 0
+        },
+        {
+          "action": "etat",
+          "nom": "comparaison sans plan non offerte"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Optimiser les routes"
+          }
+        },
+        {
+          "action": "voir",
+          "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Comparer au réalisé"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Visite",
+            "exact": true
+          },
+          "index": 1
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Motiver l’écart"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "justification sans motif"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.6-4",
+      "critere": "6.6",
+      "titre": "route planifiée sur le service cartographique retenu",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "route planifiée produite sur bac à sable (OSRM/VROOM en conteneur), à éprouver sur le service retenu",
+      "resteDansLaMatrice": [
+        "bac à sable"
+      ]
+    },
+    {
+      "id": "EF-6.7-1",
+      "critere": "6.7",
+      "titre": "relève les interventions impossibles à placer et les chevauchements",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/routes",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Relever les anomalies"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Anomalies de planification"
+          },
+          "texte": "Aucune route n'a pu accueillir l'intervention — L'adresse du lieu n'a pas pu être localisée."
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Anomalies de planification"
+          },
+          "texte": "inf.tremblay (avec l'intervention de 2026-11-24 à 09:30)"
+        },
+        {
+          "action": "voir",
+          "texte": "Du 2026-11-23 au 2026-11-29 : 2 anomalie(s)."
+        },
+        {
+          "action": "etat",
+          "nom": "anomalies relevées"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.7-2",
+      "critere": "6.7",
+      "titre": "l’intervenante n’atteint pas les routes ni leurs anomalies",
+      "refus": true,
+      "applicable": true,
+      "compte": "intervenant",
+      "chemin": "/",
+      "etapes": [
+        {
+          "action": "refuse",
+          "chemin": "/routes",
+          "titre": "Routes de l'équipe"
+        },
+        {
+          "action": "etat",
+          "nom": "accès refusé"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.7-3",
+      "critere": "6.7",
+      "titre": "notification poussée au répartiteur",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "canal de notification poussée à décider (ADR-0072)",
+      "resteDansLaMatrice": [
+        "ADR-0072"
+      ]
+    },
+    {
+      "id": "EF-6.8-1",
+      "critere": "6.8",
+      "titre": "consultation et saisie hors ligne sur l’appareil",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "le hors-ligne est porté par l’application mobile (coffre chiffré, mode avion), éprouvé par ses essais Node; démonstration sur appareil réel; l’interface web n’a pas de mode hors ligne",
+      "resteDansLaMatrice": [
+        "appareil réel"
+      ]
+    },
+    {
+      "id": "EF-6.8-2",
+      "critere": "6.8",
+      "titre": "formulaires hors ligne, durée maximale et MDM",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "formulaires (A3) non emportés hors ligne; question 6.8 (durée maximale, MDM) ouverte",
+      "resteDansLaMatrice": [
+        "A3",
+        "question 6.8"
+      ]
+    },
+    {
+      "id": "EF-6.9-1",
+      "critere": "6.9",
+      "titre": "depuis la tâche de synchronisation, lit les deux côtés puis applique la saisie",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/taches",
+      "options": "tache-de-synchronisation",
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "link",
+            "nomMotif": "^Réconcilier la saisie — Saisie hors ligne à réconcilier"
+          }
+        },
+        {
+          "action": "titre",
+          "texte": "Réconcilier une saisie de terrain"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Saisi hors ligne"
+          },
+          "texte": "Réalisé"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Saisi hors ligne"
+          },
+          "texte": "2026-11-24 09:35"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Au serveur"
+          },
+          "texte": "Non réalisé"
+        },
+        {
+          "action": "etat",
+          "nom": "conflit lu"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Écarter la saisie…"
+          }
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Écarter",
+            "exact": true
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "écart sans motif"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Appliquer la saisie"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Décision"
+          },
+          "texte": "Saisie appliquée sous la version 1"
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "button",
+            "nom": "Appliquer la saisie"
+          },
+          "nombre": 0
+        },
+        {
+          "action": "etat",
+          "nom": "saisie appliquée"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.9-2",
+      "critere": "6.9",
+      "titre": "un service changé depuis la lecture est refusé en clair, sans rien écraser",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/taches/c0000000-0000-4000-8000-000000000437/reconciliation",
+      "options": "tache-de-synchronisation",
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Appliquer la saisie"
+          }
+        },
+        {
+          "action": "message",
+          "texte": "a changé depuis votre lecture"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Au serveur"
+          },
+          "texte": "2"
+        },
+        {
+          "action": "etat",
+          "nom": "état changé"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.9-3",
+      "critere": "6.9",
+      "titre": "écarte la saisie avec un motif; la décision ne se reprend pas",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/taches/c0000000-0000-4000-8000-000000000437/reconciliation",
+      "options": "tache-de-synchronisation",
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Écarter la saisie…"
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif de l'écart"
+          },
+          "valeur": "Visite annulée par la famille"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Écarter",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Décision"
+          },
+          "texte": "Saisie écartée par pilote.clinique"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Décision"
+          },
+          "texte": "Visite annulée par la famille"
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "button",
+            "nom": "Écarter la saisie…"
+          },
+          "nombre": 0
+        },
+        {
+          "action": "etat",
+          "nom": "saisie écartée"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.9-4",
+      "critere": "6.9",
+      "titre": "synchronisation automatique au retour du réseau",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "envoi automatique de l’application mobile au retour du réseau, à démontrer sur appareil réel",
+      "resteDansLaMatrice": [
+        "appareil réel"
+      ]
+    }
+  ]
+}
