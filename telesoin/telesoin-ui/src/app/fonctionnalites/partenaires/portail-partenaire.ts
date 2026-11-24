@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { Notifications } from '../../noyau/notifications';
 import { DisponibilitesDuPartenaire } from './disponibilites-du-partenaire';
 import { PiecesPartagees } from './pieces-partagees';
+import { ServicesDeclares } from './services-declares';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import { refusEnClair } from '../services-rendus/service-services-rendus';
 import { Mandat, OrientationRecue, Portail, ServicePartenaires, VisiteDuMandat, dateEnClair } from './service-partenaires';
@@ -24,7 +25,7 @@ interface Geste {
 @Component({
   selector: 'ts-portail-partenaire',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DisponibilitesDuPartenaire, FormsModule, PiecesPartagees, NgTemplateOutlet, RouterLink],
+  imports: [DisponibilitesDuPartenaire, FormsModule, PiecesPartagees, ServicesDeclares, NgTemplateOutlet, RouterLink],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -192,6 +193,7 @@ interface Geste {
                         {{ signalement.suite ? '— suite : ' + signalement.suite : '— en attente de prise en charge' }}</li>
                     }
                   </ul>
+                  <ts-services-declares mode="portail" [mandat]="mandat.identifiant" [enCours]="mandat.enCours" />
                 </div>
                 @if (mandat.enCours && mandat.partageAdmis) {
                   <div class="actions">

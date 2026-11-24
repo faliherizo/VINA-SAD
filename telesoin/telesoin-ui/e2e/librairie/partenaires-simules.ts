@@ -196,6 +196,11 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
   const vuePartages = (mandat: string) => ({ mandat, partages: partages.filter((p) => p.mandat === mandat),
     disponibles: partages.some((p) => p.mandat === mandat && p.actif) ? [] : [pieceDuDossier] });
 
+  // Services rendus hors plan, déclarés par le partenaire (critère 8.5, ADR-0081).
+  const servicesDeclares: { identifiant: string; mandat: string; rendu: string; dureeEnMinutes: number;
+    description: string; declarePar: string; declareLe: string; etat: string; motif: string | null;
+    decidePar: string | null; decideLe: string | null }[] = [];
+
   await page.route('**/api/mandats-partenaires**', async (route) => {
     const morceaux = new URL(route.request().url()).pathname.split('/').slice(3);
     if (estPartenaire()) return probleme(route, 403, 'Permission requise absente : partenaires.mandats.consulter');
@@ -211,6 +216,20 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
     }
     const mandat = mandats.find((m) => m.identifiant === morceaux[0]);
     if (!mandat) return probleme(route, 404, 'Mandat introuvable.');
+    if (morceaux[1] === 'services-declares') {
+      if (route.request().method() === 'GET') {
+        return route.fulfill({ json: servicesDeclares.filter((un) => un.mandat === mandat.identifiant) });
+      }
+      const service = servicesDeclares.find((un) => un.identifiant === morceaux[2]);
+      if (!service) return probleme(route, 404, 'Service déclaré introuvable.');
+      if (service.etat !== 'A_DECIDER') return probleme(route, 422, 'Ce service déclaré a déjà été reconnu ou contesté.');
+      if (saisie['reconnu'] === false && !String(saisie['motif'] ?? '').trim()) {
+        return probleme(route, 422, 'Contester un service déclaré exige un motif.');
+      }
+      Object.assign(service, { etat: saisie['reconnu'] ? 'RECONNU' : 'CONTESTE', motif: saisie['motif'] ?? null,
+        decidePar: moi(), decideLe: '2026-11-24T11:00' });
+      return route.fulfill({ json: servicesDeclares.filter((un) => un.mandat === mandat.identifiant) });
+    }
     if (morceaux[1] === 'pieces') {
       if (route.request().method() === 'GET') return route.fulfill({ json: vuePartages(mandat.identifiant) });
       if (!mandat.enCours) return probleme(route, 422, 'Ce mandat a pris fin : il ne s’y partage plus rien.');
@@ -253,6 +272,17 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
         return route.fulfill({ status: 201, json: vueDisponibilites('moi') });
       }
       return route.fulfill({ json: vueDisponibilites('moi') });
+    }
+    if (morceaux[0] === 'services-declares') return route.fulfill({ json: servicesDeclares });
+    if (morceaux[0] === 'mandats' && morceaux[2] === 'services-declares') {
+      const mandat = mandats.find((m) => m.identifiant === morceaux[1]);
+      if (!mandat || !mandat.enCours) return probleme(route, 422, 'Ce mandat n’est pas en cours.');
+      if (String(saisie['rendu'] ?? '') > '2026-11-24') return probleme(route, 422, 'Un service se déclare une fois rendu, pas à l’avance.');
+      servicesDeclares.unshift({ identifiant: `sd000001-0000-4000-8000-${String(servicesDeclares.length + 1).padStart(12, '0')}`,
+        mandat: mandat.identifiant, rendu: String(saisie['rendu']), dureeEnMinutes: Number(saisie['dureeEnMinutes']),
+        description: String(saisie['description']), declarePar: moi(), declareLe: '2026-11-24T10:00', etat: 'A_DECIDER',
+        motif: null, decidePar: null, decideLe: null });
+      return route.fulfill({ status: 201, json: servicesDeclares });
     }
     if (morceaux[0] === 'pieces') {
       const lisibles = partages.filter((p) => p.actif && mandats.some((m) => m.identifiant === p.mandat && m.enCours));

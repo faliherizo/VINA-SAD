@@ -1,0 +1,114 @@
+package ca.vinaitsolution.telesoin.application.partenaire;
+
+import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares;
+import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
+import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
+import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire;
+import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Decision;
+import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Declaration;
+import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Prestation;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Function;
+
+/**
+ * Les services que les partenaires déclarent avoir rendus hors plan (critère 8.5, ADR-0081). Le partenaire confirme
+ * déjà les visites planifiées par l'établissement (ADR-0047); ici, il déclare depuis son portail un service rendu sur
+ * son mandat en cours que personne n'avait planifié. L'équipe qui suit le mandat le reconnaît ou le conteste, motivé,
+ * une seule fois.
+ */
+public class ServicesDeclaresParLesPartenaires {
+
+    private final AccesAuxPartenaires acces;
+    private final DepotServicesDeclares services;
+
+    public ServicesDeclaresParLesPartenaires(SourcesDesPartenaires sources, DepotServicesDeclares services) {
+        this.acces = new AccesAuxPartenaires(sources);
+        this.services = services;
+    }
+
+    /** Le jour, la durée en minutes et ce qui a été fait. */
+    public record CommandeService(LocalDate rendu, Integer dureeEnMinutes, String description) {
+    }
+
+    /** Reconnu, ou contesté avec un motif. */
+    public record CommandeDecision(Boolean reconnu, String motif) {
+    }
+
+    public record VueServiceDeclare(String identifiant, String mandat, String rendu, int dureeEnMinutes,
+                                    String description, String declarePar, String declareLe, String etat,
+                                    String motif, String decidePar, String decideLe) {
+    }
+
+    @Journalise(ActeJournalise.DECLARER_UN_SERVICE_PAR_LE_PARTENAIRE)
+    public List<VueServiceDeclare> declarer(ContexteAutorisation contexte, String mandat, CommandeService commande) {
+        AccesAuxPartenaires.exigerLePortail(contexte);
+        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
+        Mandat lu = acces.mandatDuPartenaire(contexte, mandat, partenaire);
+        if (commande == null || commande.dureeEnMinutes() == null) {
+            throw new RegleMetierViolee("Indiquez le jour, la durée et ce qui a été fait.");
+        }
+        ZoneId zone = acces.horloge(contexte).getZone();
+        services.declarer(ServiceDeclareParLePartenaire.declarer(acces.nouvelIdentifiant(), lu,
+                new Prestation(commande.rendu(), commande.dureeEnMinutes(), commande.description()),
+                new Declaration(contexte.identifiantUtilisateur(), acces.maintenant(contexte),
+                        acces.aujourdhui(contexte), LocalDate.ofInstant(lu.confieLe(), zone))));
+        return mesServices(contexte);
+    }
+
+    /** Au portail : les services déclarés sur les mandats du partenaire de la personne, et leur décision. */
+    @Journalise(ActeJournalise.CONSULTER_LE_PORTAIL_PARTENAIRE)
+    public List<VueServiceDeclare> mesServices(ContexteAutorisation contexte) {
+        AccesAuxPartenaires.exigerLePortail(contexte);
+        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
+        List<UUID> mandats = acces.sources().mandats().duPartenaire(contexte, partenaire.identifiant()).stream()
+                .map(Mandat::identifiant).toList();
+        return services.desMandats(contexte, mandats).stream().map(service -> vue(contexte, service)).toList();
+    }
+
+    @Journalise(ActeJournalise.CONSULTER_LES_SERVICES_DECLARES)
+    public List<VueServiceDeclare> duMandat(ContexteAutorisation contexte, String mandat) {
+        AccesAuxPartenaires.exigerLaGestionDesMandats(contexte);
+        Mandat lu = acces.mandatDesEquipes(contexte, mandat, AccesAuxPartenaires.GERER_LES_MANDATS);
+        return services.desMandats(contexte, List.of(lu.identifiant())).stream()
+                .map(service -> vue(contexte, service)).toList();
+    }
+
+    @Journalise(ActeJournalise.DECIDER_D_UN_SERVICE_DECLARE)
+    public List<VueServiceDeclare> decider(ContexteAutorisation contexte, String mandat, String service,
+                                           CommandeDecision commande) {
+        AccesAuxPartenaires.exigerLaGestionDesMandats(contexte);
+        Mandat lu = acces.mandatDesEquipes(contexte, mandat, AccesAuxPartenaires.GERER_LES_MANDATS);
+        ServiceDeclareParLePartenaire trouve = services.service(contexte, AccesAuxPartenaires.cle(service, "Service"))
+                .filter(candidat -> candidat.mandat().equals(lu.identifiant()))
+                .orElseThrow(() -> new RessourceIntrouvable("Service déclaré introuvable : " + service));
+        if (commande == null || commande.reconnu() == null) {
+            throw new RegleMetierViolee("Dites si le service est reconnu ou contesté.");
+        }
+        services.decider(trouve.decider(new Decision(commande.reconnu(), commande.motif(),
+                contexte.identifiantUtilisateur(), acces.maintenant(contexte))));
+        return duMandat(contexte, mandat);
+    }
+
+    private VueServiceDeclare vue(ContexteAutorisation contexte, ServiceDeclareParLePartenaire service) {
+        Function<Instant, String> local = instant -> instant.atZone(acces.horloge(contexte).getZone())
+                .toLocalDateTime().toString();
+        Prestation prestation = service.prestation();
+        String etat = service.decision().map(decision -> decision.reconnu() ? "RECONNU" : "CONTESTE")
+                .orElse("A_DECIDER");
+        return new VueServiceDeclare(service.identifiant().toString(), service.mandat().toString(),
+                prestation.rendu().toString(), prestation.dureeEnMinutes(), prestation.description(),
+                service.declarePar(), local.apply(service.declareLe()), etat,
+                service.decision().map(Decision::motif).orElse(null),
+                service.decision().map(Decision::par).orElse(null),
+                service.decision().map(decision -> local.apply(decision.le())).orElse(null));
+    }
+}

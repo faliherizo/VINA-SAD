@@ -238,3 +238,5 @@ databaseChangeLog:
       file: db/changelog/120-vues-analytiques.sql
   - include:
       file: db/changelog/121-partages-de-pieces.sql
+  - include:
+      file: db/changelog/122-services-declares-par-les-partenaires.sql

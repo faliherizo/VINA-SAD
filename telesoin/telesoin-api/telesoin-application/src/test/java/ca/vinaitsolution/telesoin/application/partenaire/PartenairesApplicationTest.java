@@ -824,4 +824,116 @@ class PartenairesApplicationTest {
                     .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
         }
     }
+
+    @Nested
+    @DisplayName("Services déclarés par le partenaire (8.5, ADR-0081)")
+    class ServicesDeclares {
+
+        private final java.util.List<ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire> declares =
+                new java.util.ArrayList<>();
+        private ServicesDeclaresParLesPartenaires services;
+        private final java.time.LocalDate aujourdhui = java.time.LocalDate.of(2027, 3, 10);
+
+        @BeforeEach
+        void preparer() {
+            services = new ServicesDeclaresParLesPartenaires(monde.sources,
+                    new ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares() {
+                        @Override
+                        public void declarer(ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire un) {
+                            declares.add(0, un);
+                        }
+
+                        @Override
+                        public void decider(ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire un) {
+                            declares.replaceAll(autre -> autre.identifiant().equals(un.identifiant()) ? un : autre);
+                        }
+
+                        @Override
+                        public java.util.Optional<ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire>
+                                service(ContexteAutorisation contexte, UUID identifiant) {
+                            return declares.stream().filter(un -> un.identifiant().equals(identifiant)).findFirst();
+                        }
+
+                        @Override
+                        public java.util.List<ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire>
+                                desMandats(ContexteAutorisation contexte, java.util.Collection<UUID> mandats) {
+                            return declares.stream().filter(un -> mandats.contains(un.mandat())).toList();
+                        }
+                    });
+        }
+
+        @Test
+        @DisplayName("le partenaire déclare un service hors plan; l'équipe le reconnaît, ou le conteste motivé, une fois")
+        void declarerEtDecider() {
+            Mandat mandat = mandatDeLouise();
+            String id = mandat.identifiant().toString();
+            assertThat(services.mesServices(duPartenaire(JULIE))).isEmpty();
+            java.util.List<ServicesDeclaresParLesPartenaires.VueServiceDeclare> declares = services.declarer(
+                    duPartenaire(JULIE), id, new ServicesDeclaresParLesPartenaires.CommandeService(aujourdhui, 45,
+                            "Aide au bain imprévue"));
+            assertThat(declares).singleElement().satisfies(un -> {
+                assertThat(un.etat()).isEqualTo("A_DECIDER");
+                assertThat(un.rendu()).isEqualTo("2027-03-10");
+                assertThat(un.dureeEnMinutes()).isEqualTo(45);
+                assertThat(un.declarePar()).isEqualTo(JULIE);
+                assertThat(un.motif()).isNull();
+            });
+            services.declarer(duPartenaire(JULIE), id, new ServicesDeclaresParLesPartenaires.CommandeService(aujourdhui,
+                    20, "Appel de suivi"));
+            java.util.List<ServicesDeclaresParLesPartenaires.VueServiceDeclare> duMandat = services.duMandat(
+                    intervenante(), id);
+            assertThat(duMandat).hasSize(2);
+
+            String bain = duMandat.get(1).identifiant();
+            String appel = duMandat.get(0).identifiant();
+            assertThat(services.decider(intervenante(), id, bain,
+                    new ServicesDeclaresParLesPartenaires.CommandeDecision(true, null)).get(1).etat())
+                    .isEqualTo("RECONNU");
+            java.util.List<ServicesDeclaresParLesPartenaires.VueServiceDeclare> apres = services.decider(intervenante(),
+                    id, appel, new ServicesDeclaresParLesPartenaires.CommandeDecision(false, "Aucun appel au registre"));
+            assertThat(apres.getFirst()).satisfies(un -> {
+                assertThat(un.etat()).isEqualTo("CONTESTE");
+                assertThat(un.motif()).isEqualTo("Aucun appel au registre");
+                assertThat(un.decidePar()).isNotBlank();
+                assertThat(un.decideLe()).isNotBlank();
+            });
+            assertThat(services.mesServices(duPartenaire(JULIE))).extracting(
+                    ServicesDeclaresParLesPartenaires.VueServiceDeclare::etat).containsExactly("CONTESTE", "RECONNU");
+            assertThatThrownBy(() -> services.decider(intervenante(), id, bain,
+                    new ServicesDeclaresParLesPartenaires.CommandeDecision(false, "Non")))
+                    .hasMessageContaining("déjà");
+        }
+
+        @Test
+        @DisplayName("refus : sans durée, à l'avance, sans décision, service inconnu, rôle inadéquat, mandat terminé")
+        void refus() {
+            Mandat mandat = mandatDeLouise();
+            String id = mandat.identifiant().toString();
+            assertThatThrownBy(() -> services.declarer(duPartenaire(JULIE), id,
+                    new ServicesDeclaresParLesPartenaires.CommandeService(aujourdhui, null, "x")))
+                    .hasMessageContaining("durée");
+            assertThatThrownBy(() -> services.declarer(duPartenaire(JULIE), id, null)).hasMessageContaining("durée");
+            assertThatThrownBy(() -> services.declarer(duPartenaire(JULIE), id,
+                    new ServicesDeclaresParLesPartenaires.CommandeService(aujourdhui.plusDays(1), 30, "x")))
+                    .hasMessageContaining("à l'avance");
+            assertThatThrownBy(() -> services.declarer(intervenante(), id,
+                    new ServicesDeclaresParLesPartenaires.CommandeService(aujourdhui, 30, "x")))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> services.duMandat(duPartenaire(JULIE), id)).isInstanceOf(AccesRefuse.class);
+            String service = services.declarer(duPartenaire(JULIE), id,
+                    new ServicesDeclaresParLesPartenaires.CommandeService(aujourdhui, 30, "x")).getFirst().identifiant();
+            assertThatThrownBy(() -> services.decider(intervenante(), id, service, null))
+                    .hasMessageContaining("reconnu ou contesté");
+            assertThatThrownBy(() -> services.decider(intervenante(), id, service,
+                    new ServicesDeclaresParLesPartenaires.CommandeDecision(null, null)))
+                    .hasMessageContaining("reconnu ou contesté");
+            assertThatThrownBy(() -> services.decider(intervenante(), id, UUID.randomUUID().toString(),
+                    new ServicesDeclaresParLesPartenaires.CommandeDecision(true, null)))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable.class);
+            monde.suivi.terminer(intervenante(), id, "Fin des soins");
+            assertThatThrownBy(() -> services.declarer(duPartenaire(JULIE), id,
+                    new ServicesDeclaresParLesPartenaires.CommandeService(aujourdhui, 30, "x")))
+                    .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
+        }
+    }
 }

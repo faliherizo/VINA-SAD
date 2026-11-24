@@ -215,6 +215,7 @@ http GET /api/interventions/usagers/{usager}/brouillons/{brouillon}
 http GET /api/interventions/usagers/{usager}/gabarits
 http GET /api/mandats-partenaires
 http GET /api/mandats-partenaires/{mandat}/pieces
+http GET /api/mandats-partenaires/{mandat}/services-declares
 http GET /api/mon-compte
 http GET /api/navigation
 http GET /api/navigation/modules
@@ -261,6 +262,7 @@ http GET /api/portail-partenaire
 http GET /api/portail-partenaire/disponibilites
 http GET /api/portail-partenaire/pieces
 http GET /api/portail-partenaire/pieces/{partage}/contenu
+http GET /api/portail-partenaire/services-declares
 http GET /api/profils/moi
 http GET /api/profils/{identifiant}
 http GET /api/profils/{identifiant}/photo
@@ -469,6 +471,7 @@ http POST /api/mandats-partenaires/{mandat}/fin
 http POST /api/mandats-partenaires/{mandat}/messages
 http POST /api/mandats-partenaires/{mandat}/pieces
 http POST /api/mandats-partenaires/{mandat}/pieces/{partage}/retrait
+http POST /api/mandats-partenaires/{mandat}/services-declares/{service}/decision
 http POST /api/objets-connectes/appairages
 http POST /api/objets-connectes/appairages/{numeroDeSerie}/cloture
 http POST /api/objets-connectes/banc-essai
@@ -511,6 +514,7 @@ http POST /api/plans-d-intervention/usagers/{usager}
 http POST /api/plans-d-intervention/usagers/{usager}/{plan}/versions
 http POST /api/portail-partenaire/disponibilites
 http POST /api/portail-partenaire/mandats/{mandat}/messages
+http POST /api/portail-partenaire/mandats/{mandat}/services-declares
 http POST /api/portail-partenaire/mandats/{mandat}/signalements
 http POST /api/portail-partenaire/orientations/{orientation}/commentaires
 http POST /api/portail-partenaire/orientations/{orientation}/reponse

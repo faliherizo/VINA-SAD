@@ -69,6 +69,10 @@
         {
           "titre": "Ouvrir une pièce jointe au partenaire",
           "texte": "Rien du dossier n'est partagé par défaut. Sur un mandat en cours, sous « Pièces ouvertes au partenaire », choisissez une pièce du dossier puis « Ouvrir au partenaire » : il la lira et la téléchargera depuis son portail, tant que le mandat est en cours et que l'usager admet le partage avec les partenaires. « Retirer le partage » la lui referme aussitôt; partages et retraits restent consignés."
+        },
+        {
+          "titre": "Reconnaître ou contester un service déclaré",
+          "texte": "Sous « Services rendus hors plan », le partenaire déclare les services rendus sur le mandat que vous n'aviez pas planifiés : jour, durée et ce qui a été fait. « Reconnaître » les accepte; « Contester » demande un motif, que le partenaire lira à son portail. La décision ne se prend qu'une fois."
         }
       ]
     },
@@ -105,6 +109,10 @@
         {
           "titre": "Lire les documents partagés",
           "texte": "Sous « Documents partagés », vous trouvez les pièces que l'établissement vous a ouvertes sur vos mandats en cours. « Télécharger » enregistre le document sur votre poste : conservez-le selon votre entente. Un document disparaît de la liste quand l'établissement retire le partage, quand le mandat prend fin ou quand l'usager n'admet plus le partage."
+        },
+        {
+          "titre": "Déclarer un service rendu hors plan",
+          "texte": "Sur un mandat en cours, sous « Services rendus hors plan », indiquez le jour du service, sa durée en minutes et ce qui a été fait, puis « Déclarer le service ». Un service se déclare une fois rendu, jamais à l'avance. L'établissement le reconnaît ou le conteste avec un motif; l'état s'affiche à côté du service. Les visites que l'établissement a planifiées se confirment, elles, sous « Visites à confirmer »."
         }
       ]
     }

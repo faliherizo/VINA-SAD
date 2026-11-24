@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.PartagerLesPieces;
 import ca.vinaitsolution.telesoin.application.partenaire.PartenairesPourLesAutresModules;
 import ca.vinaitsolution.telesoin.application.partenaire.PortailDuPartenaire;
+import ca.vinaitsolution.telesoin.application.partenaire.ServicesDeclaresParLesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.SourcesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.SuivreLesMandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
@@ -23,6 +24,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.DepotInvitationsAuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotMandats;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.piecejointe.DepotPiecesJointes;
@@ -90,6 +92,12 @@ public class ConfigurationPartenaires {
                                                ConsulterLesReferentiels referentiels) {
         return new PartagerLesPieces(sources, partages, new PiecesDuDossierPourLesPartenaires(
                 new PiecesDuDossierPourLesPartenaires.Stockage(pieces, entrepot, chiffrement), referentiels));
+    }
+
+    /** Les services rendus hors plan, déclarés par les partenaires (critère 8.5, ADR-0081). */
+    @Bean
+    public ServicesDeclaresParLesPartenaires servicesDeclaresParLesPartenaires(DepotServicesDeclares services) {
+        return new ServicesDeclaresParLesPartenaires(sources, services);
     }
 
     /** Invitations par courriel au portail partenaire (critère 8.6, ADR-0059). */

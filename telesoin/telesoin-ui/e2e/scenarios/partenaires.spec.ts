@@ -232,6 +232,27 @@ test.describe('Portail du partenaire (critères 8.2, 8.4 à 8.6)', () => {
     await expect(documents).toContainText('Aucun document partagé avec vous.');
   });
 
+  test('le partenaire déclare un service rendu hors plan; l’équipe le conteste, motivé (8.5)', async ({ page }) => {
+    await ouvrir(page, 'partenaire', '/portail-partenaire');
+    await page.getByLabel('Jour du service').first().fill('2026-11-25');
+    await page.getByLabel('Durée (minutes)').first().fill('45');
+    await page.getByLabel('Ce qui a été fait').first().fill('Aide au bain imprévue');
+    await page.getByRole('button', { name: 'Déclarer le service' }).first().click();
+    await expect(page.getByRole('region', { name: 'Messages' })).toContainText('pas à l’avance');
+    await page.getByLabel('Jour du service').first().fill('2026-11-23');
+    await page.getByRole('button', { name: 'Déclarer le service' }).first().click();
+    await expect(page.getByText('2026-11-23 · 45 min — Aide au bain imprévue (en attente de l’établissement)')).toBeVisible();
+    await verifierLEtat(page, 'Portail partenaire — service déclaré');
+
+    await seConnecter(page, 'intervenant');
+    await page.goto('/mandats-partenaires');
+    await page.getByRole('button', { name: 'Contester le service du 2026-11-23' }).click();
+    await page.getByLabel('Motif de la contestation').fill('Aucune visite ce jour au registre');
+    await verifierLEtat(page, 'Mandats — contestation d’un service déclaré');
+    await page.getByRole('button', { name: 'Contester', exact: true }).click();
+    await expect(page.getByText('(contesté : Aucune visite ce jour au registre)')).toBeVisible();
+  });
+
   test('le partenaire déclare ses disponibilités; le pilotage les lit au répertoire (8.4)', async ({ page }) => {
     await ouvrir(page, 'partenaire', '/portail-partenaire');
     await expect(page.getByText('Disponibilité aujourd\'hui : 3 place(s)', { exact: false })).toBeVisible();
@@ -239,7 +260,7 @@ test.describe('Portail du partenaire (critères 8.2, 8.4 à 8.6)', () => {
     await page.getByLabel('Au', { exact: true }).fill('2026-11-30');
     await page.getByLabel('Places disponibles').fill('0');
     await page.getByLabel('Précision (facultative)').fill('Fermé pour formation');
-    await page.getByRole('button', { name: 'Déclarer' }).click();
+    await page.getByRole('button', { name: 'Déclarer', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Disponibilités déclarées' }))
       .toContainText('Du 2026-11-24 au 2026-11-30 : 0 place(s) — Fermé pour formation');
     await verifierLEtat(page, 'Portail partenaire — disponibilités');

@@ -7,6 +7,7 @@ import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import { refusEnClair } from '../services-rendus/service-services-rendus';
 import { Mandat, ServicePartenaires, dateEnClair } from './service-partenaires';
 import { PiecesPartagees } from './pieces-partagees';
+import { ServicesDeclares } from './services-declares';
 
 /** Le geste ouvert : écrire, mettre fin, ou prendre un signalement en charge. */
 interface Geste {
@@ -22,7 +23,7 @@ interface Geste {
 @Component({
   selector: 'ts-mandats-des-partenaires',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, NgTemplateOutlet, PiecesPartagees],
+  imports: [FormsModule, NgTemplateOutlet, PiecesPartagees, ServicesDeclares],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -123,6 +124,7 @@ interface Geste {
                 </ul>
               </div>
               <ts-pieces-partagees [mandat]="mandat.identifiant" [enCours]="mandat.enCours" />
+              <ts-services-declares [mandat]="mandat.identifiant" [enCours]="mandat.enCours" />
               @if (mandat.enCours) {
                 <div class="actions">
                   <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('message', mandat.identifiant)"

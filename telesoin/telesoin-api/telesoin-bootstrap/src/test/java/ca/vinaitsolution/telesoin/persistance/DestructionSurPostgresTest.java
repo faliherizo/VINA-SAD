@@ -365,7 +365,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         // Lot I (092) : mandat, message et signalement partent avec l'usager, verrous compris; le répertoire, qui
         // ne nomme aucun usager, reste.
         for (String table : java.util.List.of("mandat_partenaire", "mandat_message", "mandat_signalement",
-                "partage_piece_partenaire", "retrait_partage_piece")) {
+                "partage_piece_partenaire", "retrait_partage_piece", "service_declare_partenaire",
+                "decision_service_declare")) {
             assertThat(lignes(table, "usager_id", vise)).as("mandat détruit, verrous compris : " + table).isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isOne();
         }
@@ -720,7 +721,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "disponibilite_partenaire",
                         // Lot I4 (121) : pièces ouvertes aux partenaires et retraits; effacés avec l'établissement,
                         // ou avec l'usager qu'ils nomment.
-                        "partage_piece_partenaire", "retrait_partage_piece");
+                        "partage_piece_partenaire", "retrait_partage_piece",
+                        // Lot I5 (122) : services déclarés par les partenaires et décisions; effacés avec
+                        // l'établissement, ou avec l'usager qu'ils nomment.
+                        "service_declare_partenaire", "decision_service_declare");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

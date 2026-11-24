@@ -379,6 +379,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Mettre fin au mandat** — « Mettre fin au mandat » exige un motif. Le partenaire ne peut plus y écrire ni y signaler; ce qui a été échangé reste lisible.
 - **Consentement retiré** — Si l'usager retire son consentement au partage avec les partenaires, le mandat ne montre plus son nom ni les échanges, ni à vous ni au partenaire, et rien ne s'y écrit plus.
 - **Ouvrir une pièce jointe au partenaire** — Rien du dossier n'est partagé par défaut. Sur un mandat en cours, sous « Pièces ouvertes au partenaire », choisissez une pièce du dossier puis « Ouvrir au partenaire » : il la lira et la téléchargera depuis son portail, tant que le mandat est en cours et que l'usager admet le partage avec les partenaires. « Retirer le partage » la lui referme aussitôt; partages et retraits restent consignés.
+- **Reconnaître ou contester un service déclaré** — Sous « Services rendus hors plan », le partenaire déclare les services rendus sur le mandat que vous n'aviez pas planifiés : jour, durée et ce qui a été fait. « Reconnaître » les accepte; « Contester » demande un motif, que le partenaire lira à son portail. La décision ne se prend qu'une fois.
 
 ### Écran « Portail du partenaire » — web, `/portail-partenaire`
 
@@ -390,6 +391,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Échanger, signaler, confirmer** — Sous chaque mandat, écrivez à l'équipe qui le suit et signalez un écart ou un événement qui demande un suivi. Les visites planifiées sur la demande paraissent sous « Visites à confirmer » : ouvrez-en une pour confirmer le service rendu, par le mécanisme « Confirmation par le partenaire ».
 - **Ce que vous ne voyez pas** — Le dossier de l'usager ne vous est pas ouvert. Si l'usager n'admet pas le partage avec les partenaires, son nom et les échanges sont retenus. Un mandat terminé reste lisible, sans plus rien y écrire.
 - **Lire les documents partagés** — Sous « Documents partagés », vous trouvez les pièces que l'établissement vous a ouvertes sur vos mandats en cours. « Télécharger » enregistre le document sur votre poste : conservez-le selon votre entente. Un document disparaît de la liste quand l'établissement retire le partage, quand le mandat prend fin ou quand l'usager n'admet plus le partage.
+- **Déclarer un service rendu hors plan** — Sur un mandat en cours, sous « Services rendus hors plan », indiquez le jour du service, sa durée en minutes et ce qui a été fait, puis « Déclarer le service ». Un service se déclare une fois rendu, jamais à l'avance. L'établissement le reconnaît ou le conteste avec un motif; l'état s'affiche à côté du service. Les visites que l'établissement a planifiées se confirment, elles, sous « Visites à confirmer ».
 
 ### Parcours : Confier une demande à un partenaire
 

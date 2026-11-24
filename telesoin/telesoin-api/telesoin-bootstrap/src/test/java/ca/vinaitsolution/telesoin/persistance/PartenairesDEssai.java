@@ -58,6 +58,15 @@ final class PartenairesDEssai {
         jdbc.update("insert into retrait_partage_piece (partage_id, etablissement, usager_id, retire_par, retire_le, "
                 + "motif) values (?, ?, ?, ?, ?, ?)", partage, ici, usager, "intervenant-" + marque, le.plusHours(2),
                 "retrait-" + marque);
+        UUID declare = UUID.randomUUID();
+        jdbc.update("insert into service_declare_partenaire (identifiant, etablissement, mandat_id, partenaire_id, "
+                + "usager_id, rendu, duree_minutes, description, declare_par, declare_le) "
+                + "values (?, ?, ?, ?, ?, ?, 30, ?, ?, ?)", declare, ici, mandat, partenaire, usager, LocalDate.of(2027, 1, 12), "service-" + marque,
+                "compte-" + marque, le.plusHours(2));
+        jdbc.update("insert into decision_service_declare (service_id, etablissement, usager_id, reconnu, motif, "
+                + "decide_par, decide_le) values (?, ?, ?, false, ?, ?, ?)", declare, ici, usager,
+                "conteste-" + marque,
+                "intervenant-" + marque, le.plusHours(3));
         jdbc.update("insert into mandat_message (identifiant, mandat_id, etablissement, usager_id, auteur, cote, ecrit_le, "
                 + "texte) values (?, ?, ?, ?, ?, 'PARTENAIRE', ?, ?)", UUID.randomUUID(), mandat, ici, usager,
                 "compte-" + marque, le.plusHours(2), "message-" + marque);
