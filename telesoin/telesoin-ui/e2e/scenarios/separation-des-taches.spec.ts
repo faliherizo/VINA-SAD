@@ -80,6 +80,7 @@ test.describe('Séparation des tâches et matrice des rôles (critère 18.8)', (
     await declarer(page, separation.dejaReunies.une, separation.dejaReunies.autre, 'Essai');
     await expect(messages).toContainText('réunit déjà');
     await expect(page.getByLabel('Motif')).toHaveValue('Essai');
+    await fermerLesMessages(page);
 
     await declarer(page, separation.paire.une, separation.paire.autre, separation.paire.motif);
     await expect(messages).toContainText('Incompatibilité déclarée');
@@ -93,7 +94,9 @@ test.describe('Séparation des tâches et matrice des rôles (critère 18.8)', (
     await page.getByRole('checkbox', { name: separation.paire.autre }).check();
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(messages).toContainText(`« ${separation.paire.autre} » et « ${separation.paire.une} »`);
+    // La boîte du rôle rend le reste de la page inerte : on la ferme avant les messages.
     await page.getByRole('button', { name: 'Annuler' }).click();
+    await fermerLesMessages(page);
 
     await page.getByRole('button', { name: `Lever l'incompatibilité ${separation.paire.autre} et ${separation.paire.une}` }).click();
     await expect(messages).toContainText('Incompatibilité levée');

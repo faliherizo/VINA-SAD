@@ -56,7 +56,7 @@ const MOTIF_MAXIMAL = 500;
           }
         </ul>
 
-        <form class="formulaire" (submit)="$event.preventDefault(); declarer()">
+        <form class="formulaire" novalidate (submit)="$event.preventDefault(); declarer()">
           <h3 class="formulaire__titre">Déclarer une incompatibilité</h3>
           <div class="ts-champ">
             <label class="ts-champ__intitule" for="incompatibilite-une">Première permission</label>
