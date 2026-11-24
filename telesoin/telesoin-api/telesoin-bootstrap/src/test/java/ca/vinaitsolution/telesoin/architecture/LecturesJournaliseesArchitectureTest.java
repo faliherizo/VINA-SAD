@@ -122,6 +122,8 @@ class LecturesJournaliseesArchitectureTest {
      */
     private static final Map<String, String> CONTEXTES_SANS_SANTE = Map.ofEntries(
             Map.entry("compte", "compte de la personne connectée"),
+            Map.entry("clientexterne", "clients de l'API d'échange externe : configuration, aucun usager; écritures et "
+                    + "appels journalisés (ADR-0096)"),
             Map.entry("cyclevie", "définition des cycles de vie : configuration"),
             Map.entry("dictionnaire", "dictionnaire des interventions et des services : définitions, unités et "
                     + "correspondances de nomenclature, sans usager; ses écritures sont journalisées (ADR-0034)"),

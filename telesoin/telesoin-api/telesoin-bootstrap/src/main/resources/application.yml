@@ -122,6 +122,21 @@ telesoin:
       adresse-fenetre-minutes: 5
       identifiant-tentatives: 10
       identifiant-fenetre-minutes: 15
+  api-externe:
+    # Critères 8.4 et 19.2 (ADR-0096) : émetteur des jetons OAuth2 de l'API d'échange externe (/api/externe/**).
+    # Vide : l'API externe refuse tout jeton. Le bac à sable (Keycloak, royaume « telesoin-bac-a-sable ») s'y branche
+    # par TELESOIN_API_EXTERNE_EMETTEUR=http://localhost:8180/realms/telesoin-bac-a-sable; l'émetteur de l'organisme
+    # (QR-29) se substitue par la seule configuration.
+    emetteur: ${TELESOIN_API_EXTERNE_EMETTEUR:}
+    # Jeu de clés publiques (JWKS), s'il n'est pas celui que la découverte de l'émetteur annonce.
+    adresse-des-cles: ${TELESOIN_API_EXTERNE_CLES:}
+    # Audience exigée dans chaque jeton : celle que l'émetteur inscrit pour cette plateforme.
+    audience: ${TELESOIN_API_EXTERNE_AUDIENCE:telesoin-api-externe}
+    # Durée de vie maximale d'un jeton (exp - iat) : un jeton de plus longue durée est refusé.
+    duree-maximale-du-jeton: ${TELESOIN_API_EXTERNE_DUREE_MAXIMALE:PT15M}
+    # RFC 8705 : en-tête où le relais TLS transmet le certificat client (PEM encodé pour l'URL). Vide : seul le
+    # certificat de la connexion TLS terminée par le serveur est lu. Le relais doit effacer toute valeur du client.
+    en-tete-du-certificat: ${TELESOIN_API_EXTERNE_EN_TETE_CERTIFICAT:}
   federation:
     # Adresse de retour de la plateforme, déclarée à l'identique chez chaque fournisseur d'identités
     # (ADR-0025). Les fournisseurs eux-mêmes se déclarent par établissement, à l'écran d'exploitation.

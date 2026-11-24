@@ -329,6 +329,14 @@ const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.recherche', enfants: '.ts-bouton' }],
   },
   {
+    // Critères 8.4 et 19.2 — clients de l'API d'échange externe (ADR-0096).
+    nom: 'Clients de l’API externe',
+    compte: 'administration' as const,
+    chemin: '/clients-externes',
+    pret: '.client',
+    rangees: [{ conteneur: '.client .actions', enfants: '.ts-bouton' }],
+  },
+  {
     // Critère 6.9 — réconciliation d'une saisie de terrain en conflit, ouverte depuis sa tâche (ADR-0084).
     nom: 'Réconciliation d’une saisie de terrain',
     compte: 'pilote' as const,

@@ -80,6 +80,15 @@ services:
       TELESOIN_EXPLOITANT_NOM: ${TELESOIN_EXPLOITANT_NOM:-}
       TELESOIN_EXPLOITANT_ETABLISSEMENT: ${TELESOIN_EXPLOITANT_ETABLISSEMENT:-EXPLOITATION}
       TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE: ${TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE:-}
+      # API d'échange externe (critères 8.4 et 19.2, ADR-0096) : émetteur des jetons OAuth2 et audience exigée. Vide :
+      # l'API externe refuse tout. « docker compose --profile emetteur up » démarre l'émetteur du bac à sable;
+      # renseigner alors l'émetteur tel que les partenaires le joignent, http://localhost:8180/realms/telesoin-bac-a-sable,
+      # et ses clés telles que l'API les joint, dans le réseau de la pile :
+      # http://emetteur-de-jetons:8080/realms/telesoin-bac-a-sable/protocol/openid-connect/certs.
+      # L'émetteur de l'organisme (QR-29) se substitue par ces seules valeurs.
+      TELESOIN_API_EXTERNE_EMETTEUR: ${TELESOIN_API_EXTERNE_EMETTEUR:-}
+      TELESOIN_API_EXTERNE_CLES: ${TELESOIN_API_EXTERNE_CLES:-}
+      TELESOIN_API_EXTERNE_AUDIENCE: ${TELESOIN_API_EXTERNE_AUDIENCE:-telesoin-api-externe}
     restart: unless-stopped
     read_only: true
     tmpfs:
@@ -140,6 +149,22 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+    networks: [interne]
+
+  # Émetteur de jetons OAuth2 du bac à sable (ADR-0096, E-05), seulement avec « --profile emetteur ». Royaume d'essai
+  # aux secrets de bac à sable, non confidentiels; jamais en production, où l'émetteur est celui de l'organisme.
+  emetteur-de-jetons:
+    profiles: [emetteur]
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      # L'émetteur inscrit dans les jetons est l'adresse publique, quel que soit le chemin de la requête.
+      KC_HOSTNAME: http://localhost:${TELESOIN_PORT_EMETTEUR:-8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    volumes:
+      - ./bac-a-sable/keycloak/telesoin-bac-a-sable-realm.json:/opt/keycloak/data/import/telesoin-bac-a-sable-realm.json:ro
+    ports:
+      - "${TELESOIN_PORT_EMETTEUR:-8180}:8080"
     networks: [interne]
 
 volumes:

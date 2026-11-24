@@ -174,6 +174,15 @@ public enum ActeJournalise {
     RETABLIR_UN_LIBELLE("Libellé de l'interface rendu à sa valeur livrée", false),
 
     /*
+     * API d'échange externe (critères 8.4 et 19.2 du Devis, ADR-0096). Non cliniques par eux-mêmes : l'appel
+     * consigne le client, la méthode, l'adresse et la réponse; l'acte métier qu'il déclenche (réponse à une
+     * orientation, dépôt de pièce) a sa propre entrée, sous le compte de service du client.
+     */
+    ENREGISTRER_UN_CLIENT_EXTERNE("Client de l'API d'échange externe enregistré pour l'établissement", false),
+    REVOQUER_UN_CLIENT_EXTERNE("Client de l'API d'échange externe révoqué, motif à l'appui", false),
+    APPELER_L_API_EXTERNE("Appel de l'API d'échange externe par un système partenaire", false),
+
+    /*
      * Rattachements (critère 1.3 du Devis). Non cliniques : ils répartissent la charge sans rien écrire
      * au dossier; la trace dit qui a déplacé un usager ou un intervenant d'un territoire à un autre.
      */

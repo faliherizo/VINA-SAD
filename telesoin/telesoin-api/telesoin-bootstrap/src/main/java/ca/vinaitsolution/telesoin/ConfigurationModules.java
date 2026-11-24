@@ -376,9 +376,12 @@ public class ConfigurationModules {
      */
     @Bean
     public DescripteurDeModule modulePartenaires() {
-        return DescripteurDeModule.declarer("partenaires", VERSION, Set.of("demandes"), Set.of("partenaire"), false)
+        return DescripteurDeModule.declarer("partenaires", VERSION, Set.of("demandes"),
+                        // Critères 8.4 et 19.2 (ADR-0096) : l'API d'échange externe sert les partenaires, par leurs
+                        // comptes de service.
+                        Set.of("partenaire", "clientexterne"), false)
                 .avecPermissions("repertoire.consulter", "repertoire.gerer", "comptes.rattacher", "mandats.consulter",
-                        "mandats.gerer", "portail.utiliser")
+                        "mandats.gerer", "portail.utiliser", "clients-externes.gerer")
                 .avecReferentiels(ReferentielsDesPartenaires.TYPE, ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT);
     }
 

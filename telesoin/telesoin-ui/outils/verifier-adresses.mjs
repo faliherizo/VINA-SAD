@@ -10,7 +10,8 @@
  * attrape exactement ce qu'on veut : une adresse ajoutée au serveur et jamais branchée. Un contrôle
  * fin serait plus juste et personne ne l'écrirait.
  *
- * Deux listes seulement sont admises en dérogation, et chacune porte sa raison.
+ * Deux listes seulement sont admises en dérogation, et chacune porte sa raison. S'y ajoute une classe
+ * d'adresses : l'API d'échange externe, appelée par les systèmes des partenaires et jamais par un écran.
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -51,6 +52,15 @@ const DEROGATIONS = new Map([
       + 'retour sur /connexion',
   ],
 ]);
+
+/**
+ * API d'échange externe (critères 8.4 et 19.2, ADR-0096) : les adresses sous ce préfixe versionné sont appelées
+ * par les systèmes des partenaires, avec un jeton OAuth2 de l'émetteur, jamais par un écran — la chaîne de sécurité
+ * qui les sert refuse d'ailleurs toute session. Elles ne sont pas orphelines : elles sont externes. Leur consommateur
+ * est éprouvé par ApiExterneSurKeycloakTest et par les scénarios US-447; un test d'architecture exige un scope sur
+ * chacune.
+ */
+const API_EXTERNE = /^\/api\/externe\/v\d+(\/|$)/;
 
 function fichiers(racine, extensions) {
   const trouves = [];
@@ -138,7 +148,7 @@ const adresses = adressesDeclarees();
 const sources = sourcesConsommatrices();
 
 const orphelines = adresses.filter(({ verbe, chemin }) => {
-  if (DEROGATIONS.has(`${verbe} ${chemin}`)) {
+  if (DEROGATIONS.has(`${verbe} ${chemin}`) || API_EXTERNE.test(chemin)) {
     return false;
   }
   const morceaux = morceauxLitteraux(chemin);
@@ -147,7 +157,8 @@ const orphelines = adresses.filter(({ verbe, chemin }) => {
   return !sources.some((source) => morceaux.every((morceau) => source.includes(morceau)));
 });
 
-console.log(`${adresses.length} adresse(s) déclarée(s) par le serveur.`);
+console.log(`${adresses.length} adresse(s) déclarée(s) par le serveur, dont `
+  + `${adresses.filter(({ chemin }) => API_EXTERNE.test(chemin)).length} de l'API d'échange externe.`);
 console.log(`${CONSOMMATEURS.length} arborescence(s) de consommateurs examinée(s).`);
 
 if (orphelines.length > 0) {
