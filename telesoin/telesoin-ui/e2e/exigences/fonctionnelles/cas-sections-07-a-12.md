@@ -1,0 +1,267 @@
+# Cas d'essai fonctionnels — sections 7 à 12 du Devis
+
+Source : `docs/XX977349-261102/analyse/01_analyse/10_exigences_du_devis.md`, première occurrence de chaque critère
+numéroté 7.x à 12.x (20 critères, 79 cas dont 7 non applicables). Ces cas **exercent le comportement exigé** : ils ne se contentent pas d'ouvrir
+l'écran, comme le fait `../exigences-du-devis.spec.ts`.
+
+- Données : `../donnees/fonctionnelles-sections-07-a-12.json` (une entrée par cas, mêmes identifiants).
+- Essais : `sections-07-a-12.spec.ts` (projet Playwright `exigences`), un `test` par cas, titre préfixé de
+  l'identifiant. Chaque état atteint passe par axe-core (WCAG 2.2 AA, SGQRI 008 3.0), sans débordement ni
+  recouvrement, au portable (1280 px) et au téléphone (390 px).
+- Simulations propres à ces cas : `../../librairie/fonctionnelles-07-a-12-simulees.ts`; le reste vient de
+  `simulerLApi` (`api-simulee.ts` et ses `*-simules.ts`), qui reprennent les règles du serveur visibles à l'écran.
+
+Comptes : `intervenant` (inf.tremblay), `pilote` (pilote.clinique), `administration` (admin.capitale),
+`partenaire` (eesad.julie, EÉSAD de la Côte), `usager`, `magasinier`. Aucune donnée personnelle réelle : noms,
+NAM et numéros sont fictifs.
+
+Un cas **non applicable** (NA) porte son motif : fonction externe, absente ou non observable à l'interface. Rien
+n'est inventé. Son essai vérifie que la matrice nomme toujours ce reste; il échouera le jour où la matrice dira la
+fonction livrée, et le cas devra alors être écrit.
+
+Occurrences de l'agenda simulé : `VISITE` (24 nov., Boucher, Sophie, assignée à inf.tremblay, autorisée),
+`RENCONTRE` (24 nov., sans usager ni intervenant), `VISITE_PASSEE` (20 nov., sans autorisation, confirmée « Non
+réalisé » puis corrigée, correction en attente).
+
+---
+
+## Section 7 — Services rendus
+
+### 7.1 ✅ Confirmer début, fin, durée, lieu, service et tâches réalisées
+Reste (matrice) : saisie mobile hors ligne (lot F).
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-7.1-1 | intervenant | `VISITE` non confirmée, assignée à l'intervenante | Ouvrir l'occurrence; voir le prévu (durée 45 min, lieu); choisir « Réalisé »; saisir début 09:05 et fin 09:50; cocher « Changement de pansement »; confirmer | Version 1 — Réalisé, en vigueur : « De 2026-11-24 09:05 à 2026-11-24 09:50 · 45 min · 1200, rue des Érables, Québec », service « Soins infirmiers », tâche cochée; le lieu proposé était celui du planifié |
+| EF-7.1-2 | intervenant | idem | Choisir « Réalisé », vider début et fin, confirmer | **Refus** : « Un service rendu dit quand il a commencé et quand il a fini. »; aucune version créée |
+| EF-7.1-3 | intervenant | idem | Choisir « Réalisé », choisir le service « Aide à domicile », confirmer | Version 1 « Service : Aide à domicile »; écart « Service rendu différent du service planifié » |
+| EF-7.1-4 | usager | — | Ouvrir `/services-rendus` | **Refus** : renvoi à l'accueil, « Écran non accessible » |
+
+### 7.2 ✅ Distinguer réalisé, partiellement réalisé, non réalisé, refusé, annulé, reporté, remplacé
+Reste : libellés semés génériques, à valider par l'organisme.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-7.2-1 | intervenant | `VISITE` à confirmer | Lire les statuts offerts | Les sept natures, dans l'ordre : Réalisé, Partiellement réalisé, Non réalisé, Refusé, Annulé, Reporté, Remplacé |
+| EF-7.2-2 | intervenant | idem | Choisir « Partiellement réalisé », puis « Remplacé » | Partiel : période et lieu **et** motif exigé; Remplacé : motif exigé, ni début ni lieu |
+| EF-7.2-3 | intervenant | idem | Choisir « Reporté », motif « À la demande de l'usager », confirmer | Version 1 — Reporté, motif affiché; écart « Service qui n'a pas été entièrement réalisé » |
+
+### 7.3 ✅ Justification requise selon des règles configurables
+Reste : motifs semés génériques, à valider.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-7.3-1 | intervenant | `VISITE` à confirmer | Choisir « Non réalisé » sans motif, confirmer | **Refus** : « … choisissez le motif qui le justifie. » |
+| EF-7.3-2 | intervenant | idem | « Annulé », motif « Autre motif » sans précision, confirmer; puis préciser, confirmer | **Refus** « Ce motif demande une précision… »; puis Version 1 — Annulé, « Autre motif — <précision> » |
+| EF-7.3-3 | intervenant | Paramètre de l'établissement : seules « non réalisé », « refusé » et « annulé » se justifient (occurrence paramétrée simulée) | Choisir « Reporté », puis « Non réalisé » | Reporté : « Motif (facultatif) »; Non réalisé : « Motif (exigé) » — la règle suit le paramètre |
+| EF-7.3-4 | intervenant | `VISITE` à confirmer | Choisir « Réalisé » | Aucun champ de motif : un service entièrement réalisé ne se justifie pas |
+
+### 7.4 ✅ Comparer autorisé, planifié, rendu et facturé; signaler les écarts
+Reste : —
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-7.4-1 | pilote | File des écarts du 18 au 24 nov. | Ouvrir `/services-rendus` | « Sans autorisation… », « Service qui n'a pas été entièrement réalisé »; facturé : « Facture F-2026-11 de EÉSAD de la Côte, ligne 1 : Quantité facturée au-delà de la quantité réalisée »; « Facturé sans occurrence planifiée » : « Aucun service réalisé pour cet usager, ce service et ce jour » |
+| EF-7.4-2 | pilote | idem | Période du 25 au 24 nov., Afficher | **Refus** : « La période va du premier au dernier jour, 31 jours au plus. » |
+| EF-7.4-3 | intervenant | `VISITE` autorisée, à confirmer | Lire les écarts; confirmer « Non réalisé », motif « Usager absent » | Avant : « Aucun écart : autorisé, planifié et rendu concordent. »; après : « Service qui n'a pas été entièrement réalisé » |
+
+### 7.5 ✅ Correction journalisée et soumise à approbation
+Reste : — (la journalisation des actes `PROPOSER_UNE_CORRECTION_DE_SERVICE` / `DECIDER_D_UNE_CORRECTION_DE_SERVICE` est prouvée côté serveur; l'interface montre l'auteur, la date et le motif de chaque version).
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-7.5-1 | intervenant | `VISITE` confirmée « Non réalisé » dans le cas | Proposer une correction « Réalisé » sans motif; puis avec motif | **Refus** « … le motif est obligatoire. »; puis Version 2 « Correction en attente d'approbation », version 1 toujours en vigueur; « La version 2 attend son approbation par une autre personne. »; l'auteure ne voit pas « Approuver la correction »; `POST /api/services-rendus/{id}/corrections` émis |
+| EF-7.5-2 | pilote | `VISITE_PASSEE`, correction 2 en attente | Refuser sans motif; puis avec motif | **Refus** « Un refus dit pourquoi… »; puis « Correction refusée », « Refusée par pilote.clinique — <motif> » |
+| EF-7.5-3 | pilote | idem | Approuver depuis « Corrections à approuver »; rouvrir l'occurrence | File vide; version 2 « En vigueur », version 1 conservée « Remplacée par une correction approuvée », « Approuvée par pilote.clinique » |
+
+### 7.6 🟡 Plusieurs mécanismes de confirmation selon les profils
+Reste : la liste des mécanismes attendus (signature de l'usager, géolocalisation, appel) est une question ouverte (Q-7.6).
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-7.6-1 | intervenant | `VISITE`, assignée | Lire les mécanismes offerts | Seul « Confirmation par l'intervenant » |
+| EF-7.6-2 | pilote | `RENCONTRE` à confirmer | « Saisie administrative a posteriori », « Réalisé » sans provenance; puis avec | **Refus** « … cite sa provenance… »; puis « Saisie administrative a posteriori par pilote.clinique · provenance : <texte> » |
+| EF-7.6-3 | partenaire | Visite d'un mandat, type qui confirme les services (simulée) | Depuis le portail, « Confirmer la visite… » | Seul « Confirmation par le partenaire » est offert |
+| EF-7.6-4 | intervenant | `RENCONTRE`, non assignée | Ouvrir l'occurrence | **Refus** : « Aucun mécanisme de confirmation ne vous est offert pour cette occurrence. » |
+| EF-7.6-5 | — | — | — | **NA** : signature de l'usager, géolocalisation, appel — non livrés, liste à décider (Q-7.6) |
+
+## Section 8 — Partenaires
+
+### 8.1 ✅ Répertoire : coordonnées, territoires, services, capacités, responsables, statuts
+Reste : capacité informative, non bloquante, à valider.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-8.1-1 | pilote | EÉSAD actif (capacité 10), Résidence du Phare suspendue | Lire le répertoire; ouvrir la fiche de l'EÉSAD | Territoire « RLS de La Côte-de-Gaspé », capacité 10, Phare « Ne reçoit pas d'orientation »; fiche : responsable Julie Cyr, entente C-2027-01 |
+| EF-8.1-2 | pilote | — | Inscrire « Résidence des Îles » sans type; puis compléter | **Refus** « Une valeur de « type-de-partenaire » est obligatoire. »; puis inscrite au répertoire |
+| EF-8.1-3 | pilote | EÉSAD actif | Suspendre sans motif; puis avec motif | **Refus** « Une suspension dit pourquoi… »; puis fiche en version 2 |
+| EF-8.1-4 | usager | — | Ouvrir `/partenaires` | **Refus** : « Écran non accessible » |
+
+### 8.2 🟡 Portail sécurisé : demandes, documents et renseignements du mandat
+Reste : provisionnement et licences des comptes partenaires (Q-8.2/8.3); liste des renseignements « nécessaires » à valider (l'équipe n'ouvre que ce qu'elle choisit, pièce par pièce, ADR-0080).
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-8.2-1 | partenaire | Une orientation proposée (Gagnon, Paul), un mandat en cours (Tremblay, Louise) | Ouvrir le portail | Demande : usager, service et objet, motif de l'orientation, échéance; mandat : usager, service, équipe qui suit |
+| EF-8.2-2 | intervenant puis partenaire | Rien n'est partagé par défaut | L'équipe ouvre « Ordonnance de pansements » au partenaire; le partenaire la télécharge | « rien n'est partagé par défaut »; puis document listé au portail et téléchargé (`ordonnance.pdf`) |
+| EF-8.2-3 | intervenant | — | Ouvrir `/portail-partenaire` | **Refus** : « Écran non accessible » |
+| EF-8.2-4 | partenaire | Compte non rattaché à un partenaire actif (simulé) | Ouvrir le portail | **Refus** du serveur affiché : « Votre compte n'est rattaché à aucun partenaire actif dont le type ouvre le portail… »; aucune demande listée |
+
+### 8.3 🟡 Types de prestataires, séparation stricte, minimum nécessaire
+Reste : règles par type limitées à deux attributs (`accesAuPortail`, `confirmeLesServices`); provisionnement des comptes.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-8.3-1 | partenaire | — | Ouvrir `/registre-usagers`, puis `/partenaires` | **Refus** deux fois : « Écran non accessible » — le dossier et le répertoire ne lui sont pas ouverts |
+| EF-8.3-2 | partenaire | L'usager n'admet plus le partage (simulé) | Ouvrir le portail | La demande ne montre ni objet ni motif, ni « Commenter »; le mandat n'offre ni « Écrire » ni « Signaler » |
+| EF-8.3-3 | partenaire | `RENCONTRE` n'appartient à aucun de ses mandats (simulé) | Ouvrir l'occurrence | **Refus** : « Occurrence introuvable » |
+| EF-8.3-4 | pilote | Types semés EÉSAD et RPA | Ouvrir « Inscrire un partenaire »; lire les types | Types « … (EÉSAD) » et « Résidence privée pour aînés (RPA) » offerts |
+
+### 8.4 🟡 Échanges bidirectionnels, statuts, acceptations/refus, commentaires, pièces jointes, disponibilités
+Reste : règle d'intégration des pièces déposées et **antivirus réel** (D-11, ADR-0089); API de système à système (QR-29).
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-8.4-1 | partenaire | Orientation proposée | Commenter; refuser sans motif; annuler; accepter | Commentaire listé; **refus** « … exige un motif. »; après acceptation, mandat Gagnon, Paul dans « Mes mandats » |
+| EF-8.4-2 | partenaire puis intervenant | Mandat en cours | Le partenaire envoie un message vide, puis un message; l'équipe le lit et répond; le partenaire lit la réponse | **Refus** « Un message porte un texte. »; message lu par l'équipe; réponse « Établissement — inf.tremblay » au portail |
+| EF-8.4-3 | partenaire puis pilote | Disponibilité de 3 places | Déclarer une période passée; puis du 24 au 30 nov., 0 place; le pilotage ouvre la fiche | **Refus** « … pour aujourd'hui ou plus tard. »; puis période listée; au répertoire, disponibilité du jour lisible |
+| EF-8.4-4 | partenaire puis intervenant | Mandat en cours | Déposer un exécutable renommé `.pdf`; puis un PDF; l'équipe le verse au dossier | **Refus** « … PDF, JPEG et PNG… »; puis « (en quarantaine) », « Antivirus : non analysé »; versée : « (acceptée et versée au dossier) » |
+| EF-8.4-5 | — | — | — | **NA** : antivirus réel et API d'échange de système à système (dépendent de l'organisme) |
+
+### 8.5 🟡 Le partenaire confirme les services et signale écarts ou événements
+Reste : un service reconnu n'entre pas encore dans les services rendus ni dans la facturation (Q-7.6, règles des ententes).
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-8.5-1 | partenaire | Visite du mandat à confirmer (simulée) | « Confirmer la visite… »; « Réalisé »; confirmer | Version 1 — Réalisé, « Confirmation par le partenaire par eesad.julie » |
+| EF-8.5-2 | partenaire puis intervenant | Mandat en cours | Signaler sans nature; puis « Événement nécessitant un suivi »; l'équipe le prend en charge sans suite, puis avec | **Refus** « Un signalement a une nature et une description. »; signalement listé; **refus** « … quelle suite… »; puis « pris en charge par inf.tremblay : <suite> » |
+| EF-8.5-3 | partenaire puis intervenant | Mandat en cours | Déclarer un service daté du lendemain; puis de la veille; l'équipe le reconnaît | **Refus** « … pas à l'avance. »; puis « (en attente de l'établissement) »; reconnu |
+| EF-8.5-4 | — | — | — | **NA** : passage du service reconnu aux services rendus et à la facturation, non livré |
+
+### 8.6 ✅ Notifier les partenaires : nouvelles demandes, modifications, échéances, actions requises
+Reste : courriel de la fiche comme destinataire à valider; relais SMTP de l'établissement à configurer.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-8.6-1 | partenaire | Orientation proposée, mandat à échéance | Lire les avis | « Nouvelle demande à accepter ou à refuser » et « Échéance d'une demande confiée », chacun « — action requise » |
+| EF-8.6-2 | partenaire | idem | Accepter la demande | L'avis de nouvelle demande disparaît; l'échéance reste |
+| EF-8.6-3 | intervenant puis partenaire | Signalement à prendre en charge | L'équipe le prend en charge; le partenaire lit ses avis | Avis « Signalement pris en charge par l'établissement », sans action requise |
+| EF-8.6-4 | — | — | — | **NA** : invitation par courriel — dépend du relais SMTP de l'établissement, non observable à l'interface |
+
+## Section 9 — Facturation
+
+### 9.1 🟡 Les services facturés concordent avec les services autorisés et réalisés
+Reste : format réel des factures et grilles tarifaires de l'organisme (TFP1 d'hypothèse); réalisé rattaché au prestataire.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-9.1-1 | pilote | Tarif 40 $/h de l'EÉSAD | Choisir l'EÉSAD; importer F-2026-11 (TFP1) | Tarif lu; rapprochement : une ligne « Concorde », une « Aucun service réalisé pour cet usager, ce service et ce jour » |
+| EF-9.1-2 | pilote | Facture importée, une ligne en écart | Approuver sans motif; puis contester avec motif | **Refus** « Contester une facture, ou l'approuver malgré ses écarts, exige un motif. »; puis « Contestée par pilote.clinique — <motif> » |
+| EF-9.1-3 | pilote | — | Importer un fichier sans l'en-tête TFP1 | **Refus** « La facture ne se lit pas — La première ligne doit être « nam;date;service;quantite;montant ». » |
+| EF-9.1-4 | intervenant | — | Ouvrir `/factures-des-prestataires` | **Refus** : « Écran non accessible » |
+| EF-9.1-5 | — | — | — | **NA** : format réel des factures et grilles tarifaires de l'organisme, non fournis |
+
+## Section 10 — Communications
+
+### 10.1 ✅ Communications protégées, limitées aux destinataires autorisés
+Reste : documentation de sécurité (EFVP) à joindre; les échanges partenaires héritent des mêmes règles.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-10.1-1 | intervenant | Fils de ses usagers | Ouvrir la messagerie; ouvrir le fil de Louise Tremblay | Fil ouvert, composition et appel offerts |
+| EF-10.1-2 | pilote | idem | Ouvrir un fil | Lecture seule : aucun « Appeler » |
+| EF-10.1-3 | magasinier | — | Chercher la messagerie; ouvrir `/messagerie` | **Refus** : aucun lien « Messagerie »; « Écran non accessible » |
+| EF-10.1-4 | — | — | — | **NA** : neutralité des SMS, courriels et appels vocaux (aucun contenu clinique) — prouvée côté serveur, non observable à l'interface; EFVP à joindre au dossier |
+
+## Section 11 — Rapports et analytique
+
+### 11.1 ✅ Extraction de rapports sur les données cliniques
+Reste : chaque nouvel objet SAD devra entrer dans les jeux d'extraction et le dictionnaire.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-11.1-1 | pilote | — | Produire « Délais des demandes de services » | Tableau produit; lien « Exporter en CSV » vers `/api/rapports/delais_des_demandes/csv` |
+| EF-11.1-2 | pilote | — | Extraction du jeu « mesures » au format Classeur | `GET /api/extraction/mesures.xlsx`; « Jeu « mesures » extrait. » |
+| EF-11.1-3 | pilote | — | Début 2026-08-01, fin 2026-07-01 | **Refus** avant le serveur : alerte « ordonnée », « Extraire » désactivé |
+| EF-11.1-4 | intervenant | — | Ouvrir `/extraction` | **Refus** : « Écran non accessible » |
+
+### 11.2 ✅ Filtrer, trier, enregistrer des vues, accéder au détail d'un indicateur
+Reste : détail offert par le seul rapport des délais; pas de filtre par programme ou équipe; territoire d'une vue non choisi à l'écran.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-11.2-1 | pilote | Rapport des délais produit | Trier `mediane_heures` deux fois | `aria-sort` none → ascending (4.0 en tête) → descending (30.5 en tête); l'export CSV reprend le tri |
+| EF-11.2-2 | pilote | idem | Filtre `territoire` égal à CN-EST; puis `service` contient « introuvable » | 2 lignes CN-EST; puis « Aucune ligne ne correspond aux filtres. » |
+| EF-11.2-3 | pilote | Vue partagée « Délais de l'établissement » | Enregistrer « Assignations par volume »; la réenregistrer sous le même nom | Vue listée; **refus** « Vous avez déjà une vue nommée « Assignations par volume ». » |
+| EF-11.2-4 | pilote | idem | « Voir le détail » d'une ligne | Détail ouvert et focalisé, demande liée à sa fiche |
+
+### 11.3 🟡 Dictionnaire de données et exploitation autonome
+Reste : démonstration avec l'outil de BI de l'organisme; choix vues / entrepôt / exports (Q-11.3); comptes de lecture.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-11.3-1 | pilote | — | Ouvrir le dictionnaire; chercher « reception »; ouvrir `demande_service` | Une table; signification de la colonne; téléchargement CSV offert; exclusions motivées |
+| EF-11.3-2 | pilote | — | Chercher « zzz » | « Aucune table ne correspond à « zzz ». » |
+| EF-11.3-3 | usager | — | Ouvrir `/dictionnaire-de-donnees` | **Refus** : « Écran non accessible » |
+| EF-11.3-4 | — | — | — | **NA** : création autonome avec l'outil de BI de l'organisme — outil externe |
+
+### 11.4 ✅ Dictionnaire configurable des interventions et services, harmonisé aux nomenclatures
+Reste : codes I-CLSC à saisir par l'établissement; jonction directe avec les lignes de rapport (lot J).
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-11.4-1 | administration | « Soins infirmiers » à documenter | Enregistrer une définition vide; puis définition, unité, durée normée 45 | **Refus** « Une fiche du dictionnaire porte une définition. »; puis « Définition de « Soins infirmiers » enregistrée. » |
+| EF-11.4-2 | administration | idem | Correspondance I-CLSC SI-01; une seconde SI-02; fermer SI-01 | SI-01 listée; **refus** « … déjà le code « SI-01 »… »; SI-01 « hors vigueur » |
+| EF-11.4-3 | pilote | — | Ouvrir le dictionnaire | Lecture seule (aucun « Définir »), VD-01 lisible, CSV offert |
+| EF-11.4-4 | usager | — | Ouvrir `/dictionnaire-des-interventions` | **Refus** : « Écran non accessible » |
+
+## Section 12 — Évolutivité
+
+### 12.1 ✅ Intégrer progressivement professions, catégories, programmes et territoires par paramètres
+Reste : outils cliniques ciblés par profession (4.9); historisation des rattachements (lot E); catégories au-delà de la profession (QR-05).
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-12.1-1 | administration puis pilote | Trois programmes semés | Ajouter le programme « Santé mentale » (`SANTE_MENTALE`); le pilotage rattache Gagnon, Paul à ce programme | Programmes : 4 actives sur 4; programme offert aux rattachements; « Rattachement de Gagnon, Paul enregistré. » |
+| EF-12.1-2 | administration | idem | Ajouter un programme au code `SAPA` déjà pris | **Refus** « Le code « SAPA » existe déjà… » |
+| EF-12.1-3 | pilote | Territoire actif | Désactiver un territoire | « Désactivé », sans disparaître de la structure |
+
+### 12.2 ✅ Modèle, formulaires, rôles et flux évoluent sans compromettre l'historique
+Reste : appliquer les mêmes mécanismes à chaque nouvel objet SAD; les flux ne couvrent encore que les tâches.
+
+| Id | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-12.2-1 | administration | — | Créer un rôle; le modifier; lire l'historique | « Version 2 — <libellé modifié> » et « Version 1 — <libellé> » signées; aucune action de modification dans l'historique |
+| EF-12.2-2 | administration | Cycle des tâches en version 1 | Ajouter un état sans sortie, publier; ajouter sa transition, publier | **Refus** « Publication refusée » (état sans sortie); puis « Version 2 en vigueur » |
+| EF-12.2-3 | administration puis pilote | « Santé physique » active | Désactiver le programme; le pilotage ouvre un rattachement | Valeur gardée « Désactivée » (jamais supprimée); plus offerte au rattachement |
+| EF-12.2-4 | intervenant | — | Ouvrir `/roles` | **Refus** : « Écran non accessible » |
+
+---
+
+## Synthèse critère → cas → résultat
+
+Résultat de `E2E_PORT=4313 npx playwright test --project=exigences e2e/exigences/fonctionnelles/sections-07-a-12.spec.ts`.
+« NA » : cas non applicable, dont l'essai vérifie que la matrice nomme toujours le reste.
+
+| Critère | État | Cas | Résultat |
+|---|---|---|---|
+| 7.1 | ✅ | EF-7.1-1 à 4 | à exécuter |
+| 7.2 | ✅ | EF-7.2-1 à 3 | à exécuter |
+| 7.3 | ✅ | EF-7.3-1 à 4 | à exécuter |
+| 7.4 | ✅ | EF-7.4-1 à 3 | à exécuter |
+| 7.5 | ✅ | EF-7.5-1 à 3 | à exécuter |
+| 7.6 | 🟡 | EF-7.6-1 à 4, EF-7.6-5 (NA) | à exécuter |
+| 8.1 | ✅ | EF-8.1-1 à 4 | à exécuter |
+| 8.2 | 🟡 | EF-8.2-1 à 4 | à exécuter |
+| 8.3 | 🟡 | EF-8.3-1 à 4 | à exécuter |
+| 8.4 | 🟡 | EF-8.4-1 à 4, EF-8.4-5 (NA) | à exécuter |
+| 8.5 | 🟡 | EF-8.5-1 à 3, EF-8.5-4 (NA) | à exécuter |
+| 8.6 | ✅ | EF-8.6-1 à 3, EF-8.6-4 (NA) | à exécuter |
+| 9.1 | 🟡 | EF-9.1-1 à 4, EF-9.1-5 (NA) | à exécuter |
+| 10.1 | ✅ | EF-10.1-1 à 3, EF-10.1-4 (NA) | à exécuter |
+| 11.1 | ✅ | EF-11.1-1 à 4 | à exécuter |
+| 11.2 | ✅ | EF-11.2-1 à 4 | à exécuter |
+| 11.3 | 🟡 | EF-11.3-1 à 3, EF-11.3-4 (NA) | à exécuter |
+| 11.4 | ✅ | EF-11.4-1 à 4 | à exécuter |
+| 12.1 | ✅ | EF-12.1-1 à 3 | à exécuter |
+| 12.2 | ✅ | EF-12.2-1 à 4 | à exécuter |
