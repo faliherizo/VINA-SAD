@@ -7,6 +7,7 @@ import { simulerLesDemandes } from './demandes-simulees';
 import { simulerLesHoraires } from './horaires-simules';
 import { simulerLaPlanification } from './planification-simulee';
 import { simulerLesServicesRendus } from './services-rendus-simules';
+import { simulerLaReconciliation } from './reconciliation-simulee';
 import { simulerLesCharges } from './charges-simulees';
 import { simulerLeSuiviDesInterventions } from './suivi-des-interventions-simule';
 import { simulerLesNotesProgressives } from './notes-progressives-simulees';
@@ -2670,6 +2671,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // Lot K1 (critères 11.2 à 11.4) : rapports filtrés et triés, vues enregistrées, détail, dictionnaires.
   // Après la route générale du catalogue et celle des référentiels, qu'elles précisent.
   await simulerLesRapportsEtLesVues(page);
+  // Critère 6.9 (ADR-0084) : la réconciliation des saisies de terrain en conflit, ouverte depuis sa tâche.
+  await simulerLaReconciliation(page);
 
   await page.route('**/api/organisation/mes-equipes', async (route) => {
     await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });

@@ -356,6 +356,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(lignes("operation_de_terrain", "usager_id", vise)).as("saisies de terrain détruites").isZero();
         assertThat(lignes("operation_de_terrain", "usager_id", garde)).as("celles d'un autre usager restent")
                 .isEqualTo(2);
+        // Critère 6.9 (125) : la décision de réconciliation part avec la saisie qu'elle tranche, verrou compris.
+        assertThat(lignes("reconciliation_de_terrain", "usager_id", vise)).as("réconciliations détruites").isZero();
+        assertThat(lignes("reconciliation_de_terrain", "usager_id", garde)).as("celle d'un autre usager reste")
+                .isOne();
         // Lot E4 (091) : l'attribution de cas part avec son usager, sa fin comprise.
         for (String table : java.util.List.of("attribution_de_cas", "fin_attribution_de_cas")) {
             assertThat(lignes(table, "usager_id", vise)).as("attribution détruite, verrous compris : " + table)
@@ -729,7 +733,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "partage_piece_partenaire", "retrait_partage_piece",
                         // Lot I5 (122) : services déclarés par les partenaires et décisions; effacés avec
                         // l'établissement, ou avec l'usager qu'ils nomment.
-                        "service_declare_partenaire", "decision_service_declare");
+                        "service_declare_partenaire", "decision_service_declare",
+                        // Critère 6.9 (125) : décisions de réconciliation des saisies de terrain; effacées avec
+                        // l'établissement, ou avec l'usager qu'elles nomment.
+                        "reconciliation_de_terrain");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

@@ -8,6 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.tournee.ConflitDeTerrain;
+import ca.vinaitsolution.telesoin.domain.tournee.DepotConflitsDeTerrain;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -48,6 +51,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private DepotConflitsDeTerrain conflitsDeTerrain;
 
     private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
                                                        IdentifiantEtablissement etablissement, String utilisateur,
@@ -252,6 +256,90 @@ class TourneeSurPostgresTest extends SurPostgresReel {
                 ici.code())).hasMessageContaining("ajout seul");
         assertThatThrownBy(() -> jdbc.update("delete from operation_de_terrain where etablissement = ?", ici.code()))
                 .hasMessageContaining("ajout seul");
+    }
+
+    private static MockHttpServletRequestBuilder pilote(MockHttpServletRequestBuilder requete,
+                                                        IdentifiantEtablissement etablissement) {
+        return comme(requete, etablissement, PILOTE, "ROLE_TS_PILOTAGE");
+    }
+
+    private int statut(MockHttpServletRequestBuilder requete) throws Exception {
+        return mvc.perform(requete).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    @DisplayName("6.9 (ADR-0084) — l'équipe lit le conflit, applique sous la version lue ou écarte motivé; la tâche est achevée")
+    void reconciliation() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = louise(ici);
+        LocalDate hier = LocalDate.now(FUSEAU).minusDays(1);
+        UUID visiteDHier = visite(ici, equipe(ici), louise, hier);
+        String realise = valeur(ici, "statut-de-realisation", "REALISE");
+        synchroniser(ici, List.of(confirmation(UUID.randomUUID(), visiteDHier, 0, realise, hier)));
+        Map<String, Object> plusCourte = new java.util.HashMap<>(confirmation(UUID.randomUUID(), visiteDHier, 0, realise,
+                hier));
+        plusCourte.put("confirmation", Map.of("statut", realise, "debut", hier + "T09:00", "fin", hier + "T09:35"));
+        JsonNode conflits = synchroniser(ici, List.of(plusCourte,
+                Map.of("identifiantClient", UUID.randomUUID().toString(), "nature", "NOTE_D_INTERVENTION",
+                        "occurrence", visiteDHier.toString(), "versionAttendue", 0,
+                        "saisieA", Instant.now().minusSeconds(600).toString(),
+                        "note", Map.of("type", valeur(ici, "type-d-intervention", null), "resume",
+                                "Bain donné, peau intacte.", "dureeMinutes", 45,
+                                "realiseeA", Instant.now().minusSeconds(86_400).toString()))));
+        String devancee = conflits.get(0).get("tache").asText();
+        String note = conflits.get(1).get("tache").asText();
+        String adresse = "/api/terrain/reconciliations/";
+
+        JsonNode vue = lire(pilote(get(adresse + devancee), ici));
+
+        assertThat(vue.get("intervenant").asText()).isEqualTo(INTERVENANTE);
+        assertThat(vue.get("versionAttendue").asInt()).isZero();
+        assertThat(vue.get("versionActuelle").asInt()).isOne();
+        assertThat(vue.get("rejouable").asBoolean()).isTrue();
+        assertThat(vue.get("saisie").toString()).contains("Statut", "Début", hier + " 09:00");
+        assertThat(vue.get("serveur").toString()).contains("Version", "1 (en vigueur)", "Confirmé par");
+        assertThat(statut(pilote(post(adresse + devancee + "/application"), ici).content("{\"versionLue\":0}")))
+                .as("le service a changé depuis la lecture").isEqualTo(409);
+        assertThat(jdbc.queryForObject("select count(*) from reconciliation_de_terrain where etablissement = ?",
+                Integer.class, ici.code())).isZero();
+
+        JsonNode appliquee = lire(pilote(post(adresse + devancee + "/application"), ici).content("{\"versionLue\":1}"));
+
+        assertThat(appliquee.get("decision").get("sens").asText()).isEqualTo("APPLIQUEE");
+        assertThat(appliquee.get("decision").get("versionDuService").asInt()).isOne();
+        assertThat(appliquee.get("tacheAchevee").asBoolean()).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from service_rendu_version v join service_rendu s on "
+                + "s.identifiant = v.service_rendu_id where s.occurrence_id = ?", Integer.class, visiteDHier))
+                .as("versée comme une correction à approuver, sans rien écraser").isEqualTo(2);
+        assertThat(jdbc.queryForObject("select etat from tache where identifiant = ?::uuid", String.class, devancee))
+                .isEqualTo("FAITE");
+        assertThat(statut(pilote(post(adresse + devancee + "/application"), ici).content("{\"versionLue\":2}")))
+                .as("une seule décision").isEqualTo(422);
+
+        assertThat(statut(pilote(post(adresse + note + "/ecart"), ici).content("{\"motif\":\" \"}")))
+                .as("écarter exige un motif").isEqualTo(422);
+        JsonNode ecartee = lire(pilote(post(adresse + note + "/ecart"), ici)
+                .content("{\"motif\":\"Doublon de la note du matin\"}"));
+
+        assertThat(ecartee.get("decision").get("motif").asText()).isEqualTo("Doublon de la note du matin");
+        assertThat(jdbc.queryForList("select sens from reconciliation_de_terrain where etablissement = ? "
+                + "order by decide_le", String.class, ici.code())).containsExactly("APPLIQUEE", "ECARTEE");
+        assertThat(jdbc.queryForObject("select count(*) from operation_de_terrain where etablissement = ? and "
+                + "issue = 'EN_CONFLIT' and saisie_rejouable is not null", Integer.class, ici.code()))
+                .as("aucune saisie n'est perdue").isEqualTo(2);
+        assertThat(statut(comme(get(adresse + note), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")))
+                .isEqualTo(403);
+        assertThat(statut(pilote(get(adresse + note), nouvelEtablissement()))).isEqualTo(404);
+        assertThatThrownBy(() -> jdbc.update("update reconciliation_de_terrain set motif = 'réécrit' where "
+                + "etablissement = ?", ici.code())).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("insert into reconciliation_de_terrain (operation_id, etablissement, "
+                + "usager_id, sens, decide_par, decide_le) select identifiant, etablissement, usager_id, 'ECARTEE', "
+                + "'x', now() from operation_de_terrain where etablissement = ? and issue = 'APPLIQUEE'", ici.code()))
+                .as("écart sans motif").hasMessageContaining("ck_reconciliation_de_terrain_motif");
+        ConflitDeTerrain decide = conflitsDeTerrain.deLaTache(ici, UUID.fromString(note)).orElseThrow();
+        assertThatThrownBy(() -> conflitsDeTerrain.decider(decide.decision().orElseThrow()))
+                .as("deux décisions simultanées : la seconde est refusée par la base")
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("quelqu'un d'autre");
     }
 
     @Test

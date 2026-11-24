@@ -721,6 +721,70 @@ class GererLesTachesTest {
         }
 
         @Test
+        @DisplayName("ADR-0084 : le geste qui résout le fait achève la tâche, sans la permission de gérer les tâches")
+        void acheveeParLeGeste() {
+            UUID fait = UUID.randomUUID();
+            UUID tache = UUID.fromString(gerer.ouvrirPourLEquipe(intervenante(), commande(equipe, fait)));
+            ContexteAutorisation pilote = contexte(CAPITALE, Role.ROLE_TS_PILOTAGE).avecPermissions(Set.of());
+            GererLesTaches.FaitResolu resolu = new GererLesTaches.FaitResolu(OrigineTache.SYNCHRONISATION, fait);
+
+            assertThat(gerer.acheverParLeGeste(pilote, tache, resolu, "Saisie hors ligne appliquée.")).isTrue();
+            var achevee = taches.tache(intervenante(), tache).orElseThrow();
+            assertThat(achevee.etat()).isEqualTo(EtatTache.FAITE);
+            assertThat(achevee.cloturePar()).contains("inf.tremblay");
+            assertThat(taches.historique(intervenante(), tache).transitions().getLast().noteDeRealisation())
+                    .hasValueSatisfying(note -> assertThat(note.constat()).isEqualTo("Saisie hors ligne appliquée."));
+            assertThat(gerer.acheverParLeGeste(pilote, tache, resolu, "Encore"))
+                    .as("déjà close : rien à achever").isFalse();
+        }
+
+        @Test
+        @DisplayName("ADR-0084 : le geste n'achève que la tâche née de son fait, dans son établissement")
+        void seulementLaTacheDuFait() {
+            UUID fait = UUID.randomUUID();
+            UUID tache = UUID.fromString(gerer.ouvrirPourLEquipe(intervenante(), commande(equipe, fait)));
+            UUID sansFait = UUID.fromString(gerer.ouvrirPourLEquipe(intervenante(), commande(equipe, null)));
+            ContexteAutorisation pilote = contexte(CAPITALE, Role.ROLE_TS_PILOTAGE);
+
+            assertThatThrownBy(() -> gerer.acheverParLeGeste(pilote, tache, new GererLesTaches.FaitResolu(
+                    OrigineTache.SYNCHRONISATION, UUID.randomUUID()), "x")).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("même fait");
+            assertThatThrownBy(() -> gerer.acheverParLeGeste(pilote, tache, new GererLesTaches.FaitResolu(
+                    OrigineTache.ALERTE, fait), "x")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> gerer.acheverParLeGeste(pilote, sansFait, new GererLesTaches.FaitResolu(
+                    OrigineTache.SYNCHRONISATION, fait), "x")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> gerer.acheverParLeGeste(pilote, UUID.randomUUID(), new GererLesTaches.FaitResolu(
+                    OrigineTache.SYNCHRONISATION, fait), "x")).isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gerer.acheverParLeGeste(contexte(ABITIBI, Role.ROLE_TS_PILOTAGE), tache,
+                    new GererLesTaches.FaitResolu(OrigineTache.SYNCHRONISATION, fait), "x"))
+                    .isInstanceOf(RuntimeException.class);
+        }
+
+        @Test
+        @DisplayName("ADR-0084 : un cycle qui n'achève pas d'un seul pas laisse la tâche ouverte")
+        void cycleSansAchevementDirect() {
+            new GererLesCyclesDeVie(cyclesDEssai.cycles(), cyclesDEssai.permissions()).publier(
+                    contexte(CAPITALE, Role.ROLE_TS_ADMINISTRATION), CycleDeVieDesTaches.OBJET,
+                    new DefinitionDeCycleDeVie.Contenu("A_FAIRE",
+                            List.of(new EtatDuCycle("A_FAIRE", "À faire", "A_FAIRE"),
+                                    new EtatDuCycle("A_VALIDER", "À valider", "EN_COURS"),
+                                    new EtatDuCycle("FAITE", "Faite", "FAITE"),
+                                    new EtatDuCycle("ANNULEE", "Annulée", "ANNULEE")),
+                            List.of(new TransitionDuCycle("SOUMETTRE", "Soumettre", "A_FAIRE", "A_VALIDER",
+                                            CyclesDeVieDEssai.PERMISSION_DES_TACHES, false),
+                                    new TransitionDuCycle("VALIDER", "Valider", "A_VALIDER", "FAITE",
+                                            CyclesDeVieDEssai.PERMISSION_MEDICALE, false),
+                                    new TransitionDuCycle("ANNULER", "Annuler", "A_FAIRE", "ANNULEE",
+                                            CyclesDeVieDEssai.PERMISSION_DES_TACHES, true))));
+            UUID fait = UUID.randomUUID();
+            UUID tache = UUID.fromString(gerer.ouvrirPourLEquipe(intervenante(), commande(equipe, fait)));
+
+            assertThat(gerer.acheverParLeGeste(contexte(CAPITALE, Role.ROLE_TS_PILOTAGE), tache,
+                    new GererLesTaches.FaitResolu(OrigineTache.SYNCHRONISATION, fait), "x")).isFalse();
+            assertThat(taches.tache(intervenante(), tache).orElseThrow().etat()).isEqualTo(EtatTache.A_FAIRE);
+        }
+
+        @Test
         @DisplayName("exige l'équipe porteuse et la permission de gérer les tâches")
         void refus() {
             assertThatThrownBy(() -> gerer.ouvrirPourLEquipe(intervenante(), commande(null, null)))

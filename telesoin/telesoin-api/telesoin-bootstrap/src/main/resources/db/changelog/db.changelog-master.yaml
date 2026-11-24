@@ -244,3 +244,5 @@ databaseChangeLog:
       file: db/changelog/123-incompatibilites-de-permissions.sql
   - include:
       file: db/changelog/124-cle-du-destinataire-des-exports.sql
+  - include:
+      file: db/changelog/125-reconciliation-des-saisies-de-terrain.sql

@@ -189,6 +189,14 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/taches/taches').then((module) => module.Taches),
   },
   {
+    // Critère 6.9 (ADR-0084) : la réconciliation d'une saisie de terrain en conflit, ouverte depuis sa tâche.
+    path: 'taches/:tache/reconciliation',
+    title: 'Réconcilier une saisie de terrain — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/taches/reconciliation-de-saisie').then((module) => module.ReconciliationDeSaisie),
+  },
+  {
     // Critères 2.1 à 2.4 (ADR-0029) : la file des demandes de services, puis une demande et son traitement.
     path: 'demandes',
     title: 'Demandes de services — VINA TÉLÉSOIN',

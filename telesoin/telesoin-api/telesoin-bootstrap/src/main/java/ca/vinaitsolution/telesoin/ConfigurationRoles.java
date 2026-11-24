@@ -165,6 +165,11 @@ public class ConfigurationRoles {
      */
     private static final List<String> MA_TOURNEE = List.of("terrain.tournee.consulter",
             "terrain.saisies.synchroniser");
+    /*
+     * Réconciliation des saisies de terrain en conflit (critère 6.9, ADR-0084) : l'équipe de la visite, intervenants
+     * et pilotage; appliquer exige en plus les droits du module qui reçoit la saisie.
+     */
+    private static final String RECONCILIER_LES_SAISIES = "terrain.saisies.reconcilier";
     private static final List<String> SERVICES_RENDUS_DES_EQUIPES = List.of("services-rendus.services.consulter",
             "services-rendus.services.saisir", "services-rendus.corrections.proposer",
             "services-rendus.corrections.approuver", "services-rendus.ecarts.consulter",
@@ -231,6 +236,7 @@ public class ConfigurationRoles {
                                 MON_HORAIRE, MON_AGENDA, SIGNATURES_DECIDER, MES_SERVICES_RENDUS, MANDATS_DES_PARTENAIRES,
                                 MA_TOURNEE)
                                 .flatMap(List::stream).toList(), PROFIL, MESSAGES, REPERTOIRE_CONSULTER,
+                        RECONCILIER_LES_SAISIES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
@@ -278,7 +284,9 @@ public class ConfigurationRoles {
                         // ADR-0067 : tarifs des ententes et factures des prestataires.
                         "facturation.factures.rapprocher",
                         // ADR-0065 : la file des doublons d'usagers.
-                        "usager.doublons.gerer")),
+                        "usager.doublons.gerer",
+                        // ADR-0084 : la réconciliation des saisies de terrain en conflit de ses équipes.
+                        RECONCILIER_LES_SAISIES)),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,

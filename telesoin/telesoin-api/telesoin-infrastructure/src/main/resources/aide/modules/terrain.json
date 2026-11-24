@@ -20,7 +20,7 @@
         },
         {
           "titre": "Synchroniser",
-          "texte": "Les saisies partent d'elles-mêmes quand l'écran est ouvert et que le réseau revient, ou par « Synchroniser maintenant ». Si quelqu'un a confirmé la visite avant vous, votre saisie n'écrase rien : elle est conservée et une tâche de réconciliation est ouverte pour l'équipe. Une saisie refusée dit pourquoi."
+          "texte": "Les saisies partent d'elles-mêmes quand l'écran est ouvert et que le réseau revient, ou par « Synchroniser maintenant ». Si quelqu'un a confirmé la visite avant vous, votre saisie n'écrase rien : elle est conservée et une tâche de réconciliation est ouverte pour l'équipe, qui l'appliquera ou l'écartera avec un motif. Une saisie refusée dit pourquoi."
         },
         {
           "titre": "Ce qui reste sur le téléphone",

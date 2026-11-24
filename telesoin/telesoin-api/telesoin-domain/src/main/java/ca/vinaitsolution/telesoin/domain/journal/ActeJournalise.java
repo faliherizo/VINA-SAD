@@ -566,6 +566,15 @@ public enum ActeJournalise {
             true),
     SYNCHRONISER_LES_SAISIES_DE_TERRAIN("Synchronisation d'un lot de saisies faites hors ligne par l'intervenant",
             true),
+    /*
+     * Réconciliation d'une saisie de terrain en conflit (critère 6.9 du Devis, ADR-0084) : la lire montre la saisie
+     * de l'intervenant à côté du service de la visite; l'appliquer la rejoue au dossier (et laisse aussi la trace
+     * de l'acte rejoué); l'écarter la laisse de côté, motivé. Ce sont des actes cliniques.
+     */
+    CONSULTER_UNE_SAISIE_EN_CONFLIT("Consultation d'une saisie de terrain en conflit et de l'état de la visite",
+            true),
+    APPLIQUER_UNE_SAISIE_EN_CONFLIT("Saisie de terrain en conflit appliquée sous la version lue du service", true),
+    ECARTER_UNE_SAISIE_EN_CONFLIT("Saisie de terrain en conflit écartée, avec son motif", true),
 
     /*
      * Suivi des interventions (critères 5.6 et 3.5 du Devis, ADR-0051). La vue nomme les usagers visités et leurs

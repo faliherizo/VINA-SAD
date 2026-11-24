@@ -6,9 +6,11 @@ import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissemen
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.servicerendu.CommandeConstat;
 import ca.vinaitsolution.telesoin.application.servicerendu.ConfirmerLesServicesRendus;
+import ca.vinaitsolution.telesoin.application.servicerendu.CorrigerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
 import ca.vinaitsolution.telesoin.application.tournee.ConfirmationsDeTerrain;
 import ca.vinaitsolution.telesoin.application.tournee.NotesDeTerrain;
+import ca.vinaitsolution.telesoin.application.tournee.ReconcilierLesSaisies;
 import ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.tournee.SynchroniserLesSaisies;
 import ca.vinaitsolution.telesoin.application.tournee.TelechargerLaTournee;
@@ -20,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencesPrevues;
 import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
+import ca.vinaitsolution.telesoin.domain.tournee.DepotConflitsDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.DepotOperationsDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.ReconciliationsDeTerrain;
@@ -78,6 +81,26 @@ public class ConfigurationTournee {
         return new SynchroniserLesSaisies(new SynchroniserLesSaisies.Rejeu(occurrences, confirmations(confirmer),
                 notes(documenter), reconciliations(prevues, taches, parametres)), journal,
                 new SynchroniserLesSaisies.Moyens(unite(transactions), parametres, UUID::randomUUID));
+    }
+
+    /**
+     * La réconciliation d'une saisie en conflit (ADR-0084) : rejouée par les services rendus ou les notes avec les
+     * droits de la personne qui décide, la décision consignée et la tâche achevée dans la même transaction.
+     */
+    @Bean
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
+    public ReconcilierLesSaisies reconcilierLesSaisies(DepotConflitsDeTerrain conflits,
+                                                       OccurrencesDeTerrain occurrences,
+                                                       ConfirmerLesServicesRendus confirmer,
+                                                       CorrigerLesServicesRendus corriger,
+                                                       DocumenterUneIntervention documenter, GererLesTaches taches,
+                                                       ConsulterLesReferentiels referentiels,
+                                                       TransactionTemplate transactions,
+                                                       ParametresDEtablissement parametres) {
+        return new ReconcilierLesSaisies(new ReconcilierLesSaisies.Ports(conflits, occurrences,
+                AdaptateursDeLaReconciliation.services(confirmer, corriger, referentiels), notes(documenter),
+                AdaptateursDeLaReconciliation.taches(taches)),
+                new ReconcilierLesSaisies.Moyens(unite(transactions), parametres));
     }
 
     /** La confirmation par l'intervenant assigné; service, lieu et tâches sont ceux du planifié. */

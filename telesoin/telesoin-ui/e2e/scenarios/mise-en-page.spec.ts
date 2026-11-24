@@ -321,6 +321,15 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critère 6.9 — réconciliation d'une saisie de terrain en conflit, ouverte depuis sa tâche (ADR-0084).
+    nom: 'Réconciliation d’une saisie de terrain',
+    compte: 'pilote' as const,
+    chemin: '/taches/c0000000-0000-4000-8000-000000000436/reconciliation',
+    pret: '.cotes',
+    rangees: [{ conteneur: '.actions', enfants: '.ts-bouton' }],
+    cibleMinimale: 44,
+  },
+  {
     // Critères 7.4, 7.5 et 9.1 — file des écarts et corrections à approuver (ADR-0043).
     nom: 'Services rendus du pilotage',
     compte: 'pilote' as const,

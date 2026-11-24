@@ -385,7 +385,7 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleTerrain() {
         return DescripteurDeModule.declarer(ReglesDeLaTourneeDeLEtablissement.MODULE, VERSION,
                         Set.of("services-rendus", "dossier-sante"), Set.of("tournee"), false)
-                .avecPermissions("tournee.consulter", "saisies.synchroniser")
+                .avecPermissions("tournee.consulter", "saisies.synchroniser", "saisies.reconcilier")
                 .avecParametres(ChampDeConfiguration.entier(ReglesDeLaTourneeDeLEtablissement.JOURS_SUIVANTS, 0,
                                 ReglesDeLaTournee.JOURS_SUIVANTS_MAXIMUM, 0),
                         ChampDeConfiguration.entier(ReglesDeLaTourneeDeLEtablissement.CONSERVATION, 1,

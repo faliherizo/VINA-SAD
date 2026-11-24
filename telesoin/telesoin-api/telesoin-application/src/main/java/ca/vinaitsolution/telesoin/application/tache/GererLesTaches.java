@@ -278,6 +278,45 @@ public class GererLesTaches {
         depot.enregistrer(tache);
     }
 
+    /** Le fait qu'un geste résout : l'origine de la tâche et le fait qui l'a fait naître (ADR-0084). */
+    public record FaitResolu(OrigineTache origine, UUID fait) {
+    }
+
+    /**
+     * Achève la tâche qu'un geste d'un autre module vient de résoudre (ADR-0084) : la décision sur une saisie de
+     * terrain en conflit achève la tâche de réconciliation que ce conflit avait ouverte.
+     *
+     * <p>Le droit est celui du geste, que son cas d'utilisation a déjà vérifié : la personne qui réconcilie n'a pas
+     * à tenir la gestion des tâches. C'est pourquoi la tâche doit être exactement celle du fait résolu — même
+     * origine, même fait déclencheur —, sans quoi rien n'est achevé. Le pas emprunté est le premier que le cycle
+     * de la tâche offre vers un état de nature « Faite », avec le constat pour note de réalisation.
+     *
+     * @return vrai si la tâche est achevée; faux si elle était déjà close ou si son cycle n'offre aucun pas qui
+     *         l'achève depuis son état — elle s'achève alors depuis la file
+     */
+    @Journalise(ActeJournalise.FAIRE_AVANCER_UNE_TACHE)
+    public boolean acheverParLeGeste(ContexteAutorisation contexte, UUID identifiant, FaitResolu resolu,
+                                     String constat) {
+        Tache tache = depot.tache(contexte, identifiant)
+                .orElseThrow(() -> new RessourceIntrouvable("Tâche introuvable : " + identifiant));
+        contexte.exigerMemeEtablissement(tache.etablissement());
+        if (tache.origine() != resolu.origine() || !tache.faitDeclencheur().map(resolu.fait()::equals).orElse(false)) {
+            throw new RegleMetierViolee("Ce geste ne résout pas cette tâche : elle n'est pas née du même fait.");
+        }
+        DefinitionDeCycleDeVie cycle = cycleDe(tache);
+        Optional<TransitionDuCycle> achevement = cycle.offertes(tache.position().etat(), permission -> true).stream()
+                .filter(transition -> EtatTache.FAITE.name().equals(cycle.etat(transition.vers()).nature()))
+                .findFirst();
+        if (achevement.isEmpty()) {
+            return false;
+        }
+        Instant maintenant = horloge.instant();
+        tache.transiter(cycle, new Tache.Passage(achevement.get().code(), "Résolue par son geste",
+                contexte.identifiantUtilisateur(), maintenant, new NoteDeRealisation(constat, null, maintenant)));
+        depot.enregistrer(tache);
+        return true;
+    }
+
     /**
      * L'historique conservé d'une tâche, dans l'ordre (DYN-08).
      *

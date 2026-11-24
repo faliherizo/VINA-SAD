@@ -316,6 +316,17 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                         </button>
                       }
                       <!--
+                        Une saisie de terrain en conflit (critère 6.9, ADR-0084) se réconcilie sur son
+                        propre écran : la décision qu'on y prend achève la tâche.
+                      -->
+                      @if (tache.origine === 'SYNCHRONISATION' && peutReconcilier()) {
+                        <a
+                          class="ts-bouton ts-bouton--compact"
+                          [routerLink]="['/taches', tache.identifiant, 'reconciliation']"
+                          >Réconcilier la saisie<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span></a
+                        >
+                      }
+                      <!--
                         L'historique est offert sur toute ligne, close comprise : c'est sur une
                         tâche close qu'on se demande le plus souvent qui l'a fait avancer, et pourquoi.
                       -->
@@ -767,6 +778,15 @@ export class Taches implements OnInit {
    */
   protected peutOuvrirLeDossier(): boolean {
     return this.contexte.possedeUnDes('ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE');
+  }
+
+  /** La réconciliation d'une saisie de terrain n'est offerte qu'à qui peut la faire (ADR-0084). */
+  protected peutReconcilier(): boolean {
+    return this.contexte.possedeLaPermission(
+      'terrain.saisies.reconcilier',
+      'ROLE_TS_INTERVENANT',
+      'ROLE_TS_PILOTAGE',
+    );
   }
 
   /** Là où le geste se pose, selon ce qui a fait naître la tâche. */

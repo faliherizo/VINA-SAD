@@ -75,6 +75,10 @@
           "texte": "« Historique » sur la ligne d'une tâche : l'ouverture puis chaque action, dans l'ordre — l'état de départ et d'arrivée, qui l'a faite, quand, et le motif saisi. Une « Réassignation » dit à qui la tâche était confiée et à qui elle l'est désormais (« l’équipe » si elle revient à l'équipe seule), qui l'a décidée, quand et pourquoi. L'action qui a achevé la tâche porte sa « Réalisation » : la date et l'heure, la durée réelle si elle a été notée, et le constat. Rien ne s'y efface ni ne s'y corrige. Une tâche ouverte avant la conservation de l'historique n'en montre que le début, et l'écran le signale."
         },
         {
+          "titre": "Réconcilier une saisie de terrain",
+          "texte": "Une tâche « Saisie hors ligne à réconcilier » naît quand une saisie faite sans réseau n'a pas pu s'appliquer au retour du réseau. « Réconcilier la saisie » ouvre côte à côte ce que l'intervenant a saisi et ce que le serveur sait de la visite. « Appliquer la saisie » la verse au dossier sous la version du service affichée : si quelqu'un l'a changée entre-temps, rien n'est appliqué et l'écran se relit. « Écarter la saisie » demande un motif, que l'intervenant pourra lire. La décision ne se prend qu'une fois, reste consignée et achève la tâche ; la saisie elle-même n'est jamais effacée."
+        },
+        {
           "titre": "En cas de difficulté",
           "texte": "« Aucune tâche » : rien ne correspond aux critères. Le filtre d'état est sur « À faire » par défaut ; « Toutes » et « En retard seulement » élargissent ou restreignent la liste."
         }

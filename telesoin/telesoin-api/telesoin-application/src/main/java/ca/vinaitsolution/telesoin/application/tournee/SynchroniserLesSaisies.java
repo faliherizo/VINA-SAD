@@ -149,7 +149,7 @@ public class SynchroniserLesSaisies {
         } catch (RegleMetierViolee | AccesRefuse | RessourceIntrouvable echec) {
             tache = Optional.empty();
         }
-        return Issue.enConflit(motif, tache, saisie.enClair());
+        return Issue.enConflit(motif, tache, saisie.enClair(), SaisieRejouable.encoder(saisie));
     }
 
     static String libelle(CommandeDeSaisie saisie, String motif) {

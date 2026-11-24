@@ -206,6 +206,13 @@ class TourneeTest {
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("conserve");
             assertThatThrownBy(() -> Issue.enConflit(" ", Optional.empty(), "Note"))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("motif");
+            assertThat(Issue.enConflit("Version changée", null, "Note", "type=t").rejouable()).contains("type=t");
+            assertThat(Issue.enConflit("Version changée", null, "Note", " ").rejouable()).isEmpty();
+            assertThat(new Issue(IssueDeLOperation.EN_CONFLIT, Optional.of("motif"), null, Optional.of("Note"), null)
+                    .rejouable()).isEmpty();
+            assertThatThrownBy(() -> new Issue(IssueDeLOperation.REFUSEE, Optional.of("motif"), Optional.empty(),
+                    Optional.empty(), Optional.of("type=t"))).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("rejouer");
         }
 
         @Test

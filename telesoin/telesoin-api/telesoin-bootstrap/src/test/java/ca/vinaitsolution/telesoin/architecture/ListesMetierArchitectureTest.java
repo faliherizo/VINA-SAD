@@ -83,6 +83,8 @@ class ListesMetierArchitectureTest {
                     + "(critère 6.9, ADR-0050)"),
             Map.entry("tournee/IssueDeLOperation", "issue d'une saisie de terrain, lue par l'appareil pour effacer sa "
                     + "copie (critère 6.9, ADR-0050)"),
+            Map.entry("tournee/DecisionDeReconciliation.Sens", "appliquer ou écarter : les deux seules issues d'une "
+                    + "saisie de terrain en conflit (critère 6.9, ADR-0084)"),
             Map.entry("planification/FrequenceDeRecurrence", "fréquences FREQ de la RFC 5545 que le calcul des"
                     + " occurrences sait dérouler"),
             Map.entry("planification/NatureDeConflit", "contrôles codés à l'assignation (critère 5.3)"),

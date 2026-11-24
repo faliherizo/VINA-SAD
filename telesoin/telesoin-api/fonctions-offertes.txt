@@ -333,6 +333,7 @@ http GET /api/tableau-bord/volumetrie
 http GET /api/taches
 http GET /api/taches/compteurs
 http GET /api/taches/{identifiant}/historique
+http GET /api/terrain/reconciliations/{tache}
 http GET /api/terrain/tournee
 http GET /api/usagers/{identifiantUsager}/consentement-aide
 http GET /api/usagers/{identifiantUsager}/interpretations
@@ -569,6 +570,8 @@ http POST /api/suivis/{identifiantUsager}/suspension
 http POST /api/taches
 http POST /api/taches/{identifiant}/reassignation
 http POST /api/taches/{identifiant}/transitions/{transition}
+http POST /api/terrain/reconciliations/{tache}/application
+http POST /api/terrain/reconciliations/{tache}/ecart
 http POST /api/terrain/synchronisations
 http POST /api/usagers/{identifiantUsager}/consentement-aide
 http POST /api/usagers/{identifiantUsager}/interpretation

@@ -38,7 +38,7 @@ public class DepotOperationsDeTerrainJdbc implements DepotOperationsDeTerrain {
     @Transactional(readOnly = true)
     public Optional<OperationRecue> recue(Emetteur emetteur, UUID identifiantClient) {
         return jdbc.query("select identifiant, identifiant_client, nature, occurrence_id, version_attendue, saisie_a, "
-                        + "usager_id, issue, motif, tache_id, contenu, recue_a from operation_de_terrain "
+                        + "usager_id, issue, motif, tache_id, contenu, saisie_rejouable, recue_a from operation_de_terrain "
                         + "where etablissement = :etablissement and intervenant = :intervenant "
                         + "and identifiant_client = :client",
                 new MapSqlParameterSource("etablissement", emetteur.etablissement().code())
@@ -53,8 +53,8 @@ public class DepotOperationsDeTerrainJdbc implements DepotOperationsDeTerrain {
         Issue issue = recue.issue();
         jdbc.update("insert into operation_de_terrain (identifiant, etablissement, intervenant, identifiant_client, "
                         + "nature, occurrence_id, version_attendue, saisie_a, usager_id, issue, motif, tache_id, contenu, "
-                        + "recue_a) values (:identifiant, :etablissement, :intervenant, :client, :nature, :occurrence, "
-                        + ":version, :saisieA, :usager, :issue, :motif, :tache, :contenu, :recueA)",
+                        + "saisie_rejouable, recue_a) values (:identifiant, :etablissement, :intervenant, :client, :nature, "
+                        + ":occurrence, :version, :saisieA, :usager, :issue, :motif, :tache, :contenu, :rejouable, :recueA)",
                 new MapSqlParameterSource("identifiant", recue.identifiant())
                         .addValue("etablissement", recue.emetteur().etablissement().code())
                         .addValue("intervenant", recue.emetteur().intervenant())
@@ -68,17 +68,20 @@ public class DepotOperationsDeTerrainJdbc implements DepotOperationsDeTerrain {
                         .addValue("motif", issue.motif().orElse(null), Types.VARCHAR)
                         .addValue("tache", issue.tache().orElse(null))
                         .addValue("contenu", issue.contenu().orElse(null), Types.VARCHAR)
+                        .addValue("rejouable", issue.rejouable().orElse(null), Types.VARCHAR)
                         .addValue("recueA", LocalDateTime.ofInstant(recue.recueA(), ZoneOffset.UTC)));
     }
 
-    private static OperationRecue lire(Emetteur emetteur, ResultSet ligne) throws SQLException {
+    /** Une ligne du journal, relue telle qu'elle a été inscrite; la réconciliation la relit aussi (ADR-0084). */
+    static OperationRecue lire(Emetteur emetteur, ResultSet ligne) throws SQLException {
         OperationDeTerrain operation = new OperationDeTerrain(ligne.getObject("identifiant_client", UUID.class),
                 NatureDOperation.valueOf(ligne.getString("nature")), ligne.getObject("occurrence_id", UUID.class),
                 ligne.getInt("version_attendue"), instant(ligne, "saisie_a"));
         Issue issue = new Issue(IssueDeLOperation.valueOf(ligne.getString("issue")),
                 Optional.ofNullable(ligne.getString("motif")),
                 Optional.ofNullable(ligne.getObject("tache_id", UUID.class)),
-                Optional.ofNullable(ligne.getString("contenu")));
+                Optional.ofNullable(ligne.getString("contenu")),
+                Optional.ofNullable(ligne.getString("saisie_rejouable")));
         return new OperationRecue(ligne.getObject("identifiant", UUID.class), emetteur, operation,
                 Optional.ofNullable(ligne.getObject("usager_id", UUID.class)).map(IdentifiantUsager::new), issue,
                 instant(ligne, "recue_a"));

@@ -32,11 +32,13 @@ public record OperationRecue(UUID identifiant, Emetteur emetteur, OperationDeTer
      *
      * @param motif   pourquoi la saisie n'a pas été appliquée; absent si elle l'a été
      * @param tache   tâche de réconciliation ouverte pour un conflit, si elle a pu l'être
-     * @param contenu la saisie en clair, gardée pour la réconciliation : seul un conflit la conserve — une
-     *                saisie appliquée vit déjà au dossier, une saisie refusée n'avait pas d'objet
+     * @param contenu   la saisie en clair, gardée pour la réconciliation : seul un conflit la conserve — une
+     *                  saisie appliquée vit déjà au dossier, une saisie refusée n'avait pas d'objet
+     * @param rejouable la même saisie sous la forme que la réconciliation rejoue (ADR-0084), encodée par la
+     *                  couche application; absente d'un conflit reçu avant elle, qui ne peut alors qu'être écarté
      */
     public record Issue(IssueDeLOperation nature, Optional<String> motif, Optional<UUID> tache,
-                        Optional<String> contenu) {
+                        Optional<String> contenu, Optional<String> rejouable) {
 
         public Issue {
             if (nature == null) {
@@ -45,6 +47,7 @@ public record OperationRecue(UUID identifiant, Emetteur emetteur, OperationDeTer
             motif = motif == null ? Optional.empty() : motif.filter(texte -> !texte.isBlank());
             tache = tache == null ? Optional.empty() : tache;
             contenu = contenu == null ? Optional.empty() : contenu.filter(texte -> !texte.isBlank());
+            rejouable = rejouable == null ? Optional.empty() : rejouable.filter(texte -> !texte.isBlank());
             if ((nature == IssueDeLOperation.APPLIQUEE) != motif.isEmpty()) {
                 throw new RegleMetierViolee("Seule une saisie non appliquée porte un motif, et elle en porte toujours "
                         + "un.");
@@ -52,9 +55,16 @@ public record OperationRecue(UUID identifiant, Emetteur emetteur, OperationDeTer
             if ((nature == IssueDeLOperation.EN_CONFLIT) != contenu.isPresent()) {
                 throw new RegleMetierViolee("Seul un conflit conserve la saisie, et il la conserve toujours.");
             }
-            if (nature != IssueDeLOperation.EN_CONFLIT && tache.isPresent()) {
-                throw new RegleMetierViolee("Seul un conflit ouvre une tâche de réconciliation.");
+            if (nature != IssueDeLOperation.EN_CONFLIT && (tache.isPresent() || rejouable.isPresent())) {
+                throw new RegleMetierViolee("Seul un conflit ouvre une tâche de réconciliation et garde sa saisie à "
+                        + "rejouer.");
             }
+        }
+
+        /** Une issue sans forme rejouable : toute issue reçue avant la réconciliation (ADR-0084). */
+        public Issue(IssueDeLOperation nature, Optional<String> motif, Optional<UUID> tache,
+                     Optional<String> contenu) {
+            this(nature, motif, tache, contenu, Optional.empty());
         }
 
         public static Issue appliquee() {
@@ -62,8 +72,13 @@ public record OperationRecue(UUID identifiant, Emetteur emetteur, OperationDeTer
         }
 
         public static Issue enConflit(String motif, Optional<UUID> tache, String contenu) {
+            return enConflit(motif, tache, contenu, null);
+        }
+
+        /** Un conflit qui garde aussi sa saisie sous la forme que la réconciliation rejoue (ADR-0084). */
+        public static Issue enConflit(String motif, Optional<UUID> tache, String contenu, String rejouable) {
             return new Issue(IssueDeLOperation.EN_CONFLIT, Optional.ofNullable(motif), tache,
-                    Optional.ofNullable(contenu));
+                    Optional.ofNullable(contenu), Optional.ofNullable(rejouable));
         }
 
         public static Issue refusee(String motif) {
