@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpHeaders, HttpResponse, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders, HttpRequest, HttpResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -6,6 +6,7 @@ import { urlApi } from '../../noyau/configuration';
 import {
   ENTETE_EMPREINTE,
   ExportImpossible,
+  FORMATS_D_EXPORT,
   ServiceExportDuDossier,
   messageDeLErreur,
   nomDuFichier,
@@ -14,6 +15,10 @@ import {
 const USAGER = '11111111-1111-4111-8111-111111111111';
 const ADRESSE = urlApi(`/api/registre-usagers/${USAGER}/dossier/export`);
 const EMPREINTE = 'ab'.repeat(32);
+
+/** La requête d'export du dossier, au format attendu. */
+const exportAuFormat = (format: string) => (requete: HttpRequest<unknown>) =>
+  requete.url === ADRESSE && requete.params.get('format') === format;
 
 /**
  * Export complet du dossier (critère 3.8, ADR-0054) : l'archive arrive sous son nom et avec son empreinte;
@@ -33,7 +38,7 @@ describe('ServiceExportDuDossier', () => {
 
   it('reçoit l’archive en Blob, sous le nom donné par le serveur et avec son empreinte', async () => {
     const enCours = service.exporter(USAGER);
-    const requete = http.expectOne(ADRESSE);
+    const requete = http.expectOne(exportAuFormat('ARCHIVE'));
     expect(requete.request.method).toBe('GET');
     expect(requete.request.responseType).toBe('blob');
     const contenu = new Blob(['PK']);
@@ -52,7 +57,7 @@ describe('ServiceExportDuDossier', () => {
 
   it('sans nom ni empreinte fournis, un nom par défaut et une empreinte absente', async () => {
     const enCours = service.exporter(USAGER);
-    http.expectOne(ADRESSE).flush(new Blob(['PK']));
+    http.expectOne(exportAuFormat('ARCHIVE')).flush(new Blob(['PK']));
     const archive = await enCours;
     expect(archive.nom).toBe('dossier-de-l-usager.zip');
     expect(archive.empreinte).toBeNull();
@@ -60,9 +65,25 @@ describe('ServiceExportDuDossier', () => {
       .toBe('dossier-de-l-usager.zip');
   });
 
+  it('demande le Bundle FHIR R4 au format choisi; sans nom fourni, un nom par défaut en .fhir.json', async () => {
+    const enCours = service.exporter(USAGER, 'FHIR_R4');
+    const requete = http.expectOne(exportAuFormat('FHIR_R4'));
+    expect(requete.request.responseType).toBe('blob');
+    requete.flush(new Blob(['{}']), { headers: { [ENTETE_EMPREINTE]: EMPREINTE } });
+
+    const fichier = await enCours;
+    expect(fichier.nom).toBe('dossier-de-l-usager.fhir.json');
+    expect(fichier.empreinte).toBe(EMPREINTE);
+  });
+
+  it('propose l’archive d’abord, puis FHIR R4', () => {
+    expect(FORMATS_D_EXPORT.map((format) => format.code)).toEqual(['ARCHIVE', 'FHIR_R4']);
+    expect(FORMATS_D_EXPORT[1].libelle).toContain('FHIR R4');
+  });
+
   it('un refus devient une erreur d’export, dite en clair', async () => {
     const enCours = service.exporter(USAGER);
-    http.expectOne(ADRESSE).flush(new Blob(), { status: 403, statusText: 'Interdit' });
+    http.expectOne(exportAuFormat('ARCHIVE')).flush(new Blob(), { status: 403, statusText: 'Interdit' });
     await expectAsync(enCours).toBeRejectedWithError(ExportImpossible, /permission d'exporter ce dossier/);
   });
 

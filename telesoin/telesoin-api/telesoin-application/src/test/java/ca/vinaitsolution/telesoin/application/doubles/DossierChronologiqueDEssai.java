@@ -16,6 +16,9 @@ import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
 import ca.vinaitsolution.telesoin.application.sante.SanteAuDossier;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.usager.FicheAuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
+import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
+import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.DeclarationDeConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.FinaliteDeConsentement;
@@ -36,9 +39,9 @@ import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
 import ca.vinaitsolution.telesoin.domain.planification.FenetreHoraire;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
+import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
-import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
@@ -52,12 +55,14 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 
 /**
  * Banc d'essai de la chronologie et de l'historique du dossier (US-417, ADR-0042) : l'usagère du banc de
@@ -139,9 +144,28 @@ public final class DossierChronologiqueDEssai {
         dossier = new ConsulterLeDossierChronologique(sources, acces);
     }
 
-    /** L'export du dossier (lot B4, ADR-0054) sur les mêmes sources, mis en archive par ce producteur. */
-    public ExporterLeDossier exporter(ProducteurDuPaquetDuDossier producteur) {
-        return new ExporterLeDossier(sources, acces, producteur);
+    /**
+     * L'export du dossier (lot B4, ADR-0054) sur les mêmes sources, mis en forme par cette fonction quel que soit
+     * le format choisi (ADR-0088).
+     */
+    public ExporterLeDossier exporter(Function<DossierExporte, PaquetDuDossier> miseEnForme) {
+        return exporter(Arrays.stream(FormatDuDossierExporte.values())
+                .<ProducteurDuPaquetDuDossier>map(format -> new ProducteurDEssai(format, miseEnForme)).toList());
+    }
+
+    /** L'export du dossier sur les mêmes sources, avec ces producteurs. */
+    public ExporterLeDossier exporter(List<ProducteurDuPaquetDuDossier> producteurs) {
+        return new ExporterLeDossier(sources, acces, producteurs);
+    }
+
+    /** Un producteur d'essai : il déclare son format et confie la mise en forme à la fonction donnée. */
+    public record ProducteurDEssai(FormatDuDossierExporte format, Function<DossierExporte, PaquetDuDossier> miseEnForme)
+            implements ProducteurDuPaquetDuDossier {
+
+        @Override
+        public PaquetDuDossier produire(DossierExporte dossier) {
+            return miseEnForme.apply(dossier);
+        }
     }
 
     private UUID identifiant() {

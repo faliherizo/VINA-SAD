@@ -2,7 +2,7 @@ package ca.vinaitsolution.telesoin.application.chronologie;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
-import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RaisonDExclusion;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLHistorique;
@@ -10,11 +10,15 @@ import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLaChronologie;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.ZonedDateTime;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
@@ -36,6 +40,10 @@ import java.util.function.Predicate;
  * <p><strong>Synchrone, en mémoire</strong>. Un dossier se borne aux plafonds de lecture de ses sources : il
  * tient en mémoire, et l'archive est entièrement produite avant d'être envoyée — un refus ou une panne reste
  * alors une réponse d'erreur lisible, non une archive tronquée. Aucune copie n'est conservée sur le serveur.
+ *
+ * <p><strong>Format</strong> (ADR-0088). La personne choisit l'archive ZIP ou le Bundle FHIR R4; chaque format est
+ * produit par la réalisation du port {@link ProducteurDuPaquetDuDossier} qui le déclare. Le contenu ne dépend
+ * pas du format : les mêmes rubriques, sous les mêmes droits. L'entrée au journal est précisée du format.
  */
 public class ExporterLeDossier {
 
@@ -43,18 +51,40 @@ public class ExporterLeDossier {
 
     private final ConsulterLeDossierChronologique.Sources sources;
     private final ConsulterLeDossierChronologique.Acces acces;
-    private final ProducteurDuPaquetDuDossier producteur;
+    private final Map<FormatDuDossierExporte, ProducteurDuPaquetDuDossier> producteurs;
 
+    /**
+     * @param producteurs un producteur et un seul par format : un format sans producteur serait offert à
+     *                    l'écran et refusé au serveur, deux rendraient le choix arbitraire
+     */
     public ExporterLeDossier(ConsulterLeDossierChronologique.Sources sources,
-                             ConsulterLeDossierChronologique.Acces acces, ProducteurDuPaquetDuDossier producteur) {
+                             ConsulterLeDossierChronologique.Acces acces,
+                             List<ProducteurDuPaquetDuDossier> producteurs) {
         this.sources = sources;
         this.acces = acces;
-        this.producteur = producteur;
+        this.producteurs = parFormat(producteurs);
+    }
+
+    private static Map<FormatDuDossierExporte, ProducteurDuPaquetDuDossier> parFormat(
+            List<ProducteurDuPaquetDuDossier> producteurs) {
+        Map<FormatDuDossierExporte, ProducteurDuPaquetDuDossier> parFormat =
+                new EnumMap<>(FormatDuDossierExporte.class);
+        producteurs.forEach(producteur -> parFormat.merge(producteur.format(), producteur, (premier, second) -> {
+            throw new IllegalArgumentException("Deux producteurs pour le format " + premier.format() + ".");
+        }));
+        if (parFormat.size() != FormatDuDossierExporte.values().length) {
+            throw new IllegalArgumentException("Chaque format d'export du dossier a son producteur.");
+        }
+        return parFormat;
     }
 
     @Journalise(ActeJournalise.EXPORTER_LE_DOSSIER_D_UN_USAGER)
-    public PaquetDuDossier exporter(ContexteAutorisation contexte, IdentifiantUsager usager) {
+    public DossierProduit exporter(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                   FormatDuDossierExporte format) {
         contexte.exigerPermission(EXPORTER, Role.ROLE_TS_PILOTAGE);
+        if (format == null) {
+            throw new RegleMetierViolee("Le format de l'export est à choisir : archive ou FHIR R4.");
+        }
         Usager lu = acces.usagers().parIdentifiant(contexte, usager)
                 .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
         acces.portee().exiger(contexte, EXPORTER, usager);
@@ -62,7 +92,7 @@ public class ExporterLeDossier {
                 DossierExporte.assembler(entete(contexte, lu)));
         sources.chronologie().forEach(lecture::chronologie);
         sources.historique().forEach(lecture::historique);
-        return producteur.produire(lecture.assemblage().dossier());
+        return new DossierProduit(format, producteurs.get(format).produire(lecture.assemblage().dossier()));
     }
 
     private DossierExporte.EnTete entete(ContexteAutorisation contexte, Usager usager) {

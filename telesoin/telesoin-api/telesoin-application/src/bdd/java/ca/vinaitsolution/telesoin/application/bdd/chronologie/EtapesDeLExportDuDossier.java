@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.application.chronologie.ExporterLeDossier;
 import ca.vinaitsolution.telesoin.application.doubles.DossierChronologiqueDEssai;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
+import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueExclue;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
@@ -86,7 +87,7 @@ public class EtapesDeLExportDuDossier {
 
     private void exporter(ContexteAutorisation qui, IdentifiantUsager usager) {
         try {
-            export.exporter(qui, usager);
+            export.exporter(qui, usager, FormatDuDossierExporte.ARCHIVE);
         } catch (AccesRefuse | RessourceIntrouvable echec) {
             refus = echec;
         }
@@ -124,7 +125,7 @@ public class EtapesDeLExportDuDossier {
     @Alors("l'export du dossier laisse la trace {string}, acte clinique")
     public void journalise(String acte) throws NoSuchMethodException {
         ActeJournalise trace = ExporterLeDossier.class.getMethod("exporter", ContexteAutorisation.class,
-                IdentifiantUsager.class).getAnnotation(Journalise.class).value();
+                IdentifiantUsager.class, FormatDuDossierExporte.class).getAnnotation(Journalise.class).value();
         assertThat(trace.name()).isEqualTo(acte);
         assertThat(trace.estClinique()).isTrue();
     }

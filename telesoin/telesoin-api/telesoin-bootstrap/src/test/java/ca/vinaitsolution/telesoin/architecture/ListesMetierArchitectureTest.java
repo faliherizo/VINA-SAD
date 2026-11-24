@@ -98,6 +98,9 @@ class ListesMetierArchitectureTest {
             // ADR-0054 : raisons constatées par le code de l'export (module, droit, rubrique non tenue).
             Map.entry("chronologie/RaisonDExclusion", "raisons d'exclusion d'une rubrique de l'export du dossier,"
                     + " constatées par le code, non saisies"),
+            // ADR-0088 : une valeur par producteur codé derrière le port d'export du dossier.
+            Map.entry("chronologie/FormatDuDossierExporte", "formats d'export du dossier, un par producteur codé"
+                    + " (archive ZIP, FHIR R4)"),
             Map.entry("partage/ModeCollecte", "provenance d'une mesure, lue par le code"),
             Map.entry("tache/OrigineTache", "provenance d'une tâche, posée par le code qui la fait naître"
                     + " (questionnaire, aide à l'interprétation, saisie : MANUELLE par défaut) et lue par lui"

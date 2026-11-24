@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.chronologie;
 
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
+import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
 import java.io.ByteArrayOutputStream;
@@ -36,6 +37,11 @@ public class PaquetDuDossierZip implements ProducteurDuPaquetDuDossier {
 
     static final String DOCUMENT = "dossier.pdf";
     static final String MANIFESTE = "manifeste.json";
+
+    @Override
+    public FormatDuDossierExporte format() {
+        return FormatDuDossierExporte.ARCHIVE;
+    }
 
     @Override
     public PaquetDuDossier produire(DossierExporte dossier) {

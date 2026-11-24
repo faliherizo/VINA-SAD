@@ -7,7 +7,25 @@ import { urlApi } from '../../noyau/configuration';
 /** L'en-tête qui porte l'empreinte SHA-256 de l'archive (ExportDuDossierController). */
 export const ENTETE_EMPREINTE = 'X-Telesoin-Empreinte-Sha256';
 
-/** Une archive reçue : son nom de fichier, son empreinte et son contenu. */
+/**
+ * Les formats d'export du dossier (ADR-0088), un par producteur du serveur : l'archive ZIP (document lisible,
+ * JSON par rubrique, manifeste) ou le Bundle FHIR R4 en JSON.
+ */
+export type FormatDExport = 'ARCHIVE' | 'FHIR_R4';
+
+/** Les formats proposés à l'écran, dans l'ordre où ils s'affichent; le premier est celui par défaut. */
+export const FORMATS_D_EXPORT: readonly { readonly code: FormatDExport; readonly libelle: string }[] = [
+  { code: 'ARCHIVE', libelle: 'Archive ZIP (PDF lisible, JSON, manifeste)' },
+  { code: 'FHIR_R4', libelle: 'FHIR R4 (JSON)' },
+];
+
+/** Le nom proposé quand le serveur n'en donne pas, selon le format. */
+const NOMS_PAR_DEFAUT: Readonly<Record<FormatDExport, string>> = {
+  ARCHIVE: 'dossier-de-l-usager.zip',
+  FHIR_R4: 'dossier-de-l-usager.fhir.json',
+};
+
+/** Un fichier reçu : son nom, son empreinte et son contenu. */
 export interface ArchiveDuDossier {
   readonly nom: string;
   readonly empreinte: string | null;
@@ -19,17 +37,19 @@ export class ExportImpossible extends Error {}
 
 /**
  * Export complet du dossier d'un usager (critère 3.8, ADR-0054) : une archive ZIP — document lisible,
- * contenu structuré par rubrique, manifeste —, enregistrée sous le nom que le serveur lui donne.
+ * contenu structuré par rubrique, manifeste — ou un Bundle FHIR R4 (critère 22.2, ADR-0088), enregistré sous le
+ * nom que le serveur lui donne.
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceExportDuDossier {
   private readonly http = inject(HttpClient);
 
-  async exporter(usager: string): Promise<ArchiveDuDossier> {
+  async exporter(usager: string, format: FormatDExport = 'ARCHIVE'): Promise<ArchiveDuDossier> {
     let reponse: HttpResponse<Blob>;
     try {
       reponse = await firstValueFrom(
         this.http.get(urlApi(`/api/registre-usagers/${encodeURIComponent(usager)}/dossier/export`), {
+          params: { format },
           responseType: 'blob',
           observe: 'response',
         }),
@@ -37,7 +57,11 @@ export class ServiceExportDuDossier {
     } catch (erreur) {
       throw new ExportImpossible(await messageDeLErreur(erreur));
     }
-    return { nom: nomDuFichier(reponse), empreinte: reponse.headers.get(ENTETE_EMPREINTE), contenu: reponse.body! };
+    return {
+      nom: nomDuFichier(reponse, format),
+      empreinte: reponse.headers.get(ENTETE_EMPREINTE),
+      contenu: reponse.body!,
+    };
   }
 
   /** Remet l'archive au navigateur, qui l'enregistre sous son nom. */
@@ -54,9 +78,9 @@ export class ServiceExportDuDossier {
   }
 }
 
-export function nomDuFichier(reponse: HttpResponse<Blob>): string {
+export function nomDuFichier(reponse: HttpResponse<Blob>, format: FormatDExport = 'ARCHIVE'): string {
   const disposition = reponse.headers.get('Content-Disposition') ?? '';
-  return /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'dossier-de-l-usager.zip';
+  return /filename="([^"]+)"/.exec(disposition)?.[1] ?? NOMS_PAR_DEFAUT[format];
 }
 
 /**

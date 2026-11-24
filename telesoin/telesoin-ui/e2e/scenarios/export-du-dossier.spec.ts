@@ -5,6 +5,7 @@ import { simulerLApi } from '../librairie/api-simulee';
 import { NomDeCompte, seConnecter } from '../librairie/connexion';
 import {
   EMPREINTE_DE_L_ARCHIVE_SIMULEE,
+  EMPREINTE_DU_BUNDLE_SIMULE,
   USAGER_A_L_EXPORT_REFUSE,
 } from '../librairie/export-du-dossier-simule';
 import { USAGER_DE_LA_FICHE } from '../librairie/fiche-usager-simulee';
@@ -19,6 +20,7 @@ import {
  * Lot B4 — critère 3.8 du Devis (ADR-0054) : depuis la fiche de l'usager, « Exporter le dossier » télécharge
  * l'archive ZIP (document lisible, contenu structuré, manifeste) et en dit le nom et l'empreinte; un refus
  * est dit en clair, avec ce qu'il faut faire. Le bouton n'apparaît qu'à qui a la permission d'exporter.
+ * Critère 22.2 (ADR-0088, US-439) : le format « FHIR R4 », choisi dans la liste, télécharge le Bundle FHIR R4.
  *
  * <p>Chaque état est éprouvé par axe-core (SGQRI 008 3.0 / WCAG 2.2 AA), sans débordement ni recouvrement,
  * aux quatre largeurs de référence, cibles d'au moins 44 px (écran de la fiche).
@@ -66,6 +68,31 @@ test.describe('Export complet du dossier (critère 3.8)', () => {
     );
     await expect(bouton).toBeEnabled();
     await verifierLEtat(page, 'Fiche de l’usager — dossier exporté');
+  });
+
+  test('au format FHIR R4, le pilotage télécharge le Bundle, et en lit le nom et l’empreinte', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, 'pilote', USAGER_DE_LA_FICHE);
+    const format = page.getByLabel("Format de l'export");
+    await expect(format).toHaveValue('ARCHIVE');
+    await format.selectOption('FHIR_R4');
+    await verifierLEtat(page, 'Fiche de l’usager — format FHIR R4 choisi');
+
+    const telechargement = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Exporter le dossier' }).click();
+    const bundle = await telechargement;
+    expect(bundle.suggestedFilename()).toBe(`dossier-${USAGER_DE_LA_FICHE}-2026-11-20.fhir.json`);
+    await expect(page.getByRole('status').filter({ hasText: 'Dossier exporté' })).toContainText(
+      EMPREINTE_DU_BUNDLE_SIMULE,
+    );
+    await verifierLEtat(page, 'Fiche de l’usager — dossier exporté en FHIR R4');
+
+    // Un second export, à l'archive cette fois : la liste reste offerte, et aucun message n'est ouvert devant le
+    // bouton (la réussite ne lève aucune notification de la coquille).
+    await format.selectOption('ARCHIVE');
+    const archive = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Exporter le dossier' }).click();
+    expect((await archive).suggestedFilename()).toBe(`dossier-${USAGER_DE_LA_FICHE}-2026-11-20.zip`);
   });
 
   test('un refus est dit en clair, avec ce qu’il faut faire', async ({ page }) => {

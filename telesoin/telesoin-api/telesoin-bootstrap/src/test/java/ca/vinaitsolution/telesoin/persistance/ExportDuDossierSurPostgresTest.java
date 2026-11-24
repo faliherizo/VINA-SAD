@@ -7,12 +7,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.infrastructure.chronologie.ReglesMinimalesFhirR4;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -45,6 +48,10 @@ class ExportDuDossierSurPostgresTest extends SurPostgresReel {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String PILOTE = "essai.export.pilote";
+    private static final String PILOTE_FHIR = "essai.export.fhir";
+    private static final String LOUISE_DE_LA_DEMONSTRATION = "11111111-1111-4111-8111-111111111111";
+    private static final String EXEMPLE = "../../../docs/XX977349-261102/analyse/05_gouvernance/"
+            + "16_exemple_export_dossier_fhir_r4.json";
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
@@ -147,6 +154,49 @@ class ExportDuDossierSurPostgresTest extends SurPostgresReel {
                 ici.code(), identifiant);
         assertThat(traces).extracting(trace -> trace.get("auteur") + "|" + trace.get("reussi"))
                 .containsExactlyInAnyOrder(PILOTE + "|true", "essai.export.inf|false");
+        assertThat(jdbc.queryForObject("select precision_de_l_acte from journal_utilisation where etablissement = ? "
+                + "and usager_id = ? and acte = 'EXPORTER_LE_DOSSIER_D_UN_USAGER' and reussi", String.class, ici.code(),
+                identifiant)).isEqualTo("Format d'export : Archive ZIP : document PDF lisible, JSON par rubrique, "
+                + "manifeste");
+    }
+
+    /**
+     * Critères 3.8 et 22.2 (ADR-0088) — le dossier de démonstration de Louise Tremblay (SQ-CN, contexte {@code demo})
+     * exporté en FHIR R4 par le pilotage : un Bundle {@code document} qui tient les règles minimales de FHIR R4, ses
+     * problèmes, allergies et médicaments en ressources propres, l'entrée au journal précisée du format; un format
+     * inconnu est refusé (400).
+     *
+     * <p>C'est l'exemple d'export demandé par 22.2 : {@code -Dexemple-fhir.consigner=true} le dépose à côté de la
+     * description de 20.2 ({@value #EXEMPLE}). Les dates de la démonstration suivent le jour de l'essai.
+     */
+    @Test
+    @DisplayName("22.2 — exemple d'export FHIR R4 sur les données de démonstration, règles minimales tenues, journal")
+    void exempleFhirSurLaDemonstration() throws Exception {
+        IdentifiantEtablissement capitale = new IdentifiantEtablissement("SQ-CN");
+        String adresse = "/api/registre-usagers/" + LOUISE_DE_LA_DEMONSTRATION + "/dossier/export";
+
+        MockHttpServletResponse reponse = mvc.perform(comme(get(adresse).param("format", "FHIR_R4"), capitale,
+                PILOTE_FHIR, "ROLE_TS_PILOTAGE")).andExpect(status().isOk()).andReturn().getResponse();
+
+        assertThat(reponse.getContentType()).isEqualTo("application/fhir+json");
+        assertThat(reponse.getHeader("Content-Disposition"))
+                .contains("dossier-" + LOUISE_DE_LA_DEMONSTRATION + "-").contains(".fhir.json");
+        byte[] bundle = reponse.getContentAsByteArray();
+        assertThat(reponse.getHeader("X-Telesoin-Empreinte-Sha256")).isEqualTo(sha256(bundle));
+        assertThat(ReglesMinimalesFhirR4.violations(bundle)).isEmpty();
+        JsonNode lu = JSON.readTree(bundle);
+        assertThat(lu.get("type").asText()).isEqualTo("document");
+        assertThat(lu.findValuesAsText("resourceType")).contains("Composition", "Patient", "Organization");
+        if (Boolean.getBoolean("exemple-fhir.consigner")) {
+            Files.write(Path.of(EXEMPLE), bundle);
+        }
+
+        mvc.perform(comme(get(adresse).param("format", "CDA"), capitale, PILOTE_FHIR, "ROLE_TS_PILOTAGE"))
+                .andExpect(status().isBadRequest());
+        List<String> precisions = jdbc.queryForList("select precision_de_l_acte from journal_utilisation "
+                + "where etablissement = ? and auteur = ? and acte = 'EXPORTER_LE_DOSSIER_D_UN_USAGER' and reussi", String.class,
+                capitale.code(), PILOTE_FHIR);
+        assertThat(precisions).contains("Format d'export : FHIR R4 : Bundle de type document, en JSON");
     }
 
     /** Un NAM valide et propre à l'essai : la base refuse deux usagers au même NAM. */

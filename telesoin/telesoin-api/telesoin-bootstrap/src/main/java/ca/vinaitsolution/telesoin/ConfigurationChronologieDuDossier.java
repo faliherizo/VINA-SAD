@@ -53,15 +53,19 @@ public class ConfigurationChronologieDuDossier {
                 new ConsulterLeDossierChronologique.Acces(usagers, portee, calendrier, garde::modulesOfferts));
     }
 
-    /** Export du dossier (critère 3.8, ADR-0054) : les mêmes sources, sous une permission propre. */
+    /**
+     * Export du dossier (critère 3.8, ADR-0054) : les mêmes sources, sous une permission propre; un producteur par
+     * format, archive ZIP ou Bundle FHIR R4 (ADR-0088).
+     */
     @Bean
     public ExporterLeDossier exporterLeDossier(List<SourceDeLaChronologie> chronologie,
                                                List<SourceDeLHistorique> historique, DepotUsagers usagers,
                                                PorteeDuDossier portee, ParametresDEtablissement calendrier,
-                                               GardeDesModules garde, ProducteurDuPaquetDuDossier producteur) {
+                                               GardeDesModules garde,
+                                               List<ProducteurDuPaquetDuDossier> producteurs) {
         return new ExporterLeDossier(new ConsulterLeDossierChronologique.Sources(chronologie, historique),
                 new ConsulterLeDossierChronologique.Acces(usagers, portee, calendrier, garde::modulesOfferts),
-                producteur);
+                producteurs);
     }
 
     @Bean

@@ -1,11 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 
-import { ExportImpossible, ServiceExportDuDossier } from './service-export-du-dossier';
+import {
+  ExportImpossible,
+  FORMATS_D_EXPORT,
+  FormatDExport,
+  ServiceExportDuDossier,
+} from './service-export-du-dossier';
 
 /**
- * Bouton « Exporter le dossier » (critère 3.8, ADR-0054) : télécharge l'archive ZIP du dossier — document
- * lisible, contenu structuré par rubrique, manifeste des empreintes et des rubriques exclues —, puis dit son
- * nom et son empreinte, ou pourquoi l'export a échoué.
+ * Bouton « Exporter le dossier » (critère 3.8, ADR-0054) : télécharge le dossier au format choisi — l'archive ZIP
+ * (document lisible, contenu structuré par rubrique, manifeste des empreintes et des rubriques exclues) ou le
+ * Bundle FHIR R4 (critère 22.2, ADR-0088) —, puis dit son nom et son empreinte, ou pourquoi l'export a échoué.
  *
  * <p>L'hôte s'efface (`display: contents`) : le bouton s'aligne avec les autres liens de l'en-tête, et le
  * message prend toute une ligne sous eux, sans recouvrir ni pousser les liens voisins.
@@ -16,6 +21,19 @@ import { ExportImpossible, ServiceExportDuDossier } from './service-export-du-do
   styles: `
     :host {
       display: contents;
+    }
+
+    .format {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ts-espace-2);
+      max-width: 100%;
+    }
+
+    .format select {
+      min-width: 0;
+      max-width: 100%;
     }
 
     .message {
@@ -30,6 +48,14 @@ import { ExportImpossible, ServiceExportDuDossier } from './service-export-du-do
     }
   `,
   template: `
+    <label class="format">
+      <span>Format de l'export</span>
+      <select class="ts-champ__controle" [disabled]="enCours()" (change)="choisir($event)">
+        @for (choix of formats; track choix.code) {
+          <option [value]="choix.code" [selected]="choix.code === format()">{{ choix.libelle }}</option>
+        }
+      </select>
+    </label>
     <button type="button" class="ts-bouton" [disabled]="enCours()" [attr.aria-busy]="enCours()"
             (click)="exporter()">
       {{ enCours() ? 'Export en cours…' : 'Exporter le dossier' }}
@@ -46,21 +72,27 @@ export class ExportDuDossier {
   /** Identifiant de l'usager au registre. */
   readonly usager = input.required<string>();
 
+  protected readonly formats = FORMATS_D_EXPORT;
+  protected readonly format = signal<FormatDExport>(FORMATS_D_EXPORT[0].code);
   protected readonly enCours = signal(false);
   protected readonly resultat = signal('');
   protected readonly erreur = signal<string | null>(null);
+
+  protected choisir(evenement: Event): void {
+    this.format.set((evenement.target as HTMLSelectElement).value as FormatDExport);
+  }
 
   protected async exporter(): Promise<void> {
     this.enCours.set(true);
     this.erreur.set(null);
     this.resultat.set('');
     try {
-      const archive = await this.service.exporter(this.usager());
+      const archive = await this.service.exporter(this.usager(), this.format());
       this.service.enregistrer(archive);
-      this.resultat.set(`Dossier exporté : ${archive.nom}. Empreinte SHA-256 de l'archive : `
+      this.resultat.set(`Dossier exporté : ${archive.nom}. Empreinte SHA-256 du fichier : `
         + `${archive.empreinte ?? 'non transmise'}.`);
     } catch (echec) {
-      this.erreur.set(echec instanceof ExportImpossible ? echec.message : "l'archive n'a pas pu être enregistrée.");
+      this.erreur.set(echec instanceof ExportImpossible ? echec.message : "le fichier n'a pas pu être enregistré.");
     } finally {
       this.enCours.set(false);
     }

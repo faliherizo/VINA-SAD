@@ -2,13 +2,17 @@ package ca.vinaitsolution.telesoin.application.chronologie;
 
 import static ca.vinaitsolution.telesoin.application.doubles.ConsignationDEssai.ICI;
 import static ca.vinaitsolution.telesoin.application.doubles.ConsignationDEssai.MAINTENANT;
+import static ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte.ARCHIVE;
+import static ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte.FHIR_R4;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DossierChronologiqueDEssai;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
+import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RaisonDExclusion;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueExclue;
@@ -17,11 +21,13 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -65,9 +71,10 @@ class ExporterLeDossierTest {
         essai.probleme("Plaie de pression au talon", MAINTENANT.minus(Duration.ofDays(15)));
         essai.ficheModifiee(MAINTENANT.minus(Duration.ofDays(9)));
 
-        PaquetDuDossier paquet = export.exporter(essai.pilote, essai.rita);
+        DossierProduit produitParLExport = export.exporter(essai.pilote, essai.rita, ARCHIVE);
 
-        assertThat(paquet.empreinte()).isEqualTo(EMPREINTE);
+        assertThat(produitParLExport.paquet().empreinte()).isEqualTo(EMPREINTE);
+        assertThat(produitParLExport.format()).isEqualTo(ARCHIVE);
         assertThat(produit.entete().usager().identifiant()).isEqualTo(essai.rita);
         assertThat(produit.entete().usager().nom()).isEqualTo(essai.banc.rita.nom());
         assertThat(produit.entete().auteur()).isEqualTo("pilote.essai");
@@ -93,7 +100,7 @@ class ExporterLeDossierTest {
         essai.plan(LocalDate.of(2026, 11, 1), null);
 
         export.exporter(avec("archiviste", ExporterLeDossier.EXPORTER, "dossier-sante.dossier.consulter"),
-                essai.rita);
+                essai.rita, ARCHIVE);
 
         assertThat(incluses(produit)).contains(RubriqueDuDossier.NOTE_D_INTERVENTION)
                 .doesNotContain(RubriqueDuDossier.PLAN_D_INTERVENTION);
@@ -109,7 +116,7 @@ class ExporterLeDossierTest {
         essai.modulesInactifs.add(new CleDeModule("demandes"));
         essai.modulesInactifs.add(new CleDeModule("usager"));
 
-        export.exporter(essai.pilote, essai.rita);
+        export.exporter(essai.pilote, essai.rita, ARCHIVE);
 
         assertThat(incluses(produit)).doesNotContain(RubriqueDuDossier.DEMANDE_DE_SERVICES,
                 RubriqueDuDossier.FICHE_USAGER);
@@ -122,8 +129,9 @@ class ExporterLeDossierTest {
     void refusParDefaut() {
         ContexteAutorisation lectrice = avec("inf.essai", "usager.chronologie.consulter",
                 "dossier-sante.dossier.consulter");
-        assertThatThrownBy(() -> export.exporter(essai.infirmiere, essai.rita)).isInstanceOf(AccesRefuse.class);
-        assertThatThrownBy(() -> export.exporter(lectrice, essai.rita)).isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> export.exporter(essai.infirmiere, essai.rita, ARCHIVE))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> export.exporter(lectrice, essai.rita, ARCHIVE)).isInstanceOf(AccesRefuse.class);
         assertThat(produit).isNull();
     }
 
@@ -133,8 +141,10 @@ class ExporterLeDossierTest {
         ContexteAutorisation ailleurs = new ContexteAutorisation("pilote.ailleurs",
                 new IdentifiantEtablissement("SQ-AT"), Set.of(), Set.of(Role.ROLE_TS_PILOTAGE));
         IdentifiantUsager inconnu = new IdentifiantUsager(new UUID(1, 1));
-        assertThatThrownBy(() -> export.exporter(ailleurs, essai.rita)).isInstanceOf(RessourceIntrouvable.class);
-        assertThatThrownBy(() -> export.exporter(essai.pilote, inconnu)).isInstanceOf(RessourceIntrouvable.class);
+        assertThatThrownBy(() -> export.exporter(ailleurs, essai.rita, ARCHIVE))
+                .isInstanceOf(RessourceIntrouvable.class);
+        assertThatThrownBy(() -> export.exporter(essai.pilote, inconnu, ARCHIVE))
+                .isInstanceOf(RessourceIntrouvable.class);
         assertThat(produit).isNull();
     }
 
@@ -143,15 +153,65 @@ class ExporterLeDossierTest {
     void porteeDEquipe() {
         ContexteAutorisation limitee = new ContexteAutorisation("inf.sud", ICI, Set.of(), Set.of(),
                 Set.of(ExporterLeDossier.EXPORTER)).avecPortee(Set.of(ExporterLeDossier.EXPORTER));
-        assertThatThrownBy(() -> export.exporter(limitee, essai.rita)).isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> export.exporter(limitee, essai.rita, ARCHIVE)).isInstanceOf(AccesRefuse.class);
         assertThat(produit).isNull();
     }
 
     @Test
     @DisplayName("chaque export laisse sa trace au journal, l'usager nommé")
     void journalise() throws NoSuchMethodException {
-        assertThat(ExporterLeDossier.class.getMethod("exporter", ContexteAutorisation.class, IdentifiantUsager.class)
-                .getAnnotation(Journalise.class).value()).isEqualTo(ActeJournalise.EXPORTER_LE_DOSSIER_D_UN_USAGER);
+        assertThat(ExporterLeDossier.class.getMethod("exporter", ContexteAutorisation.class, IdentifiantUsager.class,
+                FormatDuDossierExporte.class).getAnnotation(Journalise.class).value())
+                .isEqualTo(ActeJournalise.EXPORTER_LE_DOSSIER_D_UN_USAGER);
         assertThat(ActeJournalise.EXPORTER_LE_DOSSIER_D_UN_USAGER.estClinique()).isTrue();
+    }
+    @Test
+    @DisplayName("le format choisi désigne son producteur, et le journal le précise")
+    void formatChoisi() {
+        essai.probleme("Plaie de pression au talon", MAINTENANT.minus(Duration.ofDays(15)));
+        List<FormatDuDossierExporte> appeles = new ArrayList<>();
+        ExporterLeDossier deuxFormats = essai.exporter(List.of(
+                producteur(ARCHIVE, appeles, "dossier.zip"), producteur(FHIR_R4, appeles, "dossier.fhir.json")));
+
+        DossierProduit fhir = deuxFormats.exporter(essai.pilote, essai.rita, FHIR_R4);
+
+        assertThat(appeles).containsExactly(FHIR_R4);
+        assertThat(fhir.format()).isEqualTo(FHIR_R4);
+        assertThat(fhir.paquet().nomDeFichier()).isEqualTo("dossier.fhir.json");
+        assertThat(incluses(produit)).contains(RubriqueDuDossier.PROBLEME_DE_SANTE);
+        assertThat(fhir.precisionAuJournal()).isEqualTo("Format d'export : " + FHIR_R4.libelle());
+        assertThat(deuxFormats.exporter(essai.pilote, essai.rita, ARCHIVE).precisionAuJournal())
+                .isEqualTo("Format d'export : " + ARCHIVE.libelle());
+        assertThat(appeles).containsExactly(FHIR_R4, ARCHIVE);
+    }
+
+    @Test
+    @DisplayName("sans format choisi, rien n'est lu ni produit; le refus de permission passe avant")
+    void sansFormat() {
+        assertThatThrownBy(() -> export.exporter(essai.pilote, essai.rita, null))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("format");
+        assertThatThrownBy(() -> export.exporter(essai.infirmiere, essai.rita, null)).isInstanceOf(AccesRefuse.class);
+        assertThat(produit).isNull();
+    }
+
+    @Test
+    @DisplayName("un producteur et un seul par format : un format manquant ou en double est refusé au démarrage")
+    void unProducteurParFormat() {
+        List<FormatDuDossierExporte> appeles = new ArrayList<>();
+        ProducteurDuPaquetDuDossier archive = producteur(ARCHIVE, appeles, "dossier.zip");
+        assertThatThrownBy(() -> essai.exporter(List.of(archive)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("son producteur");
+        assertThatThrownBy(() -> essai.exporter(List.of(archive, archive, producteur(FHIR_R4, appeles, "f.json"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Deux producteurs pour le format ARCHIVE");
+    }
+
+    private ProducteurDuPaquetDuDossier producteur(FormatDuDossierExporte format, List<FormatDuDossierExporte> appeles,
+                                                   String nom) {
+        return new DossierChronologiqueDEssai.ProducteurDEssai(format, dossier -> {
+            produit = dossier;
+            appeles.add(format);
+            return new PaquetDuDossier(nom, new byte[] {1}, EMPREINTE);
+        });
     }
 }

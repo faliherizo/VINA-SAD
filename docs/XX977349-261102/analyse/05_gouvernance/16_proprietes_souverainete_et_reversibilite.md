@@ -6,7 +6,7 @@
 > de sous-traitant critique ou de chaîne de service), **20.6** (évaluation périodique des risques des
 > tiers et dépendances), **22.1** (stratégie de sortie) et **22.3** (délais, efforts, coûts, volumes,
 > canaux et assistance de sortie). Révision 2026-11-24 (§ 5 ajouté, § 4 complété : archive chiffrée,
-> ADR-0083). Ce qui relève de l'hébergeur est marqué « à confirmer par l'hébergeur »; les coûts,
+> ADR-0083; § 5.5 : export du dossier en FHIR R4 et son exemple, ADR-0088). Ce qui relève de l'hébergeur est marqué « à confirmer par l'hébergeur »; les coûts,
 > volumes et fréquences sont « à fixer » (§ 6), jamais estimés ici.
 
 | Critère | Section | Preuve dans le dépôt |
@@ -15,7 +15,7 @@
 | 20.5 Changement de localisation, sous-traitant ou chaîne de service communiqué au préalable | § 2 | Contrat 10.13.02 (liste et modifications préautorisées); `05_processus_de_changement.md` § 1 (changement d'hébergement ou de sous-traitant = majeur); région du contrat du tenant parmi des régions canadiennes configurées (`ContratDeLicence.regionDHebergement`, `telesoin.hebergement.regions`); verrou de lieu des moteurs d'IA (ADR-0027) |
 | 20.6 Registre des dépendances, évaluation périodique | § 3 | [10](10_gouvernance_raci_tiers_et_composantes.md) §§ 3, 5; [02](02_nomenclature_logicielle_sbom.md) (nomenclature); [03](03_gestion_des_vulnerabilites_et_correctifs.md), [04](04_registre_des_correctifs.md); [01](01_hypotheses_decisions_risques.md) (registre des risques) |
 | 22.1, 22.3 Stratégie et plan de sortie | § 4 | `domain/donnees/FinDeContrat`, `application/donnees/ConduireLaFinDeContrat` (échéance de 30 jours, paquet, remise, accusé sur empreinte); `ProducteurDePaquetZip` (CSV, JSON Lines, dictionnaire, manifeste SHA-256; ADR-0014, ADR-0038); archive chiffrée pour la clé du destinataire (`ProductionPourLeDestinataire`, `ChiffreurOpenPgp`; ADR-0083); `DetruireLesDonnees`, `AttestationEnPdf`; e2e `fin-de-contrat.spec.ts` |
-| 20.2 Accès aux données pendant le contrat | § 5 | `ExporterLesDonnees`, `GererLesDemandesDeTransmission`, `GererLaCleDuDestinataire` (ADR-0083); vues analytiques (ADR-0079); journal `EXPORTER_LES_DONNEES` précisé de la clé; e2e `export-des-donnees.spec.ts`; `DechiffrementParGnuPgTest` |
+| 20.2 Accès aux données pendant le contrat | § 5 | `ExporterLesDonnees`, `GererLesDemandesDeTransmission`, `GererLaCleDuDestinataire` (ADR-0083); vues analytiques (ADR-0079); journal `EXPORTER_LES_DONNEES` précisé de la clé; e2e `export-des-donnees.spec.ts`; `DechiffrementParGnuPgTest`; export du dossier d'un usager en FHIR R4 et son exemple (22.2, ADR-0088, § 5.5) |
 
 ---
 
@@ -137,6 +137,7 @@ chiffrement, sa journalisation, ses formats, ses limites, ses délais et ses co�
 | **Transmission sur demande de l'organisme** | La même archive, inscrite en réponse à une demande consignée avec le délai fixé par l'organisme (Contrat 10.23.03 d) vi)) | Administration de l'établissement | `GererLesDemandesDeTransmission` |
 | **Interface documentée** | API REST décrite en OpenAPI (`/v3/api-docs`); vues analytiques pseudonymisées en lecture seule pour tout outil de BI (ADR-0079); extraction d'évaluation pseudonymisée (`ROLE_TS_EXTRACTION`) | Comptes habilités; rôle de lecture de l'organisme pour les vues | ADR-0079 |
 | **Journal sur demande** | Le journal d'utilisation exporté en CSV sur une période (Contrat 10.12.02) | Administration, pilotage | `ExporterLeJournal` |
+| **Export du dossier d'un usager** | Le dossier d'un usager, rubriques lisibles et exclusions dites, en archive ZIP (PDF lisible, JSON par rubrique, manifeste) ou en Bundle FHIR R4 de type `document`, depuis la fiche de l'usager ou par `GET /api/registre-usagers/{id}/dossier/export?format=ARCHIVE\|FHIR_R4` (ADR-0054, ADR-0088) | Pilotage clinique (`usager.dossier.exporter`), portée d'équipe | `ExporterLeDossier`, `ExportDuDossierSurPostgresTest`, e2e `export-du-dossier.spec.ts` |
 | **Paquet de fin de contrat** | La même archive, produite par l'exploitation au terme (§ 4) | Exploitation (`ROLE_TS_SUPER_ADMIN`) | `ConduireLaFinDeContrat` |
 
 ### 5.2 Contrôles d'accès
@@ -183,6 +184,27 @@ Base64), le dictionnaire des données (JSON et CSV, tiré des commentaires du sc
 dans l'archive, et le manifeste (`telesoin-paquet-de-donnees/2`) donnant lignes, octets et empreinte SHA-256 de
 chaque fichier (ADR-0014, ADR-0038). Enveloppe OpenPGP binaire quand une clé est enregistrée (ADR-0083). Réimport
 éprouvé dans un schéma PostgreSQL vierge (`ReimportDuPaquet`).
+
+**Format clinique normalisé — FHIR R4 (critère 22.2, ADR-0088).** Le dossier d'un usager s'exporte aussi en un
+fichier JSON FHIR R4 (`application/fhir+json`, `dossier-<identifiant>-<jour>.fhir.json`, empreinte SHA-256 en
+en-tête) : un `Bundle` de type `document` dont la `Composition` donne une section par rubrique — les rubriques
+exclues avec leur raison, l'historique des modifications en narratif, les limites de l'export —, suivie du
+`Patient` (sans NAM), de l'`Organization` et d'une ressource par élément : `Condition` (problèmes de santé),
+`AllergyIntolerance`, `MedicationStatement`, et `DocumentReference` pour les autres rubriques. Les libellés restent
+en texte libre : aucun code SNOMED CT, CIM-10, DIN ni LOINC n'est porté ni inventé. Les codes de Télésoin
+(rubriques, raisons d'exclusion, type de document, identifiants des éléments) sont placés dans `coding` sous des
+systèmes propres à l'établissement, `urn:telesoin:etablissement:<code>:…`, décrits par l'ADR-0088. La structure est
+vérifiée à chaque construction par des règles minimales de FHIR R4 (types, `id`, renvois internes résolus,
+cardinalités requises, contraintes du document).
+
+**Exemple d'export** : [`16_exemple_export_dossier_fhir_r4.json`](16_exemple_export_dossier_fhir_r4.json), produit
+par l'essai `ExportDuDossierSurPostgresTest` › exempleFhirSurLaDemonstration sur PostgreSQL réel et les données de
+démonstration (dossier fictif de Louise Tremblay, établissement SQ-CN; ses dates suivent le jour de l'essai).
+Régénération, depuis `telesoin/telesoin-api` : `mvn -o -q verify -pl telesoin-bootstrap -am
+-Dtest=ExportDuDossierSurPostgresTest -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
+-Dexemple-fhir.consigner=true`. Le format d'archivage de l'établissement reste **à confirmer** (questions 3.8 et
+Q-22.2 : profil canadien ou québécois, terminologies, système de codes attribué); le PDF de l'archive n'est pas
+validé PDF/A.
 
 ### 5.6 Limites de volume
 
