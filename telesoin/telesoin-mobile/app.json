@@ -74,7 +74,13 @@
           "photosPermission": "Pour choisir la photo que votre équipe de soins verra à côté de votre nom. Elle est ré-encodée à l'envoi : les informations de prise de vue, dont le lieu, sont effacées."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#0d6270"
+        }
+      ]
     ],
     "extra": {
       "eas": {

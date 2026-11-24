@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanificatio
 import ca.vinaitsolution.telesoin.domain.horaire.DisponibiliteEffective;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotPortsDAttache;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.PointDeService;
@@ -55,6 +56,7 @@ public class PlanifierLesRoutes {
     private final AccesALaPlanification acces;
     private final Moteurs moteurs;
     private final Registres registres;
+    private final EcritureNotifiee ecriture;
 
     /** Le géocodeur, le moteur d'itinéraires et l'optimiseur. */
     public record Moteurs(Geocodeur geocodeur, MatriceDeDeplacements.Calcul matrices, PlanDeRoutes.Optimiseur optimiseur) {
@@ -64,10 +66,12 @@ public class PlanifierLesRoutes {
     public record Registres(DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache) {
     }
 
-    public PlanifierLesRoutes(SourcesDeLaPlanification sources, Moteurs moteurs, Registres registres) {
+    public PlanifierLesRoutes(SourcesDeLaPlanification sources, Moteurs moteurs, Registres registres,
+                              EcritureNotifiee ecriture) {
         this.acces = new AccesALaPlanification(sources);
         this.moteurs = moteurs;
         this.registres = registres;
+        this.ecriture = ecriture;
     }
 
     /**
@@ -109,7 +113,7 @@ public class PlanifierLesRoutes {
         VersionDePlan version = new VersionDePlan(acces.nouvelIdentifiant(), contexte.etablissement(),
                 lue.identifiant(), jour, numero, origine, contexte.identifiantUtilisateur(),
                 acces.horloge(contexte).instant(), motif, new PlanDeRoutes(plan.routes(), nonAffectees));
-        registres.routes().ajouter(version);
+        ajouter(contexte, lue, version);
         return vue(version, lecture);
     }
 
@@ -132,8 +136,32 @@ public class PlanifierLesRoutes {
                 lue.identifiant(), jour, derniere.numero() + 1, VersionDePlan.Origine.MODIFICATION,
                 contexte.identifiantUtilisateur(), acces.horloge(contexte).instant(),
                 motif == null || motif.isBlank() ? null : motif.strip(), plan);
-        registres.routes().ajouter(version);
+        ajouter(contexte, lue, version);
         return vue(version, lecture);
+    }
+
+    /**
+     * Ajoute la version au plan et, si elle laisse des interventions hors des routes, le signale aux responsables
+     * de l'équipe — ceux de ses membres qui la planifient, et l'auteur de la version — dans la même transaction
+     * (critère 6.7, ADR-0095).
+     */
+    private void ajouter(ContexteAutorisation contexte, Equipe equipe, VersionDePlan version) {
+        ecriture.transaction().executer(() -> {
+            registres.routes().ajouter(version);
+            if (!version.plan().nonAffectees().isEmpty()) {
+                ecriture.notifications().emettre(contexte.etablissement(),
+                        SujetDeNotification.INTERVENTION_A_PLANIFIER, responsables(contexte, equipe),
+                        "plan:" + version.identifiant(), version.le());
+            }
+            return version;
+        });
+    }
+
+    private Set<String> responsables(ContexteAutorisation contexte, Equipe equipe) {
+        Set<String> responsables = new TreeSet<>(Set.of(contexte.identifiantUtilisateur()));
+        equipe.membres().stream().filter(membre -> acces.sources().controles().permissions().detient(contexte,
+                membre, AccesALaPlanification.PLANIFIER)).forEach(responsables::add);
+        return responsables;
     }
 
     /** La dernière version du plan; aucune si l'équipe n'a jamais été routée ce jour-là. */

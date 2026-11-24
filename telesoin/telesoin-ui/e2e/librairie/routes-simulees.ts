@@ -37,6 +37,12 @@ export async function simulerLesRoutes(page: Page): Promise<void> {
     verrous: { ...verrous },
   });
 
+  // Notifications poussées (critères 6.5 et 6.7, ADR-0095) : aucune à l'ouverture; les scénarios qui en éprouvent
+  // l'arrivée la publient par le courtier STOMP simulé, sur la file individuelle.
+  await page.route('**/api/notifications', async (route) => {
+    await route.fulfill({ json: [] });
+  });
+
   await page.route('**/api/planification/equipes/*/routes?**', async (route) => {
     if (versions.length === 0) {
       await route.fulfill({ status: 204, body: '' });

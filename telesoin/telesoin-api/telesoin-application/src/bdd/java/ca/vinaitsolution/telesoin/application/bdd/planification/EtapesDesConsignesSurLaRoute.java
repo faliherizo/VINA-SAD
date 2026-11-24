@@ -120,7 +120,9 @@ public class EtapesDesConsignesSurLaRoute {
                 points -> new MatriceDeDeplacements(new long[points.size()][points.size()],
                         new long[points.size()][points.size()]), RoutesEnMemoire::glouton),
                 new PlanifierLesRoutes.Registres(new RoutesEnMemoire.Lieux(), new RoutesEnMemoire.Plans(),
-                        new SocleOrganisationnelEnMemoire.Ports()));
+                        new SocleOrganisationnelEnMemoire.Ports()),
+                ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire.ecriture(
+                        new ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire.Boite()));
     }
 
     private static RattachementsDeLUsager aucunRattachement() {
