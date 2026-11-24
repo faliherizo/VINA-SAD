@@ -1,35 +1,33 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import NetInfo from '@react-native-community/netinfo';
+import * as Crypto from 'expo-crypto';
+import * as SecureStore from 'expo-secure-store';
 
 import { chargerLaTournee, synchroniserLesSaisies } from '../services/api';
 import { BrouillonsDeTerrain } from './brouillons-de-note';
-import { chiffrementWebCrypto, generateurDIdentifiant, TROUSSEAU_INDISPONIBLE } from './chiffrement';
+import { chiffrementAesGcm, chiffrementWebCrypto, generateurDIdentifiant } from './chiffrement';
 import { CoffreDeTournee } from './coffre';
 import { PaquetDeTournee } from './contrats';
 import { FileDeSaisies } from './file-de-saisies';
 import { Trousseau } from './ports';
+import { synchroniserAuRetourDuReseau } from './reseau';
 import { Synchroniseur } from './synchroniseur';
 
 /**
- * Assemblage de la tournée sur l'appareil (ADR-0050) : AsyncStorage pour le texte chiffré, le trousseau
- * du système pour la clé, l'API pour le paquet et la synchronisation. Seul fichier du répertoire qui
- * dépende de React Native : les essais Node l'écartent.
- *
- * <p><strong>Trousseau.</strong> `expo-secure-store` n'est pas encore une dépendance du projet; tant qu'il
- * ne l'est pas, le trousseau est « indisponible » et le coffre ne laisse rien sur l'appareil. Une fois
- * `npx expo install expo-secure-store` fait, l'adaptateur tient en une déclaration :
- *
- * <pre>
- * import * as SecureStore from 'expo-secure-store';
- * const TROUSSEAU: Trousseau = { estSecurise: true, lire: SecureStore.getItemAsync,
- *   ecrire: SecureStore.setItemAsync, effacer: SecureStore.deleteItemAsync };
- * </pre>
- *
- * <p><strong>Chiffrement.</strong> Hermes n'offre pas WebCrypto : sur l'appareil, le chiffrement est donc
- * indisponible lui aussi tant qu'un module natif (`expo-crypto` ne suffit pas — il hache, il ne chiffre
- * pas; `react-native-quick-crypto` expose `subtle`) n'est pas installé. Le coffre exige les deux.
+ * Assemblage de la tournée sur l'appareil (ADR-0050, ADR-0078) : AsyncStorage pour le texte chiffré, le trousseau
+ * du système (`expo-secure-store` : Keychain, Keystore) pour la clé, AES-GCM pour le chiffrement — WebCrypto là où il
+ * existe (web), sinon `@noble/ciphers` avec l'aléa du système (`expo-crypto`) sur le moteur Hermes —, et NetInfo pour
+ * synchroniser au retour du réseau. Seul fichier du répertoire qui dépende de React Native : les essais Node l'écartent.
  */
 
-const TROUSSEAU: Trousseau = TROUSSEAU_INDISPONIBLE;
+const TROUSSEAU: Trousseau = {
+  estSecurise: true,
+  lire: (cle) => SecureStore.getItemAsync(cle),
+  ecrire: (cle, valeur) => SecureStore.setItemAsync(cle, valeur, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  }),
+  effacer: (cle) => SecureStore.deleteItemAsync(cle),
+};
 
 export interface TourneeDeLAppareil {
   readonly coffre: CoffreDeTournee;
@@ -38,13 +36,15 @@ export interface TourneeDeLAppareil {
   readonly charger: () => Promise<PaquetDeTournee>;
   /** Brouillons des notes en cours (critère 4.5, ADR-0057), gardés au même coffre. */
   readonly brouillons: BrouillonsDeTerrain;
+  /** Appelle `synchroniser` à chaque retour du réseau (critère 6.9); rend de quoi arrêter l'écoute. */
+  readonly ecouterLeReseau: (synchroniser: () => void) => () => void;
 }
 
 export function creerLaTourneeDeLAppareil(): TourneeDeLAppareil {
   const horloge = () => new Date();
   const coffre = new CoffreDeTournee({
     trousseau: TROUSSEAU,
-    chiffrement: chiffrementWebCrypto(),
+    chiffrement: chiffrementWebCrypto() ?? chiffrementAesGcm((octets) => Crypto.getRandomBytes(octets)),
     stockage: AsyncStorage,
     horloge,
   });
@@ -55,5 +55,7 @@ export function creerLaTourneeDeLAppareil(): TourneeDeLAppareil {
     synchroniseur: new Synchroniseur(file, (saisies) => synchroniserLesSaisies(saisies)),
     charger: () => chargerLaTournee(),
     brouillons: new BrouillonsDeTerrain(coffre, horloge),
+    ecouterLeReseau: (synchroniser) => synchroniserAuRetourDuReseau(
+      (surChangement) => NetInfo.addEventListener((etat) => surChangement(etat.isConnected === true)), synchroniser),
   };
 }

@@ -1,3 +1,5 @@
+import { gcm } from '@noble/ciphers/aes.js';
+
 import { Chiffrement, GenerateurDIdentifiant, Trousseau } from './ports';
 
 /**
@@ -54,6 +56,33 @@ export function chiffrementWebCrypto(crypto: CryptoMinimal | null = cryptoDuSyst
         tout.slice(LONGUEUR_IV),
       );
       return new TextDecoder().decode(clair);
+    },
+  };
+}
+
+/**
+ * Chiffrement du coffre là où WebCrypto manque — le moteur Hermes de l'appareil (critères 4.5, 6.8, 16.11) : le même
+ * AES-GCM 256, par `@noble/ciphers` (bibliothèque auditée, en JavaScript pur, sans module natif), et le même format —
+ * vecteur d'initialisation de douze octets devant le texte chiffré et son étiquette. Un texte écrit par l'un se lit
+ * par l'autre. L'aléa vient du système (`expo-crypto` sur l'appareil); il est injecté, jamais tiré par `Math.random`.
+ */
+export function chiffrementAesGcm(aleatoire: (octets: number) => Uint8Array): Chiffrement {
+  return {
+    async genererCle() {
+      return versBase64(aleatoire(32));
+    },
+    async chiffrer(cle, clair) {
+      const iv = aleatoire(LONGUEUR_IV);
+      const chiffre = gcm(depuisBase64(cle), iv).encrypt(new TextEncoder().encode(clair));
+      const tout = new Uint8Array(LONGUEUR_IV + chiffre.length);
+      tout.set(iv);
+      tout.set(chiffre, LONGUEUR_IV);
+      return versBase64(tout);
+    },
+    async dechiffrer(cle, texte) {
+      const tout = depuisBase64(texte);
+      return new TextDecoder().decode(gcm(depuisBase64(cle), tout.slice(0, LONGUEUR_IV))
+        .decrypt(tout.slice(LONGUEUR_IV)));
     },
   };
 }

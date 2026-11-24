@@ -71,9 +71,12 @@ export function MaTournee({ tournee }: Proprietes) {
       }
     })();
     const minuterie = setInterval(() => void synchroniser(), PERIODE_DE_SYNCHRONISATION_MS);
+    // Critère 6.9 : au retour du réseau, la file part sans attendre la minuterie.
+    const arreterLEcoute = tournee.ecouterLeReseau(() => void synchroniser());
     return () => {
       vivant = false;
       clearInterval(minuterie);
+      arreterLEcoute();
     };
   }, [tournee, synchroniser]);
 
