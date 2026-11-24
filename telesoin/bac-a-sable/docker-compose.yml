@@ -8,6 +8,10 @@
 #                  TELESOIN_ENTREPOT_DE_DOCUMENTS=http://localhost:10000/devstoreaccount1 TELESOIN_ENTREPOT_BAC_A_SABLE=true
 #                  TELESOIN_ROUTES_ITINERAIRES=http://localhost:5005 TELESOIN_ROUTES_OPTIMISEUR=http://localhost:3005
 # (le géocodeur du bac à sable est le simulateur des essais; une instance Nominatim s'y substitue sans changement).
+#
+# Fond de carte (ADR-0097) : aucun serveur de tuiles. tuiles/generer-les-tuiles.sh produit l'archive PMTiles des voies
+# de Rimouski (même extrait) dans ./donnees; la pile principale la sert sous /tuiles/ (profil « cartographie » de
+# ../docker-compose.yml, TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles).
 name: telesoin-bac-a-sable
 services:
   coffre:

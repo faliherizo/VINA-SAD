@@ -1,0 +1,16 @@
+{
+	"layers": {
+		"voies": { "minzoom": 9, "maxzoom": 14, "simplify_below": 12, "simplify_level": 0.0003, "simplify_ratio": 2.0 }
+	},
+	"settings": {
+		"minzoom": 9,
+		"maxzoom": 14,
+		"basezoom": 14,
+		"include_ids": false,
+		"bounding_box": [-68.70, 48.36, -68.40, 48.52],
+		"name": "Télésoin — fond de carte du bac à sable (Rimouski)",
+		"version": "1.0",
+		"description": "Voies carrossables de Rimouski, © contributeurs OpenStreetMap (ODbL)",
+		"compress": "gzip"
+	}
+}

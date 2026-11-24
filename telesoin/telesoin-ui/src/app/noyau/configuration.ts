@@ -12,12 +12,18 @@ export interface Configuration {
   /** Nom de l'environnement, affiché dans l'en-tête hors production. */
   readonly environnement: 'developpement' | 'recette' | 'formation' | 'production';
   readonly version: string;
+  /**
+   * Adresse de l'archive PMTiles du fond de carte de l'écran des routes (ADR-0097), servie avec l'application ou par un
+   * hébergeur au Canada. Vide : aucun fond de carte, l'écran montre le schéma des routes.
+   */
+  readonly fondDeCarte: string;
 }
 
 const CONFIGURATION_DEFAUT: Configuration = {
   racineApi: '',
   environnement: 'developpement',
   version: '0.1.0',
+  fondDeCarte: '',
 };
 
 let configuration: Configuration = CONFIGURATION_DEFAUT;

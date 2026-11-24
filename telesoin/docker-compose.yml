@@ -129,6 +129,10 @@ services:
         condition: service_healthy
     ports:
       - "${TELESOIN_PORT_UI:-4200}:8080"
+    volumes:
+      # Fond de carte de l'écran des routes (ADR-0097), servi par nginx sous /tuiles/ en requêtes de plage. Vide tant
+      # que le profil « cartographie » n'a pas tourné : l'écran montre alors le schéma des routes.
+      - fond-de-carte:/usr/share/nginx/html/tuiles:ro
     environment:
       # Vide : l'interface appelle /api sur sa propre origine, que nginx relaie.
       TELESOIN_RACINE_API: ""
@@ -137,13 +141,35 @@ services:
       # Origines du serveur média autorisées par la politique de sécurité de
       # contenu. Le navigateur le joint directement, en dehors du relais.
       TELESOIN_MEDIA_ORIGINE: ${TELESOIN_MEDIA_ORIGINE:-ws://localhost:7980 wss://localhost:7980}
+      # Archive du fond de carte (ADR-0097). Vide : aucun fond, schéma des routes. « /tuiles/rimouski.pmtiles » avec le
+      # profil « cartographie »; une adresse absolue chez l'hébergeur retenu, dont l'origine va alors dans
+      # TELESOIN_TUILES_ORIGINE (ajoutée à « connect-src »).
+      TELESOIN_FOND_DE_CARTE: ${TELESOIN_FOND_DE_CARTE:-}
+      TELESOIN_TUILES_ORIGINE: ${TELESOIN_TUILES_ORIGINE:-}
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     networks: [interne]
 
+  # Fond de carte du bac à sable (ADR-0097) : construit à partir de l'extrait OpenStreetMap des essais (Rimouski, ODbL),
+  # puis recopié dans le volume que l'interface sert. Aucun serveur de tuiles ne tourne : le conteneur s'arrête.
+  #
+  #   TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles docker compose --profile cartographie up --build
+  tuiles:
+    profiles: [cartographie]
+    build:
+      context: ./bac-a-sable/tuiles
+      target: distribution
+      additional_contexts:
+        extrait: ./telesoin-api/telesoin-infrastructure/src/test/resources/bac-a-sable
+    volumes:
+      - fond-de-carte:/tuiles
+    restart: "no"
+    network_mode: none
+
 volumes:
   donnees-base:
+  fond-de-carte:
 
 networks:
   interne:

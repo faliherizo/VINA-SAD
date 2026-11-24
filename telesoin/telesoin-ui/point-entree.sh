@@ -8,7 +8,8 @@ cat > /usr/share/nginx/html/assets/configuration.json <<CONFIGURATION
 {
   "racineApi": "${TELESOIN_RACINE_API:-}",
   "environnement": "${TELESOIN_ENVIRONNEMENT:-production}",
-  "version": "${TELESOIN_VERSION:-0.1.0}"
+  "version": "${TELESOIN_VERSION:-0.1.0}",
+  "fondDeCarte": "${TELESOIN_FOND_DE_CARTE:-}"
 }
 CONFIGURATION
 
@@ -16,9 +17,12 @@ CONFIGURATION
 # « connect-src » plutôt que d'élargir la directive à tout WebSocket. La coder en
 # dur imposerait de reconstruire l'image pour chaque environnement.
 MEDIA_ORIGINE="${TELESOIN_MEDIA_ORIGINE:-ws://localhost:7980 wss://localhost:7980}"
+# Fond de carte de l'écran des routes (ADR-0097) : servi par la même origine (/tuiles/), rien n'est ajouté. Hébergé
+# ailleurs — au Canada —, son origine seule est ajoutée à « connect-src », jamais un joker.
+TUILES_ORIGINE="${TELESOIN_TUILES_ORIGINE:-}"
 
 cat > /etc/nginx/politique-contenu.conf <<POLITIQUE
-add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' ${MEDIA_ORIGINE}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' ${MEDIA_ORIGINE}${TUILES_ORIGINE:+ ${TUILES_ORIGINE}}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
 POLITIQUE
 
 echo "Configuration de l'interface écrite pour l'environnement ${TELESOIN_ENVIRONNEMENT:-production}."
