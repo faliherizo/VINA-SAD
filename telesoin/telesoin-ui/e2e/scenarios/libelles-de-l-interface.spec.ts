@@ -60,7 +60,7 @@ async function verifierLEtat(page: Page, ecran: string): Promise<void> {
 
 async function modifier(page: Page, langue: 'Français' | 'Anglais', texte: string): Promise<void> {
   await fermerLesMessages(page);
-  await page.getByRole('button', { name: `Modifier — ${MENU} (${langue})` }).click();
+  await page.getByRole('button', { name: `Modifier — ${MENU} (${langue})`, exact: true }).click();
   await page.getByLabel(`Nouveau libellé (${langue})`).fill(texte);
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 }
@@ -77,7 +77,7 @@ test.describe('Libellés de l’interface (critère 1.2, US-438)', () => {
     await page.getByRole('button', { name: 'Rechercher', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: /libellés?\./ })).toContainText('3 libellés.');
 
-    await page.getByRole('button', { name: `Modifier — ${MENU} (Français)` }).click();
+    await page.getByRole('button', { name: `Modifier — ${MENU} (Français)`, exact: true }).click();
     await expect(page.getByLabel('Nouveau libellé (Français)')).toHaveValue('Administration');
     await verifierLEtat(page, 'Libellés — champ ouvert');
 
@@ -88,11 +88,11 @@ test.describe('Libellés de l’interface (critère 1.2, US-438)', () => {
     await expect(navigation.getByRole('button', { name: 'Administration' })).toHaveCount(0);
 
     await fermerLesMessages(page);
-    await page.getByRole('button', { name: `Historique — ${MENU}` }).click();
+    await page.getByRole('button', { name: `Historique — ${MENU}`, exact: true }).click();
     await expect(page.getByRole('listitem').filter({ hasText: 'Français : « Gestion »' })).toBeVisible();
     await verifierLEtat(page, 'Libellés — historique déplié');
 
-    await page.getByRole('button', { name: `Revenir au libellé livré — ${MENU} (Français)` }).click();
+    await page.getByRole('button', { name: `Revenir au libellé livré — ${MENU} (Français)`, exact: true }).click();
     await expect(page.getByRole('listitem').filter({ hasText: 'Français : retour au libellé livré' })).toBeVisible();
     await expect(navigation.getByRole('button', { name: 'Administration' })).toBeVisible();
   });
