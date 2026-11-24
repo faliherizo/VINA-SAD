@@ -1,7 +1,64 @@
-import { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Children, ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+  Disposition,
+  LARGEUR_DU_RAIL,
+  Surface,
+  disposer,
+  largeurDUneColonne,
+  planDeLaBarre,
+} from './mise-en-page/disposition';
 import { theme } from './theme';
+
+/**
+ * Surface réellement offerte à l'application : la fenêtre, zone sûre déduite.
+ *
+ * <p>Lue à chaque rendu, jamais figée au démarrage : l'appareil tourne (Devis 23.6, WCAG 1.3.4), et
+ * une dimension retenue à l'ouverture décrirait l'orientation d'avant.
+ */
+export function useSurface(): Surface {
+  const { width, height } = useWindowDimensions();
+  const marges = useSafeAreaInsets();
+  return {
+    largeur: width - marges.left - marges.right,
+    hauteur: height - marges.top - marges.bottom,
+  };
+}
+
+export function useDisposition(): Disposition {
+  return disposer(useSurface());
+}
+
+/** Contenu centré, borné à la largeur de lecture (ou de deux colonnes) au-delà. */
+export function useContenuBorne(): ViewStyle {
+  const { largeurDuContenu } = useDisposition();
+  return { width: '100%', maxWidth: largeurDuContenu, alignSelf: 'center' };
+}
+
+/**
+ * Blocs côte à côte quand la largeur le permet (tablette couchée), les uns sous les autres sinon.
+ *
+ * <p>L'ordre de lecture ne change pas : de gauche à droite, puis de haut en bas — ce qui venait en
+ * premier sur le téléphone reste en haut à gauche sur la tablette.
+ */
+export function Colonnes({ children }: { readonly children: ReactNode }) {
+  const disposition = useDisposition();
+  if (disposition.colonnes === 1) {
+    return <>{children}</>;
+  }
+  const largeur = largeurDUneColonne(disposition);
+  return (
+    <View style={styles.colonnes}>
+      {Children.toArray(children).map((bloc, rang) => (
+        <View key={rang} style={{ width: largeur, gap: theme.espace4 }}>
+          {bloc}
+        </View>
+      ))}
+    </View>
+  );
+}
 
 /** Un onglet de l'application : son écran, son libellé, et le compte qu'il porte. */
 export interface Onglet {
@@ -57,55 +114,77 @@ export function BarreDOnglets({ onglets, actif, onChanger }: Proprietes) {
    * dans la messagerie, où sa porte de sortie mène de toute façon. La prochaine fonction n'aura
    * pas davantage son onglet : elle trouvera l'écran auquel elle appartient.
    */
-  const { width } = useWindowDimensions();
-  const tailleDuLibelle = width < 360 ? 10 : 12;
+  /*
+   * Couché, un téléphone n'a plus la hauteur d'une barre en bas : elle passe sur le côté droit,
+   * après le contenu, comme elle venait après lui en bas — l'ordre de lecture et de tabulation
+   * demeure. Aucun onglet ne disparaît : s'ils ne tiennent pas tous à leur hauteur minimale, la
+   * barre défile (`disposition.ts`).
+   */
+  const surface = useSurface();
+  const disposition = disposer(surface);
+  const plan = planDeLaBarre(disposition, surface, onglets.length);
+  const { tailleDuLibelle } = disposition;
+  const surLeCote = disposition.barre === 'cote';
 
+  const boutons = onglets.map((onglet) => {
+    const choisi = onglet.cle === actif;
+    return (
+      <Pressable
+        key={onglet.cle}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: choisi }}
+        accessibilityLabel={
+          onglet.enAttente
+            ? `${onglet.libelleComplet ?? onglet.libelle}, ${onglet.enAttente} en attente`
+            : (onglet.libelleComplet ?? onglet.libelle)
+        }
+        style={[
+          styles.onglet,
+          surLeCote && { flex: 0, flexGrow: 1, minHeight: plan.hauteurDUnOnglet },
+          choisi && (surLeCote ? styles.ongletActifSurLeCote : styles.ongletActif),
+        ]}
+        onPress={() => onChanger(onglet.cle)}
+      >
+        {/*
+          * La pastille s'ancre sur l'icône, non sur l'onglet.
+          *
+          * Posée à droite de l'onglet, elle recouvrait le pictogramme : six onglets se
+          * partagent la largeur, et sur un petit téléphone chacun ne fait guère plus de
+          * cinquante pixels — l'écart fixe qui la tenait à l'écart sur cinq onglets ne
+          * suffisait plus. Rattachée à l'icône, elle se place toujours au même endroit
+          * relativement à elle, quelle que soit la largeur.
+          */}
+        <View style={styles.porteIcone}>
+          <Text style={styles.icone}>{onglet.icone}</Text>
+          {onglet.enAttente ? (
+            // Le compte est écrit, non seulement coloré : un daltonien doit le lire.
+            <View style={styles.pastille}>
+              <Text style={styles.pastilleTexte} numberOfLines={1}>
+                {onglet.enAttente > 99 ? '99+' : onglet.enAttente}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <Text
+          style={[styles.libelle, { fontSize: tailleDuLibelle }, choisi && styles.libelleActif]}
+          numberOfLines={1}
+        >
+          {onglet.libelle}
+        </Text>
+      </Pressable>
+    );
+  });
+
+  if (surLeCote) {
+    return (
+      <View style={styles.rail} accessibilityRole="tablist">
+        <ScrollView contentContainerStyle={styles.railContenu}>{boutons}</ScrollView>
+      </View>
+    );
+  }
   return (
     <View style={styles.barre} accessibilityRole="tablist">
-      {onglets.map((onglet) => {
-        const choisi = onglet.cle === actif;
-        return (
-          <Pressable
-            key={onglet.cle}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: choisi }}
-            accessibilityLabel={
-              onglet.enAttente
-                ? `${onglet.libelleComplet ?? onglet.libelle}, ${onglet.enAttente} en attente`
-                : (onglet.libelleComplet ?? onglet.libelle)
-            }
-            style={[styles.onglet, choisi && styles.ongletActif]}
-            onPress={() => onChanger(onglet.cle)}
-          >
-            {/*
-              * La pastille s'ancre sur l'icône, non sur l'onglet.
-              *
-              * Posée à droite de l'onglet, elle recouvrait le pictogramme : six onglets se
-              * partagent la largeur, et sur un petit téléphone chacun ne fait guère plus de
-              * cinquante pixels — l'écart fixe qui la tenait à l'écart sur cinq onglets ne
-              * suffisait plus. Rattachée à l'icône, elle se place toujours au même endroit
-              * relativement à elle, quelle que soit la largeur.
-              */}
-            <View style={styles.porteIcone}>
-              <Text style={styles.icone}>{onglet.icone}</Text>
-              {onglet.enAttente ? (
-                // Le compte est écrit, non seulement coloré : un daltonien doit le lire.
-                <View style={styles.pastille}>
-                  <Text style={styles.pastilleTexte} numberOfLines={1}>
-                    {onglet.enAttente > 99 ? '99+' : onglet.enAttente}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <Text
-              style={[styles.libelle, { fontSize: tailleDuLibelle }, choisi && styles.libelleActif]}
-              numberOfLines={1}
-            >
-              {onglet.libelle}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {boutons}
     </View>
   );
 }
@@ -148,10 +227,11 @@ export function moduleAMontrer(
 
 /** Enveloppe d'écran : titre, défilement, et espace pour la barre d'onglets. */
 export function Ecran({ titre, children }: { titre: string; children: ReactNode }) {
+  const borne = useContenuBorne();
   return (
     <ScrollView
       style={styles.ecran}
-      contentContainerStyle={styles.contenu}
+      contentContainerStyle={[styles.contenu, borne]}
       keyboardShouldPersistTaps="handled"
     >
       <Text accessibilityRole="header" style={styles.titre}>
@@ -188,6 +268,19 @@ const styles = StyleSheet.create({
     borderTopWidth: 3,
     borderTopColor: theme.accent,
   },
+  rail: {
+    width: LARGEUR_DU_RAIL,
+    borderLeftWidth: 1,
+    borderLeftColor: theme.bordure,
+    backgroundColor: theme.surface,
+  },
+  railContenu: { flexGrow: 1 },
+  // Sur le côté, le trait de l'onglet choisi borde le contenu, comme il bordait le haut en bas.
+  ongletActifSurLeCote: {
+    borderLeftWidth: 3,
+    borderLeftColor: theme.accent,
+  },
+  colonnes: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.espace4, alignItems: 'flex-start' },
   icone: { fontSize: 22, textAlign: 'center' },
   // Douze points plutôt que treize : six libellés se partagent la largeur, et « Mes mesures »
   // doit rester lisible sur un téléphone de trois cent vingt points.

@@ -88,6 +88,7 @@ d'architecture avant le début de la release concernée.
 | [0081](ADR-0081-services-declares-par-les-partenaires.md) | Services rendus hors plan déclarés par le partenaire au portail, reconnus ou contestés motivés une fois par l'équipe (Liquibase 122) | Devis 8.5, 7.6 | Lot I5 (US-433) | R1 |
 | [0082](ADR-0082-separation-des-taches-et-matrice-des-roles.md) | Séparation des tâches : paires de permissions incompatibles déclarées par l'établissement, vérifiées à la composition des rôles et au cumul des attributions; matrice des rôles exportable en CSV (Liquibase 123) | Devis 18.8 | Lot 18.8 (US-434) | R1 |
 | [0083](ADR-0083-archive-chiffree-pour-le-destinataire.md) | Archive exportée chiffrée en OpenPGP (Bouncy Castle, déchiffrable par GnuPG) pour la clé publique du destinataire enregistrée par l'établissement, en clair sans clé; empreinte de la clé au journal (Liquibase 124) | Devis 20.2, 22.1, 22.3 | Lot 202 (US-435) | R1 |
+| [0085](ADR-0085-orientation-de-l-application-mobile.md) | Application de l'usager dans les deux orientations : disposition calculée à chaque rendu, barre d'onglets sur le côté d'un téléphone couché, deux colonnes sur tablette couchée (WCAG 1.3.4) | Devis 23.6 | Lot 23.6 | R1 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

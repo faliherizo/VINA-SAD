@@ -2,18 +2,19 @@
 
 > Livrable documentaire du Devis, critères **23.2** (configurations minimales et recommandées),
 > **23.3** (compatibilité bureautique), **23.4** (politique Evergreen), **23.11** (composants à
-> installer) et **23.12** (fonctions par canal, appareil et mode connecté ou hors ligne). Révision
-> 2026-11-20. Complète la [fiche réseau](../02_architecture/11_fiche_reseau_et_securite_des_postes.md)
+> installer), **23.12** (fonctions par canal, appareil et mode connecté ou hors ligne) et **23.6**
+> (fonctions absentes ou différentes selon le type d'appareil, § 5.1). Révision 2026-11-24. Complète la [fiche réseau](../02_architecture/11_fiche_reseau_et_securite_des_postes.md)
 > (23.5, 23.10). Les versions minimales qui ne figurent pas dans le dépôt ne sont pas inscrites : elles
 > sont « à confirmer » (§ 6). L'application mobile de l'**intervenant** n'existe pas encore (lot F, en
 > cours) : la matrice décrit ce qui existe.
 
 | Critère | Section | Preuve dans le dépôt |
 |---|---|---|
-| 23.2 Prérequis des postes, mobiles et tablettes | § 1 | `telesoin-ui/e2e/librairie/mise-en-page.ts` (huit largeurs de 320 à 1680 px), `playwright.config.ts` (Chrome, `fr-CA`), `telesoin-mobile/app.json` (iOS avec tablette, Android, portrait), `11_fiche_reseau` §§ 3, 8 |
+| 23.2 Prérequis des postes, mobiles et tablettes | § 1 | `telesoin-ui/e2e/librairie/mise-en-page.ts` (huit largeurs de 320 à 1680 px), `playwright.config.ts` (Chrome, `fr-CA`), `telesoin-mobile/app.json` (iOS avec tablette, Android, deux orientations — ADR-0085), `11_fiche_reseau` §§ 3, 8 |
 | 23.3 Documents bureautiques | § 2 | `infrastructure/web/ExtractionController` (CSV, XLSX par Apache POI, PDF par OpenPDF, JSON), `infrastructure/donnees/AttestationEnPdf`, `DescriptionDuPaquet` (conventions CSV et JSON Lines), `RedactionCsvDuJournal` (séparateur `;`), échange CSV des référentiels |
 | 23.4 Evergreen Windows et Edge | § 3 | `playwright.config.ts` (canal `chrome`, moteur Chromium); axe-core et mise en page à chaque scénario (`e2e/librairie/accessibilite.ts`, `mise-en-page.ts`); Dependabot (`.github/dependabot.yml`) |
 | 23.11 Composants installés sur les postes | § 4 | `telesoin-ui/politique-contenu.conf` (CSP, origine propre), `11_fiche_reseau` § 10; `app.json` (permissions Android, `blockedPermissions`) |
+| 23.6 Fonctions différentes selon l'appareil et l'orientation | § 5.1 | `telesoin-mobile/src/mise-en-page/disposition.ts` et ses essais; `telesoin-ui/e2e/mobile-natif/orientation-mobile.spec.ts`; `e2e/scenarios/mise-en-page.spec.ts` (téléphone couché 844 × 390, tablette couchée 1024 × 768); ADR-0085 |
 | 23.12 Matrice canal × appareil × connecté / hors ligne | § 5 | `docs/documentation-utilisateur/guide-du-formateur.md` (écrans par module et par canal, tirés de `ConfigurationNavigation`); `telesoin-mobile/src/services/file-envoi.ts`; ADR-0008 (navigation calculée par le serveur) |
 
 ---
@@ -23,8 +24,8 @@
 | Élément | Minimal | Recommandé | Source / remarque |
 |---|---|---|---|
 | Poste (Windows ou autre) | Navigateur moderne fondé sur Chromium, à jour | Microsoft Edge Chromium à jour | Aucune liste `browserslist` propre : la liste par défaut d'Angular 21 s'applique. Seul Chrome est exercé par les essais; Edge : § 3 |
-| Largeur d'écran | 320 px | 1280 px et plus pour les écrans de gestion | Mise en page vérifiée à 320, 390, 430, 600, 768, 1024, 1280 et 1680 px (débordement, chevauchement, alignement, cibles) |
-| Tablette | Navigateur à jour; ou application mobile de l'usager sur iPad (`supportsTablet`) | — | L'application mobile est verrouillée en **portrait** (`app.json`) |
+| Largeur d'écran | 320 px | 1280 px et plus pour les écrans de gestion | Mise en page vérifiée à 320, 390, 430, 600, 768, 1024, 1280 et 1680 px, et téléphone couché 844 × 390 (débordement, chevauchement, alignement, cibles) |
+| Tablette | Navigateur à jour; ou application mobile de l'usager sur iPad (`supportsTablet`) | — | Les deux orientations sont prises en charge, web comme application (ADR-0085, § 5.1) |
 | Téléphone — usager | Application VINA TÉLÉSOIN (iOS, Android) ou navigateur | Application | Versions minimales d'iOS et d'Android **à confirmer** selon le SDK Expo 57 (Q-23.2) |
 | Téléphone — intervenant | Navigateur seulement aujourd'hui | — | Application intervenant : lot F |
 | Réseau | HTTPS 443 sortant | WebSocket autorisé par le mandataire (immédiateté) | Fiche réseau §§ 3, 6 |
@@ -108,6 +109,30 @@ l'usager. **Hors ligne** = disponible sans réseau.
 | Contenu éducatif | — | — | Mes fiches ✔ | ✘ |
 | Mon compte, mode d'emploi, assistant | ✔ | ✔ | ✔ | ✘ |
 
+### 5.1 Fonctions absentes ou différentes selon le type d'appareil (23.6)
+
+Orientation : **portrait et paysage** sur tous les canaux. Le web est vérifié de 320 à 1680 px de
+large, dont le téléphone couché (844 × 390) et la tablette couchée (1024 × 768); l'application de
+l'usager à 390 × 844, 844 × 390, 568 × 320 et 1180 × 820 (rendu web d'Expo). Aucune version minimale
+d'iOS ou d'Android n'est inscrite ici : Q-23.2.
+
+| Fonction | Poste (web) | Tablette (web) | Téléphone (web) | Application de l'usager (téléphone, tablette) |
+|---|---|---|---|---|
+| Écrans de gestion et de suivi clinique (tableau de bord, cohorte, dossier, agenda, partenaires, socle) | ✔ | ✔ | ✔, tableaux larges défilant dans leur cadre, menus repliés | **Absents** : l'application ne s'adresse qu'à l'usager, au proche et à la tournée de l'intervenant |
+| Appels audio et vidéo | ✔ | ✔ si caméra et micro | ✔ si caméra et micro | **Absents** : caméra et micro bloqués; l'appel entrant est annoncé, avec l'invitation à répondre depuis une tablette ou un ordinateur |
+| Mesures, questionnaires, messages, ma santé, fiches, mon compte | ✔ (espace usager) | ✔ | ✔ | ✔ |
+| Saisie des mesures hors réseau | ✘ | ✘ | ✘ | ✔ (file d'envoi, heure réelle de prise conservée) |
+| Tournée de l'intervenant hors ligne | ✘ | ✘ | ✘ | ✔ pour le rôle intervenant (deux onglets : tournée, compte) |
+| Photo de profil | ✔ | ✔ | ✔ | ✔ (photothèque seulement, pas d'appareil photo) |
+| Connexion institutionnelle | ✔ | ✔ | ✔ | ✘ (ADR-0025; sans effet pour l'usager et le proche) |
+| Navigation entre écrans | Menu en tête | Menu en tête | Menu replié | Barre d'onglets **en bas** debout et sur tablette; **sur le côté droit** d'un téléphone couché (défilante sur le plus petit) |
+| Disposition du contenu | Pleine largeur | Pleine largeur | Une colonne | Une colonne bornée à 720 points; **deux colonnes** pour « Ma santé » sur tablette couchée |
+| Assistant (IA) | ✔ si le module est offert | ✔ | ✔ | ✔, dans la messagerie, si le module est offert |
+
+Ce qui ne change **pas** selon l'appareil ou l'orientation : les fonctions offertes à un rôle (elles
+viennent du serveur, ADR-0008), les cibles tactiles (44 px au moins, 56 points dans l'application),
+l'ordre de lecture et de tabulation.
+
 ### Limitations déclarées (fonctions obligatoires du Devis)
 
 1. **Aucun mode hors ligne sur le web** (aucun *service worker*).
@@ -115,7 +140,8 @@ l'usager. **Hors ligne** = disponible sans réseau.
    (6.8, 6.9) : lot F en cours, dépendant du lot TI 4 (stockage chiffré, MDM).
 3. **Pas d'appel audio ou vidéo dans l'application mobile** (caméra et micro bloqués); par le
    navigateur du téléphone, oui.
-4. **Application mobile en portrait seulement** (23.6).
+4. ~~Application mobile en portrait seulement~~ : levée le 2026-11-24 (ADR-0085); les différences
+   qui demeurent selon l'appareil sont au § 5.1.
 5. **Connexion institutionnelle absente de l'application mobile** (ADR-0025) : sans effet pour les
    usagers et les proches, qui n'ont pas d'identité institutionnelle.
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
-import { Ecran } from '../navigation';
+import { Colonnes, Ecran } from '../navigation';
 import {
   chargerMaSante,
   chargerMesRapports,
@@ -119,78 +119,89 @@ export function MaSanteEcran() {
         </Text>
       ) : null}
 
-      <Text accessibilityRole="header" style={styles.section}>
-        Mes allergies
-      </Text>
-      {dossier && dossier.allergies.allergies.length > 0 ? (
-        dossier.allergies.allergies.map((allergie) => (
-          <View key={allergie.identifiant} style={[styles.carte, criticiteStyle(allergie)]}>
-            <Text style={styles.titreLigne}>{allergie.substance}</Text>
-            {/* Le libellé accompagne toujours la couleur : à l'urgence, on lit, on ne devine pas. */}
-            <Text style={styles.criticite}>{allergie.criticiteLibelle}</Text>
-            {allergie.reaction ? <Text style={styles.detail}>{allergie.reaction}</Text> : null}
-          </View>
-        ))
-      ) : (
-        <Text style={styles.vide}>
-          {dossier?.allergies.statut.libelle ?? 'Vos informations se chargent…'}
-        </Text>
-      )}
-
-      <Text accessibilityRole="header" style={styles.section}>
-        Mes problèmes de santé suivis
-      </Text>
-      {dossier && dossier.problemes.filter((probleme) => probleme.actif).length > 0 ? (
-        dossier.problemes
-          .filter((probleme) => probleme.actif)
-          .map((probleme) => (
-            <View key={probleme.identifiant} style={styles.carte}>
-              <Text style={styles.titreLigne}>{probleme.libelle}</Text>
-              <Text style={styles.detail}>
-                Constaté le {new Date(probleme.constateA).toLocaleDateString('fr-CA')}
-              </Text>
-            </View>
-          ))
-      ) : (
-        <Text style={styles.vide}>Aucun problème de santé consigné par votre équipe de soins.</Text>
-      )}
-
-      <Text accessibilityRole="header" style={styles.section}>
-        Mes médicaments
-      </Text>
-      {dossier && dossier.medication.filter((ligne) => ligne.active).length > 0 ? (
-        dossier.medication
-          .filter((ligne) => ligne.active)
-          .map((ligne) => (
-            <View key={ligne.identifiant} style={styles.carte}>
-              <Text style={styles.titreLigne}>{ligne.denomination}</Text>
-              <Text style={styles.detail}>
-                {ligne.posologie} — {ligne.voieLibelle}
-              </Text>
-            </View>
-          ))
-      ) : (
-        <Text style={styles.vide}>Aucun médicament consigné par votre équipe de soins.</Text>
-      )}
-
-      <Text accessibilityRole="header" style={styles.section}>
-        Mes dernières consultations
-      </Text>
-      {dossier && dossier.consultations.length > 0 ? (
-        dossier.consultations.slice(0, 5).map((consultation) => (
-          <View key={consultation.identifiant} style={styles.carte}>
-            <Text style={styles.titreLigne}>{consultation.typeLibelle}</Text>
-            <Text style={styles.detail}>
-              {consultation.motif} — {new Date(consultation.realiseeA).toLocaleDateString('fr-CA')}
+      {/*
+        * Côte à côte sur une tablette couchée, les unes sous les autres ailleurs (Devis 23.6). Les
+        * allergies restent le premier bloc lu : en haut à gauche, comme en haut sur le téléphone.
+        */}
+      <Colonnes>
+        <View style={styles.bloc}>
+          <Text accessibilityRole="header" style={styles.section}>
+            Mes allergies
+          </Text>
+          {dossier && dossier.allergies.allergies.length > 0 ? (
+            dossier.allergies.allergies.map((allergie) => (
+              <View key={allergie.identifiant} style={[styles.carte, criticiteStyle(allergie)]}>
+                <Text style={styles.titreLigne}>{allergie.substance}</Text>
+                {/* Le libellé accompagne toujours la couleur : à l'urgence, on lit, on ne devine pas. */}
+                <Text style={styles.criticite}>{allergie.criticiteLibelle}</Text>
+                {allergie.reaction ? <Text style={styles.detail}>{allergie.reaction}</Text> : null}
+              </View>
+            ))
+          ) : (
+            <Text style={styles.vide}>
+              {dossier?.allergies.statut.libelle ?? 'Vos informations se chargent…'}
             </Text>
-            {consultation.suite ? (
-              <Text style={styles.detail}>Ce qui a été décidé : {consultation.suite}</Text>
-            ) : null}
-          </View>
-        ))
-      ) : (
-        <Text style={styles.vide}>Aucune consultation consignée.</Text>
-      )}
+          )}
+        </View>
+        <View style={styles.bloc}>
+          <Text accessibilityRole="header" style={styles.section}>
+            Mes problèmes de santé suivis
+          </Text>
+          {dossier && dossier.problemes.filter((probleme) => probleme.actif).length > 0 ? (
+            dossier.problemes
+              .filter((probleme) => probleme.actif)
+              .map((probleme) => (
+                <View key={probleme.identifiant} style={styles.carte}>
+                  <Text style={styles.titreLigne}>{probleme.libelle}</Text>
+                  <Text style={styles.detail}>
+                    Constaté le {new Date(probleme.constateA).toLocaleDateString('fr-CA')}
+                  </Text>
+                </View>
+              ))
+          ) : (
+            <Text style={styles.vide}>Aucun problème de santé consigné par votre équipe de soins.</Text>
+          )}
+        </View>
+        <View style={styles.bloc}>
+          <Text accessibilityRole="header" style={styles.section}>
+            Mes médicaments
+          </Text>
+          {dossier && dossier.medication.filter((ligne) => ligne.active).length > 0 ? (
+            dossier.medication
+              .filter((ligne) => ligne.active)
+              .map((ligne) => (
+                <View key={ligne.identifiant} style={styles.carte}>
+                  <Text style={styles.titreLigne}>{ligne.denomination}</Text>
+                  <Text style={styles.detail}>
+                    {ligne.posologie} — {ligne.voieLibelle}
+                  </Text>
+                </View>
+              ))
+          ) : (
+            <Text style={styles.vide}>Aucun médicament consigné par votre équipe de soins.</Text>
+          )}
+        </View>
+        <View style={styles.bloc}>
+          <Text accessibilityRole="header" style={styles.section}>
+            Mes dernières consultations
+          </Text>
+          {dossier && dossier.consultations.length > 0 ? (
+            dossier.consultations.slice(0, 5).map((consultation) => (
+              <View key={consultation.identifiant} style={styles.carte}>
+                <Text style={styles.titreLigne}>{consultation.typeLibelle}</Text>
+                <Text style={styles.detail}>
+                  {consultation.motif} — {new Date(consultation.realiseeA).toLocaleDateString('fr-CA')}
+                </Text>
+                {consultation.suite ? (
+                  <Text style={styles.detail}>Ce qui a été décidé : {consultation.suite}</Text>
+                ) : null}
+              </View>
+            ))
+          ) : (
+            <Text style={styles.vide}>Aucune consultation consignée.</Text>
+          )}
+        </View>
+      </Colonnes>
 
       <Text accessibilityRole="header" style={styles.section}>
         Mon rapport de santé
@@ -302,6 +313,7 @@ function criticiteStyle(allergie: AllergieDeclaree) {
 }
 
 const styles = StyleSheet.create({
+  bloc: { gap: theme.espace4 },
   section: {
     fontSize: theme.tailleTitre,
     fontWeight: '700',

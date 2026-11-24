@@ -28,7 +28,7 @@ import { creerLaTourneeDeLAppareil } from './intervenant/appareil';
 import { libelles as libellesDeLaTournee } from './intervenant/libelles';
 import { Messagerie } from './ecrans/Messagerie';
 import { MonCompte } from './ecrans/MonCompte';
-import { BarreDOnglets, Onglet, moduleAMontrer, ongletsOfferts } from './navigation';
+import { BarreDOnglets, Onglet, moduleAMontrer, ongletsOfferts, useDisposition } from './navigation';
 import {
   appelAAnnoncer,
   appelsOuverts,
@@ -96,6 +96,7 @@ function Application() {
    * (aucun trousseau sécurisé), et le recréer à chaque changement d'onglet perdrait la file.
    */
   const [tournee] = useState(creerLaTourneeDeLAppareil);
+  const disposition = useDisposition();
 
   /*
    * Les onglets suivent les modules de l'établissement (US-105) : relus à chaque session, oubliés à
@@ -366,6 +367,7 @@ function Application() {
 
   const onglets = ongletsOfferts(declares, ongletsOuverts, 'compte');
   const courant = onglets.find((onglet) => onglet.cle === ongletActif) ?? onglets[0];
+  const barre = <BarreDOnglets onglets={onglets} actif={courant.cle} onChanger={setOngletActif} />;
 
   return (
     <SafeAreaView style={styles.racine}>
@@ -409,9 +411,17 @@ function Application() {
         </Pressable>
       ) : null}
 
-      <View style={styles.corps}>{courant.rendu()}</View>
+      {/*
+        * Le contenu, puis la barre : en dessous sur un appareil debout, à droite sur un téléphone
+        * couché (Devis 23.6). Dans les deux cas elle vient après le contenu, à l'œil comme au
+        * lecteur d'écran.
+        */}
+      <View style={disposition.barre === 'cote' ? styles.corpsEtRail : styles.corps}>
+        <View style={styles.corps}>{courant.rendu()}</View>
+        {disposition.barre === 'cote' ? barre : null}
+      </View>
 
-      <BarreDOnglets onglets={onglets} actif={courant.cle} onChanger={setOngletActif} />
+      {disposition.barre === 'bas' ? barre : null}
     </SafeAreaView>
   );
 }
@@ -419,6 +429,7 @@ function Application() {
 const styles = StyleSheet.create({
   racine: { flex: 1, backgroundColor: theme.fond },
   corps: { flex: 1 },
+  corpsEtRail: { flex: 1, flexDirection: 'row' },
   attente: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.espace4 },
   attenteTexte: { fontSize: theme.tailleTexte, color: theme.texteAttenue },
   appel: {

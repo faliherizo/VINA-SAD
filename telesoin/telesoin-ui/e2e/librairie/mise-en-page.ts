@@ -39,6 +39,21 @@ export const LARGEURS = [
 ] as const;
 
 /**
+ * Formats couchés (Devis 23.6, WCAG 1.3.4) : le téléphone tourné, à 390 px de haut seulement.
+ *
+ * <p>La tablette couchée (1024 × 768) figure déjà dans {@link LARGEURS}. Le téléphone couché n'y
+ * est pas mêlé : sa largeur de 844 px tomberait entre la tablette et le portable, et chaque suite
+ * qui balaye {@link LARGEURS} s'en trouverait allongée sans rien dire de plus. Les contrôles de
+ * mise en page, eux, l'ajoutent explicitement.
+ */
+export const FORMATS_EN_PAYSAGE = [
+  { nom: 'téléphone paysage', largeur: 844, hauteur: 390 },
+] as const;
+
+/** Les largeurs de référence, plus les formats couchés qui n'y figurent pas encore. */
+export const LARGEURS_ET_PAYSAGES = [...LARGEURS, ...FORMATS_EN_PAYSAGE] as const;
+
+/**
  * Aucun texte n'en recouvre un autre, où qu'ils se trouvent dans l'arbre.
  *
  * <p>Complète {@link verifierAucunRecouvrementGeneral}, qui ne compare que des <strong>frères</strong>.

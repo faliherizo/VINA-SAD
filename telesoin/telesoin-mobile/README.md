@@ -69,6 +69,12 @@ chemin vulnérable n'est donc pas emprunté. La dérogation vers `uuid@11` le co
 un avis qu'on choisit d'ignorer revient chaque semaine et finit par masquer le suivant. L'appel dont
 `xcode` se sert a été vérifié sur la version imposée.
 
+**Les deux orientations** (Devis 23.6, WCAG 1.3.4, ADR-0085). Une tablette posée sur un support ne
+se tourne pas : l'application ne l'exige plus. La disposition est recalculée à chaque rendu
+(`src/mise-en-page/disposition.ts`) : sur un téléphone couché, la barre d'onglets passe sur le côté
+droit, et défile si six onglets n'y tiennent pas; sur une tablette couchée, « Ma santé » se lit sur
+deux colonnes. Aucun onglet ni aucun écran ne disparaît en tournant l'appareil (`npm test`).
+
 La barre d'onglets est en bas : c'est là que le pouce arrive sans déplacer la main. Toutes les
 cibles font au moins 56 points, au-delà du minimum de la WCAG 2.2, parce que l'application s'adresse
 d'abord à des personnes âgées.

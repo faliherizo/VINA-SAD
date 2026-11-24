@@ -3,7 +3,7 @@
     "name": "VINA TÉLÉSOIN",
     "slug": "telesoin-mobile",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "userInterfaceStyle": "automatic",
     "scheme": "vinatelesoin",
     "primaryColor": "#0d6270",

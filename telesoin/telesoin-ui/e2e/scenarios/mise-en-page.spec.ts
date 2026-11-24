@@ -2,7 +2,7 @@ import { Page, expect, test } from '@playwright/test';
 
 import {
   deployerLesMenus,
-  LARGEURS,
+  LARGEURS_ET_PAYSAGES,
   verifierAlignement,
   verifierAucuneCollision,
   verifierAucunDebordement,
@@ -16,7 +16,7 @@ import { simulerLApi } from '../librairie/api-simulee';
 import { NomDeCompte, seConnecter } from '../librairie/connexion';
 
 /**
- * Mise en page de chaque écran, à chaque largeur de référence.
+ * Mise en page de chaque écran, à chaque largeur de référence, debout comme couché (Devis 23.6).
  *
  * <p>Ces scénarios s'appliquent à tout écran ajouté par la suite : un nouvel écran s'inscrit dans la
  * liste ci-dessous et hérite des mêmes contrôles. C'est ce qui empêche la dérive progressive —
@@ -687,7 +687,8 @@ const ECRANS: readonly Ecran[] = [
 
 for (const ecran of ECRANS) {
   test.describe(`Mise en page — ${ecran.nom}`, () => {
-    for (const format of LARGEURS) {
+    // Portrait et paysage : téléphone couché (844 × 390) et tablette couchée (1024 × 768), 23.6.
+    for (const format of LARGEURS_ET_PAYSAGES) {
       test(`tient dans la largeur « ${format.nom} » sans débordement ni chevauchement`, async ({
         page,
       }) => {

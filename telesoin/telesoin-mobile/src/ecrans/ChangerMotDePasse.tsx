@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
+import { useContenuBorne } from '../navigation';
 import { changerMonMotDePasse } from '../services/api';
 import { theme } from '../theme';
 
@@ -28,6 +29,8 @@ interface Proprietes {
 const LONGUEUR_MINIMALE = 12;
 
 export function ChangerMotDePasse({ nomAffichage, onChange }: Proprietes) {
+  // Bornée et centrée sur tablette ou téléphone couché (Devis 23.6).
+  const borne = useContenuBorne();
   const [ancien, setAncien] = useState('');
   const [nouveau, setNouveau] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -60,7 +63,7 @@ export function ChangerMotDePasse({ nomAffichage, onChange }: Proprietes) {
   };
 
   return (
-    <ScrollView style={styles.ecran} contentContainerStyle={styles.contenu}>
+    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
       <Text accessibilityRole="header" style={styles.titre}>
         Choisissez votre mot de passe
       </Text>

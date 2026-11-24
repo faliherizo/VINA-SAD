@@ -8,10 +8,10 @@
     "noUncheckedIndexedAccess": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "rootDir": "src/intervenant",
+    "rootDir": "src",
     "outDir": ".essais",
     "types": ["node"]
   },
-  "include": ["src/intervenant/**/*.ts"],
+  "include": ["src/intervenant/**/*.ts", "src/mise-en-page/**/*.ts"],
   "exclude": ["src/intervenant/appareil.ts"]
 }

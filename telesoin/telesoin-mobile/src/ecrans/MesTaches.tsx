@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
+import { useContenuBorne } from '../navigation';
 import { chargerLEspace, chargerLesRappels, transmettreUneMesure, viderLaFile } from '../services/api';
 import { Espace, Rappel, Tache } from '../services/contrats';
 import { lireLaFile } from '../services/file-envoi';
@@ -81,10 +82,13 @@ export function MesTaches() {
     await rafraichir();
   };
 
+  // Bornée et centrée sur tablette ou téléphone couché (Devis 23.6).
+  const borne = useContenuBorne();
+
   return (
     <ScrollView
       style={styles.page}
-      contentContainerStyle={styles.contenu}
+      contentContainerStyle={[styles.contenu, borne]}
       refreshControl={<RefreshControl refreshing={enChargement} onRefresh={rafraichir} />}
     >
       <Text style={styles.titre} accessibilityRole="header">

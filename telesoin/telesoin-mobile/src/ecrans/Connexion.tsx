@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
-import { Ecran } from '../navigation';
+import { Ecran, useContenuBorne } from '../navigation';
 import { acheverAvecLeSecondFacteur, mesAcces, ouvrirUneSession } from '../services/api';
 import { UsagerAccessible, VueSession } from '../services/contrats';
 import { preparerLIdentite, Session } from '../services/session';
@@ -37,6 +37,8 @@ interface Proprietes {
 }
 
 export function Connexion({ racineParDefaut, onConnexion }: Proprietes) {
+  // Bornée et centrée sur tablette ou téléphone couché (Devis 23.6).
+  const borne = useContenuBorne();
   const [racine, setRacine] = useState(racineParDefaut);
   const [identifiant, setIdentifiant] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
@@ -152,7 +154,7 @@ export function Connexion({ racineParDefaut, onConnexion }: Proprietes) {
      * l'attend plus, et à conclure à une panne quand rien ne se passe.
      */
     return (
-      <ScrollView style={styles.ecran} contentContainerStyle={styles.contenu}>
+      <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
         <Text accessibilityRole="header" style={styles.titre}>
           Votre code de sécurité
         </Text>
@@ -229,7 +231,7 @@ export function Connexion({ racineParDefaut, onConnexion }: Proprietes) {
 
   if (accompagnement) {
     return (
-      <ScrollView style={styles.ecran} contentContainerStyle={styles.contenu}>
+      <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
         <Text accessibilityRole="header" style={styles.titre}>
           Qui accompagnez-vous ?
         </Text>
@@ -290,7 +292,7 @@ export function Connexion({ racineParDefaut, onConnexion }: Proprietes) {
   }
 
   return (
-    <ScrollView style={styles.ecran} contentContainerStyle={styles.contenu}>
+    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
       <Text accessibilityRole="header" style={styles.titre}>
         VINA TÉLÉSOIN
       </Text>
