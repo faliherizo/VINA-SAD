@@ -187,7 +187,7 @@ class JournalInalterableSurPostgresTest extends SurPostgresReel {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         assertThat(csv).startsWith("﻿survenu_a;auteur;roles;acte;libelle_acte;dossier;issue;duree_ms;"
-                + "par_la_plateforme\r\n");
+                + "par_la_plateforme;precision\r\n");
         assertThat(csv).contains(";inf.export;ROLE_TS_INTERVENANT;CONSULTER_COHORTE;");
         mvc.perform(en(get("/api/utilisation/journal"), ici, "admin.relecture", "ROLE_TS_ADMINISTRATION"))
                 .andExpect(jsonPath("$.elements[?(@.auteur == 'admin.export')].acte")
