@@ -1,0 +1,1358 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { Locator, Page, expect, test } from '@playwright/test';
+
+import { verifierLAccessibilite } from '../../librairie/accessibilite';
+import { simulerLApi } from '../../librairie/api-simulee';
+import { NomDeCompte, seConnecter } from '../../librairie/connexion';
+import { simulerLesEquipesDesDemandes } from '../../librairie/demandes-simulees';
+import {
+  SITUATIONS_DE_NOTES,
+  capterLesEcritures,
+  publierUneVersionDuQuestionnaire,
+  refuserLeCiblageInconnu,
+  remplirUneGrilleDeChute,
+} from '../../librairie/fonctionnelles-01-a-04-simulees';
+import { verifierAucunRecouvrementGeneral, verifierAucunTexteRecouvert } from '../../librairie/mise-en-page';
+import donnees from '../donnees/fonctionnelles-sections-01-a-04.json' with { type: 'json' };
+
+/**
+ * Essais fonctionnels des critères 1.x à 4.x du Devis, pilotés par `../donnees/fonctionnelles-sections-01-a-04.json`;
+ * les cas sont décrits dans `cas-sections-01-a-04.md`, sous les mêmes identifiants.
+ *
+ * <p>Chaque cas exerce le comportement exigé — geste, résultat, refus —, et chaque état atteint passe par axe-core
+ * (WCAG 2.2 AA) et par le contrôle de recouvrement. Un cas d'accès refusé (`acces: refuse`) vérifie que le compte
+ * n'atteint pas l'écran; un cas non applicable est déclaré et sauté avec son motif, sans rien simuler.
+ */
+type Statut = 'implementee' | 'partielle';
+
+interface Cas {
+  readonly id: string;
+  readonly titre: string;
+  readonly compte: string;
+  readonly chemin: string;
+  readonly situation?: string;
+  readonly valeurs?: Readonly<Record<string, string>>;
+  readonly attendus?: Readonly<Record<string, string | readonly string[]>>;
+  readonly refus?: string;
+  readonly acces?: 'refuse';
+  readonly nonApplicable?: string;
+}
+
+interface Critere {
+  readonly id: string;
+  readonly titre: string;
+  readonly statut: Statut;
+  readonly reste?: string;
+  readonly cas: readonly Cas[];
+}
+
+type Scenario = (page: Page, cas: Cas) => Promise<void>;
+
+const CRITERES = donnees.criteres as readonly Critere[];
+const MATRICE = resolve(__dirname, '../../../../../docs/XX977349-261102/analyse/01_analyse/10_exigences_du_devis.md');
+const CAS_ECRITS = resolve(__dirname, 'cas-sections-01-a-04.md');
+const SYMBOLES: Record<string, Statut> = { '✅': 'implementee', '🟡': 'partielle' };
+const PDF = Buffer.from('%PDF-1.7\nRésumé de sortie', 'utf8');
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46]);
+
+// ——— Accès aux données d'un cas : une clé absente est une erreur de données, dite comme telle. ———
+
+function valeur(cas: Cas, cle: string): string {
+  const trouvee = cas.valeurs?.[cle];
+  if (trouvee === undefined) {
+    throw new Error(`${cas.id} : valeur « ${cle} » absente des données`);
+  }
+  return trouvee;
+}
+
+function attendu(cas: Cas, cle: string): string {
+  const trouve = cas.attendus?.[cle];
+  if (typeof trouve !== 'string') {
+    throw new Error(`${cas.id} : texte attendu « ${cle} » absent des données`);
+  }
+  return trouve;
+}
+
+function attendus(cas: Cas, cle: string): string[] {
+  const trouves = cas.attendus?.[cle];
+  if (!Array.isArray(trouves)) {
+    throw new Error(`${cas.id} : liste attendue « ${cle} » absente des données`);
+  }
+  return [...trouves];
+}
+
+function refus(cas: Cas): string {
+  if (cas.refus === undefined) {
+    throw new Error(`${cas.id} : refus attendu absent des données`);
+  }
+  return cas.refus;
+}
+
+// ——— Outils communs ———
+
+async function ouvrir(page: Page, cas: Cas): Promise<void> {
+  await seConnecter(page, cas.compte as NomDeCompte);
+  await simulerLApi(page, cas.situation ? SITUATIONS_DE_NOTES[cas.situation] : {});
+  if (cas.chemin.startsWith('/demandes')) {
+    await simulerLesEquipesDesDemandes(page);
+  }
+  await page.goto(cas.chemin);
+}
+
+/** Les messages de la coquille peuvent recouvrir un bouton : on les ferme avant de cliquer ou de mesurer. */
+async function fermerLesMessages(page: Page): Promise<void> {
+  const fermer = page.getByRole('button', { name: 'Fermer le message' });
+  for (let essai = 0; essai < 10 && (await fermer.count()) > 0; essai++) {
+    await fermer.first().click({ timeout: 3_000 }).catch(() => undefined);
+  }
+  await expect(fermer).toHaveCount(0);
+}
+
+/** Un état atteint : messages fermés, axe-core sans violation, aucun élément n'en recouvre un autre. */
+async function verifierLEtat(page: Page, cas: Cas, etat: string): Promise<void> {
+  const ecran = `${cas.id} — ${etat}`;
+  await fermerLesMessages(page);
+  await verifierLAccessibilite(page, ecran);
+  await verifierAucunRecouvrementGeneral(page, ecran);
+  await verifierAucunTexteRecouvert(page, ecran);
+}
+
+function messages(page: Page): Locator {
+  return page.getByRole('region', { name: 'Messages' });
+}
+
+function bouton(page: Page | Locator, nom: string | RegExp): Locator {
+  return page.getByRole('button', typeof nom === 'string' ? { name: nom, exact: true } : { name: nom });
+}
+
+function echapper(texte: string): string {
+  return texte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Un compte non habilité n'atteint pas l'écran : il est renvoyé ailleurs, sur un écran lui-même accessible. */
+async function verifierLAccesRefuse(page: Page, cas: Cas): Promise<void> {
+  await ouvrir(page, cas);
+  await expect(page).not.toHaveURL(new RegExp(`${echapper(cas.chemin)}$`));
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await verifierLEtat(page, cas, 'écran de repli');
+}
+
+// ——— Gestes réutilisés ———
+
+async function geste(page: Page, nom: string, motif?: string): Promise<void> {
+  await fermerLesMessages(page);
+  await bouton(page, nom).click();
+  if (motif !== undefined) {
+    await page.getByLabel('Motif', { exact: true }).fill(motif);
+  }
+  await bouton(page, 'Confirmer').click();
+}
+
+async function orienter(page: Page, cas: Cas): Promise<void> {
+  await bouton(page, 'Orienter').click();
+  await page.getByLabel('Équipe destinataire').selectOption({ label: valeur(cas, 'equipe') });
+  await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motif'));
+  await bouton(page, 'Confirmer').click();
+  await expect(page.getByText(`Proposée — vers ${valeur(cas, 'equipe')}`)).toBeVisible();
+  await fermerLesMessages(page);
+}
+
+async function choisirLeService(page: Page, cas: Cas): Promise<Locator> {
+  await page.getByLabel('Service', { exact: true }).selectOption({ label: valeur(cas, 'service') });
+  const liste = page.getByRole('list', { name: 'Inscriptions en attente' });
+  await expect(liste).toContainText(valeur(cas, 'usager'));
+  return liste;
+}
+
+async function modifierLaMunicipalite(page: Page, cas: Cas): Promise<void> {
+  await bouton(page, 'Modifier la fiche').click();
+  await page.getByLabel('Municipalité').first().fill(valeur(cas, 'municipalite'));
+  await bouton(page, 'Enregistrer la fiche').click();
+  await expect(page.getByText('Fiche enregistrée.').first()).toBeVisible();
+}
+
+async function ouvrirLaRechercheDetaillee(page: Page, cas: Cas): Promise<void> {
+  await bouton(page, 'Recherche détaillée').click();
+  await expect(page.getByLabel('Identifiant source')).toBeVisible();
+  await verifierLEtat(page, cas, 'recherche détaillée ouverte');
+}
+
+function elementsDeLaChronologie(page: Page): Locator {
+  return page.getByRole('list', { name: 'Éléments de la chronologie' }).getByRole('heading', { level: 2 });
+}
+
+async function ouvrirLesFiltres(page: Page, cas: Cas): Promise<void> {
+  const filtres = page.getByRole('button', { name: /^Filtres/ });
+  await filtres.click();
+  await expect(filtres).toHaveAttribute('aria-expanded', 'true');
+  await verifierLEtat(page, cas, 'filtres ouverts');
+}
+
+function sectionDesPieces(page: Page): Locator {
+  return page.locator('section').filter({ has: page.getByRole('heading', { name: 'Pièces jointes' }) });
+}
+
+async function joindre(page: Page, cas: Cas, fichier: { name: string; mimeType: string; buffer: Buffer }): Promise<void> {
+  const section = sectionDesPieces(page);
+  await section.getByLabel('Type de pièce').selectOption({ label: valeur(cas, 'type') });
+  await section.getByLabel('Titre de la pièce').fill(valeur(cas, 'titre'));
+  await section.getByLabel('Fichier à joindre').setInputFiles(fichier);
+  await bouton(section, 'Joindre au dossier').click();
+}
+
+function pdf(cas: Cas) {
+  return { name: valeur(cas, 'fichier'), mimeType: 'application/pdf', buffer: PDF };
+}
+
+async function exporter(page: Page, cas: Cas): Promise<void> {
+  const format = page.getByLabel("Format de l'export");
+  await format.selectOption(valeur(cas, 'format'));
+  await verifierLEtat(page, cas, `format ${valeur(cas, 'format')} choisi`);
+  const telechargement = page.waitForEvent('download');
+  await bouton(page, 'Exporter le dossier').click();
+  expect((await telechargement).suggestedFilename()).toBe(attendu(cas, 'fichier'));
+  await expect(page.getByRole('status').filter({ hasText: 'Dossier exporté' })).toContainText(attendu(cas, 'empreinte'));
+  await verifierLEtat(page, cas, 'dossier exporté');
+}
+
+function blocDesNotes(page: Page): Locator {
+  return page.getByRole('region', { name: 'Interventions réalisées' });
+}
+
+async function lireLePti(page: Page): Promise<void> {
+  await bouton(page, 'Voir les plans de Boucher, Sophie').click();
+  await bouton(page, 'Lire le plan PTI — soins de plaie').click();
+  await expect(page.getByRole('heading', { name: 'PTI — soins de plaie' })).toBeVisible();
+}
+
+async function comparer(page: Page, ancienne: string, recente: string): Promise<Locator> {
+  await fermerLesMessages(page);
+  await page.getByLabel('Version la plus ancienne').selectOption({ label: ancienne });
+  await page.getByLabel('Version la plus récente').selectOption({ label: recente });
+  await bouton(page, 'Comparer').click();
+  return page.locator('.changements');
+}
+
+async function reviserLePti(page: Page, cas: Cas): Promise<void> {
+  await lireLePti(page);
+  await bouton(page, 'Réviser le plan').click();
+  await expect(page.getByRole('heading', { name: 'Version 3 du plan' })).toBeVisible();
+  await page.getByLabel('Motif de la révision').fill(valeur(cas, 'motif'));
+  await page.locator('#etat-0').selectOption({ label: 'Atteint' });
+  await page.locator('#atteint-0').fill(valeur(cas, 'atteint'));
+  await page.locator('#etat-1').selectOption({ label: 'Cessé' });
+  await page.locator('#motif-cessation-1').fill(valeur(cas, 'cessation'));
+  await verifierLEtat(page, cas, 'révision en saisie');
+  await bouton(page, 'Enregistrer').click();
+  await expect(page.getByText('Version 3 enregistrée.').first()).toBeVisible();
+}
+
+function formulairesCliniques(page: Page): Locator {
+  return page.getByRole('region', { name: 'Formulaires cliniques' });
+}
+
+async function ouvrirLeSuiviDesPlaies(page: Page): Promise<Locator> {
+  const section = formulairesCliniques(page);
+  await section.getByLabel("Contexte d'intervention").selectOption('DOMICILE');
+  await section.getByLabel('Formulaire à remplir').selectOption('SUIVI-PLAIES');
+  await bouton(section, 'Ouvrir la saisie').click();
+  await expect(section.getByRole('heading', { name: /Suivi des plaies à domicile/ })).toBeVisible();
+  return section;
+}
+
+async function saisirLesPlaies(section: Locator, cas: Cas): Promise<void> {
+  await section.getByLabel('Siège de la plaie (obligatoire)').fill(valeur(cas, 'siege1'));
+  await section.getByLabel('Surface (cm²)').fill(valeur(cas, 'surface1'));
+  await section.getByRole('button', { name: /Ajouter une ligne/ }).click();
+  await section.getByLabel('Siège de la plaie (obligatoire)').nth(1).fill(valeur(cas, 'siege2'));
+  await section.getByLabel('Surface (cm²)').nth(1).fill(valeur(cas, 'surface2'));
+}
+
+async function ouvrirLeQuestionnaire(page: Page, cas: Cas): Promise<void> {
+  await page.getByRole('button', { name: new RegExp(echapper(valeur(cas, 'questionnaire'))) }).first().click();
+  await expect(page.getByRole('heading', { name: 'Sections et validations croisées' })).toBeVisible();
+}
+
+function panneauDeSignature(page: Page): Locator {
+  return page.getByRole('region', { name: 'Signature' });
+}
+
+async function confirmerSonIdentite(page: Page, cas: Cas): Promise<void> {
+  const boite = page.getByRole('dialog', { name: 'Confirmez votre identité' });
+  await expect(boite).toBeVisible();
+  await verifierLAccessibilite(page, `${cas.id} — confirmation d’identité ouverte`);
+  await boite.getByLabel('Mot de passe').fill(valeur(cas, 'motDePasse'));
+  await boite.getByRole('button', { name: 'Confirmer' }).click();
+  await expect(boite).toBeHidden();
+}
+
+// ——— Scénarios, un par cas ———
+
+const SCENARIOS: Readonly<Record<string, Scenario>> = {
+  // 1.1 — Français
+  'EF-1.1-1': async (page, cas) => {
+    await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'titre') })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${attendu(cas, 'langue')}`));
+    await expect(page.getByRole('navigation', { name: 'Navigation principale' }))
+      .toContainText(attendu(cas, 'navigation'));
+    await verifierLEtat(page, cas, 'écran en français');
+  },
+  'EF-1.1-2': async (page, cas) => {
+    await page.getByRole('link', { name: attendu(cas, 'lien') }).click();
+    const titre = page.getByRole('heading', { level: 2, name: attendu(cas, 'section') });
+    await expect(titre).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', /^fr/);
+    await verifierLEtat(page, cas, 'mode d’emploi de l’écran');
+  },
+  'EF-1.1-3': async (page, cas) => {
+    await bouton(page, `Modifier — ${valeur(cas, 'cle')} (Français)`).click();
+    await page.getByLabel('Nouveau libellé (Français)').fill(valeur(cas, 'libelle'));
+    await verifierLEtat(page, cas, 'libellé en saisie');
+    await bouton(page, 'Enregistrer').click();
+    await expect(messages(page)).toContainText(refus(cas));
+    await verifierLAccessibilite(page, `${cas.id} — refus affiché`);
+    await verifierLEtat(page, cas, 'refus fermé');
+  },
+
+  // 1.2 — Configuration sans développement
+  'EF-1.2-1': async (page, cas) => {
+    await expect(page.getByRole('heading', { name: valeur(cas, 'type') })).toBeVisible();
+    await bouton(page, 'Ajouter une valeur').click();
+    const dialogue = page.getByRole('dialog', { name: 'Ajouter une valeur' });
+    await dialogue.getByLabel('Libellé français (obligatoire)').fill(valeur(cas, 'libelleFrancais'));
+    await dialogue.getByLabel('Libellé anglais (facultatif)').fill(valeur(cas, 'libelleAnglais'));
+    await dialogue.getByLabel('Code', { exact: true }).fill(valeur(cas, 'code'));
+    await expect(dialogue.getByLabel('Code', { exact: true })).toHaveValue(attendu(cas, 'code'));
+    await verifierLEtat(page, cas, 'ajout d’une valeur');
+    await bouton(dialogue, 'Enregistrer').click();
+    await expect(page.getByRole('row', { name: new RegExp(valeur(cas, 'libelleFrancais')) })).toBeVisible();
+    await verifierLEtat(page, cas, 'valeur ajoutée');
+
+    await bouton(page, 'Ajouter une valeur').click();
+    await dialogue.getByLabel('Libellé français (obligatoire)').fill('Doublon');
+    await dialogue.getByLabel('Code', { exact: true }).fill(attendu(cas, 'code'));
+    await bouton(dialogue, 'Enregistrer').click();
+    await expect(page.getByText(new RegExp(refus(cas))).first()).toBeVisible();
+    await verifierLAccessibilite(page, `${cas.id} — doublon refusé`);
+  },
+  'EF-1.2-2': async (page, cas) => {
+    const cle = valeur(cas, 'cle');
+    const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
+    await expect(navigation.getByRole('button', { name: attendu(cas, 'livre') })).toBeVisible();
+    await bouton(page, `Modifier — ${cle} (Français)`).click();
+    await page.getByLabel('Nouveau libellé (Français)').fill(valeur(cas, 'libelle'));
+    await verifierLEtat(page, cas, 'libellé en saisie');
+    await bouton(page, 'Enregistrer').click();
+    await expect(navigation.getByRole('button', { name: valeur(cas, 'libelle') })).toBeVisible();
+    await fermerLesMessages(page);
+    await bouton(page, `Historique — ${cle}`).click();
+    await expect(page.getByRole('listitem').filter({ hasText: attendu(cas, 'historique') })).toBeVisible();
+    await verifierLEtat(page, cas, 'historique déplié');
+    await bouton(page, `Revenir au libellé livré — ${cle} (Français)`).click();
+    await expect(page.getByRole('listitem').filter({ hasText: attendu(cas, 'retour') })).toBeVisible();
+    await expect(navigation.getByRole('button', { name: attendu(cas, 'livre') })).toBeVisible();
+    await verifierLEtat(page, cas, 'libellé livré rétabli');
+  },
+  'EF-1.2-3': async (page, cas) => {
+    const parametre = valeur(cas, 'parametre');
+    const champ = page.getByRole('spinbutton', { name: new RegExp(`^${parametre}`) });
+    await verifierLEtat(page, cas, 'paramètres');
+    await champ.fill(valeur(cas, 'valeur'));
+    await bouton(page, `Fixer ${parametre}`).click();
+    await expect(page.getByText(attendu(cas, 'fixe')).first()).toBeVisible();
+    await expect(page.getByRole('spinbutton', { name: `${parametre} — en vigueur : ${valeur(cas, 'valeur')}` }))
+      .toBeVisible();
+    await fermerLesMessages(page);
+    await champ.fill(valeur(cas, 'valeurFuture'));
+    await page.getByLabel('À partir du').first().fill(valeur(cas, 'dateFuture'));
+    await bouton(page, `Fixer ${parametre}`).click();
+    await expect(page.getByText(new RegExp(`À venir.*${parametre} = ${valeur(cas, 'valeurFuture')}`))).toBeVisible();
+    await expect(page.getByText(attendu(cas, 'historique'))).toBeVisible();
+    await verifierLEtat(page, cas, 'valeur future programmée');
+  },
+
+  // 1.3 — Paramètres par territoire
+  'EF-1.3-1': async (page, cas) => {
+    await expect(page.getByRole('heading', { name: new RegExp(attendu(cas, 'parametre')) })).toBeVisible();
+    await expect(page.getByText(attendu(cas, 'territoire')).first()).toBeVisible();
+    await expect(page.getByText(attendu(cas, 'etablissement')).first()).toBeVisible();
+    await verifierLEtat(page, cas, 'provenance de chaque valeur');
+  },
+  'EF-1.3-2': async (page, cas) => {
+    const unite = valeur(cas, 'unite');
+    await page.getByRole('button', { name: new RegExp(`Modifier la valeur pour ${unite}`) }).click();
+    await page.getByLabel(new RegExp(`Valeur pour ${unite}`)).fill(valeur(cas, 'valeur'));
+    await verifierLEtat(page, cas, 'valeur en saisie');
+    await bouton(page, 'Enregistrer la valeur').click();
+    await expect(page.getByText(attendu(cas, 'provenance')).first()).toBeVisible();
+    await fermerLesMessages(page);
+    await page.getByRole('button', { name: new RegExp(`Modifier la valeur pour ${unite}`) }).click();
+    await bouton(page, 'Revenir à la valeur héritée').click();
+    await expect(page.getByText(attendu(cas, 'historique'))).toBeVisible();
+    await verifierLEtat(page, cas, 'valeur héritée rétablie');
+  },
+
+  // 2.1 — File de travail
+  'EF-2.1-1': async (page, cas) => {
+    await expect(bouton(page, attendu(cas, 'toutes'))).toHaveAttribute('aria-pressed', 'true');
+    for (const cle of ['urgentes', 'echues', 'incompletes']) {
+      await expect(bouton(page, attendu(cas, cle))).toBeVisible();
+    }
+    const premiere = page.getByRole('list', { name: 'Demandes' }).getByRole('listitem').first();
+    await expect(premiere).toContainText(attendu(cas, 'premiere'));
+    await expect(premiere).toContainText(attendu(cas, 'marque'));
+    await verifierLEtat(page, cas, 'file comptée');
+  },
+  'EF-2.1-2': async (page, cas) => {
+    const demandes = page.getByRole('list', { name: 'Demandes' });
+    await bouton(page, valeur(cas, 'filtre')).click();
+    await expect(demandes.getByRole('listitem')).toHaveCount(1);
+    await expect(demandes).toContainText(attendu(cas, 'usager'));
+    await verifierLEtat(page, cas, 'file filtrée');
+    await bouton(page, valeur(cas, 'filtreVide')).click();
+    await expect(page.getByText(attendu(cas, 'vide'))).toBeVisible();
+    await verifierLEtat(page, cas, 'catégorie vide');
+  },
+
+  // 2.2 — Gestes sur une demande
+  'EF-2.2-1': async (page, cas) => {
+    await bouton(page, 'Prendre en charge').click();
+    await expect(page.getByText(attendu(cas, 'facultatif'))).toBeVisible();
+    await verifierLEtat(page, cas, 'geste ouvert');
+    await bouton(page, 'Confirmer').click();
+    await expect(page.getByText(attendu(cas, 'enregistre')).first()).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Prendre en charge' })).toBeVisible();
+
+    await geste(page, 'Suspendre');
+    await expect(page.getByText(new RegExp(refus(cas))).first()).toBeVisible();
+    await verifierLAccessibilite(page, `${cas.id} — suspension refusée sans motif`);
+    await fermerLesMessages(page);
+    await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motif'));
+    await bouton(page, 'Confirmer').click();
+    await expect(page.getByRole('cell', { name: valeur(cas, 'motif') })).toBeVisible();
+    await verifierLEtat(page, cas, 'suspension inscrite');
+  },
+  'EF-2.2-2': async (page, cas) => {
+    await geste(page, 'Refuser', valeur(cas, 'motifRefus'));
+    await expect(page.getByRole('cell', { name: valeur(cas, 'motifRefus') })).toBeVisible();
+    await verifierLEtat(page, cas, 'demande refusée');
+    await geste(page, 'Rouvrir', valeur(cas, 'motifReouverture'));
+    await expect(page.getByRole('cell', { name: valeur(cas, 'motifReouverture') })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Refuser', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Rouvrir', exact: true })).toBeVisible();
+    await verifierLEtat(page, cas, 'demande rouverte');
+  },
+  'EF-2.2-3': async (page, cas) => {
+    await bouton(page, 'Changer la priorité').click();
+    await page.getByLabel('Nouvelle priorité').selectOption({ label: valeur(cas, 'priorite') });
+    await verifierLEtat(page, cas, 'priorité en saisie');
+    await bouton(page, 'Confirmer').click();
+    await expect(messages(page)).toContainText(refus(cas));
+    await verifierLAccessibilite(page, `${cas.id} — priorité refusée sans motif`);
+    await fermerLesMessages(page);
+    await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motif'));
+    await bouton(page, 'Confirmer').click();
+    await expect(page.getByRole('cell', { name: valeur(cas, 'motif') })).toBeVisible();
+
+    await fermerLesMessages(page);
+    await bouton(page, 'Assigner').click();
+    await page.getByLabel("Intervenant de l'équipe").selectOption(valeur(cas, 'intervenant'));
+    await bouton(page, 'Confirmer').click();
+    await expect(page.getByText(attendu(cas, 'assignation')).first()).toBeVisible();
+    await expect(page.locator('.proprietes').first()).toContainText(valeur(cas, 'intervenant'));
+    await verifierLEtat(page, cas, 'demande assignée');
+  },
+  'EF-2.2-4': async (page, cas) => {
+    await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'titre') })).toBeVisible();
+    await expect(page.getByRole('heading', { name: attendu(cas, 'gestes') })).toHaveCount(0);
+    await verifierLEtat(page, cas, 'demande en lecture');
+  },
+
+  // 2.3 — Délais
+  'EF-2.3-1': async (page, cas) => {
+    await expect(page.getByRole('heading', { name: attendu(cas, 'section') })).toBeVisible();
+    await expect(page.locator('.proprietes').nth(1)).toContainText(attendu(cas, 'delai'));
+    await expect(bouton(page, 'Première intervention')).toHaveCount(0);
+    await verifierLEtat(page, cas, 'jalons et délais');
+  },
+  'EF-2.3-2': async (page, cas) => {
+    await page.getByRole('button', { name: new RegExp(valeur(cas, 'rapport')) }).click();
+    await expect(page.getByRole('region', { name: 'Résultat du rapport' })).toBeVisible();
+    await verifierLEtat(page, cas, 'rapport produit');
+    await page.getByLabel('Colonne', { exact: true }).selectOption(valeur(cas, 'colonne'));
+    await page.getByLabel('Comparaison').selectOption({ label: 'égal à' });
+    await page.getByLabel('Valeur', { exact: true }).fill(valeur(cas, 'territoire'));
+    await bouton(page, 'Ajouter le filtre').click();
+    const lignes = page.getByRole('region', { name: `Tableau : ${valeur(cas, 'rapport')}` }).locator('tbody tr');
+    await expect(lignes).toHaveCount(Number(attendu(cas, 'lignes')));
+    for (const ligne of await lignes.all()) {
+      await expect(ligne).toContainText(valeur(cas, 'territoire'));
+    }
+    await expect(bouton(page, attendu(cas, 'retrait'))).toBeVisible();
+    await verifierLEtat(page, cas, 'délais d’un territoire');
+  },
+
+  // 2.4 — Orientation
+  'EF-2.4-1': async (page, cas) => {
+    await bouton(page, 'Orienter').click();
+    await page.getByLabel('Équipe destinataire').selectOption({ label: valeur(cas, 'equipe') });
+    await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motif'));
+    await verifierLEtat(page, cas, 'orientation en saisie');
+    await bouton(page, 'Confirmer').click();
+    await expect(page.getByText(attendu(cas, 'statut'))).toBeVisible();
+    await page.getByLabel('Commentaire', { exact: true }).fill(valeur(cas, 'commentaire'));
+    await bouton(page, 'Commenter').click();
+    await expect(page.getByRole('list', { name: /Commentaires sur l’orientation/ })).toContainText(valeur(cas, 'commentaire'));
+    await verifierLEtat(page, cas, 'orientation commentée');
+  },
+  'EF-2.4-2': async (page, cas) => {
+    await orienter(page, cas);
+    await bouton(page, `Accepter l’orientation vers ${valeur(cas, 'equipe')}`).click();
+    await verifierLEtat(page, cas, 'réponse ouverte');
+    await bouton(page, 'Confirmer la réponse').click();
+    await expect(page.getByText(attendu(cas, 'statut'))).toBeVisible();
+    await expect(page.locator('.proprietes').first()).toContainText(valeur(cas, 'equipe'));
+    await expect(page.getByRole('cell', { name: attendu(cas, 'historique') })).toBeVisible();
+    await verifierLEtat(page, cas, 'orientation acceptée');
+  },
+  'EF-2.4-3': async (page, cas) => {
+    await orienter(page, cas);
+    await bouton(page, `Refuser l’orientation vers ${valeur(cas, 'equipe')}`).click();
+    await bouton(page, 'Confirmer la réponse').click();
+    await expect(messages(page)).toContainText(refus(cas));
+    await verifierLAccessibilite(page, `${cas.id} — refus sans motif`);
+    await fermerLesMessages(page);
+    await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motifRefus'));
+    await bouton(page, 'Confirmer la réponse').click();
+    await expect(page.getByText(attendu(cas, 'statut'))).toBeVisible();
+    await verifierLEtat(page, cas, 'orientation refusée');
+  },
+
+  // 2.5 — Listes d'attente
+  'EF-2.5-1': async (page, cas) => {
+    await expect(page.getByText("Choisissez un service pour voir sa liste d'attente.")).toBeVisible();
+    await verifierLEtat(page, cas, 'aucun service choisi');
+    await page.getByLabel('Service', { exact: true }).selectOption({ label: valeur(cas, 'service') });
+    const liste = page.getByRole('list', { name: 'Inscriptions en attente' });
+    await expect(liste).toContainText(attendu(cas, 'usager'));
+    await expect(liste).toContainText(attendu(cas, 'attente'));
+    await verifierLEtat(page, cas, 'liste du service');
+  },
+  'EF-2.5-2': async (page, cas) => {
+    const usager = valeur(cas, 'usager');
+    const liste = await choisirLeService(page, cas);
+    await bouton(page, `Changer la priorité de ${usager}`).click();
+    await page.getByLabel('Nouvelle priorité').selectOption({ label: valeur(cas, 'priorite') });
+    await verifierLEtat(page, cas, 'priorité en saisie');
+    await bouton(page, 'Enregistrer la priorité').click();
+    await expect(page.getByText(new RegExp(refus(cas))).first()).toBeVisible();
+    await verifierLAccessibilite(page, `${cas.id} — priorité refusée sans motif`);
+    await fermerLesMessages(page);
+    await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motif'));
+    await bouton(page, 'Enregistrer la priorité').click();
+    await expect(liste).toContainText(valeur(cas, 'priorite'));
+    await fermerLesMessages(page);
+    await bouton(page, `Historique des priorités de ${usager}`).click();
+    const historique = page.getByRole('list', { name: `Historique des priorités de ${usager}` });
+    await expect(historique).toContainText(attendu(cas, 'inscription'));
+    await expect(historique).toContainText(attendu(cas, 'changement'));
+    await verifierLEtat(page, cas, 'historique des priorités');
+  },
+  'EF-2.5-3': async (page, cas) => {
+    await choisirLeService(page, cas);
+    await bouton(page, `Sortir ${valeur(cas, 'usager')} de la liste`).click();
+    await page.getByLabel('Motif de la sortie').fill(valeur(cas, 'motif'));
+    await verifierLEtat(page, cas, 'sortie en saisie');
+    await bouton(page, 'Confirmer la sortie').click();
+    await expect(page.getByText(attendu(cas, 'vide'))).toBeVisible();
+    await verifierLEtat(page, cas, 'liste vide');
+  },
+
+  // 2.6 — I-CLSC
+  'EF-2.6-1': async (page, cas) => {
+    await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'titre') })).toBeVisible();
+    const flux = page.getByRole('row', { name: new RegExp(attendu(cas, 'flux')) });
+    await expect(flux).toContainText(attendu(cas, 'direction'));
+    await expect(flux).toContainText(attendu(cas, 'source'));
+    await verifierLEtat(page, cas, 'flux sortant suivi');
+  },
+
+  // 2.7 — Continuité
+  'EF-2.7-1': async (page, cas) => {
+    await page.getByLabel('Intervenant à remplacer').selectOption(valeur(cas, 'absent'));
+    await bouton(page, 'Afficher ses interventions').click();
+    const aVenir = page.getByRole('list', { name: `Interventions à venir de ${valeur(cas, 'absent')}` });
+    await expect(aVenir.getByRole('listitem')).toHaveCount(2);
+    await bouton(page, valeur(cas, 'creneau')).click();
+    const proposes = page.getByRole('list', { name: 'Remplaçants possibles' });
+    await expect(proposes).toContainText(attendu(cas, 'bloque'));
+    await page.getByLabel('Remplaçant', { exact: true }).selectOption(valeur(cas, 'remplacant'));
+    await page.getByLabel('Motif', { exact: true }).first().selectOption({ label: valeur(cas, 'motif') });
+    await verifierLEtat(page, cas, 'remplacement en saisie');
+    await bouton(page, 'Remplacer').click();
+    await expect(page.getByRole('alert').filter({ hasText: refus(cas) })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Conflits du remplacement' })).toContainText(attendu(cas, 'conflit'));
+    await verifierLEtat(page, cas, 'avertissement à accepter');
+    await page.getByLabel("Motif d'acceptation des avertissements").fill(valeur(cas, 'acceptation'));
+    await bouton(page, 'Remplacer').click();
+    await expect(aVenir.getByRole('listitem')).toHaveCount(1);
+    await verifierLEtat(page, cas, 'remplacement fait');
+  },
+  'EF-2.7-2': async (page, cas) => {
+    await page.getByLabel('Intervenant qui part').selectOption(valeur(cas, 'part'));
+    await page.getByLabel('Intervenant qui reçoit').selectOption(valeur(cas, 'part'));
+    await page.locator('#transfert-date').fill(valeur(cas, 'date'));
+    await page.locator('#transfert-motif').selectOption({ label: valeur(cas, 'motif') });
+    await bouton(page, "Voir l'aperçu").click();
+    await expect(page.getByRole('alert').filter({ hasText: refus(cas) })).toBeVisible();
+    await verifierLEtat(page, cas, 'transfert refusé');
+    await page.getByLabel('Intervenant qui reçoit').selectOption(valeur(cas, 'recoit'));
+    await bouton(page, "Voir l'aperçu").click();
+    await expect(page.getByRole('list', { name: 'Éléments de la charge' })).toContainText(attendu(cas, 'plan'));
+    await expect(page.getByText(attendu(cas, 'apercu'))).toBeVisible();
+    await verifierLEtat(page, cas, 'aperçu du transfert');
+    await page.locator('#transfert-acceptation').fill(valeur(cas, 'acceptation'));
+    await bouton(page, 'Transférer').click();
+    await expect(page.getByRole('list', { name: 'Transferts récents' })).toContainText(attendu(cas, 'fait'));
+    await verifierLEtat(page, cas, 'transfert exécuté');
+  },
+
+  // 3.1 — Index patient et doublons
+  'EF-3.1-1': async (page, cas) => {
+    const paire = page.getByRole('region', { name: valeur(cas, 'paire') });
+    await expect(paire).toContainText(attendu(cas, 'nam'));
+    await expect(bouton(paire, 'Fusionner')).toBeDisabled();
+    await verifierLEtat(page, cas, 'fusion sans motif');
+    await paire.getByLabel('Motif de la décision').fill(valeur(cas, 'motif'));
+    await bouton(paire, 'Fusionner').click();
+    await expect(page.getByText(attendu(cas, 'vide'))).toBeVisible();
+    await verifierLEtat(page, cas, 'doublon fusionné');
+  },
+  'EF-3.1-2': async (page, cas) => {
+    await page.getByLabel('Afficher aussi les doublons déjà décidés').check();
+    const paire = page.getByRole('region', { name: valeur(cas, 'paire') });
+    await paire.getByLabel('Motif de la décision').fill(valeur(cas, 'motif'));
+    await verifierLEtat(page, cas, 'annulation en saisie');
+    await bouton(paire, 'Annuler la fusion').click();
+    await expect(paire).toContainText(attendu(cas, 'annulee'));
+    await verifierLEtat(page, cas, 'fusion annulée');
+  },
+  'EF-3.1-3': async (page, cas) => {
+    await page.getByRole('tab', { name: 'Dossier clinique' }).click();
+    await bouton(page, 'Chercher').click();
+    await expect(page.getByText(attendu(cas, 'deja'))).toBeVisible();
+    await verifierLEtat(page, cas, 'fiche déjà au registre');
+    await page.getByRole('button', { name: /Comparer/ }).click();
+    await expect(page.getByRole('heading', { name: /Écarts à arbitrer/ })).toBeVisible();
+    await expect(page.getByRole('table', { name: /Écarts entre le dossier clinique/ })).toContainText(attendu(cas, 'ecart'));
+    await verifierLEtat(page, cas, 'écarts à arbitrer');
+  },
+  'EF-3.1-4': async (page, cas) => {
+    await bouton(page, 'Nouvelle fiche').click();
+    const creer = bouton(page, 'Créer la fiche');
+    await page.getByLabel("Numéro d'assurance maladie", { exact: true }).fill(valeur(cas, 'namFautif'));
+    await page.getByLabel('Nom de famille').fill(valeur(cas, 'nom'));
+    await page.getByLabel('Prénom').fill(valeur(cas, 'prenom'));
+    await page.getByLabel('Date de naissance').fill(valeur(cas, 'naissance'));
+    await expect(page.getByText(new RegExp(refus(cas)))).toBeVisible();
+    await expect(creer).toBeDisabled();
+    await verifierLEtat(page, cas, 'NAM fautif');
+    await page.getByLabel("Numéro d'assurance maladie", { exact: true }).fill(valeur(cas, 'namValide'));
+    await expect(creer).toBeEnabled();
+    await verifierLEtat(page, cas, 'NAM valide');
+  },
+
+  // 3.2 — Fiche usager
+  'EF-3.2-1': async (page, cas) => {
+    await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'nom') })).toBeVisible();
+    for (const cle of ['nam', 'dossier', 'langue', 'personne', 'source']) {
+      await expect(page.getByText(attendu(cas, cle), { exact: true }).first()).toBeVisible();
+    }
+    await expect(page.getByRole('heading', { name: attendu(cas, 'allergies') })).toBeVisible();
+    await verifierLEtat(page, cas, 'fiche synthèse');
+  },
+  'EF-3.2-2': async (page, cas) => {
+    await bouton(page, 'Modifier la fiche').click();
+    await verifierLEtat(page, cas, 'fiche en modification');
+    await page.getByLabel('Municipalité').first().fill(valeur(cas, 'municipalite'));
+    await bouton(page, 'Enregistrer la fiche').click();
+    await expect(page.getByText(attendu(cas, 'enregistree')).first()).toBeVisible();
+    await expect(page.getByText(new RegExp(echapper(attendu(cas, 'adresse'))))).toBeVisible();
+    await verifierLEtat(page, cas, 'fiche enregistrée');
+  },
+  'EF-3.2-3': async (page, cas) => {
+    await expect(bouton(page, 'Modifier la fiche')).toBeVisible();
+    await expect(page.getByText(refus(cas))).toBeVisible();
+    await verifierLEtat(page, cas, 'fiche sans santé');
+  },
+
+  // 3.3 — Recherche
+  'EF-3.3-1': async (page, cas) => {
+    await ouvrirLaRechercheDetaillee(page, cas);
+    await bouton(page, 'Rechercher').click();
+    await expect(page.getByText(refus(cas))).toBeVisible();
+    await verifierLEtat(page, cas, 'aucun critère');
+  },
+  'EF-3.3-2': async (page, cas) => {
+    await ouvrirLaRechercheDetaillee(page, cas);
+    await page.getByLabel('Numéro de dossier').fill(valeur(cas, 'dossier'));
+    await page.getByLabel('Adresse', { exact: true }).fill(valeur(cas, 'adresse'));
+    await bouton(page, 'Rechercher').click();
+    await expect(page.getByText(attendu(cas, 'trouve'))).toBeVisible();
+    await verifierLEtat(page, cas, 'résultats');
+    await page.getByRole('list', { name: 'Usagers trouvés' }).getByRole('link', { name: attendu(cas, 'usager') }).click();
+    await expect(page).toHaveURL(new RegExp(`${echapper(attendu(cas, 'fiche'))}$`));
+  },
+  'EF-3.3-3': async (page, cas) => {
+    await ouvrirLaRechercheDetaillee(page, cas);
+    await page.getByLabel('Nom', { exact: true }).fill(valeur(cas, 'nom'));
+    await bouton(page, 'Rechercher').click();
+    await expect(page.getByText(attendu(cas, 'aucun'))).toBeVisible();
+    await verifierLEtat(page, cas, 'aucun résultat');
+  },
+
+  // 3.4 — Historique
+  'EF-3.4-1': async (page, cas) => {
+    await expect(page.getByRole('heading', { name: new RegExp(attendu(cas, 'version')) })).toBeVisible();
+    await expect(page.getByText(attendu(cas, 'auteur'))).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Avant' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Après' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: attendu(cas, 'valeur') })).toBeVisible();
+    await verifierLEtat(page, cas, 'historique de la fiche');
+  },
+  'EF-3.4-2': async (page, cas) => {
+    await modifierLaMunicipalite(page, cas);
+    await fermerLesMessages(page);
+    await page.getByRole('link', { name: 'Historique de la fiche' }).click();
+    await expect(page.getByRole('heading', { name: new RegExp(attendu(cas, 'version')) })).toBeVisible();
+    await expect(page.getByRole('cell', { name: attendu(cas, 'adresse') })).toBeVisible();
+    await verifierLEtat(page, cas, 'nouvelle version');
+  },
+  'EF-3.4-3': async (page, cas) => {
+    const liste = page.getByRole('list', { name: 'Modifications du dossier' });
+    await expect(liste.getByRole('heading', { level: 2 })).toHaveText(attendus(cas, 'rubriques'));
+    await expect(liste).toContainText(attendu(cas, 'modification'));
+    await expect(liste).toContainText(attendu(cas, 'auteur'));
+    await verifierLEtat(page, cas, 'historique du dossier');
+  },
+
+  // 3.5 — Consignes de sécurité
+  'EF-3.5-1': async (page, cas) => {
+    const bandeau = page.getByRole('region', { name: /consignes de sécurité en vigueur/ });
+    await expect(bandeau).toContainText(attendu(cas, 'consigne'));
+    await expect(bandeau).toContainText(attendu(cas, 'autre'));
+    await verifierLEtat(page, cas, 'bandeau de la fiche');
+    await page.goto(attendu(cas, 'sante'));
+    await expect(page.getByRole('region', { name: /consignes de sécurité en vigueur/ })).toContainText(attendu(cas, 'consigne'));
+    await verifierLEtat(page, cas, 'bandeau du dossier de santé');
+  },
+  'EF-3.5-2': async (page, cas) => {
+    await bouton(page, 'Ajouter une consigne').click();
+    await page.getByLabel('Catégorie').selectOption({ label: valeur(cas, 'categorie') });
+    await page.getByLabel('Consigne', { exact: true }).fill(valeur(cas, 'consigne'));
+    await verifierLEtat(page, cas, 'consigne en saisie');
+    await bouton(page, 'Enregistrer la consigne').click();
+    await expect(page.getByText(attendu(cas, 'enregistree')).first()).toBeVisible();
+    await expect(page.getByRole('region', { name: /consignes de sécurité en vigueur/ })).toContainText(valeur(cas, 'consigne'));
+    await verifierLEtat(page, cas, 'consigne ajoutée');
+  },
+  'EF-3.5-3': async (page, cas) => {
+    await page.getByRole('button', { name: new RegExp(`Retirer la consigne « ${valeur(cas, 'consigne')}`) }).click();
+    await page.getByLabel('Motif du retrait').fill(valeur(cas, 'motif'));
+    await verifierLEtat(page, cas, 'retrait en saisie');
+    await bouton(page, 'Confirmer le retrait').click();
+    await expect(page.getByText(attendu(cas, 'retiree')).first()).toBeVisible();
+    await expect(page.getByText(new RegExp(attendu(cas, 'trace')))).toBeVisible();
+    // Le bandeau ne garde que les consignes en vigueur : sans autre consigne, il disparaît tout entier.
+    await expect(page.getByRole('region', { name: /consignes de sécurité en vigueur/ })
+      .filter({ hasText: valeur(cas, 'consigne') })).toHaveCount(0);
+    await verifierLEtat(page, cas, 'consigne retirée');
+  },
+  'EF-3.5-4': async (page, cas) => {
+    await expect(bouton(page, 'Modifier la fiche')).toBeVisible();
+    await expect(bouton(page, refus(cas))).toHaveCount(0);
+    await verifierLEtat(page, cas, 'fiche sans consigne à donner');
+  },
+
+  // 3.6 — Chronologie
+  'EF-3.6-1': async (page, cas) => {
+    await expect(elementsDeLaChronologie(page)).toHaveText(attendus(cas, 'elements'));
+    await expect(page.getByRole('list', { name: 'Signalements' }).first()).toContainText(attendu(cas, 'signalement'));
+    await verifierLEtat(page, cas, 'chronologie');
+    const details = bouton(page, `Détails — ${attendu(cas, 'deplie')}`);
+    await details.click();
+    await expect(details).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('list', { name: 'Compléments' })).toContainText(attendu(cas, 'complement'));
+    await verifierLEtat(page, cas, 'élément déplié');
+  },
+  'EF-3.6-2': async (page, cas) => {
+    await ouvrirLesFiltres(page, cas);
+    await page.getByRole('checkbox', { name: valeur(cas, 'rubrique') }).check();
+    await bouton(page, 'Appliquer les filtres').click();
+    await expect(elementsDeLaChronologie(page)).toHaveText(attendus(cas, 'elements'));
+    await verifierLEtat(page, cas, 'filtrée par rubrique');
+    await bouton(page, 'Effacer les filtres').click();
+    await page.getByLabel('Texte cherché').fill(valeur(cas, 'texte'));
+    await bouton(page, 'Appliquer les filtres').click();
+    await expect(page.getByText(attendu(cas, 'vide'))).toBeVisible();
+    await verifierLEtat(page, cas, 'aucun élément');
+  },
+  'EF-3.6-3': async (page, cas) => {
+    await ouvrirLesFiltres(page, cas);
+    await page.getByLabel('Acte réalisé').selectOption({ label: valeur(cas, 'acte') });
+    await bouton(page, 'Appliquer les filtres').click();
+    await expect(elementsDeLaChronologie(page)).toHaveText(attendus(cas, 'parActe'));
+    await bouton(page, `Détails — ${attendus(cas, 'parActe')[0]}`).click();
+    await expect(page.getByRole('list', { name: 'Éléments de la chronologie' })).toContainText(attendu(cas, 'actes'));
+    await verifierLEtat(page, cas, 'filtrée par acte');
+    await page.getByLabel('Acte réalisé').selectOption({ label: 'Tous les actes' });
+    await page.locator('select[name="service"]').selectOption({ label: valeur(cas, 'service') });
+    await bouton(page, 'Appliquer les filtres').click();
+    await expect(elementsDeLaChronologie(page)).toHaveText(attendus(cas, 'parService'));
+    await verifierLEtat(page, cas, 'filtrée par service');
+  },
+  'EF-3.6-4': async (page, cas) => {
+    await ouvrirLesFiltres(page, cas);
+    await page.getByLabel('Du (jour compris)').fill(valeur(cas, 'du'));
+    await page.getByLabel('Au (jour compris)').fill(valeur(cas, 'au'));
+    await bouton(page, 'Appliquer les filtres').click();
+    await expect(page.getByLabel(refus(cas))).toHaveAttribute('aria-invalid', 'true');
+    await verifierLEtat(page, cas, 'période inversée');
+  },
+
+  // 3.7 — Pièces jointes
+  'EF-3.7-1': async (page, cas) => {
+    await expect(sectionDesPieces(page)).toContainText(attendu(cas, 'vide'));
+    await verifierLEtat(page, cas, 'aucune pièce');
+    await joindre(page, cas, { name: valeur(cas, 'fichier'), mimeType: 'image/jpeg', buffer: JPEG });
+    await expect(page.getByText(refus(cas))).toBeVisible();
+    await expect(sectionDesPieces(page)).toContainText(attendu(cas, 'vide'));
+    await verifierLEtat(page, cas, 'format refusé');
+  },
+  'EF-3.7-2': async (page, cas) => {
+    await joindre(page, cas, pdf(cas));
+    const liste = sectionDesPieces(page).getByRole('list', { name: 'Pièces jointes au dossier' });
+    await expect(liste).toContainText(valeur(cas, 'titre'));
+    await expect(liste).toContainText(valeur(cas, 'fichier'));
+    await verifierLEtat(page, cas, 'pièce jointe');
+    const telechargement = page.waitForEvent('download');
+    await liste.getByRole('button', { name: /^Télécharger/ }).click();
+    expect((await telechargement).suggestedFilename()).toBe(valeur(cas, 'fichier'));
+  },
+  'EF-3.7-3': async (page, cas) => {
+    await joindre(page, cas, pdf(cas));
+    const liste = sectionDesPieces(page).getByRole('list', { name: 'Pièces jointes au dossier' });
+    await expect(liste).toContainText(valeur(cas, 'titre'));
+    await fermerLesMessages(page);
+    await liste.getByRole('button', { name: /^Retirer/ }).click();
+    await liste.getByLabel('Motif du retrait').fill(valeur(cas, 'motif'));
+    await verifierLEtat(page, cas, 'retrait en saisie');
+    await bouton(liste, 'Retirer la pièce').click();
+    await expect(liste).toContainText(attendu(cas, 'retiree'));
+    await expect(liste.getByRole('button', { name: /^Télécharger/ })).toHaveCount(0);
+    await verifierLEtat(page, cas, 'pièce retirée');
+  },
+  'EF-3.7-4': async (page, cas) => {
+    await expect(sectionDesPieces(page)).toContainText(attendu(cas, 'vide'));
+    await expect(bouton(sectionDesPieces(page), refus(cas))).toHaveCount(0);
+    await verifierLEtat(page, cas, 'pièces en lecture');
+  },
+
+  // 3.8 — Export
+  'EF-3.8-1': exporter,
+  'EF-3.8-2': exporter,
+  'EF-3.8-3': async (page, cas) => {
+    await bouton(page, 'Exporter le dossier').click();
+    const alerte = page.getByRole('alert').filter({ hasText: attendu(cas, 'echec') });
+    await expect(alerte).toContainText(refus(cas));
+    await expect(alerte).toContainText(attendu(cas, 'consigne'));
+    await verifierLAccessibilite(page, `${cas.id} — refus, notification ouverte`);
+    await verifierLEtat(page, cas, 'refus en clair');
+  },
+  'EF-3.8-4': async (page, cas) => {
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(bouton(page, refus(cas))).toHaveCount(0);
+    await verifierLEtat(page, cas, 'fiche sans export');
+  },
+
+  // 4.1 — Champ d'exercice
+  'EF-4.1-1': async (page, cas) => {
+    await expect(page.getByRole('heading', { name: 'Règles de consignation', level: 1 })).toBeVisible();
+    await page.getByLabel("Type d'information").selectOption(valeur(cas, 'type'));
+    await page.locator('#reference-de-la-regle').selectOption({ label: valeur(cas, 'inconnu') });
+    await page.getByRole('checkbox', { name: valeur(cas, 'champ') }).check();
+    await verifierLEtat(page, cas, 'règle en saisie');
+    await bouton(page, 'Enregistrer la règle').click();
+    await expect(page.locator('.formulaire [role="alert"]')).toContainText(refus(cas));
+    await verifierLEtat(page, cas, 'règle refusée');
+    await page.locator('#reference-de-la-regle').selectOption({ label: valeur(cas, 'connu') });
+    await bouton(page, 'Enregistrer la règle').click();
+    await expect(page.getByRole('list', { name: 'Règles définies' })).toContainText(valeur(cas, 'connu'));
+    await verifierLEtat(page, cas, 'règle enregistrée');
+  },
+  'EF-4.1-2': async (page, cas) => {
+    const nature = blocDesNotes(page).getByRole('combobox', { name: /^Nature/ });
+    await expect(nature.locator('option')).toHaveText(attendus(cas, 'types'));
+    await verifierLEtat(page, cas, 'types permis');
+  },
+  'EF-4.1-3': async (page, cas) => {
+    await expect(page.getByText(refus(cas))).toBeVisible();
+    await verifierLEtat(page, cas, 'aucun type permis');
+  },
+
+  // 4.2 — Plans
+  'EF-4.2-1': async (page, cas) => {
+    await verifierLEtat(page, cas, 'recherche');
+    await lireLePti(page);
+    await expect(page.getByText(attendu(cas, 'profession'))).toBeVisible();
+    await expect(page.getByText(attendu(cas, 'enVigueur')).first()).toBeVisible();
+    await expect(page.getByText(attendu(cas, 'remplacee'))).toBeVisible();
+    await expect(page.getByText(new RegExp(attendu(cas, 'changements')))).toBeVisible();
+    await verifierLEtat(page, cas, 'plan lu');
+  },
+  'EF-4.2-2': async (page, cas) => {
+    await bouton(page, 'Voir les plans de Boucher, Sophie').click();
+    await bouton(page, 'Ouvrir un plan').click();
+    await page.getByLabel('Type de plan').selectOption({ label: valeur(cas, 'pti') });
+    await page.getByLabel('Titre du plan').fill(valeur(cas, 'titre'));
+    await page.getByLabel('Problématique').fill(valeur(cas, 'problematique'));
+    await page.getByLabel('Objectif', { exact: true }).fill(valeur(cas, 'objectif'));
+    await page.getByLabel('Moyens et interventions').fill(valeur(cas, 'moyens'));
+    await page.getByLabel('Ajouter : sorte de responsable').selectOption({ label: 'Partenaire (hors établissement)' });
+    await page.getByLabel('Nom du partenaire').fill(valeur(cas, 'partenaire'));
+    await bouton(page, 'Ajouter le responsable à l’élément 1').click();
+    await verifierLEtat(page, cas, 'plan en saisie');
+    await bouton(page, 'Enregistrer').click();
+    await expect(page.getByText(new RegExp(refus(cas))).first()).toBeVisible();
+    await verifierLEtat(page, cas, 'partenaire refusé');
+    await page.getByLabel('Type de plan').selectOption({ label: valeur(cas, 'psi') });
+    await bouton(page, 'Enregistrer').click();
+    await expect(page.getByRole('heading', { name: valeur(cas, 'titre') })).toBeVisible();
+    await expect(page.getByText(`Partenaire : ${valeur(cas, 'partenaire')}`)).toBeVisible();
+    await expect(page.getByText(attendu(cas, 'version')).first()).toBeVisible();
+    await verifierLEtat(page, cas, 'PSI enregistré');
+  },
+  'EF-4.2-3': async (page, cas) => {
+    await reviserLePti(page, cas);
+    await expect(page.getByText(new RegExp(attendu(cas, 'bilan')))).toBeVisible();
+    await verifierLEtat(page, cas, 'version 3');
+  },
+  'EF-4.2-4': async (page, cas) => {
+    await lireLePti(page);
+    await expect(bouton(page, 'Ouvrir un plan')).toHaveCount(0);
+    await expect(bouton(page, refus(cas))).toHaveCount(0);
+    await verifierLEtat(page, cas, 'plan en lecture seule');
+  },
+
+  // 4.3 — Formulaires configurables
+  'EF-4.3-1': async (page, cas) => {
+    await ouvrirLeQuestionnaire(page, cas);
+    await page.locator('[id$="-ajouter-section"]').click();
+    await page.locator('[id$="-section-code-0"]').fill(valeur(cas, 'section'));
+    await page.locator('[id$="-section-libelle-0"]').fill(valeur(cas, 'libelle'));
+    await page.locator('[id$="-ajouter-validation"]').click();
+    await page.locator('[id$="-validation-code-0"]').fill(valeur(cas, 'validation'));
+    await page.locator('[id$="-validation-expression-0"]').fill(valeur(cas, 'expression'));
+    await page.locator('[id$="-validation-message-0"]').fill(valeur(cas, 'message'));
+    await verifierLEtat(page, cas, 'structure en édition');
+    await page.locator('[id$="-enregistrer-structure"]').click();
+    await expect(page.getByText(attendu(cas, 'enregistree')).first()).toBeVisible();
+    await verifierLEtat(page, cas, 'structure enregistrée');
+  },
+  'EF-4.3-2': async (page, cas) => {
+    const section = await ouvrirLeSuiviDesPlaies(page);
+    await saisirLesPlaies(section, cas);
+    await expect(section.getByText(attendu(cas, 'total'), { exact: true })).toBeVisible();
+    await verifierLEtat(page, cas, 'calcul affiché');
+    await bouton(section, 'Finaliser la fiche').click();
+    await expect(section.getByRole('alert')).toContainText(refus(cas));
+    await verifierLEtat(page, cas, 'validation croisée en erreur');
+  },
+  'EF-4.3-3': async (page, cas) => {
+    const section = await ouvrirLeSuiviDesPlaies(page);
+    await saisirLesPlaies(section, cas);
+    await expect(section.getByLabel(attendu(cas, 'conditionnel'))).toHaveCount(0);
+    await section.getByRole('checkbox', { name: valeur(cas, 'condition') }).check();
+    await expect(section.getByLabel(attendu(cas, 'conditionnel'))).toBeVisible();
+    await section.getByLabel(attendu(cas, 'conditionnel')).fill(valeur(cas, 'avis'));
+    await verifierLEtat(page, cas, 'champ conditionnel affiché');
+    await bouton(section, 'Finaliser la fiche').click();
+    await expect(section.getByRole('status').first()).toContainText(attendu(cas, 'fiche'));
+    await verifierLEtat(page, cas, 'fiche finalisée');
+  },
+
+  // 4.4 — Préremplissage
+  'EF-4.4-1': async (page, cas) => {
+    const section = await ouvrirLeSuiviDesPlaies(page);
+    const naissance = section.getByLabel('Date de naissance (obligatoire)');
+    await expect(naissance).toHaveValue(attendu(cas, 'naissance'));
+    await expect(section.getByText(new RegExp(echapper(attendu(cas, 'provenance'))))).toBeVisible();
+    await expect(naissance).toHaveAttribute('aria-describedby', /provenance/);
+    await expect(section.locator('output').first()).toHaveText(attendu(cas, 'age'));
+    await verifierLEtat(page, cas, 'saisie préremplie');
+  },
+  'EF-4.4-2': async (page, cas) => {
+    const section = await ouvrirLeSuiviDesPlaies(page);
+    await section.getByLabel('Siège de la plaie (obligatoire)').fill(valeur(cas, 'siege1'));
+    await section.getByLabel('Surface (cm²)').fill(valeur(cas, 'surface1'));
+    await bouton(section, 'Finaliser la fiche').click();
+    const fiche = section.getByRole('listitem').filter({ hasText: attendu(cas, 'fiche') });
+    await expect(fiche).toContainText(attendu(cas, 'provenance'));
+    await verifierLEtat(page, cas, 'fiche relue avec sa provenance');
+  },
+
+  // 4.5 — Saisie progressive
+  'EF-4.5-1': async (page, cas) => {
+    const bloc = blocDesNotes(page);
+    const texte = bloc.getByRole('textbox', { name: 'Ce qui a été fait' });
+    const etat = bloc.locator('p.etat[role="status"]');
+    await texte.fill(valeur(cas, 'texte'));
+    await expect(etat).toContainText(attendu(cas, 'enregistre'));
+    await expect(bloc.getByRole('region', { name: 'Mes brouillons' })).toContainText(valeur(cas, 'texte'));
+    await verifierLEtat(page, cas, 'brouillon enregistré');
+    await page.reload();
+    await bloc.getByRole('button', { name: new RegExp(`Reprendre le brouillon « ${echapper(valeur(cas, 'texte'))} »`) }).click();
+    await expect(texte).toHaveValue(valeur(cas, 'texte'));
+    await expect(etat).toContainText(attendu(cas, 'repris'));
+    await verifierLEtat(page, cas, 'brouillon repris');
+  },
+  'EF-4.5-2': async (page, cas) => {
+    const texte = blocDesNotes(page).getByRole('textbox', { name: 'Ce qui a été fait' });
+    await texte.fill(valeur(cas, 'texte'));
+    await page.evaluate(() => {
+      window.history.pushState({}, '', '/accueil');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    const sortie = page.getByRole('dialog', { name: attendu(cas, 'dialogue') });
+    await expect(sortie).toBeVisible();
+    await verifierLEtat(page, cas, 'avertissement de sortie');
+    await bouton(sortie, 'Rester sur la page').click();
+    await expect(sortie).toBeHidden();
+    await expect(texte).toHaveValue(valeur(cas, 'texte'));
+    await verifierLEtat(page, cas, 'saisie gardée');
+  },
+  'EF-4.5-3': async (page, cas) => {
+    const section = await ouvrirLeSuiviDesPlaies(page);
+    await section.getByLabel('Siège de la plaie (obligatoire)').fill(valeur(cas, 'siege'));
+    await expect(section.locator('.sauvegarde')).toContainText('Brouillon enregistré à', { timeout: 10_000 });
+    await verifierLEtat(page, cas, 'brouillon de formulaire');
+    await page.reload();
+    const apres = formulairesCliniques(page);
+    await expect(apres.getByRole('heading', { name: attendu(cas, 'enCours') })).toBeVisible();
+    await verifierLEtat(page, cas, 'saisies en cours');
+    await apres.getByRole('button', { name: /Reprendre la saisie/ }).click();
+    await expect(apres.getByLabel('Siège de la plaie (obligatoire)')).toHaveValue(valeur(cas, 'siege'));
+    await bouton(apres, 'Abandonner la saisie').click();
+    await expect(apres.getByRole('status').first()).toContainText(attendu(cas, 'abandon'));
+    await expect(apres.getByRole('heading', { name: attendu(cas, 'enCours') })).toHaveCount(0);
+    await verifierLEtat(page, cas, 'saisie abandonnée');
+  },
+
+  // 4.6 — Notes tardives, addendas, corrections
+  'EF-4.6-1': async (page, cas) => {
+    const bloc = blocDesNotes(page);
+    await expect(bloc.getByText(attendu(cas, 'tardive'))).toBeVisible();
+    await expect(bloc).toContainText(attendu(cas, 'delai'));
+    await expect(bloc.getByRole('list', { name: 'Addenda de la note' })).toContainText(attendu(cas, 'addendaExistant'));
+    await verifierLEtat(page, cas, 'note tardive');
+    const envoyes = await capterLesEcritures(page, '**/api/interventions/*/addenda',
+      { identifiant: 'ad-2', message: 'Addenda consigné.' });
+    await bloc.getByRole('button', { name: /Ajouter un addenda/ }).click();
+    const dialogue = page.getByRole('dialog', { name: 'Ajouter un addenda' });
+    await expect(bouton(dialogue, 'Ajouter l’addenda')).toBeDisabled();
+    await verifierLEtat(page, cas, 'addenda sans texte');
+    await dialogue.getByRole('textbox', { name: 'Texte de l’addenda' }).fill(valeur(cas, 'addenda'));
+    await bouton(dialogue, 'Ajouter l’addenda').click();
+    await expect(dialogue).toBeHidden();
+    expect(envoyes).toEqual([{ texte: valeur(cas, 'addenda') }]);
+    await verifierLEtat(page, cas, 'addenda consigné');
+  },
+  'EF-4.6-2': async (page, cas) => {
+    const envoyes = await capterLesEcritures(page, '**/api/interventions/*/rectification',
+      { identifiant: 'n-2', message: 'Rectification consignée.' });
+    await blocDesNotes(page).getByRole('button', { name: /Rectifier/ }).first().click();
+    const dialogue = page.getByRole('dialog', { name: 'Rectifier la note' });
+    await expect(dialogue).toContainText(attendu(cas, 'original'));
+    const motif = dialogue.getByRole('textbox', { name: /Motif de la rectification \(obligatoire\)/ });
+    await expect(motif).toHaveAttribute('required', '');
+    await dialogue.getByRole('textbox', { name: 'Texte rectifié' }).fill(valeur(cas, 'texte'));
+    await expect(bouton(dialogue, 'Rectifier')).toBeDisabled();
+    await verifierLEtat(page, cas, 'rectification sans motif');
+    await motif.fill(valeur(cas, 'motif'));
+    await bouton(dialogue, 'Rectifier').click();
+    await expect(dialogue).toBeHidden();
+    expect(envoyes).toEqual([{ resume: valeur(cas, 'texte'), motif: valeur(cas, 'motif') }]);
+    await verifierLEtat(page, cas, 'rectification envoyée');
+  },
+  'EF-4.6-3': async (page, cas) => {
+    const notes = blocDesNotes(page).getByRole('listitem');
+    await expect(notes.filter({ hasText: attendu(cas, 'correction') })).toContainText(attendu(cas, 'motif'));
+    await expect(notes.filter({ hasText: attendu(cas, 'original') })).toBeVisible();
+    await expect(notes.filter({ hasText: attendu(cas, 'original') })).not.toContainText('Motif');
+    await verifierLEtat(page, cas, 'originale et rectification');
+  },
+
+  // 4.7 — Correction : auteur, date, motif
+  'EF-4.7-1': async (page, cas) => {
+    const formulaires = formulairesCliniques(page);
+    await remplirUneGrilleDeChute(page, cas.chemin.split('/').pop() ?? '');
+    await page.reload();
+    await formulaires.getByRole('button', { name: /Corriger la fiche Grille de risque de chute/ }).click();
+    await expect(formulaires.getByText('Motif de la correction (obligatoire)')).toBeVisible();
+    await verifierLEtat(page, cas, 'correction ouverte');
+    await bouton(formulaires, 'Enregistrer la correction').click();
+    await expect(page.getByText(refus(cas))).toBeAttached();
+    await verifierLEtat(page, cas, 'correction sans motif');
+    await formulaires.getByLabel(/Motif de la correction/).fill(valeur(cas, 'motif'));
+    await bouton(formulaires, 'Enregistrer la correction').click();
+    await expect(formulaires.getByText(attendu(cas, 'corrigee'))).toBeVisible();
+    await expect(formulaires.getByText(/Corrige une fiche antérieure, qui demeure lisible. Motif :/)).toBeVisible();
+    await verifierLEtat(page, cas, 'fiche corrigée, originale lisible');
+  },
+  'EF-4.7-2': async (page, cas) => {
+    const notes = blocDesNotes(page).getByRole('listitem');
+    await expect(notes.filter({ hasText: 'Correction motivée' })).toContainText(attendu(cas, 'motive'));
+    await expect(notes.filter({ hasText: 'Correction ancienne' })).toContainText(attendu(cas, 'ancienne'));
+    await verifierLEtat(page, cas, 'motif de chaque rectification');
+  },
+  'EF-4.7-3': async (page, cas) => {
+    const envoyes = await capterLesEcritures(page, '**/api/interventions/*/rectification',
+      { identifiant: 'n-2', message: 'Rectification consignée.' });
+    await blocDesNotes(page).getByRole('button', { name: /Rectifier/ }).first().click();
+    const dialogue = page.getByRole('dialog', { name: 'Rectifier la note' });
+    await expect(dialogue.getByRole('textbox', { name: /Motif de la rectification \(facultatif\)/ }))
+      .not.toHaveAttribute('required', '');
+    await dialogue.getByRole('textbox', { name: 'Texte rectifié' }).fill(valeur(cas, 'texte'));
+    await verifierLEtat(page, cas, 'rectification à motif facultatif');
+    await bouton(dialogue, 'Rectifier').click();
+    await expect(dialogue).toBeHidden();
+    expect(envoyes).toEqual([{ resume: valeur(cas, 'texte'), motif: null }]);
+  },
+
+  // 4.8 — Signature
+  'EF-4.8-1': async (page, cas) => {
+    await lireLePti(page);
+    await expect(panneauDeSignature(page)).toContainText('À signer');
+    await verifierLEtat(page, cas, 'version à signer');
+    await bouton(panneauDeSignature(page), 'Signer le document').click();
+    await confirmerSonIdentite(page, cas);
+    for (const cle of ['signe', 'signataire', 'empreinte']) {
+      await expect(panneauDeSignature(page)).toContainText(attendu(cas, cle));
+    }
+    await verifierLEtat(page, cas, 'version signée');
+  },
+  'EF-4.8-2': async (page, cas) => {
+    await verifierLEtat(page, cas, 'file des signatures');
+    await bouton(page, valeur(cas, 'document')).click();
+    await expect(panneauDeSignature(page)).toContainText('Signé — cosignature attendue');
+    await bouton(panneauDeSignature(page), 'Cosigner').click();
+    await confirmerSonIdentite(page, cas);
+    await expect(panneauDeSignature(page)).toContainText(attendu(cas, 'cosigne'));
+    await verifierLEtat(page, cas, 'document cosigné');
+  },
+  'EF-4.8-3': async (page, cas) => {
+    await bouton(page, valeur(cas, 'document')).click();
+    await bouton(panneauDeSignature(page), 'Refuser la cosignature').click();
+    await verifierLEtat(page, cas, 'refus ouvert');
+    await bouton(panneauDeSignature(page), 'Confirmer le refus').click();
+    await expect(panneauDeSignature(page).getByRole('alert')).toContainText(refus(cas));
+    await verifierLEtat(page, cas, 'refus sans motif');
+    await panneauDeSignature(page).getByLabel('Motif du refus').fill(valeur(cas, 'motif'));
+    await bouton(panneauDeSignature(page), 'Confirmer le refus').click();
+    await confirmerSonIdentite(page, cas);
+    await expect(panneauDeSignature(page)).toContainText(attendu(cas, 'refuse'));
+    await expect(panneauDeSignature(page)).toContainText(`motif : ${valeur(cas, 'motif')}`);
+    await verifierLEtat(page, cas, 'cosignature refusée');
+  },
+  'EF-4.8-4': async (page, cas) => {
+    await page.getByLabel('Type de document').selectOption(valeur(cas, 'type'));
+    await page.getByLabel('Rôle qui approuve').selectOption(valeur(cas, 'role'));
+    await bouton(page, 'Publier la version').click();
+    await expect(page.getByRole('alert')).toContainText(refus(cas));
+    await verifierLEtat(page, cas, 'règle sans motif');
+    await page.getByLabel('Motif du changement').fill(valeur(cas, 'motif'));
+    await bouton(page, 'Publier la version').click();
+    await expect(page.getByRole('list', { name: 'Versions de la règle — Fiche de formulaire clinique' }))
+      .toContainText(attendu(cas, 'version'));
+    await verifierLEtat(page, cas, 'règle publiée');
+  },
+
+  // 4.9 — Outils selon profession et contexte
+  'EF-4.9-1': async (page, cas) => {
+    await bouton(page, 'Voir les plans de Boucher, Sophie').click();
+    await bouton(page, 'Ouvrir un plan').click();
+    const nonProposes = page.locator('.non-proposes');
+    await expect(nonProposes).toContainText(attendu(cas, 'raison'));
+    await expect(page.getByLabel('Type de plan').locator('option', { hasText: 'Plan d\'intervention (PI)' })).toHaveCount(0);
+    await verifierLEtat(page, cas, 'types non proposés expliqués');
+    await page.getByLabel("Contexte d'intervention (facultatif)").selectOption({ label: valeur(cas, 'contexte') });
+    await expect(page.getByLabel('Type de plan').locator('option', { hasText: attendu(cas, 'propose') })).toHaveCount(1);
+    await verifierLEtat(page, cas, 'contexte déclaré');
+  },
+  'EF-4.9-2': async (page, cas) => {
+    const ciblage = page.getByRole('region', { name: 'Ciblage des types de plan' });
+    await ciblage.getByLabel('Type de plan', { exact: true }).selectOption({ label: valeur(cas, 'type') });
+    await ciblage.getByRole('checkbox', { name: valeur(cas, 'profession') }).check();
+    await ciblage.getByRole('checkbox', { name: valeur(cas, 'contexte') }).check();
+    await verifierLEtat(page, cas, 'ciblage en saisie');
+    await bouton(ciblage, 'Enregistrer le ciblage').click();
+    await expect(ciblage.getByRole('list', { name: 'Ciblage de chaque type de plan' })).toContainText(attendu(cas, 'cible'));
+    await verifierLEtat(page, cas, 'ciblage enregistré');
+    await refuserLeCiblageInconnu(page, refus(cas));
+    await bouton(ciblage, 'Enregistrer le ciblage').click();
+    await expect(ciblage.getByRole('alert')).toContainText(refus(cas));
+    await verifierLEtat(page, cas, 'ciblage refusé');
+  },
+  'EF-4.9-3': async (page, cas) => {
+    const bloc = blocDesNotes(page);
+    const gabarit = bloc.getByRole('combobox', { name: 'Gabarit' });
+    await expect(gabarit.locator('option')).toHaveText(attendus(cas, 'avant'));
+    await verifierLEtat(page, cas, 'gabarits hors contexte');
+    await bloc.getByRole('combobox', { name: "Contexte d'intervention" }).selectOption(valeur(cas, 'contexte'));
+    await expect(gabarit.locator('option', { hasText: attendu(cas, 'gabarit') })).toHaveCount(1);
+    await verifierLEtat(page, cas, 'gabarit du contexte proposé');
+  },
+  'EF-4.9-4': async (page, cas) => {
+    const section = formulairesCliniques(page);
+    const offerts = section.getByLabel('Formulaire à remplir').locator('option', { hasText: attendu(cas, 'formulaire') });
+    await expect(offerts).toHaveCount(0);
+    await verifierLEtat(page, cas, 'formulaire hors contexte');
+    await section.getByLabel("Contexte d'intervention").selectOption(valeur(cas, 'contexte'));
+    await expect(offerts).toHaveCount(1);
+    await verifierLEtat(page, cas, 'formulaire du contexte proposé');
+  },
+
+  // 4.10 — Cycle de vie des outils
+  'EF-4.10-1': async (page, cas) => {
+    await ouvrirLeQuestionnaire(page, cas);
+    await page.locator('[id$="-essayer"]').click();
+    const essai = page.getByRole('region', { name: 'Essai en bac à sable' });
+    await essai.getByLabel('Date de naissance (obligatoire)').fill(valeur(cas, 'naissance'));
+    await verifierLEtat(page, cas, 'essai en saisie');
+    await page.locator('[id$="-verifier"]').click();
+    await expect(page.locator('[id$="-verdict"]')).toContainText(attendu(cas, 'verdict'));
+    await expect(page.locator('[id$="-verdict"]')).toContainText(attendu(cas, 'calcul'));
+    await verifierLEtat(page, cas, 'verdict du serveur');
+  },
+  'EF-4.10-2': async (page, cas) => {
+    await ouvrirLeQuestionnaire(page, cas);
+    const retrait = page.getByRole('region', { name: "Retrait daté d'une version" });
+    await retrait.locator('[id$="-retrait-version"]').selectOption(valeur(cas, 'version'));
+    await retrait.locator('[id$="-retrait-motif"]').fill(valeur(cas, 'motif'));
+    await verifierLEtat(page, cas, 'retrait en saisie');
+    await retrait.locator('[id$="-retirer-version"]').click();
+    await expect(page.getByText(new RegExp(attendu(cas, 'retiree'))).first()).toBeVisible();
+    await expect(retrait).toContainText(valeur(cas, 'motif'));
+    await verifierLEtat(page, cas, 'version retirée');
+  },
+  'EF-4.10-3': async (page, cas) => {
+    const section = page.getByRole('region', { name: "Gabarits de notes d'intervention" });
+    await section.getByRole('textbox', { name: 'Code du gabarit' }).fill(valeur(cas, 'code'));
+    await section.getByRole('textbox', { name: 'Libellé du gabarit' }).fill(valeur(cas, 'libelle'));
+    await section.getByRole('textbox', { name: 'Texte de départ' }).fill(valeur(cas, 'texte'));
+    await section.getByRole('checkbox').first().check();
+    await verifierLEtat(page, cas, 'gabarit en définition');
+    await bouton(section, 'Enregistrer le gabarit').click();
+    const gabarit = section.getByRole('listitem').filter({ hasText: valeur(cas, 'libelle') });
+    await expect(gabarit).toContainText(attendu(cas, 'version'));
+    await fermerLesMessages(page);
+    await bouton(section, `Retirer le gabarit ${valeur(cas, 'libelle')}`).click();
+    await expect(gabarit).toContainText(attendu(cas, 'retire'));
+    await verifierLEtat(page, cas, 'gabarit retiré');
+  },
+
+  // 4.11 — Évolution des plans
+  'EF-4.11-1': async (page, cas) => {
+    await lireLePti(page);
+    await bouton(page, 'Lire la version 1').click();
+    await expect(page.getByRole('heading', { name: new RegExp(attendu(cas, 'version')) })).toBeVisible();
+    await verifierLEtat(page, cas, 'version antérieure');
+  },
+  'EF-4.11-2': async (page, cas) => {
+    await lireLePti(page);
+    const changements = await comparer(page, 'Version 1', 'Version 2');
+    await expect(page.getByRole('heading', { name: 'De la version 1 à la version 2' })).toBeVisible();
+    for (const cle of ['modifie', 'avantApres', 'ajoute']) {
+      await expect(changements).toContainText(attendu(cas, cle));
+    }
+    await verifierLEtat(page, cas, 'comparaison');
+  },
+  'EF-4.11-3': async (page, cas) => {
+    await reviserLePti(page, cas);
+    const changements = await comparer(page, 'Version 2', 'Version 3');
+    for (const cle of ['atteint', 'cesse', 'motif']) {
+      await expect(changements).toContainText(attendu(cas, cle));
+    }
+    await verifierLEtat(page, cas, 'comparaison de la révision');
+  },
+};
+
+/** Préparation propre à certains cas, avant l'ouverture de l'écran. */
+const PREPARATIONS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
+  'EF-4.10-2': publierUneVersionDuQuestionnaire,
+};
+
+// ——— Cohérence : la matrice, les cas écrits et les données disent la même chose. ———
+
+test('sections 1 à 4 : chaque critère de la matrice a ses cas, au même statut, et chaque cas écrit a ses données', () => {
+  const statuts = new Map<string, string>();
+  for (const ligne of readFileSync(MATRICE, 'utf-8').split('\n')) {
+    const colonnes = ligne.split('|').map((colonne) => colonne.trim());
+    const id = colonnes[1] ?? '';
+    // La première ligne d'un critère fait foi : la matrice en reprend certains plus bas, dans ses récapitulatifs.
+    if (/^[1-4]\.\d+$/.test(id) && !statuts.has(id)) {
+      statuts.set(id, colonnes[4] ?? '');
+    }
+  }
+  expect(CRITERES.map((critere) => critere.id).sort()).toEqual([...statuts.keys()].sort());
+  for (const critere of CRITERES) {
+    const symbole = Object.keys(SYMBOLES).find((cle) => (statuts.get(critere.id) ?? '').startsWith(cle));
+    expect(symbole && SYMBOLES[symbole], `${critere.id} : statut de la matrice`).toBe(critere.statut);
+    expect(critere.cas.length, `${critere.id} : au moins deux cas`).toBeGreaterThanOrEqual(2);
+    if (critere.statut === 'partielle') {
+      expect(critere.reste, `${critere.id} : partiel, ce qui reste est rappelé`).toBeTruthy();
+    }
+  }
+
+  const ecrits = [...readFileSync(CAS_ECRITS, 'utf-8').matchAll(/^\| (EF-\d+\.\d+-\d+) \|/gm)].map((m) => m[1]);
+  const pilotes = CRITERES.flatMap((critere) => critere.cas.map((cas) => cas.id));
+  expect(pilotes.sort()).toEqual([...ecrits].sort());
+  for (const cas of CRITERES.flatMap((critere) => critere.cas)) {
+    const prevu = cas.nonApplicable !== undefined || cas.acces === 'refuse' || SCENARIOS[cas.id] !== undefined;
+    expect(prevu, `${cas.id} : un scénario, un refus d'accès ou un motif de non-applicabilité`).toBe(true);
+  }
+});
+
+// ——— Un describe par critère, un test par cas. ———
+
+for (const critere of CRITERES) {
+  const etat = critere.statut === 'partielle' ? `partiel — reste : ${critere.reste}` : 'conforme';
+  test.describe(`Devis ${critere.id} — ${critere.titre} [${etat}]`, () => {
+    for (const cas of critere.cas) {
+      const titre = `${cas.id} — ${cas.titre} (${cas.compte})`;
+      if (cas.nonApplicable !== undefined) {
+        test(`${titre} — non applicable`, () => {
+          test.skip(true, cas.nonApplicable);
+        });
+        continue;
+      }
+      test(titre, async ({ page }) => {
+        test.slow();
+        if (cas.acces === 'refuse') {
+          await verifierLAccesRefuse(page, cas);
+          return;
+        }
+        const scenario = SCENARIOS[cas.id];
+        if (!scenario) {
+          throw new Error(`${cas.id} : aucun scénario`);
+        }
+        await ouvrir(page, cas);
+        // Après la doublure générale : Playwright retient l'interception la plus récente.
+        await PREPARATIONS[cas.id]?.(page);
+        await scenario(page, cas);
+      });
+    }
+  });
+}

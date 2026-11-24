@@ -29,7 +29,7 @@ Demandes fictives : `{urgente}` = `d0000001-…-000000000001`, `{suivie}` = `d00
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-1.1-1 | intervenant | Session ouverte | Ouvrir `/agenda` | Document `lang="fr"`, titre « Agenda », navigation principale en français (« Accueil »). |
-| EF-1.1-2 | intervenant | Écran `/agenda` ouvert | Activer « Mode d'emploi de cet écran » | L'aide s'ouvre sur la section de l'écran, titrée « Sur l'écran « Agenda » », en français. |
+| EF-1.1-2 | intervenant | Écran `/agenda` ouvert | Activer « Mode d'emploi de cet écran » | L'aide s'ouvre sur la section de l'écran, titrée « Sur l'écran « Agenda et planification des interventions » », en français. |
 | EF-1.1-3 | administration | `/libelles-de-l-interface` | Saisir un libellé contenant du HTML et enregistrer | **Refus** : le message du serveur, en français, dit qu'un libellé est du « texte seul ». |
 | EF-1.1-4 | — | — | Export PDF du guide | **NA** : non livré, à prévoir seulement si l'organisme l'exige (colonne « Reste »). |
 
@@ -310,38 +310,39 @@ Reste : validation par l'organisme de la profession déclarée au profil.
 
 ## Synthèse — critère → cas → résultat
 
-Résultat : ✅ = essai exécuté et vert; NA = non applicable, essai déclaré et sauté avec son motif. Colonne remplie
-à l'exécution des essais (« à exécuter » tant qu'ils ne l'ont pas été).
+Résultat : ✅ = essai exécuté et vert; NA = non applicable, essai déclaré et sauté avec son motif. Exécution du
+2026-11-24 : `E2E_PORT=4311 npx playwright test --project=exigences e2e/exigences/fonctionnelles/sections-01-a-04.spec.ts`
+— 101 cas verts et l'essai de cohérence (matrice ↔ cas écrits ↔ données), 5 cas non applicables sautés.
 
 | Critère | État matrice | Cas | Résultat |
 |---|---|---|---|
-| 1.1 | ✅ | EF-1.1-1 à 3; EF-1.1-4 (NA) | à exécuter |
-| 1.2 | 🟡 | EF-1.2-1 à 4 | à exécuter |
-| 1.3 | ✅ | EF-1.3-1 à 3; EF-1.3-4 (NA) | à exécuter |
-| 2.1 | ✅ | EF-2.1-1 à 3; EF-2.1-4 (NA) | à exécuter |
-| 2.2 | ✅ | EF-2.2-1 à 4 | à exécuter |
-| 2.3 | ✅ | EF-2.3-1 à 3 | à exécuter |
-| 2.4 | ✅ | EF-2.4-1 à 4 | à exécuter |
-| 2.5 | ✅ | EF-2.5-1 à 4 | à exécuter |
-| 2.6 | 🟡 | EF-2.6-1, 2; EF-2.6-3 (NA) | à exécuter |
-| 2.7 | ✅ | EF-2.7-1 à 3 | à exécuter |
-| 3.1 | 🟡 | EF-3.1-1 à 4 | à exécuter |
-| 3.2 | ✅ | EF-3.2-1 à 4 | à exécuter |
-| 3.3 | ✅ | EF-3.3-1 à 4 | à exécuter |
-| 3.4 | ✅ | EF-3.4-1 à 3 | à exécuter |
-| 3.5 | ✅ | EF-3.5-1 à 4 | à exécuter |
-| 3.6 | ✅ | EF-3.6-1 à 4 | à exécuter |
-| 3.7 | 🟡 | EF-3.7-1 à 4 | à exécuter |
-| 3.8 | 🟡 | EF-3.8-1 à 4 | à exécuter |
-| 4.1 | 🟡 | EF-4.1-1 à 4 | à exécuter |
-| 4.2 | 🟡 | EF-4.2-1 à 4 | à exécuter |
-| 4.3 | ✅ | EF-4.3-1 à 4 | à exécuter |
-| 4.4 | ✅ | EF-4.4-1, 2 | à exécuter |
-| 4.5 | 🟡 | EF-4.5-1 à 3; EF-4.5-4 (NA) | à exécuter |
-| 4.6 | ✅ | EF-4.6-1 à 3 | à exécuter |
-| 4.7 | ✅ | EF-4.7-1 à 3 | à exécuter |
-| 4.8 | 🟡 | EF-4.8-1 à 4 | à exécuter |
-| 4.9 | 🟡 | EF-4.9-1 à 4 | à exécuter |
-| 4.10 | ✅ | EF-4.10-1 à 3 | à exécuter |
-| 4.11 | ✅ | EF-4.11-1 à 3 | à exécuter |
-| **Total** | 19 ✅ · 10 🟡 | **106 cas**, dont 5 NA | à exécuter |
+| 1.1 | ✅ | EF-1.1-1 à 3; EF-1.1-4 (NA) | 3 ✅, 1 NA |
+| 1.2 | 🟡 | EF-1.2-1 à 4 | 4 ✅ |
+| 1.3 | ✅ | EF-1.3-1 à 3; EF-1.3-4 (NA) | 3 ✅, 1 NA |
+| 2.1 | ✅ | EF-2.1-1 à 3; EF-2.1-4 (NA) | 3 ✅, 1 NA |
+| 2.2 | ✅ | EF-2.2-1 à 4 | 4 ✅ |
+| 2.3 | ✅ | EF-2.3-1 à 3 | 3 ✅ |
+| 2.4 | ✅ | EF-2.4-1 à 4 | 4 ✅ |
+| 2.5 | ✅ | EF-2.5-1 à 4 | 4 ✅ |
+| 2.6 | 🟡 | EF-2.6-1, 2; EF-2.6-3 (NA) | 2 ✅, 1 NA |
+| 2.7 | ✅ | EF-2.7-1 à 3 | 3 ✅ |
+| 3.1 | 🟡 | EF-3.1-1 à 4 | 4 ✅ |
+| 3.2 | ✅ | EF-3.2-1 à 4 | 4 ✅ |
+| 3.3 | ✅ | EF-3.3-1 à 4 | 4 ✅ |
+| 3.4 | ✅ | EF-3.4-1 à 3 | 3 ✅ |
+| 3.5 | ✅ | EF-3.5-1 à 4 | 4 ✅ |
+| 3.6 | ✅ | EF-3.6-1 à 4 | 4 ✅ |
+| 3.7 | 🟡 | EF-3.7-1 à 4 | 4 ✅ |
+| 3.8 | 🟡 | EF-3.8-1 à 4 | 4 ✅ |
+| 4.1 | 🟡 | EF-4.1-1 à 4 | 4 ✅ |
+| 4.2 | 🟡 | EF-4.2-1 à 4 | 4 ✅ |
+| 4.3 | ✅ | EF-4.3-1 à 4 | 4 ✅ |
+| 4.4 | ✅ | EF-4.4-1, 2 | 2 ✅ |
+| 4.5 | 🟡 | EF-4.5-1 à 3; EF-4.5-4 (NA) | 3 ✅, 1 NA |
+| 4.6 | ✅ | EF-4.6-1 à 3 | 3 ✅ |
+| 4.7 | ✅ | EF-4.7-1 à 3 | 3 ✅ |
+| 4.8 | 🟡 | EF-4.8-1 à 4 | 4 ✅ |
+| 4.9 | 🟡 | EF-4.9-1 à 4 | 4 ✅ |
+| 4.10 | ✅ | EF-4.10-1 à 3 | 3 ✅ |
+| 4.11 | ✅ | EF-4.11-1 à 3 | 3 ✅ |
+| **Total** | 19 ✅ · 10 🟡 | **106 cas**, dont 5 NA | **101 ✅ · 5 NA** |

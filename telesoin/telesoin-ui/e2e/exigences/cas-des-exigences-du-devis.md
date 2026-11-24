@@ -9,6 +9,10 @@
   le titre de l'essai, avec ce qui reste (colonne « Reste » de la matrice).
 - **Cohérence** : un essai compare la matrice et ces données — un critère ajouté à la matrice sans cas, ou un statut
   divergent, fait échouer la suite.
+- **Essais fonctionnels** : ces cas ne font qu'ouvrir l'écran. Le comportement exigé lui-même (gestes, résultats,
+  refus) est éprouvé par section dans `fonctionnelles/` — sections 1 à 4 :
+  [`fonctionnelles/cas-sections-01-a-04.md`](fonctionnelles/cas-sections-01-a-04.md), données
+  `donnees/fonctionnelles-sections-01-a-04.json`, essais `fonctionnelles/sections-01-a-04.spec.ts`.
 
 Comptes de la simulation : `intervenant` (inf.tremblay), `pilote`, `administration`, `exploitation`, `inscription`,
 `partenaire`, `usager`, `proche`. Usager de démonstration : `44444444-4444-4444-8444-444444444444`.
