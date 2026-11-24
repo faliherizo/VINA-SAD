@@ -136,6 +136,11 @@ class ApplicationDuPlanSurPostgresTest extends SurPostgresReel {
                 String.class, visite)).contains(RENFORT);
         assertThat(jdbc.queryForObject("select precision_motif from retrait_participant where occurrence_id = ? "
                 + "and intervenant = ?", String.class, visite, ABSENTE)).isEqualTo("Grippe");
+        assertThat(jdbc.queryForList("select destinataire || '/' || canal || '/' || etat from envoi_de_notification "
+                + "where etablissement = ? and sujet = 'TOURNEE_MODIFIEE' order by 1", String.class, ici.code()))
+                .as("ADR-0095 : les notifications sont déposées dans la transaction de l'application du plan")
+                .containsExactly(ABSENTE + "/APPLICATION/EN_ATTENTE", ABSENTE + "/MOBILE/EN_ATTENTE",
+                        RENFORT + "/APPLICATION/EN_ATTENTE", RENFORT + "/MOBILE/EN_ATTENTE");
 
         String mesAvis = "/api/planification/mes-avis-d-affectation";
         JsonNode duRenfort = lire(comme(get(mesAvis), ici, RENFORT, "ROLE_TS_INTERVENANT"));

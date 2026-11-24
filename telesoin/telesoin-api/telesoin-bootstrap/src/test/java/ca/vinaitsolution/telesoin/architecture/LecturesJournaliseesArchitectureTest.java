@@ -137,6 +137,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("journal", "journal d'utilisation : références seulement (ADR-0013); sa consultation et son "
                     + "export sont eux-mêmes journalisés"),
             Map.entry("modele", "modèles de paramétrage"),
+            Map.entry("notification", "notifications poussées au personnel (ADR-0095) : le texte est fixé par le "
+                    + "sujet, sans usager ni renseignement de santé; chacun ne lit que les siennes"),
             Map.entry("organisation", "territoires, points de service, équipes et paramètres locaux"),
             Map.entry("parc", "inventaire des appareils; leur attribution à un usager tombe sous la règle de "
                     + "l'identifiant d'usager"),

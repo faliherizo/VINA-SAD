@@ -818,3 +818,11 @@ export async function synchroniserLesSaisies(
   }
   return reponse;
 }
+
+/**
+ * Inscrit le jeton Expo de l'appareil de l'intervenant connecté (critère 6.5, ADR-0095), pour qu'un changement à sa
+ * tournée lui soit poussé. Réinscrire le même jeton ne crée rien de plus.
+ */
+export async function enregistrerMonAppareil(jeton: string, plateforme: 'IOS' | 'ANDROID'): Promise<void> {
+  await ecrire('/api/notifications/appareils', { jeton, plateforme }, 'PUT');
+}

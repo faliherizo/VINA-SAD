@@ -140,6 +140,14 @@ telesoin:
     geocodeur: ${TELESOIN_ROUTES_GEOCODEUR:}
     itineraires: ${TELESOIN_ROUTES_ITINERAIRES:}
     optimiseur: ${TELESOIN_ROUTES_OPTIMISEUR:}
+  notifications:
+    # Notifications poussées (critères 6.5 et 6.7, ADR-0095). Canal mobile par la passerelle Expo Push
+    # (https://exp.host, qui relaie à APNs et FCM avec les identifiants de l'organisme). Adresse vide : le canal
+    # mobile n'est pas offert dans cet environnement, et chaque envoi mobile est abandonné en le disant au journal
+    # des livraisons. Le jeton d'accès (sécurité renforcée des envois) vient de l'environnement, jamais du dépôt.
+    expo:
+      adresse: ${TELESOIN_NOTIFICATIONS_EXPO_ADRESSE:}
+      jeton-d-acces: ${TELESOIN_NOTIFICATIONS_EXPO_JETON:}
   interfaces:
     hl7:
       # Moteur d'interface HL7 v2 sur MLLP (critères 19.3 à 19.6, ADR-0063). Chaque flux déclare son code, son
@@ -183,6 +191,8 @@ telesoin:
     # Une minute : le délai de réponse d'un appel est de deux minutes, et un appel manqué doit
     # disparaître de l'écran peu après, non au prochain quart d'heure.
     appels-ms: 60000
+    # Relais de la boîte d'envoi des notifications (ADR-0095) : toutes les dix secondes.
+    notifications-ms: 10000
   evaluation:
     # Sel de pseudonymisation. DOIT être stable dans le temps : deux extractions successives
     # doivent se recouper, sinon l'analyse longitudinale devient impossible. En production il
@@ -373,6 +383,7 @@ telesoin:
   ordonnanceur:
     echeances-ms: 3600000     # l'ordonnanceur ne doit pas interférer avec les assertions
     invitations-delai-ms: 3600000
+    notifications-delai-ms: 3600000
 
 ---
 # Production : PostgreSQL en région souveraine du Québec. Aucun secret dans le dépôt.

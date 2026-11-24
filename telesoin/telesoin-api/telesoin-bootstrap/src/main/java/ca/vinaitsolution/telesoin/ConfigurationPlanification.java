@@ -1,6 +1,8 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
+import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
+import ca.vinaitsolution.telesoin.application.planification.EcritureNotifiee;
 import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervenants;
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
 import ca.vinaitsolution.telesoin.application.planification.GererLesCompetences;
@@ -84,19 +86,23 @@ public class ConfigurationPlanification {
 
     /** Planifier les routes d'une équipe (critères 6.1, 6.2, 6.5, 6.6, 6.7; ADR-0062). */
     @Bean
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
     public PlanifierLesRoutes planifierLesRoutes(@Value("${telesoin.routes.geocodeur:}") String geocodeur,
                                                  @Value("${telesoin.routes.itineraires:}") String itineraires,
                                                  @Value("${telesoin.routes.optimiseur:}") String optimiseur,
-                                                 DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache) {
+                                                 DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache,
+                                                 TransactionUnique transaction, EmettreDesNotifications notifications) {
         return new PlanifierLesRoutes(sources, ConfigurationDesRoutes.moteurs(geocodeur, itineraires, optimiseur),
-                new PlanifierLesRoutes.Registres(lieux, routes, portsDAttache));
+                new PlanifierLesRoutes.Registres(lieux, routes, portsDAttache),
+                new EcritureNotifiee(transaction, notifications));
     }
 
     /** Appliquer le plan de routes aux assignations et aviser les intervenants touchés (critère 6.5, ADR-0069). */
     @Bean
     public AppliquerLePlanDeRoutes appliquerLePlanDeRoutes(DepotRoutes routes, DepotAvisDAffectation avis,
-                                                           TransactionUnique transaction) {
-        return new AppliquerLePlanDeRoutes(sources, routes, avis, transaction);
+                                                           TransactionUnique transaction,
+                                                           EmettreDesNotifications notifications) {
+        return new AppliquerLePlanDeRoutes(sources, routes, avis, new EcritureNotifiee(transaction, notifications));
     }
 
     /** Les anomalies de planification signalées aux responsables d'une équipe (critère 6.7, ADR-0072). */

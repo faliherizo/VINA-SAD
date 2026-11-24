@@ -799,7 +799,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // effacés avec l'établissement seulement.
                         "piece_visee_par_destruction", "element_efface_d_epuration",
                         // Critère 16.19 (132, ADR-0092) : dossiers archivés, effacés avec l'usager ou l'établissement.
-                        "element_archive");
+                        "element_archive",
+                        // Critères 6.5 et 6.7 (136, ADR-0095) : journal des livraisons, effacé avec l'établissement.
+                        "livraison_de_notification");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -817,8 +819,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'ciblages_des_types_de_plan_en_ajout_seul', 'brouillon_de_note_clos_fige', "
                 + "'invitations_au_portail_en_ajout_seul', 'pieces_jointes_en_ajout_seul', 'routes_en_ajout_seul', "
                 + "'interfaces_en_ajout_seul', 'doublons_en_ajout_seul', 'facturation_en_ajout_seul', "
-                + "'partages_de_pieces_en_ajout_seul', 'archives_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(38).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'partages_de_pieces_en_ajout_seul', 'archives_en_ajout_seul', "
+                + "'livraisons_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(39).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

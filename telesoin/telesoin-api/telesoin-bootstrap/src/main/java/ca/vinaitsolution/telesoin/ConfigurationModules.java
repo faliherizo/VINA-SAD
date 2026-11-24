@@ -12,6 +12,8 @@ import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
 import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
+import ca.vinaitsolution.telesoin.domain.notification.Canal;
+import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
@@ -94,7 +96,7 @@ public class ConfigurationModules {
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
                 Set.of("tenant", "journal", "plateforme", "securite", "donnees", "cles", "cyclevie", "documentation",
-                        "soutien", "libelle"), true)
+                        "soutien", "libelle", "notification"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "gouvernance-ia.choisir-moteur", "evenements-securite.consulter",
                         "evenements-securite.observer",
@@ -106,7 +108,8 @@ public class ConfigurationModules {
                         "notes-de-version.rediger",
                         // Critère 1.2 (ADR-0087) : les libellés de l'interface, surchargés par l'établissement.
                         "libelles.administrer")
-                .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
+                .avecParametres(avecLesCanauxDesNotifications(
+                        ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
                         // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une
                         // trace pourrait glisser entre deux passages sans jamais être comptée.
@@ -120,7 +123,18 @@ public class ConfigurationModules {
                         ChampDeConfiguration.entier("soutienDureeMaximaleHeures", 1, 72, 8),
                         // DYN-05 — calendrier de l'établissement : dates d'effet des paramètres et
                         // bornes du journal. Le défaut est celui de la plateforme (telesoin.fuseau-horaire).
-                        ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto"));
+                        ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto")));
+    }
+
+    /**
+     * Critères 6.5 et 6.7 (ADR-0095) : par quels canaux part chaque sujet de notification — un booléen par sujet et
+     * par canal (p. ex. notificationTourneeModifieeMobile), au défaut du sujet —, ajoutés aux autres paramètres.
+     */
+    private static ChampDeConfiguration[] avecLesCanauxDesNotifications(ChampDeConfiguration... autres) {
+        return java.util.stream.Stream.concat(java.util.Arrays.stream(autres),
+                java.util.Arrays.stream(SujetDeNotification.values()).flatMap(sujet -> java.util.Arrays.stream(
+                        Canal.values()).map(canal -> ChampDeConfiguration.booleen(sujet.parametre(canal),
+                        sujet.diffuseParDefaut(canal))))).toArray(ChampDeConfiguration[]::new);
     }
 
     /**

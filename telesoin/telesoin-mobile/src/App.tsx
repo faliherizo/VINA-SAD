@@ -26,6 +26,8 @@ import { MesTaches } from './ecrans/MesTaches';
 import { MaTournee } from './ecrans/MaTournee';
 import { creerLaTourneeDeLAppareil } from './intervenant/appareil';
 import { libelles as libellesDeLaTournee } from './intervenant/libelles';
+import { passerelleDeLAppareil } from './intervenant/notifications-de-l-appareil';
+import { activerLesNotificationsPoussees } from './intervenant/notifications-poussees';
 import { Messagerie } from './ecrans/Messagerie';
 import { MonCompte } from './ecrans/MonCompte';
 import { BarreDOnglets, Onglet, moduleAMontrer, ongletsOfferts, useDisposition } from './navigation';
@@ -36,6 +38,7 @@ import {
   chargerLesMessages,
   chargerLesModulesOfferts,
   chargerLesOngletsOuverts,
+  enregistrerMonAppareil,
   viderLaFile,
 } from './services/api';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
@@ -134,6 +137,21 @@ function Application() {
       vivant = false;
     };
   }, [session]);
+
+  /*
+   * Notifications poussées de l'intervenant (critère 6.5, ADR-0095) : à chaque session, l'appareil s'inscrit par son
+   * jeton Expo, et l'avis « Votre tournée a changé », touché, ouvre la tournée. Un refus ou un réseau absent ne
+   * bloque rien : l'avis reste lu à l'agenda.
+   */
+  const estIntervenant = session?.roles?.includes(ROLE_INTERVENANT) === true;
+  useEffect(() => {
+    if (!estIntervenant) {
+      return;
+    }
+    const activation = activerLesNotificationsPoussees(passerelleDeLAppareil(),
+      (jeton, plateforme) => enregistrerMonAppareil(jeton, plateforme), (ecran) => setOngletActif(ecran));
+    return activation.arreter;
+  }, [estIntervenant]);
 
   const messagerieOfferte = moduleAMontrer(modulesOfferts, 'communication');
   const fichesOffertes = moduleAMontrer(modulesOfferts, 'education');

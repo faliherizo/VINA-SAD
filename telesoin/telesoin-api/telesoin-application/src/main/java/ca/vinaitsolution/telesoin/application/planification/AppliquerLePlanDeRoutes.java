@@ -1,10 +1,12 @@
 package ca.vinaitsolution.telesoin.application.planification;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
 import ca.vinaitsolution.telesoin.application.planification.ControleurDesAssignations.Placement;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConflit;
 import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -37,7 +39,8 @@ import java.util.stream.Collectors;
  * Appliquer le plan de routes aux assignations (critère 6.5 du Devis, ADR-0069) : chaque intervention placée sur la
  * route d'un intervenant lui est confiée — remplaçant, avec un motif, celui qui la tenait —, sous les mêmes contrôles
  * qu'une assignation (critère 5.3); chaque intervenant touché reçoit un avis. Rien n'est écrit tant que tout n'est
- * pas décidé : un conflit bloquant refuse le tout.
+ * pas décidé : un conflit bloquant refuse le tout. Chaque intervenant avisé reçoit aussi, dans la même transaction,
+ * une notification « Votre tournée a changé », poussée ensuite par les canaux de l'établissement (ADR-0095).
  */
 public class AppliquerLePlanDeRoutes {
 
@@ -46,14 +49,16 @@ public class AppliquerLePlanDeRoutes {
     private final DepotRoutes routes;
     private final DepotAvisDAffectation avis;
     private final TransactionUnique transaction;
+    private final EmettreDesNotifications notifications;
 
     public AppliquerLePlanDeRoutes(SourcesDeLaPlanification sources, DepotRoutes routes, DepotAvisDAffectation avis,
-                                   TransactionUnique transaction) {
+                                   EcritureNotifiee ecriture) {
         this.acces = new AccesALaPlanification(sources);
         this.controleur = new ControleurDesAssignations(acces);
         this.routes = routes;
         this.avis = avis;
-        this.transaction = transaction;
+        this.transaction = ecriture.transaction();
+        this.notifications = ecriture.notifications();
     }
 
     /**
@@ -123,7 +128,18 @@ public class AppliquerLePlanDeRoutes {
                     AvisDAffectation.Nature.RETIREE, raison, maintenant)));
         });
         avis.ajouter(emis);
+        notifier(contexte, emis, maintenant);
         return emis;
+    }
+
+    /** Une notification par intervenant avisé, sans rien de l'intervention : l'avis, lui, se lit à l'agenda. */
+    private void notifier(ContexteAutorisation contexte, List<AvisDAffectation> emis, Instant maintenant) {
+        if (emis.isEmpty()) {
+            return;
+        }
+        notifications.emettre(contexte.etablissement(), SujetDeNotification.TOURNEE_MODIFIEE,
+                emis.stream().map(AvisDAffectation::intervenant).toList(), "avis:" + emis.get(0).identifiant(),
+                maintenant);
     }
 
     /** Les occurrences du plan qui existent encore dans l'équipe. */

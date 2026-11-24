@@ -9,6 +9,8 @@ import { ProvenanceDuPaquet } from './tournee';
 export const libelles = {
   titre: 'Ma tournée',
   onglet: 'Tournée',
+  /** Canal Android des avis poussés (ADR-0095) : son nom se lit dans les réglages du téléphone. */
+  canalDesNotifications: 'Changements de tournée',
   chargement: 'Chargement de la tournée…',
   aucuneVisite: 'Aucune visite à votre horaire pour cette période.',
   aucunPaquet:

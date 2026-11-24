@@ -232,6 +232,7 @@ http GET /api/mon-compte
 http GET /api/navigation
 http GET /api/navigation/modules
 http GET /api/nouveautes
+http GET /api/notifications
 http GET /api/objets-connectes/appairages
 http GET /api/objets-connectes/contrat-d-integration
 http GET /api/objets-connectes/modeles
@@ -615,6 +616,7 @@ http PUT /api/exploitation/notes-de-version/{note}
 http PUT /api/formulaires/usagers/{usager}/saisies/{saisie}
 http PUT /api/interventions/gabarits/{code}
 http PUT /api/interventions/usagers/{usager}/brouillons/{brouillon}
+http PUT /api/notifications/appareils
 http PUT /api/organisation/parametres-locaux/{module}/{cle}
 http PUT /api/organisation/points-de-service/{code}
 http PUT /api/organisation/rattachements/intervenants/{intervenant}/port-d-attache

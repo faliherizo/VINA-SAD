@@ -24,8 +24,15 @@ public final class ParametresDEssai implements DepotParametres {
 
     public static final CatalogueDesModules CATALOGUE = CatalogueDesModules.constituer(List.of(
             DescripteurDeModule.declarer("plateforme", "1", Set.of(), Set.of("plateforme", "journal"), true)
-                    .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
+                    .avecParametres(java.util.stream.Stream.concat(java.util.stream.Stream.of(
+                            ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                             ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto")),
+                            // Canaux des notifications (ADR-0095), comme les déclare ConfigurationModules.
+                            java.util.Arrays.stream(ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification
+                                    .values()).flatMap(sujet -> java.util.Arrays.stream(
+                                    ca.vinaitsolution.telesoin.domain.notification.Canal.values()).map(canal ->
+                                    ChampDeConfiguration.booleen(sujet.parametre(canal), sujet.diffuseParDefaut(canal)))))
+                            .toArray(ChampDeConfiguration[]::new)),
             DescripteurDeModule.declarer("identite", "1", Set.of("plateforme"), Set.of("identite"), true)
                     .avecParametres(java.util.stream.Stream.concat(
                             java.util.stream.Stream.of(ChampDeConfiguration.entier("motDePasseLongueurMinimale", 12, 64, 12)),
