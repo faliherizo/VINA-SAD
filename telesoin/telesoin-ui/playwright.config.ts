@@ -14,6 +14,13 @@ import { defineConfig, devices } from '@playwright/test';
  *       téléchargement de navigateur, l'exécution reste possible sur un poste hors ligne.</li>
  * </ul>
  */
+/**
+ * Port du serveur de la suite : 4310 par défaut. Il se change par `E2E_PORT` pour que plusieurs copies de
+ * travail exécutent leurs essais en même temps sans se partager — ni se voler — un serveur : avec
+ * `reuseExistingServer: false`, deux suites sur le même port s'excluent l'une l'autre.
+ */
+const PORT = Number(process.env['E2E_PORT'] ?? 4310);
+
 export default defineConfig({
   testDir: './e2e/scenarios',
   outputDir: './e2e/resultats',
@@ -53,7 +60,7 @@ export default defineConfig({
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
 
   use: {
-    baseURL: 'http://localhost:4310',
+    baseURL: `http://localhost:${PORT}`,
     locale: 'fr-CA',
     timezoneId: 'America/Toronto',
     trace: 'retain-on-failure',
@@ -154,8 +161,8 @@ export default defineConfig({
    * la suite.
    */
   webServer: {
-    command: 'npm start -- --port 4310',
-    url: 'http://localhost:4310',
+    command: `npm start -- --port ${PORT}`,
+    url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 180_000,
   },
