@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.usager;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.conservation.DossiersEnLectureSeule;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -51,21 +52,37 @@ import java.util.Optional;
  */
 public class GererLesUsagers {
 
+    static final String CONSULTER_LES_ARCHIVES = "conservation.archives.consulter";
+
     private final DepotUsagers depot;
+    private final DossiersEnLectureSeule archives;
     private final AnnuaireDossierClinique annuaire;
     private final Clock horloge;
     private final DepotHistoriqueDeLaFiche historique;
 
     /**
+     * Le registre : les fiches, et les dossiers archivés que la liste courante écarte (ADR-0092).
+     */
+    public record Registre(DepotUsagers depot, DossiersEnLectureSeule archives) {
+    }
+
+    /**
      * @param historique historique de la fiche (critère 3.4) : une identité réécrite par une saisie, un
      *                   rapatriement ou un import y laisse sa valeur avant et après
      */
-    public GererLesUsagers(DepotUsagers depot, AnnuaireDossierClinique annuaire, Clock horloge,
+    public GererLesUsagers(Registre registre, AnnuaireDossierClinique annuaire, Clock horloge,
                            DepotHistoriqueDeLaFiche historique) {
-        this.depot = depot;
+        this.depot = registre.depot();
+        this.archives = registre.archives();
         this.annuaire = annuaire;
         this.horloge = horloge;
         this.historique = historique;
+    }
+
+    /** Un registre sans dossier archivé. */
+    public GererLesUsagers(DepotUsagers depot, AnnuaireDossierClinique annuaire, Clock horloge,
+                           DepotHistoriqueDeLaFiche historique) {
+        this(new Registre(depot, DossiersEnLectureSeule.AUCUN), annuaire, horloge, historique);
     }
 
     public record VueUsager(String identifiant, String nam, String namFormate, String nom,
@@ -94,7 +111,22 @@ public class GererLesUsagers {
         contexte.exigerPermission("usager.usagers.consulter",
                 Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT,
                 Role.ROLE_TS_PILOTAGE);
-        return depot.rechercher(contexte, terme, pagination).transformer(GererLesUsagers::versVue);
+        return depot.rechercher(contexte, terme, pagination,
+                DepotUsagers.Restriction.hors(archives.archives(contexte.etablissement())))
+                .transformer(GererLesUsagers::versVue);
+    }
+
+    /**
+     * Le filtre « archivés » (ADR-0092) : la même recherche, parmi les seuls dossiers archivés, retirés de la liste
+     * courante — pour qui a la permission de consulter les archives.
+     */
+    @Journalise(ActeJournalise.CONSULTER_LE_REGISTRE_DES_USAGERS)
+    public Page<VueUsager> rechercherLesArchives(ContexteAutorisation contexte, String terme,
+                                                 Pagination pagination) {
+        contexte.exigerPermission(CONSULTER_LES_ARCHIVES, Role.ROLE_TS_ADMINISTRATION);
+        return depot.rechercher(contexte, terme, pagination,
+                DepotUsagers.Restriction.parmi(archives.archives(contexte.etablissement())))
+                .transformer(GererLesUsagers::versVue);
     }
 
     @Journalise(ActeJournalise.CONSULTER_LE_REGISTRE_DES_USAGERS)

@@ -22,11 +22,17 @@ public record RegleDeConservation(Consignation consignation, IdentifiantValeur c
         }
     }
 
-    /** « 24 mois après Inscription de l'usager », pour le rapport et l'écran. */
+    /** « 24 mois après Inscription de l'usager », pour le rapport et l'écran; « , puis archiver » s'il y a lieu. */
     public String enClair() {
         DureeDeConservation duree = termes.duree();
-        return duree.estEnMois()
+        String enClair = duree.estEnMois()
                 ? "%s après « %s »".formatted(duree.enClair(), termes.pointDeDepart().libelle())
                 : duree.enClair();
+        return termes.aLEcheance() == ActionALEcheance.ARCHIVER ? enClair + ", puis archiver" : enClair;
+    }
+
+    /** Vrai si la version archive le dossier à l'échéance, au lieu de le détruire (ADR-0092). */
+    public boolean archive() {
+        return termes.aLEcheance() == ActionALEcheance.ARCHIVER;
     }
 }

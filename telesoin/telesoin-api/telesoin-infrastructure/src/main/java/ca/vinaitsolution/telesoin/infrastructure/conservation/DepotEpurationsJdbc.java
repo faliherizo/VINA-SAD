@@ -1,10 +1,12 @@
 package ca.vinaitsolution.telesoin.infrastructure.conservation;
 
+import ca.vinaitsolution.telesoin.domain.conservation.ActionALEcheance;
 import ca.vinaitsolution.telesoin.domain.conservation.DecisionDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotEpurations;
 import ca.vinaitsolution.telesoin.domain.conservation.ElementDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.IssueDeLEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.ObjetConserve;
+import ca.vinaitsolution.telesoin.domain.conservation.PaquetScelle;
 import ca.vinaitsolution.telesoin.domain.conservation.PropositionDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.RapportDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.RapportDEpuration.Resultat;
@@ -24,7 +26,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Propositions d'épuration, décisions et rapports d'exécution (Liquibase 082 et 131; ADR-0036, ADR-0091), en ajout
+ * Propositions d'épuration, décisions et rapports d'exécution (Liquibase 082, 131 et 132; ADR-0036, ADR-0091,
+ * ADR-0092), en ajout
  * seul : la décision et le rapport s'ajoutent à la proposition, une fois chacun (clés primaires).
  */
 @Repository
@@ -53,11 +56,12 @@ public class DepotEpurationsJdbc implements DepotEpurations {
         for (int rang = 1; rang <= elements.size(); rang++) {
             ElementDEpuration element = elements.get(rang - 1);
             jdbc.sql("insert into element_d_epuration (proposition, rang, etablissement, objet, usager, echeance, "
-                            + "volume, fondement, categorie_de_piece) values (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                            + "volume, fondement, categorie_de_piece, a_l_echeance) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                     .params(consignation.identifiant(), rang, consignation.etablissement().code(),
                             element.objet().name(), element.usager().orElse(null), element.echeance(),
                             element.volume(), element.fondement(),
-                            element.categorieDePiece().map(IdentifiantValeur::valeur).orElse(null))
+                            element.categorieDePiece().map(IdentifiantValeur::valeur).orElse(null),
+                            element.aLEcheance().name())
                     .update();
         }
     }
@@ -128,12 +132,28 @@ public class DepotEpurationsJdbc implements DepotEpurations {
                 .query((ligne, rang) -> new Resultat(ligne.getInt("rang"), IssueDeLEpuration.valueOf(ligne.getString("issue")),
                         ligne.getString("detail"), Optional.ofNullable(ligne.getObject("instruction", UUID.class)),
                         Optional.ofNullable(ligne.getObject("volume", Long.class)),
-                        effaces(etablissement, proposition, ligne.getInt("rang")))).list();
+                        effaces(etablissement, proposition, ligne.getInt("rang")),
+                        paquet(etablissement, proposition, ligne.getInt("rang"), ligne.getString("issue")))).list();
         return jdbc.sql("select executee_par, debut, fin from rapport_d_epuration where etablissement = ? "
                         + "and proposition = ?")
                 .params(etablissement.code(), proposition)
                 .query((ligne, rang) -> new RapportDEpuration(proposition, etablissement, ligne.getString("executee_par"),
                         Horodatages.depuisBase(ligne, "debut"), Horodatages.depuisBase(ligne, "fin"), resultats))
+                .optional();
+    }
+
+    /** Le paquet d'un dossier archivé (ADR-0092) : inscrit au registre des archives sous le même rang. */
+    private Optional<PaquetScelle> paquet(IdentifiantEtablissement etablissement, UUID proposition, int rang,
+                                          String issue) {
+        if (!IssueDeLEpuration.ARCHIVE.name().equals(issue)) {
+            return Optional.empty();
+        }
+        return jdbc.sql("select identifiant, nom_du_fichier, format, taille, empreinte, chiffre_pour from element_archive "
+                        + "where etablissement = ? and proposition = ? and rang = ?")
+                .params(etablissement.code(), proposition, rang)
+                .query((ligne, numero) -> new PaquetScelle(ligne.getObject("identifiant", UUID.class),
+                        ligne.getString("nom_du_fichier"), ligne.getString("format"), ligne.getLong("taille"),
+                        ligne.getString("empreinte"), Optional.ofNullable(ligne.getString("chiffre_pour"))))
                 .optional();
     }
 
@@ -154,13 +174,14 @@ public class DepotEpurationsJdbc implements DepotEpurations {
     }
 
     private List<ElementDEpuration> elements(IdentifiantEtablissement etablissement, UUID proposition) {
-        return jdbc.sql("select objet, usager, echeance, volume, fondement, categorie_de_piece from element_d_epuration "
-                        + "where etablissement = ? and proposition = ? order by rang")
+        return jdbc.sql("select objet, usager, echeance, volume, fondement, categorie_de_piece, a_l_echeance "
+                        + "from element_d_epuration where etablissement = ? and proposition = ? order by rang")
                 .params(etablissement.code(), proposition)
                 .query((ligne, rang) -> new ElementDEpuration(ObjetConserve.valueOf(ligne.getString("objet")),
                         Optional.ofNullable(ligne.getObject("usager", UUID.class)),
                         ligne.getObject("echeance", LocalDate.class), ligne.getLong("volume"),
                         ligne.getString("fondement"), Optional.ofNullable(ligne.getObject("categorie_de_piece", UUID.class))
-                        .map(IdentifiantValeur::new))).list();
+                        .map(IdentifiantValeur::new), ActionALEcheance.valueOf(ligne.getString("a_l_echeance"))))
+                .list();
     }
 }

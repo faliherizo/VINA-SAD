@@ -313,6 +313,9 @@ public class ConfigurationRoles {
                         "conservation.calendrier.consulter", "conservation.calendrier.administrer",
                         "conservation.gels.gerer", "conservation.epurations.proposer",
                         "conservation.epurations.approuver",
+                        // ADR-0092 : la liste des dossiers archivés, le filtre « archivés » et la relecture de leur
+                        // paquet, journalisée.
+                        "conservation.archives.consulter",
                         // ADR-0037 : l'établissement autorise, refuse et révoque l'accès de soutien.
                         "plateforme.soutien.consulter", "plateforme.soutien.decider",
                         // ADR-0039 : règles de consignation et champs d'exercice des comptes, comme les rôles.

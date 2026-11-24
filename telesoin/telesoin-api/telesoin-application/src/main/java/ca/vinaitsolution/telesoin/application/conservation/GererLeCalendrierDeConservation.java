@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.conservation;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.conservation.ActionALEcheance;
 import ca.vinaitsolution.telesoin.domain.conservation.CalendrierDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.DureeDeConservation;
@@ -19,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -40,22 +42,38 @@ public class GererLeCalendrierDeConservation {
         this.portes = portes;
     }
 
-    /** Une version à consigner; {@code dureeMois} vide et {@code permanente} faux : « à fixer ». */
+    /**
+     * Une version à consigner; {@code dureeMois} vide et {@code permanente} faux : « à fixer ».
+     *
+     * @param aLEcheance détruire ou archiver (ADR-0092); vide : détruire, comme avant l'archivage
+     */
     public record NouvelleRegle(UUID categorie, Integer dureeMois, boolean permanente, PointDeDepart pointDeDepart,
-                                LocalDate enVigueurLe, String referenceDApprobation) {
+                                LocalDate enVigueurLe, String referenceDApprobation, ActionALEcheance aLEcheance) {
+
+        /** Une version qui détruit à l'échéance. */
+        public NouvelleRegle(UUID categorie, Integer dureeMois, boolean permanente, PointDeDepart pointDeDepart,
+                             LocalDate enVigueurLe, String referenceDApprobation) {
+            this(categorie, dureeMois, permanente, pointDeDepart, enVigueurLe, referenceDApprobation, null);
+        }
     }
 
+    /** @param aLEcheance {@code DETRUIRE} ou {@code ARCHIVER} (ADR-0092) */
     public record VueRegle(UUID identifiant, int version, Integer dureeMois, boolean permanente, String dureeEnClair,
                            String pointDeDepart, String pointDeDepartEnClair, LocalDate enVigueurLe,
-                           String referenceDApprobation, String consigneePar, Instant consigneeA) {
+                           String referenceDApprobation, String consigneePar, Instant consigneeA, String aLEcheance,
+                           String aLEcheanceEnClair) {
 
         static VueRegle de(RegleDeConservation regle) {
             TermesDeLaRegle termes = regle.termes();
             return new VueRegle(regle.consignation().identifiant(), regle.version(), termes.duree().mois(),
                     termes.duree().permanente(), termes.duree().enClair(), termes.pointDeDepart().name(),
                     termes.pointDeDepart().libelle(), termes.enVigueurLe(), termes.referenceDApprobation(),
-                    regle.consignation().par(), regle.consignation().a());
+                    regle.consignation().par(), regle.consignation().a(), termes.aLEcheance().name(),
+                    termes.aLEcheance().libelle());
         }
+    }
+
+    public record VueActionALEcheance(String code, String libelle) {
     }
 
     /**
@@ -72,8 +90,9 @@ public class GererLeCalendrierDeConservation {
     public record VuePointDeDepart(String code, String libelle) {
     }
 
+    /** @param actionsALEcheance détruire, archiver (ADR-0092) */
     public record VueCalendrier(List<VueCategorie> categories, List<VuePointDeDepart> pointsDeDepart, String fuseau,
-                                LocalDate aujourdhui) {
+                                LocalDate aujourdhui, List<VueActionALEcheance> actionsALEcheance) {
     }
 
     @Journalise(ActeJournalise.CONSULTER_LA_CONSERVATION)
@@ -88,7 +107,8 @@ public class GererLeCalendrierDeConservation {
                 .filter(vue -> vue.active() || !vue.versions().isEmpty()).toList();
         return new VueCalendrier(categories, Arrays.stream(PointDeDepart.values())
                 .map(point -> new VuePointDeDepart(point.name(), point.libelle())).toList(),
-                horloge.getZone().getId(), aujourdhui);
+                horloge.getZone().getId(), aujourdhui, Arrays.stream(ActionALEcheance.values())
+                .map(action -> new VueActionALEcheance(action.name(), action.libelle())).toList());
     }
 
     @Journalise(ActeJournalise.ADMINISTRER_LA_CONSERVATION)
@@ -102,7 +122,8 @@ public class GererLeCalendrierDeConservation {
         CalendrierDeConservation calendrier = new CalendrierDeConservation(portes.calendrier().de(etablissement));
         RegleDeConservation regle = calendrier.consigner(categorie,
                 new TermesDeLaRegle(new DureeDeConservation(nouvelle.dureeMois(), nouvelle.permanente()),
-                        nouvelle.pointDeDepart(), nouvelle.enVigueurLe(), nouvelle.referenceDApprobation()),
+                        nouvelle.pointDeDepart(), nouvelle.enVigueurLe(), nouvelle.referenceDApprobation(),
+                        Optional.ofNullable(nouvelle.aLEcheance()).orElse(ActionALEcheance.DETRUIRE)),
                 new Consignation(portes.horodatage().nouvelIdentifiant(), etablissement,
                         contexte.identifiantUtilisateur(), portes.horodatage().maintenant()));
         portes.calendrier().ajouter(regle);

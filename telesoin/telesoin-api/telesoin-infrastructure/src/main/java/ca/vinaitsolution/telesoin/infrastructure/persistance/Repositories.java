@@ -1097,6 +1097,36 @@ public final class Repositories {
                 @Param("etablissement") String etablissement,
                 @Param("motif") String motif,
                 Pageable pagination);
+
+        /** La même recherche, hors de ces usagers — les dossiers archivés (ADR-0092). */
+        @Query("""
+                select u from UsagerJpa u
+                where u.etablissement = :etablissement
+                  and (lower(u.nom) like :motif or lower(u.prenom) like :motif
+                       or lower(u.nam) like :motif)
+                  and u.identifiant not in :exclus
+                order by u.nom, u.prenom
+                """)
+        org.springframework.data.domain.Page<UsagerJpa> rechercherHors(
+                @Param("etablissement") String etablissement,
+                @Param("motif") String motif,
+                @Param("exclus") Collection<UUID> exclus,
+                Pageable pagination);
+
+        /** La même recherche, parmi ces usagers seulement — le filtre « archivés » (ADR-0092). */
+        @Query("""
+                select u from UsagerJpa u
+                where u.etablissement = :etablissement
+                  and (lower(u.nom) like :motif or lower(u.prenom) like :motif
+                       or lower(u.nam) like :motif)
+                  and u.identifiant in :retenus
+                order by u.nom, u.prenom
+                """)
+        org.springframework.data.domain.Page<UsagerJpa> rechercherParmi(
+                @Param("etablissement") String etablissement,
+                @Param("motif") String motif,
+                @Param("retenus") Collection<UUID> retenus,
+                Pageable pagination);
     }
 
     /** Registre des établissements : aucune requête n'y filtre par locataire — c'est le registre. */

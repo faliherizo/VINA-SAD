@@ -7,12 +7,15 @@ import { Notifications } from '../../noyau/notifications';
 import {
   CalendrierDeConservation,
   CategorieDeConservation,
+  ActionALEcheance,
   ResumeDEpuration,
   ServiceConservation,
+  VueArchive,
   VueEpuration,
   VueGel,
   bilanEnClair,
   effetDeLaRegle,
+  tailleEnClair,
 } from './service-conservation';
 
 type ModeDeDuree = 'A_FIXER' | 'MOIS' | 'PERMANENTE';
@@ -27,6 +30,10 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
  * quoi; un gel suspend toute épuration de ce qu'il vise; une épuration repère ce qui est échu, est
  * proposée, puis approuvée — par une autre personne que celle qui l'a proposée — avant toute
  * destruction, et laisse un rapport d'exécution. Sans règle fixée, rien n'est détruit.
+ *
+ * <p>Une version du dossier de l'usager peut dire « archiver » à l'échéance (ADR-0092) : le dossier approuvé est
+ * scellé dans un paquet d'archive et passe en lecture seule; la section « Dossiers archivés » le liste et en
+ * relit le paquet.
  */
 @Component({
   selector: 'ts-conservation',
@@ -237,6 +244,9 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                     <p class="ligne__meta">
                       Version {{ regle.version }} en vigueur depuis le {{ regle.enVigueurLe }} :
                       {{ regle.dureeEnClair }} · {{ regle.pointDeDepartEnClair }} · {{ regle.referenceDApprobation }}
+                      @if (regle.aLEcheance === 'ARCHIVER') {
+                        · {{ regle.aLEcheanceEnClair }}
+                      }
                     </p>
                   }
                   <p class="effet">{{ effet(categorie) }}</p>
@@ -292,6 +302,26 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                         }
                       </select>
                     </div>
+                    @if (categorie.objet === 'DOSSIER_DE_L_USAGER') {
+                      <div class="champ">
+                        <label for="regle-echeance">À l’échéance</label>
+                        <select
+                          id="regle-echeance"
+                          class="ts-champ__controle"
+                          name="echeance"
+                          aria-describedby="regle-echeance-aide"
+                          [(ngModel)]="regle.aLEcheance"
+                        >
+                          @for (action of actions(); track action.code) {
+                            <option [value]="action.code">{{ action.libelle }}</option>
+                          }
+                        </select>
+                        <p class="aide" id="regle-echeance-aide">
+                          Archiver scelle le dossier dans un paquet d’archive et le met en lecture seule; il n’est
+                          pas détruit.
+                        </p>
+                      </div>
+                    }
                     <div class="champ">
                       <label for="regle-vigueur">En vigueur le</label>
                       <input id="regle-vigueur" class="ts-champ__controle" type="date" name="vigueur" [(ngModel)]="regle.enVigueurLe" />
@@ -327,7 +357,11 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                         <li>
                           <strong>Version {{ version.version }}</strong>, en vigueur le {{ version.enVigueurLe }} :
                           {{ version.dureeEnClair }} · {{ version.pointDeDepartEnClair }} ·
-                          {{ version.referenceDApprobation }} — consignée par {{ version.consigneePar }}
+                          {{ version.referenceDApprobation }}
+                          @if (version.aLEcheance === 'ARCHIVER') {
+                            · {{ version.aLEcheanceEnClair }}
+                          }
+                          — consignée par {{ version.consigneePar }}
                           le {{ version.consigneeA | date: 'medium' }}
                         </li>
                       }
@@ -535,7 +569,12 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                       — usager {{ element.usager }}
                     }
                   </p>
-                  @if (element.objet === 'PIECES_JOINTES') {
+                  @if (element.aLEcheance === 'ARCHIVER') {
+                    <p class="ligne__meta">
+                      Échu depuis le {{ element.echeance }} · à archiver : le dossier sera scellé dans un paquet
+                      d’archive et mis en lecture seule, sans être détruit
+                    </p>
+                  } @else if (element.objet === 'PIECES_JOINTES') {
                     <p class="ligne__meta">
                       Pièces déposées avant le {{ element.echeance }} · {{ element.volume }} pièce(s) · seules ces
                       pièces seront effacées, le reste du dossier demeure
@@ -551,8 +590,9 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
           @if (epuration.situation === 'EN_ATTENTE' && peutApprouver()) {
             <div class="ts-avis ts-avis--avertissement" role="note">
-              L’approbation détruit aussitôt, de façon définitive, les données des éléments ci-dessus. Chaque
-              élément est revérifié au moment d’agir : un élément gelé ou qui n’est plus échu est épargné.
+              L’approbation détruit aussitôt, de façon définitive, les données des éléments ci-dessus — sauf les
+              dossiers à archiver, scellés puis mis en lecture seule. Chaque élément est revérifié au moment
+              d’agir : un élément gelé ou qui n’est plus échu est épargné.
             </div>
             <form class="formulaire" novalidate (ngSubmit)="approuver(epuration)">
               <label class="case">
@@ -600,6 +640,13 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                     @if ((resultat.volume ?? null) !== null) {
                       <p class="ligne__meta">Volume : {{ resultat.volume }}</p>
                     }
+                    @if (resultat.paquet; as paquet) {
+                      <p class="ligne__meta">
+                        Paquet d’archive « {{ paquet.nomDuFichier }} » · {{ taille(paquet.taille) }} ·
+                        {{ paquet.chiffre ? 'chiffré pour la clé du destinataire' : 'non chiffré' }}
+                      </p>
+                      <p class="ligne__meta">Empreinte SHA-256 : {{ paquet.empreinte }}</p>
+                    }
                     @if (resultat.effaces?.length) {
                       <p class="ligne__meta" [id]="'effaces-' + resultat.rang">Éléments effacés ({{ resultat.effaces?.length }}) :</p>
                       <ul class="effaces" [attr.aria-labelledby]="'effaces-' + resultat.rang">
@@ -616,6 +663,46 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
         </div>
       </section>
     }
+
+    @if (peutConsulterLesArchives()) {
+      <section class="ts-carte" aria-labelledby="titre-archives">
+        <div class="ts-carte__entete">
+          <h2 id="titre-archives">Dossiers archivés</h2>
+        </div>
+        <div class="ts-carte__corps">
+          <p class="aide">
+            Conservation semi-active : un dossier archivé est en lecture seule et retiré des listes courantes
+            (filtre « Dossiers archivés seulement » au registre). Son paquet scellé se télécharge ici; chaque
+            relecture est journalisée. Le versement à BAnQ se fait hors de la plateforme.
+          </p>
+          <ul class="liste">
+            @for (archive of archives(); track archive.usager) {
+              <li class="ligne">
+                <div class="ligne__principal">
+                  <h3 class="ligne__titre">{{ archive.nomAffichage ?? 'Usager ' + archive.usager }}</h3>
+                  <p class="ligne__meta">
+                    Archivé le {{ archive.archiveLe | date: 'medium' }} par {{ archive.archivePar }} ·
+                    {{ archive.formatEnClair }} · {{ taille(archive.taille) }} ·
+                    {{ archive.chiffrePour ? 'chiffré pour la clé ' + archive.chiffrePour : 'non chiffré' }}
+                  </p>
+                  <p class="ligne__meta">Usager {{ archive.usager }} · empreinte SHA-256 : {{ archive.empreinte }}</p>
+                </div>
+                <button
+                  type="button"
+                  class="ts-bouton"
+                  [attr.aria-label]="'Télécharger le paquet d’archive de ' + (archive.nomAffichage ?? archive.usager)"
+                  (click)="telecharger(archive)"
+                >
+                  Télécharger le paquet
+                </button>
+              </li>
+            } @empty {
+              <li class="vide">Aucun dossier n’est archivé.</li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
   `,
 })
 export class Conservation {
@@ -627,6 +714,7 @@ export class Conservation {
   protected readonly gels = signal<readonly VueGel[]>([]);
   protected readonly epurations = signal<readonly ResumeDEpuration[]>([]);
   protected readonly detail = signal<VueEpuration | null>(null);
+  protected readonly archives = signal<readonly VueArchive[]>([]);
   protected readonly edition = signal<string | null>(null);
   protected readonly gelOuvert = signal(false);
   protected readonly leveeOuverte = signal<string | null>(null);
@@ -637,6 +725,10 @@ export class Conservation {
   protected readonly annonce = signal('');
 
   protected readonly categories = computed(() => this.calendrier()?.categories ?? []);
+  protected readonly actions = computed(() => this.calendrier()?.actionsALEcheance ?? []);
+  protected readonly peutConsulterLesArchives = computed(() =>
+    this.contexte.possedeLaPermission('conservation.archives.consulter', 'ROLE_TS_ADMINISTRATION'),
+  );
   protected readonly peutAdministrer = computed(() =>
     this.contexte.possedeLaPermission('conservation.calendrier.administrer', 'ROLE_TS_ADMINISTRATION'),
   );
@@ -650,8 +742,14 @@ export class Conservation {
     this.contexte.possedeLaPermission('conservation.epurations.approuver', 'ROLE_TS_ADMINISTRATION'),
   );
 
-  protected regle: { mode: ModeDeDuree; mois: number | null; pointDeDepart: string; enVigueurLe: string; reference: string } =
-    { mode: 'A_FIXER', mois: null, pointDeDepart: '', enVigueurLe: '', reference: '' };
+  protected regle: {
+    mode: ModeDeDuree;
+    mois: number | null;
+    pointDeDepart: string;
+    enVigueurLe: string;
+    reference: string;
+    aLEcheance: ActionALEcheance;
+  } = { mode: 'A_FIXER', mois: null, pointDeDepart: '', enVigueurLe: '', reference: '', aLEcheance: 'DETRUIRE' };
   protected gel: { portee: 'USAGER' | 'CATEGORIE'; usager: string; categorie: string; motif: string; autorite: string } =
     { portee: 'USAGER', usager: '', categorie: '', motif: '', autorite: '' };
   protected formulaireLevee = { motif: '', autorite: '' };
@@ -665,8 +763,12 @@ export class Conservation {
     return effetDeLaRegle(categorie);
   }
 
-  protected bilan(resume: { detruits: number; epargnes: number; echecs: number }): string {
+  protected bilan(resume: { detruits: number; archives?: number; epargnes: number; echecs: number }): string {
     return bilanEnClair(resume);
+  }
+
+  protected taille(octets: number): string {
+    return tailleEnClair(octets);
   }
 
   protected pointsAdmis(categorie: CategorieDeConservation) {
@@ -690,6 +792,7 @@ export class Conservation {
       pointDeDepart: enVigueur?.pointDeDepart ?? categorie.pointsDeDepartAdmis[0] ?? '',
       enVigueurLe: this.calendrier()?.aujourdhui ?? '',
       reference: '',
+      aLEcheance: enVigueur?.aLEcheance ?? 'DETRUIRE',
     };
     this.erreurRegle.set(null);
     this.edition.set(categorie.identifiant);
@@ -709,6 +812,7 @@ export class Conservation {
         pointDeDepart: this.regle.pointDeDepart,
         enVigueurLe: this.regle.enVigueurLe,
         referenceDApprobation: this.regle.reference.trim(),
+        aLEcheance: categorie.objet === 'DOSSIER_DE_L_USAGER' ? this.regle.aLEcheance : 'DETRUIRE',
       });
     } catch {
       // Le refus du serveur (journal sous 12 mois, date antérieure…) est présenté par l'intercepteur;
@@ -798,8 +902,13 @@ export class Conservation {
       this.erreurDecision.set('Cochez « Je comprends que cette destruction est irréversible » pour approuver.');
       return;
     }
-    await this.decider(() => this.service.approuver(epuration.identifiant, this.decision.motif.trim() || null),
-      'Épuration approuvée et exécutée : le rapport d’exécution est affiché.');
+    const executee = await this.decider(
+      () => this.service.approuver(epuration.identifiant, this.decision.motif.trim() || null),
+      'Épuration approuvée et exécutée : le rapport d’exécution est affiché.',
+    );
+    if (executee) {
+      await this.chargerLesArchives();
+    }
   }
 
   protected async refuser(epuration: VueEpuration): Promise<void> {
@@ -811,15 +920,35 @@ export class Conservation {
       'Épuration refusée : rien n’a été détruit.');
   }
 
-  private async decider(geste: () => Promise<VueEpuration>, message: string): Promise<void> {
+  /** Rend vrai si la décision a été prise : un refus du serveur garde la proposition affichée. */
+  private async decider(geste: () => Promise<VueEpuration>, message: string): Promise<boolean> {
     this.erreurDecision.set(null);
     try {
       this.afficher(await geste());
     } catch {
-      return;
+      return false;
     }
     this.signaler(message);
     await this.chargerLesEpurations();
+    return true;
+  }
+
+  /** Le paquet tel qu'il a été scellé, enregistré sous son nom (ADR-0092). */
+  protected async telecharger(archive: VueArchive): Promise<void> {
+    let paquet: Blob;
+    try {
+      paquet = await this.service.paquet(archive.usager);
+    } catch {
+      // Refus ou paquet altéré : l'intercepteur le dit.
+      return;
+    }
+    const adresse = URL.createObjectURL(paquet);
+    const lien = document.createElement('a');
+    lien.href = adresse;
+    lien.download = archive.nomDuFichier;
+    lien.click();
+    URL.revokeObjectURL(adresse);
+    this.signaler(`Paquet d’archive « ${archive.nomDuFichier} » téléchargé.`);
   }
 
   private afficher(epuration: VueEpuration): void {
@@ -871,7 +1000,8 @@ export class Conservation {
   }
 
   private async toutCharger(): Promise<void> {
-    await Promise.all([this.chargerLeCalendrier(), this.chargerLesGels(), this.chargerLesEpurations()]);
+    await Promise.all([this.chargerLeCalendrier(), this.chargerLesGels(), this.chargerLesEpurations(),
+      this.chargerLesArchives()]);
   }
 
   private async chargerLeCalendrier(): Promise<void> {
@@ -887,6 +1017,17 @@ export class Conservation {
       this.gels.set(await this.service.gels());
     } catch {
       this.gels.set([]);
+    }
+  }
+
+  private async chargerLesArchives(): Promise<void> {
+    if (!this.peutConsulterLesArchives()) {
+      return;
+    }
+    try {
+      this.archives.set(await this.service.archives());
+    } catch {
+      this.archives.set([]);
     }
   }
 

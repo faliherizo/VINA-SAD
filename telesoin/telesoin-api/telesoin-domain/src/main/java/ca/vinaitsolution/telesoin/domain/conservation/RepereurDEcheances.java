@@ -15,6 +15,10 @@ import java.util.stream.Collectors;
  * le sont : la plus longue l'emporte. Le journal ne s'épure que par le début de sa chaîne (ADR-0013) :
  * il ne sait pas épargner l'entrée d'un usager gelé au milieu des autres, et tout gel actif le suspend.
  *
+ * <p>Une seule des règles du dossier dit « archiver » (ADR-0092) et le dossier échu s'archive plutôt que de se
+ * détruire : prudence encore, l'archivage conserve ce que la destruction efface. Un dossier déjà archivé n'est pas
+ * proposé à nouveau; il ne l'est à la destruction que si toutes ses règles en vigueur disent « détruire ».
+ *
  * <p>Les pièces jointes (ADR-0091) se repèrent par catégorie documentaire : les catégories de conservation qui
  * désignent la même catégorie de pièce s'appliquent ensemble, la plus longue l'emporte, et une seule à fixer ou
  * permanente retient toutes ces pièces. Le gel d'un usager retient ses pièces comme son dossier.
@@ -39,8 +43,10 @@ public final class RepereurDEcheances {
             return List.of();
         }
         String fondement = fondement(regles.get());
+        boolean archiver = regles.get().stream().anyMatch(RegleDeConservation::archive);
         List<ElementDEpuration> echus = new ArrayList<>();
         int gelees = 0;
+        int dejaArchives = 0;
         for (FaitsDeLUsager faits : situation.usagers()) {
             Optional<LocalDate> echeance = echeance(faits, regles.get(), situation);
             if (echeance.isEmpty() || !situation.jour().isAfter(echeance.get())) {
@@ -48,12 +54,18 @@ public final class RepereurDEcheances {
             }
             if (situation.gels().stream().anyMatch(gel -> gel.suspendLUsager(faits.usager()))) {
                 gelees++;
+            } else if (archiver && situation.archives().contains(faits.usager())) {
+                dejaArchives++;
             } else {
-                echus.add(ElementDEpuration.dossier(faits.usager(), echeance.get(), fondement));
+                echus.add(archiver ? ElementDEpuration.archivage(faits.usager(), echeance.get(), fondement)
+                        : ElementDEpuration.dossier(faits.usager(), echeance.get(), fondement));
             }
         }
         if (gelees > 0) {
             raisons.add("%d dossier(s) échu(s) retenu(s) par un gel.".formatted(gelees));
+        }
+        if (dejaArchives > 0) {
+            raisons.add("%d dossier(s) échu(s) déjà archivé(s) : en conservation semi-active.".formatted(dejaArchives));
         }
         return echus;
     }

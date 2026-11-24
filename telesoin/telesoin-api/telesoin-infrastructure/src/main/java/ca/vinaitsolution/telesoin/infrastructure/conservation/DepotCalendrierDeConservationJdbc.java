@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.conservation;
 
+import ca.vinaitsolution.telesoin.domain.conservation.ActionALEcheance;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotCalendrierDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.DureeDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.PointDeDepart;
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Versions des règles du calendrier de conservation (Liquibase 082; ADR-0036), en ajout seul : ce
+ * Versions des règles du calendrier de conservation (Liquibase 082 et 132; ADR-0036, ADR-0092), en ajout seul : ce
  * dépôt n'écrit que des insertions, et la base refuse toute modification ou suppression hors de la
  * destruction de fin de contrat.
  */
@@ -40,12 +41,12 @@ public class DepotCalendrierDeConservationJdbc implements DepotCalendrierDeConse
         try {
             jdbc.sql("insert into regle_de_conservation (identifiant, etablissement, categorie_valeur_id, version, "
                             + "duree_mois, permanente, point_de_depart, en_vigueur_le, reference_d_approbation, "
-                            + "consignee_par, consignee_a) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                            + "consignee_par, consignee_a, a_l_echeance) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                     .params(regle.consignation().identifiant(), regle.consignation().etablissement().code(),
                             regle.categorie().valeur(), regle.version(), termes.duree().mois(),
                             termes.duree().permanente(), termes.pointDeDepart().name(), termes.enVigueurLe(),
                             termes.referenceDApprobation(), regle.consignation().par(),
-                            Horodatages.versBase(regle.consignation().a()))
+                            Horodatages.versBase(regle.consignation().a()), termes.aLEcheance().name())
                     .update();
         } catch (DuplicateKeyException concurrente) {
             throw new RegleMetierViolee("Une autre version de cette règle vient d'être consignée : relisez le "
@@ -57,8 +58,8 @@ public class DepotCalendrierDeConservationJdbc implements DepotCalendrierDeConse
     @Transactional(readOnly = true)
     public List<RegleDeConservation> de(IdentifiantEtablissement etablissement) {
         return jdbc.sql("select identifiant, etablissement, categorie_valeur_id, version, duree_mois, permanente, "
-                        + "point_de_depart, en_vigueur_le, reference_d_approbation, consignee_par, consignee_a "
-                        + "from regle_de_conservation where etablissement = ? order by categorie_valeur_id, version")
+                        + "point_de_depart, en_vigueur_le, reference_d_approbation, consignee_par, consignee_a, "
+                        + "a_l_echeance from regle_de_conservation where etablissement = ? order by categorie_valeur_id, version")
                 .params(etablissement.code())
                 .query(DepotCalendrierDeConservationJdbc::versDomaine).list();
     }
@@ -72,6 +73,7 @@ public class DepotCalendrierDeConservationJdbc implements DepotCalendrierDeConse
                 new IdentifiantValeur(ligne.getObject("categorie_valeur_id", UUID.class)), ligne.getInt("version"),
                 new TermesDeLaRegle(new DureeDeConservation(mois, ligne.getBoolean("permanente")),
                         PointDeDepart.valueOf(ligne.getString("point_de_depart")),
-                        ligne.getObject("en_vigueur_le", LocalDate.class), ligne.getString("reference_d_approbation")));
+                        ligne.getObject("en_vigueur_le", LocalDate.class), ligne.getString("reference_d_approbation"),
+                        ActionALEcheance.valueOf(ligne.getString("a_l_echeance"))));
     }
 }

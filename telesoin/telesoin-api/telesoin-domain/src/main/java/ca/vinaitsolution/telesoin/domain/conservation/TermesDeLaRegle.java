@@ -5,21 +5,22 @@ import java.time.LocalDate;
 
 /**
  * Ce que dit une version d'une règle du calendrier : combien de temps, à partir de quoi, depuis
- * quand, et sur la foi de quel calendrier approuvé.
+ * quand, sur la foi de quel calendrier approuvé, et ce qui se fait à l'échéance.
  *
  * @param referenceDApprobation référence du calendrier de conservation approuvé dont la règle est tirée
  *                              (numéro de règle, date d'approbation) : la plateforme applique un
  *                              calendrier, elle ne l'écrit pas
+ * @param aLEcheance            détruire ou archiver (ADR-0092)
  */
 public record TermesDeLaRegle(DureeDeConservation duree, PointDeDepart pointDeDepart, LocalDate enVigueurLe,
-                              String referenceDApprobation) {
+                              String referenceDApprobation, ActionALEcheance aLEcheance) {
 
     public static final int LONGUEUR_DE_LA_REFERENCE = 300;
 
     public TermesDeLaRegle {
-        if (duree == null || pointDeDepart == null || enVigueurLe == null) {
-            throw new RegleMetierViolee("Une règle de conservation porte sa durée, son point de départ et sa date "
-                    + "d'entrée en vigueur.");
+        if (duree == null || pointDeDepart == null || enVigueurLe == null || aLEcheance == null) {
+            throw new RegleMetierViolee("Une règle de conservation porte sa durée, son point de départ, sa date "
+                    + "d'entrée en vigueur et ce qui se fait à l'échéance.");
         }
         if (referenceDApprobation == null || referenceDApprobation.isBlank()) {
             throw new RegleMetierViolee("Indiquez la référence du calendrier approuvé dont la règle est tirée.");
@@ -29,5 +30,11 @@ public record TermesDeLaRegle(DureeDeConservation duree, PointDeDepart pointDeDe
             throw new RegleMetierViolee("La référence d'approbation ne dépasse pas %d caractères."
                     .formatted(LONGUEUR_DE_LA_REFERENCE));
         }
+    }
+
+    /** Une règle qui détruit à l'échéance, comme avant l'archivage. */
+    public TermesDeLaRegle(DureeDeConservation duree, PointDeDepart pointDeDepart, LocalDate enVigueurLe,
+                           String referenceDApprobation) {
+        this(duree, pointDeDepart, enVigueurLe, referenceDApprobation, ActionALEcheance.DETRUIRE);
     }
 }

@@ -543,6 +543,16 @@ public final class DepotsEnMemoire {
                     retenus.size());
         }
 
+        @Override
+        public Page<Usager> rechercher(ContexteAutorisation contexte, String terme, Pagination pagination,
+                                       Restriction restriction) {
+            List<Usager> retenus = contenu.stream()
+                    .filter(usager -> usager.etablissement().equals(contexte.etablissement()))
+                    .filter(usager -> restriction.retient(usager.identifiant()))
+                    .toList();
+            return new Page<>(retenus, pagination.numeroPage(), pagination.taillePage(), retenus.size());
+        }
+
         /** Compte des appels : un écran qui nomme cinquante fils ne doit pas faire cinquante appels. */
         public int interrogationsParIdentifiants;
 

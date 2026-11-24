@@ -15,16 +15,24 @@ import java.util.UUID;
  * documentaire : leur échéance est aussi un seuil — les pièces déposées avant ce jour s'effacent — et leur
  * volume le nombre de pièces visées; le reste du dossier n'est pas touché.
  *
+ * <p>Le dossier d'un usager peut être <strong>archivé</strong> plutôt que détruit (ADR-0092) : l'élément le dit
+ * par {@link #aLEcheance()}, et seule une approbation d'un élément « détruire » ouvre la destruction.
+ *
  * @param categorieDePiece catégorie de pièce jointe visée, pour les pièces jointes seulement
  * @param fondement        les règles du calendrier appliquées, version comprise, telles qu'au rapport
+ * @param aLEcheance       détruire, ou archiver le dossier de l'usager
  */
 public record ElementDEpuration(ObjetConserve objet, Optional<UUID> usager, LocalDate echeance, long volume,
-                                String fondement, Optional<IdentifiantValeur> categorieDePiece) {
+                                String fondement, Optional<IdentifiantValeur> categorieDePiece,
+                                ActionALEcheance aLEcheance) {
 
     public ElementDEpuration {
         if (objet == null || usager == null || echeance == null || fondement == null || fondement.isBlank()
-                || categorieDePiece == null) {
+                || categorieDePiece == null || aLEcheance == null) {
             throw new RegleMetierViolee("Un élément d'épuration dit ce qu'il vise, son échéance et son fondement.");
+        }
+        if (aLEcheance == ActionALEcheance.ARCHIVER && objet != ObjetConserve.DOSSIER_DE_L_USAGER) {
+            throw new RegleMetierViolee("Seul le dossier d'un usager s'archive (ADR-0092).");
         }
         if ((objet == ObjetConserve.JOURNAL_D_UTILISATION) == usager.isPresent()) {
             throw new RegleMetierViolee("Le dossier d'un usager et ses pièces jointes nomment leur usager; le journal "
@@ -38,7 +46,13 @@ public record ElementDEpuration(ObjetConserve objet, Optional<UUID> usager, Loca
         }
     }
 
-    /** Un élément sans catégorie de pièce jointe : le dossier ou le journal. */
+    /** Un élément à détruire. */
+    public ElementDEpuration(ObjetConserve objet, Optional<UUID> usager, LocalDate echeance, long volume,
+                             String fondement, Optional<IdentifiantValeur> categorieDePiece) {
+        this(objet, usager, echeance, volume, fondement, categorieDePiece, ActionALEcheance.DETRUIRE);
+    }
+
+    /** Un élément à détruire sans catégorie de pièce jointe : le dossier ou le journal. */
     public ElementDEpuration(ObjetConserve objet, Optional<UUID> usager, LocalDate echeance, long volume,
                              String fondement) {
         this(objet, usager, echeance, volume, fondement, Optional.empty());
@@ -46,6 +60,18 @@ public record ElementDEpuration(ObjetConserve objet, Optional<UUID> usager, Loca
 
     public static ElementDEpuration dossier(UUID usager, LocalDate echeance, String fondement) {
         return new ElementDEpuration(ObjetConserve.DOSSIER_DE_L_USAGER, Optional.of(usager), echeance, 1, fondement);
+    }
+
+    /** Le dossier de cet usager, à archiver plutôt qu'à détruire (ADR-0092). */
+    public static ElementDEpuration archivage(UUID usager, LocalDate echeance, String fondement) {
+        return new ElementDEpuration(ObjetConserve.DOSSIER_DE_L_USAGER, Optional.of(usager), echeance, 1, fondement,
+                Optional.empty(), ActionALEcheance.ARCHIVER);
+    }
+
+    /** Vrai si l'élément vise le dossier de cet usager, pour en faire ceci à l'échéance. */
+    public boolean viseLeDossier(UUID vise, ActionALEcheance action) {
+        return objet == ObjetConserve.DOSSIER_DE_L_USAGER && aLEcheance == action
+                && usager.filter(vise::equals).isPresent();
     }
 
     public static ElementDEpuration journal(LocalDate seuil, long entrees, String fondement) {

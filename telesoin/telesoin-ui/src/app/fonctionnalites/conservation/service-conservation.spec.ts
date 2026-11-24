@@ -3,7 +3,14 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
-import { CategorieDeConservation, ServiceConservation, VueRegle, bilanEnClair, effetDeLaRegle } from './service-conservation';
+import {
+  CategorieDeConservation,
+  ServiceConservation,
+  VueRegle,
+  bilanEnClair,
+  effetDeLaRegle,
+  tailleEnClair,
+} from './service-conservation';
 
 /**
  * Conservation, gel et épuration (critère 16.19, ADR-0036) : les adresses du serveur, et ce que
@@ -91,6 +98,16 @@ describe('Service de la conservation', () => {
     expect(refus.request.body).toEqual({ motif: 'Non' });
     refus.flush(vue);
     await refusee;
+
+    const archives = service.archives();
+    http.expectOne(urlApi('/api/conservation/archives')).flush([]);
+    expect(await archives).toEqual([]);
+
+    const paquet = service.paquet('u 1');
+    const lecture = http.expectOne(urlApi('/api/conservation/archives/u%201/paquet'));
+    expect(lecture.request.responseType).toBe('blob');
+    lecture.flush(new Blob(['PK']));
+    expect((await paquet).size).toBe(2);
   });
 
   it('dit en clair l’effet de chaque règle : sans durée fixée, rien n’est détruit', () => {
@@ -110,7 +127,17 @@ describe('Service de la conservation', () => {
     expect(effetDeLaRegle({ ...photos, enVigueur: null })).toContain('Durée à fixer');
   });
 
-  it('dit le bilan en mots', () => {
+  it('dit le bilan en mots, les dossiers archivés compris s’il y en a (ADR-0092)', () => {
     expect(bilanEnClair({ detruits: 2, epargnes: 1, echecs: 0 })).toBe('2 détruit(s), 1 épargné(s), 0 échec(s)');
+    expect(bilanEnClair({ detruits: 0, archives: 3, epargnes: 0, echecs: 1 }))
+      .toBe('0 détruit(s), 3 archivé(s), 0 épargné(s), 1 échec(s)');
+  });
+
+  it('dit l’effet d’une règle qui archive, et la taille d’un paquet (ADR-0092)', () => {
+    expect(effetDeLaRegle({ ...dossier, enVigueur: { ...regle, aLEcheance: 'ARCHIVER' } }))
+      .toContain('Archivé 24 mois après la fin du dernier épisode');
+    expect(tailleEnClair(512)).toBe('512 o');
+    expect(tailleEnClair(1536)).toBe('1,5 Ko');
+    expect(tailleEnClair(5 * 1024 * 1024)).toBe('5,0 Mo');
   });
 });

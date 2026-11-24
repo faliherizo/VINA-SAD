@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** Port du registre des usagers. */
 public interface DepotUsagers {
@@ -27,6 +28,37 @@ public interface DepotUsagers {
 
     /** Recherche par nom, prénom ou numéro d'assurance maladie, paginée. */
     Page<Usager> rechercher(ContexteAutorisation contexte, String terme, Pagination pagination);
+
+    /**
+     * La même recherche, restreinte à ces usagers ou hors d'eux — les dossiers archivés, que les listes courantes
+     * écartent et que le filtre « archivés » montre seuls (ADR-0092).
+     */
+    Page<Usager> rechercher(ContexteAutorisation contexte, String terme, Pagination pagination,
+                            Restriction restriction);
+
+    /**
+     * @param usagers les usagers visés
+     * @param parmi   vrai : parmi eux seulement; faux : hors d'eux
+     */
+    record Restriction(Set<IdentifiantUsager> usagers, boolean parmi) {
+
+        public Restriction {
+            usagers = Set.copyOf(usagers);
+        }
+
+        public static Restriction parmi(Set<IdentifiantUsager> usagers) {
+            return new Restriction(usagers, true);
+        }
+
+        public static Restriction hors(Set<IdentifiantUsager> usagers) {
+            return new Restriction(usagers, false);
+        }
+
+        /** Vrai si cet usager est retenu par la restriction. */
+        public boolean retient(IdentifiantUsager usager) {
+            return usagers.contains(usager) == parmi;
+        }
+    }
 
     /**
      * Fiches correspondant à une liste d'identifiants, en une seule interrogation.

@@ -156,6 +156,8 @@ class LecturesJournaliseesArchitectureTest {
     private static final String DENOMBREMENT = "dénombrement agrégé, non nominatif";
     private static final String GARDE = "garde d'accès : refuse ou laisse passer, ne rend aucune donnée";
     private static final String DEFINITION_D_INSTRUMENT = "définition d'un instrument, sans usager";
+    private static final String ARCHIVAGE = "; lue aussi par l'archivage du dossier (ADR-0092), sans personne"
+            + " connectée, sur une épuration dont l'approbation est journalisée";
     private static final String REGISTRE_DES_DONNEES = "registre de l'exploitation : dates, portée et empreintes, "
             + "aucune donnée de l'établissement";
 
@@ -250,6 +252,17 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("TenirLeProfilMedicamenteux.chercherUnProduit", "recherche au catalogue des produits, sans "
                     + "usager"),
             Map.entry("PorteeDuDossier.exigerLAcces", GARDE),
+            // ADR-0092 : les sources du dossier sont lues aussi par l'archivage, sans personne connectée; l'épuration
+            // qui l'ordonne est journalisée à son approbation (APPROUVER_UNE_EPURATION).
+            Map.entry("ConsentementsAuDossier.estLisible", GARDE + ARCHIVAGE),
+            Map.entry("DemandesAuDossier.estLisible", GARDE + ARCHIVAGE),
+            Map.entry("FichesAuDossier.estLisible", GARDE + ARCHIVAGE),
+            Map.entry("InterventionsAuDossier.estLisible", GARDE + ARCHIVAGE),
+            Map.entry("NotesAuDossier.estLisible", GARDE + ARCHIVAGE),
+            Map.entry("PlansAuDossier.estLisible", GARDE + ARCHIVAGE),
+            Map.entry("ConsignesEnVigueurDeLaFiche.de", "consignes en vigueur lues par la chronologie" + ARCHIVAGE),
+            Map.entry("GererLesConsignesDeSecurite.enVigueurPour", "consignes en vigueur lues par la chronologie"
+                    + ARCHIVAGE),
             Map.entry("PorteeDuDossier.exiger", GARDE),
             Map.entry("GererLesTaches.compteurs", DENOMBREMENT),
             Map.entry("ConsulterLaChargeDesTerritoires.consulter", DENOMBREMENT),

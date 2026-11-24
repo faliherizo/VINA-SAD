@@ -3,11 +3,13 @@ package ca.vinaitsolution.telesoin.application.conservation;
 import ca.vinaitsolution.telesoin.application.donnees.DetruireLesDonnees;
 import ca.vinaitsolution.telesoin.application.donnees.VueInstructionDeDestruction;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.conservation.ActionALEcheance;
 import ca.vinaitsolution.telesoin.domain.conservation.ElementDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.EpurateurDuJournal;
 import ca.vinaitsolution.telesoin.domain.conservation.EpurationApprouvee;
 import ca.vinaitsolution.telesoin.domain.conservation.FaitsDUnePiece;
 import ca.vinaitsolution.telesoin.domain.conservation.IssueDeLEpuration;
+import ca.vinaitsolution.telesoin.domain.conservation.PaquetScelle;
 import ca.vinaitsolution.telesoin.domain.conservation.PropositionDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.RapportDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.RapportDEpuration.Resultat;
@@ -17,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.Consignation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -50,6 +53,11 @@ import java.util.stream.Collectors;
  * du moteur ({@link DetruireLesDonnees#detruireDesPiecesSurApprobation}) : la liste des pièces est arrêtée à
  * l'exécution — déposées avant le plus proche des deux seuils, celui de la proposition et celui du calendrier
  * en vigueur —, et le rapport nomme chacune.
+ *
+ * <p>Un dossier que le calendrier dit « à archiver » (ADR-0092) n'est pas détruit : il est scellé dans son paquet
+ * d'archive ({@link ArchivageDesDossiers}) et passe en lecture seule; le rapport nomme l'usager, le paquet et son
+ * empreinte. Il est revérifié à l'approbation comme une destruction : gel posé, règle changée, dossier déjà
+ * archivé ou détruit, et il est épargné.
  */
 public class EpurerSelonLeCalendrier {
 
@@ -60,36 +68,55 @@ public class EpurerSelonLeCalendrier {
     private final PortesDeLaConservation portes;
     private final DetruireLesDonnees destruction;
     private final EpurateurDuJournal epurateur;
+    private final ArchivageDesDossiers archivage;
     private final DepotEtablissements etablissements;
 
-    public EpurerSelonLeCalendrier(PortesDeLaConservation portes, DetruireLesDonnees destruction,
-                                   EpurateurDuJournal epurateur, DepotEtablissements etablissements) {
+    /** Ce qui exécute une épuration approuvée : détruire, épurer le journal, archiver. */
+    public record Executants(DetruireLesDonnees destruction, EpurateurDuJournal epurateur,
+                             ArchivageDesDossiers archivage) {
+    }
+
+    public EpurerSelonLeCalendrier(PortesDeLaConservation portes, Executants executants,
+                                   DepotEtablissements etablissements) {
         this.portes = portes;
-        this.destruction = destruction;
-        this.epurateur = epurateur;
+        this.destruction = executants.destruction();
+        this.epurateur = executants.epurateur();
+        this.archivage = executants.archivage();
         this.etablissements = etablissements;
     }
 
     public record VueResume(UUID identifiant, String proposeePar, Instant proposeeA, int elements, String situation,
                             String situationEnClair, String decideePar, Instant decideeA, long detruits,
-                            long epargnes, long echecs) {
+                            long archives, long epargnes, long echecs) {
     }
 
-    /** @param categorieDePiece catégorie de pièce jointe visée, pour les pièces jointes seulement */
+    /**
+     * @param categorieDePiece catégorie de pièce jointe visée, pour les pièces jointes seulement
+     * @param aLEcheance       {@code DETRUIRE} ou {@code ARCHIVER} (ADR-0092)
+     */
     public record VueElement(int rang, String objet, String objetEnClair, UUID usager, LocalDate echeance,
-                             long volume, String fondement, UUID categorieDePiece) {
+                             long volume, String fondement, UUID categorieDePiece, String aLEcheance,
+                             String aLEcheanceEnClair) {
     }
 
     public record VueDecision(boolean approuvee, String par, Instant a, String motif) {
     }
 
-    /** @param effaces éléments effacés un à un — les pièces jointes, par leur identifiant (ADR-0091) */
+    /**
+     * @param effaces éléments effacés un à un — les pièces jointes, par leur identifiant (ADR-0091)
+     * @param paquet  le paquet d'archive d'un dossier archivé (ADR-0092), {@code null} sinon
+     */
     public record VueResultat(int rang, String issue, String issueEnClair, String detail, UUID instruction,
-                              Long volume, List<UUID> effaces) {
+                              Long volume, List<UUID> effaces, VuePaquet paquet) {
     }
 
-    public record VueRapport(String executeePar, Instant debut, Instant fin, long detruits, long epargnes,
-                             long echecs, List<VueResultat> resultats) {
+    /** Le paquet d'archive scellé : de quoi le relire et en vérifier l'empreinte. */
+    public record VuePaquet(UUID identifiant, String nomDuFichier, String format, long taille, String empreinte,
+                            boolean chiffre) {
+    }
+
+    public record VueRapport(String executeePar, Instant debut, Instant fin, long detruits, long archives,
+                             long epargnes, long echecs, List<VueResultat> resultats) {
     }
 
     public record VueEpuration(UUID identifiant, String proposeePar, Instant proposeeA, String situation,
@@ -200,7 +227,9 @@ public class EpurerSelonLeCalendrier {
                               ZoneId zone) {
         try {
             return switch (element.objet()) {
-                case DOSSIER_DE_L_USAGER -> detruireLeDossier(approbation, rang, element.usager().orElseThrow(), actuel);
+                case DOSSIER_DE_L_USAGER -> element.aLEcheance() == ActionALEcheance.ARCHIVER
+                        ? archiverLeDossier(approbation, rang, element.usager().orElseThrow(), actuel)
+                        : detruireLeDossier(approbation, rang, element.usager().orElseThrow(), actuel);
                 case JOURNAL_D_UTILISATION -> epurerLeJournal(approbation, rang, element, actuel, zone);
                 case PIECES_JOINTES -> effacerLesPieces(approbation, rang, element, actuel, zone);
             };
@@ -224,6 +253,24 @@ public class EpurerSelonLeCalendrier {
                 Optional.of(detruit.identifiant()), detruit.execution().lignesEffacees());
     }
 
+    private Resultat archiverLeDossier(EpurationApprouvee approbation, int rang, UUID usager, Reperage actuel) {
+        if (!actuel.dossierEchu(usager, ActionALEcheance.ARCHIVER)) {
+            return Resultat.epargne(rang, pourquoiPasArchive(approbation.etablissement(), usager));
+        }
+        PaquetScelle paquet = archivage.archiver(approbation, rang, usager).paquet();
+        return Resultat.archive(rang, "Dossier de l'usager %s archivé (conservation semi-active), en lecture seule; "
+                .formatted(usager) + "paquet %s « %s », %s, empreinte SHA-256 %s.".formatted(paquet.identifiant(),
+                paquet.nomDuFichier(), paquet.chiffrePour().map(cle -> "chiffré pour la clé " + cle)
+                        .orElse("non chiffré (aucune clé du destinataire)"), paquet.empreinte()), paquet);
+    }
+
+    private String pourquoiPasArchive(IdentifiantEtablissement etablissement, UUID usager) {
+        if (portes.archives().estArchive(etablissement, new IdentifiantUsager(usager))) {
+            return "Le dossier est déjà archivé : il est en conservation semi-active.";
+        }
+        return pourquoiEpargne(etablissement, usager);
+    }
+
     private String pourquoiEpargne(IdentifiantEtablissement etablissement, UUID usager) {
         if (portes.gels().de(etablissement).stream().anyMatch(gel -> gel.suspendLUsager(usager))) {
             return "Un gel a été posé sur cet usager depuis la proposition : son dossier est conservé.";
@@ -231,8 +278,8 @@ public class EpurerSelonLeCalendrier {
         if (!portes.faits().usagerPresent(etablissement, usager)) {
             return "Le dossier n'existe plus : il a été détruit depuis la proposition.";
         }
-        return "Le dossier n'est plus échu au calendrier en vigueur (règle modifiée, gel de catégorie ou activité "
-                + "nouvelle) : il est conservé.";
+        return "Le dossier n'est plus échu pour ce sort au calendrier en vigueur (règle modifiée, gel de catégorie ou "
+                + "activité nouvelle) : il est conservé.";
     }
 
     private Resultat effacerLesPieces(EpurationApprouvee approbation, int rang, ElementDEpuration element,
@@ -302,7 +349,8 @@ public class EpurerSelonLeCalendrier {
             ElementDEpuration element = elements.get(rang - 1);
             vues.add(new VueElement(rang, element.objet().name(), element.objet().libelle(),
                     element.usager().orElse(null), element.echeance(), element.volume(), element.fondement(),
-                    element.categorieDePiece().map(IdentifiantValeur::valeur).orElse(null)));
+                    element.categorieDePiece().map(IdentifiantValeur::valeur).orElse(null),
+                    element.aLEcheance().name(), element.aLEcheance().libelle()));
         }
         return new VueEpuration(identifiant, proposition.consignation().par(), proposition.consignation().a(),
                 proposition.situation().name(), proposition.situation().libelle(), vues,
@@ -313,11 +361,17 @@ public class EpurerSelonLeCalendrier {
 
     private static VueRapport vueDuRapport(RapportDEpuration rapport) {
         return new VueRapport(rapport.executeePar(), rapport.debut(), rapport.fin(),
-                rapport.compter(IssueDeLEpuration.DETRUIT), rapport.compter(IssueDeLEpuration.EPARGNE),
-                rapport.compter(IssueDeLEpuration.ECHEC), rapport.resultats().stream().map(resultat -> new VueResultat(
-                        resultat.rang(), resultat.issue().name(), resultat.issue().libelle(), resultat.detail(),
-                        resultat.instruction().orElse(null), resultat.volume().orElse(null), resultat.effaces()))
-                        .toList());
+                rapport.compter(IssueDeLEpuration.DETRUIT), rapport.compter(IssueDeLEpuration.ARCHIVE),
+                rapport.compter(IssueDeLEpuration.EPARGNE), rapport.compter(IssueDeLEpuration.ECHEC),
+                rapport.resultats().stream().map(resultat -> new VueResultat(resultat.rang(), resultat.issue().name(),
+                        resultat.issue().libelle(), resultat.detail(), resultat.instruction().orElse(null),
+                        resultat.volume().orElse(null), resultat.effaces(),
+                        resultat.paquet().map(EpurerSelonLeCalendrier::vueDuPaquet).orElse(null))).toList());
+    }
+
+    private static VuePaquet vueDuPaquet(PaquetScelle paquet) {
+        return new VuePaquet(paquet.identifiant(), paquet.nomDuFichier(), paquet.format(), paquet.taille(),
+                paquet.empreinte(), paquet.estChiffre());
     }
 
     private static VueResume resume(PropositionDEpuration proposition, Optional<RapportDEpuration> rapport) {
@@ -327,6 +381,7 @@ public class EpurerSelonLeCalendrier {
                 proposition.decision().map(decision -> decision.par()).orElse(null),
                 proposition.decision().map(decision -> decision.a()).orElse(null),
                 rapport.map(fait -> fait.compter(IssueDeLEpuration.DETRUIT)).orElse(0L),
+                rapport.map(fait -> fait.compter(IssueDeLEpuration.ARCHIVE)).orElse(0L),
                 rapport.map(fait -> fait.compter(IssueDeLEpuration.EPARGNE)).orElse(0L),
                 rapport.map(fait -> fait.compter(IssueDeLEpuration.ECHEC)).orElse(0L));
     }

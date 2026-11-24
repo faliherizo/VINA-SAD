@@ -10,6 +10,7 @@ import {
   CalendrierDeConservation,
   CategorieDeConservation,
   ResumeDEpuration,
+  VueArchive,
   VueEpuration,
   VueGel,
   VueRegle,
@@ -22,7 +23,14 @@ describe('Conservation et épuration', () => {
   let notifications: Notifications;
   let permis: boolean;
   let ecran: {
-    regle: { mode: string; mois: number | null; pointDeDepart: string; enVigueurLe: string; reference: string };
+    regle: {
+      mode: string;
+      mois: number | null;
+      pointDeDepart: string;
+      enVigueurLe: string;
+      reference: string;
+      aLEcheance: string;
+    };
     gel: { portee: string; usager: string; categorie: string; motif: string; autorite: string };
     formulaireLevee: { motif: string; autorite: string };
     decision: { compris: boolean; motif: string };
@@ -44,12 +52,14 @@ describe('Conservation et épuration', () => {
     voir(resume: ResumeDEpuration): Promise<void>;
     approuver(epuration: VueEpuration): Promise<void>;
     refuser(epuration: VueEpuration): Promise<void>;
+    telecharger(archive: VueArchive): Promise<void>;
   };
 
   const adresses = {
     calendrier: urlApi('/api/conservation/calendrier'),
     gels: urlApi('/api/conservation/gels'),
     epurations: urlApi('/api/conservation/epurations'),
+    archives: urlApi('/api/conservation/archives'),
   };
   const usager = '9629ae7d-c43e-47d5-bb40-74b3af9d01a8';
   const regle: VueRegle = {
@@ -124,7 +134,15 @@ describe('Conservation et épuration', () => {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
 
-  async function creer(lecture: { calendrier?: unknown; gels?: unknown; epurations?: unknown; panne?: boolean } = {}): Promise<void> {
+  const archive: VueArchive = {
+    usager, nomAffichage: 'Tremblay, Rita', archiveLe: '2026-11-19T11:00:00Z', archivePar: 'admin.b', epuration: 'e4',
+    nomDuFichier: 'dossier-rita.zip', format: 'ARCHIVE', formatEnClair: 'Archive ZIP : document PDF lisible',
+    taille: 2048, empreinte: 'ab'.repeat(32), chiffrePour: null,
+  };
+
+  async function creer(
+    lecture: { calendrier?: unknown; gels?: unknown; epurations?: unknown; archives?: unknown; panne?: boolean } = {},
+  ): Promise<void> {
     TestBed.configureTestingModule({ imports: [Conservation], providers: [provideHttpClient(), provideHttpClientTesting()] });
     serveur = TestBed.inject(HttpTestingController);
     notifications = TestBed.inject(Notifications);
@@ -145,6 +163,9 @@ describe('Conservation et épuration', () => {
     servir(adresses.calendrier, lecture.calendrier ?? calendrier);
     servir(adresses.gels, lecture.gels ?? [gelActif, gelLeve]);
     servir(adresses.epurations, lecture.epurations ?? [resume]);
+    if (permis) {
+      servir(adresses.archives, lecture.archives ?? [archive]);
+    }
     await stabiliser();
   }
 
@@ -193,7 +214,10 @@ describe('Conservation et épuration', () => {
     ecran.ouvrirLaRegle(dossier);
     await stabiliser();
     expect(ecran.edition()).toBe('c-dossier');
-    expect(ecran.regle).toEqual({ mode: 'MOIS', mois: 120, pointDeDepart: 'FIN_DU_DERNIER_EPISODE', enVigueurLe: '2026-11-19', reference: '' });
+    expect(ecran.regle).toEqual({
+      mode: 'MOIS', mois: 120, pointDeDepart: 'FIN_DU_DERNIER_EPISODE', enVigueurLe: '2026-11-19', reference: '',
+      aLEcheance: 'DETRUIRE',
+    });
 
     ecran.regle.mois = 0;
     await ecran.consignerLaRegle(dossier);
@@ -217,7 +241,7 @@ describe('Conservation et épuration', () => {
     const envoi = serveur.expectOne((r) => r.url === adresses.calendrier && r.method === 'POST');
     expect(envoi.request.body).toEqual({
       categorie: 'c-dossier', dureeMois: 60, permanente: false, pointDeDepart: 'INSCRIPTION', enVigueurLe: '2026-12-01',
-      referenceDApprobation: 'Règle 4.2',
+      referenceDApprobation: 'Règle 4.2', aLEcheance: 'DETRUIRE',
     });
     envoi.flush({ identifiant: 'r2' });
     await new Promise((resolution) => setTimeout(resolution, 0));
@@ -235,7 +259,10 @@ describe('Conservation et épuration', () => {
     expect(ecran.edition()).toBeNull();
 
     ecran.ouvrirLaRegle(journal);
-    expect(ecran.regle).toEqual({ mode: 'A_FIXER', mois: null, pointDeDepart: 'DATE_DE_L_ENTREE', enVigueurLe: '2026-11-19', reference: '' });
+    expect(ecran.regle).toEqual({
+      mode: 'A_FIXER', mois: null, pointDeDepart: 'DATE_DE_L_ENTREE', enVigueurLe: '2026-11-19', reference: '',
+      aLEcheance: 'DETRUIRE',
+    });
     ecran.regle.reference = 'R';
     const consignation = ecran.consignerLaRegle(journal);
     const envoi = serveur.expectOne((r) => r.url === adresses.calendrier && r.method === 'POST');
@@ -358,6 +385,8 @@ describe('Conservation et épuration', () => {
     envoi.flush(executee);
     await new Promise((resolution) => setTimeout(resolution, 0));
     serveur.expectOne(adresses.epurations).flush([resume]);
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne(adresses.archives).error(new ProgressEvent('panne'));
     await approbation;
     await stabiliser();
     expect(texte()).toContain('Rapport d’exécution');
@@ -448,5 +477,110 @@ describe('Conservation et épuration', () => {
     serveur.expectOne(urlApi('/api/conservation/epurations/e1')).error(new ProgressEvent('panne'));
     await lecture;
     expect(ecran.detail()).toBeNull();
+  });
+  it('ADR-0092 : une version du dossier dit « archiver »; l’écran le montre et l’envoie', async () => {
+    const archivee: VueRegle = { ...regle, aLEcheance: 'ARCHIVER', aLEcheanceEnClair: 'Archiver (conservation semi-active)' };
+    const dossierArchive: CategorieDeConservation = { ...dossier, enVigueur: archivee, versions: [archivee] };
+    await creer({
+      calendrier: {
+        ...calendrier, categories: [dossierArchive, journal],
+        actionsALEcheance: [{ code: 'DETRUIRE', libelle: 'Détruire' }, { code: 'ARCHIVER', libelle: 'Archiver' }],
+      },
+    });
+    expect(texte()).toContain('Archivé 120 mois après la fin du dernier épisode');
+    expect(texte()).toContain('· Archiver (conservation semi-active)');
+
+    ecran.ouvrirLaRegle(dossierArchive);
+    await stabiliser();
+    expect(ecran.regle.aLEcheance).toBe('ARCHIVER');
+    expect(texte()).toContain('À l’échéance');
+    ecran.regle.reference = 'Règle 4.3';
+    const consignation = ecran.consignerLaRegle(dossierArchive);
+    const envoi = serveur.expectOne((r) => r.url === adresses.calendrier && r.method === 'POST');
+    expect(envoi.request.body.aLEcheance).toBe('ARCHIVER');
+    envoi.flush({}, { status: 422, statusText: 'Unprocessable' });
+    await consignation;
+
+    ecran.ouvrirLaRegle(journal);
+    ecran.regle.aLEcheance = 'ARCHIVER';
+    ecran.regle.reference = 'R';
+    const journalEnvoye = ecran.consignerLaRegle(journal);
+    const corps = serveur.expectOne((r) => r.url === adresses.calendrier && r.method === 'POST');
+    expect(corps.request.body.aLEcheance).withContext('seul le dossier s’archive').toBe('DETRUIRE');
+    corps.flush({}, { status: 422, statusText: 'Unprocessable' });
+    await journalEnvoye;
+  });
+
+  it('ADR-0092 : un dossier à archiver, puis son paquet nommé au rapport', async () => {
+    const aArchiver: VueEpuration = {
+      ...enAttente, identifiant: 'e4',
+      elements: [{ rang: 1, objet: 'DOSSIER_DE_L_USAGER', objetEnClair: 'Dossier de l’usager', usager,
+        echeance: '2022-01-01', volume: 1, fondement: 'version 1 : 24 mois, puis archiver', aLEcheance: 'ARCHIVER',
+        aLEcheanceEnClair: 'Archiver (conservation semi-active)' }],
+    };
+    await creer();
+    const lecture = ecran.voir({ ...resume, identifiant: 'e4' });
+    serveur.expectOne(urlApi('/api/conservation/epurations/e4')).flush(aArchiver);
+    await lecture;
+    await stabiliser();
+    expect(texte()).toContain('à archiver : le dossier sera scellé dans un paquet');
+    expect(texte()).toContain('sauf les dossiers à archiver');
+
+    const executeeLue = ecran.voir({ ...resume, identifiant: 'e4' });
+    serveur.expectOne(urlApi('/api/conservation/epurations/e4')).flush({
+      ...aArchiver, situation: 'APPROUVEE', situationEnClair: 'Approuvée et exécutée',
+      decision: { approuvee: true, par: 'admin.b', a: '2026-11-19T11:00:00Z', motif: null },
+      rapport: {
+        executeePar: 'admin.b', debut: '2026-11-19T11:00:00Z', fin: '2026-11-19T11:00:02Z', detruits: 0, archives: 1,
+        epargnes: 0, echecs: 0, resultats: [{ rang: 1, issue: 'ARCHIVE', issueEnClair: 'Archivé',
+          detail: `Dossier de l’usager ${usager} archivé`, instruction: null, volume: null,
+          paquet: { identifiant: 'p1', nomDuFichier: 'dossier.zip.gpg', format: 'ARCHIVE', taille: 3 * 1024 * 1024,
+            empreinte: 'cd'.repeat(32), chiffre: true } }],
+      },
+    });
+    await executeeLue;
+    await stabiliser();
+    expect(texte()).toContain('0 détruit(s), 1 archivé(s), 0 épargné(s), 0 échec(s)');
+    expect(texte()).toContain('Paquet d’archive « dossier.zip.gpg » · 3,0 Mo · chiffré pour la clé du destinataire');
+    expect(texte()).toContain(`Empreinte SHA-256 : ${'cd'.repeat(32)}`);
+  });
+
+  it('ADR-0092 : liste les dossiers archivés et en télécharge le paquet', async () => {
+    await creer({ archives: [archive, { ...archive, usager: 'u2', nomAffichage: null, chiffrePour: 'A'.repeat(40), taille: 300 }] });
+    expect(texte()).toContain('Dossiers archivés');
+    expect(texte()).toContain('Tremblay, Rita');
+    expect(texte()).toContain('2,0 Ko');
+    expect(texte()).toContain('Usager u2');
+    expect(texte()).toContain(`chiffré pour la clé ${'A'.repeat(40)}`);
+    expect(texte()).toContain('300 o');
+
+    const lien = document.createElement('a');
+    spyOn(lien, 'click');
+    spyOn(document, 'createElement').and.returnValue(lien);
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:paquet');
+    spyOn(URL, 'revokeObjectURL');
+    const telechargement = ecran.telecharger(archive);
+    serveur.expectOne(urlApi(`/api/conservation/archives/${usager}/paquet`)).flush(new Blob(['PK']));
+    await telechargement;
+    expect(lien.download).toBe('dossier-rita.zip');
+    expect(lien.click).toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:paquet');
+    expect(notifications.succes).toHaveBeenCalledWith('Paquet d’archive « dossier-rita.zip » téléchargé.');
+
+    const refuse = ecran.telecharger(archive);
+    serveur.expectOne(urlApi(`/api/conservation/archives/${usager}/paquet`))
+      .flush(new Blob(['refus']), { status: 403, statusText: 'Forbidden' });
+    await refuse;
+    expect(lien.click).toHaveBeenCalledTimes(1);
+  });
+
+  it('ADR-0092 : sans archive, la section le dit; sans permission, elle n’est pas offerte', async () => {
+    await creer({ archives: [] });
+    expect(texte()).toContain('Aucun dossier n’est archivé.');
+  });
+
+  it('ADR-0092 : une liste des archives illisible reste vide', async () => {
+    await creer({ panne: true });
+    expect(texte()).toContain('Aucun dossier n’est archivé.');
   });
 });

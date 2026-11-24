@@ -1,7 +1,8 @@
 import { Page, Route } from '@playwright/test';
 
 /**
- * Doublure de la conservation, des gels et des épurations (lot TI 9, critère 16.19, ADR-0036, ADR-0091) : les
+ * Doublure de la conservation, des gels, des épurations et des archives (lot TI 9, critère 16.19, ADR-0036, ADR-0091,
+ * ADR-0092) : les
  * deux catégories semées par le serveur et une catégorie des pièces jointes « Photos cliniques » administrée par
  * l'établissement, sans durée fixée (« à fixer », rien n'est détruit), un
  * historique propre à la page que les gestes allongent, et une épuration en attente proposée par
@@ -9,7 +10,8 @@ import { Page, Route } from '@playwright/test';
  *
  * <p>Les règles sont celles du domaine : le journal se conserve au moins 12 mois; un gel se lève une
  * fois; celui qui propose une épuration ne l'approuve pas; une épuration ne se décide qu'une fois;
- * un refus exige son motif.
+ * un refus exige son motif; seul le dossier de l'usager s'archive à l'échéance. Un dossier déjà archivé se liste
+ * et son paquet se télécharge, tel qu'il a été scellé.
  */
 
 interface Regle {
@@ -24,6 +26,8 @@ interface Regle {
   referenceDApprobation: string;
   consigneePar: string;
   consigneeA: string;
+  aLEcheance: 'DETRUIRE' | 'ARCHIVER';
+  aLEcheanceEnClair: string;
 }
 
 interface Categorie {
@@ -61,6 +65,14 @@ const POINTS_DE_DEPART = [
 
 /** Les deux photos cliniques échues que l'épuration des pièces efface, et elles seules (ADR-0091). */
 export const PIECES_ECHUES = ['00000131-0000-4000-8000-000000000001', '00000131-0000-4000-8000-000000000002'];
+
+const ACTIONS = [
+  { code: 'DETRUIRE', libelle: 'Détruire' },
+  { code: 'ARCHIVER', libelle: 'Archiver (conservation semi-active)' },
+] as const;
+
+/** Le dossier déjà archivé, et le nom de son paquet (ADR-0092). */
+export const DOSSIER_ARCHIVE = { usager: '00000132-0000-4000-8000-000000000001', paquet: 'dossier-00000132.zip' };
 
 const USAGER = '9629ae7d-c43e-47d5-bb40-74b3af9d01a8';
 const AUJOURDHUI = '2026-11-19';
@@ -112,11 +124,11 @@ export async function simulerLaConservation(page: Page): Promise<void> {
     if (route.request().method() !== 'POST') {
       await route.fulfill({ json: {
         categories: categories.map((categorie) => ({ ...categorie, enVigueur: categorie.versions[0] ?? null })),
-        pointsDeDepart: POINTS_DE_DEPART, fuseau: 'America/Toronto', aujourdhui: AUJOURDHUI,
+        pointsDeDepart: POINTS_DE_DEPART, fuseau: 'America/Toronto', aujourdhui: AUJOURDHUI, actionsALEcheance: ACTIONS,
       } });
       return;
     }
-    const corps = route.request().postDataJSON() as { categorie: string; dureeMois: number | null; permanente: boolean; pointDeDepart: string; enVigueurLe: string; referenceDApprobation: string };
+    const corps = route.request().postDataJSON() as { categorie: string; dureeMois: number | null; permanente: boolean; pointDeDepart: string; enVigueurLe: string; referenceDApprobation: string; aLEcheance?: 'DETRUIRE' | 'ARCHIVER' };
     const categorie = categories.find((candidate) => candidate.identifiant === corps.categorie);
     if (!categorie) {
       await probleme(route, 404, 'Aucune catégorie de conservation sous cet identifiant.');
@@ -134,6 +146,11 @@ export async function simulerLaConservation(page: Page): Promise<void> {
       await probleme(route, 422, 'Le journal d’utilisation se conserve au moins 12 mois (Contrat 10.12.01, Devis 16.14).');
       return;
     }
+    const aLEcheance = corps.aLEcheance ?? 'DETRUIRE';
+    if (aLEcheance === 'ARCHIVER' && categorie.objet !== 'DOSSIER_DE_L_USAGER') {
+      await probleme(route, 422, 'Seul le dossier d’un usager s’archive à l’échéance (ADR-0092).');
+      return;
+    }
     compteur++;
     categorie.versions.unshift({
       identifiant: `00000082-0000-4000-8000-${String(compteur).padStart(12, '0')}`, version: categorie.versions.length + 1,
@@ -141,7 +158,8 @@ export async function simulerLaConservation(page: Page): Promise<void> {
       pointDeDepart: corps.pointDeDepart,
       pointDeDepartEnClair: POINTS_DE_DEPART.find((point) => point.code === corps.pointDeDepart)!.libelle,
       enVigueurLe: corps.enVigueurLe, referenceDApprobation: corps.referenceDApprobation.trim(),
-      consigneePar: PERSONNE, consigneeA: '2026-11-19T15:00:00Z',
+      consigneePar: PERSONNE, consigneeA: '2026-11-19T15:00:00Z', aLEcheance,
+      aLEcheanceEnClair: ACTIONS.find((action) => action.code === aLEcheance)!.libelle,
     });
     await route.fulfill({ status: 201, json: { identifiant: String(compteur), message: 'Version consignée.' } });
   });
@@ -230,6 +248,22 @@ export async function simulerLaConservation(page: Page): Promise<void> {
       ],
     };
     await route.fulfill({ json: vue() });
+  });
+
+  await page.route('**/api/conservation/archives', async (route) => {
+    await route.fulfill({ json: [{
+      usager: DOSSIER_ARCHIVE.usager, nomAffichage: 'Gagnon, Robert', archiveLe: '2026-11-18T16:30:00Z',
+      archivePar: PERSONNE, epuration: '00000132-0000-4000-8000-0000000000e2', nomDuFichier: DOSSIER_ARCHIVE.paquet,
+      format: 'ARCHIVE', formatEnClair: 'Archive ZIP : document PDF lisible, JSON par rubrique, manifeste',
+      taille: 18432, empreinte: 'ab'.repeat(32), chiffrePour: null,
+    }] });
+  });
+
+  await page.route('**/api/conservation/archives/*/paquet', async (route) => {
+    await route.fulfill({
+      status: 200, contentType: 'application/zip', body: Buffer.from('PK\u0003\u0004'),
+      headers: { 'Content-Disposition': `attachment; filename="${DOSSIER_ARCHIVE.paquet}"` },
+    });
   });
 
   await page.route('**/api/conservation/epurations/*/refus', async (route) => {

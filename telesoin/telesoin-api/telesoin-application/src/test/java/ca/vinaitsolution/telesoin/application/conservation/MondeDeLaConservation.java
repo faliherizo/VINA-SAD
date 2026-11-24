@@ -1,10 +1,23 @@
 package ca.vinaitsolution.telesoin.application.conservation;
 
+import ca.vinaitsolution.telesoin.application.chronologie.ConsulterLeDossierChronologique;
+import ca.vinaitsolution.telesoin.application.chronologie.ExporterLeDossier;
+import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.EntrepotDeDocumentsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.InterfacesEnMemoire;
 import ca.vinaitsolution.telesoin.application.donnees.ComptesSubsistants;
 import ca.vinaitsolution.telesoin.application.donnees.DetruireLesDonnees;
 import ca.vinaitsolution.telesoin.application.donnees.Horodatage;
 import ca.vinaitsolution.telesoin.application.donnees.PortesDeLaDestruction;
+import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
+import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
+import ca.vinaitsolution.telesoin.domain.conservation.DepotArchives;
+import ca.vinaitsolution.telesoin.domain.conservation.DossierArchive;
+import ca.vinaitsolution.telesoin.domain.conservation.EntrepotDesArchives;
+import ca.vinaitsolution.telesoin.domain.conservation.FormatDuPaquetDArchive;
+import ca.vinaitsolution.telesoin.domain.conservation.ProducteurDuPaquetDArchive;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotCalendrierDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotEpurations;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotGelsDeConservation;
@@ -18,7 +31,12 @@ import ca.vinaitsolution.telesoin.domain.conservation.ObjetConserve;
 import ca.vinaitsolution.telesoin.domain.conservation.PropositionDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.RapportDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.RegleDeConservation;
+import ca.vinaitsolution.telesoin.domain.donnees.ArchiveChiffree;
+import ca.vinaitsolution.telesoin.domain.donnees.ChiffrementDuPaquet;
+import ca.vinaitsolution.telesoin.domain.donnees.ChiffreurDArchive;
+import ca.vinaitsolution.telesoin.domain.donnees.CleEnregistree;
 import ca.vinaitsolution.telesoin.domain.donnees.Conservation;
+import ca.vinaitsolution.telesoin.domain.donnees.DepotClesDuDestinataire;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotDestructions;
 import ca.vinaitsolution.telesoin.domain.donnees.Effacement;
 import ca.vinaitsolution.telesoin.domain.donnees.EffaceurDeDonnees;
@@ -30,6 +48,8 @@ import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.journal.TeteDeChaine;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -37,6 +57,13 @@ import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.domain.tenant.EtatDuTenant;
+import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.io.FilterOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -94,24 +121,72 @@ public final class MondeDeLaConservation {
     public final Map<UUID, JournalDEffacement> effacements = new HashMap<>();
     public final Map<IdentifiantEtablissement, Etablissement> etablissements = new LinkedHashMap<>();
     public boolean effaceurEnPanne;
+    /** Les dossiers archivés (ADR-0092). */
+    public final List<DossierArchive> archives = new ArrayList<>();
+    /** Le registre des usagers, que l'export du dossier lit. */
+    public final DepotsEnMemoire.Usagers registre = new DepotsEnMemoire.Usagers();
+    /** L'entrepôt des documents, où le paquet d'archive est rangé. */
+    public final EntrepotDeDocumentsEnMemoire entrepot = new EntrepotDeDocumentsEnMemoire();
+    /** Les clés du destinataire enregistrées (ADR-0083). */
+    public final List<CleEnregistree> cles = new ArrayList<>();
+    /** L'export du dossier échoue, pour éprouver le rapport. */
+    public boolean exportEnPanne;
 
     public final PortesDeLaConservation portes;
     public final DetruireLesDonnees destruction;
     public final GererLeCalendrierDeConservation calendrier;
     public final GererLesGelsDeConservation gelsDeConservation;
     public final EpurerSelonLeCalendrier epurer;
+    public final ArchivageDesDossiers archivage;
+    public final ConsulterLesArchives consulterLesArchives;
+    public final DepotArchives depotArchives = new Archives();
+    public final DepotClesDuDestinataire depotCles = new Cles();
+    private final InterfacesEnMemoire.Chiffrement chiffrement = new InterfacesEnMemoire.Chiffrement();
+    /** L'entrepôt des archives : celui des documents, chiffré au repos, comme l'adaptateur réel. */
+    public final EntrepotDesArchives entrepotDesArchives = new EntrepotDesArchives() {
+        @Override
+        public void deposer(IdentifiantEtablissement etablissement, UUID usager, UUID paquet, byte[] octets) {
+            entrepot.deposer(etablissement, new IdentifiantUsager(usager), paquet,
+                    chiffrement.chiffrer(etablissement, octets));
+        }
+
+        @Override
+        public byte[] lire(IdentifiantEtablissement etablissement, UUID usager, UUID paquet) {
+            return chiffrement.dechiffrer(etablissement, entrepot.lire(etablissement, new IdentifiantUsager(usager),
+                    paquet));
+        }
+    };
+
+    /** Le paquet d'archive par l'export du dossier, au format ZIP, comme l'adaptateur réel. */
+    public static ProducteurDuPaquetDArchive producteur(ExporterLeDossier export) {
+        return (approbation, usager) -> {
+            PaquetDuDossier paquet = export.archiver(approbation, new IdentifiantUsager(usager),
+                    FormatDuDossierExporte.ARCHIVE);
+            return new ProducteurDuPaquetDArchive.PaquetEnClair(paquet.nomDeFichier(), paquet.octets(),
+                    FormatDuPaquetDArchive.ARCHIVE);
+        };
+    }
 
     public MondeDeLaConservation() {
         Horodatage horodatage = new Horodatage(HORLOGE,
                 () -> UUID.fromString("00000000-0000-4000-8000-%012d".formatted(compteur.incrementAndGet())),
                 etablissement -> HORLOGE);
         portes = new PortesDeLaConservation(new Calendrier(), new Gels(), new Epurations(), new Faits(),
-                etablissement -> etablissement.equals(ICI) ? List.copyOf(categories) : List.of(), horodatage);
+                etablissement -> etablissement.equals(ICI) ? List.copyOf(categories) : List.of(), horodatage,
+                depotArchives);
         destruction = new DetruireLesDonnees(new Etablissements(), new Contrats(),
                 new PortesDeLaDestruction(new Registre(), new Effaceur(), new Comptes()), horodatage);
         calendrier = new GererLeCalendrierDeConservation(portes);
         gelsDeConservation = new GererLesGelsDeConservation(portes);
-        epurer = new EpurerSelonLeCalendrier(portes, destruction, new Epurateur(), new Etablissements());
+        archivage = new ArchivageDesDossiers(producteur(exportDuDossier()), new ArchivageDesDossiers.Scellement(
+                depotCles, new Chiffreur()), new ArchivageDesDossiers.Rangement(entrepotDesArchives, depotArchives),
+                horodatage);
+        consulterLesArchives = new ConsulterLesArchives(depotArchives, (contexte, visees) -> registre
+                .parIdentifiants(contexte, visees.stream().map(IdentifiantUsager::new).toList()).stream()
+                .collect(java.util.stream.Collectors.toMap(usager -> usager.identifiant().valeur(), Usager::nomAffichage)),
+                entrepotDesArchives);
+        epurer = new EpurerSelonLeCalendrier(portes, new EpurerSelonLeCalendrier.Executants(destruction,
+                new Epurateur(), archivage), new Etablissements());
         etablissements.put(ICI, new Etablissement(ICI, "Capitale-Nationale", EtatDuTenant.ACTIF,
                 Instant.parse("2020-01-01T00:00:00Z"), "exploitation"));
         etablissements.put(AILLEURS, new Etablissement(AILLEURS, "Abitibi", EtatDuTenant.CLOTURE,
@@ -128,11 +203,40 @@ public final class MondeDeLaConservation {
 
     /** Un usager de l'établissement, inscrit ce jour-là (midi au fuseau de l'établissement). */
     public UUID inscrire(LocalDate jour) {
-        UUID usager = UUID.randomUUID();
         Instant inscription = jour.atTime(12, 0).atZone(HORLOGE.getZone()).toInstant();
+        Usager inscrit = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("TREL48531216"),
+                "Tremblay", "Rita", LocalDate.of(1948, 5, 31), null, null), SourceUsager.SAISIE_MANUELLE, inscription,
+                "inscription");
+        registre.enregistrer(inscrit);
+        UUID usager = inscrit.identifiant().valeur();
         usagers.computeIfAbsent(ICI, cle -> new LinkedHashMap<>())
                 .put(usager, new FaitsDeLUsager(usager, inscription, inscription, Optional.empty()));
         return usager;
+    }
+
+    /** L'export du dossier, sans source : le paquet nomme l'usager, et ses octets disent son format. */
+    public ExporterLeDossier exportDuDossier() {
+        List<ProducteurDuPaquetDuDossier> producteurs = java.util.Arrays.stream(FormatDuDossierExporte.values())
+                .<ProducteurDuPaquetDuDossier>map(format -> new ProducteurDuPaquetDuDossier() {
+                    @Override
+                    public FormatDuDossierExporte format() {
+                        return format;
+                    }
+
+                    @Override
+                    public PaquetDuDossier produire(ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte dossier) {
+                        if (exportEnPanne) {
+                            throw new IllegalStateException("export en panne");
+                        }
+                        byte[] octets = (format + ":" + dossier.entete().usager().identifiant().valeur())
+                                .getBytes(StandardCharsets.UTF_8);
+                        return new PaquetDuDossier("dossier-" + dossier.entete().usager().identifiant().valeur()
+                                + ".zip", octets, ArchivageDesDossiers.sha256(octets));
+                    }
+                }).toList();
+        return new ExporterLeDossier(new ConsulterLeDossierChronologique.Sources(List.of(), List.of()),
+                new ConsulterLeDossierChronologique.Acces(registre, null, etablissement -> HORLOGE,
+                        contexte -> module -> true), producteurs);
     }
 
     /** Une photo clinique jointe au dossier de l'usager ce jour-là (midi au fuseau de l'établissement). */
@@ -342,6 +446,81 @@ public final class MondeDeLaConservation {
             return consigner.apply(new Effacement(List.of(new OperationDEffacement("usager", 1,
                     new Empreinte("e".repeat(64)), 0), new OperationDEffacement("mesure", 4, new Empreinte("f".repeat(64)), 0)),
                     List.of(new Conservation("journal_utilisation", "chaîne")), HORLOGE.instant(), HORLOGE.instant()));
+        }
+    }
+
+    private final class Archives implements DepotArchives {
+        @Override
+        public void archiver(DossierArchive archive) {
+            if (de(archive.consignation().etablissement(), archive.usager()).isPresent()) {
+                throw new RegleMetierViolee("Le dossier de cet usager est déjà archivé.");
+            }
+            archives.add(archive);
+        }
+
+        @Override
+        public Optional<DossierArchive> de(IdentifiantEtablissement etablissement, UUID usager) {
+            return de(etablissement).stream().filter(archive -> archive.usager().equals(usager)).findFirst();
+        }
+
+        @Override
+        public List<DossierArchive> de(IdentifiantEtablissement etablissement) {
+            return archives.stream().filter(archive -> archive.consignation().etablissement().equals(etablissement))
+                    .toList();
+        }
+
+        @Override
+        public boolean estArchive(IdentifiantEtablissement etablissement, IdentifiantUsager usager) {
+            return de(etablissement, usager.valeur()).isPresent();
+        }
+
+        @Override
+        public Set<IdentifiantUsager> archives(IdentifiantEtablissement etablissement) {
+            return de(etablissement).stream().map(archive -> new IdentifiantUsager(archive.usager()))
+                    .collect(java.util.stream.Collectors.toSet());
+        }
+    }
+
+    private final class Cles implements DepotClesDuDestinataire {
+        @Override
+        public void enregistrer(CleEnregistree cle) {
+            cles.add(cle);
+        }
+
+        @Override
+        public Optional<CleEnregistree> enVigueur(IdentifiantEtablissement etablissement) {
+            return cles.reversed().stream().filter(cle -> cle.etablissement().equals(etablissement)).findFirst();
+        }
+    }
+
+    /** « Chiffre » en entourant le paquet de « PGP[ » et « ] » : assez pour voir qu'il est passé par lui. */
+    private static final class Chiffreur implements ChiffreurDArchive {
+        @Override
+        public ArchiveChiffree ouvrir(ca.vinaitsolution.telesoin.domain.donnees.CleDuDestinataire cle,
+                                      ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet entete,
+                                      OutputStream destination) {
+            ecrire(destination, "PGP[");
+            OutputStream flux = new FilterOutputStream(destination);
+            return new ArchiveChiffree() {
+                @Override
+                public OutputStream flux() {
+                    return flux;
+                }
+
+                @Override
+                public ChiffrementDuPaquet terminer() {
+                    ecrire(destination, "]");
+                    return new ChiffrementDuPaquet(cle.empreinte(), new Empreinte("c".repeat(64)), 1);
+                }
+            };
+        }
+
+        private static void ecrire(OutputStream destination, String texte) {
+            try {
+                destination.write(texte.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException echec) {
+                throw new UncheckedIOException(echec);
+            }
         }
     }
 

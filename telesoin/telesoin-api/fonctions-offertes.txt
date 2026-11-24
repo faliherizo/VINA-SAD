@@ -135,6 +135,8 @@ http GET /api/communication/mes-conversations
 http GET /api/communication/reglage-des-rappels
 http GET /api/communication/usagers/{identifiantUsager}/messages
 http GET /api/communication/usagers/{identifiantUsager}/rappels
+http GET /api/conservation/archives
+http GET /api/conservation/archives/{usager}/paquet
 http GET /api/conservation/calendrier
 http GET /api/conservation/epurations
 http GET /api/conservation/epurations/{epuration}

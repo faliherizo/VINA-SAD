@@ -392,6 +392,12 @@ public enum ActeJournalise {
     PROPOSER_UNE_EPURATION("Épuration selon le calendrier de conservation proposée", false),
     APPROUVER_UNE_EPURATION("Épuration approuvée et exécutée", false),
     REFUSER_UNE_EPURATION("Épuration refusée", false),
+    /*
+     * Archivage, conservation semi-active (ADR-0092) : la liste des dossiers archivés, et chaque relecture d'un
+     * paquet d'archive — le dossier entier d'un usager —, l'usager nommé.
+     */
+    CONSULTER_LES_ARCHIVES("Consultation des dossiers archivés", false),
+    TELECHARGER_UNE_ARCHIVE("Relecture du paquet d'archive du dossier d'un usager", false),
 
     /*
      * Horaires, exceptions et absences des intervenants (critère 5.1 du Devis, ADR-0033). La version, le

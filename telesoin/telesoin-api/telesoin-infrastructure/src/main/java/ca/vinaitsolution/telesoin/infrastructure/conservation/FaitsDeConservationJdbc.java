@@ -22,7 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>La dernière activité est le plus récent de : l'inscription, la dernière modification de la
  * fiche, la dernière entrée du journal d'utilisation qui désigne l'usager — consultations comprises,
  * puisqu'un dossier qu'on consulte sert encore. Les gestes de la conservation elle-même (poser ou
- * lever un gel) n'en sont pas : geler un dossier ne doit pas en repousser l'échéance.
+ * lever un gel, relire le paquet d'un dossier archivé, ADR-0092) n'en sont pas : geler un dossier ou en
+ * relire l'archive ne doit pas en repousser l'échéance.
  */
 @Component
 public class FaitsDeConservationJdbc implements FaitsDeConservation {
@@ -38,12 +39,13 @@ public class FaitsDeConservationJdbc implements FaitsDeConservation {
     public List<FaitsDeLUsager> usagers(IdentifiantEtablissement etablissement) {
         return jdbc.sql("select u.identifiant, u.creee_a, greatest(u.creee_a, coalesce(u.modifiee_a, u.creee_a), "
                         + "coalesce((select max(j.survenu_a) from journal_utilisation j where j.etablissement = "
-                        + "u.etablissement and j.usager_id = u.identifiant and j.acte not in (?, ?)), u.creee_a)) as derniere_activite, (select max(e.cloture_a) from episode_suivi e "
+                        + "u.etablissement and j.usager_id = u.identifiant and j.acte not in (?, ?, ?)), u.creee_a)) as derniere_activite, (select max(e.cloture_a) from episode_suivi e "
                         + "where e.etablissement = u.etablissement and e.usager_id = u.identifiant) as fin_des_episodes, "
                         + "(select count(*) from episode_suivi e where e.etablissement = u.etablissement and "
                         + "e.usager_id = u.identifiant and e.cloture_a is null) as episodes_ouverts "
                         + "from usager u where u.etablissement = ? order by u.identifiant")
-                .params(ActeJournalise.POSER_UN_GEL.name(), ActeJournalise.LEVER_UN_GEL.name(), etablissement.code())
+                .params(ActeJournalise.POSER_UN_GEL.name(), ActeJournalise.LEVER_UN_GEL.name(),
+                        ActeJournalise.TELECHARGER_UNE_ARCHIVE.name(), etablissement.code())
                 .query((ligne, rang) -> {
                     Instant fin = Horodatages.depuisBase(ligne, "fin_des_episodes");
                     return new FaitsDeLUsager(ligne.getObject("identifiant", UUID.class),

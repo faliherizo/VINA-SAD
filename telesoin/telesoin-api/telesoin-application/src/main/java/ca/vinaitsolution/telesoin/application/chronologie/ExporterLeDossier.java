@@ -7,6 +7,9 @@ import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier
 import ca.vinaitsolution.telesoin.domain.chronologie.RaisonDExclusion;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLHistorique;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLaChronologie;
+import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
+import ca.vinaitsolution.telesoin.domain.conservation.ArchivageApprouve;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -17,9 +20,11 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.ZonedDateTime;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
@@ -44,6 +49,11 @@ import java.util.function.Predicate;
  * <p><strong>Format</strong> (ADR-0088). La personne choisit l'archive ZIP ou le Bundle FHIR R4; chaque format est
  * produit par la réalisation du port {@link ProducteurDuPaquetDuDossier} qui le déclare. Le contenu ne dépend
  * pas du format : les mêmes rubriques, sous les mêmes droits. L'entrée au journal est précisée du format.
+ *
+ * <p><strong>Archivage</strong> (ADR-0092). Le paquet d'archive d'un dossier échu se produit par le même chemin,
+ * sans personne connectée mais sur l'approbation de l'épuration : {@link #archiver} exige un
+ * {@link ArchivageApprouve} qui désigne ce dossier, et lit chaque rubrique avec un contexte d'archivage qui tient
+ * tous les rôles de l'établissement — le paquet emporte le dossier entier, non ce qu'une personne en voit.
  */
 public class ExporterLeDossier {
 
@@ -88,11 +98,34 @@ public class ExporterLeDossier {
         Usager lu = acces.usagers().parIdentifiant(contexte, usager)
                 .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
         acces.portee().exiger(contexte, EXPORTER, usager);
+        return new DossierProduit(format, producteurs.get(format).produire(assembler(contexte, usager, lu)));
+    }
+
+    /**
+     * Le paquet d'archive du dossier entier, pour l'épuration approuvée qui le désigne (ADR-0092). Ni permission
+     * ni portée d'équipe : l'approbation par une autre personne en tient lieu; rien n'est journalisé ici, la
+     * décision d'épuration l'étant, et l'archivage étant inscrit au rapport d'exécution.
+     *
+     * @throws AccesRefuse si l'approbation ne désigne pas ce dossier pour l'archivage
+     */
+    public PaquetDuDossier archiver(ArchivageApprouve approbation, IdentifiantUsager usager,
+                                    FormatDuDossierExporte format) {
+        if (!approbation.archive(usager.valeur())) {
+            throw new AccesRefuse("L'épuration approuvée ne désigne pas ce dossier pour l'archivage.");
+        }
+        ContexteAutorisation archivage = new ContexteAutorisation("archivage:" + approbation.approuveePar(),
+                approbation.etablissement(), Set.of(), EnumSet.allOf(Role.class));
+        Usager lu = acces.usagers().parIdentifiant(archivage, usager)
+                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
+        return producteurs.get(format).produire(assembler(archivage, usager, lu));
+    }
+
+    private DossierExporte assembler(ContexteAutorisation contexte, IdentifiantUsager usager, Usager lu) {
         Lecture lecture = new Lecture(contexte, usager, acces.modulesOfferts().apply(contexte),
                 DossierExporte.assembler(entete(contexte, lu)));
         sources.chronologie().forEach(lecture::chronologie);
         sources.historique().forEach(lecture::historique);
-        return new DossierProduit(format, producteurs.get(format).produire(lecture.assemblage().dossier()));
+        return lecture.assemblage().dossier();
     }
 
     private DossierExporte.EnTete entete(ContexteAutorisation contexte, Usager usager) {

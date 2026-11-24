@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.FicheUsagerEnMemoire;
+import ca.vinaitsolution.telesoin.domain.conservation.DossiersEnLectureSeule;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -60,6 +61,42 @@ class GererLesUsagersTest {
         annuaire = new AnnuaireSimule();
         historique = new FicheUsagerEnMemoire.Historique();
         cas = new GererLesUsagers(depot, annuaire, Clock.fixed(MAINTENANT, ZoneOffset.UTC), historique);
+    }
+
+    @Nested
+    @DisplayName("Dossiers archivés (ADR-0092)")
+    class Archives {
+
+        @Test
+        @DisplayName("la liste courante écarte les dossiers archivés; le filtre « archivés » ne montre qu'eux")
+        void filtre() {
+            GererLesUsagers.VueUsager louise = cas.creer(inscription(), saisieLouise());
+            GererLesUsagers.VueUsager robert = cas.creer(inscription(), new GererLesUsagers.Saisie(NAM_ROBERT,
+                    "Gagnon", "Robert", LocalDate.of(1952, 11, 5), null, null));
+            IdentifiantUsager archive = new IdentifiantUsager(java.util.UUID.fromString(robert.identifiant()));
+            GererLesUsagers avecArchives = new GererLesUsagers(new GererLesUsagers.Registre(depot,
+                    new DossiersEnLectureSeule() {
+                        @Override
+                        public boolean estArchive(IdentifiantEtablissement etablissement, IdentifiantUsager usager) {
+                            return usager.equals(archive);
+                        }
+
+                        @Override
+                        public Set<IdentifiantUsager> archives(IdentifiantEtablissement etablissement) {
+                            return Set.of(archive);
+                        }
+                    }), annuaire, Clock.fixed(MAINTENANT, ZoneOffset.UTC), historique);
+            ContexteAutorisation administration = new ContexteAutorisation("admin", SQ_CN, Set.of(),
+                    Set.of(Role.ROLE_TS_ADMINISTRATION, Role.ROLE_TS_INSCRIPTION));
+
+            assertThat(avecArchives.rechercher(administration, "", Pagination.premiere()).elements())
+                    .extracting(GererLesUsagers.VueUsager::identifiant).containsExactly(louise.identifiant());
+            assertThat(avecArchives.rechercherLesArchives(administration, "", Pagination.premiere()).elements())
+                    .extracting(GererLesUsagers.VueUsager::identifiant).containsExactly(robert.identifiant());
+            assertThat(cas.rechercher(administration, "", Pagination.premiere()).elements()).hasSize(2);
+            assertThatThrownBy(() -> avecArchives.rechercherLesArchives(intervenante(), "", Pagination.premiere()))
+                    .isInstanceOf(AccesRefuse.class);
+        }
     }
 
     private ContexteAutorisation inscription() {
@@ -367,6 +404,14 @@ class GererLesUsagersTest {
                             || usager.prenom().toLowerCase().contains(aiguille)
                             || usager.nam().valeur().toLowerCase().contains(aiguille))
                     .toList();
+            return Page.de(retenus, pagination, retenus.size());
+        }
+
+        @Override
+        public Page<Usager> rechercher(ContexteAutorisation contexte, String terme, Pagination pagination,
+                                       Restriction restriction) {
+            List<Usager> retenus = rechercher(contexte, terme, new Pagination(0, Pagination.TAILLE_MAXIMALE)).elements().stream()
+                    .filter(usager -> restriction.retient(usager.identifiant())).toList();
             return Page.de(retenus, pagination, retenus.size());
         }
     }

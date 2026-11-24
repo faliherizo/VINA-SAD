@@ -4,6 +4,8 @@ package ca.vinaitsolution.telesoin.domain.conservation;
 public enum IssueDeLEpuration {
 
     DETRUIT("Détruit"),
+    /** Le dossier est scellé dans un paquet d'archive et passe en lecture seule (ADR-0092). */
+    ARCHIVE("Archivé"),
     EPARGNE("Épargné"),
     ECHEC("Échec");
 

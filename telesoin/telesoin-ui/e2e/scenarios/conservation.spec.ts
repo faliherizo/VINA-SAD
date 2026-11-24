@@ -3,7 +3,7 @@ import { Page, expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
-import { PIECES_ECHUES } from '../librairie/conservation-simulee';
+import { DOSSIER_ARCHIVE, PIECES_ECHUES } from '../librairie/conservation-simulee';
 import {
   verifierAucunDebordement,
   verifierAucunRecouvrementGeneral,
@@ -15,7 +15,8 @@ import {
  * Lot TI 9 — critère 16.19 du Devis (ADR-0036) : calendrier de conservation par catégorie, gels,
  * épurations proposées puis approuvées, avec leur rapport d'exécution. Critère 16.19, suite (ADR-0091, US-442) :
  * une catégorie des pièces jointes vise une catégorie documentaire; seules ces pièces s'effacent, et le rapport
- * nomme chacune.
+ * nomme chacune. Archivage (ADR-0092, US-443) : la version du dossier dit « archiver »; les dossiers archivés se
+ * listent et leur paquet se télécharge.
  *
  * <p>Chaque état est éprouvé — calendrier sans durée fixée, formulaire de version ouvert puis en
  * erreur, gel posé, proposition affichée, rapport après approbation, refus — par axe-core
@@ -180,5 +181,35 @@ test.describe('Conservation et épuration (critère 16.19)', () => {
     await expect(page.getByRole('button', { name: 'Approuver et détruire' })).toHaveCount(0);
     await verifierLEtat(page, 'Conservation — épuration refusée', 24);
     await verifierLesCiblesDeLEcran(page);
+  });
+  test('ADR-0092 : le dossier s’archive à l’échéance; les dossiers archivés se listent et leur paquet se télécharge', async ({ page }) => {
+    await ouvrir(page);
+    const dossier = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Dossier de l’usager' }) });
+    await page.getByRole('button', { name: 'Consigner une nouvelle version pour Dossier de l’usager', exact: true }).click();
+    await page.getByRole('radio', { name: 'Durée en mois' }).check();
+    await page.getByLabel('Nombre de mois (1 à 1200)').fill('120');
+    await page.getByLabel('Point de départ').selectOption({ label: 'La fin du dernier épisode de suivi' });
+    await page.getByLabel('À l’échéance').selectOption({ label: 'Archiver (conservation semi-active)' });
+    await verifierLEtat(page, 'Conservation — version qui archive, formulaire ouvert', 24);
+    await page.getByLabel('Référence de l’approbation du calendrier').fill('Calendrier 2026, règle 4.2');
+    await page.getByRole('button', { name: 'Consigner la version' }).click();
+    await expect(page.getByRole('region', { name: 'Messages' })).toContainText('consignée');
+    await fermerLesMessages(page);
+    await expect(dossier).toContainText('Archivé 120 mois après la fin du dernier épisode de suivi');
+    await expect(dossier).toContainText('Archiver (conservation semi-active)');
+
+    const archives = page.getByRole('region', { name: 'Dossiers archivés' });
+    await expect(archives.getByRole('heading', { name: 'Gagnon, Robert' })).toBeVisible();
+    await expect(archives).toContainText('18,0 Ko');
+    await expect(archives).toContainText('non chiffré');
+    await verifierLEtat(page, 'Conservation — dossiers archivés', 24);
+    await verifierLesCiblesDeLEcran(page);
+
+    const telechargement = page.waitForEvent('download');
+    await archives.getByRole('button', { name: 'Télécharger le paquet d’archive de Gagnon, Robert', exact: true }).click();
+    expect((await telechargement).suggestedFilename()).toBe(DOSSIER_ARCHIVE.paquet);
+    await expect(page.getByRole('region', { name: 'Messages' })).toContainText('téléchargé');
+    await fermerLesMessages(page);
+    await verifierLEtat(page, 'Conservation — paquet téléchargé', 24);
   });
 });

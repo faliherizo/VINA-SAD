@@ -133,7 +133,7 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleConservation() {
         return DescripteurDeModule.declarer("conservation", VERSION, Set.of("referentiel"), Set.of("conservation"), true)
                 .avecPermissions("calendrier.consulter", "calendrier.administrer", "gels.gerer", "epurations.proposer",
-                        "epurations.approuver")
+                        "epurations.approuver", "archives.consulter")
                 .avecReferentiels(CategorieDeConservation.REFERENTIEL);
     }
 
@@ -217,7 +217,9 @@ public class ConfigurationModules {
      */
     @Bean
     public DescripteurDeModule moduleUsager() {
-        return DescripteurDeModule.declarer("usager", VERSION, Set.of("organisation"),
+        // ADR-0092 : le registre écarte les dossiers archivés, et l'export produit le paquet d'archive sur
+        // l'approbation d'une épuration — l'usager requiert la conservation, module du socle.
+        return DescripteurDeModule.declarer("usager", VERSION, Set.of("organisation", "conservation"),
                 // Lot B2 (critères 3.4 et 3.6, ADR-0042) : la chronologie et l'historique du dossier, assemblés
                 // ici et alimentés par chaque module qui requiert celui-ci.
                 Set.of("usager", "consentement", "compte", "chronologie"), false)

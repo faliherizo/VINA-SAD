@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -69,6 +70,25 @@ public class DepotUsagersJpa implements DepotUsagers {
         var resultat = usagers.rechercher(contexte.etablissement().code(), motif,
                 PageRequest.of(pagination.numeroPage(), pagination.taillePage()));
 
+        return Page.de(resultat.getContent().stream().map(DepotUsagersJpa::versDomaine).toList(),
+                pagination, resultat.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Usager> rechercher(ContexteAutorisation contexte, String terme, Pagination pagination,
+                                   Restriction restriction) {
+        // « in () » n'est pas du SQL valable partout : sans usager visé, « hors d'eux » est la recherche
+        // entière, et « parmi eux » ne trouve rien.
+        if (restriction.usagers().isEmpty()) {
+            return restriction.parmi() ? Page.de(List.of(), pagination, 0) : rechercher(contexte, terme, pagination);
+        }
+        String motif = terme == null || terme.isBlank() ? "%" : "%" + terme.trim().toLowerCase() + "%";
+        List<UUID> visees = restriction.usagers().stream().map(IdentifiantUsager::valeur).toList();
+        PageRequest page = PageRequest.of(pagination.numeroPage(), pagination.taillePage());
+        var resultat = restriction.parmi()
+                ? usagers.rechercherParmi(contexte.etablissement().code(), motif, visees, page)
+                : usagers.rechercherHors(contexte.etablissement().code(), motif, visees, page);
         return Page.de(resultat.getContent().stream().map(DepotUsagersJpa::versDomaine).toList(),
                 pagination, resultat.getTotalElements());
     }

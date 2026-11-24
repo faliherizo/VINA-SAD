@@ -1,9 +1,11 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.application.conservation.ConsulterLesArchives;
 import ca.vinaitsolution.telesoin.application.conservation.EpurerSelonLeCalendrier;
 import ca.vinaitsolution.telesoin.application.conservation.GererLeCalendrierDeConservation;
 import ca.vinaitsolution.telesoin.application.conservation.GererLesGelsDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.ActeDeGel;
+import ca.vinaitsolution.telesoin.domain.conservation.ActionALEcheance;
 import ca.vinaitsolution.telesoin.domain.conservation.DureeDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.PointDeDepart;
 import ca.vinaitsolution.telesoin.domain.conservation.TermesDeLaRegle;
@@ -18,10 +20,16 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,6 +43,8 @@ import org.springframework.web.bind.annotation.RestController;
  * versionné, les gels, les propositions d'épuration, leur approbation par une autre personne et leur
  * rapport d'exécution. Les droits se décident par permission dans les cas d'utilisation; rien ne se
  * modifie ni ne se retire : une levée, une décision ou une version est une ligne de plus.
+ *
+ * <p>Les dossiers archivés (ADR-0092) se listent et leur paquet scellé se relit ici.
  */
 @RestController
 @RequestMapping("/api/conservation")
@@ -43,23 +53,33 @@ public class ConservationController {
     private final GererLeCalendrierDeConservation calendrier;
     private final GererLesGelsDeConservation gels;
     private final EpurerSelonLeCalendrier epurations;
+    private final ConsulterLesArchives archives;
     private final FournisseurContexte fournisseurContexte;
 
-    public ConservationController(GererLeCalendrierDeConservation calendrier, GererLesGelsDeConservation gels,
-                                  EpurerSelonLeCalendrier epurations, FournisseurContexte fournisseurContexte) {
-        this.calendrier = calendrier;
-        this.gels = gels;
-        this.epurations = epurations;
+    public ConservationController(Conservation conservation, FournisseurContexte fournisseurContexte) {
+        this.calendrier = conservation.calendrier();
+        this.gels = conservation.gels();
+        this.epurations = conservation.epurations();
+        this.archives = conservation.archives();
         this.fournisseurContexte = fournisseurContexte;
     }
 
-    /** {@code dureeMois} vide et {@code permanente} faux : la durée reste « à fixer par l'établissement ». */
+    /** Les cas d'utilisation de la conservation, réunis pour le contrôleur. */
+    @Component
+    public record Conservation(GererLeCalendrierDeConservation calendrier, GererLesGelsDeConservation gels,
+                               EpurerSelonLeCalendrier epurations, ConsulterLesArchives archives) {
+    }
+
+    /**
+     * {@code dureeMois} vide et {@code permanente} faux : la durée reste « à fixer par l'établissement ».
+     * {@code aLEcheance} vide : détruire, comme avant l'archivage (ADR-0092).
+     */
     public record DemandeDeRegle(@NotNull UUID categorie,
                                 @Min(1) @Max(DureeDeConservation.MOIS_MAXIMUM) Integer dureeMois,
                                 boolean permanente, @NotNull PointDeDepart pointDeDepart,
                                 @NotNull LocalDate enVigueurLe,
                                 @NotBlank @Size(max = TermesDeLaRegle.LONGUEUR_DE_LA_REFERENCE)
-                                String referenceDApprobation) {
+                                String referenceDApprobation, ActionALEcheance aLEcheance) {
     }
 
     /** Un gel vise un usager ou une catégorie : l'un des deux exactement. */
@@ -94,7 +114,7 @@ public class ConservationController {
                                                            @Valid @RequestBody DemandeDeRegle demande) {
         UUID version = calendrier.consigner(contexte(requete), new GererLeCalendrierDeConservation.NouvelleRegle(
                 demande.categorie(), demande.dureeMois(), demande.permanente(), demande.pointDeDepart(),
-                demande.enVigueurLe(), demande.referenceDApprobation()));
+                demande.enVigueurLe(), demande.referenceDApprobation(), demande.aLEcheance()));
         return new EspaceUsagerController.Accuse(version.toString(), "Version de la règle consignée.");
     }
 
@@ -148,6 +168,24 @@ public class ConservationController {
     public EpurerSelonLeCalendrier.VueEpuration refuser(HttpServletRequest requete, @PathVariable UUID epuration,
                                                         @Valid @RequestBody DemandeDeRefus demande) {
         return epurations.refuser(contexte(requete), epuration, demande.motif());
+    }
+
+    @GetMapping("/archives")
+    public List<ConsulterLesArchives.VueArchive> archives(HttpServletRequest requete) {
+        return archives.lister(contexte(requete));
+    }
+
+    /** Le paquet d'archive tel qu'il a été scellé (ADR-0092); sa relecture est journalisée, l'usager nommé. */
+    @GetMapping("/archives/{usager}/paquet")
+    public ResponseEntity<byte[]> paquet(HttpServletRequest requete, @PathVariable UUID usager) {
+        ConsulterLesArchives.Paquet paquet = archives.telecharger(contexte(requete), new IdentifiantUsager(usager));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(paquet.typeDuContenu()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(paquet.nomDuFichier(), StandardCharsets.UTF_8).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(paquet.octets());
     }
 
     private ContexteAutorisation contexte(HttpServletRequest requete) {

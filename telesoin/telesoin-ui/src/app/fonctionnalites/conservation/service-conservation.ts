@@ -6,7 +6,9 @@ import { urlApi } from '../../noyau/configuration';
 
 export type ObjetConserve = 'DOSSIER_DE_L_USAGER' | 'JOURNAL_D_UTILISATION' | 'PIECES_JOINTES';
 export type SituationDeLEpuration = 'EN_ATTENTE' | 'APPROUVEE' | 'REFUSEE';
-export type IssueDEpuration = 'DETRUIT' | 'EPARGNE' | 'ECHEC';
+export type IssueDEpuration = 'DETRUIT' | 'ARCHIVE' | 'EPARGNE' | 'ECHEC';
+/** Ce que dit une version du calendrier à l'échéance (ADR-0092). */
+export type ActionALEcheance = 'DETRUIRE' | 'ARCHIVER';
 
 /** Une version d'une règle du calendrier de conservation, telle que consignée. */
 export interface VueRegle {
@@ -21,6 +23,9 @@ export interface VueRegle {
   readonly referenceDApprobation: string;
   readonly consigneePar: string;
   readonly consigneeA: string;
+  /** Détruire ou archiver à l'échéance (ADR-0092). */
+  readonly aLEcheance?: ActionALEcheance;
+  readonly aLEcheanceEnClair?: string;
 }
 
 /** Une catégorie du référentiel, sa règle en vigueur et l'historique de ses versions. */
@@ -47,6 +52,8 @@ export interface CalendrierDeConservation {
   readonly pointsDeDepart: readonly PointDeDepart[];
   readonly fuseau: string;
   readonly aujourdhui: string;
+  /** Détruire, archiver (ADR-0092). */
+  readonly actionsALEcheance?: readonly { readonly code: ActionALEcheance; readonly libelle: string }[];
 }
 
 export interface NouvelleRegle {
@@ -56,6 +63,8 @@ export interface NouvelleRegle {
   readonly pointDeDepart: string;
   readonly enVigueurLe: string;
   readonly referenceDApprobation: string;
+  /** Vide : détruire, comme avant l'archivage (ADR-0092). */
+  readonly aLEcheance?: ActionALEcheance;
 }
 
 export interface ActeDeGel {
@@ -101,6 +110,8 @@ export interface ResumeDEpuration {
   readonly decideePar: string | null;
   readonly decideeA: string | null;
   readonly detruits: number;
+  /** Dossiers archivés (ADR-0092). */
+  readonly archives?: number;
   readonly epargnes: number;
   readonly echecs: number;
 }
@@ -115,6 +126,34 @@ export interface ElementDEpuration {
   readonly fondement: string;
   /** Catégorie de pièce jointe visée, pour les pièces jointes seulement (ADR-0091). */
   readonly categorieDePiece?: string | null;
+  /** Détruire, ou archiver le dossier (ADR-0092). */
+  readonly aLEcheance?: ActionALEcheance;
+  readonly aLEcheanceEnClair?: string;
+}
+
+/** Le paquet d'archive scellé d'un dossier (ADR-0092). */
+export interface PaquetScelle {
+  readonly identifiant: string;
+  readonly nomDuFichier: string;
+  readonly format: string;
+  readonly taille: number;
+  readonly empreinte: string;
+  readonly chiffre: boolean;
+}
+
+/** Un dossier archivé, en conservation semi-active (ADR-0092). */
+export interface VueArchive {
+  readonly usager: string;
+  readonly nomAffichage: string | null;
+  readonly archiveLe: string;
+  readonly archivePar: string;
+  readonly epuration: string;
+  readonly nomDuFichier: string;
+  readonly format: string;
+  readonly formatEnClair: string;
+  readonly taille: number;
+  readonly empreinte: string;
+  readonly chiffrePour: string | null;
 }
 
 export interface ResultatDEpuration {
@@ -126,6 +165,8 @@ export interface ResultatDEpuration {
   readonly volume: number | null;
   /** Éléments effacés un à un — les pièces jointes, par leur identifiant (ADR-0091). */
   readonly effaces?: readonly string[];
+  /** Le paquet d'archive d'un dossier archivé (ADR-0092). */
+  readonly paquet?: PaquetScelle | null;
 }
 
 export interface RapportDEpuration {
@@ -133,6 +174,7 @@ export interface RapportDEpuration {
   readonly debut: string;
   readonly fin: string;
   readonly detruits: number;
+  readonly archives?: number;
   readonly epargnes: number;
   readonly echecs: number;
   readonly resultats: readonly ResultatDEpuration[];
@@ -208,6 +250,20 @@ export class ServiceConservation {
     );
   }
 
+  /** Les dossiers archivés (ADR-0092). */
+  archives(): Promise<VueArchive[]> {
+    return firstValueFrom(this.http.get<VueArchive[]>(urlApi('/api/conservation/archives')));
+  }
+
+  /** Le paquet d'archive du dossier, tel qu'il a été scellé; sa relecture est journalisée. */
+  paquet(usager: string): Promise<Blob> {
+    return firstValueFrom(
+      this.http.get(urlApi(`/api/conservation/archives/${encodeURIComponent(usager)}/paquet`), {
+        responseType: 'blob',
+      }),
+    );
+  }
+
   refuser(identifiant: string, motif: string): Promise<VueEpuration> {
     return firstValueFrom(
       this.http.post<VueEpuration>(
@@ -237,10 +293,26 @@ export function effetDeLaRegle(categorie: CategorieDeConservation): string {
     return `Pièces « ${categorie.categorieDePiece} » épurables ${regle.dureeEnClair} après leur dépôt, sur approbation `
       + 'seulement; le reste du dossier n’est pas touché.';
   }
+  if (regle.aLEcheance === 'ARCHIVER') {
+    return `Archivé ${regle.dureeEnClair} après ${regle.pointDeDepartEnClair.toLowerCase()}, sur approbation `
+      + 'seulement : le dossier est scellé dans un paquet d’archive et passe en lecture seule, sans être détruit.';
+  }
   return `Épurable ${regle.dureeEnClair} après ${regle.pointDeDepartEnClair.toLowerCase()}, sur approbation seulement.`;
 }
 
-/** Le bilan d'une épuration en une phrase : la couleur ne le dit jamais seule. */
-export function bilanEnClair(resume: { detruits: number; epargnes: number; echecs: number }): string {
-  return `${resume.detruits} détruit(s), ${resume.epargnes} épargné(s), ${resume.echecs} échec(s)`;
+/** Le bilan d'une épuration en une phrase : la couleur ne le dit jamais seule. Les archivés, s'il y en a (ADR-0092). */
+export function bilanEnClair(resume: { detruits: number; archives?: number; epargnes: number; echecs: number }): string {
+  const archives = resume.archives ? `${resume.archives} archivé(s), ` : '';
+  return `${resume.detruits} détruit(s), ${archives}${resume.epargnes} épargné(s), ${resume.echecs} échec(s)`;
+}
+
+/** Une taille de paquet lisible : « 12,3 Ko ». */
+export function tailleEnClair(octets: number): string {
+  if (octets < 1024) {
+    return `${octets} o`;
+  }
+  if (octets < 1024 * 1024) {
+    return `${(octets / 1024).toFixed(1).replace('.', ',')} Ko`;
+  }
+  return `${(octets / (1024 * 1024)).toFixed(1).replace('.', ',')} Mo`;
 }

@@ -16,6 +16,7 @@ import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier
 import ca.vinaitsolution.telesoin.domain.chronologie.RaisonDExclusion;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueExclue;
+import ca.vinaitsolution.telesoin.domain.conservation.ArchivageApprouve;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -204,6 +205,56 @@ class ExporterLeDossierTest {
         assertThatThrownBy(() -> essai.exporter(List.of(archive, archive, producteur(FHIR_R4, appeles, "f.json"))))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Deux producteurs pour le format ARCHIVE");
+    }
+
+    /** Une approbation d'archivage d'essai, qui désigne ce seul usager (ADR-0092). */
+    private static ArchivageApprouve archivageDe(IdentifiantUsager designe, IdentifiantEtablissement etablissement) {
+        return new ArchivageApprouve() {
+            @Override
+            public IdentifiantEtablissement etablissement() {
+                return etablissement;
+            }
+
+            @Override
+            public String approuveePar() {
+                return "admin.b";
+            }
+
+            @Override
+            public boolean archive(UUID usager) {
+                return designe.valeur().equals(usager);
+            }
+        };
+    }
+
+    @Test
+    @DisplayName("ADR-0092 : l'archivage approuvé emporte le dossier entier, sans personne connectée")
+    void archiver() {
+        essai.banc.consigner(essai.infirmiere, "APPEL_TELEPHONIQUE", MAINTENANT.minus(Duration.ofHours(3)));
+        essai.plan(LocalDate.of(2026, 11, 1), "Chute récente");
+        essai.probleme("Plaie de pression au talon", MAINTENANT.minus(Duration.ofDays(15)));
+
+        PaquetDuDossier paquet = export.archiver(archivageDe(essai.rita, ICI), essai.rita, FHIR_R4);
+
+        assertThat(paquet.empreinte()).isEqualTo(EMPREINTE);
+        assertThat(produit.entete().auteur()).isEqualTo("archivage:admin.b");
+        assertThat(incluses(produit)).contains(RubriqueDuDossier.NOTE_D_INTERVENTION,
+                RubriqueDuDossier.PLAN_D_INTERVENTION, RubriqueDuDossier.PROBLEME_DE_SANTE);
+        assertThat(raison(produit, RubriqueDuDossier.FICHE_DE_FORMULAIRE)).as("tous les rôles : rien n'est exclu "
+                + "faute de droit").isNull();
+    }
+
+    @Test
+    @DisplayName("ADR-0092 : sans approbation qui le désigne, ou hors de l'établissement, aucun paquet d'archive")
+    void archiverRefuse() {
+        IdentifiantUsager autre = new IdentifiantUsager(new UUID(1, 1));
+        assertThatThrownBy(() -> export.archiver(archivageDe(autre, ICI), essai.rita, ARCHIVE))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> export.archiver(archivageDe(autre, ICI), autre, ARCHIVE))
+                .isInstanceOf(RessourceIntrouvable.class);
+        assertThatThrownBy(() -> export.archiver(archivageDe(essai.rita, new IdentifiantEtablissement("SQ-AT")),
+                essai.rita, ARCHIVE)).isInstanceOf(RessourceIntrouvable.class);
+        assertThat(produit).isNull();
     }
 
     private ProducteurDuPaquetDuDossier producteur(FormatDuDossierExporte format, List<FormatDuDossierExporte> appeles,

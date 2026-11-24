@@ -16,7 +16,15 @@
         },
         {
           "titre": "Épurer les pièces jointes d'une catégorie documentaire",
-          "texte": "Pour conserver un type de document moins longtemps que le dossier, créez, à l'écran Référentiels, une catégorie de conservation dont l'objet conservé est « PIECES_JOINTES » et dont l'attribut « Code de la catégorie de pièce jointe visée » reprend le code d'une catégorie de pièce jointe (par exemple PHOTO_CLINIQUE). Fixez ensuite sa durée ici, à partir du « Dépôt de la pièce jointe ». À l'échéance, seules les pièces de cette catégorie déposées avant le seuil sont proposées, usager par usager; à l'approbation, elles sont effacées avec leurs retraits et leurs partages aux partenaires, et le reste du dossier demeure. Un gel sur l'usager ou sur la catégorie les retient. L'archivage (conservation semi-active) et le versement à BAnQ ne sont pas offerts."
+          "texte": "Pour conserver un type de document moins longtemps que le dossier, créez, à l'écran Référentiels, une catégorie de conservation dont l'objet conservé est « PIECES_JOINTES » et dont l'attribut « Code de la catégorie de pièce jointe visée » reprend le code d'une catégorie de pièce jointe (par exemple PHOTO_CLINIQUE). Fixez ensuite sa durée ici, à partir du « Dépôt de la pièce jointe ». À l'échéance, seules les pièces de cette catégorie déposées avant le seuil sont proposées, usager par usager; à l'approbation, elles sont effacées avec leurs retraits et leurs partages aux partenaires, et le reste du dossier demeure. Un gel sur l'usager ou sur la catégorie les retient."
+        },
+        {
+          "titre": "Archiver un dossier à l'échéance",
+          "texte": "Sous la catégorie du dossier de l'usager, « Nouvelle version », choisissez « À l'échéance : Archiver (conservation semi-active) ». À l'échéance, le dossier est proposé à l'archivage plutôt qu'à la destruction. À l'approbation par une autre personne, il est scellé dans un paquet d'archive (l'export du dossier), chiffré pour la clé du destinataire si elle est enregistrée, déposé avec son empreinte SHA-256, puis mis en lecture seule : toute écriture à son dossier est refusée, et il quitte la liste du registre (case « Dossiers archivés seulement » pour le retrouver). Un dossier ne s'archive qu'une fois; un gel retient son archivage."
+        },
+        {
+          "titre": "Relire un dossier archivé",
+          "texte": "La section « Dossiers archivés » liste chaque dossier archivé, son paquet, son format, sa taille et son empreinte. « Télécharger le paquet » le remet tel qu'il a été scellé, après en avoir revérifié l'empreinte; chaque relecture est inscrite au journal, l'usager nommé. Le versement réel à BAnQ se fait hors de la plateforme : téléchargez le paquet et versez-le selon la procédure de votre organisme."
         },
         {
           "titre": "Poser ou lever un gel",
@@ -24,15 +32,15 @@
         },
         {
           "titre": "Proposer, approuver ou refuser une épuration",
-          "texte": "L'ordonnanceur propose chaque jour ce qui est échu et n'est pas gelé; « Proposer une épuration » le fait sur-le-champ. « Voir le détail » liste chaque élément, son échéance et la règle qui le fonde. Une autre personne que celle qui a proposé coche « Je comprends que cette destruction est irréversible » puis « Approuver et détruire », ou indique un motif et « Refuser l'épuration »."
+          "texte": "L'ordonnanceur propose chaque jour ce qui est échu et n'est pas gelé; « Proposer une épuration » le fait sur-le-champ. « Voir le détail » liste chaque élément, son échéance et la règle qui le fonde. Une autre personne que celle qui a proposé coche « Je comprends que cette destruction est irréversible » puis « Approuver et détruire », ou indique un motif et « Refuser l'épuration ». Un dossier à archiver n'est pas détruit : il est scellé, puis mis en lecture seule."
         },
         {
           "titre": "Lire le rapport d'exécution",
-          "texte": "Après l'approbation, « Rapport d'exécution » dit, élément par élément, ce qui a été détruit (avec l'instruction de destruction, visible aussi à l'écran Destruction des renseignements), épargné — gelé ou plus échu au moment d'agir — ou en échec. Pour des pièces jointes, « Éléments effacés » nomme chaque pièce effacée par son identifiant. Le rapport est conservé."
+          "texte": "Après l'approbation, « Rapport d'exécution » dit, élément par élément, ce qui a été détruit (avec l'instruction de destruction, visible aussi à l'écran Destruction des renseignements), épargné — gelé ou plus échu au moment d'agir — ou en échec. Pour des pièces jointes, « Éléments effacés » nomme chaque pièce effacée par son identifiant. Un dossier archivé est dit « Archivé », avec l'usager, son paquet et son empreinte SHA-256. Le rapport est conservé."
         },
         {
           "titre": "En cas de difficulté",
-          "texte": "« Rien n'est échu » : aucune donnée n'a dépassé sa durée, ou les durées sont à fixer. « Une proposition attend déjà » : décidez d'abord celle qui attend. « Celui qui propose ne l'approuve pas » : demandez à une autre personne de l'administration."
+          "texte": "« Rien n'est échu » : aucune donnée n'a dépassé sa durée, ou les durées sont à fixer. « Une proposition attend déjà » : décidez d'abord celle qui attend. « Celui qui propose ne l'approuve pas » : demandez à une autre personne de l'administration. « Le dossier de cet usager est archivé » : il est en lecture seule; relisez-le par son paquet."
         }
       ]
     }

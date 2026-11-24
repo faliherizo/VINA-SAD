@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.application.identite.PlafondDesLicences;
 import ca.vinaitsolution.telesoin.application.identite.CumulDesRolesDeDepart;
 import ca.vinaitsolution.telesoin.application.identite.ReglesDesComptes;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesContrats;
+import ca.vinaitsolution.telesoin.domain.conservation.DepotArchives;
 import ca.vinaitsolution.telesoin.domain.tenant.CompteurDeLicences;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotContrats;
 
@@ -401,10 +402,12 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public GererLesUsagers gererLesUsagers(DepotUsagers depotUsagers,
+    public GererLesUsagers gererLesUsagers(DepotUsagers depotUsagers, DepotArchives archives,
                                            AnnuaireDossierClinique annuaire, Clock horloge,
                                            DepotHistoriqueDeLaFiche historiqueDeLaFiche) {
-        return new GererLesUsagers(depotUsagers, annuaire, horloge, historiqueDeLaFiche);
+        // ADR-0092 : la liste courante écarte les dossiers archivés.
+        return new GererLesUsagers(new GererLesUsagers.Registre(depotUsagers, archives), annuaire, horloge,
+                historiqueDeLaFiche);
     }
 
     @Bean

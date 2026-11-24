@@ -202,6 +202,11 @@ class ListesMetierArchitectureTest {
                     + " (FaitsDeConservation); une valeur ajoutée ne serait datée par rien"),
             Map.entry("conservation/IssueDeLEpuration", "issue constatée par l'exécution d'une épuration, jamais"
                     + " saisie"),
+            // ADR-0092 : ce que la plateforme sait faire à l'échéance, et les formats de l'export qu'elle sait sceller.
+            Map.entry("conservation/ActionALEcheance", "chaque sort désigne un traitement codé (moteur de destruction,"
+                    + " ou paquet scellé et lecture seule); un sort ajouté ne serait exécuté par aucun code"),
+            Map.entry("conservation/FormatDuPaquetDArchive", "formats de l'export du dossier qu'un producteur codé"
+                    + " réalise (FormatDuDossierExporte); la configuration en choisit un"),
             // ADR-0034 : ce qu'un écran de rapport sait faire d'une colonne, et à qui une vue se montre.
             Map.entry("rapport/OperateurDeFiltre", "comparaisons que le code applique à une cellule"
                     + " (FiltreDeColonne); une comparaison ajoutée ne serait appliquée par aucun code"),

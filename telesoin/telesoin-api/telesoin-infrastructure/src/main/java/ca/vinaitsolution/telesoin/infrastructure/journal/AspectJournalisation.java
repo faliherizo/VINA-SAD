@@ -20,6 +20,8 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -41,9 +43,13 @@ import org.springframework.stereotype.Component;
  * aussi au journal de cet établissement (DYN-SA-09).
  *
  * <p>Un acte réussi dont le résultat est une {@link PrecisionAuJournal} en reçoit la précision (ADR-0083).
+ *
+ * <p>Précédence juste au-dessus de la plus basse : la garde de lecture seule des dossiers archivés (ADR-0092)
+ * s'exerce sous cet aspect, et son refus est consigné comme tout autre.
  */
 @Aspect
 @Component
+@Order(Ordered.LOWEST_PRECEDENCE - 1)
 public class AspectJournalisation {
 
     private static final Logger JOURNAL_TECHNIQUE = LoggerFactory.getLogger(AspectJournalisation.class);

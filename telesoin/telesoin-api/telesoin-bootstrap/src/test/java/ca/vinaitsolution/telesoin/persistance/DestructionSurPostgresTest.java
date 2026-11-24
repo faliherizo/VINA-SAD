@@ -182,6 +182,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         PartenairesDEssai.peupler(jdbc, etablissement, usager, marque);
         // Lot F (094) : une saisie de terrain appliquée et une en conflit, qui garde son contenu.
         OperationsDeTerrainDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Critère 16.19 (132, ADR-0092) : le dossier archivé, sa marque en ajout seul et la proposition qui l'ordonne.
+        ArchivesDEssai.peupler(jdbc, etablissement, usager, marque);
         return usager;
     }
 
@@ -374,6 +376,12 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             assertThat(lignes(table, "usager_id", vise)).as("mandat détruit, verrous compris : " + table).isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isOne();
         }
+        // Critère 16.19 (132, ADR-0092) : la marque d'archive part avec l'usager, verrou compris; la proposition qui
+        // l'a ordonnée, preuve de la décision, reste.
+        assertThat(lignes("element_archive", "usager_id", vise)).as("marque d'archive détruite").isZero();
+        assertThat(lignes("element_archive", "usager_id", garde)).as("celle d'un autre usager reste").isOne();
+        assertThat(lignes("proposition_d_epuration", "etablissement", ici.code())).as("les propositions restent")
+                .isEqualTo(2);
         assertThat(lignes("partenaire", "etablissement", ici.code())).as("le répertoire ne nomme aucun usager")
                 .isEqualTo(2);
         assertThat(lignes("competence_intervenant", "etablissement", ici.code()))
@@ -789,7 +797,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Critère 16.19 (131, ADR-0091) : pièces nommées par une destruction de pièces jointes,
                         // preuve conservée avec l'instruction; éléments effacés nommés au rapport d'épuration,
                         // effacés avec l'établissement seulement.
-                        "piece_visee_par_destruction", "element_efface_d_epuration");
+                        "piece_visee_par_destruction", "element_efface_d_epuration",
+                        // Critère 16.19 (132, ADR-0092) : dossiers archivés, effacés avec l'usager ou l'établissement.
+                        "element_archive");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -807,8 +817,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'ciblages_des_types_de_plan_en_ajout_seul', 'brouillon_de_note_clos_fige', "
                 + "'invitations_au_portail_en_ajout_seul', 'pieces_jointes_en_ajout_seul', 'routes_en_ajout_seul', "
                 + "'interfaces_en_ajout_seul', 'doublons_en_ajout_seul', 'facturation_en_ajout_seul', "
-                + "'partages_de_pieces_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(37).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'partages_de_pieces_en_ajout_seul', 'archives_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(38).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

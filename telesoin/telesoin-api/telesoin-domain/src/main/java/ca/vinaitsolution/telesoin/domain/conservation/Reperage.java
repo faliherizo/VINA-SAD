@@ -9,7 +9,7 @@ import java.util.UUID;
 /**
  * Ce que le repérage trouve échu, et pourquoi il n'en trouve pas davantage.
  *
- * @param dossiers les dossiers d'usagers échus et non gelés
+ * @param dossiers les dossiers d'usagers échus et non gelés, à détruire ou à archiver (ADR-0092)
  * @param journal  le seuil sous lequel les entrées du journal sont échues, s'il en est un
  * @param pieces   les pièces jointes échues, par usager et catégorie documentaire, non gelées (ADR-0091)
  * @param raisons  ce qui retient l'épuration (durée à fixer, gel, conservation permanente), en clair
@@ -32,9 +32,14 @@ public record Reperage(List<ElementDEpuration> dossiers, Optional<SeuilDuJournal
         this(dossiers, journal, List.of(), raisons);
     }
 
-    /** Vrai si le dossier de cet usager est échu et qu'aucun gel ne le retient. */
+    /** Vrai si le dossier de cet usager est échu pour être détruit, et qu'aucun gel ne le retient. */
     public boolean dossierEchu(UUID usager) {
-        return dossiers.stream().anyMatch(element -> element.usager().filter(usager::equals).isPresent());
+        return dossierEchu(usager, ActionALEcheance.DETRUIRE);
+    }
+
+    /** Vrai si le dossier de cet usager est échu pour faire ceci à l'échéance, et qu'aucun gel ne le retient. */
+    public boolean dossierEchu(UUID usager, ActionALEcheance action) {
+        return dossiers.stream().anyMatch(element -> element.viseLeDossier(usager, action));
     }
 
     /** Les pièces de cette catégorie au dossier de cet usager, si elles sont échues et qu'aucun gel ne les retient. */

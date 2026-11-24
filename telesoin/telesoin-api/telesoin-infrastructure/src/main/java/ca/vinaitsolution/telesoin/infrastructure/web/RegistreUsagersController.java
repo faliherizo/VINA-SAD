@@ -64,9 +64,13 @@ public class RegistreUsagersController {
             HttpServletRequest requete,
             @RequestParam(required = false) String terme,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "25") int taille) {
+            @RequestParam(defaultValue = "25") int taille,
+            @RequestParam(defaultValue = "false") boolean archives) {
 
-        return gererLesUsagers.rechercher(contexte(requete), terme, new Pagination(page, taille));
+        // ADR-0092 : la liste courante écarte les dossiers archivés; le filtre « archivés » les montre seuls.
+        return archives
+                ? gererLesUsagers.rechercherLesArchives(contexte(requete), terme, new Pagination(page, taille))
+                : gererLesUsagers.rechercher(contexte(requete), terme, new Pagination(page, taille));
     }
 
     @GetMapping("/{identifiant}")

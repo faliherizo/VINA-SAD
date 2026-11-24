@@ -12,7 +12,8 @@ import java.util.UUID;
  * conservé en ajout seul : élément par élément, ce qui a été détruit, épargné ou a échoué, et pourquoi.
  *
  * <p>La destruction d'un dossier y renvoie à son instruction, dont le journal d'effacement (conservé
- * 3 ans, annexe 10.23.06 A) détaille les tables, les lignes et les empreintes.
+ * 3 ans, annexe 10.23.06 A) détaille les tables, les lignes et les empreintes; l'archivage d'un dossier, à son
+ * paquet scellé et à l'empreinte de celui-ci (ADR-0092).
  */
 public record RapportDEpuration(UUID proposition, IdentifiantEtablissement etablissement, String executeePar,
                                 Instant debut, Instant fin, List<Resultat> resultats) {
@@ -22,19 +23,29 @@ public record RapportDEpuration(UUID proposition, IdentifiantEtablissement etabl
      * @param instruction instruction de destruction inscrite au registre, pour un dossier détruit
      * @param volume      lignes ou entrées effacées, quand l'élément a été détruit
      * @param effaces     les éléments effacés un à un — les pièces jointes, par leur identifiant (ADR-0091)
+     * @param paquet      le paquet d'archive scellé, pour un dossier archivé (ADR-0092)
      */
     public record Resultat(int rang, IssueDeLEpuration issue, String detail, Optional<UUID> instruction,
-                           Optional<Long> volume, List<UUID> effaces) {
+                           Optional<Long> volume, List<UUID> effaces, Optional<PaquetScelle> paquet) {
 
         public Resultat {
             if (issue == null || detail == null || detail.isBlank() || instruction == null || volume == null
-                    || effaces == null) {
+                    || effaces == null || paquet == null) {
                 throw new RegleMetierViolee("Chaque résultat d'épuration dit son issue et pourquoi.");
             }
             if (issue != IssueDeLEpuration.DETRUIT && !effaces.isEmpty()) {
                 throw new RegleMetierViolee("Seul un élément détruit nomme ce qui a été effacé.");
             }
+            if ((issue == IssueDeLEpuration.ARCHIVE) != paquet.isPresent()) {
+                throw new RegleMetierViolee("Un dossier archivé, et lui seul, nomme son paquet d'archive.");
+            }
             effaces = List.copyOf(effaces);
+        }
+
+        /** Un résultat sans paquet d'archive. */
+        public Resultat(int rang, IssueDeLEpuration issue, String detail, Optional<UUID> instruction,
+                        Optional<Long> volume, List<UUID> effaces) {
+            this(rang, issue, detail, instruction, volume, effaces, Optional.empty());
         }
 
         /** Un résultat qui ne nomme pas d'élément effacé un à un. */
@@ -52,6 +63,12 @@ public record RapportDEpuration(UUID proposition, IdentifiantEtablissement etabl
                                               List<UUID> pieces) {
             return new Resultat(rang, IssueDeLEpuration.DETRUIT, detail, Optional.of(instruction), Optional.of(volume),
                     pieces);
+        }
+
+        /** Un dossier scellé dans son paquet d'archive et passé en lecture seule (ADR-0092). */
+        public static Resultat archive(int rang, String detail, PaquetScelle paquet) {
+            return new Resultat(rang, IssueDeLEpuration.ARCHIVE, detail, Optional.empty(), Optional.empty(), List.of(),
+                    Optional.of(paquet));
         }
 
         public static Resultat epargne(int rang, String detail) {

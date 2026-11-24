@@ -103,6 +103,10 @@ seules ».
 
 ### 5. Archivage (conservation semi-active) : conception, non livrée
 
+> **Réalisé par l'ADR-0092** (Liquibase 132, US-443) : règle « archiver », paquet scellé, marque `element_archive`,
+> relecture journalisée, filtre « archivés », et lecture seule par une garde centrale appliquée par aspect — le
+> point qui motivait le report ci-dessous. Le versement à BAnQ reste externe.
+
 Le second manque — un calendrier qui dit « **archiver** » à l'échéance — n'est **pas livré** dans ce lot; en voici la
 conception, pour le lot qui le réalisera :
 

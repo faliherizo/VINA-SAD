@@ -100,6 +100,8 @@ export class ServiceRegistre {
   private readonly fiches = signal<readonly VueUsager[]>([]);
   private readonly dernierePage = signal<Page<VueUsager>>(pageVide<VueUsager>());
   private readonly termeCourant = signal('');
+  /** ADR-0092 : la liste courante écarte les dossiers archivés; ce filtre les montre seuls. */
+  private readonly archivesSeulement = signal(false);
   private readonly chargement = signal(false);
 
   private readonly annuaireCourant = signal<VueAnnuaire | null>(null);
@@ -113,6 +115,7 @@ export class ServiceRegistre {
 
   readonly elements = this.fiches.asReadonly();
   readonly terme = this.termeCourant.asReadonly();
+  readonly archives = this.archivesSeulement.asReadonly();
   readonly enChargement = this.chargement.asReadonly();
   readonly total = computed(() => this.dernierePage().total);
   readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
@@ -149,13 +152,20 @@ export class ServiceRegistre {
     void this.charger(0);
   }
 
+  /** Le filtre « archivés » (ADR-0092), pour qui a la permission de consulter les archives. */
+  filtrerLesArchives(archives: boolean): void {
+    this.archivesSeulement.set(archives);
+    void this.charger(0);
+  }
+
   private async charger(numeroPage: number): Promise<void> {
     this.chargement.set(true);
     try {
       const parametres = new HttpParams()
         .set('terme', this.termeCourant())
         .set('page', numeroPage)
-        .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+        .set('taille', TAILLE_PAGE_PAR_DEFAUT)
+        .set('archives', this.archivesSeulement());
 
       const page = await firstValueFrom(
         this.http.get<Page<VueUsager>>(urlApi('/api/registre-usagers'), { params: parametres }),

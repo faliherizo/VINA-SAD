@@ -256,3 +256,5 @@ databaseChangeLog:
       file: db/changelog/131-epuration-des-pieces-par-categorie.sql
   - include:
       file: db/changelog/130-cloisonnement-par-securite-au-niveau-des-lignes.sql
+  - include:
+      file: db/changelog/132-archivage-semi-actif.sql

@@ -42,8 +42,9 @@ public final class CalendrierDeConservation {
      * Établit la version suivante de la règle de cette catégorie.
      *
      * @throws RegleMetierViolee si la catégorie est retirée, si le point de départ ne se date pas pour
-     *                           ce qu'elle épure, si le journal se conserverait moins de douze mois, ou
-     *                           si la version prendrait effet avant celle qu'elle remplace
+     *                           ce qu'elle épure, si le journal se conserverait moins de douze mois, si
+     *                           elle archiverait autre chose qu'un dossier d'usager, ou si la version
+     *                           prendrait effet avant celle qu'elle remplace
      */
     public RegleDeConservation consigner(CategorieDeConservation categorie, TermesDeLaRegle termes,
                                          Consignation consignation) {
@@ -72,6 +73,10 @@ public final class CalendrierDeConservation {
                 && duree.mois() < MOIS_MINIMUM_DU_JOURNAL) {
             throw new RegleMetierViolee("Le journal d'utilisation se conserve au moins %d mois suivant l'opération "
                     .formatted(MOIS_MINIMUM_DU_JOURNAL) + "(Contrat 10.12.01, Devis 16.14).");
+        }
+        if (termes.aLEcheance() == ActionALEcheance.ARCHIVER && objet != ObjetConserve.DOSSIER_DE_L_USAGER) {
+            throw new RegleMetierViolee("Seul le dossier d'un usager s'archive à l'échéance (ADR-0092) : « %s » se "
+                    .formatted(objet.libelle()) + "détruit.");
         }
     }
 }

@@ -102,6 +102,17 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
               />
             </label>
 
+            @if (peutConsulterLesArchives()) {
+              <label class="filtre-archives">
+                <input
+                  type="checkbox"
+                  [checked]="service.archives()"
+                  (change)="filtrerLesArchives($event)"
+                />
+                Dossiers archivés seulement
+              </label>
+            }
+
             @if (peutImporter()) {
               <button
                 type="button"
@@ -514,6 +525,23 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
       width: 100%;
     }
 
+    /* La case garde 24 px; l'étiquette occupe toute la hauteur de la cible (44 px). */
+    .filtre-archives {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--ts-espace-2);
+      min-height: 44px;
+      font-size: var(--ts-taille-s);
+      font-weight: var(--ts-graisse-moyenne);
+    }
+
+    .filtre-archives input {
+      width: 24px;
+      height: 24px;
+      margin: 0;
+      flex: 0 0 auto;
+    }
+
     .formulaire {
       display: flex;
       flex-direction: column;
@@ -683,6 +711,14 @@ export class Registre implements OnInit {
     this.contexte.possedeLaPermission('usager.usagers.inscrire', 'ROLE_TS_INSCRIPTION'),
   );
 
+  /**
+   * ADR-0092 : la liste courante écarte les dossiers archivés (conservation semi-active); le filtre « archivés »
+   * les montre seuls, sous la permission de consulter les archives.
+   */
+  protected readonly peutConsulterLesArchives = computed(() =>
+    this.contexte.possedeLaPermission('conservation.archives.consulter', 'ROLE_TS_ADMINISTRATION'),
+  );
+
   /** La fiche SAD de chaque personne (critère 3.2), sous sa propre permission (GererLaFicheUsager). */
   protected readonly peutLireLaFiche = computed(() =>
     this.contexte.possedeLaPermission(
@@ -745,6 +781,10 @@ export class Registre implements OnInit {
       this.ongletActif.set(cible);
       (document.getElementById(`onglet-${cible}`) as HTMLButtonElement | null)?.focus();
     }
+  }
+
+  protected filtrerLesArchives(evenement: Event): void {
+    this.service.filtrerLesArchives((evenement.target as HTMLInputElement).checked);
   }
 
   protected rechercher(evenement: Event): void {

@@ -7,12 +7,13 @@ import java.util.UUID;
 
 /**
  * Une proposition d'épuration approuvée : l'autorisation que le moteur de destruction exige pour
- * détruire le dossier d'un usager hors d'une instruction de l'organisme (ADR-0036).
+ * détruire le dossier d'un usager hors d'une instruction de l'organisme (ADR-0036), et celle que l'export
+ * du dossier exige pour en sceller le paquet d'archive (ADR-0092).
  *
  * <p>Seule {@link PropositionDEpuration#approuver} la construit : la signature du moteur rend
  * impossible une épuration sans approbation.
  */
-public final class EpurationApprouvee implements DestructionApprouvee {
+public final class EpurationApprouvee implements DestructionApprouvee, ArchivageApprouve {
 
     private final PropositionDEpuration proposition;
 
@@ -46,19 +47,26 @@ public final class EpurationApprouvee implements DestructionApprouvee {
                 .formatted(proposition.consignation().identifiant(), approuveePar());
     }
 
-    /** Seul un élément « dossier de l'usager » ouvre la destruction du dossier entier. */
+    /**
+     * Seul un élément « dossier de l'usager » à détruire ouvre la destruction du dossier entier : un dossier à
+     * archiver ne se détruit pas.
+     */
     @Override
     public boolean vise(UUID usager) {
-        return vise(ObjetConserve.DOSSIER_DE_L_USAGER, usager);
+        return proposition.elements().stream()
+                .anyMatch(element -> element.viseLeDossier(usager, ActionALEcheance.DETRUIRE));
+    }
+
+    /** Seul un élément « dossier de l'usager » à archiver ouvre son paquet d'archive. */
+    @Override
+    public boolean archive(UUID usager) {
+        return proposition.elements().stream()
+                .anyMatch(element -> element.viseLeDossier(usager, ActionALEcheance.ARCHIVER));
     }
 
     @Override
     public boolean viseDesPieces(UUID usager) {
-        return vise(ObjetConserve.PIECES_JOINTES, usager);
-    }
-
-    private boolean vise(ObjetConserve objet, UUID usager) {
-        return proposition.elements().stream().anyMatch(element -> element.objet() == objet
+        return proposition.elements().stream().anyMatch(element -> element.objet() == ObjetConserve.PIECES_JOINTES
                 && element.usager().filter(usager::equals).isPresent());
     }
 }
