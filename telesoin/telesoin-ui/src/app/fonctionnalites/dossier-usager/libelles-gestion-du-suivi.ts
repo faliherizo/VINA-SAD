@@ -37,4 +37,11 @@ export const LIBELLES_GESTION_DU_SUIVI = {
   'ecran.gestion-du-suivi.motif-de-cloture': 'Motif de clôture :',
   'ecran.gestion-du-suivi.note-de-cloture-facultatif': 'Note de clôture (facultatif)',
   'ecran.gestion-du-suivi.suivi-clos': 'Suivi clos.',
+  'ecran.gestion-du-suivi.transferer-a-une-autre-equipe': 'Transférer le suivi à une autre équipe',
+  'ecran.gestion-du-suivi.equipe-qui-recoit': 'Équipe qui reçoit le suivi',
+  'ecran.gestion-du-suivi.choisir-une-equipe': 'Choisir une équipe',
+  'ecran.gestion-du-suivi.motif-du-transfert': 'Motif du transfert (exigé)',
+  'ecran.gestion-du-suivi.transferer': 'Transférer le suivi',
+  'ecran.gestion-du-suivi.choisissez-l-equipe-et-le-motif': "Choisissez l'équipe qui reçoit le suivi et écrivez le motif.",
+  'ecran.gestion-du-suivi.suivi-transfere': "Suivi transféré à l'équipe {{equipe}}.",
 } as const;
