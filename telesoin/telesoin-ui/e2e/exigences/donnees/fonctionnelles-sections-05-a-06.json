@@ -698,6 +698,22 @@
           "libelle": "Téléconsultation"
         },
         {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Service",
+            "exact": true
+          },
+          "libelle": "Soins infirmiers"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Priorité",
+            "exact": true
+          },
+          "libelle": "Urgente"
+        },
+        {
           "action": "saisir",
           "cible": {
             "libelle": "Lieu"
@@ -819,6 +835,22 @@
             "exact": true
           },
           "libelle": "Téléconsultation"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Service",
+            "exact": true
+          },
+          "libelle": "Soins infirmiers"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Priorité",
+            "exact": true
+          },
+          "libelle": "Urgente"
         },
         {
           "action": "saisir",
