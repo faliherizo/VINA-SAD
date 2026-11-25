@@ -10,13 +10,26 @@
 #
 # Aucun secret n'est écrit ici. Les valeurs viennent d'un fichier .env local,
 # absent du dépôt — voir .env.exemple.
+#
+# Deux profils facultatifs, éprouvés en bac à sable (ADR-0107) :
+#
+#   docker compose --profile sauvegarde up    coffre S3 à verrou d'objet (MinIO), sauvegardes chiffrées
+#                                             et archivage continu des journaux de la base (pgBackRest)
+#   docker compose --profile tls up           relais TLS 1.2+/1.3 et HSTS devant l'interface, sur
+#                                             https://localhost:4443 (certificat d'essai produit au démarrage)
 # ---------------------------------------------------------------------------
 
 name: telesoin
 
 services:
   base:
-    image: postgres:16-alpine
+    # PostgreSQL 16 officiel augmenté de pgBackRest (ADR-0107). Sans TELESOIN_SAUVEGARDE_ARCHIVAGE=actif,
+    # il se comporte exactement comme postgres:16-alpine.
+    build:
+      context: ./outils
+      dockerfile: sauvegarde/Dockerfile
+      target: base
+    image: telesoin-base:16
     environment:
       POSTGRES_DB: ${TELESOIN_BD_NOM:-telesoin}
       POSTGRES_USER: ${TELESOIN_BD_UTILISATEUR:-telesoin}
@@ -24,8 +37,38 @@ services:
       # Les données de santé se comparent et se trient en français.
       POSTGRES_INITDB_ARGS: "--locale=fr_CA.UTF-8 --encoding=UTF8"
       LANG: fr_CA.utf8
+      # Sauvegarde (profil « sauvegarde », ADR-0107) : « inactif » par défaut, rien n'est archivé. « actif » exige
+      # le coffre, son compte de sauvegarde et la phrase de chiffrement : la base refuse de démarrer sinon.
+      TELESOIN_SAUVEGARDE_ARCHIVAGE: ${TELESOIN_SAUVEGARDE_ARCHIVAGE:-inactif}
+      TELESOIN_SAUVEGARDE_DELAI_ARCHIVAGE: ${TELESOIN_SAUVEGARDE_DELAI_ARCHIVAGE:-60}
+      <<: &reglages-pgbackrest
+        PGBACKREST_STANZA: telesoin
+        PGBACKREST_PG1_PATH: /var/lib/postgresql/data
+        PGBACKREST_PG1_USER: ${TELESOIN_BD_UTILISATEUR:-telesoin}
+        PGBACKREST_REPO1_TYPE: s3
+        PGBACKREST_REPO1_PATH: /telesoin
+        PGBACKREST_REPO1_S3_BUCKET: ${TELESOIN_COFFRE_SEAU:-telesoin-sauvegardes}
+        PGBACKREST_REPO1_S3_ENDPOINT: ${TELESOIN_COFFRE_HOTE:-coffre}
+        PGBACKREST_REPO1_STORAGE_PORT: ${TELESOIN_COFFRE_PORT:-9000}
+        PGBACKREST_REPO1_S3_REGION: ${TELESOIN_COFFRE_REGION:-ca-central-1}
+        PGBACKREST_REPO1_S3_URI_STYLE: path
+        PGBACKREST_REPO1_S3_KEY: ${TELESOIN_COFFRE_SAUVEGARDE_CLE:-}
+        PGBACKREST_REPO1_S3_KEY_SECRET: ${TELESOIN_COFFRE_SAUVEGARDE_SECRET:-}
+        # Autorité du certificat du coffre : celle du bac à sable ici; vide, celle du système.
+        PGBACKREST_REPO1_STORAGE_CA_FILE: ${TELESOIN_COFFRE_AUTORITE-/certificats/ca.crt}
+        PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+        PGBACKREST_REPO1_CIPHER_PASS: ${TELESOIN_SAUVEGARDE_CHIFFREMENT:-}
+        # Rétention en jours, jamais au-delà du verrou du coffre : une sauvegarde reste sous verrou toute sa vie.
+        PGBACKREST_REPO1_RETENTION_FULL_TYPE: time
+        PGBACKREST_REPO1_RETENTION_FULL: ${TELESOIN_SAUVEGARDE_RETENTION_JOURS:-35}
+        PGBACKREST_COMPRESS_TYPE: lz4
+        PGBACKREST_LOG_LEVEL_CONSOLE: info
+        PGBACKREST_LOG_LEVEL_FILE: "off"
     volumes:
       - donnees-base:/var/lib/postgresql/data
+      # Partagé avec la sauvegarde planifiée, qui joint la base par son connecteur local.
+      - connecteur-base:/var/run/postgresql
+      - certificats-d-essai:/certificats:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${TELESOIN_BD_UTILISATEUR:-telesoin} -d ${TELESOIN_BD_NOM:-telesoin}"]
       interval: 10s
@@ -310,6 +353,119 @@ secrets:
   telesoin_grafana_mot_de_passe:
     environment: TELESOIN_GRAFANA_MOT_DE_PASSE
 
+  # ---------------------------------------------------------------------------
+  # Profils « sauvegarde » et « tls » (ADR-0107) — bac à sable de ce que l'hébergeur fournira (E-10, E-13).
+  # ---------------------------------------------------------------------------
+
+  # Autorité et certificat d'essai, produits à chaque démarrage, jamais versionnés.
+  certificats-d-essai:
+    profiles: [sauvegarde, tls]
+    build: &outillage
+      context: ./outils
+      dockerfile: sauvegarde/Dockerfile
+      target: outillage
+    image: telesoin-outillage-sauvegarde:1
+    user: "0:0"
+    command: ["generer-certificats-d-essai.sh", "/certificats", "coffre", "relais-tls"]
+    volumes:
+      - certificats-d-essai:/certificats
+    networks: [interne]
+
+  # Stockage objet S3 à verrou d'objet. Le dépôt minio/minio n'est plus publié sur Docker Hub : image
+  # reconstruite depuis les sources par Chainguard, empreinte figée.
+  coffre:
+    profiles: [sauvegarde]
+    image: cgr.dev/chainguard/minio@sha256:9f0aab4471ebb181be3cfabea21b719303ec583cd9abdb7779f9e53032b844f7
+    command: ["server", "/data", "--address", ":9000", "--certs-dir", "/certificats"]
+    depends_on:
+      certificats-d-essai:
+        condition: service_completed_successfully
+    environment:
+      MINIO_ROOT_USER: ${TELESOIN_COFFRE_RACINE_CLE:-}
+      MINIO_ROOT_PASSWORD: ${TELESOIN_COFFRE_RACINE_SECRET:-}
+      MINIO_SITE_REGION: ${TELESOIN_COFFRE_REGION:-ca-central-1}
+    volumes:
+      - donnees-coffre:/data
+      - certificats-d-essai:/certificats:ro
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Seau à verrou COMPLIANCE et compte de sauvegarde distinct; rejouable. La preuve d'immuabilité :
+  #   docker compose run --rm coffre-preparation eprouver-l-immuabilite.sh
+  coffre-preparation:
+    profiles: [sauvegarde]
+    build: *outillage
+    image: telesoin-outillage-sauvegarde:1
+    command: ["preparer-le-coffre.sh"]
+    depends_on:
+      coffre:
+        condition: service_started
+    environment:
+      SSL_CERT_FILE: /certificats/ca.crt
+      TELESOIN_COFFRE_ADRESSE: https://${TELESOIN_COFFRE_HOTE:-coffre}:${TELESOIN_COFFRE_PORT:-9000}
+      TELESOIN_COFFRE_RACINE_CLE: ${TELESOIN_COFFRE_RACINE_CLE:-}
+      TELESOIN_COFFRE_RACINE_SECRET: ${TELESOIN_COFFRE_RACINE_SECRET:-}
+      TELESOIN_COFFRE_SEAU: ${TELESOIN_COFFRE_SEAU:-telesoin-sauvegardes}
+      TELESOIN_COFFRE_VERROU_JOURS: ${TELESOIN_COFFRE_VERROU_JOURS:-35}
+      TELESOIN_COFFRE_SAUVEGARDE_CLE: ${TELESOIN_COFFRE_SAUVEGARDE_CLE:-}
+      TELESOIN_COFFRE_SAUVEGARDE_SECRET: ${TELESOIN_COFFRE_SAUVEGARDE_SECRET:-}
+      PGBACKREST_REPO1_PATH: /telesoin
+    volumes:
+      - certificats-d-essai:/certificats:ro
+    networks: [interne]
+
+  # Sauvegardes complètes automatiques, à côté de la base : même image, mêmes données (en lecture seule),
+  # même connecteur. L'archivage continu des journaux, lui, part de la base elle-même.
+  sauvegarde-planifiee:
+    profiles: [sauvegarde]
+    image: telesoin-base:16
+    user: postgres
+    entrypoint: ["sauvegarder-periodiquement.sh"]
+    depends_on:
+      base:
+        condition: service_healthy
+      coffre-preparation:
+        condition: service_completed_successfully
+    environment:
+      TELESOIN_SAUVEGARDE_PERIODE_SECONDES: ${TELESOIN_SAUVEGARDE_PERIODE_SECONDES:-86400}
+      <<: *reglages-pgbackrest
+    volumes:
+      - donnees-base:/var/lib/postgresql/data:ro
+      - connecteur-base:/var/run/postgresql
+      - certificats-d-essai:/certificats:ro
+    restart: on-failure
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Terminaison TLS devant l'interface (qui relaie /api et /ws) : TLS 1.2+/1.3, suites robustes, HSTS,
+  # HTTP redirigé, en-têtes de certificat client effacés. Gabarit : outils/tls/relais-tls.conf.template.
+  relais-tls:
+    profiles: [tls]
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    depends_on:
+      certificats-d-essai:
+        condition: service_completed_successfully
+      ui:
+        condition: service_started
+    ports:
+      - "${TELESOIN_PORT_HTTPS:-4443}:8443"
+      - "${TELESOIN_PORT_HTTP_REDIRECTION:-4280}:8080"
+    environment:
+      TELESOIN_TLS_AMONT: http://ui:8080
+      TELESOIN_TLS_HOTE_PUBLIC: ${TELESOIN_TLS_HOTE_PUBLIC:-localhost:4443}
+      TELESOIN_TLS_PORT_PUBLIC: ${TELESOIN_PORT_HTTPS:-4443}
+      TELESOIN_TLS_RESOLVEUR: ${TELESOIN_TLS_RESOLVEUR:-127.0.0.11}
+    volumes:
+      - ./outils/tls/relais-tls.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - certificats-d-essai:/certificats:ro
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
 volumes:
   donnees-base:
   signatures-antivirus:
@@ -317,6 +473,9 @@ volumes:
   donnees-prometheus:
   donnees-alertmanager:
   donnees-grafana:
+  connecteur-base:
+  certificats-d-essai:
+  donnees-coffre:
 
 networks:
   interne:

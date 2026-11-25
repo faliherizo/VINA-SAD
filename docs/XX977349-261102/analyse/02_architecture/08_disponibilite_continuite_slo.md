@@ -58,7 +58,7 @@ fiabilité.
 | Corruption logique (erreur, suppression accidentelle) | 2 h | **15 min** | Restauration à un instant donné (PITR) : sauvegarde complète quotidienne + archivage continu des journaux de transactions |
 | Perte de la région principale | **2 h** *(proposition)* | **15 min** | Réplique asynchrone + archives dans une **2e région canadienne**, procédure de relève répétée |
 | Perte du stockage objet | 2 h | 15 min | Réplication inter-région, versionnement des objets |
-| Compromission (rançongiciel) | 4 h | 24 h | Sauvegardes immuables (verrou d'écriture), comptes de sauvegarde séparés |
+| Compromission (rançongiciel) | 4 h | **1 h** (Devis 17.2) | Sauvegardes et journaux de transactions archivés au fil de l'eau (60 s au plus) dans un coffre à verrou d'objet en mode conformité, chiffrés, compte de sauvegarde séparé (ADR-0107) |
 
 Justification des cibles : la résolution P1 est de **3 h** (10.19.03); un RTO de 2 h laisse 1 h de
 marge entre la détection et la remise en service. Une interruption ≥ 5 jours étant un motif de
@@ -97,6 +97,10 @@ flowchart LR
 
 Exercices : restauration PITR **trimestrielle**, relève régionale **annuelle**, résultat consigné
 (SLO-10) et transmis à l'organisme sur demande (Contrat 10.04).
+
+La restauration (PITR et perte du serveur) et l'immuabilité du coffre sont éprouvées automatiquement à chaque
+`mvn verify`, en bac à sable (ADR-0107) : RPO mesuré 29 s, RTO technique 22 s sur la base de démonstration
+(2026-11-24). Procédure : `docs/deploiement/02-sauvegardes-immuables-et-tls.md`.
 
 ## 8.5 Maintenance
 

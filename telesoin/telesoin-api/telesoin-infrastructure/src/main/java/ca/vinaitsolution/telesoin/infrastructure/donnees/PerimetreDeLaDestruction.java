@@ -63,22 +63,26 @@ public class PerimetreDeLaDestruction {
             + "d'inactivité et effacées dans la minute; un compte détruit ne peut plus rien faire de la sienne, "
             + "FiltreSessionEnVigueur la ferme à la requête suivante.";
 
-    private static final Map<String, String> HORS_DES_DONNEES = Map.of(
-            "databasechangelog", "Historique technique des migrations du schéma, commun à la plateforme.",
-            "databasechangeloglock", "Verrou technique des migrations.",
-            "modele_parametrage", "Modèle de paramétrage de l'exploitation, sans renseignement personnel; son application "
-                    + "à l'établissement (rapport_application_modele) est effacée.",
-            "spring_session", SESSIONS,
-            "spring_session_attributes", SESSIONS,
-            "verrou_ordonnanceur", "Verrou des tâches planifiées de la plateforme (ADR-0049) : un nom de tâche, des "
-                    + "instants et un nom d'hôte, sans renseignement personnel.",
-            "compteur_de_debit", "Compteurs de quotas (ADR-0049) : empreintes de clients, jamais en clair, et nombres "
-                    + "de requêtes; chaque fenêtre est effacée dans la minute qui suit sa fin.",
-            "empreinte_d_environnement", "Empreinte d'environnement de la base de la plateforme (Devis 16.12, "
-                    + "ADR-0086) : nature et identifiant de la base, sans renseignement personnel.",
-            "secret_de_pseudonymisation", "Sel des pseudonymes des vues analytiques (ADR-0098), commun à la "
+    private static final Map<String, String> HORS_DES_DONNEES = Map.ofEntries(
+            Map.entry("databasechangelog", "Historique technique des migrations du schéma, commun à la plateforme."),
+            Map.entry("databasechangeloglock", "Verrou technique des migrations."),
+            Map.entry("modele_parametrage", "Modèle de paramétrage de l'exploitation, sans renseignement personnel; son application "
+                    + "à l'établissement (rapport_application_modele) est effacée."),
+            Map.entry("spring_session", SESSIONS),
+            Map.entry("spring_session_attributes", SESSIONS),
+            Map.entry("verrou_ordonnanceur", "Verrou des tâches planifiées de la plateforme (ADR-0049) : un nom de tâche, des "
+                    + "instants et un nom d'hôte, sans renseignement personnel."),
+            Map.entry("compteur_de_debit", "Compteurs de quotas (ADR-0049) : empreintes de clients, jamais en clair, et nombres "
+                    + "de requêtes; chaque fenêtre est effacée dans la minute qui suit sa fin."),
+            Map.entry("empreinte_d_environnement", "Empreinte d'environnement de la base de la plateforme (Devis 16.12, "
+                    + "ADR-0086) : nature et identifiant de la base, sans renseignement personnel."),
+            Map.entry("secret_de_pseudonymisation", "Sel des pseudonymes des vues analytiques (ADR-0098), commun à la "
                     + "plateforme, sans renseignement personnel; les comptes de lecture de l'établissement sont "
-                    + "effacés avec lui (acces_analytique).");
+                    + "effacés avec lui (acces_analytique)."),
+            Map.entry("signal_d_alerte", "Registre des incidents d'exploitation de la plateforme (ADR-0100) : une alerte vise "
+                    + "une instance, la base ou une sonde, jamais un établissement ni une personne."),
+            Map.entry("compteur_de_billets", "Compteur des numéros de demandes de soutien de la plateforme (ADR-0105) : une année et "
+                    + "un nombre, sans renseignement personnel; les demandes de l'établissement sont effacées."));
 
     private static final String COMMUNE = "Référentiel commun à tous les établissements, sans ligne propre à celui-ci.";
 

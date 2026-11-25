@@ -1,0 +1,94 @@
+# ---------------------------------------------------------------------------
+# Relais de terminaison TLS devant l'interface et l'API (Devis 16.9, 23.10 — ADR-0107).
+#
+# Gabarit lu au démarrage par l'image nginx officielle (envsubst) : seules les variables d'environnement
+# DÉFINIES sont remplacées; les variables de nginx ($host, $request_uri…) restent telles quelles.
+#
+#   TELESOIN_TLS_AMONT          service relayé (http://ui:8080)
+#   TELESOIN_TLS_HOTE_PUBLIC    hôte et port tels que le navigateur les demande (telesoin.example.ca, ou localhost:4443)
+#   TELESOIN_TLS_PORT_PUBLIC    port HTTPS public (443, ou 4443 au bac à sable)
+#   TELESOIN_TLS_RESOLVEUR      résolveur DNS, pour joindre le répondeur OCSP de l'autorité
+#
+# Le certificat et sa clé sont montés dans /certificats (public.crt, private.key) : produits à l'exécution
+# au bac à sable (generer-certificats-d-essai.sh), fournis par l'hébergeur ou une autorité publique ailleurs.
+# ---------------------------------------------------------------------------
+
+map $http_upgrade $connexion_relayee {
+    default upgrade;
+    ""      close;
+}
+
+# HTTP n'est servi que pour rediriger. La destination est fixée par la configuration, jamais tirée de
+# l'en-tête Host : un Host forgé ne fait pas du relais un redirecteur ouvert.
+server {
+    listen 8080;
+    listen [::]:8080;
+    server_name _;
+    server_tokens off;
+
+    location / {
+        return 301 https://${TELESOIN_TLS_HOTE_PUBLIC}$request_uri;
+    }
+}
+
+server {
+    listen 8443 ssl;
+    listen [::]:8443 ssl;
+    http2 on;
+    server_name _;
+    server_tokens off;
+
+    ssl_certificate     /certificats/public.crt;
+    ssl_certificate_key /certificats/private.key;
+
+    # TLS 1.2 et 1.3 seulement : SSL, TLS 1.0 et 1.1 sont interdits (Devis 16.9). En 1.2, uniquement des suites
+    # à confidentialité persistante (ECDHE) et chiffrement authentifié (GCM, ChaCha20-Poly1305) — profil
+    # « intermediate » de Mozilla; les suites de TLS 1.3 sont toutes robustes.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_ecdh_curve X25519:prime256v1:secp384r1;
+    ssl_session_cache shared:TLS:10m;
+    ssl_session_timeout 1d;
+    # Sans rotation des clés de ticket entre instances, les tickets affaibliraient la confidentialité persistante.
+    ssl_session_tickets off;
+
+    # Agrafage OCSP : actif dès que le certificat désigne un répondeur OCSP. Un certificat d'essai, ou d'une
+    # autorité qui ne publie plus que des listes de révocation, n'en désigne aucun : nginx l'ignore alors.
+    ssl_stapling on;
+    ssl_stapling_verify on;
+    resolver ${TELESOIN_TLS_RESOLVEUR} valid=300s ipv6=off;
+    resolver_timeout 5s;
+
+    # Deux ans, sous-domaines compris : un navigateur qui a vu le site une fois ne le joint plus en clair.
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+
+    client_max_body_size 9m;
+
+    location / {
+        proxy_pass ${TELESOIN_TLS_AMONT};
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connexion_relayee;
+        # Écrasés, jamais complétés : ce que le client prétend de lui-même ne traverse pas le relais.
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Port ${TELESOIN_TLS_PORT_PUBLIC};
+        # Certificat client (ADR-0096, liaison au certificat RFC 8705) : l'en-tête ne porte que ce que CE relais
+        # a vérifié sur la connexion TLS — vide ici, puisqu'aucun certificat n'est demandé, et un en-tête vide
+        # n'est pas transmis. Toute valeur envoyée par le client est donc effacée, sous ses noms usuels.
+        proxy_set_header X-Client-Cert $ssl_client_escaped_cert;
+        proxy_set_header X-SSL-Client-Cert "";
+        proxy_set_header X-SSL-Client-Verify "";
+        proxy_set_header X-SSL-Client-S-DN "";
+        proxy_set_header X-Forwarded-Client-Cert "";
+        proxy_set_header SSL-Client-Cert "";
+        # Temps réel (/ws/) : connexion longuement silencieuse, messages au fil.
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }
+}
