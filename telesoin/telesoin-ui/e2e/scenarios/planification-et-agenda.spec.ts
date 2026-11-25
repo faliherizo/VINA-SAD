@@ -99,6 +99,8 @@ test.describe('Planification et assignation (critères 5.2 et 5.3)', () => {
       await verifierLEtat(page, 'Agenda — planification ouverte');
       await page.getByLabel('Équipe responsable').selectOption(EQUIPE_DE_PLANIFICATION);
       await page.getByLabel('Mode', { exact: true }).selectOption({ label: 'Téléconsultation' });
+      await page.getByLabel('Service', { exact: true }).selectOption({ label: 'Soins infirmiers' });
+      await page.getByLabel('Priorité', { exact: true }).selectOption({ label: 'Urgente' });
       await page.getByLabel('Lieu').fill('En ligne');
       await page.getByLabel('Premier jour').fill('2026-11-25');
       await page.getByLabel('Se répète').selectOption('HEBDOMADAIRE');
