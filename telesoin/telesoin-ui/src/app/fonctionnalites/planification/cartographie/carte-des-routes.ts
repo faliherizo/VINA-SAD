@@ -12,7 +12,7 @@ type EtatDeLaCarte = 'chargement' | 'prete' | 'indisponible';
 
 /**
  * Carte des routes d'une équipe sur le fond de carte hébergé avec la plateforme (critère 6.3, ADR-0097) : le tracé de
- * chaque route, son départ et ses visites numérotées dans l'ordre de la séquence; la légende dit pour chaque route sa
+ * chaque route par les rues, tel que gardé avec le plan (ADR-0104) — en segments droits à défaut —, son départ et ses visites numérotées dans l'ordre de la séquence; la légende dit pour chaque route sa
  * couleur, son motif de trait, ses visites, sa distance et son temps de trajet. Les tableaux qui suivent restent
  * l'alternative textuelle complète : la carte se lit au clavier, mais rien n'y est dit qui ne soit dans les tableaux.
  */
@@ -40,13 +40,15 @@ type EtatDeLaCarte = 'chargement' | 'prete' | 'indisponible';
               </svg>
               <span>
                 Route de {{ route.intervenant }} — {{ route.visites }} visite(s),
-                {{ route.distanceKm | number: '1.1-1' }} km, {{ route.trajetMinutes }} min de trajet
+                {{ route.distanceKm | number: '1.1-1' }} km, {{ route.trajetMinutes }} min de trajet;
+                {{ route.surLeReseau ? 'tracé par les rues' : 'visites reliées en ligne droite' }}
               </span>
             </li>
           }
         </ul>
         <figcaption class="precision">
-          Carré : point de départ; cercles numérotés : séquence des visites, reliées en ligne droite. Fond de carte
+          Carré : point de départ; cercles numérotés : séquence des visites; trait : le chemin planifié par les rues, ou
+          une ligne droite d'une visite à l'autre quand le plan n'a pas de tracé. Fond de carte
           hébergé avec la plateforme — © les contributeurs d'<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>,
           données sous licence ODbL.
         </figcaption>

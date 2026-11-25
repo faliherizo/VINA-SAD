@@ -14,7 +14,9 @@ import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
+import ca.vinaitsolution.telesoin.domain.route.Polyligne;
 import ca.vinaitsolution.telesoin.domain.route.RaisonDeNonAffectation;
+import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -72,6 +74,59 @@ class RoutesSurPostgresTest extends SurPostgresReel {
         assertThatThrownBy(() -> routes.ajouter(premiere)).isNotNull();
         assertThatThrownBy(() -> jdbc.update("update version_de_plan_de_routes set par = 'x' where identifiant = ?",
                 premiere.identifiant())).hasMessageContaining("ajout seul");
+    }
+
+    private static TraceDeRoute trace(Coordonnees... passages) {
+        return new TraceDeRoute(Polyligne.encoder(List.of(passages)), List.of(passages));
+    }
+
+    @Test
+    @DisplayName("ADR-0104, Liquibase 144 : le tracé se garde avec la version et se relit; la route d'un intervenant "
+            + "est celle de la dernière version la plus récente; un tracé sans ses passages est refusé")
+    void traces() {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        ContexteAutorisation pilote = new ContexteAutorisation("pilote", ici, Set.of(), Set.of());
+        IdentifiantEquipe sad = new IdentifiantEquipe(UUID.randomUUID());
+        IdentifiantEquipe renfort = new IdentifiantEquipe(UUID.randomUUID());
+        LocalDate mardi = LocalDate.of(2026, 11, 24);
+        Instant neufHeures = Instant.parse("2026-11-24T14:00:00Z");
+        Coordonnees clsc = new Coordonnees(48.4489, -68.523);
+        Coordonnees erables = new Coordonnees(48.43, -68.54);
+        Coordonnees rouleau = new Coordonnees(48.443, -68.515);
+        PlanDeRoutes.Etape etape = new PlanDeRoutes.Etape(UUID.randomUUID(), neufHeures, neufHeures.plusSeconds(2700),
+                540, 3200);
+        Instant le = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        TraceDeRoute ancien = trace(clsc, erables, clsc);
+        TraceDeRoute actuel = trace(clsc, rouleau, erables, clsc);
+        PlanDeRoutes.Route route = new PlanDeRoutes.Route("inf.t", List.of(etape), 600, 3400);
+        routes.ajouter(new VersionDePlan(UUID.randomUUID(), ici, sad, mardi, 1, VersionDePlan.Origine.OPTIMISATION,
+                "pilote", le, null, new PlanDeRoutes(List.of(route.avecTrace(ancien)), List.of())));
+        PlanDeRoutes deuxieme = new PlanDeRoutes(List.of(route.avecTrace(actuel),
+                new PlanDeRoutes.Route("inf.u", List.of(), 0, 0)), List.of());
+        routes.ajouter(new VersionDePlan(UUID.randomUUID(), ici, sad, mardi, 2, VersionDePlan.Origine.RELANCE,
+                "pilote", le.plusSeconds(60), null, deuxieme));
+
+        assertThat(routes.derniere(pilote, sad, mardi).orElseThrow().plan()).isEqualTo(deuxieme);
+        assertThat(routes.routeDe(pilote, "inf.t", mardi)).hasValueSatisfying(lue -> {
+            assertThat(lue.trace()).contains(actuel);
+            assertThat(lue.etapes()).containsExactly(etape);
+        });
+        assertThat(routes.routeDe(pilote, "inf.u", mardi)).hasValueSatisfying(lue -> assertThat(lue.trace()).isEmpty());
+        assertThat(routes.routeDe(pilote, "inf.x", mardi)).isEmpty();
+        assertThat(routes.routeDe(pilote, "inf.t", mardi.plusDays(1))).isEmpty();
+        assertThat(routes.routeDe(new ContexteAutorisation("pilote", nouvelEtablissement(), Set.of(), Set.of()),
+                "inf.t", mardi)).as("cloisonné par établissement").isEmpty();
+
+        TraceDeRoute renforce = trace(clsc, rouleau, clsc);
+        routes.ajouter(new VersionDePlan(UUID.randomUUID(), ici, renfort, mardi, 1, VersionDePlan.Origine.OPTIMISATION,
+                "pilote", le.plusSeconds(120), null, new PlanDeRoutes(List.of(route.avecTrace(renforce)), List.of())));
+        assertThat(routes.routeDe(pilote, "inf.t", mardi)).as("la version la plus récente, d'une équipe à l'autre")
+                .hasValueSatisfying(lue -> assertThat(lue.trace()).contains(renforce));
+
+        assertThatThrownBy(() -> jdbc.update("insert into retour_de_route (version_id, etablissement, intervenant, "
+                + "retour_secondes, retour_metres, trace) select identifiant, etablissement, 'inf.v', 0, 0, '_p~iF~ps|U' "
+                + "from version_de_plan_de_routes where etablissement = ? and equipe_id = ? and numero = 2",
+                ici.code(), sad.valeur())).hasMessageContaining("ck_retour_de_route_trace");
     }
 
     @Test

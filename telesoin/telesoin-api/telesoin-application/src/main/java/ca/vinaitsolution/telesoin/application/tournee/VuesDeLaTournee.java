@@ -20,9 +20,27 @@ public final class VuesDeLaTournee {
      *
      * @param expireA instant où l'appareil doit l'avoir effacé, réseau ou non (critère 16.11)
      * @param listes  statuts, motifs et types de note que la saisie hors ligne propose
+     * @param trajet  la route planifiée d'aujourd'hui pour la carte (critère 6.4, ADR-0104); {@code null} si la
+     *                personne n'a pas été routée ce jour-là
      */
     public record VuePaquet(String intervenant, LocalDate du, LocalDate au, Instant telechargeA, Instant expireA,
-                            List<VueVisite> visites, List<VueDossier> dossiers, ListesDeSaisie listes) {
+                            List<VueVisite> visites, List<VueDossier> dossiers, ListesDeSaisie listes,
+                            VueTrajet trajet) {
+    }
+
+    /**
+     * La route du jour sur la carte de l'appareil : le départ, les visites numérotées dans l'ordre de la route, et le
+     * tracé sur le réseau routier.
+     *
+     * @param trace polyligne encodée (précision 5), départ puis visites puis retour; {@code null} si la route n'en a
+     *              pas, ou si une visite du tracé n'est pas emportée — la carte relie alors les visites en segments
+     */
+    public record VueTrajet(LocalDate jour, double departLatitude, double departLongitude, List<VueArret> arrets,
+                            String trace) {
+    }
+
+    /** Une visite de la route, à son rang (1 : la première), localisée à l'adresse déjà emportée. */
+    public record VueArret(String occurrence, int rang, double latitude, double longitude) {
     }
 
     /**

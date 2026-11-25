@@ -54,9 +54,9 @@ describe('Rendu MapLibre de la carte des routes', () => {
   let rendu: RenduMapLibre;
   const donnees: DonneesDeLaCarte = {
     routes: [
-      { intervenant: 'inf.a', couleur: '#0b5cad', motif: [], trace: [[-68.52, 48.45], [-68.54, 48.43], [-68.52, 48.45]],
+      { intervenant: 'inf.a', couleur: '#0b5cad', motif: [], surLeReseau: false, trace: [[-68.52, 48.45], [-68.54, 48.43], [-68.52, 48.45]],
         depart: [-68.52, 48.45], visites: 1, distanceKm: 6.4, trajetMinutes: 18 },
-      { intervenant: 'inf.b', couleur: '#a2410e', motif: [3, 1.5], trace: [[-68.52, 48.45], [-68.5, 48.47], [-68.52, 48.45]],
+      { intervenant: 'inf.b', couleur: '#a2410e', motif: [3, 1.5], surLeReseau: true, trace: [[-68.52, 48.45], [-68.5, 48.47], [-68.52, 48.45]],
         depart: [-68.52, 48.45], visites: 1, distanceKm: 4, trajetMinutes: 10 },
     ],
     reperes: [

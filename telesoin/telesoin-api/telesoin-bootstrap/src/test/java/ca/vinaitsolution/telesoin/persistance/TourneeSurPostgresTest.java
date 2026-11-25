@@ -7,8 +7,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
+import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
+import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
+import ca.vinaitsolution.telesoin.domain.route.Polyligne;
+import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
+import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
 import ca.vinaitsolution.telesoin.domain.tournee.ConflitDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.DepotConflitsDeTerrain;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -19,6 +26,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -52,6 +60,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private DepotConflitsDeTerrain conflitsDeTerrain;
+    @Autowired private DepotRoutes routes;
 
     private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
                                                        IdentifiantEtablissement etablissement, String utilisateur,
@@ -206,6 +215,58 @@ class TourneeSurPostgresTest extends SurPostgresReel {
                 .isEqualTo(Instant.parse(paquet.get("telechargeA").asText()).plusSeconds(24 * 3600));
         mvc.perform(comme(get("/api/terrain/tournee"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("6.4, ADR-0104 — la route planifiée du jour part avec le paquet : départ, visites numérotées, tracé; "
+            + "une visite non emportée retire le tracé")
+    void trajet() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = louise(ici);
+        UUID equipe = equipe(ici);
+        LocalDate aujourdHui = LocalDate.now(FUSEAU);
+        UUID visite = visite(ici, equipe, louise, aujourdHui);
+        Coordonnees clsc = new Coordonnees(48.4489, -68.523);
+        Coordonnees erables = new Coordonnees(48.43, -68.54);
+        Instant neufHeures = aujourdHui.atTime(9, 0).atZone(FUSEAU).toInstant();
+        PlanDeRoutes.Etape etape = new PlanDeRoutes.Etape(visite, neufHeures, neufHeures.plusSeconds(3600), 600, 2500);
+        List<Coordonnees> passages = List.of(clsc, erables, clsc);
+        TraceDeRoute trace = new TraceDeRoute(Polyligne.encoder(passages), passages);
+        Instant le = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        routes.ajouter(new VersionDePlan(UUID.randomUUID(), ici, new IdentifiantEquipe(equipe), aujourdHui, 1,
+                VersionDePlan.Origine.OPTIMISATION, PILOTE, le, null, new PlanDeRoutes(List.of(
+                new PlanDeRoutes.Route(INTERVENANTE, List.of(etape), 600, 2500).avecTrace(trace)), List.of())));
+
+        JsonNode trajet = lire(intervenante(get("/api/terrain/tournee"), ici)).get("trajet");
+
+        assertThat(trajet.get("jour").asText()).isEqualTo(aujourdHui.toString());
+        assertThat(trajet.get("departLatitude").asDouble()).isEqualTo(48.4489);
+        assertThat(trajet.get("arrets")).singleElement().satisfies(arret -> {
+            assertThat(arret.get("occurrence").asText()).isEqualTo(visite.toString());
+            assertThat(arret.get("rang").asInt()).isEqualTo(1);
+            assertThat(arret.get("latitude").asDouble()).isEqualTo(48.43);
+            assertThat(arret.get("longitude").asDouble()).isEqualTo(-68.54);
+        });
+        assertThat(trajet.get("trace").asText()).isEqualTo(trace.polyligne());
+
+        UUID ailleurs = UUID.randomUUID();
+        List<Coordonnees> parAilleurs = List.of(clsc, erables, new Coordonnees(48.37, -68.69), clsc);
+        routes.ajouter(new VersionDePlan(UUID.randomUUID(), ici, new IdentifiantEquipe(equipe), aujourdHui, 2,
+                VersionDePlan.Origine.RELANCE, PILOTE, le.plusSeconds(60), null, new PlanDeRoutes(List.of(
+                new PlanDeRoutes.Route(INTERVENANTE, List.of(etape, new PlanDeRoutes.Etape(ailleurs, neufHeures,
+                        neufHeures, 0, 0)), 600, 2500).avecTrace(new TraceDeRoute(Polyligne.encoder(parAilleurs),
+                        parAilleurs))), List.of())));
+        JsonNode minimise = lire(intervenante(get("/api/terrain/tournee"), ici)).get("trajet");
+        assertThat(minimise.get("arrets")).extracting(arret -> arret.get("occurrence").asText())
+                .containsExactly(visite.toString());
+        assertThat(minimise.hasNonNull("trace")).as("le tracé mènerait chez un usager non emporté").isFalse();
+        assertThat(minimise.toString()).doesNotContain(ailleurs.toString());
+
+        routes.ajouter(new VersionDePlan(UUID.randomUUID(), ici, new IdentifiantEquipe(equipe), aujourdHui, 3,
+                VersionDePlan.Origine.RELANCE, PILOTE, le.plusSeconds(120), null, new PlanDeRoutes(List.of(
+                new PlanDeRoutes.Route(INTERVENANTE, List.of(etape), 600, 2500)), List.of())));
+        assertThat(lire(intervenante(get("/api/terrain/tournee"), ici)).hasNonNull("trajet"))
+                .as("une route sans tracé n'a pas de carte").isFalse();
     }
 
     @Test

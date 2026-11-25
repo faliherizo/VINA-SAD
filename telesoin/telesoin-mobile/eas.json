@@ -9,7 +9,8 @@
       "distribution": "internal",
       "channel": "developpement",
       "env": {
-        "EXPO_PUBLIC_RACINE_API": "http://localhost:8080"
+        "EXPO_PUBLIC_RACINE_API": "http://localhost:8080",
+        "EXPO_PUBLIC_FOND_DE_CARTE": "/tuiles/rimouski.pmtiles"
       }
     },
     "essai": {
@@ -22,7 +23,8 @@
         "simulator": false
       },
       "env": {
-        "EXPO_PUBLIC_RACINE_API": "https://essai.telesoin.vinaitsolution.ca"
+        "EXPO_PUBLIC_RACINE_API": "https://essai.telesoin.vinaitsolution.ca",
+        "EXPO_PUBLIC_FOND_DE_CARTE": "/tuiles/rimouski.pmtiles"
       }
     },
     "production": {
@@ -32,7 +34,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_RACINE_API": "https://telesoin.vinaitsolution.ca"
+        "EXPO_PUBLIC_RACINE_API": "https://telesoin.vinaitsolution.ca",
+        "EXPO_PUBLIC_FOND_DE_CARTE": "/tuiles/rimouski.pmtiles"
       }
     }
   },

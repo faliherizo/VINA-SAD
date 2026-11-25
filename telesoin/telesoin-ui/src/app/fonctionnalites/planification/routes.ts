@@ -35,6 +35,8 @@ export interface VueRoute {
   readonly etapes: readonly VueEtape[];
   readonly distanceKm: number;
   readonly trajetMinutes: number;
+  /** Tracé sur le réseau routier, polyligne encodée de précision 5 (ADR-0104); absent d'un plan antérieur au tracé. */
+  readonly trace?: string | null;
 }
 
 export interface VuePlan {

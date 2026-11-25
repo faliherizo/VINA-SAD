@@ -14,7 +14,8 @@ import {
 } from '../librairie/mise-en-page';
 
 /**
- * Carte des routes sur le fond de carte hébergé avec la plateforme (critère 6.3, ADR-0097, US-448). L'archive PMTiles
+ * Carte des routes sur le fond de carte hébergé avec la plateforme (critère 6.3, ADR-0097, US-448), tracés par les
+ * rues tels que gardés avec le plan (ADR-0104, US-456). L'archive PMTiles
  * est celle que produit bac-a-sable/tuiles/generer-les-tuiles.sh (voies de Rimouski, © contributeurs OpenStreetMap,
  * ODbL), servie ici en requêtes de plage HTTP comme nginx la sert. La page tourne sous la politique de contenu de
  * production, et toute requête vers une autre origine que celle de l'application est refusée et fait échouer l'essai.
@@ -128,6 +129,7 @@ test.describe('Carte des routes sur le fond de carte hébergé (6.3, ADR-0097)',
     await expect(page.getByRole('button', { name: 'Zoom avant' })).toBeVisible();
     const legende = page.getByRole('list', { name: 'Légende de la carte des routes' });
     await expect(legende).toContainText(/Route de inf\.tremblay — 2 visite\(s\), 6,4 km, 18 min de trajet/);
+    await expect(legende, 'le trait suit le tracé gardé avec le plan (ADR-0104)').toContainText('tracé par les rues');
     await expect(carte.locator('figcaption')).toContainText('© les contributeurs d\'OpenStreetMap');
     await expect(carte.getByRole('link', { name: 'OpenStreetMap' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
     await expect(page.getByRole('table', { name: /Séquence de la route de inf\.tremblay/ }), 'le tableau reste l’alternative textuelle')
@@ -145,6 +147,7 @@ test.describe('Carte des routes sur le fond de carte hébergé (6.3, ADR-0097)',
     await page.getByRole('button', { name: 'Descendre la visite 1 de inf.tremblay' }).click();
     await expect(page.getByText(/Version 2 — Modification à la main/)).toBeVisible();
     await expect(carte).toHaveAttribute('data-etat', 'prete');
+    await expect(legende, 'la route modifiée est retracée dans son nouvel ordre').toContainText('tracé par les rues');
     await verifierLEtat(page, 'Routes — carte après modification');
 
     expect(reseau.externes, 'aucune requête vers un service tiers').toEqual([]);

@@ -15,15 +15,21 @@ import ca.vinaitsolution.telesoin.domain.plan.EtatDeLElement;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
+import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
+import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
+import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
+import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencesPrevues;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.tournee.DossierDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.DossiersAVisiter;
+import ca.vinaitsolution.telesoin.domain.tournee.ItineraireDuJour;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeSaisie;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
+import ca.vinaitsolution.telesoin.domain.tournee.TrajetDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisitesDeLIntervenant;
 import ca.vinaitsolution.telesoin.domain.usager.AdresseDeLUsager;
@@ -49,7 +55,7 @@ import java.util.stream.Collectors;
 /**
  * Les ports de lecture de la tournée (ADR-0050), implantés sur les ports et les cas d'utilisation des
  * modules qui tiennent la donnée : l'agenda de la planification, le registre et la fiche des usagers, leurs
- * consignes de sécurité, les plans d'intervention et les services rendus. La tournée ne lit aucune de leurs
+ * consignes de sécurité, les plans d'intervention, les services rendus et les routes planifiées. La tournée ne lit aucune de leurs
  * tables, et ne recopie que ce qu'une visite exige.
  */
 final class AdaptateursDeLaTournee {
@@ -167,6 +173,31 @@ final class AdaptateursDeLaTournee {
     private static List<ValeurDeReferentiel> actives(ConsulterLesReferentiels referentiels,
                                                      ContexteAutorisation contexte, String type) {
         return referentiels.referentiel(contexte.etablissement(), type).proposees(Optional.empty());
+    }
+
+    /**
+     * La route planifiée du jour de la personne connectée (critère 6.4, ADR-0104), lue par le port des routes : son
+     * départ, ses visites dans l'ordre avec leur position, et son tracé. Une route sans tracé n'a pas de carte — les
+     * positions des visites ne sont connues que par les points de passage du tracé.
+     */
+    static ItineraireDuJour itineraire(DepotRoutes routes) {
+        return (contexte, jour) -> routes.routeDe(contexte, contexte.identifiantUtilisateur(), jour)
+                .filter(route -> !route.etapes().isEmpty())
+                .flatMap(route -> route.trace().filter(trace -> trace.passages().size() == route.etapes().size() + 2)
+                        .map(trace -> trajet(route, trace)));
+    }
+
+    private static TrajetDeTournee trajet(PlanDeRoutes.Route route, TraceDeRoute trace) {
+        List<TrajetDeTournee.Arret> arrets = new ArrayList<>();
+        for (int rang = 0; rang < route.etapes().size(); rang++) {
+            arrets.add(new TrajetDeTournee.Arret(route.etapes().get(rang).occurrence(),
+                    position(trace.passages().get(rang + 1))));
+        }
+        return new TrajetDeTournee(position(trace.passages().getFirst()), arrets, Optional.of(trace.polyligne()));
+    }
+
+    private static TrajetDeTournee.Position position(Coordonnees point) {
+        return new TrajetDeTournee.Position(point.latitude(), point.longitude());
     }
 
     /**

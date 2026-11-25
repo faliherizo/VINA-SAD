@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
 import ca.vinaitsolution.telesoin.infrastructure.route.GeocodeurNominatim;
 import ca.vinaitsolution.telesoin.infrastructure.route.MatriceOsrm;
 import ca.vinaitsolution.telesoin.infrastructure.route.OptimiseurVroom;
+import ca.vinaitsolution.telesoin.infrastructure.route.TraceOsrm;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -20,13 +21,14 @@ import org.junit.jupiter.api.Test;
 class ConfigurationDesRoutesTest {
 
     @Test
-    @DisplayName("avec leurs adresses, les trois moteurs sont ceux de Nominatim, OSRM et VROOM")
+    @DisplayName("avec leurs adresses, les moteurs sont ceux de Nominatim, OSRM (matrice et tracés) et VROOM")
     void configures() {
         PlanifierLesRoutes.Moteurs moteurs = ConfigurationDesRoutes.moteurs("http://geocodeur:8080",
                 "http://osrm:5000", "http://vroom:3000");
         assertThat(moteurs.geocodeur()).isInstanceOf(GeocodeurNominatim.class);
         assertThat(moteurs.matrices()).isInstanceOf(MatriceOsrm.class);
         assertThat(moteurs.optimiseur()).isInstanceOf(OptimiseurVroom.class);
+        assertThat(moteurs.traces()).isInstanceOf(TraceOsrm.class);
     }
 
     @Test
@@ -40,5 +42,7 @@ class ConfigurationDesRoutesTest {
         assertThatThrownBy(() -> moteurs.optimiseur().optimiser(new ProblemeDeRoutes(LocalDate.of(2026, 11, 24),
                 List.of(), List.of()), new MatriceDeDeplacements(new long[0][0], new long[0][0])))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("telesoin.routes.optimiseur");
+        assertThatThrownBy(() -> moteurs.traces().par(List.of(new Coordonnees(48, -68), new Coordonnees(48.1, -68))))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("telesoin.routes.itineraires");
     }
 }

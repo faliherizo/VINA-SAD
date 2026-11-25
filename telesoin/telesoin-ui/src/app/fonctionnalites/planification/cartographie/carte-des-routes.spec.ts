@@ -87,6 +87,16 @@ describe('Carte des routes', () => {
     expect(attribution.querySelector('a')!.getAttribute('href')).toBe('https://www.openstreetmap.org/copyright');
   });
 
+  it('dit pour chaque route si son trait suit les rues ou relie les visites en ligne droite (ADR-0104)', () => {
+    fixture.componentRef.setInput('routes', [{ ...route('inf.a', 48.43), trace: 'o{ufH~xeaLnwH~rNozD_vJ_|B_|B' },
+      route('inf.b', 48.47)]);
+    fixture.detectChanges();
+
+    const elements = Array.from(racine().querySelectorAll('ul[aria-label="Légende de la carte des routes"] li'));
+    expect(elements[0].textContent).toContain('tracé par les rues');
+    expect(elements[1].textContent).toContain('visites reliées en ligne droite');
+  });
+
   it('redessine la carte ouverte quand le plan change', async () => {
     rendu.terminer();
     await stabiliser();

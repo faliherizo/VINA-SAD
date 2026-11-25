@@ -20,8 +20,28 @@ describe('Données de la carte des routes', () => {
     expect(donnees.routes[0].trace).toEqual([[-68.52, 48.45], [-68.54, 48.43], [-68.51, 48.44], [-68.52, 48.45]]);
     expect(donnees.routes[0].depart).toEqual([-68.52, 48.45]);
     expect(donnees.routes[0]).toEqual(jasmine.objectContaining({ intervenant: 'inf.a', visites: 2, distanceKm: 6.4,
-      trajetMinutes: 18, couleur: COULEURS_DES_ROUTES[0], motif: [] }));
+      trajetMinutes: 18, couleur: COULEURS_DES_ROUTES[0], motif: [], surLeReseau: false }));
     expect(donnees.reperes.map((repere) => [repere.rang, repere.position])).toEqual([[1, [-68.54, 48.43]], [2, [-68.51, 48.44]]]);
+  });
+
+  it('dessine le chemin gardé avec le plan quand la route en a un, et cadre la carte sur lui (ADR-0104)', () => {
+    // Départ (48.45, -68.52), un détour par (48.40, -68.60), la visite (48.43, -68.54), retour au départ.
+    const parLesRues = { ...route('inf.a', [etape('o-1', 48.43, -68.54)]), trace: 'o{ufH~xeaLnwH~rNozD_vJ_|B_|B' };
+
+    const donnees = donneesDeLaCarte([parLesRues]);
+
+    expect(donnees.routes[0].surLeReseau).toBeTrue();
+    expect(donnees.routes[0].trace).toEqual([[-68.52, 48.45], [-68.6, 48.4], [-68.54, 48.43], [-68.52, 48.45]]);
+    expect(donnees.reperes.map((repere) => repere.position)).toEqual([[-68.54, 48.43]]);
+    expect(donnees.emprise).toEqual([[-68.6, 48.4], [-68.52, 48.45]]);
+  });
+
+  it('relie les visites en segments droits quand le tracé est absent, illisible ou d’un seul point', () => {
+    for (const trace of [null, undefined, '', '_p~iF', '_p~iF~ps|U']) {
+      const donnees = donneesDeLaCarte([{ ...route('inf.a', [etape('o-1', 48.43, -68.54)]), trace }]);
+      expect(donnees.routes[0].surLeReseau).withContext(String(trace)).toBeFalse();
+      expect(donnees.routes[0].trace).toEqual([[-68.52, 48.45], [-68.54, 48.43], [-68.52, 48.45]]);
+    }
   });
 
   it('donne à chaque route sa couleur et son motif de trait, et numérote ses visites à partir de 1', () => {

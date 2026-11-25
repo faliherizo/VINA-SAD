@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.RaisonDeNonAffectation;
+import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,6 +27,10 @@ import org.springframework.transaction.annotation.Transactional;
 /** Plans de routes versionnés et verrous du répartiteur (critères 6.2, 6.6; ADR-0062, Liquibase 106), en ajout seul. */
 @Repository
 public class DepotRoutesJdbc implements DepotRoutes {
+
+    /** Filtre lié, jamais concaténé : intervenant NULL, toutes les routes de la version. */
+    private static final String UN_INTERVENANT_OU_TOUS = "(cast(:intervenant as varchar) is null or intervenant = "
+            + ":intervenant)";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -65,10 +70,13 @@ public class DepotRoutesJdbc implements DepotRoutes {
                                 .addValue("distance", etape.distanceMetres()));
             }
             jdbc.update("insert into retour_de_route (version_id, etablissement, intervenant, retour_secondes, "
-                    + "retour_metres) values (:version, :etablissement, :intervenant, :secondes, :metres)",
+                    + "retour_metres, trace, passages) values (:version, :etablissement, :intervenant, :secondes, "
+                    + ":metres, :trace, :passages)",
                     new MapSqlParameterSource("version", version.identifiant()).addValue("etablissement", etablissement)
                             .addValue("intervenant", route.intervenant()).addValue("secondes", route.retourSecondes())
-                            .addValue("metres", route.retourMetres()));
+                            .addValue("metres", route.retourMetres())
+                            .addValue("trace", route.trace().map(TraceDeRoute::polyligne).orElse(null))
+                            .addValue("passages", route.trace().map(TraceDeRoute::passagesEncodes).orElse(null)));
         }
         for (PlanDeRoutes.NonAffectee laissee : version.plan().nonAffectees()) {
             jdbc.update("insert into intervention_non_affectee (version_id, etablissement, occurrence_id, raison) "
@@ -91,10 +99,40 @@ public class DepotRoutesJdbc implements DepotRoutes {
         }
         Map<String, Object> lue = versions.getFirst();
         UUID identifiant = (UUID) lue.get("identifiant");
-        MapSqlParameterSource parVersion = new MapSqlParameterSource("version", identifiant);
+        List<PlanDeRoutes.Route> routes = routes(identifiant, null);
+        List<PlanDeRoutes.NonAffectee> nonAffectees = jdbc.query("select occurrence_id, raison from "
+                + "intervention_non_affectee where version_id = :version order by occurrence_id",
+                new MapSqlParameterSource("version", identifiant),
+                (ligne, rang) -> new PlanDeRoutes.NonAffectee(ligne.getObject("occurrence_id", UUID.class),
+                        RaisonDeNonAffectation.valueOf(ligne.getString("raison"))));
+        return Optional.of(new VersionDePlan(identifiant, contexte.etablissement(), equipe, jour,
+                ((Number) lue.get("numero")).intValue(), VersionDePlan.Origine.valueOf((String) lue.get("origine")),
+                (String) lue.get("par"), instant(((java.sql.Timestamp) lue.get("le")).toLocalDateTime()),
+                (String) lue.get("motif"), new PlanDeRoutes(routes, nonAffectees)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PlanDeRoutes.Route> routeDe(ContexteAutorisation contexte, String intervenant, LocalDate jour) {
+        List<UUID> versions = jdbc.queryForList("select v.identifiant from version_de_plan_de_routes v "
+                + "join retour_de_route r on r.version_id = v.identifiant and r.intervenant = :intervenant "
+                + "where v.etablissement = :etablissement and v.jour = :jour and v.numero = (select max(w.numero) "
+                + "from version_de_plan_de_routes w where w.etablissement = v.etablissement "
+                + "and w.equipe_id = v.equipe_id and w.jour = v.jour) order by v.le desc, v.identifiant limit 1",
+                new MapSqlParameterSource("etablissement", contexte.etablissement().code())
+                        .addValue("intervenant", intervenant).addValue("jour", jour), UUID.class);
+        return versions.stream().findFirst().flatMap(version -> routes(version, intervenant).stream().findFirst());
+    }
+
+    /** Les routes d'une version — toutes, ou celle d'un intervenant —, leurs étapes dans l'ordre et leur tracé. */
+    private List<PlanDeRoutes.Route> routes(UUID version, String seulement) {
+        MapSqlParameterSource parVersion = new MapSqlParameterSource("version", version)
+                .addValue("intervenant", seulement);
         Map<String, List<PlanDeRoutes.Etape>> etapes = new LinkedHashMap<>();
         jdbc.query("select intervenant, occurrence_id, arrivee, depart, trajet_secondes, distance_metres from "
-                + "etape_de_route where version_id = :version order by intervenant, rang", parVersion, ligne -> {
+                + "etape_de_route where version_id = :version and " + UN_INTERVENANT_OU_TOUS + " order by intervenant, rang",
+                parVersion,
+                ligne -> {
                     etapes.computeIfAbsent(ligne.getString("intervenant"), cle -> new ArrayList<>()).add(
                             new PlanDeRoutes.Etape(ligne.getObject("occurrence_id", UUID.class),
                                     instant(ligne.getObject("arrivee", LocalDateTime.class)),
@@ -102,20 +140,16 @@ public class DepotRoutesJdbc implements DepotRoutes {
                                     ligne.getLong("trajet_secondes"), ligne.getLong("distance_metres")));
                 });
         List<PlanDeRoutes.Route> routes = new ArrayList<>();
-        jdbc.query("select intervenant, retour_secondes, retour_metres from retour_de_route where version_id = :version "
-                + "order by intervenant", parVersion, ligne -> {
+        jdbc.query("select intervenant, retour_secondes, retour_metres, trace, passages from retour_de_route "
+                + "where version_id = :version and " + UN_INTERVENANT_OU_TOUS + " order by intervenant", parVersion, ligne -> {
                     String intervenant = ligne.getString("intervenant");
+                    String trace = ligne.getString("trace");
+                    String passages = ligne.getString("passages");
                     routes.add(new PlanDeRoutes.Route(intervenant, etapes.getOrDefault(intervenant, List.of()),
-                            ligne.getLong("retour_secondes"), ligne.getLong("retour_metres")));
+                            ligne.getLong("retour_secondes"), ligne.getLong("retour_metres"),
+                            Optional.ofNullable(trace).map(geometrie -> TraceDeRoute.relu(geometrie, passages))));
                 });
-        List<PlanDeRoutes.NonAffectee> nonAffectees = jdbc.query("select occurrence_id, raison from "
-                + "intervention_non_affectee where version_id = :version order by occurrence_id", parVersion,
-                (ligne, rang) -> new PlanDeRoutes.NonAffectee(ligne.getObject("occurrence_id", UUID.class),
-                        RaisonDeNonAffectation.valueOf(ligne.getString("raison"))));
-        return Optional.of(new VersionDePlan(identifiant, contexte.etablissement(), equipe, jour,
-                ((Number) lue.get("numero")).intValue(), VersionDePlan.Origine.valueOf((String) lue.get("origine")),
-                (String) lue.get("par"), instant(((java.sql.Timestamp) lue.get("le")).toLocalDateTime()),
-                (String) lue.get("motif"), new PlanDeRoutes(routes, nonAffectees)));
+        return routes;
     }
 
     @Override

@@ -1,4 +1,5 @@
 import type { VueRoute } from '../routes';
+import { decoderLaPolyligne } from './polyligne';
 
 /** Longitude puis latitude, dans l'ordre de GeoJSON et de MapLibre. */
 export type Position = readonly [number, number];
@@ -25,8 +26,13 @@ export interface RouteDessinee {
   readonly intervenant: string;
   readonly couleur: string;
   readonly motif: readonly number[];
-  /** Départ, visites dans l'ordre, retour au départ : segments droits faute de géométrie d'itinéraire. */
+  /**
+   * Le chemin sur le réseau routier, tel que le moteur d'itinéraires l'a planifié (ADR-0104); à défaut — plan antérieur
+   * au tracé, tracé illisible —, départ, visites dans l'ordre et retour au départ, en segments droits.
+   */
   readonly trace: readonly Position[];
+  /** Vrai si le tracé suit le réseau routier; faux s'il relie les visites en segments droits. */
+  readonly surLeReseau: boolean;
   readonly depart: Position;
   readonly visites: number;
   readonly distanceKm: number;
@@ -59,7 +65,9 @@ export function donneesDeLaCarte(routes: readonly VueRoute[]): DonneesDeLaCarte 
     couleur: couleurDeLaRoute(indice),
     position: [etape.longitude, etape.latitude] as Position,
   })));
-  return { routes: dessinees, reperes, emprise: emprise(dessinees.flatMap((route) => route.trace)) };
+  const departsEtVisites = routes.flatMap((route) => [[route.departLongitude, route.departLatitude] as Position,
+    ...route.etapes.map((etape): Position => [etape.longitude, etape.latitude])]);
+  return { routes: dessinees, reperes, emprise: emprise([...departsEtVisites, ...dessinees.flatMap((route) => route.trace)]) };
 }
 
 export function couleurDeLaRoute(indice: number): string {
@@ -73,11 +81,14 @@ export function motifDeLaRoute(indice: number): readonly number[] {
 function dessiner(route: VueRoute, indice: number): RouteDessinee {
   const depart: Position = [route.departLongitude, route.departLatitude];
   const visites = route.etapes.map((etape): Position => [etape.longitude, etape.latitude]);
+  const surLeReseau = route.trace ? decoderLaPolyligne(route.trace) : null;
+  const trace = surLeReseau && surLeReseau.length >= 2 ? surLeReseau : null;
   return {
     intervenant: route.intervenant,
     couleur: couleurDeLaRoute(indice),
     motif: motifDeLaRoute(indice),
-    trace: [depart, ...visites, depart],
+    trace: trace ?? [depart, ...visites, depart],
+    surLeReseau: trace !== null,
     depart,
     visites: route.etapes.length,
     distanceKm: route.distanceKm,
