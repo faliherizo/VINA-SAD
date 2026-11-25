@@ -89,6 +89,35 @@ class AdaptateursDeRoutesEnDefautTest {
     }
 
     @Test
+    @DisplayName("tracé : sans chemin, refus, code non Ok, réponse sans géométrie, interruption, injoignable")
+    void trace() {
+        TraceOsrm osrm = new TraceOsrm(adresse, client);
+        repondre(400, "{\"code\":\"NoRoute\"}");
+        assertThat(osrm.par(List.of(A, B))).as("le réseau ne relie pas ces points : aucun tracé").isEmpty();
+        repondre(400, "{\"code\":\"NoSegment\"}");
+        assertThat(osrm.par(List.of(A, B))).isEmpty();
+        repondre(500, "pas du JSON");
+        assertThatThrownBy(() -> osrm.par(List.of(A, B))).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ne répond pas");
+        repondre(500, "{}");
+        assertThatThrownBy(() -> osrm.par(List.of(A, B))).hasMessageContaining("refusé le tracé : 500");
+        repondre(200, "{\"code\":\"InvalidQuery\"}");
+        assertThatThrownBy(() -> osrm.par(List.of(A, B))).hasMessageContaining("refusé le tracé : InvalidQuery");
+        repondre(200, "{\"code\":\"Ok\",\"routes\":[]}");
+        assertThatThrownBy(() -> osrm.par(List.of(A, B))).hasMessageContaining("refusé le tracé : Ok");
+        repondre(200, "{\"code\":\"Ok\",\"routes\":[{\"geometry\":\"_p~iF~ps|U_ulLnnqC\"}]}");
+        assertThat(osrm.par(List.of(A, B))).hasValueSatisfying(trace -> {
+            assertThat(trace.polyligne()).isEqualTo("_p~iF~ps|U_ulLnnqC");
+            assertThat(trace.passages()).containsExactly(A, B);
+        });
+        Thread.currentThread().interrupt();
+        assertThatThrownBy(() -> osrm.par(List.of(A, B))).hasMessageContaining("interrompu");
+        assertThat(Thread.interrupted()).isTrue();
+        assertThatThrownBy(() -> new TraceOsrm(URI.create("http://127.0.0.1:1/"), client).par(List.of(A, B)))
+                .hasMessageContaining("ne répond pas");
+    }
+
+    @Test
     @DisplayName("géocodeur : refus, réponse qui n'est pas une liste, interruption")
     void geocodeur() {
         GeocodeurNominatim nominatim = new GeocodeurNominatim(adresse, client);

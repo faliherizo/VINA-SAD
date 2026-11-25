@@ -11,8 +11,10 @@ import {
   Medicament,
   Probleme,
   Produit,
+  AUCUN_VOLET_PERMIS,
   ValeurAttribuee,
   VoletAllergique,
+  VoletsPermis,
 } from '../../partage/modeles-sante';
 
 /**
@@ -201,6 +203,20 @@ export class ServiceSante {
         }),
       ),
     );
+  }
+
+  // ------------------------------------------------------------------ Volets permis
+
+  /**
+   * Les volets que la personne peut écrire (Devis 4.1, US-452). Sans réponse, aucun : l'écran n'offre pas un
+   * geste que le serveur refuserait, et la lecture du dossier reste entière.
+   */
+  async voletsPermis(): Promise<VoletsPermis> {
+    try {
+      return await firstValueFrom(this.http.get<VoletsPermis>(urlApi('/api/sante/volets-permis')));
+    } catch {
+      return AUCUN_VOLET_PERMIS;
+    }
   }
 
   // ------------------------------------------------------------------ Référentiels

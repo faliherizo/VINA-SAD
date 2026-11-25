@@ -60,10 +60,42 @@ calcule, depuis les seules métriques publiées :
 | `telesoin:requetes_api:taux5m`, `telesoin:erreurs_serveur_api:taux5m`, `telesoin:latence_api_p95:5m` | Débit, erreurs et p95 **par point d'entrée** (19.2) |
 | `telesoin:refus_de_quota:taux5m` | Refus de quota (429) |
 
-Alertes : consommation rapide du budget d'erreur (P1), instance injoignable (P2), sonde en échec
-5 min (P1, déclenche la déclaration d'incident de 08 § 8.4), p95 des lectures hors objectif (P3),
-refus de quota inhabituels (P3). Syntaxe YAML vérifiée; `promtool check rules` reste à passer à
-l'installation (outil absent du poste de construction).
+Alertes, chacune avec son étiquette `gravite` : consommation rapide du budget d'erreur (P1), instance
+injoignable (P2), sonde en échec 5 min (P1, déclenche la déclaration d'incident de 08 § 8.4), p95 des
+lectures (SLO-3) et des écritures (SLO-4) hors objectif (P3), refus de quota inhabituels (P3), interfaces
+HL7 en erreur, en panne ou indisponibles (P3, P2, P1), connexions à la base en attente (P2), tas de la JVM
+presque comblé (P3). **Vérifiées à chaque construction** (ADR-0100) : `promtool check rules` et
+**`promtool test rules`** ([`essais-regles.yml`](../../../../telesoin/outils/supervision/essais-regles.yml) :
+chaque alerte se déclenche sur des séries de la forme publiée, et se tait quand l'engagement est tenu),
+`promtool check config`, `amtool check-config` — `ReglesDeSupervisionPromtoolTest`, dans les images
+`prom/prometheus` et `prom/alertmanager`. Aucune règle sur la file des notifications ni sur les
+sauvegardes : aucune série n'est publiée pour elles.
+
+### 11.3 bis Bac à sable de supervision et registre des incidents (ADR-0100)
+
+```text
+docker compose --profile supervision up -d        # telesoin/docker-compose.yml
+  Prometheus :9090  ──collecte sous jeton──▶ api:8080/actuator/prometheus
+       │ règles (regles-prometheus.yml)
+       ▼
+  Alertmanager :9093 ──webhook, jeton propre──▶ api:8080/api/supervision/alertmanager
+                                                 │ RecevoirLesAlertes
+                                                 ▼
+                                       signal_d_alerte (ajout seul, Liquibase 140)
+                                                 │ SourceDIncidents
+                                                 ▼
+                     GET /api/exploitation/incidents ─▶ écran « Incidents d'exploitation »
+  Grafana :3000 (tableau « indicateurs de service »)
+```
+
+Configurations : [`prometheus.yml`](../../../../telesoin/outils/supervision/prometheus.yml),
+[`alertmanager.yml`](../../../../telesoin/outils/supervision/alertmanager.yml) (toutes les alertes au
+registre, P1/P2 sans attente, inhibition des alertes dérivées d'une instance injoignable),
+[`grafana/`](../../../../telesoin/outils/supervision/grafana). Secrets (`TELESOIN_SUPERVISION_JETON`,
+`TELESOIN_ALERTMANAGER_JETON`, `TELESOIN_GRAFANA_MOT_DE_PASSE`) tirés du `.env`, remis en secrets Docker.
+Preuve de bout en bout : `SupervisionDeBoutEnBoutSurPostgresTest` (Alertmanager réel → récepteur → PostgreSQL).
+Chez l'hébergeur, les mêmes fichiers s'installent sur sa supervision; l'astreinte et l'outil de billetterie
+s'ajoutent comme récepteurs d'Alertmanager.
 
 ## 11.4 Exemple de rapport opérationnel mensuel — sources
 
@@ -74,8 +106,8 @@ aujourd'hui. La colonne « Valeur » restera vide tant qu'aucune production ne l
 |---|---|---|---|
 | Disponibilité mesurée | SLI-1 sur le mois civil, maintenances annoncées retranchées | règle `sli1`, registre des changements (ADR-0046) | non mesurée |
 | Résultats relatifs aux SLA | SLI-1 à SLI-4 contre `sla.csv` / `slo.csv`; budget d'erreur consommé | règles `sli1` à `sli4`; sonde (`sli2`) | non mesurés |
-| Incidents significatifs | nombre, gravité, durée | **aucune source** — registre d'incidents (outil ITSM) à mettre en place; registre des événements de sécurité (`EvenementDeSecurite`, Liquibase 046) pour le volet sécurité | — |
-| Délais de prise en charge et de rétablissement | P1/P2 dans le SLA | **aucune source** — outil ITSM | — |
+| Incidents significatifs | nombre par gravité, en cours, durée | **registre des incidents** alimenté par Alertmanager (ADR-0100, `GET /api/exploitation/incidents`, écran « Incidents d'exploitation »); registre des événements de sécurité (`EvenementDeSecurite`, Liquibase 046) pour le volet sécurité | non mesuré (bac à sable seulement) |
+| Délais de prise en charge et de rétablissement | P1/P2 dans le SLA | **rétablissement** : début → résolution de l'alerte, comparé à la cible P1/P2 de 3 h (ADR-0100); **prise en charge** : aucune source — outil ITSM | rétablissement non mesuré; prise en charge — |
 | Changements et travaux planifiés | changements, maintenances | registre des changements (ADR-0046), notes de version (ADR-0038) | existant, à extraire |
 | Sauvegardes et essais de restauration | SLO-9, SLO-10 | journaux de l'hébergeur | 🏗️ |
 | Capacité et performance | débit et p95 par point d'entrée, saturation du pool de connexions | règles `requetes_api`, `latence_api_p95`; `hikaricp_connections_*`; `jvm_memory_*` | non mesurés |

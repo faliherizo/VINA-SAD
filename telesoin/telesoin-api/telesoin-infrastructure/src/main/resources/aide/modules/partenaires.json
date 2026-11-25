@@ -123,6 +123,34 @@
           "texte": "Sur un mandat en cours, sous « Pièces déposées par le partenaire », donnez un titre, choisissez un fichier PDF, JPEG ou PNG de 8 Mo au plus, puis « Déposer la pièce ». Le contenu du fichier doit correspondre à son type : un fichier renommé est refusé. La pièce attend en quarantaine que l'établissement l'accepte ou la refuse; son état et, s'il y a lieu, le motif du refus s'affichent à côté d'elle."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/clients-externes",
+      "titre": "Clients de l'API externe",
+      "pourQui": "Administration de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Admettre le système d'un partenaire à l'API d'échange externe : il échange alors avec la plateforme sans passer par le portail — lire les demandes qui lui sont orientées, y répondre, écrire sur ses mandats, déclarer ses services, déposer des pièces — selon les scopes que vous lui accordez. Le haut de l'écran dit quel émetteur de jetons la plateforme exige, ou qu'aucun n'est configuré."
+        },
+        {
+          "titre": "Avant d'enregistrer",
+          "texte": "Le client doit d'abord exister chez l'émetteur de jetons, qui vous en donne l'identifiant (« client_id »). Créez ensuite, dans les comptes, un compte de service au seul rôle partenaire, et rattachez-le au partenaire dans le répertoire : le système agira sous ce compte, au nom de ce partenaire seulement."
+        },
+        {
+          "titre": "Enregistrer un client",
+          "texte": "Saisissez l'identifiant du client chez l'émetteur et le compte de service, cochez les scopes accordés, puis « Enregistrer le client ». Cochez « Exiger que chaque jeton soit lié au certificat client » si le partenaire se connecte en TLS mutuel : un jeton qui n'est pas lié à son certificat sera alors refusé."
+        },
+        {
+          "titre": "Révoquer",
+          "texte": "« Révoquer » ouvre le champ du motif ; « Confirmer la révocation » refuse aussitôt les jetons de ce client, même encore valides chez l'émetteur. La révocation ne se défait pas : pour rétablir l'accès, enregistrez un nouveau client chez l'émetteur."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Opération refusée » : le message dit la règle — compte inconnu, compte qui porte un autre rôle que partenaire, identifiant de client déjà enregistré sur la plateforme, aucun scope coché. Un partenaire dont les appels sont refusés doit vérifier que son jeton vient de l'émetteur affiché, pour l'audience affichée, et qu'il porte les scopes accordés. Chaque appel admis est inscrit au journal d'utilisation."
+        }
+      ]
     }
   ],
   "parcours": [

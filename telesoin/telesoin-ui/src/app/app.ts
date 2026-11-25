@@ -9,7 +9,9 @@ import { ContexteUtilisateur } from './noyau/contexte-utilisateur';
 import { EcransOuverts, entreeDuPlan } from './noyau/ecrans-ouverts';
 import { ModulesOfferts } from './noyau/modules-offerts';
 import { Notifications } from './noyau/notifications';
-import { LibellesDeLInterface } from './noyau/libelles';
+import { LibellesDeLInterface, libellesDeLEcran } from './noyau/libelles';
+import { LIBELLES_DE_LA_COQUILLE } from './noyau/libelles-de-la-coquille';
+import { autreLangue, langueDuContenu } from './noyau/langues';
 import {
   EntreeDeNavigation,
   GroupeDeNavigation,
@@ -20,6 +22,7 @@ import {
 import { Session } from './noyau/session';
 import { ServiceMessagerie } from './fonctionnalites/messagerie/service-messagerie';
 import { BanniereDuSoutien } from './partage/banniere-du-soutien';
+import { ZoneDesNotifications } from './partage/zone-des-notifications';
 import { DialogueReauthentification } from './partage/dialogue-reauthentification';
 
 type Theme = 'clair' | 'sombre' | 'systeme';
@@ -50,7 +53,7 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
 @Component({
   selector: 'ts-racine',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogueReauthentification, BanniereDuSoutien],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogueReauthentification, BanniereDuSoutien, ZoneDesNotifications],
   template: `
     <!--
       Le lien d'évitement déplace le focus lui-même, et n'emprunte pas la navigation par ancre.
@@ -60,7 +63,7 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
       venait précisément d'éviter.
     -->
     <a class="ts-evitement" href="#contenu" (click)="allerAuContenu($event)">
-      Aller au contenu principal
+      {{ t('coquille.evitement') }}
     </a>
 
     @if (avecCoquille() && environnement() !== 'production') {
@@ -72,10 +75,10 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
     @if (avecCoquille()) {
       <header class="entete">
       <div class="entete__marque">
-        <span class="marque__sigle" aria-hidden="true">VT</span>
+        <span class="marque__sigle" aria-hidden="true">{{ t('coquille.marque.sigle') }}</span>
         <span class="marque__nom">
-          <strong>VINA&nbsp;TÉLÉSOIN</strong>
-          <span class="marque__precision">Soins virtuels et télésurveillance</span>
+          <strong>{{ t('coquille.marque.nom') }}</strong>
+          <span class="marque__precision">{{ t('coquille.marque.precision') }}</span>
         </span>
       </div>
 
@@ -92,8 +95,8 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
         barre pour ce rôle, sans qu'il faille penser à en modifier la liste ici.
       -->
       @if (groupesVisibles().length > 0) {
-        <nav class="entete__navigation" aria-label="Navigation principale">
-          <a class="entete__lien" routerLink="/accueil" routerLinkActive="actif">Accueil</a>
+        <nav class="entete__navigation" [attr.aria-label]="t('coquille.navigation.principale')">
+          <a class="entete__lien" routerLink="/accueil" routerLinkActive="actif">{{ t('coquille.navigation.accueil') }}</a>
 
           @for (groupe of groupesVisibles(); track groupe.libelle) {
             <div class="groupe">
@@ -132,10 +135,23 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
       }
 
       <div class="entete__utilisateur">
+        <!--
+          Langue de l'interface (critère 1.2, ADR-0108) : le bouton porte le nom de l'autre langue, écrit
+          et annoncé dans cette langue (WCAG 3.1.2); son nom accessible commence par ce nom (2.5.3).
+        -->
         <button
           type="button"
           class="ts-bouton ts-bouton--discret ts-bouton--compact"
-          [attr.aria-label]="'Thème : ' + libelleTheme() + '. Changer de thème.'"
+          [attr.lang]="langueProposee().code"
+          (click)="changerDeLangue()"
+        >
+          {{ langueProposee().nom }}
+        </button>
+
+        <button
+          type="button"
+          class="ts-bouton ts-bouton--discret ts-bouton--compact"
+          [attr.aria-label]="t('coquille.theme.changer', { theme: libelleTheme() })"
           (click)="changerTheme()"
         >
           {{ libelleTheme() }}
@@ -151,7 +167,7 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
           [queryParams]="parametresDeLAide()"
           [attr.aria-label]="libelleDeLAide()"
         >
-          Mode d'emploi
+          {{ t('coquille.aide') }}
         </a>
 
         <!--
@@ -169,7 +185,7 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
             routerLinkActive="actif"
             [attr.aria-label]="libelleMessagerie()"
           >
-            Messages
+            {{ t('coquille.messagerie') }}
             @if (messagerie.messagesNonLus() > 0) {
               <span class="messagerie__compte" aria-hidden="true">
                 {{ messagerie.messagesNonLus() }}
@@ -189,24 +205,38 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
         }
       </div>
       </header>
+      <!--
+        Les composants suivants rédigent encore leur texte en français : ils l'annoncent (WCAG 3.1.2), quelle
+        que soit la langue de la coquille (ADR-0108).
+      -->
       <!-- Devis 16.7 (ADR-0037) : un accès de soutien en cours est signalé à l'établissement. -->
-      <ts-banniere-du-soutien />
+      <ts-banniere-du-soutien lang="fr" />
+      <!-- Critères 6.5 et 6.7 (ADR-0095) : notifications poussées, dans le flux de la page. -->
+      <ts-notifications-poussees lang="fr" />
     }
 
-    <main id="contenu" class="contenu" [class.contenu--pleine-largeur]="!avecCoquille()" tabindex="-1">
+    <!-- La langue du contenu : celle servie sur un écran traduit, le français ailleurs (ADR-0108). -->
+    <main
+      id="contenu"
+      class="contenu"
+      [class.contenu--pleine-largeur]="!avecCoquille()"
+      [attr.lang]="langueDuContenu()"
+      tabindex="-1"
+    >
       <router-outlet />
     </main>
 
     <!-- Confirmation d'identité avant une action sensible (devis 18.9) : ouverte par l'intercepteur. -->
-    <ts-dialogue-reauthentification />
+    <ts-dialogue-reauthentification lang="fr" />
 
-    <div class="messages" role="region" aria-live="polite" aria-label="Messages">
+    <div class="messages" role="region" aria-live="polite" [attr.aria-label]="t('coquille.messages.region')">
       @for (message of notifications.messages(); track message.identifiant) {
         <div class="message" [attr.data-ton]="message.ton">
           <div class="message__texte">
-            <strong>{{ message.titre }}</strong>
+            <!-- Un message vient de l'écran affiché : il parle sa langue (ADR-0108). -->
+            <strong [attr.lang]="langueDuContenu()">{{ message.titre }}</strong>
             @if (message.detail) {
-              <span>{{ message.detail }}</span>
+              <span [attr.lang]="langueDuContenu()">{{ message.detail }}</span>
             }
             @if (message.lien) {
               <!--
@@ -218,13 +248,13 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
                 class="message__lien"
                 [routerLink]="message.lien"
                 (click)="notifications.fermer(message.identifiant)"
-              >{{ message.libelleDuLien ?? 'Ouvrir' }}</a>
+              >{{ message.libelleDuLien ?? t('coquille.message.ouvrir') }}</a>
             }
           </div>
           <button
             type="button"
             class="ts-bouton ts-bouton--discret ts-bouton--compact"
-            aria-label="Fermer le message"
+            [attr.aria-label]="t('coquille.message.fermer')"
             (click)="notifications.fermer(message.identifiant)"
           >
             ✕
@@ -307,6 +337,11 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
       display: flex;
       flex-direction: column;
       line-height: 1.2;
+    }
+
+    /* Le nom de la marque ne se coupe pas (il portait une espace insécable dans le gabarit). */
+    .marque__nom strong {
+      white-space: nowrap;
     }
 
     .marque__precision {
@@ -680,6 +715,7 @@ export class App implements OnInit {
   private readonly ecransOuverts = inject(EcransOuverts);
   private readonly modulesOfferts = inject(ModulesOfferts);
   private readonly libelles = inject(LibellesDeLInterface);
+  protected readonly t = libellesDeLEcran(LIBELLES_DE_LA_COQUILLE);
   protected readonly notifications = inject(Notifications);
   protected readonly messagerie = inject(ServiceMessagerie);
   private readonly session = inject(Session);
@@ -712,7 +748,15 @@ export class App implements OnInit {
   });
 
   protected readonly libelleDeLAide = computed(() =>
-    this.parametresDeLAide().ecran ? "Mode d'emploi de cet écran" : null,
+    this.parametresDeLAide().ecran ? this.t('coquille.aide.ecran') : null,
+  );
+
+  /** L'autre langue offerte, que propose le sélecteur (ADR-0108). */
+  protected readonly langueProposee = computed(() => autreLangue(this.libelles.langueChoisie()));
+
+  /** La langue que le contenu principal annonce : la servie sur un écran traduit, le français ailleurs. */
+  protected readonly langueDuContenu = computed(() =>
+    langueDuContenu(this.cheminCourant(), this.libelles.langueServie()),
   );
 
   /**
@@ -755,11 +799,11 @@ export class App implements OnInit {
   protected readonly libelleMessagerie = computed(() => {
     const nombre = this.messagerie.messagesNonLus();
     if (nombre === 0) {
-      return 'Messagerie : aucun message non lu.';
+      return this.t('coquille.messagerie.aucun');
     }
     return nombre === 1
-      ? 'Messagerie : 1 message non lu.'
-      : `Messagerie : ${nombre} messages non lus.`;
+      ? this.t('coquille.messagerie.un')
+      : this.t('coquille.messagerie.plusieurs', { nombre: String(nombre) });
   });
 
   /*
@@ -877,13 +921,13 @@ export class App implements OnInit {
   protected readonly libelleEnvironnement = computed(() => {
     switch (this.environnement()) {
       case 'developpement':
-        return 'développement';
+        return this.t('coquille.environnement.developpement');
       case 'recette':
-        return 'recette';
+        return this.t('coquille.environnement.recette');
       case 'formation':
-        return 'formation';
+        return this.t('coquille.environnement.formation');
       case 'production':
-        return 'production';
+        return this.t('coquille.environnement.production');
     }
   });
 
@@ -915,11 +959,11 @@ export class App implements OnInit {
   protected readonly libelleTheme = computed(() => {
     switch (this.theme()) {
       case 'clair':
-        return 'Thème clair';
+        return this.t('coquille.theme.clair');
       case 'sombre':
-        return 'Thème sombre';
+        return this.t('coquille.theme.sombre');
       case 'systeme':
-        return 'Thème système';
+        return this.t('coquille.theme.systeme');
     }
   });
 
@@ -1006,6 +1050,11 @@ export class App implements OnInit {
     const contenu = document.getElementById('contenu');
     contenu?.focus();
     contenu?.scrollIntoView({ block: 'start' });
+  }
+
+  /** Passe à l'autre langue offerte; les libellés sont relus, sans recharger la page (ADR-0108). */
+  protected changerDeLangue(): void {
+    void this.libelles.choisirLaLangue(this.langueProposee().code);
   }
 
   protected changerTheme(): void {

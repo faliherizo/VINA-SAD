@@ -16,3 +16,10 @@
  */
 export const RACINE_PAR_DEFAUT =
   process.env.EXPO_PUBLIC_RACINE_API?.trim().replace(/\/+$/, '') || 'http://localhost:8080';
+
+/**
+ * Où l'application lit le fond de carte de la tournée (ADR-0097, ADR-0104) : l'archive PMTiles hébergée avec la
+ * plateforme, réglée par environnement comme la racine de l'API — chemin sur le serveur de l'API, ou adresse absolue.
+ * Vide : aucune carte, la liste des visites demeure.
+ */
+export const FOND_DE_CARTE = process.env.EXPO_PUBLIC_FOND_DE_CARTE;

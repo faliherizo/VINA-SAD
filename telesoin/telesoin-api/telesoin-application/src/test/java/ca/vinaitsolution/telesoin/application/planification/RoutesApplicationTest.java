@@ -58,6 +58,11 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import org.junit.jupiter.api.Nested;
+import ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire;
+import ca.vinaitsolution.telesoin.domain.notification.Canal;
+import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
+import ca.vinaitsolution.telesoin.domain.route.Polyligne;
+import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -91,11 +96,13 @@ class RoutesApplicationTest {
     private final List<String> geocodees = new ArrayList<>();
     private final RoutesEnMemoire.Plans routes = new RoutesEnMemoire.Plans();
     private final RoutesEnMemoire.Lieux lieux = new RoutesEnMemoire.Lieux();
+    private final RoutesEnMemoire.Itineraires itineraires = new RoutesEnMemoire.Itineraires();
     private ReferentielsDEssai referentiels;
     private PlanifierLesInterventions planifier;
     private PlanifierLesRoutes router;
     private SourcesDeLaPlanification sources;
     private final RoutesEnMemoire.Avis avisEmis = new RoutesEnMemoire.Avis();
+    private final NotificationsEnMemoire.Boite boite = new NotificationsEnMemoire.Boite();
     private UUID sad;
     private IdentifiantUsager louise;
 
@@ -140,7 +147,9 @@ class RoutesApplicationTest {
                 competences, organisation, referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
                 () -> new UUID(0xE2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
-                        (contexte, intervenant, permission) -> true, etab -> RegleDesConflits.parDefaut(),
+                        // Seule « inf.b », parmi les membres, planifie aussi : elle est responsable de l'équipe.
+                        (contexte, intervenant, permission) -> !AccesALaPlanification.PLANIFIER.equals(permission)
+                                || intervenant.equals("inf.b"), etab -> RegleDesConflits.parDefaut(),
                         (contexte, lesUsagers) -> Map.of()),
                 new SourcesDeLaPlanification.Dossiers(usagers, portee, new RattachementsDeLUsager() {
                     @Override
@@ -162,8 +171,8 @@ class RoutesApplicationTest {
         }, points -> {
             long[][] valeurs = new long[points.size()][points.size()];
             return new MatriceDeDeplacements(valeurs, valeurs);
-        }, RoutesEnMemoire::glouton), new PlanifierLesRoutes.Registres(lieux, routes,
-                new SocleOrganisationnelEnMemoire.Ports()));
+        }, RoutesEnMemoire::glouton, itineraires), new PlanifierLesRoutes.Registres(lieux, routes,
+                new SocleOrganisationnelEnMemoire.Ports()), NotificationsEnMemoire.ecriture(boite));
     }
 
     private UUID visite(String lieu, String... competences) {
@@ -200,9 +209,29 @@ class RoutesApplicationTest {
                 org.assertj.core.groups.Tuple.tuple(inconnue.toString(), "LIEU_INTROUVABLE"),
                 org.assertj.core.groups.Tuple.tuple(specialisee.toString(), "AUCUN_INTERVENANT_COMPETENT"));
 
+        assertThat(boite.tous()).as("critère 6.7 : l'auteur et la responsable de l'équipe sont avisés, dans "
+                        + "l'application seulement").extracting(envoi -> envoi.notification().destinataire(),
+                        envoi -> envoi.notification().sujet(), envoi -> envoi.notification().canal())
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("inf.b", SujetDeNotification.INTERVENTION_A_PLANIFIER,
+                                Canal.APPLICATION),
+                        org.assertj.core.groups.Tuple.tuple("pilote", SujetDeNotification.INTERVENTION_A_PLANIFIER,
+                                Canal.APPLICATION));
+
         int appels = geocodees.size();
         router.optimiser(pilote, sad, MARDI, null);
         assertThat(geocodees).as("seule l'adresse introuvable est redemandée").hasSize(appels + 1);
+        assertThat(boite.tous()).as("chaque version laissant des interventions avise de nouveau").hasSize(4);
+    }
+
+    @Test
+    @DisplayName("critère 6.7 : un plan qui place tout n'avise personne")
+    void planCompletSansNotification() {
+        visite("12, rue des Érables");
+
+        router.optimiser(pilote, sad, MARDI, null);
+
+        assertThat(boite.tous()).isEmpty();
     }
 
     @Test
@@ -272,8 +301,8 @@ class RoutesApplicationTest {
         }
 
         private AppliquerLePlanDeRoutes.VueApplication appliquer(String precision, String acceptation) {
-            return new AppliquerLePlanDeRoutes(sources, routes, avisEmis,
-                    new ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire.Transaction()).appliquer(pilote, sad,
+            return new AppliquerLePlanDeRoutes(sources, routes, avisEmis, NotificationsEnMemoire.ecriture(boite))
+                    .appliquer(pilote, sad,
                     new AppliquerLePlanDeRoutes.CommandeApplication(MARDI, motif("ABSENCE_DE_L_INTERVENANT"),
                             precision, acceptation));
         }
@@ -307,6 +336,14 @@ class RoutesApplicationTest {
                     .containsExactly("CONJOINTE", "INTROUVABLE");
             assertThat(vue.avisEmis()).isEqualTo(3);
             assertThat(vue.avertissementsAcceptes()).isNotEmpty();
+            assertThat(boite.tous()).as("critère 6.5 : une notification par intervenant avisé et par canal, sans nom "
+                            + "d'usager").extracting(envoi -> envoi.notification().destinataire(),
+                            envoi -> envoi.notification().canal(), envoi -> envoi.notification().titre())
+                    .containsExactlyInAnyOrder(
+                            org.assertj.core.groups.Tuple.tuple("inf.a", Canal.APPLICATION, "Votre tournée a changé"),
+                            org.assertj.core.groups.Tuple.tuple("inf.a", Canal.MOBILE, "Votre tournée a changé"),
+                            org.assertj.core.groups.Tuple.tuple("inf.b", Canal.APPLICATION, "Votre tournée a changé"),
+                            org.assertj.core.groups.Tuple.tuple("inf.b", Canal.MOBILE, "Votre tournée a changé"));
 
             List<ConsulterMesAvisDAffectation.VueAvis> deA = new ConsulterMesAvisDAffectation(sources, avisEmis)
                     .mesAvis(infA);
@@ -346,7 +383,7 @@ class RoutesApplicationTest {
         void refus() {
             UUID sienne = visite("12, rue des Érables");
             AppliquerLePlanDeRoutes appliquer = new AppliquerLePlanDeRoutes(sources, routes, avisEmis,
-                    new ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire.Transaction());
+                    NotificationsEnMemoire.ecriture(boite));
             assertThatThrownBy(() -> appliquer(null)).isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("optimisez d'abord les routes");
             assertThatThrownBy(() -> appliquer.appliquer(pilote, sad, null)).isInstanceOf(RegleMetierViolee.class)
@@ -362,6 +399,7 @@ class RoutesApplicationTest {
 
             assertThat(appliquer(null).avisEmis()).isZero();
             assertThat(avisEmis.tous).isEmpty();
+            assertThat(boite.tous()).as("aucun avis, aucune notification").isEmpty();
         }
 
         @Test
@@ -381,7 +419,7 @@ class RoutesApplicationTest {
         @DisplayName("une intervenante n'applique pas un plan")
         void permission() {
             assertThatThrownBy(() -> new AppliquerLePlanDeRoutes(sources, routes, avisEmis,
-                    new ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire.Transaction()).appliquer(infA, sad,
+                    NotificationsEnMemoire.ecriture(boite)).appliquer(infA, sad,
                     new AppliquerLePlanDeRoutes.CommandeApplication(MARDI, motif("AUTRE"), null, null)))
                     .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.AccesRefuse.class);
         }
@@ -540,6 +578,58 @@ class RoutesApplicationTest {
     }
 
     @Nested
+    @DisplayName("tracé des routes sur le réseau routier (critères 6.3, 6.6; ADR-0104)")
+    class Trace {
+
+        private final Coordonnees depart = ADRESSES.get(new AdresseNormalisee(CLSC).valeur());
+        private final Coordonnees erables = ADRESSES.get(new AdresseNormalisee("12, rue des Érables").valeur());
+
+        @Test
+        @DisplayName("chaque route optimisée porte son tracé — départ, visites dans l'ordre, retour —, gardé avec la version")
+        void optimiser() {
+            visite("12, rue des Érables");
+
+            PlanifierLesRoutes.VuePlan plan = router.optimiser(pilote, sad, MARDI, null);
+
+            TraceDeRoute garde = routes.versions.getLast().plan().routes().getFirst().trace().orElseThrow();
+            assertThat(garde.passages()).containsExactly(depart, erables, depart);
+            assertThat(plan.routes().getFirst().trace()).isEqualTo(garde.polyligne());
+            assertThat(Polyligne.decoder(plan.routes().getFirst().trace())).containsExactly(depart, erables, depart);
+            assertThat(router.plan(pilote, sad, MARDI).orElseThrow().routes().getFirst().trace())
+                    .as("la relecture rend le tracé gardé, sans recalcul").isEqualTo(garde.polyligne());
+            assertThat(itineraires.tracesDemandes).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("une route reprise telle quelle garde son tracé; une route sans intervenant disponible ou à une visite "
+                + "disparue reste sans tracé, et la carte la relie en segments")
+        void modifier() {
+            UUID premiere = visite("12, rue des Érables");
+            UUID seconde = visite("150, avenue Rouleau");
+            PlanDeRoutes.Etape etape = new PlanDeRoutes.Etape(premiere, MAINTENANT, MAINTENANT, 0, 0);
+            TraceDeRoute ancien = new TraceDeRoute(Polyligne.encoder(List.of(depart, erables)), List.of(depart, erables));
+            routes.ajouter(new VersionDePlan(UUID.randomUUID(), ICI, new IdentifiantEquipe(sad), MARDI, 1,
+                    VersionDePlan.Origine.OPTIMISATION, "pilote", MAINTENANT, null, new PlanDeRoutes(List.of(
+                    new PlanDeRoutes.Route("inf.absente", List.of(etape), 0, 0),
+                    new PlanDeRoutes.Route("inf.a", List.of(new PlanDeRoutes.Etape(UUID.randomUUID(), MAINTENANT,
+                            MAINTENANT, 0, 0)), 0, 0),
+                    new PlanDeRoutes.Route("inf.c", List.of(etape), 0, 0, java.util.Optional.of(ancien))),
+                    List.of())));
+
+            PlanifierLesRoutes.VuePlan modifie = router.modifier(pilote, sad, MARDI, "inf.b", List.of(seconde), null);
+
+            assertThat(modifie.routes()).extracting(PlanifierLesRoutes.VueRoute::intervenant,
+                    PlanifierLesRoutes.VueRoute::trace).containsExactlyInAnyOrder(
+                    org.assertj.core.groups.Tuple.tuple("inf.b", Polyligne.encoder(List.of(depart,
+                            ADRESSES.get(new AdresseNormalisee("150, avenue Rouleau").valeur()), depart))),
+                    org.assertj.core.groups.Tuple.tuple("inf.absente", null),
+                    org.assertj.core.groups.Tuple.tuple("inf.a", null),
+                    org.assertj.core.groups.Tuple.tuple("inf.c", ancien.polyligne()));
+            assertThat(itineraires.tracesDemandes).as("seule la route modifiée est retracée").hasSize(1);
+        }
+    }
+
+    @Nested
     @DisplayName("modification d'une route à la main (critère 6.2)")
     class Modification {
 
@@ -569,6 +659,123 @@ class RoutesApplicationTest {
                     .hasMessageContaining("Aucun plan de routes");
             assertThatThrownBy(() -> router.modifier(pilote, sad, MARDI, "inf.b", List.of(), null))
                     .hasMessageContaining("chacune une fois");
+        }
+    }
+
+    @Nested
+    @DisplayName("veille périodique de l'agenda (critère 6.7, ADR-0109)")
+    class Veille {
+
+        private final List<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> etablissements = new ArrayList<>(
+                List.of(ca.vinaitsolution.telesoin.domain.tenant.Etablissement.inscrire(ICI, "CISSS", "exploitation",
+                        MAINTENANT)));
+        private final Set<IdentifiantEtablissement> sansPlanification = new java.util.HashSet<>();
+        private long horizon = VeillerSurLaPlanification.HORIZON_PAR_DEFAUT;
+        private final ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications emettre =
+                NotificationsEnMemoire.ecriture(boite).notifications();
+
+        private VeillerSurLaPlanification veille() {
+            ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements registre =
+                    new ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements() {
+                        @Override
+                        public List<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> tous() {
+                            return List.copyOf(etablissements);
+                        }
+
+                        @Override
+                        public Optional<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> parIdentifiant(
+                                IdentifiantEtablissement identifiant) {
+                            return Optional.empty();
+                        }
+
+                        @Override
+                        public void enregistrer(ca.vinaitsolution.telesoin.domain.tenant.Etablissement etablissement) {
+                            etablissements.add(etablissement);
+                        }
+                    };
+            return new VeillerSurLaPlanification(sources, routes, new VeillerSurLaPlanification.Perimetre(registre,
+                    systeme -> !sansPlanification.contains(systeme.etablissement()), etablissement -> horizon),
+                    emettre);
+        }
+
+        private List<String> cles() {
+            return boite.tous().stream().map(envoi -> envoi.notification().cleDIdempotence()).toList();
+        }
+
+        @Test
+        @DisplayName("non assignée et chevauchement poussés une fois aux responsables; résolue, rien; nouvelle, poussée")
+        void uneFoisParAnomalie() {
+            UUID erables = visite("12, rue des Érables");
+            UUID premiere = visite("150, avenue Rouleau");
+            UUID seconde = visite("150, avenue Rouleau");
+            assigner(premiere, "inf.a");
+            assigner(seconde, "inf.a");
+
+            assertThat(veille().veiller()).isEqualTo(2);
+
+            assertThat(boite.tous()).as("seule la responsable de l'équipe, dans l'application, au texte du sujet")
+                    .extracting(envoi -> envoi.notification().destinataire(), envoi -> envoi.notification().sujet(),
+                            envoi -> envoi.notification().canal()).containsOnly(org.assertj.core.groups.Tuple.tuple(
+                            "inf.b", SujetDeNotification.INTERVENTION_A_PLANIFIER, Canal.APPLICATION));
+            assertThat(cles()).allSatisfy(cle -> assertThat(cle).startsWith("INTERVENTION_A_PLANIFIER:veille:")
+                    .hasSizeLessThanOrEqualTo(200).doesNotContain(erables.toString(), seconde.toString()));
+            assertThat(veille().veiller()).as("chaque anomalie ne s'annonce qu'une fois").isZero();
+
+            assigner(erables, "inf.b");
+            assertThat(veille().veiller()).as("l'anomalie résolue ne pousse rien").isZero();
+
+            visite("12, rue des Érables");
+            assertThat(veille().veiller()).as("une anomalie nouvelle est poussée").isEqualTo(1);
+            assertThat(boite.tous()).hasSize(3);
+        }
+
+        @Test
+        @DisplayName("une intervention que le plan du jour n'a pas placée a déjà été signalée à son calcul")
+        void dejaSignaleeParLePlan() {
+            visite("1, rue Inconnue");
+            router.optimiser(pilote, sad, MARDI, null);
+            int auCalcul = boite.tous().size();
+
+            assertThat(veille().veiller()).isZero();
+            assertThat(boite.tous()).hasSize(auCalcul);
+        }
+
+        @Test
+        @DisplayName("hors de l'horizon, établissement inactif, planification non offerte, équipe dissoute : rien")
+        void perimetre() {
+            visite("12, rue des Érables");
+
+            horizon = 1;
+            assertThat(veille().veiller()).as("mardi est hors d'un horizon d'un jour").isZero();
+            horizon = 7;
+            sansPlanification.add(ICI);
+            assertThat(veille().veiller()).isZero();
+            sansPlanification.clear();
+            etablissements.set(0, ca.vinaitsolution.telesoin.domain.tenant.Etablissement.preparer(ICI, "CISSS",
+                    "exploitation", MAINTENANT));
+            assertThat(veille().veiller()).isZero();
+            assertThat(boite.tous()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("l'horizon se lit aux paramètres du module « planification », sept jours à défaut")
+        void horizonParametre() {
+            ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules catalogue =
+                    ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules.constituer(List.of(
+                            ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule.declarer(
+                                    RegleDesConflitsDeLEtablissement.MODULE, "1", Set.of(), Set.of("planification"),
+                                    false).avecParametres(ca.vinaitsolution.telesoin.domain.plateforme
+                                    .ChampDeConfiguration.entier(VeillerSurLaPlanification.PARAMETRE_HORIZON, 1, 31,
+                                            VeillerSurLaPlanification.HORIZON_PAR_DEFAUT))));
+            java.time.Clock horloge = java.time.Clock.fixed(MAINTENANT, TORONTO);
+            ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai fixes =
+                    new ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai(horloge).avec(ICI,
+                            RegleDesConflitsDeLEtablissement.MODULE, VeillerSurLaPlanification.PARAMETRE_HORIZON, "14");
+            assertThat(VeillerSurLaPlanification.horizonSelon(new ca.vinaitsolution.telesoin.application.plateforme
+                    .ParametresDEtablissement(catalogue, fixes, horloge)).apply(ICI)).isEqualTo(14L);
+            assertThat(VeillerSurLaPlanification.horizonSelon(new ca.vinaitsolution.telesoin.application.plateforme
+                    .ParametresDEtablissement(catalogue, new ca.vinaitsolution.telesoin.application.doubles
+                    .ParametresDEssai(horloge), horloge)).apply(ICI)).isEqualTo(7L);
         }
     }
 }

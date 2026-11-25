@@ -321,12 +321,36 @@ const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critère 11.3 — constructeur de rapports sur les vues analytiques (ADR-0098).
+    nom: 'Constructeur de rapports',
+    compte: 'pilote' as const,
+    chemin: '/constructeur-de-rapports',
+    pret: '.ts-carte',
+    rangees: [],
+  },
+  {
+    // Critère 11.3 — comptes de lecture analytique, tenus par l'exploitation (ADR-0098).
+    nom: 'Lecture analytique',
+    compte: 'exploitation' as const,
+    chemin: '/exploitation/lecture-analytique',
+    pret: '.ts-carte',
+    rangees: [],
+  },
+  {
     // Critère 1.2 — libellés de l'interface surchargés par l'établissement (ADR-0087).
     nom: 'Libellés de l’interface',
     compte: 'administration' as const,
     chemin: '/libelles-de-l-interface',
     pret: '.ts-carte',
     rangees: [{ conteneur: '.recherche', enfants: '.ts-bouton' }],
+  },
+  {
+    // Critères 8.4 et 19.2 — clients de l'API d'échange externe (ADR-0096).
+    nom: 'Clients de l’API externe',
+    compte: 'administration' as const,
+    chemin: '/clients-externes',
+    pret: '.client',
+    rangees: [{ conteneur: '.client .actions', enfants: '.ts-bouton' }],
   },
   {
     // Critère 6.9 — réconciliation d'une saisie de terrain en conflit, ouverte depuis sa tâche (ADR-0084).

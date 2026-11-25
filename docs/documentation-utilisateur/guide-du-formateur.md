@@ -85,7 +85,7 @@ Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au s
 ### Écran « Tableau de bord populationnel » — web, `/tableau-bord`
 
 - **Ouvert à** : Intervenant clinique, Pilotage clinique
-- **À quoi sert l'écran** — Les alertes ouvertes de l'établissement, les plus prioritaires d'abord, avec quatre indicateurs : alertes ouvertes, urgentes ou critiques, délai dépassé, alerte la plus ancienne.
+- **À quoi sert l'écran** — Les alertes ouvertes de l'établissement, les plus prioritaires d'abord, avec quatre indicateurs : alertes ouvertes, urgentes ou critiques, délai dépassé, alerte la plus ancienne. Le délai de prise en charge de chaque niveau est un paramètre de l'établissement (« delaiPriseEnCharge…Minutes » du module de télésurveillance); par défaut, 48 heures pour une information, 24 pour une vigilance, 4 pour une urgente, 1 pour une critique.
 - **Trier la file** — Filtres par niveau : « Toutes », « Critiques », « Urgentes », « Vigilance », « Information ». « Actualiser » recharge la file.
 - **Traiter une alerte** — Le motif de l'alerte ouvre le dossier de la personne. « Prendre en charge » (intervenante) ; « Escalader… » demande pourquoi l'alerte appelle quelqu'un d'autre, en cinq caractères au moins ; « Fermer… » demande la disposition à documenter, par exemple « Faux positif documenté » ou « Aucune action requise ».
 - **En cas de difficulté** — « Aucune alerte à traiter » : aucun filtre ne correspond, ou la file de l'établissement est vide.
@@ -396,6 +396,15 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Déclarer un service rendu hors plan** — Sur un mandat en cours, sous « Services rendus hors plan », indiquez le jour du service, sa durée en minutes et ce qui a été fait, puis « Déclarer le service ». Un service se déclare une fois rendu, jamais à l'avance. L'établissement le reconnaît ou le conteste avec un motif; l'état s'affiche à côté du service. Les visites que l'établissement a planifiées se confirment, elles, sous « Visites à confirmer ».
 - **Déposer une pièce pour l'établissement** — Sur un mandat en cours, sous « Pièces déposées par le partenaire », donnez un titre, choisissez un fichier PDF, JPEG ou PNG de 8 Mo au plus, puis « Déposer la pièce ». Le contenu du fichier doit correspondre à son type : un fichier renommé est refusé. La pièce attend en quarantaine que l'établissement l'accepte ou la refuse; son état et, s'il y a lieu, le motif du refus s'affichent à côté d'elle.
 
+### Écran « Clients de l'API externe » — web, `/clients-externes`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Admettre le système d'un partenaire à l'API d'échange externe : il échange alors avec la plateforme sans passer par le portail — lire les demandes qui lui sont orientées, y répondre, écrire sur ses mandats, déclarer ses services, déposer des pièces — selon les scopes que vous lui accordez. Le haut de l'écran dit quel émetteur de jetons la plateforme exige, ou qu'aucun n'est configuré.
+- **Avant d'enregistrer** — Le client doit d'abord exister chez l'émetteur de jetons, qui vous en donne l'identifiant (« client_id »). Créez ensuite, dans les comptes, un compte de service au seul rôle partenaire, et rattachez-le au partenaire dans le répertoire : le système agira sous ce compte, au nom de ce partenaire seulement.
+- **Enregistrer un client** — Saisissez l'identifiant du client chez l'émetteur et le compte de service, cochez les scopes accordés, puis « Enregistrer le client ». Cochez « Exiger que chaque jeton soit lié au certificat client » si le partenaire se connecte en TLS mutuel : un jeton qui n'est pas lié à son certificat sera alors refusé.
+- **Révoquer** — « Révoquer » ouvre le champ du motif ; « Confirmer la révocation » refuse aussitôt les jetons de ce client, même encore valides chez l'émetteur. La révocation ne se défait pas : pour rétablir l'accès, enregistrez un nouveau client chez l'émetteur.
+- **En cas de difficulté** — « Opération refusée » : le message dit la règle — compte inconnu, compte qui porte un autre rôle que partenaire, identifiant de client déjà enregistré sur la plateforme, aucun scope coché. Un partenaire dont les appels sont refusés doit vérifier que son jeton vient de l'émetteur affiché, pour l'audience affichée, et qu'il porte les scopes accordés. Chaque appel admis est inscrit au journal d'utilisation.
+
 ### Parcours : Confier une demande à un partenaire
 
 - **Pour** : Intervenante, pilote clinique, partenaire
@@ -413,7 +422,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Lire la file des écarts** — Choisissez la période (31 jours au plus) et, au besoin, une équipe, puis « Afficher ». Chaque occurrence en écart dit lesquels, en toutes lettres : sans autorisation (aucune demande ni aucun plan en vigueur ne l'autorise), service hors de ce qu'autorise la demande, occurrence passée dont le service n'est pas confirmé, service qui n'a pas été entièrement réalisé, service rendu différent du service planifié, durée rendue différente de la durée planifiée au-delà de la tolérance de l'établissement. « Ouvrir l'occurrence » mène à son service rendu.
 - **Le service facturé** — Les lignes des factures de prestataires reçues à l'écran « Factures des prestataires » rejoignent la file : sous chaque occurrence, les lignes qui la facturent (même usager, même jour, même service), avec leurs écarts; une ligne discordante met l'occurrence en écart « Facturé par un prestataire ». Les lignes facturées pour un usager de la file sans occurrence qu'elles facturent sont listées à part, sous « Facturé sans occurrence planifiée ». Les autres lignes restent à l'écran des factures.
 - **Approuver ou refuser une correction** — Chaque correction montre la version en vigueur et la version proposée, son auteur et son motif. « Approuver » fait valoir la correction; « Refuser » exige un motif, et la correction refusée reste au dossier. Vous ne tranchez jamais votre propre correction : une autre personne qui a la permission d'approuver en décide. Chaque décision est journalisée.
-- **Règles de l'établissement** — Les paramètres du module « Services rendus » fixent les mécanismes de confirmation offerts, les statuts qui exigent une justification et la tolérance d'écart de durée, en minutes. Les statuts de réalisation, les motifs de non-réalisation et les tâches réalisées se règlent à l'écran Référentiels.
+- **Règles de l'établissement** — Les paramètres du module « Services rendus » fixent les mécanismes de confirmation offerts, les statuts qui exigent une justification et la tolérance d'écart de durée, en minutes. Trois mécanismes produisent une preuve et restent désactivés tant que l'établissement ne les active pas : la signature de l'usager sur l'appareil de l'intervenant (tracé, ou nom tapé; le récapitulatif signé est scellé), la confirmation géolocalisée sur place (seuls le constat et la distance arrondie à 50 m sont conservés, avec la tolérance en mètres) et l'appel de confirmation consigné par l'équipe. Chacun se permet aussi par les rôles; sa preuve s'affiche sous la version qu'elle accompagne. Les statuts de réalisation, les motifs de non-réalisation et les tâches réalisées se règlent à l'écran Référentiels.
 
 ### Écran « Suivi des interventions » — web, `/suivi-des-interventions`
 
@@ -617,7 +626,7 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 ### Écran « Libellés de l'interface » — web, `/libelles-de-l-interface`
 
 - **Ouvert à** : Administration des comptes
-- **À quoi sert l'écran** — Renommer, pour votre établissement seulement, les écrans et les menus de l'interface — le nom d'un menu, d'une entrée et la phrase qui la précise —, en français comme en anglais. Le texte livré avec la plateforme reste la référence : on peut toujours y revenir.
+- **À quoi sert l'écran** — Renommer, pour votre établissement seulement, les écrans et les menus de l'interface — le nom d'un menu, d'une entrée et la phrase qui la précise, le titre, les boutons et les intitulés des écrans passés aux clés (accueil, demandes de services, services rendus, en-tête), le nom des niveaux d'alerte —, en français comme en anglais. Le texte livré avec la plateforme reste la référence : on peut toujours y revenir. Chacun choisit la langue de son interface par le bouton « English » ou « Français » de l'en-tête; un libellé non traduit s'affiche en français.
 - **Trouver un libellé** — Saisissez un mot dans « Rechercher un libellé » puis « Rechercher » : la recherche porte sur la clé, le texte livré et votre texte, sans égard aux accents ni aux majuscules. Chaque ligne montre la clé, puis, pour chaque langue, le texte livré et le vôtre s'il y en a un, avec qui l'a saisi et quand.
 - **Renommer** — « Modifier » ouvre le champ de la langue choisie. Saisissez le nouveau texte, puis « Enregistrer ». Le menu change au prochain chargement de l'interface, sans redémarrage ; votre propre écran est relu aussitôt. « Revenir au libellé livré » rend le texte d'origine. « Historique » montre chaque changement de la clé, le plus récent d'abord ; rien ne s'y efface.
 - **Règles** — Un libellé tient sur une ligne, en 200 caractères au plus, et ne contient ni chevron « < > », ni balise, ni entité HTML. Un texte livré qui contient un paramètre entre doubles accolades, comme « {{environnement}} », doit le garder tel quel : l'interface y place la valeur à l'affichage. Seules les clés livrées se renomment.
@@ -672,6 +681,23 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Modifier** — « Modifier » rouvre un brouillon dans le formulaire. Une note publiée ne se modifie plus : ce qui a été annoncé reste tel qu'annoncé.
 - **Publier** — « Publier » fige la note. La publication est refusée le jour de la date d'effet ou après, et pour une note sans nouveauté ni modification. Une seule note par numéro de version.
 
+### Écran « Incidents d'exploitation » — web, `/exploitation/incidents`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Lire, mois par mois, les incidents de la plateforme que la supervision a signalés : c'est la rubrique « incidents significatifs » du rapport d'exploitation.
+- **D'où viennent les incidents** — Alertmanager envoie chaque alerte déclenchée puis résolue; Télésoin la consigne sans rien effacer. Une alerte répétée reste un seul incident.
+- **Lire le mois** — Choisir le mois, puis « Afficher ». Le tableau donne le nombre d'incidents par gravité, ceux en cours, les délais dépassés et le plus long rétablissement.
+- **Délais** — Seuls P1 et P2 ont un délai de rétablissement en heures d'horloge (3 h). Pour P3 et P4, aucun délai n'est calculé tant que les heures de soutien ne sont pas fixées.
+
+### Écran « Billetterie du soutien » — web, `/exploitation/billetterie`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Traiter les demandes de soutien de tous les établissements et celles que la supervision ouvre pour une alerte P1 ou P2 : qualifier, prendre en charge, commenter, résoudre, fermer.
+- **Lire la file** — Chaque demande montre son numéro de référence, son état, sa priorité et ses échéances de prise en charge et de résolution; une échéance dépassée est signalée en toutes lettres.
+- **Qualifier et prendre en charge** — Choisir le niveau de priorité (Contrat 10.19.01), puis « Prendre en charge » : c'est le retour d'appel qui arrête le délai de réponse; le délai de résolution commence alors.
+- **Commenter et résoudre** — Un commentaire public est lu par le demandeur; cocher « Note interne » pour une note qu'il ne lira pas. « Résoudre » exige la correction ou le contournement appliqué.
+- **Délais** — Les cibles sont celles du Devis 14.1 et du Contrat 10.19.03, comptées en heures de soutien (8 h à 17 h, jours ouvrables, hors jours fériés) ou à l'horloge pour les urgences; une cible non fixée n'est pas calculée.
+
 ### Écran « Événements de sécurité (exploitation) » — web, `/exploitation/evenements-de-securite`
 
 - **Ouvert à** : Exploitation de la plateforme
@@ -715,6 +741,14 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Attestation** — « Télécharger l'attestation (PDF) » produit le document fidèle au journal; les champs de signature restent à remplir par la personne autorisée.
 - **En cas de difficulté** — Une destruction de tout l'établissement est refusée tant qu'il n'est pas clôturé, et la clôture attend la remise du paquet de fin de contrat (écran Registre des établissements, « Fin de contrat »).
 
+### Écran « Demandes de soutien » — web, `/demandes-de-soutien`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique, Administration des comptes
+- **À quoi sert l'écran** — Demander de l'aide au soutien de la plateforme, obtenir un numéro de référence et suivre la demande jusqu'à sa fermeture.
+- **Ouvrir une demande** — Choisir la catégorie et la gravité perçue, écrire un objet et décrire le problème, sans aucun renseignement de santé. Le numéro de référence (SOU-AAAA-NNNNNN) s'affiche aussitôt : le citer au téléphone.
+- **Suivre** — La liste montre l'état, la priorité attribuée par le soutien et les échéances de prise en charge et de résolution. « Suivre » ouvre l'historique et permet d'ajouter un commentaire.
+- **Rouvrir ou fermer** — Une demande résolue se ferme d'un clic quand le problème est réglé, ou se rouvre avec un motif s'il revient.
+
 ### Écran « Accès de soutien » — web, `/soutien`
 
 - **Ouvert à** : Administration des comptes
@@ -733,6 +767,15 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Suivre ses demandes** — « Demandes d'accès » montre chaque demande et sa situation. Rien n'est lisible tant qu'elle est « En attente »; l'échéance s'affiche à l'heure de l'établissement une fois l'accès approuvé.
 - **Lire sous un accès en cours** — Sous un accès « En cours », « Lire les paramètres » ou « Lire le journal » affiche ce que la portée permet. Chaque lecture est vérifiée à l'instant même, rattachée à l'accès et versée au journal de l'établissement.
 - **En cas de difficulté** — « Accès refusé » : l'accès a expiré, a été révoqué, ou ne couvre pas cette lecture; faites une nouvelle demande. Seule la personne qui a demandé l'accès peut l'utiliser.
+
+### Écran « Lecture analytique (exploitation) » — web, `/exploitation/lecture-analytique`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Ouvrir et révoquer les comptes PostgreSQL de lecture des vues analytiques d'un établissement. Un compte ne lit que les vues pseudonymisées du schéma « analytique » de son établissement — jamais une table, jamais un autre établissement —, directement dans la base ou par le flux OData (Power BI, Excel).
+- **Ouvrir un compte** — Choisissez l'établissement, nommez l'usage (par exemple « powerbi »), puis « Ouvrir le compte ». L'établissement doit d'abord avoir activé le paramètre « accesEnLectureAnalytique » du module « rapports ».
+- **Remettre le mot de passe** — Le mot de passe s'affiche une seule fois, avec le nom du compte, le schéma et l'adresse du flux OData. Remettez-le par un canal sûr, puis « J'ai remis le mot de passe ». Il n'est conservé nulle part : perdu, on révoque le compte et on en ouvre un autre.
+- **Révoquer** — « Révoquer » retire aussitôt la connexion et l'accès aux vues, même pour une session déjà ouverte. Le compte reste au registre, révoqué ; son nom ne se réattribue pas.
+- **En cas de difficulté** — « Opération refusée » : l'accès en lecture n'est pas activé par l'établissement, ou un compte de ce nom existe déjà — nommez un autre usage. Chaque ouverture et chaque révocation sont versées au journal de l'établissement.
 
 ### Dépannage : Pourquoi un écran m'est-il refusé ?
 
@@ -765,6 +808,15 @@ Après une période sans activité fixée par votre établissement, la session s
 - **Chercher** — Tapez un nom de table, de colonne ou un mot de leur signification : seules les tables qui correspondent restent affichées. Ouvrez une table pour lire ses colonnes.
 - **Télécharger** — « Télécharger le dictionnaire (CSV) » enregistre une ligne par colonne, pour un tableur ou un outil d'analyse de l'établissement.
 - **Règle** — Le dictionnaire ne contient aucune donnée : seulement des noms et des significations. « Ce que l'export laisse » dit quelles tables ou colonnes ne sortent pas, et pourquoi.
+
+### Écran « Constructeur de rapports » — web, `/constructeur-de-rapports`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données
+- **À quoi sert l'écran** — Composer vous-même un rapport sur les vues analytiques de l'établissement — demandes, occurrences planifiées, services rendus —, l'afficher, l'exporter en CSV ou l'enregistrer. Les usagers y sont pseudonymisés : aucun nom, aucun NAM, aucun texte clinique. Les vues et leurs colonnes sont celles du dictionnaire de données.
+- **Composer** — Choisissez une « Vue analytique », cochez les colonnes à montrer, puis « Ajouter un filtre » au besoin : colonne, comparaison (contient, égal à, au moins, au plus) et valeur — un jour AAAA-MM-JJ pour une date, « vrai » ou « faux » pour une case. Cochez « Compter les lignes par combinaison des colonnes choisies » pour obtenir un tableau de comptes.
+- **Afficher et exporter** — « Afficher le rapport » montre les 500 premières lignes ; « Exporter en CSV » en télécharge jusqu'à 50 000, ouvrables dans Excel.
+- **Enregistrer** — Nommez le rapport, puis « Enregistrer comme nouveau rapport ». Avec le droit de partage, il peut être montré à tout l'établissement. Un rapport ne garde que sa définition : l'ouvrir le recalcule avec les données du jour, sous vos droits. Seul son auteur le met à jour ou le supprime.
+- **En cas de difficulté** — « Constructeur non activé » : l'administration de l'établissement l'active par le paramètre « constructeurDeRapports » du module « rapports ». « Opération refusée » : le message dit quelle colonne, comparaison ou valeur corriger, ou que le nom est déjà pris.
 
 ### Écran « Extraction des données d'évaluation » — web, `/extraction`
 
@@ -812,7 +864,7 @@ Après une période sans activité fixée par votre établissement, la session s
 - **Historique** — « Historique » liste les versions publiées du rôle, de la plus récente à la plus ancienne — libellé, permissions, portée, activation — avec qui l'a signée et quand, puis ses attributions et retraits. Chaque modification publie une nouvelle version ; aucune ne se modifie ni ne s'efface. Les rôles de départ sont signés « plateforme ».
 - **Séparation des tâches** — Sous « Séparation des tâches », choisissez une « Première permission », une « Seconde permission » et un « Motif », puis « Déclarer l'incompatibilité » : aucun rôle ne pourra plus réunir ces deux permissions, et aucune attribution ne pourra les faire cumuler à une même personne, rôles de départ et rôles désactivés compris. Un refus nomme les deux permissions et cite le motif. Une paire qu'un rôle réunit déjà est refusée : retirez d'abord l'une des deux de ce rôle. « Lever » remet la paire en usage; la règle levée reste inscrite. Aucune règle n'est livrée : l'établissement déclare les siennes.
 - **Matrice des rôles** — « Exporter la matrice des rôles (CSV) » télécharge une ligne par permission et une colonne par rôle — X quand le rôle l'accorde, rôles désactivés signalés —, et pour chaque permission celles qui lui sont déclarées incompatibles. L'export est inscrit au journal.
-- **Règle** — Les rôles de départ reprennent les accès d'origine et ne se modifient pas : composez un rôle personnalisé pour un besoin particulier.
+- **Règle** — Les rôles de départ reprennent les accès d'origine : « Renommer » change leur libellé pour votre établissement, mais leurs permissions ne se modifient pas — composez un rôle personnalisé pour un besoin particulier.
 
 ### Écran « Règles de consignation » — web, `/regles-de-consignation`
 

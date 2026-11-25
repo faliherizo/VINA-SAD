@@ -60,8 +60,16 @@ public class PerimetreDeLExport {
             Map.entry("spring_session_attributes", ETAT_TECHNIQUE_EPHEMERE),
             Map.entry("verrou_ordonnanceur", ETAT_TECHNIQUE_EPHEMERE),
             Map.entry("compteur_de_debit", ETAT_TECHNIQUE_EPHEMERE),
+            Map.entry("compteur_de_billets", "Compteur des numéros de référence des demandes de soutien de la "
+                    + "plateforme (ADR-0105) : un rang par année, commun à tous les établissements, sans donnée de "
+                    + "l'établissement; ses demandes, elles, sont exportées."),
+            Map.entry("signal_d_alerte", "Registre des incidents d'exploitation de la plateforme (Devis 14.4, ADR-0100) : "
+                    + "alertes de la supervision, sans donnée de l'établissement; remis à l'organisme par le rapport "
+                    + "d'exploitation."),
             Map.entry("empreinte_d_environnement", "Empreinte d'environnement de la base de la plateforme (Devis 16.12, "
-                    + "ADR-0086) : nature et identifiant de la base, sans donnée de l'établissement."));
+                    + "ADR-0086) : nature et identifiant de la base, sans donnée de l'établissement."),
+            Map.entry("secret_de_pseudonymisation", "Sel secret des pseudonymes des vues analytiques (ADR-0098) : "
+                    + "commun à la plateforme; le sortir rendrait les pseudonymes rattachables aux usagers."));
 
     private static final Map<String, String> COLONNES_EXCLUES = Map.of(
             "compte_utilisateur.empreinte_mot_de_passe", SECRETS);

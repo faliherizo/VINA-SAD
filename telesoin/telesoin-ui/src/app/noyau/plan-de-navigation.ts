@@ -354,6 +354,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION', 'ROLE_TS_ADMINISTRATION'],
         precision: 'Définitions, unités et codes des interventions et des services',
       },
+      {
+        libelle: 'Constructeur de rapports',
+        chemin: '/constructeur-de-rapports',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION'],
+        precision: 'Composer, enregistrer et exporter des rapports sur les vues analytiques',
+      },
     ],
   },
   {
@@ -458,6 +464,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Renommer les écrans et les menus, par langue',
       },
       {
+        // Critères 8.4 et 19.2 (ADR-0096) : les systèmes partenaires admis à l'API d'échange externe.
+        libelle: 'Clients de l’API externe',
+        chemin: '/clients-externes',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Systèmes partenaires, scopes et révocation',
+      },
+      {
         libelle: 'Registre des établissements',
         chemin: '/exploitation',
         roles: ['ROLE_TS_SUPER_ADMIN'],
@@ -482,6 +495,18 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Annoncer chaque mise à jour avant son déploiement',
       },
       {
+        libelle: 'Incidents d’exploitation',
+        chemin: '/exploitation/incidents',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Incidents signalés par la supervision, mois par mois',
+      },
+      {
+        libelle: 'Billetterie du soutien',
+        chemin: '/exploitation/billetterie',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Qualifier, prendre en charge et résoudre les demandes de soutien',
+      },
+      {
         libelle: 'Événements de sécurité',
         chemin: '/exploitation/evenements-de-securite',
         roles: ['ROLE_TS_SUPER_ADMIN'],
@@ -499,11 +524,18 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_SUPER_ADMIN'],
         precision: 'Demander un accès borné à un établissement, puis lire sous lui',
       },
+      {
+        libelle: 'Lecture analytique',
+        chemin: '/exploitation/lecture-analytique',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Comptes PostgreSQL de lecture des vues analytiques, par établissement',
+      },
     ],
   },
   {
     /*
-     * FONC-S12 — ce qui a changé dans l'outil, pour tout compte.
+     * FONC-S12 — ce qui a changé dans l'outil, pour tout compte; et, pour le personnel, les demandes de
+     * soutien (Devis 14.1, ADR-0105) — on vient y chercher de l'aide, non y travailler.
      *
      * En dernier : on vient y lire, non y travailler. Tous les rôles y figurent, comme côté serveur
      * (ConfigurationNavigation) : un écran que seuls certains verraient ferait croire aux autres
@@ -528,6 +560,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
           'ROLE_TS_SUPER_ADMIN',
         ],
         precision: 'Version en service et notes de livraison',
+      },
+      {
+        libelle: 'Demandes de soutien',
+        chemin: '/demandes-de-soutien',
+        roles: ['ROLE_TS_ADMINISTRATION', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT'],
+        precision: 'Demander de l’aide, obtenir un numéro de référence et suivre la demande',
       },
     ],
   },

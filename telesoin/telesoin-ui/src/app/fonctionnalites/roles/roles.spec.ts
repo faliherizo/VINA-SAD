@@ -7,7 +7,7 @@ import { Notifications } from '../../noyau/notifications';
 import { Roles } from './roles';
 
 /**
- * Écran des rôles (US-204) : les rôles de départ s'affichent sans action; un rôle personnalisé se
+ * Écran des rôles (US-204) : les rôles de départ ne font que se renommer (ADR-0108); un rôle personnalisé se
  * compose de permissions groupées par module, s'attribue, se retire, se désactive.
  */
 describe('Écran des rôles', () => {
@@ -77,7 +77,7 @@ describe('Écran des rôles', () => {
     expect((ecran['exportEnCours'] as unknown as () => boolean)()).toBeFalse();
   });
 
-  it('montre les rôles de départ sans action, les rôles personnalisés avec leurs titulaires', () => {
+  it('montre les rôles de départ sans autre action que le renommage, les rôles personnalisés avec leurs titulaires', () => {
     expect(texte()).toContain('Rôle de départ');
     expect(texte()).toContain('inf.tremblay');
     expect(texte()).not.toContain('Modifier — Intervenant');
@@ -111,6 +111,37 @@ describe('Écran des rôles', () => {
     await repondre();
     await envoi;
     expect(succes).toHaveBeenCalledWith('Rôle enregistré', '« Stagiaire » compte 1 permission(s).');
+  });
+
+  it('critère 1.2 (ADR-0108) : renomme un rôle de départ par PUT, ses permissions renvoyées telles quelles', async () => {
+    expect(texte()).toContain('Renommer — Intervenant');
+    expect(texte()).not.toContain('Renommer — Liaison');
+    const avecPermissions = { ...depart, permissions: ['identite.roles.administrer'] };
+    ecran['ouvrirLeRenommage'](avecPermissions as never);
+    fixture.detectChanges();
+    expect(texte()).toContain('Renommer un rôle de départ');
+    expect(texte()).toContain('Seul le libellé change');
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('fieldset.groupe').length)
+      .withContext('aucune permission à cocher')
+      .toBe(0);
+    (ecran['libelle'] as unknown as { set(v: string): void }).set('Soins à domicile');
+
+    const envoi = ecran['enregistrer']() as Promise<void>;
+    const requete = http.expectOne((r) => r.method === 'PUT');
+    expect(requete.request.url).toBe(`${racine}/r1`);
+    expect(requete.request.body).toEqual({
+      code: 'INTERVENANT',
+      libelle: 'Soins à domicile',
+      permissions: ['identite.roles.administrer'],
+    });
+    requete.flush({});
+    await repondre();
+    await envoi;
+
+    ecran['ouvrirLaCreation']();
+    fixture.detectChanges();
+    expect(texte()).toContain('Créer un rôle');
+    ecran['fermer']();
   });
 
   it('modifie un rôle par PUT; un refus garde le dialogue ouvert', async () => {

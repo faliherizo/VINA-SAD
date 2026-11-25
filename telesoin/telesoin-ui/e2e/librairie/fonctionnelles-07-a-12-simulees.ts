@@ -2,7 +2,7 @@ import { Page, Route } from '@playwright/test';
 
 import { identiteDuScenario } from './connexion';
 import { EESAD, MANDAT_EN_COURS, ORIENTATION_RECUE } from './partenaires-simules';
-import { VISITE } from './services-rendus-simules';
+import { VISITE, activerLesMecanismesAPreuve } from './services-rendus-simules';
 
 /**
  * Simulations propres aux cas fonctionnels des sections 7 à 12 du Devis (`exigences/fonctionnelles`).
@@ -170,7 +170,13 @@ async function telechargementDesExtractions(page: Page): Promise<void> {
     route.fulfill({ status: 200, contentType: 'application/octet-stream', body: 'contenu' }));
 }
 
+/** Critère 7.6 : l'établissement a activé la signature de l'usager, la géolocalisation et l'appel (ADR-0103). */
+async function mecanismesAPreuve(page: Page): Promise<void> {
+  activerLesMecanismesAPreuve(page);
+}
+
 const SIMULATIONS = {
+  mecanismesAPreuve,
   confirmationParLePartenaire,
   justificationParametree,
   compteDePortailNonRattache,

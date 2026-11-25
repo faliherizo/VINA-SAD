@@ -1,10 +1,15 @@
 package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.cles.SelsAuCoffre;
+import ca.vinaitsolution.telesoin.application.evaluation.SelUniqueDeDeveloppement;
 import ca.vinaitsolution.telesoin.infrastructure.cles.ServiceDeClesAzureKeyVault;
 import ca.vinaitsolution.telesoin.infrastructure.cles.ServiceDeClesIndisponible;
 import com.azure.core.credential.BasicAuthenticationCredential;
+import java.security.SecureRandom;
+import java.time.Clock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,5 +45,28 @@ class ConfigurationDesClesTest {
         String version = "https://coffre:8443/keys/telesoin-sq-cn/0123456789abcdef";
         assertThat(ConfigurationDesCles.cryptographie(version, identite, true)).isNotNull();
         assertThat(ConfigurationDesCles.cryptographie(version, identite, false)).isNotNull();
+    }
+
+    /** Un sel au coffre sur le double le plus simple : seul le choix de l'implémentation est éprouvé ici. */
+    private static final SelsAuCoffre AU_COFFRE = new SelsAuCoffre(new SelsAuCoffre.Dependances(
+            new ServiceDeClesIndisponible(), null, null, new SecureRandom()), Clock.systemUTC());
+
+    @Test
+    @DisplayName("sel (ADR-0101) : au coffre dès qu'un coffre est configuré, et toujours en production")
+    void selAuCoffre() {
+        assertThat(ConfigurationDesCles.choisirLesSels(AU_COFFRE, true, "sel-de-developpement-non-secret", false))
+                .isSameAs(AU_COFFRE);
+        assertThat(ConfigurationDesCles.choisirLesSels(AU_COFFRE, true, "", true)).isSameAs(AU_COFFRE);
+        assertThat(ConfigurationDesCles.choisirLesSels(AU_COFFRE, false, null, true)).isSameAs(AU_COFFRE);
+        assertThat(ConfigurationDesCles.choisirLesSels(AU_COFFRE, false, " ", false)).isSameAs(AU_COFFRE);
+    }
+
+    @Test
+    @DisplayName("sel : la variable n'est qu'un repli de développement, refusée en production")
+    void selDeDeveloppement() {
+        assertThat(ConfigurationDesCles.choisirLesSels(AU_COFFRE, false, "sel-de-developpement-non-secret", false))
+                .isInstanceOf(SelUniqueDeDeveloppement.class);
+        assertThatThrownBy(() -> ConfigurationDesCles.choisirLesSels(AU_COFFRE, true, "sel-fourni-par-variable",
+                true)).isInstanceOf(IllegalStateException.class).hasMessageContaining("qu'en développement");
     }
 }

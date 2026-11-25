@@ -118,9 +118,12 @@ public class EtapesDesConsignesSurLaRoute {
         router = new PlanifierLesRoutes(sources, new PlanifierLesRoutes.Moteurs(
                 adresse -> Optional.ofNullable(ADRESSES.get(new AdresseNormalisee(adresse).valeur())),
                 points -> new MatriceDeDeplacements(new long[points.size()][points.size()],
-                        new long[points.size()][points.size()]), RoutesEnMemoire::glouton),
+                        new long[points.size()][points.size()]), RoutesEnMemoire::glouton,
+                        new RoutesEnMemoire.Itineraires()),
                 new PlanifierLesRoutes.Registres(new RoutesEnMemoire.Lieux(), new RoutesEnMemoire.Plans(),
-                        new SocleOrganisationnelEnMemoire.Ports()));
+                        new SocleOrganisationnelEnMemoire.Ports()),
+                ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire.ecriture(
+                        new ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire.Boite()));
     }
 
     private static RattachementsDeLUsager aucunRattachement() {

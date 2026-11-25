@@ -17,8 +17,9 @@ import java.util.Properties;
  * Les libellés livrés de l'interface (critère 1.2, ADR-0087), lus dans
  * {@code i18n/interface_<langue>.properties}, en UTF-8.
  *
- * <p>Une langue s'ajoute par un fichier et par son code ici; le catalogue refuse un fichier dont les
- * clés ou les paramètres ne concordent pas avec le français.
+ * <p>Une langue s'ajoute par un fichier et par son code ici; le catalogue refuse un fichier qui déclare
+ * une clé inconnue du français ou dont les paramètres en diffèrent, et sert le français pour une clé
+ * qu'il ne traduit pas (ADR-0108).
  */
 public final class CatalogueDesLibellesParRessources {
 

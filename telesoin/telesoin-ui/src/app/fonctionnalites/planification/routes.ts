@@ -11,6 +11,9 @@ import { EquipeDePlanification, ServicePlanification } from './service-planifica
 import { AnomaliesDePlanification } from './anomalies-de-planification';
 import { RouteExecutee } from './route-executee';
 import { MOTIF_DE_TRANSFERT } from './service-continuite';
+import { CarteDesRoutes } from './cartographie/carte-des-routes';
+import { COULEURS_DES_ROUTES } from './cartographie/donnees-de-la-carte';
+import { ARCHIVE_DU_FOND_DE_CARTE } from './cartographie/rendu-cartographique';
 
 export interface VueEtape {
   readonly occurrence: string;
@@ -32,6 +35,8 @@ export interface VueRoute {
   readonly etapes: readonly VueEtape[];
   readonly distanceKm: number;
   readonly trajetMinutes: number;
+  /** Tracé sur le réseau routier, polyligne encodée de précision 5 (ADR-0104); absent d'un plan antérieur au tracé. */
+  readonly trace?: string | null;
 }
 
 export interface VuePlan {
@@ -65,21 +70,21 @@ interface Trace {
   readonly etapes: readonly { x: number; y: number; rang: number }[];
 }
 
-const COULEURS = ['#0b5cad', '#a2410e', '#2f7a2f', '#7a2f7a', '#8a6d00'];
 const LARGEUR = 640;
 const HAUTEUR = 360;
 const MARGE = 24;
 
 /**
  * Routes d'une équipe pour un jour (critères 6.1, 6.2, 6.3, 6.5, 6.6, 6.7; ADR-0062). Le répartiteur lance
- * l'optimisation, lit chaque route — la séquence, les heures prévues, les trajets et les distances —, la voit sur un
- * schéma (le tableau en est l'alternative textuelle), verrouille une intervention chez un intervenant et relance,
+ * l'optimisation, lit chaque route — la séquence, les heures prévues, les trajets et les distances —, la voit sur une
+ * carte (fond de carte de l'environnement s'il est configuré, ADR-0097; sinon un schéma) dont le tableau est
+ * l'alternative textuelle, verrouille une intervention chez un intervenant et relance,
  * réaffecte avec un motif, et lit les interventions qu'aucune route n'a pu accueillir, avec leur raison.
  */
 @Component({
   selector: 'ts-routes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnomaliesDePlanification, ConsignesSignalees, DatePipe, DecimalPipe, RouteExecutee],
+  imports: [AnomaliesDePlanification, CarteDesRoutes, ConsignesSignalees, DatePipe, DecimalPipe, RouteExecutee],
   template: `
     <h1>Routes de l'équipe</h1>
     <p class="introduction">
@@ -180,7 +185,9 @@ const MARGE = 24;
 
       <ts-route-executee [equipe]="equipe()" [jour]="jour()" />
 
-      @if (traces().length) {
+      @if (avecFondDeCarte && p.routes.length) {
+        <ts-carte-des-routes [routes]="p.routes" />
+      } @else if (traces().length) {
         <figure class="ts-carte carte">
           <svg [attr.viewBox]="'0 0 ' + largeur + ' ' + hauteur" role="img"
                aria-label="Schéma des routes : chaque route part du point de service; le détail est dans le tableau qui suit.">
@@ -308,6 +315,8 @@ export class Routes implements OnInit {
   private readonly planification = inject(ServicePlanification);
   private readonly notifications = inject(Notifications);
 
+  /** Fond de carte configuré pour l'environnement (ADR-0097); sinon, le schéma sans fond (ADR-0062). */
+  protected readonly avecFondDeCarte = inject(ARCHIVE_DU_FOND_DE_CARTE) !== '';
   protected readonly largeur = LARGEUR;
   protected readonly hauteur = HAUTEUR;
   protected readonly equipes = signal<readonly EquipeDePlanification[]>([]);
@@ -344,7 +353,7 @@ export class Routes implements OnInit {
       const depart = { x: x(route.departLongitude), y: y(route.departLatitude) };
       const etapes = route.etapes.map((etape, rang) => ({ x: x(etape.longitude), y: y(etape.latitude), rang: rang + 1 }));
       const trajet = [depart, ...etapes, depart].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
-      return { intervenant: route.intervenant, couleur: COULEURS[indice % COULEURS.length], points: trajet, depart, etapes };
+      return { intervenant: route.intervenant, couleur: COULEURS_DES_ROUTES[indice % COULEURS_DES_ROUTES.length], points: trajet, depart, etapes };
     });
   });
 

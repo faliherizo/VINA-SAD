@@ -8,6 +8,38 @@ import { identiteDuScenario } from './connexion';
  * application aux assignations (critère 6.5, ADR-0069) : la première visite n'avait personne, la seconde était à
  * inf.gagnon; chacun reçoit son avis, que l'intervenant connecté lit et dont il prend connaissance.
  */
+/** Encode des points latitude, longitude en polyligne de précision 5, comme le moteur d'itinéraires (ADR-0104). */
+function polyligne(points: readonly (readonly [number, number])[]): string {
+  let precedents = [0, 0];
+  let texte = '';
+  for (const point of points) {
+    const entiers = point.map((valeur) => Math.round(valeur * 1e5));
+    for (const ecart of [entiers[0] - precedents[0], entiers[1] - precedents[1]]) {
+      let valeur = ecart < 0 ? -2 * ecart - 1 : 2 * ecart;
+      while (valeur >= 0x20) {
+        texte += String.fromCharCode((0x20 | (valeur % 32)) + 63);
+        valeur = Math.floor(valeur / 32);
+      }
+      texte += String.fromCharCode(valeur + 63);
+    }
+    precedents = entiers;
+  }
+  return texte;
+}
+
+const CLSC: readonly [number, number] = [48.4489, -68.523];
+/** Un coin de rue entre chaque étape : le tracé suit le réseau, il ne relie pas les visites en ligne droite. */
+const COINS: Record<string, readonly [number, number]> = {
+  'o7000000-0000-4000-8000-000000000001': [48.4402, -68.5381],
+  'o7000000-0000-4000-8000-000000000002': [48.4466, -68.5178],
+};
+
+/** Le tracé simulé d'une route : départ, puis pour chaque visite un coin de rue et la visite, puis retour au départ. */
+function trace(etapes: readonly { occurrence: string; latitude: number; longitude: number }[]): string {
+  return polyligne([CLSC, ...etapes.flatMap((etape) => [COINS[etape.occurrence], [etape.latitude, etape.longitude] as const]),
+    CLSC]);
+}
+
 export async function simulerLesRoutes(page: Page): Promise<void> {
   const versions: Record<string, unknown>[] = [];
   const verrous: Record<string, string> = {};
@@ -31,10 +63,16 @@ export async function simulerLesRoutes(page: Page): Promise<void> {
             arrivee: '2026-11-24T15:00:00Z', depart: '2026-11-24T15:45:00Z', trajetMinutes: 7, distanceKm: 2.6,
             latitude: 48.443, longitude: -68.515 },
         ] },
-    ],
+    ].map((route) => ({ ...route, trace: trace(route.etapes) })),
     nonAffectees: [{ occurrence: 'o7000000-0000-4000-8000-000000000003', lieu: '1, rue Inconnue', raison: 'LIEU_INTROUVABLE',
       enClair: 'L\'adresse du lieu n\'a pas pu être localisée.' }],
     verrous: { ...verrous },
+  });
+
+  // Notifications poussées (critères 6.5 et 6.7, ADR-0095) : aucune à l'ouverture; les scénarios qui en éprouvent
+  // l'arrivée la publient par le courtier STOMP simulé, sur la file individuelle.
+  await page.route('**/api/notifications', async (route) => {
+    await route.fulfill({ json: [] });
   });
 
   await page.route('**/api/planification/equipes/*/routes?**', async (route) => {
@@ -55,9 +93,10 @@ export async function simulerLesRoutes(page: Page): Promise<void> {
     const demande = route.request().postDataJSON() as { intervenant: string; ordre: string[] };
     const derniere = versions.at(-1) as ReturnType<typeof plan>;
     const etapes = derniere.routes[0].etapes;
+    const ordonnees = demande.ordre.map((occurrence) => etapes.find((etape) => etape.occurrence === occurrence)!);
+    // Le serveur retrace la route modifiée dans son nouvel ordre (ADR-0104).
     const nouvelle = { ...plan(null), origine: 'Modification à la main', routes: [{ ...derniere.routes[0],
-      intervenant: demande.intervenant,
-      etapes: demande.ordre.map((occurrence) => etapes.find((etape) => etape.occurrence === occurrence)!) }] };
+      intervenant: demande.intervenant, etapes: ordonnees, trace: trace(ordonnees) }] };
     versions.push(nouvelle);
     await route.fulfill({ status: 201, json: nouvelle });
   });

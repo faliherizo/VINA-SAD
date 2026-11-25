@@ -78,8 +78,10 @@ suite de l'organisme. Aucun complément bureautique n'est requis.
 | Application mobile de l'usager | L'application VINA TÉLÉSOIN (`ca.vinaitsolution.telesoin`), distribuée par les magasins d'applications (construction EAS, canaux `essai` et `production`) | Par les magasins; compatibilité avec la gestion des appareils (MDM) **à confirmer** (23.8, lot TI 4) | Aucun |
 | Application mobile de l'intervenant | N'existe pas encore (lot F) | — | — |
 
-Permissions demandées par l'application mobile : photothèque seulement (photo de profil, ré-encodée,
-métadonnées de lieu effacées); localisation, micro et caméra **bloqués** (`app.json`).
+Permissions demandées par l'application mobile : photothèque (photo de profil, ré-encodée, métadonnées de lieu
+effacées) et, depuis l'ADR-0103, localisation **pendant l'utilisation** pour la confirmation géolocalisée d'une visite
+(relevée une fois, à la demande; seuls le constat et la distance arrondie sont conservés); localisation en
+arrière-plan, micro et caméra **bloqués** (`app.json`).
 
 ---
 

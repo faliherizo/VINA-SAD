@@ -1,14 +1,18 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { LibellesDeLInterface } from '../noyau/libelles';
 import { Notifications } from '../noyau/notifications';
+import { CleDeLaVerification, LIBELLES_DE_LA_VERIFICATION } from './libelles-de-la-verification';
 import {
   ActionDeSignature,
   ETAPES_EN_CLAIR,
   ETATS_EN_CLAIR,
   ServiceSignatures,
   VueActe,
+  VueDeLaVerification,
   VueDuDocument,
+  VueDuSceau,
   regleEnClair,
 } from './service-signatures';
 
@@ -22,7 +26,8 @@ const MESSAGES: Readonly<Record<ActionDeSignature, string>> = {
  * Le panneau « Signature » d'un document clinique (critère 4.8, ADR-0041) : où en est sa signature, ce
  * que la règle exige, les actes faits, et les gestes ouverts à la personne — signer son document,
  * cosigner ou approuver celui d'un autre, ou refuser en donnant un motif. Chaque acte passe par la
- * confirmation d'identité, que l'intercepteur ouvre lorsque le serveur l'exige, puis rejoue.
+ * confirmation d'identité, que l'intercepteur ouvre lorsque le serveur l'exige, puis rejoue. Un document signé se
+ * vérifie : l'empreinte est recalculée et chaque sceau électronique vérifié par son fournisseur (ADR-0093).
  */
 @Component({
   selector: 'ts-panneau-de-signature',
@@ -49,6 +54,29 @@ const MESSAGES: Readonly<Record<ActionDeSignature, string>> = {
         }
         @if (lue.empreinte) {
           <p class="meta empreinte">Empreinte SHA-256 du contenu signé : {{ lue.empreinte }}</p>
+          <div class="actions">
+            <button type="button" class="ts-bouton" [disabled]="enVerification()" (click)="verifier(lue)">
+              {{ t('signature.verification.bouton') }}
+            </button>
+          </div>
+        }
+        @if (verification(); as rapport) {
+          <div class="verification">
+            <h5 [id]="identifiantDeLaVerification()">{{ t('signature.verification.titre') }}</h5>
+            <p [class.erreur]="!rapport.contenuIntegre">
+              <strong>{{ t(rapport.contenuIntegre ? 'signature.verification.integre' : 'signature.verification.modifie') }}</strong>
+            </p>
+            <p class="meta empreinte">
+              {{ t('signature.verification.empreinte', { empreinte: rapport.empreinteRecalculee }) }}
+            </p>
+            <ul class="actes">
+              @for (sceau of rapport.sceaux; track sceau.etape) {
+                <li>{{ sceauEnClair(sceau) }}</li>
+              }
+            </ul>
+          </div>
+        } @else if (verificationEchouee()) {
+          <p class="erreur">{{ t('signature.verification.indisponible') }}</p>
         }
         @if (lue.actions.length > 0) {
           <div class="actions">
@@ -136,6 +164,23 @@ const MESSAGES: Readonly<Record<ActionDeSignature, string>> = {
       font-size: var(--ts-taille-s);
       overflow-wrap: anywhere;
     }
+    .verification {
+      display: grid;
+      gap: var(--ts-espace-2);
+      padding: var(--ts-espace-3);
+      border: 1px solid var(--ts-bordure-forte);
+      border-radius: var(--ts-rayon-m);
+      background: var(--ts-surface-attenuee);
+      min-width: 0;
+    }
+    .verification h5 {
+      margin: 0;
+      font-size: var(--ts-taille-s);
+    }
+    .verification p {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
     .actions {
       display: flex;
       flex-wrap: wrap;
@@ -163,12 +208,16 @@ export class PanneauDeSignature {
 
   private readonly service = inject(ServiceSignatures);
   private readonly notifications = inject(Notifications);
+  private readonly libelles = inject(LibellesDeLInterface);
 
   protected readonly vue = signal<VueDuDocument | null>(null);
   protected readonly indisponible = signal(false);
   protected readonly refusOuvert = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly annonce = signal('');
+  protected readonly verification = signal<VueDeLaVerification | null>(null);
+  protected readonly enVerification = signal(false);
+  protected readonly verificationEchouee = signal(false);
   protected motif = '';
 
   constructor() {
@@ -180,6 +229,57 @@ export class PanneauDeSignature {
 
   protected identifiantDuTitre(): string {
     return `signature-${this.type()}-${this.document()}`;
+  }
+
+  protected identifiantDeLaVerification(): string {
+    return `verification-${this.type()}-${this.document()}`;
+  }
+
+  /** Un libellé de la vérification, tel que l'établissement l'affiche (ADR-0087). */
+  protected t(cle: CleDeLaVerification, parametres: Readonly<Record<string, string>> = {}): string {
+    return this.libelles.libelle(cle, LIBELLES_DE_LA_VERIFICATION[cle], parametres);
+  }
+
+  /** Le verdict d'un sceau, dit en clair : valide, invalide, ou absent; puis ce que le fournisseur atteste. */
+  protected sceauEnClair(sceau: VueDuSceau): string {
+    const parametres = { etape: ETAPES_EN_CLAIR[sceau.etape], nom: sceau.nom };
+    if (!sceau.fournisseur) {
+      return this.t('signature.verification.sans-sceau', parametres);
+    }
+    const fournisseur = this.fournisseurEnClair(sceau.fournisseur);
+    const verdict = sceau.valide
+      ? this.t('signature.verification.sceau-valide', { ...parametres, fournisseur, le: sceau.scelleLeLocal ?? '' })
+      : this.t('signature.verification.sceau-invalide', { ...parametres, fournisseur });
+    const attestations = [
+      sceau.horodatageLocal ? this.t('signature.verification.horodatage', { horodatage: sceau.horodatageLocal }) : null,
+      sceau.signataire ? this.t('signature.verification.certificat', { signataire: sceau.signataire }) : null,
+      sceau.niveau ? this.t('signature.verification.niveau', { niveau: sceau.niveau }) : null,
+    ].filter((partie): partie is string => partie !== null);
+    return [verdict, ...attestations].join('; ');
+  }
+
+  private fournisseurEnClair(code: string): string {
+    const cle = `signature.verification.fournisseur.${code}`;
+    return cle in LIBELLES_DE_LA_VERIFICATION ? this.t(cle as CleDeLaVerification) : code;
+  }
+
+  protected async verifier(vue: VueDuDocument): Promise<void> {
+    this.enVerification.set(true);
+    this.verificationEchouee.set(false);
+    this.annonce.set(this.t('signature.verification.en-cours'));
+    try {
+      const rapport = await this.service.verifier(this.usager(), vue.type, vue.document);
+      this.verification.set(rapport);
+      this.annonce.set(this.t(rapport.contenuIntegre ? 'signature.verification.annonce-valide'
+        : 'signature.verification.annonce-invalide'));
+    } catch {
+      // Fournisseur injoignable (503) : l'intercepteur l'annonce, le panneau le dit sur place.
+      this.verification.set(null);
+      this.verificationEchouee.set(true);
+      this.annonce.set(this.t('signature.verification.indisponible'));
+    } finally {
+      this.enVerification.set(false);
+    }
   }
 
   protected identifiantDuMotif(): string {
@@ -245,12 +345,15 @@ export class PanneauDeSignature {
       return;
     }
     this.refusOuvert.set(false);
+    this.verification.set(null);
     this.notifications.succes(message);
     this.annonce.set(message);
   }
 
   private async charger(usager: string, type: string, document: string): Promise<void> {
     this.refusOuvert.set(false);
+    this.verification.set(null);
+    this.verificationEchouee.set(false);
     try {
       this.vue.set(await this.service.document(usager, type, document));
       this.indisponible.set(false);

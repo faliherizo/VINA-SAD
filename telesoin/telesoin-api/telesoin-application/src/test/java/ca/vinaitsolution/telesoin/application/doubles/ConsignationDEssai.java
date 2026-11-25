@@ -16,7 +16,17 @@ import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
 import ca.vinaitsolution.telesoin.application.questionnaire.FormulairesConsignables;
 import ca.vinaitsolution.telesoin.application.questionnaire.RemplirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
+import ca.vinaitsolution.telesoin.application.sante.ConsulterLesVoletsPermis;
 import ca.vinaitsolution.telesoin.application.sante.ProblemesPourLesPlans;
+import ca.vinaitsolution.telesoin.application.sante.TenirLaListeDesProblemes;
+import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
+import ca.vinaitsolution.telesoin.application.sante.TenirLesAllergies;
+import ca.vinaitsolution.telesoin.application.sante.TenirLesConsultations;
+import ca.vinaitsolution.telesoin.application.sante.VoletDuDossierConsignable;
+import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
+import ca.vinaitsolution.telesoin.domain.sante.Consultation;
+import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
+import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
 import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
@@ -42,6 +52,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -54,7 +65,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * Banc d'essai de la consignation par champ d'exercice (US-421, ADR-0039 et ADR-0056) : un
  * établissement, une usagère suivie, une infirmière, une travailleuse sociale, l'administration, le pilotage
  * clinique, et les cas d'utilisation — notes, formulaires, plans d'intervention, mesures, ciblage des types de
- * plan — branchés sur les mêmes registres en mémoire. Partagé par les essais unitaires et les scénarios BDD.
+ * plan, volets du dossier de santé (US-452) — branchés sur les mêmes registres en mémoire. Partagé par les essais unitaires et les scénarios BDD.
  */
 public final class ConsignationDEssai {
 
@@ -81,13 +92,8 @@ public final class ConsignationDEssai {
     public final AtomicReference<SituationDeSaisie> situation = new AtomicReference<>(SituationDeSaisie.inconnue());
 
     public final AdministrerLaConsignation administrer = new AdministrerLaConsignation(
-            new AdministrerLaConsignation.Ports(regles, champs, comptes), referentiels.consultation(), List.of(
-                    new TypesDUnReferentiel(NatureDeConsignation.TYPE_DE_NOTE, "type-d-intervention",
-                            referentiels.consultation()),
-                    new FormulairesConsignables(formulaires, HORLOGE),
-                    new TypesDUnReferentiel(NatureDeConsignation.TYPE_DE_PLAN, TypeDePlan.REFERENTIEL,
-                            referentiels.consultation()),
-                    new ParametresConsignables()), HORLOGE);
+            new AdministrerLaConsignation.Ports(regles, champs, comptes), referentiels.consultation(), catalogues(),
+            HORLOGE);
     public final DocumenterUneIntervention documenter = new DocumenterUneIntervention(
             new DocumenterUneIntervention.Sources(interventions, episodes, referentiels.consultation()),
             new DocumenterUneIntervention.Regles(consignation, etablissement -> Duration.ofHours(24)),
@@ -103,6 +109,24 @@ public final class ConsignationDEssai {
             new DepotsEnMemoire.MesuresAttendues(), new DepotsEnMemoire.Alertes(), episodes,
             new DepotsEnMemoire.Protocoles(), HORLOGE, formulaires),
             PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), consignation, HORLOGE);
+
+    public final DepotsEnMemoire.Problemes problemes = new DepotsEnMemoire.Problemes();
+    public final DepotsEnMemoire.Allergies allergies = new DepotsEnMemoire.Allergies();
+    public final DepotsEnMemoire.Medication medication = new DepotsEnMemoire.Medication();
+    public final DepotsEnMemoire.Consultations consultations = new DepotsEnMemoire.Consultations();
+    private final PorteeDuDossier porteeDuDossier = PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(),
+            HORLOGE);
+    public final TenirLaListeDesProblemes tenirLesProblemes = new TenirLaListeDesProblemes(problemes,
+            porteeDuDossier, consignation, HORLOGE);
+    public final TenirLesAllergies tenirLesAllergies = new TenirLesAllergies(new TenirLesAllergies.Sources(allergies,
+            porteeDuDossier, referentiels.consultation(), consignation), HORLOGE);
+    public final TenirLeProfilMedicamenteux tenirLaMedication = new TenirLeProfilMedicamenteux(
+            new TenirLeProfilMedicamenteux.Sources(medication, allergies, new DepotsEnMemoire.Produits(),
+                    porteeDuDossier, referentiels.consultation(), consignation), HORLOGE);
+    public final TenirLesConsultations tenirLesConsultations = new TenirLesConsultations(
+            new TenirLesConsultations.Sources(consultations, problemes, medication, allergies, porteeDuDossier,
+                    referentiels.consultation(), consignation), HORLOGE);
+    public final ConsulterLesVoletsPermis voletsPermis = new ConsulterLesVoletsPermis(consignation);
 
     public final Usager rita = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("TREL48531216"),
             "Tremblay", "Rita", LocalDate.of(1948, 5, 31), null, null), SourceUsager.SAISIE_MANUELLE,
@@ -124,6 +148,18 @@ public final class ConsignationDEssai {
         formulaires.versions.add(new VersionQuestionnaire(GRILLE, 1, "Grille de risque de chute",
                 List.of(Question.ouiNon("CHUTE", "Chute depuis la dernière visite?", true)), List.of(),
                 Instant.EPOCH, Destination.INTERVENANT));
+    }
+
+    private List<ca.vinaitsolution.telesoin.application.exercice.CatalogueDeConsignation> catalogues() {
+        List<ca.vinaitsolution.telesoin.application.exercice.CatalogueDeConsignation> tous = new ArrayList<>(List.of(
+                new TypesDUnReferentiel(NatureDeConsignation.TYPE_DE_NOTE, "type-d-intervention",
+                        referentiels.consultation()),
+                new FormulairesConsignables(formulaires, HORLOGE),
+                new TypesDUnReferentiel(NatureDeConsignation.TYPE_DE_PLAN, TypeDePlan.REFERENTIEL,
+                        referentiels.consultation()),
+                new ParametresConsignables()));
+        tous.addAll(VoletDuDossierConsignable.lesQuatreVolets());
+        return tous;
     }
 
     private RedigerLesPlansDIntervention redaction() {
@@ -219,5 +255,65 @@ public final class ConsignationDEssai {
         return documenter.consigner(qui, new DocumenterUneIntervention.CommandeNote(rita.identifiant(),
                 typeDeNote(type), "Pansement refait.", 20, null, realiseeA,
                 referentiels.valeur(ICI, NoteIntervention.REFERENTIEL_DU_SERVICE, service)));
+    }
+
+    // US-452 (Devis 4.1) : les volets du dossier de santé de Rita, chacun sous sa règle.
+
+    /** Réserve un volet entier du dossier de santé à un champ d'exercice. */
+    public void reserverLeVolet(NatureDeConsignation nature, String champ) {
+        reserver(nature, NatureDeConsignation.REFERENCE_DU_VOLET, champ);
+    }
+
+    public UUID consignerUnProbleme(ContexteAutorisation qui) {
+        return UUID.fromString(tenirLesProblemes.consigner(qui, new TenirLaListeDesProblemes.Consignation(
+                rita.identifiant(), "Insuffisance cardiaque", null, null, MAINTENANT.minus(Duration.ofDays(2)),
+                null)).identifiant());
+    }
+
+    public void resoudreLeProbleme(ContexteAutorisation qui, UUID probleme) {
+        tenirLesProblemes.resoudre(qui, new TenirLaListeDesProblemes.Resolution(probleme, MAINTENANT));
+    }
+
+    public void retirerLeProbleme(ContexteAutorisation qui, UUID probleme) {
+        tenirLesProblemes.signalerUneErreur(qui, new TenirLaListeDesProblemes.SignalementDErreur(probleme,
+                "Consigné au mauvais dossier"));
+    }
+
+    public UUID consignerUneAllergie(ContexteAutorisation qui) {
+        return UUID.fromString(tenirLesAllergies.consigner(qui, new TenirLesAllergies.Consignation(rita.identifiant(),
+                "Arachide", referentiels.categorie(ICI, "ALIMENT"), referentiels.criticite(ICI, "LEGERE"),
+                null)).allergies().getFirst().identifiant());
+    }
+
+    public void infirmerLAllergie(ContexteAutorisation qui, UUID allergie) {
+        tenirLesAllergies.reviser(qui, new TenirLesAllergies.Revision(allergie, StatutAllergie.INFIRMEE, null, null,
+                "Test de provocation négatif"));
+    }
+
+    public void declarerAucuneAllergie(ContexteAutorisation qui) {
+        tenirLesAllergies.declarerAucuneAllergieConnue(qui, rita.identifiant());
+    }
+
+    public UUID consignerUnMedicament(ContexteAutorisation qui) {
+        return UUID.fromString(tenirLaMedication.consigner(qui, new TenirLeProfilMedicamenteux.Consignation(
+                rita.identifiant(), null, "Metoprolol 50 mg", "1 comprimé par jour", referentiels.voie(ICI, "ORALE"),
+                referentiels.source(ICI, "PRESCRIPTION"), "Dre Gagnon", MAINTENANT.minus(Duration.ofDays(2)), null))
+                .getFirst().identifiant());
+    }
+
+    public void arreterLeMedicament(ContexteAutorisation qui, UUID ligne) {
+        tenirLaMedication.arreter(qui, new TenirLeProfilMedicamenteux.Arret(ligne, MAINTENANT, "Bradycardie"));
+    }
+
+    public UUID ouvrirUneConsultation(ContexteAutorisation qui, UUID rectifiee) {
+        return UUID.fromString(tenirLesConsultations.consigner(qui, new TenirLesConsultations.Consignation(
+                rita.identifiant(), referentiels.valeur(ICI, Consultation.REFERENTIEL_DU_TYPE, "TELECONSULTATION"),
+                "Essoufflement", MAINTENANT.minus(Duration.ofHours(3)), SignesVitaux.aucun(), null, null, null,
+                rectifiee)).identifiant());
+    }
+
+    public void conclureLaConsultation(ContexteAutorisation qui, UUID consultation) {
+        tenirLesConsultations.clore(qui, new TenirLesConsultations.Cloture(consultation, "Exacerbation légère",
+                referentiels.niveauDUrgence(ICI, "CONSULTATION_SOUS_24H"), "Visite demain matin"));
     }
 }

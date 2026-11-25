@@ -99,7 +99,8 @@ public class EtapesDeLaSynchronisation {
                     usagers.forEach(usager -> dossiers.put(usager, new DossierDeTournee(usager,
                             usager.equals(JEANNE) ? "Jeanne" : "Paul", Optional.empty(), List.of(), List.of())));
                     return dossiers;
-                }, occurrences, contexte -> new ListesDeSaisie(List.of(), List.of(), List.of())),
+                }, occurrences, contexte -> new ListesDeSaisie(List.of(), List.of(), List.of()),
+                (contexte, jour) -> Optional.empty()),
                 CALENDRIER, etablissement -> ReglesDeLaTournee.parDefaut());
         UniteDeTravail directe = new UniteDeTravail() {
             @Override

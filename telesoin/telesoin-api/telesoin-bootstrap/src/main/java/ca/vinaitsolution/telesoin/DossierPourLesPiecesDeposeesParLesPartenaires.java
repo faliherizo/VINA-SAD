@@ -58,7 +58,8 @@ public class DossierPourLesPiecesDeposeesParLesPartenaires implements DossierPou
         PieceJointe.Fichier versee = new PieceJointe.Fichier(fichier.nom(),
                 FormatDeFichier.valueOf(fichier.format().name()), fichier.taille(), fichier.empreinte());
         PieceJointe piece = PieceJointe.deposer(decision.piece(), contexte.etablissement(), accepte.usager(),
-                categorie, fichier.titre(), versee, new PieceJointe.Depot(accepte.depot().par(), accepte.depot().le()));
+                categorie, fichier.titre(), versee, new PieceJointe.Depot(accepte.depot().par(), accepte.depot().le(),
+                        accepte.analyse()));
         stockage.entrepot().deposer(contexte.etablissement(), accepte.usager(), piece.identifiant(),
                 stockage.chiffrement().chiffrer(contexte.etablissement(), contenu));
         stockage.depot().deposer(piece);

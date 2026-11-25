@@ -6,6 +6,11 @@ import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissemen
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.servicerendu.ConfirmerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.servicerendu.CorrigerLesServicesRendus;
+import ca.vinaitsolution.telesoin.application.servicerendu.OutilsDesPreuves;
+import ca.vinaitsolution.telesoin.application.signature.FournisseursDeSignatureElectronique;
+import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
+import java.time.Clock;
+import org.springframework.beans.factory.annotation.Value;
 import ca.vinaitsolution.telesoin.application.servicerendu.RapprocherLesServices;
 import ca.vinaitsolution.telesoin.application.servicerendu.RelierLesAppels;
 import ca.vinaitsolution.telesoin.application.servicerendu.RelierLesConsultations;
@@ -44,6 +49,7 @@ import org.springframework.context.annotation.Configuration;
 public class ConfigurationServicesRendus {
 
     private final SourcesDesServicesRendus sources;
+    private final OutilsDesPreuves outils;
 
     @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
     public ConfigurationServicesRendus(DepotServicesRendus services, OccurrencesPrevues occurrences,
@@ -51,12 +57,28 @@ public class ConfigurationServicesRendus {
                                        ConstaterLaPremiereIntervention constatation, GardeDesModules garde,
                                        DepotOrganisation organisation, DepotUsagers usagers,
                                        ConsulterLesReferentiels referentiels, ParametresDEtablissement parametres,
-                                       MandatsDesPartenaires mandats) {
+                                       MandatsDesPartenaires mandats, OutilsDesPreuvesBranches preuves) {
         this.sources = new SourcesDesServicesRendus(services,
                 new SourcesDesServicesRendus.Ailleurs(occurrences, autorisations,
                         premieresInterventions(constatation, garde), organisation, usagers, mandats),
                 referentiels, parametres, UUID::randomUUID, ReglesDesServicesRendusDeLEtablissement.selon(parametres));
+        this.outils = preuves.outils();
     }
+
+    /**
+     * Ce que les mécanismes à preuve emploient (ADR-0103), injecté d'un bloc pour garder le constructeur court : le
+     * registre des fournisseurs de signature, le cache des lieux, l'horloge et l'adresse du géocodeur des routes.
+     */
+    record OutilsDesPreuvesBranches(OutilsDesPreuves outils) {
+    }
+
+    @Bean
+    static OutilsDesPreuvesBranches outilsDesPreuvesBranches(FournisseursDeSignatureElectronique fournisseurs,
+                                                             DepotLieux lieux, Clock horloge,
+                                                             @Value("${telesoin.routes.geocodeur:}") String geocodeur) {
+        return new OutilsDesPreuvesBranches(AdaptateursDesPreuves.outils(fournisseurs, lieux, horloge, geocodeur));
+    }
+
 
     static PremieresInterventions premieresInterventions(ConstaterLaPremiereIntervention constatation,
                                                          GardeDesModules garde) {
@@ -70,7 +92,7 @@ public class ConfigurationServicesRendus {
 
     @Bean
     public ConfirmerLesServicesRendus confirmerLesServicesRendus() {
-        return new ConfirmerLesServicesRendus(sources);
+        return new ConfirmerLesServicesRendus(sources, outils);
     }
 
     /** Les appels qui réalisent une occurrence planifiée (critère 5.8, ADR-0074). */
@@ -94,7 +116,7 @@ public class ConfigurationServicesRendus {
 
     @Bean
     public CorrigerLesServicesRendus corrigerLesServicesRendus() {
-        return new CorrigerLesServicesRendus(sources);
+        return new CorrigerLesServicesRendus(sources, outils);
     }
 
     @Bean

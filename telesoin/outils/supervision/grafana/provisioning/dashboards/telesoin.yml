@@ -1,0 +1,9 @@
+# Tableaux livrés avec le dépôt (ADR-0100), en lecture seule : une modification passe par le dépôt.
+apiVersion: 1
+providers:
+  - name: telesoin
+    folder: Télésoin
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/tableaux

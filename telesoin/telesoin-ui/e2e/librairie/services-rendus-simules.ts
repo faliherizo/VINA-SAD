@@ -18,6 +18,17 @@ export const VISITE = 'e3100000-0000-4000-8000-000000000001';
 export const RENCONTRE = 'e3100000-0000-4000-8000-000000000002';
 export const VISITE_PASSEE = 'e3100000-0000-4000-8000-000000000003';
 
+/**
+ * Les pages où l'établissement a activé les trois mécanismes à preuve de la question 7.6 (ADR-0103) : signature de
+ * l'usager et géolocalisation pour l'intervenante assignée, appel de confirmation pour le pilotage. Ailleurs, ils
+ * restent désactivés, comme par défaut au serveur.
+ */
+const PAGES_AVEC_PREUVES = new WeakSet<Page>();
+
+export function activerLesMecanismesAPreuve(page: Page): void {
+  PAGES_AVEC_PREUVES.add(page);
+}
+
 type Nature = 'REALISE' | 'PARTIELLEMENT_REALISE' | 'NON_REALISE' | 'REFUSE' | 'ANNULE' | 'REPORTE' | 'REMPLACE';
 type Valeur = { id: string; libelle: string };
 
@@ -83,6 +94,7 @@ interface VersionSimulee {
   provenance: string | null;
   motifDeCorrection: string | null;
   decision: { approuvee: boolean; par: string; le: string; motif: string | null } | null;
+  preuve?: Record<string, unknown> | null;
 }
 
 interface ServiceSimule {
@@ -129,10 +141,52 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
   const pilote = () => (identiteDuScenario()?.roles ?? []).includes('ROLE_TS_PILOTAGE');
   const intervenant = () => (identiteDuScenario()?.roles ?? []).includes('ROLE_TS_INTERVENANT');
 
+  const preuves = () => PAGES_AVEC_PREUVES.has(page);
+  const assignee = (prevue: Prevue) => intervenant() && prevue.intervenants.includes(moi());
   const mecanismes = (prevue: Prevue) => [
-    ...(intervenant() && prevue.intervenants.includes(moi()) ? ['PAR_L_INTERVENANT'] : []),
+    ...(assignee(prevue) ? ['PAR_L_INTERVENANT'] : []),
     ...(pilote() ? ['SAISIE_ADMINISTRATIVE'] : []),
+    ...(preuves() && assignee(prevue) && prevue.usager ? ['SIGNATURE_DE_L_USAGER'] : []),
+    ...(preuves() && assignee(prevue) ? ['GEOLOCALISATION'] : []),
+    ...(preuves() && pilote() && prevue.usager ? ['APPEL_DE_CONFIRMATION'] : []),
   ];
+  const aPreuve = (mode: string) => ['SIGNATURE_DE_L_USAGER', 'GEOLOCALISATION', 'APPEL_DE_CONFIRMATION'].includes(mode);
+
+  /** La preuve que le serveur produirait (ADR-0103), ou son refus. */
+  const lireLaPreuve = (mode: string, preuve: Record<string, Record<string, unknown> | undefined>,
+                        prevue: Prevue): Record<string, unknown> | [number, string] => {
+    if (mode === 'SIGNATURE_DE_L_USAGER') {
+      const signee = preuve['signature'];
+      if (!signee || !texte(signee['signataire'])) return [422, 'Le nom du signataire est obligatoire.'];
+      const trace = texte(signee['trace']);
+      if (trace && trace.split(' L ').length - 1 < 5) {
+        return [422, 'Le tracé est trop court pour une signature : faites signer de nouveau, ou faites taper le nom.'];
+      }
+      const qualite = signee['qualite'] === 'REPRESENTANT' ? 'REPRESENTANT' : 'USAGER';
+      return { position: null, appel: null, signature: { signataire: texte(signee['signataire']), qualite, trace,
+        recapitulatif: `Usager : ${prevue.usager}\nSignataire : ${texte(signee['signataire'])} (${qualite === 'USAGER'
+          ? 'l\'usager' : 'son représentant'})\nSignature : ${trace ? 'tracé manuscrit' : 'nom tapé par le signataire'}`,
+        empreinte: 'c'.repeat(64), fournisseur: 'vinasign', horodate: true, scelleLe: '2026-11-24T20:00:00Z',
+        integre: true } };
+    }
+    if (mode === 'GEOLOCALISATION') {
+      const position = preuve['position'];
+      if (!position) return [422, 'Relevez votre position, ou dites pourquoi l\'appareil n\'en a pas.'];
+      const indisponible = texte(position['indisponible']);
+      return { signature: null, appel: null, position: indisponible
+        ? { constat: indisponible, distanceMetres: null, toleranceMetres: 250 }
+        : { constat: 'DANS_LA_ZONE', distanceMetres: 100, toleranceMetres: 250 } };
+    }
+    const appel = preuve['appel'];
+    if (!appel || !texte(appel['appeleLe']) || typeof appel['joint'] !== 'boolean' || !texte(appel['issue'])) {
+      return [422, 'Dites quand l\'appel a eu lieu, et s\'il a joint quelqu\'un.'];
+    }
+    if (String(appel['appeleLe']) > '2026-11-24T15:00') {
+      return [422, 'Un appel de confirmation a eu lieu avant d\'être consigné.'];
+    }
+    return { signature: null, position: null, appel: { appeleLe: `${appel['appeleLe']}:00`, joint: appel['joint'],
+      interlocuteur: appel['joint'] ? texte(appel['interlocuteur']) : null, issue: texte(appel['issue']) } };
+  };
   const enAttente = (service: ServiceSimule) =>
     service.versions.find((version) => version.numero > 1 && version.decision === null) ?? null;
   const enVigueur = (service: ServiceSimule) =>
@@ -167,7 +221,7 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
       occurrence: prevue.occurrence, jour: prevue.jour, debut: prevue.debut, fin: prevue.fin, usager: prevue.usager,
       equipe: 'Soutien à domicile Est', service: SERVICES[0], lieu: prevue.lieu, dureeMinutes: prevue.dureeMinutes,
       annulee: false, intervenants: prevue.intervenants, mecanismes: offerts,
-      peutProposer: service !== null && offerts.length > 0,
+      peutProposer: service !== null && offerts.some((mode) => !aPreuve(mode)),
       peutApprouver: attente !== null && attente.auteur !== moi() && pilote(),
       serviceRendu: service ? vueDuService(service) : null, ecarts: ecarts(prevue),
       choix: { statuts: STATUTS, motifs: MOTIFS, taches: TACHES, services: SERVICES, naturesAJustifier: A_JUSTIFIER },
@@ -180,6 +234,9 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
     const mode = String(saisie['mode'] ?? '');
     if (!mecanismes(prevue).includes(mode)) {
       return [403, 'Ce mécanisme de confirmation ne vous est pas permis sur cette occurrence.'];
+    }
+    if (numero > 1 && aPreuve(mode)) {
+      return [422, 'Une correction se propose par l\'intervenant, la saisie administrative ou le partenaire.'];
     }
     if (mode === 'SAISIE_ADMINISTRATIVE' && !texte(saisie['provenance'])) {
       return [422, 'Une saisie a posteriori cite sa provenance : feuille de route, appel de l\'intervenant…'];
@@ -197,6 +254,10 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
     if (rendu && (!saisie['debut'] || !saisie['fin'])) {
       return [422, 'Un service rendu dit quand il a commencé et quand il a fini.'];
     }
+    const preuve = aPreuve(mode)
+      ? lireLaPreuve(mode, (saisie['preuve'] ?? {}) as Record<string, Record<string, unknown> | undefined>, prevue)
+      : null;
+    if (Array.isArray(preuve)) return preuve;
     const debut = rendu ? String(saisie['debut']) : null;
     const fin = rendu ? String(saisie['fin']) : null;
     const minutes = debut && fin ? (Date.parse(fin) - Date.parse(debut)) / 60000 : null;
@@ -209,7 +270,7 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
       motif: motif ? { id: motif.id, libelle: motif.libelle } : null, precision: motif ? texte(saisie['precision']) : null,
       auteur: moi(), le: '2026-11-24T15:00:00', mecanisme: mode,
       provenance: mode === 'SAISIE_ADMINISTRATIVE' ? texte(saisie['provenance']) : null, motifDeCorrection,
-      decision: null,
+      decision: null, preuve,
     };
   };
 

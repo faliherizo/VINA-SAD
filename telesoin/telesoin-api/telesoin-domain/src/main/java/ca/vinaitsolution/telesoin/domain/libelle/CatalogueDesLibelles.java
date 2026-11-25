@@ -12,8 +12,12 @@ import java.util.TreeSet;
  * laquelle il revient (critère 1.2, ADR-0087).
  *
  * <p>Constitué au démarrage depuis les fichiers {@code i18n} : un fichier incohérent — une langue sans
- * le français, une clé présente dans une langue et absente de l'autre, des paramètres qui diffèrent
- * d'une langue à l'autre — empêche le démarrage plutôt que de se découvrir à l'écran.
+ * le français, une clé qu'une autre langue déclare et que le français ignore, des paramètres qui
+ * diffèrent d'une langue à l'autre — empêche le démarrage plutôt que de se découvrir à l'écran.
+ *
+ * <p>Une clé que le français déclare et qu'une autre langue n'a pas encore traduite y vaut sa valeur
+ * française (ADR-0108) : l'écran passé aux clés s'affiche, en anglais, avec ses libellés traduits et
+ * le reste en français, plutôt que de refuser de démarrer ou d'afficher une clé.
  */
 public final class CatalogueDesLibelles {
 
@@ -27,25 +31,29 @@ public final class CatalogueDesLibelles {
     }
 
     /**
-     * @throws LibelleInvalide si le français manque, ou si les langues ne déclarent pas les mêmes clés
-     *                         avec les mêmes paramètres
+     * @throws LibelleInvalide si le français manque, si une langue déclare une clé inconnue du français, ou
+     *                         si une traduction n'a pas les paramètres du français
      */
     public static CatalogueDesLibelles constituer(Map<LangueDeLibelle, Map<CleDeLibelle, String>> parLangue) {
         if (parLangue == null || !parLangue.containsKey(LangueDeLibelle.FRANCAIS)) {
             throw new LibelleInvalide("Les libellés de l'interface sont livrés au moins en français.");
         }
+        SortedMap<CleDeLibelle, String> reference = new TreeMap<>(parLangue.get(LangueDeLibelle.FRANCAIS));
         SortedMap<LangueDeLibelle, SortedMap<CleDeLibelle, String>> livres = new TreeMap<>();
-        parLangue.forEach((langue, valeurs) -> livres.put(langue, Collections.unmodifiableSortedMap(new TreeMap<>(valeurs))));
-        SortedMap<CleDeLibelle, String> reference = livres.get(LangueDeLibelle.FRANCAIS);
-        livres.forEach((langue, valeurs) -> exigerConcordance(reference, langue, valeurs));
+        parLangue.forEach((langue, valeurs) -> {
+            exigerConcordance(reference, langue, valeurs);
+            SortedMap<CleDeLibelle, String> completees = new TreeMap<>(reference);
+            completees.putAll(valeurs);
+            livres.put(langue, Collections.unmodifiableSortedMap(completees));
+        });
         return new CatalogueDesLibelles(Collections.unmodifiableSortedMap(livres),
                 Collections.unmodifiableSortedSet(new TreeSet<>(reference.keySet())));
     }
 
     private static void exigerConcordance(SortedMap<CleDeLibelle, String> reference, LangueDeLibelle langue,
-                                          SortedMap<CleDeLibelle, String> valeurs) {
-        if (!valeurs.keySet().equals(reference.keySet())) {
-            throw new LibelleInvalide("Les libellés livrés en « %s » ne déclarent pas les mêmes clés qu'en français."
+                                          Map<CleDeLibelle, String> valeurs) {
+        if (!reference.keySet().containsAll(valeurs.keySet())) {
+            throw new LibelleInvalide("Les libellés livrés en « %s » déclarent une clé que le français ne déclare pas."
                     .formatted(langue));
         }
         valeurs.forEach((cle, valeur) -> {

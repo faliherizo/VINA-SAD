@@ -21,7 +21,8 @@ import { fileURLToPath } from 'node:url';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LCOV = resolve(RACINE, 'coverage/telesoin-ui/lcov.info');
-const PLANCHER = 85;
+/** Un plancher par compteur, juste sous la mesure du moment : cliquet, il ne redescend pas. */
+const PLANCHERS = { lignes: 98, branches: 92, fonctions: 98 };
 
 /**
  * Part minimale de la logique sans rendu qui doit être instrumentée.
@@ -87,13 +88,14 @@ const couverts = attendus.filter((fichier) => instrumentes.has(fichier));
 const part = (100 * couverts.length) / attendus.length;
 
 let echec = false;
-console.log('Couverture unitaire de l’interface — plancher %d %%\n', PLANCHER);
+console.log('Couverture unitaire de l’interface — planchers : lignes %d %, branches %d %, fonctions %d %\n',
+  PLANCHERS.lignes, PLANCHERS.branches, PLANCHERS.fonctions);
 for (const [nom, [couvert, total]] of Object.entries(totaux)) {
   // Un compteur à zéro signifie « rien de ce genre dans le code instrumenté » (un fichier sans
   // branche, par exemple) : le compter comme 0 % ferait échouer la porte sur du code sans défaut.
   const taux = total === 0 ? 100 : (100 * couvert) / total;
-  const verdict = taux >= PLANCHER ? '✓' : '✗';
-  if (taux < PLANCHER) echec = true;
+  const verdict = taux >= PLANCHERS[nom] ? '✓' : '✗';
+  if (taux < PLANCHERS[nom]) echec = true;
   console.log(`  ${verdict} ${nom.padEnd(10)} ${taux.toFixed(2).padStart(6)} %   (${couvert}/${total})`);
 }
 

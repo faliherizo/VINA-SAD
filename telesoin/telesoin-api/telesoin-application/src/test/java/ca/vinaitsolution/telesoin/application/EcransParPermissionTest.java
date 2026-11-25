@@ -88,7 +88,7 @@ class EcransParPermissionTest {
     @Test
     @DisplayName("extraction : refusée avant tout envoi, sous la permission d'extraire")
     void extraction() {
-        ExtraireJeuDeDonnees extraire = new ExtraireJeuDeDonnees(null);
+        ExtraireJeuDeDonnees extraire = new ExtraireJeuDeDonnees(null, null);
 
         extraire.verifierLAcces(en(Role.ROLE_TS_EXTRACTION));
         extraire.verifierLAcces(personnalise("rapports.donnees.extraire"));

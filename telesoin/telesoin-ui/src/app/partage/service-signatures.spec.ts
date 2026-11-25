@@ -41,6 +41,14 @@ describe('ServiceSignatures', () => {
     expect((await refus).etat).toBe('REFUSE');
   });
 
+  it('vérifie la signature d’un document par une simple lecture (ADR-0093)', async () => {
+    const verifiee = service.verifier('u 1', 'version-de-plan', 'p-v1');
+    const requete = serveur.expectOne(`${document}/verification`);
+    expect(requete.request.method).toBe('GET');
+    requete.flush({ contenuIntegre: true, sceaux: [] });
+    expect((await verifiee).contenuIntegre).toBeTrue();
+  });
+
   it('lit la file, lit et publie les règles', async () => {
     const file = service.aTraiter();
     serveur.expectOne(urlApi('/api/signatures/a-traiter')).flush([]);

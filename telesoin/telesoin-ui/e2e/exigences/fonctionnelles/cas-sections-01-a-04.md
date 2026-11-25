@@ -188,7 +188,7 @@ Reste : essai contre l'index régional (QR-24, externe); identifiants I-CLSC re�
 | EF-3.7-3 | intervenant | Une pièce jointe | La retirer avec le motif « Mauvais usager » | « Retirée par inf.tremblay »; plus de téléchargement offert. |
 | EF-3.7-4 | pilote | Dossier de santé `{sante}` | Lire les pièces | **Refus** : lecture seule, « Joindre au dossier » n'est pas offert. |
 
-Reste : stockage réel (QR-19, externe); conservation par catégorie; antivirus à l'entrepôt.
+Reste : stockage réel (QR-19, externe); conservation par catégorie; antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, D-11, ADR-0094).
 
 ### 3.8 — Export complet du dossier · 🟡
 
@@ -276,8 +276,10 @@ Reste : gabarits normés non confirmés; lecture mobile (lot F); lien plan → d
 | EF-4.8-2 | pilote | `/signatures` | Ouvrir « Évaluation de plaie », cosigner | « Cosignature faite par Marc Pilote ». |
 | EF-4.8-3 | pilote | Document à cosigner | Refuser sans motif, puis avec « Objectif imprécis » | **Refus** : « Indiquez le motif du refus »; puis « Refusé — à corriger par ajout ». |
 | EF-4.8-4 | administration | `/signatures/regles` | Publier une règle sans motif, puis avec motif | **Refus** : « Indiquez le motif du changement »; puis la version publiée est listée. |
+| EF-4.8-5 | intervenant | Version 1 du PTI signée et cosignée, scellée par VinaSign (ADR-0093) | Lire la version 1, « Vérifier la signature » | « Contenu intact »; chaque acte : sceau valide (VinaSign), horodaté par une autorité tierce, niveau CAdES-B-T. |
 
-Reste : niveau de signature au sens de la LCCJTI non décidé; démonstration sur la pile réelle.
+Reste : niveau de signature au sens de la LCCJTI non décidé (le sceau VinaSign est un cachet de plateforme horodaté,
+non une signature personnelle certifiée); démonstration de l'écran sur la pile réelle.
 
 ### 4.9 — Outils selon profession, rôle, service, programme, territoire, contexte · 🟡
 
@@ -341,8 +343,8 @@ Résultat : ✅ = essai exécuté et vert; NA = non applicable, essai déclaré 
 | 4.5 | 🟡 | EF-4.5-1 à 3; EF-4.5-4 (NA) | 3 ✅, 1 NA |
 | 4.6 | ✅ | EF-4.6-1 à 3 | 3 ✅ |
 | 4.7 | ✅ | EF-4.7-1 à 3 | 3 ✅ |
-| 4.8 | 🟡 | EF-4.8-1 à 4 | 4 ✅ |
+| 4.8 | 🟡 | EF-4.8-1 à 5 | 5 ✅ |
 | 4.9 | 🟡 | EF-4.9-1 à 4 | 4 ✅ |
 | 4.10 | ✅ | EF-4.10-1 à 3 | 3 ✅ |
 | 4.11 | ✅ | EF-4.11-1 à 3 | 3 ✅ |
-| **Total** | 19 ✅ · 10 🟡 | **106 cas**, dont 5 NA | **101 ✅ · 5 NA** |
+| **Total** | 19 ✅ · 10 🟡 | **107 cas**, dont 5 NA | **102 ✅ · 5 NA** |

@@ -142,8 +142,29 @@ class RolesDEtablissementTest {
             assertThatThrownBy(() -> roles.modifier(intervenant, "X", Set.of(), CATALOGUE))
                     .hasMessageContaining("rôle de départ");
             assertThatThrownBy(() -> roles.desactiver(intervenant)).hasMessageContaining("rôle de départ");
+            assertThatThrownBy(() -> roles.modifier(intervenant, "X", Set.of(CONSULTER), CATALOGUE))
+                    .as("renommer n'ouvre pas les permissions d'un rôle de départ")
+                    .hasMessageContaining("il se renomme, mais ses permissions restent celles du modèle");
             assertThatThrownBy(() -> roles.role(nouvelId())).isInstanceOf(RessourceIntrouvable.class);
         }
+    }
+
+    @Test
+    @DisplayName("un rôle de départ se renomme, ses permissions et son rôle codé inchangés (ADR-0108)")
+    void renommerUnRoleDeDepart() {
+        RolesDEtablissement roles = semes();
+        RoleDEtablissement avant = roles.roles().getFirst();
+
+        RoleDEtablissement apres = roles.modifier(avant.id(), " Soins à domicile ", avant.permissions(), CATALOGUE)
+                .role(avant.id());
+
+        assertThat(apres.libelle()).isEqualTo("Soins à domicile");
+        assertThat(apres.permissions()).isEqualTo(avant.permissions());
+        assertThat(apres.roleDeDepart()).isEqualTo(avant.roleDeDepart());
+        assertThat(apres.code()).isEqualTo(avant.code());
+        assertThatThrownBy(() -> roles.modifier(avant.id(), "Sans permissions", null, CATALOGUE))
+                .as("aucune permission transmise : ce n'est plus un simple renommage")
+                .isInstanceOf(RoleInvalide.class);
     }
 
     @Nested

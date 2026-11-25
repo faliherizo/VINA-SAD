@@ -108,6 +108,15 @@
       <artifactId>spring-boot-starter-security</artifactId>
     </dependency>
     <!--
+      API d'échange externe en serveur de ressources OAuth2 (critères 8.4 et 19.2, ADR-0096) : vérification des
+      jetons JWT de l'émetteur de l'organisme (signature, émetteur, audience, durée), liaison au certificat client
+      (RFC 8705). L'émetteur est une configuration; sans elle, l'API externe refuse tout.
+    -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+    </dependency>
+    <!--
       Aide à l'interprétation par modèle de langage (décision AD-30).
 
       Adaptateur optionnel : le rédacteur par défaut est local et ne transmet rien hors du parc.

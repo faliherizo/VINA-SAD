@@ -9,6 +9,8 @@ import { simulerLaPlanification } from './planification-simulee';
 import { simulerLesServicesRendus } from './services-rendus-simules';
 import { simulerLaReconciliation } from './reconciliation-simulee';
 import { simulerLesLibelles } from './libelles-simules';
+import { simulerLesClientsExternes } from './clients-externes-simules';
+import { simulerLExploitationAutonome } from './exploitation-autonome-simulee';
 import { simulerLesCharges } from './charges-simulees';
 import { simulerLeSuiviDesInterventions } from './suivi-des-interventions-simule';
 import { simulerLesNotesProgressives } from './notes-progressives-simulees';
@@ -652,6 +654,10 @@ interface Options {
   readonly notes?: unknown;
   /** Types de note permis (Devis 4.1); à défaut, tous les types actifs du référentiel. */
   readonly typesPermis?: unknown;
+  /** Volets du dossier de santé permis (US-452); par défaut, tous. */
+  readonly voletsPermis?: unknown;
+  /** Registre des clés avec un sel de pseudonymisation déjà généré (ADR-0101). */
+  readonly selDePseudonymisation?: boolean;
   readonly taches?: unknown;
   /** Historique rendu pour toute tâche (DYN-08); à défaut, l'ouverture seule. */
   readonly historiqueTache?: unknown;
@@ -725,6 +731,7 @@ const ECRANS_WEB: readonly string[] = [
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
+  '/exploitation/incidents', '/exploitation/billetterie', '/demandes-de-soutien',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
   '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/factures-des-prestataires', '/doublons-d-usagers', '/lancement-contextuel', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
@@ -732,7 +739,8 @@ const ECRANS_WEB: readonly string[] = [
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
   '/signatures', '/signatures/regles',
-  '/exploitation/notes-de-version', '/regles-de-consignation', '/libelles-de-l-interface',
+  '/exploitation/notes-de-version', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes',
+  '/constructeur-de-rapports', '/exploitation/lecture-analytique',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -1922,6 +1930,11 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   const registreDesCles: Record<string, unknown>[] = [{ nature: 'GENEREE', libelle: 'Générée',
     versionDeCle: 'https://coffre.vault.azure.net/keys/telesoin-sq-cn/1a2b3c', par: 'systeme',
     le: '2026-11-18T14:00:00Z', motif: 'Premier chiffrement' }];
+  // ADR-0101 : sur option, le sel de pseudonymisation déjà généré, que l'exploitation renouvelle.
+  if (options.selDePseudonymisation) {
+    registreDesCles.push({ nature: 'SEL_GENERE', libelle: 'Sel de pseudonymisation généré', versionDeCle: 'sel-v1',
+      par: 'systeme', le: '2026-11-18T14:05:00Z', motif: 'Première extraction pseudonymisée' });
+  }
   await page.route('**/api/exploitation/etablissements/*/cles**', async (route) => {
     if (route.request().method() === 'POST') {
       const demande = route.request().postDataJSON() as Record<string, unknown>;
@@ -1933,6 +1946,16 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       return;
     }
     await route.fulfill({ json: registreDesCles as object });
+  });
+  // Déclarée après l'adresse générique des clés : Playwright retient la dernière déclarée qui correspond.
+  await page.route('**/api/exploitation/etablissements/*/cles/sel/renouvellement', async (route) => {
+    const demande = route.request().postDataJSON() as Record<string, unknown>;
+    const versions = registreDesCles.filter((evenement) => String(evenement['nature']).startsWith('SEL_')).length;
+    const renouvele = { nature: 'SEL_RENOUVELE', libelle: 'Sel de pseudonymisation renouvelé',
+      versionDeCle: `sel-v${versions + 1}`, par: 'exploitation', le: '2026-11-19T15:00:00Z',
+      motif: String(demande['motif']) };
+    registreDesCles.push(renouvele);
+    await route.fulfill({ json: renouvele });
   });
   await page.route('**/api/exploitation/etablissements/*/acces-locaux**', async (route) => {
     const methode = route.request().method();
@@ -2549,6 +2572,13 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     await route.fulfill({ json: DOSSIER_DE_SANTE_SIMULE as object });
   });
 
+  // Devis 4.1 (US-452) : sans règle de consignation, la permission seule décide — tous les volets.
+  await page.route('**/api/sante/volets-permis', async (route) => {
+    await route.fulfill({
+      json: options.voletsPermis ?? { problemes: true, allergies: true, medication: true, consultations: true },
+    });
+  });
+
   await page.route('**/api/espace-usager/*/sante', async (route) => {
     await route.fulfill({ json: DOSSIER_DE_SANTE_SIMULE as object });
   });
@@ -2676,6 +2706,10 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLaReconciliation(page);
   // Critère 1.2 (ADR-0087) : les libellés de l'interface, surchargés par l'établissement et relus par la coquille.
   await simulerLesLibelles(page);
+  // Critères 8.4 et 19.2 (ADR-0096) : les clients de l'API d'échange externe, enregistrés et révoqués.
+  await simulerLesClientsExternes(page);
+  // Critère 11.3 (ADR-0098) : constructeur de rapports et comptes de lecture analytique.
+  await simulerLExploitationAutonome(page);
 
   await page.route('**/api/organisation/mes-equipes', async (route) => {
     await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });

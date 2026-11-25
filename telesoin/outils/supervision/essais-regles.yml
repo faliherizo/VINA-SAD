@@ -1,0 +1,192 @@
+# Essais des règles d'alerte (ADR-0100) : `promtool test rules essais-regles.yml`, exécuté à chaque construction
+# dans l'image prom/prometheus par ReglesDeSupervisionPromtoolTest. Chaque alerte est éprouvée sur des séries de la
+# forme que l'API publie : elle se déclenche quand l'engagement est menacé, et se tait sinon.
+rule_files:
+  - regles-prometheus.yml
+
+evaluation_interval: 1m
+
+tests:
+  # SLO-1 — erreurs serveur à 50 % pendant plus d'une heure : budget consommé vite, P1.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="telesoin-api", uri="/api/session", method="GET", status="500"}'
+        values: '0+10x70'
+      - series: 'http_server_requests_seconds_count{application="telesoin-api", uri="/api/session", method="GET", status="200"}'
+        values: '0+10x70'
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: TelesoinBudgetDErreurConsommeVite
+        exp_alerts:
+          - exp_labels:
+              gravite: P1
+            exp_annotations:
+              resume: "Erreurs serveur de l'API au-dessus du rythme admissible du SLO-1."
+    promql_expr_test:
+      - expr: telesoin:erreurs_serveur_api:taux5m
+        eval_time: 30m
+        exp_samples:
+          - labels: 'telesoin:erreurs_serveur_api:taux5m{method="GET", uri="/api/session"}'
+            value: 0.16666666666666666
+
+  # Aucune erreur : le budget n'est pas entamé, l'alerte se tait.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="telesoin-api", uri="/api/session", method="GET", status="200"}'
+        values: '0+10x70'
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: TelesoinBudgetDErreurConsommeVite
+        exp_alerts: []
+
+  # Instance injoignable 2 minutes : P2, nommée; une instance qui répond ne déclenche rien.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="telesoin-api", instance="api-1:8080"}'
+        values: '1 1 0 0 0 0 0'
+      - series: 'up{job="telesoin-api", instance="api-2:8080"}'
+        values: '1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: TelesoinInstanceInjoignable
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: TelesoinInstanceInjoignable
+        exp_alerts:
+          - exp_labels:
+              gravite: P2
+              job: telesoin-api
+              instance: api-1:8080
+            exp_annotations:
+              resume: "Une instance de l'API ne répond plus au collecteur; les autres servent si elles sont prêtes."
+
+  # Sonde synthétique en échec plus de 5 minutes : P1 (déclaration d'incident, 08 § 8.4).
+  - interval: 1m
+    input_series:
+      - series: 'telesoin_sonde_succes{job="sonde", region="ca-est"}'
+        values: '1 1 0 0 0 0 0 0 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: TelesoinSondeSynthetiqueEnEchec
+        exp_alerts: []
+      - eval_time: 14m
+        alertname: TelesoinSondeSynthetiqueEnEchec
+        exp_alerts:
+          - exp_labels:
+              gravite: P1
+              job: sonde
+              region: ca-est
+            exp_annotations:
+              resume: "La sonde synthétique échoue depuis 5 minutes (SLO-2) : déclarer un incident P1 (08 § 8.4)."
+
+  # SLO-3 et SLO-4 — 90 % des requêtes au-delà du seuil : p95 hors objectif, P3.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_bucket{application="telesoin-api", uri="/api/usagers", method="GET", le="0.8"}'
+        values: '0+1x40'
+      - series: 'http_server_requests_seconds_bucket{application="telesoin-api", uri="/api/usagers", method="GET", le="2.0"}'
+        values: '0+10x40'
+      - series: 'http_server_requests_seconds_bucket{application="telesoin-api", uri="/api/usagers", method="GET", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'http_server_requests_seconds_bucket{application="telesoin-api", uri="/api/usagers", method="POST", le="1.5"}'
+        values: '0+1x40'
+      - series: 'http_server_requests_seconds_bucket{application="telesoin-api", uri="/api/usagers", method="POST", le="2.0"}'
+        values: '0+10x40'
+      - series: 'http_server_requests_seconds_bucket{application="telesoin-api", uri="/api/usagers", method="POST", le="+Inf"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TelesoinLatenceDeLectureHorsObjectif
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: TelesoinLatenceDeLectureHorsObjectif
+        exp_alerts:
+          - exp_labels:
+              gravite: P3
+            exp_annotations:
+              resume: "p95 des lectures au-dessus de 800 ms depuis 15 minutes (SLO-3)."
+      - eval_time: 35m
+        alertname: TelesoinLatenceDEcritureHorsObjectif
+        exp_alerts:
+          - exp_labels:
+              gravite: P3
+            exp_annotations:
+              resume: "p95 des écritures au-delà de 1,5 s depuis 15 minutes (SLO-4)."
+
+  # Deux refus de quota par seconde pendant plus de 10 minutes : P3.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="telesoin-api", uri="UNKNOWN", method="GET", status="429"}'
+        values: '0+120x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: TelesoinRefusDeQuotaInhabituels
+        exp_alerts:
+          - exp_labels:
+              gravite: P3
+            exp_annotations:
+              resume: "Plus d'un refus de quota par seconde depuis 10 minutes : client mal réglé ou abus."
+
+  # Interfaces HL7 v2 : message en erreur (P3), panne (P2), réception impossible (P1), par flux.
+  - interval: 1m
+    input_series:
+      - series: 'telesoin_interfaces_messages_total{flux="ADT", statut="EN_ERREUR"}'
+        values: '0 0 1 1 1'
+      - series: 'telesoin_interfaces_pannes_total{flux="ADT"}'
+        values: '0 0 1 1 1'
+      - series: 'telesoin_interfaces_indisponibilites_total{flux="ADT"}'
+        values: '0 0 1 1 1'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: TelesoinInterfaceMessagesEnErreur
+        exp_alerts:
+          - exp_labels:
+              gravite: P3
+              flux: ADT
+            exp_annotations:
+              resume: "Flux ADT : message(s) en erreur ou rejeté(s); les reprendre depuis le suivi des interfaces."
+      - eval_time: 4m
+        alertname: TelesoinInterfacePanne
+        exp_alerts:
+          - exp_labels:
+              gravite: P2
+              flux: ADT
+            exp_annotations:
+              resume: "Flux ADT : traitement en panne; messages conservés en erreur, à reprendre après correction."
+      - eval_time: 4m
+        alertname: TelesoinInterfaceIndisponible
+        exp_alerts:
+          - exp_labels:
+              gravite: P1
+              flux: ADT
+            exp_annotations:
+              resume: "Flux ADT : réception impossible (journal indisponible); l'émetteur réémet, rien n'est consigné."
+
+  # Capacité : connexions attendues 5 minutes (P2); vieille génération du tas pleine à 95 % 10 minutes (P3).
+  - interval: 1m
+    input_series:
+      - series: 'hikaricp_connections_pending{application="telesoin-api", instance="api-1:8080", pool="HikariPool-1"}'
+        values: '0 3 3 3 3 3 3 3 3 3 3 3 3'
+      - series: 'jvm_memory_used_bytes{application="telesoin-api", instance="api-1:8080", area="heap", id="G1 Old Gen"}'
+        values: '950x15'
+      - series: 'jvm_memory_max_bytes{application="telesoin-api", instance="api-1:8080", area="heap", id="G1 Old Gen"}'
+        values: '1000x15'
+      - series: 'jvm_memory_max_bytes{application="telesoin-api", instance="api-1:8080", area="heap", id="G1 Eden Space"}'
+        values: '-1x15'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: TelesoinPoolDeConnexionsSature
+        exp_alerts:
+          - exp_labels:
+              gravite: P2
+              instance: api-1:8080
+            exp_annotations:
+              resume: "Instance api-1:8080 : des requêtes attendent une connexion à la base depuis 5 minutes."
+      - eval_time: 12m
+        alertname: TelesoinMemoireDuTasPresqueComble
+        exp_alerts:
+          - exp_labels:
+              gravite: P3
+              instance: api-1:8080
+            exp_annotations:
+              resume: "Instance api-1:8080 : tas de la JVM occupé à plus de 90 % depuis 10 minutes."

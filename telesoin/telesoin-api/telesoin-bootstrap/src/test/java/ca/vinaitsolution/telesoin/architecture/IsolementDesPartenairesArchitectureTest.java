@@ -49,7 +49,9 @@ class IsolementDesPartenairesArchitectureTest {
             "la façon de nommer la personne qui pose une question d'usage (aucun accès accordé)",
             "ca.vinaitsolution.telesoin.ConfigurationRoles", "le modèle de rôle, vérifié ci-dessous",
             "ca.vinaitsolution.telesoin.ConfigurationNavigation", "l'entrée « Portail partenaire » du menu",
-            "ca.vinaitsolution.telesoin.domain.partage.Role", "la déclaration du rôle");
+            "ca.vinaitsolution.telesoin.domain.partage.Role", "la déclaration du rôle",
+            "ca.vinaitsolution.telesoin.application.clientexterne.AdministrerLesClientsExternes",
+            "un client de l'API externe n'emprunte qu'un compte au seul rôle partenaire (aucun accès accordé, ADR-0096)");
 
     @Test
     @DisplayName("le modèle « Partenaire » ne porte que le portail, la confirmation sous mandat et son profil")

@@ -211,6 +211,12 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
   const planifier = async (route: Route) => {
     const saisie = corps(route);
     const mode = choix('mode-d-intervention', String(saisie['mode'] ?? ''));
+    const service = choix('service-offert', String(saisie['service'] ?? ''));
+    const priorite = choix('priorite-d-intervention', String(saisie['priorite'] ?? ''));
+    // Comme le serveur : une intervention sans mode, service ou priorité est refusée, jamais rendue incomplète.
+    if (!mode || !service || !priorite) {
+      return refus(route, 422, 'Le mode, le service et la priorité sont obligatoires.');
+    }
     const premier = String(saisie['premierJour'] ?? '');
     if (!premier || premier < LUNDI) {
       return refus(route, 422, 'Une intervention se planifie à compter d\'aujourd\'hui, au calendrier de l\'établissement.');
@@ -223,8 +229,8 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
     const duree = Number(saisie['dureeMinutes']);
     const creees = Array.from({ length: nombre }, (_, rang): OccurrenceSimulee => ({
       identifiant: nouvelId(), intervention, jour: plus(premier, rang * pas), debut, fin: heurePlus(debut, duree),
-      dureeMinutes: duree, mode: mode!, service: choix('service-offert', String(saisie['service']))!,
-      priorite: choix('priorite-d-intervention', String(saisie['priorite']))!, lieu: String(saisie['lieu'] ?? ''),
+      dureeMinutes: duree, mode, service,
+      priorite, lieu: String(saisie['lieu'] ?? ''),
       usager: saisie['usager'] ? { identifiant: String(saisie['usager']), nom: 'Boucher, Sophie' } : null,
       participants: [], competencesRequises: ((saisie['competences'] ?? []) as string[])
         .map((id) => choix('competence', id)!.libelle), statut: 'PREVUE', motifAnnulation: null,

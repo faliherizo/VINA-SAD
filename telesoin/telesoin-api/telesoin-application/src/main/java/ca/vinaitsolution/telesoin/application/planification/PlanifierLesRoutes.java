@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanificatio
 import ca.vinaitsolution.telesoin.domain.horaire.DisponibiliteEffective;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotPortsDAttache;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.PointDeService;
@@ -25,6 +26,7 @@ import ca.vinaitsolution.telesoin.domain.route.ModificationDeRoute;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.RaisonDeNonAffectation;
+import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
 import ca.vinaitsolution.telesoin.domain.usager.ConsigneSignalee;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -55,19 +57,25 @@ public class PlanifierLesRoutes {
     private final AccesALaPlanification acces;
     private final Moteurs moteurs;
     private final Registres registres;
+    private final EcritureNotifiee ecriture;
 
-    /** Le géocodeur, le moteur d'itinéraires et l'optimiseur. */
-    public record Moteurs(Geocodeur geocodeur, MatriceDeDeplacements.Calcul matrices, PlanDeRoutes.Optimiseur optimiseur) {
+    /**
+     * Le géocodeur, le moteur d'itinéraires — sa matrice et ses tracés (ADR-0104) — et l'optimiseur.
+     */
+    public record Moteurs(Geocodeur geocodeur, MatriceDeDeplacements.Calcul matrices, PlanDeRoutes.Optimiseur optimiseur,
+                          TraceDeRoute.Calcul traces) {
     }
 
     /** Les lieux déjà localisés, les plans et verrous, les ports d'attache. */
     public record Registres(DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache) {
     }
 
-    public PlanifierLesRoutes(SourcesDeLaPlanification sources, Moteurs moteurs, Registres registres) {
+    public PlanifierLesRoutes(SourcesDeLaPlanification sources, Moteurs moteurs, Registres registres,
+                              EcritureNotifiee ecriture) {
         this.acces = new AccesALaPlanification(sources);
         this.moteurs = moteurs;
         this.registres = registres;
+        this.ecriture = ecriture;
     }
 
     /**
@@ -78,9 +86,12 @@ public class PlanifierLesRoutes {
                            double distanceKm, double latitude, double longitude, List<VueConsigne> consignes) {
     }
 
-    /** La route d'un intervenant : ses étapes, son départ, et ses totaux. */
+    /**
+     * La route d'un intervenant : ses étapes, son départ, ses totaux, et son tracé sur le réseau routier en polyligne
+     * encodée (précision 5; ADR-0104) — {@code null} pour une route sans tracé, que la carte relie alors en segments.
+     */
     public record VueRoute(String intervenant, double departLatitude, double departLongitude, List<VueEtape> etapes,
-                           double distanceKm, long trajetMinutes) {
+                           double distanceKm, long trajetMinutes, String trace) {
     }
 
     /** Une intervention restée hors des routes, et pourquoi. */
@@ -108,8 +119,9 @@ public class PlanifierLesRoutes {
                 : motif == null || motif.isBlank() ? VersionDePlan.Origine.RELANCE : VersionDePlan.Origine.REAFFECTATION;
         VersionDePlan version = new VersionDePlan(acces.nouvelIdentifiant(), contexte.etablissement(),
                 lue.identifiant(), jour, numero, origine, contexte.identifiantUtilisateur(),
-                acces.horloge(contexte).instant(), motif, new PlanDeRoutes(plan.routes(), nonAffectees));
-        registres.routes().ajouter(version);
+                acces.horloge(contexte).instant(), motif, tracer(new PlanDeRoutes(plan.routes(), nonAffectees),
+                lecture.probleme()));
+        ajouter(contexte, lue, version);
         return vue(version, lecture);
     }
 
@@ -131,9 +143,33 @@ public class PlanifierLesRoutes {
         VersionDePlan version = new VersionDePlan(acces.nouvelIdentifiant(), contexte.etablissement(),
                 lue.identifiant(), jour, derniere.numero() + 1, VersionDePlan.Origine.MODIFICATION,
                 contexte.identifiantUtilisateur(), acces.horloge(contexte).instant(),
-                motif == null || motif.isBlank() ? null : motif.strip(), plan);
-        registres.routes().ajouter(version);
+                motif == null || motif.isBlank() ? null : motif.strip(), tracer(plan, lecture.probleme()));
+        ajouter(contexte, lue, version);
         return vue(version, lecture);
+    }
+
+    /**
+     * Ajoute la version au plan et, si elle laisse des interventions hors des routes, le signale aux responsables
+     * de l'équipe — ceux de ses membres qui la planifient, et l'auteur de la version — dans la même transaction
+     * (critère 6.7, ADR-0095).
+     */
+    private void ajouter(ContexteAutorisation contexte, Equipe equipe, VersionDePlan version) {
+        ecriture.transaction().executer(() -> {
+            registres.routes().ajouter(version);
+            if (!version.plan().nonAffectees().isEmpty()) {
+                ecriture.notifications().emettre(contexte.etablissement(),
+                        SujetDeNotification.INTERVENTION_A_PLANIFIER, responsables(contexte, equipe),
+                        "plan:" + version.identifiant(), version.le());
+            }
+            return version;
+        });
+    }
+
+    private Set<String> responsables(ContexteAutorisation contexte, Equipe equipe) {
+        Set<String> responsables = new TreeSet<>(Set.of(contexte.identifiantUtilisateur()));
+        equipe.membres().stream().filter(membre -> acces.sources().controles().permissions().detient(contexte,
+                membre, AccesALaPlanification.PLANIFIER)).forEach(responsables::add);
+        return responsables;
     }
 
     /** La dernière version du plan; aucune si l'équipe n'a jamais été routée ce jour-là. */
@@ -156,6 +192,32 @@ public class PlanifierLesRoutes {
         });
         registres.routes().verrouiller(contexte, occurrence, chez, contexte.identifiantUtilisateur(),
                 acces.horloge(contexte).instant());
+    }
+
+    /**
+     * Le tracé de chaque route qui n'en a pas encore (ADR-0104) : du départ de l'intervenant à son point d'arrivée, par
+     * ses visites dans l'ordre. Une route reprise telle quelle d'une version précédente garde le sien. Seules des
+     * coordonnées partent vers le moteur.
+     */
+    private PlanDeRoutes tracer(PlanDeRoutes plan, ProblemeDeRoutes probleme) {
+        return new PlanDeRoutes(plan.routes().stream().map(route -> route.trace().isPresent() ? route
+                : passages(route, probleme).flatMap(moteurs.traces()::par).map(route::avecTrace).orElse(route))
+                .toList(), plan.nonAffectees());
+    }
+
+    private static Optional<List<Coordonnees>> passages(PlanDeRoutes.Route route, ProblemeDeRoutes probleme) {
+        Optional<ProblemeDeRoutes.Ressource> ressource = probleme.ressources().stream()
+                .filter(candidate -> candidate.intervenant().equals(route.intervenant())).findFirst();
+        if (ressource.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<UUID, Coordonnees> lieux = probleme.arrets().stream()
+                .collect(Collectors.toMap(ProblemeDeRoutes.Arret::occurrence, ProblemeDeRoutes.Arret::lieu));
+        List<Coordonnees> passages = new ArrayList<>();
+        passages.add(ressource.get().depart());
+        route.etapes().forEach(etape -> passages.add(lieux.get(etape.occurrence())));
+        passages.add(ressource.get().arrivee());
+        return passages.contains(null) ? Optional.empty() : Optional.of(passages);
     }
 
     private record Lecture(ProblemeDeRoutes probleme, List<UUID> introuvables, Map<UUID, String> lieux,
@@ -287,7 +349,7 @@ public class PlanifierLesRoutes {
             }).toList();
             return new VueRoute(route.intervenant(), ressource == null ? 0 : ressource.depart().latitude(),
                     ressource == null ? 0 : ressource.depart().longitude(), etapes, route.distanceTotale() / 1000.0,
-                    Math.round(route.trajetTotal() / 60.0));
+                    Math.round(route.trajetTotal() / 60.0), route.trace().map(TraceDeRoute::polyligne).orElse(null));
         }).toList();
         List<VueNonAffectee> nonAffectees = version.plan().nonAffectees().stream().map(laissee -> new VueNonAffectee(
                 laissee.occurrence().toString(), lecture.lieux().get(laissee.occurrence()), laissee.raison().name(),

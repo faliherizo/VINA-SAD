@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.exercice.CatalogueDeConsignation;
 import ca.vinaitsolution.telesoin.application.exercice.TypesDUnReferentiel;
 import ca.vinaitsolution.telesoin.application.mesure.ParametresConsignables;
 import ca.vinaitsolution.telesoin.application.questionnaire.FormulairesConsignables;
+import ca.vinaitsolution.telesoin.application.sante.VoletDuDossierConsignable;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.exercice.DepotChampsDExercice;
 import ca.vinaitsolution.telesoin.domain.exercice.DepotReglesDeConsignation;
@@ -19,8 +20,8 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Consignation par champ d'exercice (lots D2 et D3 : critères 4.1, 4.6 et 4.7 du Devis, ADR-0039, ADR-0056) :
- * règles par type de note, par formulaire, par type de plan et par paramètre mesuré; champs d'exercice
- * attribués aux comptes.
+ * règles par type de note, par formulaire, par type de plan, par paramètre mesuré et par volet du dossier de
+ * santé (US-452); champs d'exercice attribués aux comptes.
  *
  * <p>Chaque catégorie d'information clinique apporte son catalogue, qui vérifie les références d'une règle à
  * son enregistrement : une catégorie nouvelle s'ajoute par un bean de plus. Les cas d'utilisation cliniques
@@ -51,6 +52,27 @@ public class ConfigurationConsignation {
     @Bean
     public CatalogueDeConsignation parametresConsignables() {
         return new ParametresConsignables();
+    }
+
+    /* US-452 : les quatre volets du dossier de santé, réglés chacun comme un tout. */
+    @Bean
+    public CatalogueDeConsignation problemesConsignables() {
+        return new VoletDuDossierConsignable(NatureDeConsignation.PROBLEME_DE_SANTE);
+    }
+
+    @Bean
+    public CatalogueDeConsignation allergiesConsignables() {
+        return new VoletDuDossierConsignable(NatureDeConsignation.ALLERGIE);
+    }
+
+    @Bean
+    public CatalogueDeConsignation medicationConsignable() {
+        return new VoletDuDossierConsignable(NatureDeConsignation.MEDICATION);
+    }
+
+    @Bean
+    public CatalogueDeConsignation consultationsConsignables() {
+        return new VoletDuDossierConsignable(NatureDeConsignation.CONSULTATION);
     }
 
     @Bean

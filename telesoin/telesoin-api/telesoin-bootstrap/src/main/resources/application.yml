@@ -106,9 +106,42 @@ telesoin:
     # « partage » : quotas et freins d'authentification comptés en base pour toutes les instances.
     # « instance » : comptés en mémoire, chacune pour soi — poste de développement et essais.
     compteur: ${TELESOIN_DEBIT_COMPTEUR:partage}
+  billetterie:
+    # Devis 14.1, 14.2; Contrat 10.19 (ADR-0105) — règles de la billetterie du soutien. Une cible vide est « non
+    # fixée » : aucun délai n'est calculé pour elle. Notation : ouvrables:PT2H (heures de soutien), horloge:PT3H,
+    # reception:PT30M/PT3H (pendant / hors des heures de soutien). Le fuseau est telesoin.fuseau-horaire.
+    #
+    # Heures de soutien : celles du soutien aux utilisateurs du Devis 14.1 (8 h à 17 h, jours ouvrables). Les heures
+    # de soutien technique du Contrat restent à confirmer par l'organisme (Q-14.2) : ce sont des réglages.
+    ouverture: ${TELESOIN_SOUTIEN_OUVERTURE:08:00}
+    fermeture: ${TELESOIN_SOUTIEN_FERMETURE:17:00}
+    # Jours fériés du Québec (Loi sur les normes du travail, art. 60; Loi sur la fête nationale), 2026 et 2027 :
+    # à prolonger chaque année, et à remplacer par le calendrier convenu avec l'organisme s'il diffère.
+    jours-feries: ${TELESOIN_SOUTIEN_JOURS_FERIES:2026-01-01,2026-04-03,2026-05-18,2026-06-24,2026-07-01,2026-09-07,2026-10-12,2026-12-25,2027-01-01,2027-03-26,2027-05-24,2027-06-24,2027-07-01,2027-09-06,2027-10-11,2027-12-25}
+    # Devis 14.1 : « prise en charge dans un délai maximal de deux (2) heures ouvrables », toute demande.
+    prise-en-charge-generale: ouvrables:PT2H
+    # Contrat 10.19.03 : délai de réponse par niveau de priorité.
+    reponse:
+      P1: reception:PT30M/PT3H
+      P2: reception:PT30M/PT3H
+      P3: ouvrables:PT12H
+      P4: ouvrables:PT48H
+    # Contrat 10.19.03 et 10.19.05 : délai de résolution, compté depuis la prise en charge. Niveaux 1 et 2 : urgences,
+    # comptées à l'horloge (10.19.02); niveaux 3 et 4 : en heures de soutien.
+    resolution:
+      P1: horloge:PT3H
+      P2: horloge:PT3H
+      P3: ouvrables:PT12H
+      P4: ouvrables:PT48H
+    # Aucun délai de réouverture n'est fixé par le Devis ni le Contrat : vide, une demande se rouvre tant qu'elle
+    # n'est pas fermée. Durée ISO-8601 (P7D…) à convenir avec l'organisme.
+    delai-de-reouverture: ${TELESOIN_SOUTIEN_DELAI_DE_REOUVERTURE:}
   supervision:
     # Jeton du collecteur de métriques (/actuator/prometheus). Sans valeur, l'adresse reste fermée.
     jeton: ${TELESOIN_SUPERVISION_JETON:}
+    # Jeton d'Alertmanager pour le récepteur d'alertes (/api/supervision/alertmanager, ADR-0100), distinct du
+    # précédent : qui lit les métriques n'écrit pas au registre des incidents. Sans valeur, l'adresse reste fermée.
+    alertmanager-jeton: ${TELESOIN_ALERTMANAGER_JETON:}
   securite:
     # Devis 18.5 (ADR-0025) : second facteur imposé aux comptes privilégiés et aux accès locaux
     # autorisés. Seuls les profils de développement et d'essai le lèvent, pour les comptes de
@@ -122,6 +155,21 @@ telesoin:
       adresse-fenetre-minutes: 5
       identifiant-tentatives: 10
       identifiant-fenetre-minutes: 15
+  api-externe:
+    # Critères 8.4 et 19.2 (ADR-0096) : émetteur des jetons OAuth2 de l'API d'échange externe (/api/externe/**).
+    # Vide : l'API externe refuse tout jeton. Le bac à sable (Keycloak, royaume « telesoin-bac-a-sable ») s'y branche
+    # par TELESOIN_API_EXTERNE_EMETTEUR=http://localhost:8180/realms/telesoin-bac-a-sable; l'émetteur de l'organisme
+    # (QR-29) se substitue par la seule configuration.
+    emetteur: ${TELESOIN_API_EXTERNE_EMETTEUR:}
+    # Jeu de clés publiques (JWKS), s'il n'est pas celui que la découverte de l'émetteur annonce.
+    adresse-des-cles: ${TELESOIN_API_EXTERNE_CLES:}
+    # Audience exigée dans chaque jeton : celle que l'émetteur inscrit pour cette plateforme.
+    audience: ${TELESOIN_API_EXTERNE_AUDIENCE:telesoin-api-externe}
+    # Durée de vie maximale d'un jeton (exp - iat) : un jeton de plus longue durée est refusé.
+    duree-maximale-du-jeton: ${TELESOIN_API_EXTERNE_DUREE_MAXIMALE:PT15M}
+    # RFC 8705 : en-tête où le relais TLS transmet le certificat client (PEM encodé pour l'URL). Vide : seul le
+    # certificat de la connexion TLS terminée par le serveur est lu. Le relais doit effacer toute valeur du client.
+    en-tete-du-certificat: ${TELESOIN_API_EXTERNE_EN_TETE_CERTIFICAT:}
   federation:
     # Adresse de retour de la plateforme, déclarée à l'identique chez chaque fournisseur d'identités
     # (ADR-0025). Les fournisseurs eux-mêmes se déclarent par établissement, à l'écran d'exploitation.
@@ -140,6 +188,14 @@ telesoin:
     geocodeur: ${TELESOIN_ROUTES_GEOCODEUR:}
     itineraires: ${TELESOIN_ROUTES_ITINERAIRES:}
     optimiseur: ${TELESOIN_ROUTES_OPTIMISEUR:}
+  notifications:
+    # Notifications poussées (critères 6.5 et 6.7, ADR-0095). Canal mobile par la passerelle Expo Push
+    # (https://exp.host, qui relaie à APNs et FCM avec les identifiants de l'organisme). Adresse vide : le canal
+    # mobile n'est pas offert dans cet environnement, et chaque envoi mobile est abandonné en le disant au journal
+    # des livraisons. Le jeton d'accès (sécurité renforcée des envois) vient de l'environnement, jamais du dépôt.
+    expo:
+      adresse: ${TELESOIN_NOTIFICATIONS_EXPO_ADRESSE:}
+      jeton-d-acces: ${TELESOIN_NOTIFICATIONS_EXPO_JETON:}
   interfaces:
     hl7:
       # Moteur d'interface HL7 v2 sur MLLP (critères 19.3 à 19.6, ADR-0063). Chaque flux déclare son code, son
@@ -178,15 +234,46 @@ telesoin:
     # plateforme. Vide : les pièces jointes sont indisponibles, et le disent. Le bac à sable est l'émulateur Azurite.
     entrepot: ${TELESOIN_ENTREPOT_DE_DOCUMENTS:}
     bac-a-sable: ${TELESOIN_ENTREPOT_BAC_A_SABLE:false}
+  antivirus:
+    # Analyse antivirus des fichiers reçus (critères 3.7 et 8.4, ADR-0094). Sans hôte, aucun analyseur n'est branché :
+    # chaque fichier est « non analysé », et le dit. Avec un hôte, le service clamd (ClamAV) est interrogé par
+    # INSTREAM en TCP. Le bac à sable est le service « clamav » du docker-compose de développement.
+    clamav:
+      hote: ${TELESOIN_ANTIVIRUS_CLAMAV_HOTE:}
+      port: ${TELESOIN_ANTIVIRUS_CLAMAV_PORT:3310}
+      delai-de-connexion: ${TELESOIN_ANTIVIRUS_DELAI_DE_CONNEXION:PT2S}
+      delai-de-reponse: ${TELESOIN_ANTIVIRUS_DELAI_DE_REPONSE:PT30S}
+      # Octets transmis au plus (25 Mio) : sous le StreamMaxLength par défaut de clamd, au-dessus du plafond des pièces.
+      taille-maximale: ${TELESOIN_ANTIVIRUS_TAILLE_MAXIMALE:26214400}
+    # Ce qu'on fait d'un fichier non analysé (service indisponible, délai dépassé, aucun analyseur) : REFUSER, ou
+    # ACCEPTER_EN_LE_SIGNALANT (l'état « non analysé » est conservé, affiché et journalisé). Une menace est toujours
+    # refusée.
+    si-non-analyse: ${TELESOIN_ANTIVIRUS_SI_NON_ANALYSE:ACCEPTER_EN_LE_SIGNALANT}
+  signature-electronique:
+    # Sceau électronique des actes de signature (critère 4.8, ADR-0093). « interne » : signature authentifiée de
+    # Télésoin (ADR-0041), sans tiers. « vinasign » : l'empreinte SHA-256 est scellée par VinaSign (CMS CAdES horodaté
+    # RFC 3161); aucune donnée de santé n'est transmise. Par établissement : par-etablissement.<code>: vinasign.
+    fournisseur: ${TELESOIN_SIGNATURE_FOURNISSEUR:interne}
+    par-etablissement: {}
+    vinasign:
+      # Application cliente enregistrée chez VinaSign (private_key_jwt, portée empreintes-signer). Vide : non offert.
+      serveur: ${TELESOIN_VINASIGN_SERVEUR:}
+      emetteur: ${TELESOIN_VINASIGN_EMETTEUR:}
+      client-id: ${TELESOIN_VINASIGN_CLIENT_ID:}
+      cle-privee: ${TELESOIN_VINASIGN_CLE_PRIVEE:}
+      kid: ${TELESOIN_VINASIGN_KID:}
+      delai-secondes: 20
   ordonnanceur:
     echeances-ms: 300000      # 5 minutes
     # Une minute : le délai de réponse d'un appel est de deux minutes, et un appel manqué doit
     # disparaître de l'écran peu après, non au prochain quart d'heure.
     appels-ms: 60000
+    # Relais de la boîte d'envoi des notifications (ADR-0095) : toutes les dix secondes.
+    notifications-ms: 10000
   evaluation:
-    # Sel de pseudonymisation. DOIT être stable dans le temps : deux extractions successives
-    # doivent se recouper, sinon l'analyse longitudinale devient impossible. En production il
-    # provient de l'environnement et n'est jamais versionné.
+    # Sel de pseudonymisation de DÉVELOPPEMENT seulement (ADR-0101) : sans coffre de clés et hors production, un sel
+    # unique, version 0. Avec un coffre, chaque établissement a son sel au coffre, enveloppé par sa clé maîtresse,
+    # stable jusqu'à son renouvellement (versionné). Le profil prod refuse de démarrer si cette variable est définie.
     sel-pseudonymisation: ${TELESOIN_SEL_PSEUDONYMISATION:sel-de-developpement-non-secret}
   tempsreel:
     # Origines admises à ouvrir la voie montante WebSocket.
@@ -391,6 +478,7 @@ telesoin:
   ordonnanceur:
     echeances-ms: 3600000     # l'ordonnanceur ne doit pas interférer avec les assertions
     invitations-delai-ms: 3600000
+    notifications-delai-ms: 3600000
 
 ---
 # Production : PostgreSQL en région souveraine du Québec. Aucun secret dans le dépôt.
@@ -438,9 +526,10 @@ telesoin:
       etablissement: ${TELESOIN_EXPLOITANT_ETABLISSEMENT:EXPLOITATION}
       mot-de-passe: ${TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE:}
   evaluation:
-    # Sans valeur de repli : le sel de développement est public (il est dans ce dépôt), et des
-    # extractions pseudonymisées sous ce sel se réidentifieraient par simple recalcul (Devis 18.11).
-    sel-pseudonymisation: ${TELESOIN_SEL_PSEUDONYMISATION}
+    # Vide : le sel est au coffre de clés (ADR-0101). Le sel de développement est public (il est dans ce dépôt), et des
+    # extractions pseudonymisées sous lui se réidentifieraient par simple recalcul (Devis 18.11) : définir la variable
+    # en production fait refuser le démarrage.
+    sel-pseudonymisation: ${TELESOIN_SEL_PSEUDONYMISATION:}
 
 # ------------------------------------------------------------ Témoin de session, en production
 #

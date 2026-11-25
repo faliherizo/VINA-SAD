@@ -30,8 +30,17 @@ public class CorrigerLesServicesRendus {
     private final PresentationDeLOccurrence presentation;
 
     public CorrigerLesServicesRendus(SourcesDesServicesRendus sources) {
+        this(sources, MecanismesDeConfirmation.livres());
+    }
+
+    /** Avec les six mécanismes, dont ceux à preuve (ADR-0103), pour que l'occurrence montre les mêmes partout. */
+    public CorrigerLesServicesRendus(SourcesDesServicesRendus sources, OutilsDesPreuves outils) {
+        this(sources, MecanismesDeConfirmation.livres(outils));
+    }
+
+    private CorrigerLesServicesRendus(SourcesDesServicesRendus sources, MecanismesDeConfirmation mecanismes) {
         this.acces = new AccesAuxServicesRendus(sources);
-        this.mecanismes = MecanismesDeConfirmation.livres();
+        this.mecanismes = mecanismes;
         this.constats = new ConstatsSaisis(acces);
         this.presentation = new PresentationDeLOccurrence(acces, mecanismes);
     }
@@ -50,11 +59,14 @@ public class CorrigerLesServicesRendus {
         if (commande == null || commande.constat() == null || commande.constat().mode() == null) {
             throw new RegleMetierViolee("Choisissez le mécanisme par lequel vous corrigez.");
         }
+        if (commande.constat().mode().exigeUnePreuve()) {
+            throw new RegleMetierViolee(VersionDuServiceRendu.CORRECTION_SANS_PREUVE);
+        }
         Suivi suivi = acces.suivi(contexte, serviceRendu, AccesAuxServicesRendus.SAISIR);
         mecanismes.exiger(commande.constat().mode(), contexte, suivi.prevue(), acces, acces.regles(contexte));
         ConstatDuService constat = constats.constat(contexte, suivi.prevue(), commande.constat());
         VersionDuServiceRendu correction = suivi.service().proposer(acces.nouvelIdentifiant(), constat,
-                constats.signature(contexte, commande.constat()), commande.motif());
+                constats.signature(contexte, commande.constat(), Optional.empty()), commande.motif());
         acces.sources().services().ajouter(suivi.service(), correction);
         return presentation.vue(contexte, suivi.prevue());
     }

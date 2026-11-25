@@ -51,6 +51,8 @@ import org.springframework.context.annotation.Configuration;
 public class ConfigurationRoles {
 
     private static final String PROFIL = "identite.profil.modifier";
+    /* ADR-0105 : ouvrir et suivre ses demandes de soutien. */
+    private static final String DEMANDER_DU_SOUTIEN = "plateforme.billetterie.demander";
     private static final String MESSAGES = "communication.messages.echanger";
     private static final String ESPACE = "espace-usager.espace.consulter";
     private static final String JOURNAL = "plateforme.journal.consulter";
@@ -158,7 +160,10 @@ public class ConfigurationRoles {
      * la correction; le pilotage saisit a posteriori, approuve les corrections des autres et suit les écarts.
      */
     private static final List<String> MES_SERVICES_RENDUS = List.of("services-rendus.services.consulter",
-            "services-rendus.services.confirmer", "services-rendus.corrections.proposer");
+            "services-rendus.services.confirmer", "services-rendus.corrections.proposer",
+            // ADR-0103 : faire signer l'usager, confirmer géolocalisé; offerts seulement si l'établissement les active.
+            "services-rendus.services.recueillir-la-signature-de-l-usager",
+            "services-rendus.services.confirmer-par-geolocalisation");
     /*
      * Tournée hors ligne (critères 6.4, 6.8 et 6.9, ADR-0050) : l'intervenant télécharge sa tournée et
      * synchronise ce qu'il a saisi sans réseau; chaque saisie rejouée exige en plus sa propre permission.
@@ -173,6 +178,8 @@ public class ConfigurationRoles {
     private static final List<String> SERVICES_RENDUS_DES_EQUIPES = List.of("services-rendus.services.consulter",
             "services-rendus.services.saisir", "services-rendus.corrections.proposer",
             "services-rendus.corrections.approuver", "services-rendus.ecarts.consulter",
+            // ADR-0103 : consigner l'appel de confirmation; offert seulement si l'établissement l'active.
+            "services-rendus.services.consigner-un-appel-de-confirmation",
             // Lot E5 (critères 5.6 et 3.5, ADR-0051) : le suivi des interventions de ses équipes.
             "services-rendus.interventions.suivre");
     /*
@@ -210,6 +217,8 @@ public class ConfigurationRoles {
      */
     private static final String DICTIONNAIRE_DE_DONNEES = "rapports.dictionnaire.consulter";
     private static final String DICTIONNAIRE_DES_INTERVENTIONS = "referentiel.dictionnaire.consulter";
+    /* Critère 11.3 (ADR-0098) : le constructeur de rapports, pour qui produit des rapports — sur des vues pseudonymisées. */
+    private static final String CONSTRUIRE_DES_RAPPORTS = "rapports.analytique.construire";
     /* Console d'essai des objets (DYN-09) : exactement les rôles qui ouvraient l'écran. */
     private static final String CONSOLE = "objets-connectes.console.utiliser";
     /*
@@ -249,7 +258,8 @@ public class ConfigurationRoles {
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER, PLANS_CONSULTER,
-                        PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE, PIECES_CONSULTER, PIECES_DEPOSER)),
+                        PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE, PIECES_CONSULTER, PIECES_DEPOSER,
+                        DEMANDER_DU_SOUTIEN)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, USAGERS_CONSULTER,
                         "usager.usagers.inscrire", "usager.doublons.gerer",
                         DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
@@ -275,7 +285,8 @@ public class ConfigurationRoles {
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE, FICHES_CONSULTER, CONSIGNES_CONSULTER,
                         CONSIGNES_GERER, PLANS_CONSULTER, PIECES_CONSULTER, "rapports.detail.consulter", "rapports.vues.partager",
-                        DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS, CHRONOLOGIE, EXPORT_DU_DOSSIER,
+                        DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS, CONSTRUIRE_DES_RAPPORTS, CHRONOLOGIE,
+                        EXPORT_DU_DOSSIER,
                         // ADR-0056 : le ciblage des types de plan, comme celui des formulaires.
                         "dossier-sante.plans.configurer",
                         // ADR-0063 : suivi des interfaces, reprise, lecture d'un message, changements de situation.
@@ -286,7 +297,7 @@ public class ConfigurationRoles {
                         // ADR-0065 : la file des doublons d'usagers.
                         "usager.doublons.gerer",
                         // ADR-0084 : la réconciliation des saisies de terrain en conflit de ses équipes.
-                        RECONCILIER_LES_SAISIES)),
+                        RECONCILIER_LES_SAISIES, DEMANDER_DU_SOUTIEN)),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,
@@ -295,7 +306,7 @@ public class ConfigurationRoles {
                 // transport les refusait à l'extraction; la permission reprend ce qui s'appliquait.
                 de(ROLE_TS_EXTRACTION, "Extraction", true, PROFIL, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER, EXTRAIRE,
                         VOLUMETRIE, UTILISATION, LICENCES, PARC_COMPTER, APPELS_COMPTER, DICTIONNAIRE_DE_DONNEES,
-                        DICTIONNAIRE_DES_INTERVENTIONS),
+                        DICTIONNAIRE_DES_INTERVENTIONS, CONSTRUIRE_DES_RAPPORTS),
                 de(ROLE_TS_ADMINISTRATION, "Administration de l'établissement", true, PROFIL, LICENCES,
                         "identite.comptes.gerer", "identite.roles.administrer", "referentiel.referentiels.administrer",
                         "plateforme.journal.consulter", "plateforme.parametres.administrer",
@@ -323,7 +334,11 @@ public class ConfigurationRoles {
                         // ADR-0041 : les règles de signature de l'établissement.
                         "dossier-sante.signatures.configurer",
                         // ADR-0047 : le répertoire des partenaires, et le rattachement des comptes partenaires.
-                        REPERTOIRE_CONSULTER, REPERTOIRE_GERER, "partenaires.comptes.rattacher"),
+                        REPERTOIRE_CONSULTER, REPERTOIRE_GERER, "partenaires.comptes.rattacher",
+                        // ADR-0096 : les clients de l'API d'échange externe, sous un compte de service partenaire.
+                        "partenaires.clients-externes.gerer",
+                        // ADR-0105 : ses demandes de soutien, et le suivi de toutes celles de l'établissement.
+                        DEMANDER_DU_SOUTIEN, "plateforme.billetterie.suivre"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

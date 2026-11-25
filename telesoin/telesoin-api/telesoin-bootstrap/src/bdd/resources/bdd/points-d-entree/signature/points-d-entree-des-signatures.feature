@@ -158,3 +158,24 @@ Fonctionnalité: Points d'entrée de la signature des documents cliniques (Devis
   Scénario: CE-29 — publier pour un type inconnu
     Quand l'administration publie une règle pour "note" au motif "Essai"
     Alors la réponse est 404
+
+  Scénario: CE-30 — vérification d'un plan signé, journalisée (US-444, ADR-0093)
+    Étant donné "inf.bdd" a signé le plan
+    Quand "inf.bdd" vérifie la signature du plan
+    Alors la réponse est 200
+    Et la vérification dit le contenu intact avec 1 sceau "interne" valide
+    Et le journal compte l'acte "VERIFIER_UNE_SIGNATURE" pour l'usager
+
+  Scénario: CE-31 — rien à vérifier avant la signature
+    Quand "inf.bdd" vérifie la signature du plan
+    Alors la réponse est 409
+
+  Scénario: CE-32 — vérifier sans permission
+    Étant donné "inf.bdd" a signé le plan
+    Quand l'inscription vérifie la signature du plan
+    Alors la réponse est 403
+
+  Scénario: CE-33 — vérifier depuis un autre établissement
+    Étant donné "inf.bdd" a signé le plan
+    Quand une intervenante d'un autre établissement vérifie la signature du plan
+    Alors la réponse est 404

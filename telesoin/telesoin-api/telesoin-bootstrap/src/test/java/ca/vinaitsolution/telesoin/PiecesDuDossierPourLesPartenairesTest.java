@@ -54,7 +54,8 @@ class PiecesDuDossierPourLesPartenairesTest {
     private static PieceJointe piece(IdentifiantUsager usager, String empreinte) {
         return new PieceJointe(UUID.randomUUID(), ICI, usager, new PieceJointe.Description(ORDONNANCES,
                 "Ordonnance de pansements"), new PieceJointe.Fichier("ordonnance.pdf", FormatDeFichier.PDF,
-                CONTENU.length, empreinte), new PieceJointe.Depot("inf.a", Instant.parse("2027-03-01T14:00:00Z")),
+                CONTENU.length, empreinte), new PieceJointe.Depot("inf.a", Instant.parse("2027-03-01T14:00:00Z"),
+                        ca.vinaitsolution.telesoin.domain.antivirus.Analyse.nonAnalysee(null)),
                 Optional.empty());
     }
 

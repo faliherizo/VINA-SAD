@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.evaluation;
 
+import ca.vinaitsolution.telesoin.domain.cles.SelDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import java.util.List;
 import java.util.function.Consumer;
@@ -17,6 +18,9 @@ import java.util.function.Consumer;
  */
 public interface DepotExtraction {
 
-    void parcourir(ContexteAutorisation contexte, JeuDeDonnees jeu, PeriodeExtraction periode,
+    /**
+     * @param sel le sel sous lequel chaque usager est pseudonymisé; sa version accompagne le pseudonyme (ADR-0101)
+     */
+    void parcourir(ContexteAutorisation contexte, JeuDeDonnees jeu, PeriodeExtraction periode, SelDePseudonymisation sel,
                    Consumer<List<String>> consommateur);
 }

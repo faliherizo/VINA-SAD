@@ -1,6 +1,11 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
+import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
+import ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.application.planification.EcritureNotifiee;
 import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervenants;
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
 import ca.vinaitsolution.telesoin.application.planification.GererLesCompetences;
@@ -21,6 +26,7 @@ import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaContinuit
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
 import ca.vinaitsolution.telesoin.application.planification.TransfererLaCharge;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
@@ -84,25 +90,48 @@ public class ConfigurationPlanification {
 
     /** Planifier les routes d'une équipe (critères 6.1, 6.2, 6.5, 6.6, 6.7; ADR-0062). */
     @Bean
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
     public PlanifierLesRoutes planifierLesRoutes(@Value("${telesoin.routes.geocodeur:}") String geocodeur,
                                                  @Value("${telesoin.routes.itineraires:}") String itineraires,
                                                  @Value("${telesoin.routes.optimiseur:}") String optimiseur,
-                                                 DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache) {
+                                                 DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache,
+                                                 TransactionUnique transaction, EmettreDesNotifications notifications) {
         return new PlanifierLesRoutes(sources, ConfigurationDesRoutes.moteurs(geocodeur, itineraires, optimiseur),
-                new PlanifierLesRoutes.Registres(lieux, routes, portsDAttache));
+                new PlanifierLesRoutes.Registres(lieux, routes, portsDAttache),
+                new EcritureNotifiee(transaction, notifications));
     }
 
     /** Appliquer le plan de routes aux assignations et aviser les intervenants touchés (critère 6.5, ADR-0069). */
     @Bean
     public AppliquerLePlanDeRoutes appliquerLePlanDeRoutes(DepotRoutes routes, DepotAvisDAffectation avis,
-                                                           TransactionUnique transaction) {
-        return new AppliquerLePlanDeRoutes(sources, routes, avis, transaction);
+                                                           TransactionUnique transaction,
+                                                           EmettreDesNotifications notifications) {
+        return new AppliquerLePlanDeRoutes(sources, routes, avis, new EcritureNotifiee(transaction, notifications));
     }
 
     /** Les anomalies de planification signalées aux responsables d'une équipe (critère 6.7, ADR-0072). */
     @Bean
     public SignalerLesAnomaliesDePlanification signalerLesAnomaliesDePlanification(DepotRoutes routes) {
         return new SignalerLesAnomaliesDePlanification(sources, routes);
+    }
+
+    /**
+     * La veille périodique de l'agenda (critère 6.7, ADR-0109) : dans les établissements où la planification est
+     * offerte, jusqu'à l'horizon que chacun fixe.
+     */
+    @Bean
+    public VeillerSurLaPlanification veillerSurLaPlanification(DepotRoutes routes, DepotEtablissements etablissements,
+                                                               GardeDesModules garde,
+                                                               ParametresDEtablissement parametres,
+                                                               EmettreDesNotifications notifications) {
+        return new VeillerSurLaPlanification(sources, routes, new VeillerSurLaPlanification.Perimetre(etablissements,
+                planificationOfferte(garde), VeillerSurLaPlanification.horizonSelon(parametres)), notifications);
+    }
+
+    /** La planification est offerte là où son module est actif. */
+    static VeillerSurLaPlanification.PlanificationOfferte planificationOfferte(GardeDesModules garde) {
+        CleDeModule module = new CleDeModule(RegleDesConflitsDeLEtablissement.MODULE);
+        return systeme -> garde.estActif(systeme, module);
     }
 
     /** La route exécutée comparée au plan, et les motifs des écarts (critère 6.6, ADR-0070). */

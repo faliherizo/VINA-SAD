@@ -145,12 +145,21 @@ public final class Alerte {
                 "Réattribution à l'équipe " + nouvelleEquipe));
     }
 
-    /** Le délai de prise en charge attendu pour ce niveau est-il dépassé ? */
+    /** Le délai de prise en charge livré pour ce niveau est-il dépassé ? */
     public boolean exigeEscalade(Instant maintenant) {
+        return exigeEscalade(maintenant, Duration.ofMinutes(niveau().delaiPriseEnChargeMinutes()));
+    }
+
+    /**
+     * Le délai de prise en charge que l'établissement fixe pour ce niveau est-il dépassé (ADR-0108) ?
+     *
+     * @param delai délai attendu pour le niveau de cette alerte, paramètre de l'établissement
+     */
+    public boolean exigeEscalade(Instant maintenant, Duration delai) {
         if (etat == EtatAlerte.PRISE_EN_CHARGE || etat.estTerminal() || etat == EtatAlerte.ESCALADEE) {
             return false;
         }
-        return Duration.between(genereeA, maintenant).toMinutes() > niveau().delaiPriseEnChargeMinutes();
+        return Duration.between(genereeA, maintenant).toMinutes() > delai.toMinutes();
     }
 
     private void transitionner(EtatAlerte cible, String auteur, Instant maintenant, String note) {

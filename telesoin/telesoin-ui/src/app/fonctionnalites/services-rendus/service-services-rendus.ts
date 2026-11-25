@@ -4,7 +4,78 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 
-export type Mecanisme = 'PAR_L_INTERVENANT' | 'SAISIE_ADMINISTRATIVE' | 'PAR_LE_PARTENAIRE';
+export type Mecanisme =
+  | 'PAR_L_INTERVENANT'
+  | 'SAISIE_ADMINISTRATIVE'
+  | 'PAR_LE_PARTENAIRE'
+  | 'SIGNATURE_DE_L_USAGER'
+  | 'GEOLOCALISATION'
+  | 'APPEL_DE_CONFIRMATION';
+
+/** Les mécanismes qui produisent une preuve (ADR-0103) : ils confirment, ils ne corrigent pas. */
+export const MECANISMES_A_PREUVE: ReadonlySet<Mecanisme> = new Set<Mecanisme>([
+  'SIGNATURE_DE_L_USAGER', 'GEOLOCALISATION', 'APPEL_DE_CONFIRMATION',
+]);
+
+export type ConstatDePosition =
+  | 'DANS_LA_ZONE'
+  | 'HORS_DE_LA_ZONE'
+  | 'PERMISSION_REFUSEE'
+  | 'POSITION_INDISPONIBLE'
+  | 'PRECISION_INSUFFISANTE'
+  | 'LIEU_NON_LOCALISE';
+
+/** La signature de l'usager : qui, son tracé (absent s'il a tapé son nom), le récapitulatif signé, le sceau. */
+export interface SignatureDeLUsager {
+  readonly signataire: string;
+  readonly qualite: 'USAGER' | 'REPRESENTANT';
+  readonly trace: string | null;
+  readonly recapitulatif: string;
+  readonly empreinte: string;
+  readonly fournisseur: string;
+  readonly horodate: boolean;
+  readonly scelleLe: string;
+  readonly integre: boolean;
+}
+
+/** Le constat de position, sans coordonnées. */
+export interface PositionALaConfirmation {
+  readonly constat: ConstatDePosition;
+  readonly distanceMetres: number | null;
+  readonly toleranceMetres: number;
+}
+
+/** L'appel consigné; qui a appelé est l'auteur de la version. */
+export interface AppelDeConfirmation {
+  readonly appeleLe: string;
+  readonly joint: boolean;
+  readonly interlocuteur: string | null;
+  readonly issue: string;
+}
+
+/** La preuve du mécanisme de la version (ADR-0103) : une seule partie est remplie. */
+export interface Preuve {
+  readonly signature: SignatureDeLUsager | null;
+  readonly position: PositionALaConfirmation | null;
+  readonly appel: AppelDeConfirmation | null;
+}
+
+/** La preuve envoyée avec la confirmation; seule la partie du mécanisme employé est lue. */
+export interface CommandePreuve {
+  readonly signature?: { readonly signataire: string; readonly qualite: string; readonly trace: string | null };
+  readonly position?: {
+    readonly latitude: number | null;
+    readonly longitude: number | null;
+    readonly precisionMetres: number | null;
+    readonly indisponible: 'PERMISSION_REFUSEE' | 'POSITION_INDISPONIBLE' | null;
+  };
+  readonly appel?: {
+    readonly appeleLe: string;
+    readonly joint: boolean;
+    readonly interlocuteur: string | null;
+    readonly issue: string;
+  };
+}
 export type Nature =
   | 'REALISE'
   | 'PARTIELLEMENT_REALISE'
@@ -62,6 +133,8 @@ export interface Version {
   readonly provenance: string | null;
   readonly motifDeCorrection: string | null;
   readonly decision: Decision | null;
+  /** La preuve du mécanisme, s'il en produit une (ADR-0103). */
+  readonly preuve?: Preuve | null;
 }
 
 export interface ServiceRendu {
@@ -160,12 +233,26 @@ export interface CommandeConstat {
   readonly taches: readonly string[];
   readonly motif: string | null;
   readonly precision: string | null;
+  /** La preuve du mécanisme employé (ADR-0103). */
+  readonly preuve?: CommandePreuve | null;
 }
 
 export const LIBELLES_DES_MECANISMES: Readonly<Record<Mecanisme, string>> = {
   PAR_L_INTERVENANT: 'Confirmation par l’intervenant',
   SAISIE_ADMINISTRATIVE: 'Saisie administrative a posteriori',
   PAR_LE_PARTENAIRE: 'Confirmation par le partenaire',
+  SIGNATURE_DE_L_USAGER: 'Signature de l’usager',
+  GEOLOCALISATION: 'Confirmation géolocalisée sur place',
+  APPEL_DE_CONFIRMATION: 'Appel de confirmation à l’usager',
+};
+
+export const LIBELLES_DES_CONSTATS_DE_POSITION: Readonly<Record<ConstatDePosition, string>> = {
+  DANS_LA_ZONE: 'Dans la zone du lieu de la prestation',
+  HORS_DE_LA_ZONE: 'Hors de la zone du lieu de la prestation',
+  PERMISSION_REFUSEE: 'Position non partagée : permission refusée à l’appareil',
+  POSITION_INDISPONIBLE: 'Position indisponible : l’appareil n’a pas pu la relever',
+  PRECISION_INSUFFISANTE: 'Position trop imprécise pour trancher',
+  LIEU_NON_LOCALISE: 'Lieu de la prestation non localisé : rien à quoi comparer',
 };
 
 export const LIBELLES_DES_SITUATIONS: Readonly<Record<Situation, string>> = {
@@ -266,6 +353,11 @@ export interface SaisieDuConstat {
   taches: string[];
   motif: string;
   precision: string;
+}
+
+/** Les mécanismes par lesquels on propose une correction : ceux sans preuve. */
+export function mecanismesDeCorrection(mecanismes: readonly Mecanisme[]): Mecanisme[] {
+  return mecanismes.filter((mecanisme) => !MECANISMES_A_PREUVE.has(mecanisme));
 }
 
 /** Une saisie vide, avec le service, la période et le lieu du planifié et le premier mécanisme offert. */

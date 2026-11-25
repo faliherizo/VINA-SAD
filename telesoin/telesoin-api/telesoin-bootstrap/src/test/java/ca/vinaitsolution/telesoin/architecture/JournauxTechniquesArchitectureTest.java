@@ -72,12 +72,20 @@ class JournauxTechniquesArchitectureTest {
                     + "message"),
             Map.entry("PasserelleCourrielSmtp", "identifiant interne de l'usager et nature de l'échec; jamais "
                     + "l'adresse"),
+            Map.entry("ConversionDuJetonExterne", "motif codé du refus d'un jeton de l'API externe; ni le jeton, ni "
+                    + "le client, ni l'établissement (ADR-0096)"),
+            Map.entry("DecodeurDesJetonsExternes", "adresse de l'émetteur de jetons injoignable et l'exception du "
+                    + "client HTTP; jamais un jeton (ADR-0096)"),
+            Map.entry("FiltreDuJournalDesAppelsExternes", "l'exception d'une écriture au journal d'utilisation en défaut; "
+                    + "aucun argument de l'appel (ADR-0096)"),
             Map.entry("CourrierDesPartenairesSmtp", "identifiant interne du partenaire et nature de l'échec; jamais "
                     + "l'adresse (ADR-0059)"),
             Map.entry("ServiceDeClesAzureKeyVault", "nom technique de la clé au coffre et statut HTTP d'une purge "
                     + "refusée; jamais la clé (ADR-0060)"),
             Map.entry("OrdonnanceurDesInvitationsAuPortail", "nombre d'invitations au portail partenaire remises "
                     + "(ADR-0059)"),
+            Map.entry("OrdonnanceurDeLaVeilleDePlanification", "nombre de notifications d'anomalie déposées par la "
+                    + "veille; ni usager, ni lieu, ni intervention (ADR-0109)"),
             Map.entry("CompteurDesInterfacesMicrometer", "code du flux, nature et lieu d'une panne d'interface; jamais "
                     + "son message, qui peut nommer un usager (ADR-0063)"),
             Map.entry("OrdonnanceurDuVersementAuDci", "code d'établissement et nombres de notes émises et reprises vers "

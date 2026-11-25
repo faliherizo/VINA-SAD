@@ -14,6 +14,8 @@ import static ca.vinaitsolution.telesoin.application.partenaire.MondeDesPartenai
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
+import ca.vinaitsolution.telesoin.application.antivirus.FichierRefuseParLAntivirus;
 import ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai;
 import ca.vinaitsolution.telesoin.application.partenaire.CommandesDuRepertoire.CommandeEntente;
 import ca.vinaitsolution.telesoin.application.partenaire.CommandesDuRepertoire.CommandeFiche;
@@ -21,6 +23,7 @@ import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueA
 import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueDetailDuPartenaire;
 import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueMandat;
 import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VuePortail;
+import ca.vinaitsolution.telesoin.domain.antivirus.RegleDesFichiersNonAnalyses;
 import ca.vinaitsolution.telesoin.domain.consentement.ConsentementManquant;
 import ca.vinaitsolution.telesoin.domain.demande.DemandeDeService;
 import ca.vinaitsolution.telesoin.domain.demande.OrientationDeDemande;
@@ -948,9 +951,10 @@ class PartenairesApplicationTest {
                 verses = new java.util.HashMap<>();
         private final byte[] pdf = "%PDF-1.7 rapport".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         private final UUID documents = new UUID(0x89, 1);
-        private ca.vinaitsolution.telesoin.domain.partenaire.EtatDAnalyse verdict =
-                ca.vinaitsolution.telesoin.domain.partenaire.EtatDAnalyse.NON_ANALYSE;
+        private ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse verdict =
+                ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse.NON_ANALYSE;
         private PiecesDeposeesParLesPartenaires recevoir;
+        private PiecesDeposeesParLesPartenaires recevoirSousRefus;
 
         @BeforeEach
         void preparer() {
@@ -1003,10 +1007,31 @@ class PartenairesApplicationTest {
                     verses.put(accepte.decision().orElseThrow().piece(), accepte);
                 }
             };
+            ca.vinaitsolution.telesoin.domain.antivirus.AnalyseurDeFichiers analyseur = (nom, contenu) ->
+                    new ca.vinaitsolution.telesoin.domain.antivirus.Analyse(verdict, "Aucun analyseur branché");
             recevoir = new PiecesDeposeesParLesPartenaires(monde.sources, depot,
-                    new PiecesDeposeesParLesPartenaires.Reception((nom, contenu) ->
-                            new ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire.Analyse(verdict,
-                                    "Aucun analyseur branché"), dossier));
+                    new PiecesDeposeesParLesPartenaires.Reception(new ControleAntivirus(analyseur,
+                            RegleDesFichiersNonAnalyses.ACCEPTER_EN_LE_SIGNALANT), dossier));
+            recevoirSousRefus = new PiecesDeposeesParLesPartenaires(monde.sources, depot,
+                    new PiecesDeposeesParLesPartenaires.Reception(new ControleAntivirus(analyseur,
+                            RegleDesFichiersNonAnalyses.REFUSER), dossier));
+        }
+
+        @Test
+        @DisplayName("ADR-0094 : une menace n'entre pas en quarantaine; un fichier non analysé non plus si la règle "
+                + "refuse")
+        void controleAntivirus() {
+            String id = mandatDeLouise().identifiant().toString();
+            assertThatThrownBy(() -> recevoirSousRefus.deposer(duPartenaire(JULIE), id, rapport()))
+                    .isInstanceOf(FichierRefuseParLAntivirus.class).hasMessageContaining("n'a pas pu analyser");
+            verdict = ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse.MENACE;
+            assertThatThrownBy(() -> recevoir.deposer(duPartenaire(JULIE), id, rapport()))
+                    .isInstanceOf(FichierRefuseParLAntivirus.class).hasMessageContaining("menace");
+            assertThat(depots).isEmpty();
+            assertThat(quarantaine).isEmpty();
+            verdict = ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse.SAIN;
+            assertThat(recevoirSousRefus.deposer(duPartenaire(JULIE), id, rapport()).getFirst().analyse())
+                    .isEqualTo("SAIN");
         }
 
         private PiecesDeposeesParLesPartenaires.CommandeDepot rapport() {
@@ -1089,10 +1114,9 @@ class PartenairesApplicationTest {
             assertThatThrownBy(() -> recevoir.refuser(intervenante(), id, depose, " "))
                     .hasMessageContaining("motif");
 
-            verdict = ca.vinaitsolution.telesoin.domain.partenaire.EtatDAnalyse.MENACE;
-            String menace = recevoir.deposer(duPartenaire(JULIE), id, rapport()).getFirst().identifiant();
-            assertThatThrownBy(() -> recevoir.accepter(intervenante(), id, menace, documents))
-                    .hasMessageContaining("menace");
+            verdict = ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse.MENACE;
+            assertThatThrownBy(() -> recevoir.deposer(duPartenaire(JULIE), id, rapport()))
+                    .as("ADR-0094 : une menace est refusée dès la réception").hasMessageContaining("menace");
 
             monde.consentementsEnVigueur = ConsentementsParFinaliteDEssai.refuse(
                     ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement.PARTENAIRES,
@@ -1102,7 +1126,7 @@ class PartenairesApplicationTest {
             monde.suivi.terminer(intervenante(), id, "Fin des soins");
             assertThatThrownBy(() -> recevoir.deposer(duPartenaire(JULIE), id, rapport()))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("pris fin");
-            assertThat(recevoir.refuser(intervenante(), id, menace, "Menace détectée").depots().getFirst().etat())
+            assertThat(recevoir.refuser(intervenante(), id, depose, "Contenu altéré").depots().getFirst().etat())
                     .as("une pièce se refuse encore après la fin du mandat").isEqualTo("REFUSEE");
         }
     }

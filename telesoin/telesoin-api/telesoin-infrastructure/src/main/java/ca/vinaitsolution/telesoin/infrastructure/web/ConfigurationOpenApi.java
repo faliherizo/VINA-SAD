@@ -36,6 +36,19 @@ public class ConfigurationOpenApi {
         this.racinePublique = racinePublique;
     }
 
+    /** Le schéma du récepteur d'alertes, que {@link RecepteurAlertmanagerController} exige seul (ADR-0100). */
+    public static final String JETON_D_ALERTMANAGER = "jetonDAlertmanager";
+
+    private static SecurityScheme jetonDAlertmanager() {
+        return new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP)
+                .scheme("bearer")
+                .description("""
+                        Jeton porteur d'Alertmanager (TELESOIN_ALERTMANAGER_JETON), propre au seul récepteur \
+                        « POST /api/supervision/alertmanager » : ni session ni jeton d'anti-rejeu. Distinct du \
+                        jeton du collecteur de métriques. Sans jeton configuré, l'adresse reste fermée (401).""");
+    }
+
     @Bean
     public OpenAPI descriptionDeLApi() {
         SecurityScheme sessionParTemoin = new SecurityScheme()
@@ -48,6 +61,30 @@ public class ConfigurationOpenApi {
                         reprendre ce jeton dans l'en-tête « X-XSRF-TOKEN ». Aucun jeton porteur \
                         n'est accepté — le témoin est marqué « HttpOnly », donc hors de portée du \
                         code exécuté dans la page.""");
+
+        // Critères 8.4 et 19.2 (ADR-0096) : l'API d'échange externe, de système à système, par jeton porteur.
+        SecurityScheme jetonOAuth2 = new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP)
+                .scheme("bearer")
+                .bearerFormat("JWT")
+                .description("""
+                        API d'échange externe (/api/externe/v1/**) seulement : jeton d'accès OAuth2 obtenu par le \
+                        système du partenaire auprès de l'émetteur configuré (client_credentials), signé, pour \
+                        l'audience de la plateforme, de courte durée; lié au certificat client (RFC 8705, \
+                        cnf.x5t#S256) si l'établissement l'exige. Le client doit être enregistré par \
+                        l'établissement, qui lui accorde ses scopes : telesoin.demandes.lire, \
+                        telesoin.demandes.repondre, telesoin.mandats.echanger, telesoin.services.declarer, \
+                        telesoin.pieces.deposer. Aucune session, aucun témoin.""");
+
+        // Critère 11.3 (ADR-0098) : le flux OData des vues analytiques se lit avec un compte de lecture PostgreSQL.
+        SecurityScheme compteDeLectureAnalytique = new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP)
+                .scheme("basic")
+                .description("""
+                        Flux OData v4 en lecture « /api/analytique/odata » (document de service, « $metadata », \
+                        ensembles avec « $select », « $top », « $skip » et « @odata.nextLink ») : compte de \
+                        lecture « bi_… » ouvert par l'exploitation, vérifié par PostgreSQL. Cinq échecs en \
+                        quinze minutes freinent le compte (429). Aucune session, aucun témoin.""");
 
         return new OpenAPI()
                 .info(new Info()
@@ -71,7 +108,10 @@ public class ConfigurationOpenApi {
                         .contact(new Contact().name("Vina IT Solution").email("soutien@vinaitsolution.com"))
                         .license(new License().name("Propriétaire — usage réservé aux établissements sous licence")))
                 .servers(List.of(new Server().url(racinePublique).description("Serveur courant")))
-                .components(new Components().addSecuritySchemes("sessionParTemoin", sessionParTemoin))
+                .components(new Components().addSecuritySchemes("sessionParTemoin", sessionParTemoin)
+                        .addSecuritySchemes("jetonOAuth2", jetonOAuth2)
+                        .addSecuritySchemes("compteDeLectureAnalytique", compteDeLectureAnalytique)
+                        .addSecuritySchemes(JETON_D_ALERTMANAGER, jetonDAlertmanager()))
                 .addSecurityItem(new SecurityRequirement().addList("sessionParTemoin"));
     }
 }

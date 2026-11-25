@@ -339,6 +339,9 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
                 .doesNotContain(marqueVoisin);
         assertThat(texte(paquet, "donnees/document_signe.csv")).contains("signe-" + marqueIci);
         assertThat(texte(paquet, "donnees/acte_de_signature.csv")).contains("signataire-" + marqueIci);
+        assertThat(texte(paquet, "donnees/sceau_de_signature.csv")).contains("sceau-" + marqueIci);
+        assertThat(texte(paquet, "donnees/preuve_de_confirmation.csv")).contains("appel-" + marqueIci)
+                .doesNotContain("appel-" + marqueVoisin);
         assertThat(texte(paquet, "donnees/compte_utilisateur.csv"))
                 .startsWith("identifiant,identifiant_metier,etablissement,nom_affichage,actif,")
                 .contains("compte-" + marqueIci)

@@ -74,7 +74,7 @@ Comptes de la simulation : `intervenant` (inf.tremblay), `pilote`, `administrati
 | 7.3 Justification | ✅ | pilote → `/services-rendus` | « Services rendus » | — |
 | 7.4 Autorisé, planifié, rendu, facturé | ✅ | pilote → `/services-rendus` | « File des écarts » | — |
 | 7.5 Correction journalisée et approuvée | ✅ | pilote → `/services-rendus` | « Services rendus » | — |
-| 7.6 Mécanismes de confirmation | 🟡 | pilote → `/services-rendus` | « Services rendus » | — |
+| 7.6 Mécanismes de confirmation | ✅ | pilote → `/services-rendus` | « Services rendus » | — |
 | 8.1 Répertoire des partenaires | ✅ | pilote → `/partenaires` | « Répertoire des partenaires » | usager → `/partenaires` |
 | 8.2 Portail partenaire | 🟡 | partenaire → `/portail-partenaire` | « Portail partenaire » | intervenant → `/portail-partenaire` |
 | 8.3 Types de prestataires, isolement | 🟡 | partenaire → `/portail-partenaire` | « Portail partenaire » | partenaire → `/registre-usagers` |

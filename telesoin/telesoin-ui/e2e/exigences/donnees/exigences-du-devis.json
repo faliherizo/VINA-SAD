@@ -923,7 +923,7 @@
     {
       "id": "7.6",
       "titre": "Mécanismes de confirmation",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Services rendus »",
       "verifications": [
         {

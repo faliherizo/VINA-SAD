@@ -163,6 +163,16 @@ class AlerteTest {
         }
 
         @Test
+        @DisplayName("le délai que fixe l'établissement remplace le délai livré du niveau (ADR-0108)")
+        void delaiDeLEtablissement() {
+            Alerte alerte = alerteSaturation(); // niveau URGENTE : 4 heures livrées
+
+            assertThat(alerte.exigeEscalade(GENERATION.plus(Duration.ofHours(3)), Duration.ofHours(2))).isTrue();
+            assertThat(alerte.exigeEscalade(GENERATION.plus(Duration.ofHours(5)), Duration.ofHours(6))).isFalse();
+            assertThat(alerte.exigeEscalade(GENERATION.plus(Duration.ofMinutes(120)), Duration.ofHours(2))).isFalse();
+        }
+
+        @Test
         @DisplayName("n'exige plus d'escalade une fois prise en charge")
         void plusDEscaladeApresPriseEnCharge() {
             Alerte alerte = alerteSaturation();

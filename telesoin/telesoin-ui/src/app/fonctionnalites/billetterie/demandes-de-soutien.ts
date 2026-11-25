@@ -1,0 +1,342 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { Notifications } from '../../noyau/notifications';
+import {
+  CATEGORIES,
+  ETATS,
+  FAITS,
+  PRIORITES,
+  RESPECTS,
+  echeanceEnClair,
+  libelleDeLaCategorie,
+  libelleDeLaPriorite,
+} from './libelles-billetterie';
+import {
+  CategorieDeDemande,
+  DemandeDeSoutien,
+  PrioriteDeSoutien,
+  ServiceBilletterie,
+} from './service-billetterie';
+import { STYLES_BILLETTERIE } from './styles-billetterie';
+
+/**
+ * Demandes de soutien de l'établissement (Devis 14.1, 14.2; ADR-0105) — consigner une demande, obtenir son numéro de
+ * référence et la suivre jusqu'à sa fermeture : échéances, historique public, commentaire, réouverture, fermeture.
+ */
+@Component({
+  selector: 'ts-demandes-de-soutien',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, FormsModule],
+  styles: STYLES_BILLETTERIE,
+  template: `
+    <header class="ts-entete-page">
+      <div class="ts-entete-page__titre">
+        <h1>Demandes de soutien</h1>
+        <p class="ts-entete-page__precision">
+          Demander de l’aide au soutien de la plateforme, obtenir un numéro de référence et suivre la demande
+          jusqu’à sa fermeture.
+        </p>
+      </div>
+    </header>
+
+    <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
+
+    <section class="ts-carte" aria-labelledby="titre-nouvelle">
+      <div class="ts-carte__entete">
+        <h2 id="titre-nouvelle">Ouvrir une demande</h2>
+      </div>
+      <div class="ts-carte__corps">
+        <form class="formulaire" novalidate (ngSubmit)="ouvrir()">
+          <div class="champ">
+            <label for="demande-categorie">Catégorie</label>
+            <select id="demande-categorie" class="ts-champ__controle" name="categorie" [(ngModel)]="saisie.categorie">
+              @for (categorie of categories; track categorie.code) {
+                <option [value]="categorie.code">{{ categorie.libelle }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="demande-gravite">Gravité perçue</label>
+            <select
+              id="demande-gravite"
+              class="ts-champ__controle"
+              name="gravite"
+              aria-describedby="demande-gravite-aide"
+              [(ngModel)]="saisie.graviteDeclaree"
+            >
+              @for (priorite of priorites; track priorite.code) {
+                <option [value]="priorite.code">{{ priorite.libelle }}</option>
+              }
+            </select>
+            <p class="aide" id="demande-gravite-aide">
+              Le soutien attribue la priorité qui fait foi; il peut la corriger.
+            </p>
+          </div>
+          <div class="champ">
+            <label for="demande-objet">Objet</label>
+            <input id="demande-objet" class="ts-champ__controle" name="objet" maxlength="200" [(ngModel)]="saisie.objet" />
+          </div>
+          <div class="champ">
+            <label for="demande-description">Description du problème</label>
+            <textarea
+              id="demande-description"
+              class="ts-champ__controle"
+              name="description"
+              rows="4"
+              maxlength="4000"
+              aria-describedby="demande-description-aide"
+              [(ngModel)]="saisie.description"
+            ></textarea>
+            <p class="aide" id="demande-description-aide">
+              Ce que vous faisiez, ce qui s’est produit, l’écran concerné. N’inscrivez aucun renseignement de santé.
+            </p>
+          </div>
+          @if (erreur()) {
+            <p class="erreur" role="alert">{{ erreur() }}</p>
+          }
+          <div class="actions">
+            <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="envoi()">Envoyer la demande</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="ts-carte" aria-labelledby="titre-demandes">
+      <div class="ts-carte__entete">
+        <h2 id="titre-demandes">Mes demandes</h2>
+      </div>
+      <div class="ts-carte__corps">
+        <ul class="liste">
+          @for (demande of demandes(); track demande.identifiant) {
+            <li class="demande">
+              <p class="demande__titre">
+                <span class="numero">{{ demande.numero }}</span>
+                {{ demande.objet }}
+                <span class="ts-badge">{{ etats[demande.etat] }}</span>
+                <span class="ts-badge">Priorité : {{ priorite(demande.priorite) }}</span>
+              </p>
+              <p class="demande__meta">
+                {{ categorie(demande.categorie) }} · ouverte le {{ demande.ouvertA | date: 'medium' }} par
+                {{ demande.demandeur }}
+              </p>
+              <p class="demande__meta">
+                Prise en charge :
+                <span class="ts-badge" [class]="respects[demande.priseEnCharge.respect].teinte">
+                  {{ echeance(demande.priseEnCharge) }}
+                </span>
+                · Résolution :
+                <span class="ts-badge" [class]="respects[demande.resolution.respect].teinte">
+                  {{ echeance(demande.resolution) }}
+                </span>
+              </p>
+              <div class="actions">
+                <button
+                  type="button"
+                  class="ts-bouton"
+                  [attr.aria-expanded]="ouverte() === demande.identifiant"
+                  [attr.aria-controls]="'suivi-' + demande.identifiant"
+                  (click)="suivre(demande)"
+                >
+                  {{ ouverte() === demande.identifiant ? 'Masquer le suivi' : 'Suivre' }}
+                  <span class="ts-lecteur-ecran">{{ demande.numero }}</span>
+                </button>
+              </div>
+              @if (ouverte() === demande.identifiant) {
+                <div class="formulaire" [id]="'suivi-' + demande.identifiant">
+                  <p class="demande__texte">{{ demande.description }}</p>
+                  <h3 class="ts-lecteur-ecran">Historique de {{ demande.numero }}</h3>
+                  <ul class="historique">
+                    @for (fait of demande.faits; track fait.identifiant) {
+                      <li>
+                        <p class="fait__entete">
+                          {{ faits[fait.nature] }}@if (fait.priorite) { ({{ fait.priorite }}) } — {{ fait.auteur }},
+                          {{ fait.survenuA | date: 'medium' }}
+                        </p>
+                        @if (fait.texte) {
+                          <p class="fait__texte">{{ fait.texte }}</p>
+                        }
+                      </li>
+                    }
+                  </ul>
+                  @if (demande.etat !== 'FERME') {
+                    <div class="champ">
+                      <label [for]="'commentaire-' + demande.identifiant">Commentaire</label>
+                      <textarea
+                        [id]="'commentaire-' + demande.identifiant"
+                        class="ts-champ__controle"
+                        name="commentaire"
+                        rows="2"
+                        maxlength="4000"
+                        [(ngModel)]="commentaire"
+                      ></textarea>
+                    </div>
+                    <div class="actions">
+                      <button type="button" class="ts-bouton" (click)="commenter(demande)">Ajouter le commentaire</button>
+                    </div>
+                  }
+                  @if (demande.etat === 'RESOLU' || demande.etat === 'FERME') {
+                    <div class="champ">
+                      <label [for]="'motif-' + demande.identifiant">Motif de réouverture</label>
+                      <textarea
+                        [id]="'motif-' + demande.identifiant"
+                        class="ts-champ__controle"
+                        name="motif"
+                        rows="2"
+                        maxlength="4000"
+                        [(ngModel)]="motif"
+                      ></textarea>
+                    </div>
+                    <div class="actions">
+                      <button type="button" class="ts-bouton" (click)="rouvrir(demande)">Rouvrir la demande</button>
+                      @if (demande.etat === 'RESOLU') {
+                        <button type="button" class="ts-bouton ts-bouton--principal" (click)="fermer(demande)">
+                          Fermer la demande, le problème est réglé
+                        </button>
+                      }
+                    </div>
+                  }
+                  @if (erreurDeSuivi()) {
+                    <p class="erreur" role="alert">{{ erreurDeSuivi() }}</p>
+                  }
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="vide">Aucune demande de soutien.</li>
+          }
+        </ul>
+      </div>
+    </section>
+  `,
+})
+export class DemandesDeSoutien {
+  private readonly service = inject(ServiceBilletterie);
+  private readonly notifications = inject(Notifications);
+
+  protected readonly categories = CATEGORIES;
+  protected readonly priorites = PRIORITES;
+  protected readonly etats = ETATS;
+  protected readonly faits = FAITS;
+  protected readonly respects = RESPECTS;
+  protected readonly echeance = echeanceEnClair;
+  protected readonly categorie = libelleDeLaCategorie;
+  protected readonly priorite = libelleDeLaPriorite;
+
+  protected readonly demandes = signal<readonly DemandeDeSoutien[]>([]);
+  protected readonly ouverte = signal<string | null>(null);
+  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreurDeSuivi = signal<string | null>(null);
+  protected readonly envoi = signal(false);
+  protected readonly annonce = signal('');
+
+  protected saisie: { categorie: CategorieDeDemande; graviteDeclaree: PrioriteDeSoutien; objet: string; description: string } =
+    DemandesDeSoutien.vierge();
+  protected commentaire = '';
+  protected motif = '';
+
+  constructor() {
+    void this.charger();
+  }
+
+  private static vierge() {
+    return { categorie: 'UTILISATION' as CategorieDeDemande, graviteDeclaree: 'P4' as PrioriteDeSoutien, objet: '', description: '' };
+  }
+
+  protected async ouvrir(): Promise<void> {
+    const erreur = !this.saisie.objet.trim()
+      ? 'Indiquez l’objet de la demande.'
+      : !this.saisie.description.trim()
+        ? 'Décrivez le problème.'
+        : null;
+    this.erreur.set(erreur);
+    if (erreur) {
+      return;
+    }
+    this.envoi.set(true);
+    try {
+      const ouverte = await this.service.ouvrir({
+        categorie: this.saisie.categorie,
+        graviteDeclaree: this.saisie.graviteDeclaree,
+        objet: this.saisie.objet.trim(),
+        description: this.saisie.description.trim(),
+      });
+      this.saisie = DemandesDeSoutien.vierge();
+      this.signaler(`Demande ${ouverte.numero} ouverte : citez ce numéro pour la suivre.`);
+      await this.charger();
+    } catch {
+      // Refus du serveur : l'intercepteur le présente; la saisie reste.
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+
+  protected async suivre(demande: DemandeDeSoutien): Promise<void> {
+    this.erreurDeSuivi.set(null);
+    if (this.ouverte() === demande.identifiant) {
+      this.ouverte.set(null);
+      return;
+    }
+    this.commentaire = '';
+    this.motif = '';
+    try {
+      this.remplacer(await this.service.demande(demande.identifiant));
+      this.ouverte.set(demande.identifiant);
+    } catch {
+      await this.charger();
+    }
+  }
+
+  protected async commenter(demande: DemandeDeSoutien): Promise<void> {
+    if (!this.exiger(this.commentaire, 'Écrivez le commentaire.')) {
+      return;
+    }
+    await this.agir(this.service.commenter(demande.identifiant, this.commentaire.trim()), 'Commentaire ajouté.');
+    this.commentaire = '';
+  }
+
+  protected async rouvrir(demande: DemandeDeSoutien): Promise<void> {
+    if (!this.exiger(this.motif, 'Indiquez pourquoi la demande doit être rouverte.')) {
+      return;
+    }
+    await this.agir(this.service.rouvrir(demande.identifiant, this.motif.trim()), `Demande ${demande.numero} rouverte.`);
+    this.motif = '';
+  }
+
+  protected async fermer(demande: DemandeDeSoutien): Promise<void> {
+    await this.agir(this.service.fermer(demande.identifiant), `Demande ${demande.numero} fermée.`);
+  }
+
+  private exiger(texte: string, message: string): boolean {
+    this.erreurDeSuivi.set(texte.trim() ? null : message);
+    return !!texte.trim();
+  }
+
+  private async agir(geste: Promise<DemandeDeSoutien>, message: string): Promise<void> {
+    try {
+      this.remplacer(await geste);
+      this.signaler(message);
+    } catch {
+      // Refus du serveur (état changé entre-temps) : l'intercepteur le présente; la liste se met à jour.
+      await this.charger();
+    }
+  }
+
+  private remplacer(demande: DemandeDeSoutien): void {
+    this.demandes.update((liste) => liste.map((existante) => (existante.identifiant === demande.identifiant ? demande : existante)));
+  }
+
+  private signaler(message: string): void {
+    this.notifications.succes(message);
+    this.annonce.set(message);
+  }
+
+  private async charger(): Promise<void> {
+    try {
+      this.demandes.set(await this.service.mesDemandes());
+    } catch {
+      this.demandes.set([]);
+    }
+  }
+}

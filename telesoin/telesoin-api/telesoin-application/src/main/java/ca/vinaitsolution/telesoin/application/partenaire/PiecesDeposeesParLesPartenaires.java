@@ -1,12 +1,13 @@
 package ca.vinaitsolution.telesoin.application.partenaire;
 
+import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.journal.PrecisionAuJournal;
+import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
-import ca.vinaitsolution.telesoin.domain.partenaire.AnalyseurDeFichiers;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPiecesDeposees;
 import ca.vinaitsolution.telesoin.domain.partenaire.DossierPourLesPiecesDeposees;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
@@ -23,7 +24,8 @@ import java.util.function.Function;
 
 /**
  * Les pièces que les partenaires déposent depuis leur portail (critère 8.4, ADR-0089). Le fichier, contrôlé à la
- * réception et soumis à l'analyseur antivirus, attend en quarantaine : l'équipe qui suit le mandat le télécharge,
+ * réception et soumis au contrôle antivirus (ADR-0094 : une menace, ou un fichier non analysé que la règle refuse,
+ * n'entre pas, et la tentative est journalisée avec le verdict), attend en quarantaine : l'équipe qui suit le mandat le télécharge,
  * puis l'accepte — il est alors versé au dossier par le mécanisme des pièces jointes (ADR-0061) — ou le refuse avec
  * un motif. Le partenaire voit l'état de ses dépôts.
  */
@@ -33,8 +35,8 @@ public class PiecesDeposeesParLesPartenaires {
     private final DepotPiecesDeposees depots;
     private final Reception reception;
 
-    /** L'analyseur des fichiers reçus et le dossier qui les garde en quarantaine puis les reçoit. */
-    public record Reception(AnalyseurDeFichiers analyseur, DossierPourLesPiecesDeposees dossier) {
+    /** Le contrôle antivirus des fichiers reçus et le dossier qui les garde en quarantaine puis les reçoit. */
+    public record Reception(ControleAntivirus antivirus, DossierPourLesPiecesDeposees dossier) {
     }
 
     public PiecesDeposeesParLesPartenaires(SourcesDesPartenaires sources, DepotPiecesDeposees depots,
@@ -79,11 +81,11 @@ public class PiecesDeposeesParLesPartenaires {
         if (commande == null) {
             throw new RegleMetierViolee("Joignez un fichier et donnez-lui un titre.");
         }
+        Analyse analyse = reception.antivirus().exigerAdmissible(commande.nomDuFichier(), commande.contenu());
         Fichier fichier = Fichier.recu(commande.titre(), commande.nomDuFichier(), commande.typeDeclare(),
                 commande.contenu());
         PieceDeposeeParLePartenaire recu = PieceDeposeeParLePartenaire.deposer(acces.nouvelIdentifiant(), lu,
-                fichier, reception.analyseur().analyser(fichier.nom(), commande.contenu()),
-                new Trace(contexte.identifiantUtilisateur(), acces.maintenant(contexte)));
+                fichier, analyse, new Trace(contexte.identifiantUtilisateur(), acces.maintenant(contexte)));
         reception.dossier().mettreEnQuarantaine(contexte, recu, commande.contenu());
         depots.ajouter(recu);
         return mesDepots(contexte);

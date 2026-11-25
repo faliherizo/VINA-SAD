@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.application.tournee.TelechargerLaTournee;
 import ca.vinaitsolution.telesoin.application.tournee.UniteDeTravail;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
+import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
@@ -57,11 +58,11 @@ public class ConfigurationTournee {
                                                      ConsulterLesReferentiels referentiels,
                                                      OccurrencesDeTerrain occurrencesDeTerrain,
                                                      DocumenterUneIntervention documenter,
-                                                     ParametresDEtablissement parametres) {
+                                                     ParametresDEtablissement parametres, DepotRoutes routes) {
         return new TelechargerLaTournee(new TelechargerLaTournee.Lectures(AdaptateursDeLaTournee.visites(agenda),
                 AdaptateursDeLaTournee.dossiers(new AdaptateursDeLaTournee.Registres(usagers, fiches, consignes, plans),
                         referentiels, parametres), occurrencesDeTerrain,
-                AdaptateursDeLaTournee.listes(referentiels, documenter)),
+                AdaptateursDeLaTournee.listes(referentiels, documenter), AdaptateursDeLaTournee.itineraire(routes)),
                 parametres, ReglesDeLaTourneeDeLEtablissement.selon(parametres));
     }
 

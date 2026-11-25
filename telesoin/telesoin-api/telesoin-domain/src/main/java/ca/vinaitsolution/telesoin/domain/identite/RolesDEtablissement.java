@@ -73,9 +73,18 @@ public final class RolesDEtablissement {
         return new RolesDEtablissement(etablissement, tous);
     }
 
+    /**
+     * Redéfinit un rôle. Un rôle de départ se renomme — son libellé est celui de l'établissement (critère
+     * 1.2, ADR-0108) —, mais ses permissions restent celles du modèle : le rôle codé qu'il reprend décide
+     * encore d'autorisations dans le code, et les changer romprait l'équivalence.
+     */
     public RolesDEtablissement modifier(IdentifiantRole id, String libelle, Set<String> permissions,
                                         CatalogueDesPermissions catalogue) {
-        RoleDEtablissement courant = exigerPersonnalise(id);
+        RoleDEtablissement courant = role(id);
+        if (courant.estDeDepart() && courant.permissions().equals(new TreeSet<>(permissions == null ? Set.of() : permissions))) {
+            return remplacer(courant.redefinir(libelle, courant.permissions()));
+        }
+        exigerPersonnalise(id);
         catalogue.exigerComposables(permissions);
         return remplacer(courant.redefinir(libelle, permissions));
     }
@@ -146,8 +155,9 @@ public final class RolesDEtablissement {
     private RoleDEtablissement exigerPersonnalise(IdentifiantRole id) {
         RoleDEtablissement role = role(id);
         if (role.estDeDepart()) {
-            throw new RoleInvalide(("« %s » est un rôle de départ : ses permissions restent celles du modèle tant que "
-                    + "des fonctions décident encore par rôle codé. Créez un rôle personnalisé.").formatted(role.libelle()));
+            throw new RoleInvalide(("« %s » est un rôle de départ : il se renomme, mais ses permissions restent celles du "
+                    + "modèle tant que des fonctions décident encore par rôle codé. Créez un rôle personnalisé.")
+                    .formatted(role.libelle()));
         }
         return role;
     }

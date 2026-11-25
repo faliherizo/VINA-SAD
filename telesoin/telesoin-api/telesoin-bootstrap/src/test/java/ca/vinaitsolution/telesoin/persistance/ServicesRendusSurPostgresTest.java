@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -134,7 +135,9 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
         UUID plan = UUID.randomUUID();
         UUID type = UUID.randomUUID();
         jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
-                + "values (?, ?, 'type-de-plan', 'TYPE-SERVICES', null, 99, true)", type, code);
+                + "values (?, ?, 'type-de-plan', ?, null, 99, true)", type, code,
+                // Un code par plan : un même établissement peut prévoir plusieurs occurrences (ADR-0103).
+                "TYPE-SERVICES-" + type.toString().substring(0, 8));
         jdbc.update("insert into plan_intervention (identifiant, etablissement, usager_id, type_valeur_id, titre, "
                 + "demande_service_id) values (?, ?, ?, ?, 'Plan de soins', ?)", plan, code, louise, type, demande);
         // Un plan complet — libellé de type, une problématique avec objectif et moyens : la chronologie du dossier
@@ -250,6 +253,78 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
                 UUID.fromString(service))).hasMessageContaining("ajout seul");
         assertThatThrownBy(() -> jdbc.update("delete from decision_correction_service where etablissement = ?",
                 ici.code())).hasMessageContaining("ajout seul");
+    }
+
+    @Test
+    @DisplayName("7.6 (ADR-0103) — signature de l'usager scellée, position minimisée, appel consigné; activés par "
+            + "l'établissement, conservés en ajout seul")
+    void confirmationsAvecPreuve() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = usager(ici);
+        Prevu signee = prevoir(ici, louise);
+        Prevu situee = prevoir(ici, louise);
+        Prevu appelee = prevoir(ici, louise);
+        assertThat(lire(intervenante(get("/api/services-rendus/occurrences/" + signee.occurrence()), ici))
+                .get("mecanismes").toString()).isEqualTo("[\"PAR_L_INTERVENANT\"]");
+
+        for (Map.Entry<String, String> parametre : Map.of("signatureDeLUsager", "true", "geolocalisationDeLIntervenant",
+                "true", "appelDeConfirmation", "true", "toleranceDeGeolocalisationEnMetres", "200").entrySet()) {
+            lire(comme(put("/api/administration/parametres/services-rendus/" + parametre.getKey()), ici, "essai.admin",
+                    "ROLE_TS_ADMINISTRATION").content(JSON.writeValueAsString(Map.of("valeur", parametre.getValue()))));
+        }
+        jdbc.update("insert into lieu_localise (etablissement, adresse, latitude, longitude, localise_le) values "
+                + "(?, '12, rue des érables', 46.8139, -71.2080, ?)", ici.code(), LocalDateTime.now(ZoneOffset.UTC));
+        assertThat(lire(intervenante(get("/api/services-rendus/occurrences/" + signee.occurrence()), ici))
+                .get("mecanismes").toString())
+                .isEqualTo("[\"PAR_L_INTERVENANT\",\"SIGNATURE_DE_L_USAGER\",\"GEOLOCALISATION\"]");
+        assertThat(lire(pilote(get("/api/services-rendus/occurrences/" + appelee.occurrence()), ici))
+                .get("mecanismes").toString()).contains("APPEL_DE_CONFIRMATION");
+
+        String trace = "M 10 10 L 20 20 L 30 25 L 40 20 L 50 30 L 60 35";
+        JsonNode parSignature = lire(intervenante(post("/api/services-rendus/occurrences/" + signee.occurrence()), ici)
+                .content(JSON.writeValueAsString(constat(ici, signee, "SIGNATURE_DE_L_USAGER", Map.of("signature",
+                        Map.of("signataire", "Louise Tremblay", "qualite", "USAGER", "trace", trace))))));
+        JsonNode signature = parSignature.get("serviceRendu").get("versions").get(0).get("preuve").get("signature");
+        assertThat(signature.get("fournisseur").asText()).isEqualTo("interne");
+        assertThat(signature.get("integre").asBoolean()).isTrue();
+        assertThat(signature.get("trace").asText()).isEqualTo(trace);
+        assertThat(signature.get("recapitulatif").asText()).contains("Usager : Tremblay, Louise", "Lieu : 12, rue des");
+
+        JsonNode parPosition = lire(intervenante(post("/api/services-rendus/occurrences/" + situee.occurrence()), ici)
+                .content(JSON.writeValueAsString(constat(ici, situee, "GEOLOCALISATION", Map.of("position",
+                        Map.of("latitude", 46.8139 + 0.00108, "longitude", -71.2080, "precisionMetres", 12))))));
+        JsonNode position = parPosition.get("serviceRendu").get("versions").get(0).get("preuve").get("position");
+        assertThat(position.get("constat").asText()).isEqualTo("DANS_LA_ZONE");
+        assertThat(position.get("distanceMetres").asInt()).isEqualTo(100);
+        assertThat(position.get("toleranceMetres").asInt()).isEqualTo(200);
+
+        Map<String, Object> appel = new HashMap<>(constat(ici, appelee, "APPEL_DE_CONFIRMATION", Map.of("appel", Map.of(
+                "appeleLe", LocalDateTime.ofInstant(appelee.debut(), FUSEAU).plusHours(3).toString(), "joint", false,
+                "issue", "Boîte vocale, message laissé"))));
+        JsonNode parAppel = lire(pilote(post("/api/services-rendus/occurrences/" + appelee.occurrence()), ici)
+                .content(JSON.writeValueAsString(appel)));
+        assertThat(parAppel.get("serviceRendu").get("versions").get(0).get("preuve").get("appel").get("joint")
+                .asBoolean()).isFalse();
+
+        assertThat(jdbc.queryForList("select mecanisme from preuve_de_confirmation where etablissement = ? order by "
+                + "mecanisme", String.class, ici.code())).containsExactly("APPEL_DE_CONFIRMATION", "GEOLOCALISATION",
+                "SIGNATURE_DE_L_USAGER");
+        assertThat(jdbc.queryForObject("select count(*) from information_schema.columns where table_name = "
+                + "'preuve_de_confirmation' and (column_name like '%latitude%' or column_name like '%longitude%')",
+                Integer.class)).as("aucune coordonnée de l'intervenant n'a de colonne où s'écrire").isZero();
+        assertThatThrownBy(() -> jdbc.update("update preuve_de_confirmation set issue = 'réécrite' where "
+                + "etablissement = ?", ici.code())).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("insert into preuve_de_confirmation (version_id, etablissement, mecanisme, "
+                + "constat_de_position, distance_metres, tolerance_metres) values (?, ?, 'GEOLOCALISATION', "
+                + "'DANS_LA_ZONE', 120, 250)", UUID.randomUUID(), ici.code())).as("distance non arrondie")
+                .hasMessageContaining("ck_preuve_de_confirmation_position");
+    }
+
+    private Map<String, Object> constat(IdentifiantEtablissement ici, Prevu prevu, String mode, Map<String, Object> preuve)
+            throws Exception {
+        LocalDateTime debut = LocalDateTime.ofInstant(prevu.debut(), FUSEAU);
+        return Map.of("mode", mode, "statut", valeur(ici, "statut-de-realisation", "REALISE").toString(),
+                "debut", debut.toString(), "fin", debut.plusMinutes(50).toString(), "preuve", preuve);
     }
 
     @Test

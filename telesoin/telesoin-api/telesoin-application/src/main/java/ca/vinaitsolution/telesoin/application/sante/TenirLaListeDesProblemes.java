@@ -1,8 +1,10 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -34,6 +36,9 @@ import java.util.UUID;
  *
  * <p><strong>Portée</strong> (FONC-T01). Lire et consigner ne s'exercent, à portée d'équipe, que sur
  * les usagers dont une équipe active de la personne est responsable ({@link PorteeDuDossier}).
+ *
+ * <p><strong>Champ d'exercice</strong> (Devis 4.1, US-452). Consigner, résoudre et retirer exigent qu'un champ
+ * d'exercice de la personne ouvre la règle du volet, si l'établissement en a défini une.
  */
 public class TenirLaListeDesProblemes {
 
@@ -41,11 +46,19 @@ public class TenirLaListeDesProblemes {
 
     private final DepotProblemes depotProblemes;
     private final PorteeDuDossier portee;
+    private final ReglesDeConsignation regles;
     private final Clock horloge;
 
+    /** Sans règle de consignation : la permission seule décide, comme avant US-452. */
     public TenirLaListeDesProblemes(DepotProblemes depotProblemes, PorteeDuDossier portee, Clock horloge) {
+        this(depotProblemes, portee, ReglesDeConsignation.AUCUNE, horloge);
+    }
+
+    public TenirLaListeDesProblemes(DepotProblemes depotProblemes, PorteeDuDossier portee,
+                                    ReglesDeConsignation regles, Clock horloge) {
         this.depotProblemes = depotProblemes;
         this.portee = portee;
+        this.regles = regles;
         this.horloge = horloge;
     }
 
@@ -88,6 +101,7 @@ public class TenirLaListeDesProblemes {
     public VuesDuDossierDeSante.VueProbleme consigner(ContexteAutorisation contexte,
                                                        Consignation commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        regles.exigerOuverte(contexte, NatureDeConsignation.PROBLEME_DE_SANTE, NatureDeConsignation.REFERENCE_DU_VOLET);
         portee.exiger(contexte, CONSIGNER, commande.usager());
         Instant maintenant = horloge.instant();
 
@@ -138,6 +152,7 @@ public class TenirLaListeDesProblemes {
     public VuesDuDossierDeSante.VueProbleme resoudre(ContexteAutorisation contexte,
                                                       Resolution commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        regles.exigerOuverte(contexte, NatureDeConsignation.PROBLEME_DE_SANTE, NatureDeConsignation.REFERENCE_DU_VOLET);
         ProblemeDeSante probleme = charger(contexte, commande.probleme());
         probleme.resoudre(commande.resoluA(), contexte.identifiantUtilisateur(), horloge.instant());
         depotProblemes.enregistrer(probleme);
@@ -148,6 +163,7 @@ public class TenirLaListeDesProblemes {
     public VuesDuDossierDeSante.VueProbleme signalerUneErreur(ContexteAutorisation contexte,
                                                                SignalementDErreur commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        regles.exigerOuverte(contexte, NatureDeConsignation.PROBLEME_DE_SANTE, NatureDeConsignation.REFERENCE_DU_VOLET);
         ProblemeDeSante probleme = charger(contexte, commande.probleme());
         probleme.marquerErrone(commande.motif(), contexte.identifiantUtilisateur(),
                 horloge.instant());

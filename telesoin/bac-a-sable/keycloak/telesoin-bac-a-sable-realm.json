@@ -1,0 +1,166 @@
+{
+  "realm": "telesoin-bac-a-sable",
+  "displayName": "Télésoin — émetteur de jetons du bac à sable (ADR-0096). AUCUN SECRET RÉEL : valeurs d'essai seulement.",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 300,
+  "defaultDefaultClientScopes": [],
+  "defaultOptionalClientScopes": [],
+  "clientScopes": [
+    {
+      "name": "telesoin.demandes.lire",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "telesoin.demandes.repondre",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "telesoin.mandats.echanger",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "telesoin.services.declarer",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "telesoin.pieces.deposer",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "audience-telesoin-api-externe",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience telesoin-api-externe",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "telesoin-api-externe",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "partenaire-alpha",
+      "name": "Partenaire Alpha (bac à sable)",
+      "description": "Système partenaire d'essai. Secret de bac à sable, jamais utilisé hors des essais.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "bac-a-sable-secret-alpha-non-confidentiel",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "access.token.lifespan": "300"
+      },
+      "defaultClientScopes": [
+        "audience-telesoin-api-externe"
+      ],
+      "optionalClientScopes": [
+        "telesoin.demandes.lire",
+        "telesoin.demandes.repondre",
+        "telesoin.mandats.echanger",
+        "telesoin.services.declarer",
+        "telesoin.pieces.deposer"
+      ]
+    },
+    {
+      "clientId": "partenaire-gamma",
+      "name": "Partenaire Gamma (bac à sable)",
+      "description": "Second système partenaire d'essai, révoqué par les essais. Secret de bac à sable, jamais utilisé hors des essais.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "bac-a-sable-secret-gamma-non-confidentiel",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "access.token.lifespan": "300"
+      },
+      "defaultClientScopes": [
+        "audience-telesoin-api-externe"
+      ],
+      "optionalClientScopes": [
+        "telesoin.demandes.lire",
+        "telesoin.demandes.repondre",
+        "telesoin.mandats.echanger",
+        "telesoin.services.declarer",
+        "telesoin.pieces.deposer"
+      ]
+    },
+    {
+      "clientId": "partenaire-beta",
+      "name": "Partenaire Bêta (bac à sable, non enregistré à la plateforme)",
+      "description": "Client valide chez l'émetteur mais qu'aucun établissement n'a enregistré : ses jetons sont refusés.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "bac-a-sable-secret-beta-non-confidentiel",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect",
+      "defaultClientScopes": [
+        "audience-telesoin-api-externe"
+      ],
+      "optionalClientScopes": [
+        "telesoin.demandes.lire"
+      ]
+    },
+    {
+      "clientId": "autre-api",
+      "name": "Client d'une autre audience (bac à sable)",
+      "description": "Jetons sans l'audience de la plateforme : refusés.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "bac-a-sable-secret-autre-non-confidentiel",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect",
+      "defaultClientScopes": [],
+      "optionalClientScopes": [
+        "telesoin.demandes.lire"
+      ]
+    }
+  ]
+}

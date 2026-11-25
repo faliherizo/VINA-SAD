@@ -6,9 +6,17 @@ import { urlApi } from '../../noyau/configuration';
 
 /**
  * Ce que désigne une règle : la catégorie d'information clinique — type de note, formulaire clinique
- * (ADR-0039), type de plan d'intervention ou paramètre mesuré (ADR-0056).
+ * (ADR-0039), type de plan d'intervention ou paramètre mesuré (ADR-0056), volet du dossier de santé (US-452).
  */
-export type NatureDeConsignation = 'TYPE_DE_NOTE' | 'FICHE_DE_FORMULAIRE' | 'TYPE_DE_PLAN' | 'PARAMETRE_DE_MESURE';
+export type NatureDeConsignation =
+  | 'TYPE_DE_NOTE'
+  | 'FICHE_DE_FORMULAIRE'
+  | 'TYPE_DE_PLAN'
+  | 'PARAMETRE_DE_MESURE'
+  | 'PROBLEME_DE_SANTE'
+  | 'ALLERGIE'
+  | 'MEDICATION'
+  | 'CONSULTATION';
 
 /** Ce qu'une règle peut désigner, tel que le catalogue de sa nature l'offre (ADR-0056). */
 export interface ReferenceConsignable {

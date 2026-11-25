@@ -128,6 +128,24 @@ public class EtapesDesPointsDEntreeDesSignatures {
                 "ROLE_TS_INTERVENANT"));
     }
 
+    @Quand("{string} vérifie la signature du plan")
+    public void verifie(String qui) throws Exception {
+        executer(comme(get(document("version-de-plan", versionDuPlan()) + "/verification"), ici, qui,
+                "ROLE_TS_INTERVENANT"));
+    }
+
+    @Quand("l'inscription vérifie la signature du plan")
+    public void inscriptionVerifie() throws Exception {
+        executer(comme(get(document("version-de-plan", versionDuPlan()) + "/verification"), ici, "ins.bdd",
+                "ROLE_TS_INSCRIPTION"));
+    }
+
+    @Quand("une intervenante d'un autre établissement vérifie la signature du plan")
+    public void autreEtablissementVerifie() throws Exception {
+        executer(comme(get(document("version-de-plan", versionDuPlan()) + "/verification"), etablissements.nouveau(),
+                AUTRICE, "ROLE_TS_INTERVENANT"));
+    }
+
     @Quand("{string} signe le plan")
     public void signe(String qui) throws Exception {
         executer(comme(post(document("version-de-plan", versionDuPlan()) + "/signature"), ici, qui,
@@ -244,6 +262,17 @@ public class EtapesDesPointsDEntreeDesSignatures {
     @Alors("l'empreinte lue compte {int} caractères")
     public void empreinte(int longueur) throws Exception {
         assertThat(corps().get("empreinte").asText()).hasSize(longueur);
+    }
+
+    @Alors("la vérification dit le contenu intact avec {int} sceau {string} valide")
+    public void verification(int nombre, String fournisseur) throws Exception {
+        JsonNode lue = corps();
+        assertThat(lue.get("contenuIntegre").asBoolean()).isTrue();
+        assertThat(lue.get("empreinteRecalculee").asText()).isEqualTo(lue.get("empreinteSignee").asText());
+        assertThat(lue.get("sceaux")).hasSize(nombre).allSatisfy(sceau -> {
+            assertThat(sceau.get("fournisseur").asText()).isEqualTo(fournisseur);
+            assertThat(sceau.get("valide").asBoolean()).isTrue();
+        });
     }
 
     @Alors("le journal compte l'acte {string} pour l'usager")

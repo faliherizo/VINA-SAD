@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { EtatDAnalyse, libelleDAnalyse } from '../../partage/analyse-antivirus';
 import { ValeurDeReferentiel } from '../../partage/selection-referentiel';
 
 export interface VuePiece {
@@ -17,6 +18,8 @@ export interface VuePiece {
   readonly taille: number;
   readonly deposeePar: string;
   readonly deposeeLe: string;
+  readonly analyse: EtatDAnalyse;
+  readonly detailDeLAnalyse: string | null;
   readonly retiree: boolean;
   readonly retireePar: string | null;
   readonly retireeLe: string | null;
@@ -34,7 +37,8 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
 /**
  * Pièces jointes au dossier (critère 3.7, ADR-0061) : documents, photos et médias, par catégorie de l'établissement.
  * Le contenu est chiffré au serveur; il se télécharge sans s'afficher en ligne. Une pièce se retire avec un motif et
- * reste listée, retirée.
+ * reste listée, retirée. Chaque pièce dit le verdict de l'antivirus à sa réception (ADR-0094) : un fichier infecté
+ * est refusé au dépôt; une pièce admise sans analyse le signale, en texte et non par la seule couleur.
  */
 @Component({
   selector: 'ts-pieces-jointes',
@@ -58,11 +62,15 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
                     @if (piece.retiree) {
                       <span class="ts-badge">Retirée</span>
                     }
+                    @if (piece.analyse === 'NON_ANALYSE') {
+                      <span class="ts-badge">Non analysée</span>
+                    }
                   </p>
                   <p class="piece__meta">
                     {{ piece.nomDuFichier }} · {{ taille(piece.taille) }} · déposée par {{ piece.deposeePar }} le
                     {{ piece.deposeeLe | date: 'medium' }}
                   </p>
+                  <p class="piece__meta" [attr.data-analyse]="piece.analyse">{{ analyse(piece) }}</p>
                   @if (piece.retiree) {
                     <p class="piece__meta">
                       Retirée par {{ piece.retireePar }} le {{ piece.retireeLe | date: 'medium' }} : {{ piece.motifRetrait }}
@@ -125,7 +133,8 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
               <input id="piece-fichier" type="file" class="ts-champ__controle" required [attr.accept]="extensions()"
                      aria-describedby="piece-fichier-aide" (change)="choisir($any($event.target).files)" />
               <p id="piece-fichier-aide" class="precision">
-                PDF, JPEG, PNG, MP3 ou MP4, selon la catégorie; 8 Mo au plus. Le contenu est chiffré.
+                PDF, JPEG, PNG, MP3 ou MP4, selon la catégorie; 8 Mo au plus. Le fichier est analysé par
+                l'antivirus — un fichier infecté est refusé —, puis chiffré.
               </p>
             </div>
             <button type="submit" class="ts-bouton ts-bouton--principal"
@@ -216,6 +225,10 @@ export class PiecesJointes implements OnInit {
     }
   }
 
+  protected analyse(piece: VuePiece): string {
+    return libelleDAnalyse(piece.analyse, piece.detailDeLAnalyse);
+  }
+
   protected taille(octets: number): string {
     return octets < 1024 * 1024 ? `${Math.max(1, Math.round(octets / 1024))} Ko` : `${(octets / (1024 * 1024)).toFixed(1)} Mo`;
   }
@@ -241,7 +254,8 @@ export class PiecesJointes implements OnInit {
       this.fichier.set(null);
       await this.charger();
     } catch {
-      // Le refus du serveur (format non reconnu, refusé par la catégorie, trop gros) est affiché par l'intercepteur.
+      // Le refus du serveur (menace détectée, format non reconnu, refusé par la catégorie, trop gros) est affiché par
+      // l'intercepteur.
     } finally {
       this.envoi.set(false);
     }

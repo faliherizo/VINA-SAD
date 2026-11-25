@@ -14,6 +14,11 @@ public record VersionDuServiceRendu(UUID identifiant, int numero, ConstatDuServi
 
     static final int MOTIF_MAXIMAL = 500;
 
+    /** Pourquoi une correction ne se propose pas par un mécanisme à preuve (ADR-0103). */
+    public static final String CORRECTION_SANS_PREUVE = "Une correction se propose par l'intervenant, la saisie "
+            + "administrative ou le partenaire : la signature, la position et l'appel attestent la confirmation, pas sa "
+            + "correction.";
+
     public VersionDuServiceRendu {
         if (identifiant == null || numero < 1 || constat == null || signature == null) {
             throw new RegleMetierViolee("Une version d'un service rendu a un numéro, un constat et une signature.");
@@ -22,6 +27,9 @@ public record VersionDuServiceRendu(UUID identifiant, int numero, ConstatDuServi
                 : motifDeCorrection.map(String::strip).filter(texte -> !texte.isEmpty());
         if (numero > 1 && motifDeCorrection.isEmpty()) {
             throw new RegleMetierViolee("Une correction dit pourquoi elle corrige : le motif est obligatoire.");
+        }
+        if (numero > 1 && signature.mode().exigeUnePreuve()) {
+            throw new RegleMetierViolee(CORRECTION_SANS_PREUVE);
         }
         if (numero == 1 && motifDeCorrection.isPresent()) {
             throw new RegleMetierViolee("La confirmation d'un service n'est pas une correction.");

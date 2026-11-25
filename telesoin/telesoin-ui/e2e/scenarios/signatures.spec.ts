@@ -78,7 +78,8 @@ test.describe('Signature des documents cliniques (critère 4.8)', () => {
 
     await page.getByRole('button', { name: 'Lire la version 1' }).click();
     await expect(panneau(page)).toContainText('Cosignature faite par Marc Pilote (Pilotage clinique)');
-    await expect(panneau(page).getByRole('button')).toHaveCount(0);
+    // Plus aucun acte à faire : seule reste la vérification de la signature (ADR-0093).
+    await expect(panneau(page).getByRole('button')).toHaveText(['Vérifier la signature']);
   });
 
   test('le pilotage cosigne depuis sa file', async ({ page }) => {
@@ -136,5 +137,40 @@ test.describe('Signature des documents cliniques (critère 4.8)', () => {
     const fiches = page.getByRole('list', { name: 'Versions de la règle — Fiche de formulaire clinique' });
     await expect(fiches).toContainText('approbation par le rôle « Pilotage clinique »');
     await verifierLEtat(page, 'Règles de signature — version publiée', 24);
+  });
+
+  test('un document signé se vérifie : contenu intact, sceaux VinaSign horodatés (ADR-0093)', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, 'intervenant', '/plans-d-intervention');
+    await page.getByRole('button', { name: 'Voir les plans de Boucher, Sophie' }).click();
+    await page.getByRole('button', { name: 'Lire le plan PTI — soins de plaie' }).click();
+    await page.getByRole('button', { name: 'Lire la version 1' }).click();
+    await expect(panneau(page)).toContainText('Cosignature faite par Marc Pilote');
+
+    await panneau(page).getByRole('button', { name: 'Vérifier la signature' }).click();
+    await expect(panneau(page).getByRole('heading', { name: 'Vérification de la signature' })).toBeVisible();
+    await expect(panneau(page)).toContainText('Contenu intact : l’empreinte recalculée est celle qui a été signée.');
+    await expect(panneau(page)).toContainText('Signature par Julie Tremblay — sceau valide (VinaSign)');
+    await expect(panneau(page)).toContainText('horodaté par une autorité tierce');
+    await expect(panneau(page)).toContainText('niveau CAdES-B-T');
+    await expect(panneau(page).getByRole('status')).toContainText('Signature vérifiée : contenu intact.');
+    await verifierLEtat(page, 'Signature — vérification faite');
+  });
+
+  test('service de signature injoignable : la vérification le dit, sans verdict inventé (ADR-0093)', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, 'intervenant', '/plans-d-intervention');
+    await page.route('**/api/signatures/usagers/*/documents/*/*/verification', (route) => route.fulfill({
+      status: 503, contentType: 'application/problem+json',
+      json: { status: 503, title: 'Signature électronique indisponible', detail: 'VinaSign ne répond pas; réessayez dans un moment.' },
+    }));
+    await page.getByRole('button', { name: 'Voir les plans de Boucher, Sophie' }).click();
+    await page.getByRole('button', { name: 'Lire le plan PTI — soins de plaie' }).click();
+    await page.getByRole('button', { name: 'Lire la version 1' }).click();
+
+    await panneau(page).getByRole('button', { name: 'Vérifier la signature' }).click();
+    await expect(panneau(page)).toContainText('La vérification n’a pas abouti');
+    await expect(panneau(page)).not.toContainText('Contenu intact');
+    await verifierLEtat(page, 'Signature — vérification indisponible', 24);
   });
 });

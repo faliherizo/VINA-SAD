@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PositionALaConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.RegleDeJustification;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
 import java.time.Duration;
@@ -26,6 +27,9 @@ public final class ReglesDesServicesRendusDeLEtablissement {
     /** Paramètre entier : tolérance d'écart entre durée rendue et durée planifiée, en minutes. */
     public static final String TOLERANCE = "toleranceDeDureeEnMinutes";
 
+    /** Paramètre entier : tolérance de la confirmation géolocalisée, en mètres (ADR-0103). */
+    public static final String TOLERANCE_DE_GEOLOCALISATION = "toleranceDeGeolocalisationEnMetres";
+
     private ReglesDesServicesRendusDeLEtablissement() {
     }
 
@@ -35,7 +39,8 @@ public final class ReglesDesServicesRendusDeLEtablissement {
 
     static ReglesDesServicesRendus lire(ConfigurationDeModule configuration) {
         Set<ModeDeConfirmation> modes = Arrays.stream(ModeDeConfirmation.values())
-                .filter(mode -> configuration.valeur(mode.parametre()).map(Boolean::parseBoolean).orElse(true))
+                .filter(mode -> configuration.valeur(mode.parametre()).map(Boolean::parseBoolean)
+                        .orElse(mode.offertParDefaut()))
                 .collect(Collectors.toSet());
         Set<NatureDeRealisation> exigees = Arrays.stream(NatureDeRealisation.values())
                 .filter(nature -> configuration.valeur(nature.parametre()).map(Boolean::parseBoolean)
@@ -43,6 +48,8 @@ public final class ReglesDesServicesRendusDeLEtablissement {
                 .collect(Collectors.toSet());
         Duration tolerance = Duration.ofMinutes(configuration.valeur(TOLERANCE).map(Long::parseLong)
                 .orElse((long) ReglesDesServicesRendus.TOLERANCE_PAR_DEFAUT));
-        return new ReglesDesServicesRendus(modes, new RegleDeJustification(exigees), tolerance);
+        int geolocalisation = configuration.valeur(TOLERANCE_DE_GEOLOCALISATION).map(Integer::parseInt)
+                .orElse(PositionALaConfirmation.TOLERANCE_PAR_DEFAUT);
+        return new ReglesDesServicesRendus(modes, new RegleDeJustification(exigees), tolerance, geolocalisation);
     }
 }

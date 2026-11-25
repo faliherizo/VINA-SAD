@@ -25,6 +25,16 @@ séquestre restent à fixer avec l'organisme (**QR-19**).
 | **Sauvegarde** | Par le coffre lui-même (réplication dans la région, sauvegarde gérée); aucune copie hors du coffre | Politique du coffre (à fixer : QR-19) |
 | **Destruction** | À la fin du contrat, après l'effacement validé des données : suppression puis purge de la clé de l'établissement — ses données deviennent illisibles, copies de sauvegarde comprises (effacement cryptographique) | Registre : « Détruite » (conservé), journal d'effacement, attestation |
 
+### Secret enveloppé : le sel de pseudonymisation des extractions (ADR-0101)
+
+| Étape | Comment | Preuve |
+|---|---|---|
+| **Génération** | À la première extraction de l'établissement : 32 octets aléatoires, enveloppés par sa clé maîtresse au coffre | Registre : « Sel de pseudonymisation généré » (`sel-v1`) |
+| **Stockage** | Enveloppé seulement (`sel_de_pseudonymisation`, Liquibase 142, en ajout seul); jamais en clair, ni en base ni en configuration | Table et déclencheurs; `SelsDePseudonymisationSurPostgresTest` |
+| **Accès** | Désenveloppé au coffre, une fois par extraction; jamais écrit dans une trace | Journal de l'extraction (`EXTRAIRE_DONNEES`) |
+| **Rotation** | Renouvellement par l'exploitation, motivé, à l'écran « Clés » : une version nouvelle; les pseudonymes déjà remis gardent la leur (version portée par l'extraction) | Registre : « Sel de pseudonymisation renouvelé »; acte `RENOUVELER_LE_SEL_DE_PSEUDONYMISATION` |
+| **Destruction** | Avec la clé maîtresse de l'établissement : toutes les versions deviennent illisibles | Registre : « Détruite » |
+
 ## 3. Rôles
 
 - **Exploitation de la plateforme** (super-administrateur) : consulte le registre, fait pivoter, exécute la

@@ -2,8 +2,10 @@ package ca.vinaitsolution.telesoin.application.bdd.piecejointe;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
 import ca.vinaitsolution.telesoin.application.cles.ChiffrerAuRepos;
 import ca.vinaitsolution.telesoin.application.cles.GererLesCles;
+import ca.vinaitsolution.telesoin.application.doubles.AnalyseurDeFichiersSimule;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.EntrepotDeDocumentsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PiecesJointesEnMemoire;
@@ -12,6 +14,7 @@ import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.RegistreDesClesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ServiceDeClesEnMemoire;
 import ca.vinaitsolution.telesoin.application.piecejointe.JoindreAuDossier;
+import ca.vinaitsolution.telesoin.domain.antivirus.RegleDesFichiersNonAnalyses;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -58,7 +61,8 @@ public class EtapesDesPiecesJointes {
     private final ServiceDeClesEnMemoire cles = new ServiceDeClesEnMemoire();
     private final JoindreAuDossier joindre = new JoindreAuDossier(new JoindreAuDossier.Stockage(
             new PiecesJointesEnMemoire(), entrepot, new ChiffrerAuRepos(cles, new GererLesCles(cles,
-            new RegistreDesClesEnMemoire(), HORLOGE, UUID::randomUUID), new SecureRandom())),
+            new RegistreDesClesEnMemoire(), HORLOGE, UUID::randomUUID), new SecureRandom()),
+            new ControleAntivirus(new AnalyseurDeFichiersSimule(), RegleDesFichiersNonAnalyses.REFUSER)),
             new JoindreAuDossier.Dossiers(usagers, PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE),
                     referentiels.consultation()), HORLOGE, UUID::randomUUID);
     private IdentifiantUsager louise;

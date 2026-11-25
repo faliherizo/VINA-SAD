@@ -8,6 +8,11 @@
 #                  TELESOIN_ENTREPOT_DE_DOCUMENTS=http://localhost:10000/devstoreaccount1 TELESOIN_ENTREPOT_BAC_A_SABLE=true
 #                  TELESOIN_ROUTES_ITINERAIRES=http://localhost:5005 TELESOIN_ROUTES_OPTIMISEUR=http://localhost:3005
 # (le géocodeur du bac à sable est le simulateur des essais; une instance Nominatim s'y substitue sans changement).
+#
+# Fond de carte (ADR-0097) : aucun serveur de tuiles. tuiles/generer-les-tuiles.sh produit l'archive PMTiles des voies
+# de Rimouski (même extrait) dans ./donnees; la pile principale la sert sous /tuiles/ (profil « cartographie » de
+# ../docker-compose.yml, TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles).
+#                  TELESOIN_API_EXTERNE_EMETTEUR=http://localhost:8180/realms/telesoin-bac-a-sable (ADR-0096, E-05)
 name: telesoin-bac-a-sable
 services:
   coffre:
@@ -29,3 +34,14 @@ services:
     # VROOM : tournées avec fenêtres horaires, compétences et verrous, sur la matrice que la plateforme fournit.
     image: ghcr.io/vroom-project/vroom-docker:v1.14.0
     ports: ["3005:3000"]
+  emetteur-de-jetons:
+    # Keycloak : émetteur OAuth2 de l'API d'échange externe (ADR-0096, E-05), royaume « telesoin-bac-a-sable » importé
+    # au démarrage. Clients d'essai partenaire-alpha, partenaire-gamma (enregistrables à l'écran /clients-externes),
+    # partenaire-beta (jamais enregistré) et autre-api (sans l'audience) : SECRETS DE BAC À SABLE, non confidentiels.
+    # Un jeton : curl -d grant_type=client_credentials -d client_id=partenaire-alpha
+    #   -d client_secret=bac-a-sable-secret-alpha-non-confidentiel -d scope=telesoin.demandes.lire
+    #   http://localhost:8180/realms/telesoin-bac-a-sable/protocol/openid-connect/token
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm"]
+    volumes: ["./keycloak/telesoin-bac-a-sable-realm.json:/opt/keycloak/data/import/telesoin-bac-a-sable-realm.json:ro"]
+    ports: ["8180:8080"]

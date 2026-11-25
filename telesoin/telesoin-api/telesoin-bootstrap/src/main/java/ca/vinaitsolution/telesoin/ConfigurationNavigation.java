@@ -161,6 +161,9 @@ public class ConfigurationNavigation {
                         .ouvertPar("rapports.dictionnaire.consulter"),
                 web("/dictionnaire-des-interventions", "referentiel", ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION,
                         ROLE_TS_ADMINISTRATION).ouvertPar("referentiel.dictionnaire.consulter"),
+                // Critère 11.3 (ADR-0098) : composer, enregistrer et exporter des rapports sur les vues analytiques.
+                web("/constructeur-de-rapports", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION)
+                        .ouvertPar("rapports.analytique.construire"),
                 web("/administration", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.comptes.gerer"),
                 web("/journal", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE)
                         .ouvertPar("plateforme.journal.consulter"),
@@ -174,6 +177,9 @@ public class ConfigurationNavigation {
                 // Critère 1.2 (ADR-0087) : les libellés des écrans et des menus, surchargés par l'établissement.
                 web("/libelles-de-l-interface", PLATEFORME, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("plateforme.libelles.administrer"),
+                // Critères 8.4 et 19.2 (ADR-0096) : les systèmes partenaires admis à l'API d'échange externe.
+                web("/clients-externes", "partenaires", ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("partenaires.clients-externes.gerer"),
                 web("/cycles-de-vie", PLATEFORME, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("plateforme.cycles-de-vie.administrer"),
                 web("/gouvernance-ia", PLATEFORME, ROLE_TS_ADMINISTRATION)
@@ -185,6 +191,9 @@ public class ConfigurationNavigation {
                         .ouvertPar("plateforme.destructions.consulter"),
                 // Devis 16.7 (ADR-0037) : accès de soutien demandés par la plateforme, décidés par l'établissement.
                 web("/soutien", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.soutien.consulter"),
+                // Devis 14.1, 14.2 (ADR-0105) : demandes de soutien numérotées, suivies jusqu'à leur fermeture.
+                web("/demandes-de-soutien", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT)
+                        .ouvertPar("plateforme.billetterie.demander"),
                 // Devis 16.19 (ADR-0036) : calendrier de conservation, gels et épurations.
                 web("/conservation", "conservation", ROLE_TS_ADMINISTRATION)
                         .ouvertPar("conservation.calendrier.consulter"),
@@ -195,8 +204,14 @@ public class ConfigurationNavigation {
                 // Devis 15.3 (ADR-0038) : notes de version publiées avant la mise à jour.
                 web("/exploitation/notes-de-version", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/evenements-de-securite", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                // Devis 13.8, 14.4 (ADR-0100) : rapport d'exploitation, incidents reçus d'Alertmanager.
+                web("/exploitation/incidents", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                // Devis 14.2, 13.8 (ADR-0105) : file du soutien, traitement et délais.
+                web("/exploitation/billetterie", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/destructions", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/soutien", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                // Critère 11.3 (ADR-0098) : comptes PostgreSQL de lecture analytique, par établissement.
+                web("/exploitation/lecture-analytique", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modeles-de-parametrage", "modele", ROLE_TS_SUPER_ADMIN),
                 /*
                  * Onglets de l'application du domicile : chacun s'ouvre par la permission « domicile »

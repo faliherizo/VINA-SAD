@@ -21,6 +21,7 @@
     "verifier-classes": "node outils/verifier-classes.mjs",
     "verifier-methodes": "node outils/verifier-methodes-orphelines.mjs",
     "verifier-acces": "node outils/verifier-acces-offerts.mjs",
+    "verifier-libelles": "node outils/verifier-libelles.mjs",
     "e2e:exigences": "playwright test --project=exigences",
     "sbom": "npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --omit dev --spec-version 1.6 --output-reproducible --output-format JSON --output-file telesoin-ui.cdx.json",
     "audit:vulnerabilites": "npm audit --omit=dev --audit-level=high"
@@ -34,6 +35,8 @@
     "@angular/router": "^21.2.26",
     "@stomp/stompjs": "^7.3.0",
     "livekit-client": "^2.22.0",
+    "maplibre-gl": "^6.19.0",
+    "pmtiles": "^4.5.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.8.1"
   },

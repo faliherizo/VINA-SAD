@@ -186,6 +186,16 @@ public class ConfigurationSecurite {
                         .requestMatchers(org.springframework.http.HttpMethod.POST,
                                 "/api/fin-de-contrat/accuse-de-reception")
                             .permitAll()
+                        /*
+                         * Critère 11.3 (ADR-0098) — flux OData des vues analytiques, en lecture seule : lu par
+                         * l'outil de BI de l'établissement (Power BI, Excel), sans session, avec un compte de
+                         * lecture PostgreSQL en authentification de base. Le refus vient du cas d'utilisation,
+                         * qui fait vérifier les identifiants par la base elle-même, freine les essais, exige
+                         * l'activation du flux par l'établissement et journalise chaque lecture.
+                         */
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/analytique/odata", "/api/analytique/odata/**")
+                            .permitAll()
                         // Comptes d'accès : administration de son propre établissement, et rien
                         // d'autre. Ce rôle ne donne accès à aucune donnée de santé.
                         .requestMatchers("/api/comptes/**").hasAuthority("ROLE_TS_ADMINISTRATION")
@@ -247,7 +257,9 @@ public class ConfigurationSecurite {
                                 // Devis 16.7 (ADR-0037) : accès de soutien, par permission.
                                 "/api/administration/soutien/**",
                                 // Critère 1.2 (ADR-0087) : libellés de l'interface, par permission.
-                                "/api/administration/libelles/**")
+                                "/api/administration/libelles/**",
+                                // Critères 8.4 et 19.2 (ADR-0096) : clients de l'API d'échange externe, par permission.
+                                "/api/administration/clients-externes/**")
                             .authenticated()
                         .requestMatchers("/api/administration/**")
                             .hasAuthority("ROLE_TS_ADMINISTRATION")
@@ -259,6 +271,9 @@ public class ConfigurationSecurite {
                         .requestMatchers("/api/navigation", "/api/navigation/modules").authenticated()
                         // FONC-S12 : la version servie et les notes de livraison, pour tous.
                         .requestMatchers("/api/nouveautes").authenticated()
+                        // Devis 14.1, 14.2 (ADR-0105) : demandes de soutien de l'établissement; la permission
+                        // (plateforme.billetterie.demander) se vérifie dans le cas d'utilisation.
+                        .requestMatchers("/api/soutien/**").authenticated()
                         // Critère 1.2 (ADR-0087) : les libellés de l'interface de son établissement, pour tous.
                         .requestMatchers("/api/interface/libelles").authenticated()
                         // DYN-07 : la saisie d'un formulaire décide par permission dans le cas

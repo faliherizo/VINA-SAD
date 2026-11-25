@@ -3,8 +3,11 @@ package ca.vinaitsolution.telesoin.application.piecejointe;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
+import ca.vinaitsolution.telesoin.application.antivirus.FichierRefuseParLAntivirus;
 import ca.vinaitsolution.telesoin.application.cles.ChiffrerAuRepos;
 import ca.vinaitsolution.telesoin.application.cles.GererLesCles;
+import ca.vinaitsolution.telesoin.application.doubles.AnalyseurDeFichiersSimule;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.EntrepotDeDocumentsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PiecesJointesEnMemoire;
@@ -12,6 +15,7 @@ import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.RegistreDesClesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ServiceDeClesEnMemoire;
+import ca.vinaitsolution.telesoin.domain.antivirus.RegleDesFichiersNonAnalyses;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -37,7 +41,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Pièces jointes au dossier (critère 3.7, ADR-0061) : formats reconnus et acceptés par catégorie, contenu chiffré par
- * la clé de l'établissement et revérifié au téléchargement, retrait motivé, refus par défaut.
+ * la clé de l'établissement et revérifié au téléchargement, retrait motivé, refus par défaut; contrôle antivirus à la
+ * réception (ADR-0094).
  */
 @DisplayName("Pièces jointes au dossier (critère 3.7)")
 class JoindreAuDossierTest {
@@ -59,11 +64,17 @@ class JoindreAuDossierTest {
     private final ServiceDeClesEnMemoire cles = new ServiceDeClesEnMemoire();
     private final ChiffrerAuRepos chiffrement = new ChiffrerAuRepos(cles, new GererLesCles(cles,
             new RegistreDesClesEnMemoire(), HORLOGE, UUID::randomUUID), new SecureRandom());
-    private final JoindreAuDossier joindre = new JoindreAuDossier(
-            new JoindreAuDossier.Stockage(depot, entrepot, chiffrement),
-            new JoindreAuDossier.Dossiers(usagers, PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE),
-                    referentiels.consultation()), HORLOGE, UUID::randomUUID);
+    private final AnalyseurDeFichiersSimule analyseur = new AnalyseurDeFichiersSimule();
+    private final JoindreAuDossier joindre = joindre(RegleDesFichiersNonAnalyses.ACCEPTER_EN_LE_SIGNALANT);
+    private final JoindreAuDossier joindreSousRefus = joindre(RegleDesFichiersNonAnalyses.REFUSER);
     private final IdentifiantUsager louise = inscrire();
+
+    private JoindreAuDossier joindre(RegleDesFichiersNonAnalyses regle) {
+        return new JoindreAuDossier(new JoindreAuDossier.Stockage(depot, entrepot, chiffrement,
+                new ControleAntivirus(analyseur, regle)), new JoindreAuDossier.Dossiers(usagers,
+                PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), referentiels.consultation()),
+                HORLOGE, UUID::randomUUID);
+    }
 
     private IdentifiantUsager inscrire() {
         Usager usager = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("TREL48531216"), "Tremblay",
@@ -90,6 +101,8 @@ class JoindreAuDossierTest {
         assertThat(vue.libelleCategorie()).isEqualTo("Document clinique");
         assertThat(vue.taille()).isEqualTo(PDF.length);
         assertThat(vue.deposeePar()).isEqualTo("inf.tremblay");
+        assertThat(vue.analyse()).isEqualTo("SAIN");
+        assertThat(vue.detailDeLAnalyse()).isEqualTo("Aucune menace détectée (simulé).");
         assertThat(joindre.pieces(PILOTE, louise)).extracting(JoindreAuDossier.VuePiece::titre)
                 .containsExactly("Résumé de sortie");
         UUID piece = UUID.fromString(vue.identifiant());
@@ -111,6 +124,35 @@ class JoindreAuDossierTest {
         assertThatThrownBy(() -> deposer("DOCUMENT_CLINIQUE", "vide.pdf", null)).isInstanceOf(RegleMetierViolee.class);
         assertThat(deposer("PHOTO_CLINIQUE", "plaie.jpg", JPEG).typeDuContenu()).isEqualTo("image/jpeg");
         assertThat(entrepot.nombre()).isOne();
+    }
+
+    @Test
+    @DisplayName("ADR-0094 : un fichier infecté est refusé sous les deux règles; rien n'atteint l'entrepôt ni le dossier")
+    void infecte() {
+        for (JoindreAuDossier cas : new JoindreAuDossier[] {joindre, joindreSousRefus}) {
+            assertThatThrownBy(() -> cas.deposer(INFIRMIERE, louise, new JoindreAuDossier.Depot(
+                    categorie("DOCUMENT_CLINIQUE"), "Résumé", "resume.pdf", AnalyseurDeFichiersSimule.pdfInfecte())))
+                    .isInstanceOf(FichierRefuseParLAntivirus.class).hasMessageContaining("menace");
+        }
+        assertThat(entrepot.nombre()).isZero();
+        assertThat(joindre.pieces(PILOTE, louise)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("ADR-0094 : service indisponible — la pièce entre en le signalant, ou est refusée, selon la règle")
+    void nonAnalysee() {
+        analyseur.rendreIndisponible();
+
+        assertThatThrownBy(() -> joindreSousRefus.deposer(INFIRMIERE, louise, new JoindreAuDossier.Depot(
+                categorie("DOCUMENT_CLINIQUE"), "Résumé", "resume.pdf", PDF)))
+                .isInstanceOf(FichierRefuseParLAntivirus.class).hasMessageContaining("n'a pas pu analyser");
+        assertThat(entrepot.nombre()).isZero();
+
+        JoindreAuDossier.VuePiece vue = deposer("DOCUMENT_CLINIQUE", "resume.pdf", PDF);
+        assertThat(vue.analyse()).isEqualTo("NON_ANALYSE");
+        assertThat(vue.detailDeLAnalyse()).isEqualTo(AnalyseurDeFichiersSimule.INDISPONIBLE);
+        assertThat(joindre.pieces(PILOTE, louise)).extracting(JoindreAuDossier.VuePiece::analyse)
+                .containsExactly("NON_ANALYSE");
     }
 
     @Test
@@ -145,7 +187,8 @@ class JoindreAuDossierTest {
                         return "%PDF-1.7 substitué".getBytes(StandardCharsets.UTF_8);
                     }
                 };
-        JoindreAuDossier substitue = new JoindreAuDossier(new JoindreAuDossier.Stockage(depot, entrepot, trompeur),
+        JoindreAuDossier substitue = new JoindreAuDossier(new JoindreAuDossier.Stockage(depot, entrepot, trompeur,
+                new ControleAntivirus(analyseur, RegleDesFichiersNonAnalyses.REFUSER)),
                 new JoindreAuDossier.Dossiers(usagers, PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(),
                         HORLOGE), referentiels.consultation()), HORLOGE, UUID::randomUUID);
         UUID piece = UUID.fromString(substitue.deposer(INFIRMIERE, louise, new JoindreAuDossier.Depot(

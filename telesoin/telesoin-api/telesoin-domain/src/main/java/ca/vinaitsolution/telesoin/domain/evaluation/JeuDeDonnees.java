@@ -14,6 +14,8 @@ public enum JeuDeDonnees {
 
     MESURES("mesures", "Mesures reçues, instrumentales ou saisies", List.of(
             new Colonne("usager", "Identifiant pseudonymisé de l'usager", "texte"),
+            new Colonne("version_du_sel", "Version du sel de pseudonymisation sous laquelle « usager » est calculé : "
+                    + "deux extractions se recoupent si elles portent la même version (0 : développement)", "entier"),
             new Colonne("etablissement", "Établissement responsable du suivi", "texte"),
             new Colonne("parametre", "Paramètre mesuré, codifié LOINC", "texte"),
             new Colonne("valeur", "Valeur relevée", "décimal"),
@@ -30,6 +32,8 @@ public enum JeuDeDonnees {
     MESURES_ATTENDUES("mesures_attendues",
             "Occurrences planifiées par les protocoles et leur devenir", List.of(
             new Colonne("usager", "Identifiant pseudonymisé de l'usager", "texte"),
+            new Colonne("version_du_sel", "Version du sel de pseudonymisation sous laquelle « usager » est calculé : "
+                    + "deux extractions se recoupent si elles portent la même version (0 : développement)", "entier"),
             new Colonne("etablissement", "Établissement responsable du suivi", "texte"),
             new Colonne("parametre", "Paramètre attendu", "texte"),
             new Colonne("echeance", "Échéance planifiée par le protocole", "horodatage ISO 8601"),
@@ -44,6 +48,8 @@ public enum JeuDeDonnees {
 
     ALERTES("alertes", "Alertes générées et leur traitement", List.of(
             new Colonne("usager", "Identifiant pseudonymisé de l'usager", "texte"),
+            new Colonne("version_du_sel", "Version du sel de pseudonymisation sous laquelle « usager » est calculé : "
+                    + "deux extractions se recoupent si elles portent la même version (0 : développement)", "entier"),
             new Colonne("etablissement", "Établissement responsable du suivi", "texte"),
             new Colonne("code_regle", "Règle ayant produit l'alerte", "texte"),
             new Colonne("niveau", "INFORMATION, VIGILANCE, URGENTE ou CRITIQUE", "texte"),
@@ -67,6 +73,8 @@ public enum JeuDeDonnees {
 
     SUIVIS("suivis", "Épisodes de suivi et motifs d'interruption", List.of(
             new Colonne("usager", "Identifiant pseudonymisé de l'usager", "texte"),
+            new Colonne("version_du_sel", "Version du sel de pseudonymisation sous laquelle « usager » est calculé : "
+                    + "deux extractions se recoupent si elles portent la même version (0 : développement)", "entier"),
             new Colonne("etablissement", "Établissement responsable du suivi", "texte"),
             new Colonne("code_protocole", "Protocole appliqué", "texte"),
             new Colonne("version_protocole", "Version du protocole", "entier"),

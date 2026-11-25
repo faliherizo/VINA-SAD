@@ -69,4 +69,22 @@ class AnomaliesDePlanificationTest {
         assertThat(anomalie.intervenant()).isEmpty();
         assertThat(anomalie.autre()).isEmpty();
     }
+
+    @Test
+    @DisplayName("ADR-0109 : l'empreinte d'une anomalie est stable d'un passage à l'autre et distingue nature, "
+            + "intervenant et autre occurrence")
+    void empreinte() {
+        UUID occurrence = new UUID(1, 1);
+        Anomalie libre = new Anomalie(occurrence, Nature.NON_ASSIGNEE, null, null);
+        Anomalie chezA = new Anomalie(occurrence, Nature.CHEVAUCHEMENT, Optional.of("inf.a"), Optional.of(new UUID(1, 2)));
+
+        assertThat(libre.empreinte()).isEqualTo(new Anomalie(occurrence, Nature.NON_ASSIGNEE, Optional.empty(),
+                Optional.empty()).empreinte()).hasSize(36);
+        assertThat(java.util.Set.of(libre.empreinte(), chezA.empreinte(),
+                new Anomalie(occurrence, Nature.CHEVAUCHEMENT, Optional.of("inf.b"), Optional.of(new UUID(1, 2)))
+                        .empreinte(),
+                new Anomalie(occurrence, Nature.CHEVAUCHEMENT, Optional.of("inf.a"), Optional.of(new UUID(1, 3)))
+                        .empreinte(),
+                new Anomalie(new UUID(1, 9), Nature.NON_ASSIGNEE, null, null).empreinte())).hasSize(5);
+    }
 }

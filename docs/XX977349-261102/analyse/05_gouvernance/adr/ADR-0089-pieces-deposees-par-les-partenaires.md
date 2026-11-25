@@ -29,7 +29,9 @@ le partage avec les partenaires, le partenaire dépose un fichier avec un titre.
 
 Le fichier est soumis au port **`AnalyseurDeFichiers`**. L'implémentation livrée par défaut
 (`AnalyseurDeFichiersNonBranche`) répond `NON_ANALYSE` et n'invente aucun verdict; l'écran affiche « Antivirus : non
-analysé ». Un verdict `MENACE` interdirait l'acceptation.
+analysé ». Un verdict `MENACE` interdirait l'acceptation. **Précisé par ADR-0094** : le port est devenu transversal
+(contexte `antivirus`), un adaptateur ClamAV le réalise sur configuration, et une menace — ou un fichier non analysé
+si la règle de la plateforme le refuse — est refusée dès la réception au lieu d'entrer en quarantaine.
 
 Le contenu va **en quarantaine** : chiffré par la clé de l'établissement, rangé à l'entrepôt des documents de l'usager
 sous l'identifiant du dépôt (il part donc avec lui à sa destruction), sans aucune pièce du dossier qui le désigne.

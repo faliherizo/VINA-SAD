@@ -80,7 +80,7 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Renommer, pour votre établissement seulement, les écrans et les menus de l'interface — le nom d'un menu, d'une entrée et la phrase qui la précise —, en français comme en anglais. Le texte livré avec la plateforme reste la référence : on peut toujours y revenir."
+          "texte": "Renommer, pour votre établissement seulement, les écrans et les menus de l'interface — le nom d'un menu, d'une entrée et la phrase qui la précise, le titre, les boutons et les intitulés des écrans passés aux clés (accueil, demandes de services, services rendus, en-tête), le nom des niveaux d'alerte —, en français comme en anglais. Le texte livré avec la plateforme reste la référence : on peut toujours y revenir. Chacun choisit la langue de son interface par le bouton « English » ou « Français » de l'en-tête; un libellé non traduit s'affiche en français."
         },
         {
           "titre": "Trouver un libellé",
@@ -250,6 +250,58 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/incidents",
+      "titre": "Incidents d'exploitation",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Lire, mois par mois, les incidents de la plateforme que la supervision a signalés : c'est la rubrique « incidents significatifs » du rapport d'exploitation."
+        },
+        {
+          "titre": "D'où viennent les incidents",
+          "texte": "Alertmanager envoie chaque alerte déclenchée puis résolue; Télésoin la consigne sans rien effacer. Une alerte répétée reste un seul incident."
+        },
+        {
+          "titre": "Lire le mois",
+          "texte": "Choisir le mois, puis « Afficher ». Le tableau donne le nombre d'incidents par gravité, ceux en cours, les délais dépassés et le plus long rétablissement."
+        },
+        {
+          "titre": "Délais",
+          "texte": "Seuls P1 et P2 ont un délai de rétablissement en heures d'horloge (3 h). Pour P3 et P4, aucun délai n'est calculé tant que les heures de soutien ne sont pas fixées."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/billetterie",
+      "titre": "Billetterie du soutien",
+      "pourQui": "Soutien de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Traiter les demandes de soutien de tous les établissements et celles que la supervision ouvre pour une alerte P1 ou P2 : qualifier, prendre en charge, commenter, résoudre, fermer."
+        },
+        {
+          "titre": "Lire la file",
+          "texte": "Chaque demande montre son numéro de référence, son état, sa priorité et ses échéances de prise en charge et de résolution; une échéance dépassée est signalée en toutes lettres."
+        },
+        {
+          "titre": "Qualifier et prendre en charge",
+          "texte": "Choisir le niveau de priorité (Contrat 10.19.01), puis « Prendre en charge » : c'est le retour d'appel qui arrête le délai de réponse; le délai de résolution commence alors."
+        },
+        {
+          "titre": "Commenter et résoudre",
+          "texte": "Un commentaire public est lu par le demandeur; cocher « Note interne » pour une note qu'il ne lira pas. « Résoudre » exige la correction ou le contournement appliqué."
+        },
+        {
+          "titre": "Délais",
+          "texte": "Les cibles sont celles du Devis 14.1 et du Contrat 10.19.03, comptées en heures de soutien (8 h à 17 h, jours ouvrables, hors jours fériés) ou à l'horloge pour les urgences; une cible non fixée n'est pas calculée."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/evenements-de-securite",
       "titre": "Événements de sécurité (exploitation)",
       "pourQui": "Exploitation de la plateforme",
@@ -382,6 +434,30 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/demandes-de-soutien",
+      "titre": "Demandes de soutien",
+      "pourQui": "Personnel de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Demander de l'aide au soutien de la plateforme, obtenir un numéro de référence et suivre la demande jusqu'à sa fermeture."
+        },
+        {
+          "titre": "Ouvrir une demande",
+          "texte": "Choisir la catégorie et la gravité perçue, écrire un objet et décrire le problème, sans aucun renseignement de santé. Le numéro de référence (SOU-AAAA-NNNNNN) s'affiche aussitôt : le citer au téléphone."
+        },
+        {
+          "titre": "Suivre",
+          "texte": "La liste montre l'état, la priorité attribuée par le soutien et les échéances de prise en charge et de résolution. « Suivre » ouvre l'historique et permet d'ajouter un commentaire."
+        },
+        {
+          "titre": "Rouvrir ou fermer",
+          "texte": "Une demande résolue se ferme d'un clic quand le problème est réglé, ou se rouvre avec un motif s'il revient."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/soutien",
       "titre": "Accès de soutien",
       "pourQui": "Administration de l'établissement",
@@ -437,6 +513,34 @@
         {
           "titre": "En cas de difficulté",
           "texte": "« Accès refusé » : l'accès a expiré, a été révoqué, ou ne couvre pas cette lecture; faites une nouvelle demande. Seule la personne qui a demandé l'accès peut l'utiliser."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/lecture-analytique",
+      "titre": "Lecture analytique (exploitation)",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Ouvrir et révoquer les comptes PostgreSQL de lecture des vues analytiques d'un établissement. Un compte ne lit que les vues pseudonymisées du schéma « analytique » de son établissement — jamais une table, jamais un autre établissement —, directement dans la base ou par le flux OData (Power BI, Excel)."
+        },
+        {
+          "titre": "Ouvrir un compte",
+          "texte": "Choisissez l'établissement, nommez l'usage (par exemple « powerbi »), puis « Ouvrir le compte ». L'établissement doit d'abord avoir activé le paramètre « accesEnLectureAnalytique » du module « rapports »."
+        },
+        {
+          "titre": "Remettre le mot de passe",
+          "texte": "Le mot de passe s'affiche une seule fois, avec le nom du compte, le schéma et l'adresse du flux OData. Remettez-le par un canal sûr, puis « J'ai remis le mot de passe ». Il n'est conservé nulle part : perdu, on révoque le compte et on en ouvre un autre."
+        },
+        {
+          "titre": "Révoquer",
+          "texte": "« Révoquer » retire aussitôt la connexion et l'accès aux vues, même pour une session déjà ouverte. Le compte reste au registre, révoqué ; son nom ne se réattribue pas."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Opération refusée » : l'accès en lecture n'est pas activé par l'établissement, ou un compte de ce nom existe déjà — nommez un autre usage. Chaque ouverture et chaque révocation sont versées au journal de l'établissement."
         }
       ]
     }

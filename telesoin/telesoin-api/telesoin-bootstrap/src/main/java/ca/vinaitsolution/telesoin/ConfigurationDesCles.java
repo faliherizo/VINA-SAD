@@ -2,6 +2,10 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.cles.ChiffrerAuRepos;
 import ca.vinaitsolution.telesoin.application.cles.GererLesCles;
+import ca.vinaitsolution.telesoin.application.cles.SelsAuCoffre;
+import ca.vinaitsolution.telesoin.application.evaluation.SelUniqueDeDeveloppement;
+import ca.vinaitsolution.telesoin.domain.cles.DepotSelsEnveloppes;
+import ca.vinaitsolution.telesoin.domain.cles.SelsDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.cles.RegistreDesCles;
 import ca.vinaitsolution.telesoin.domain.cles.ServiceDeCles;
@@ -22,6 +26,9 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 
 /**
  * Service de clés et chiffrement au repos (Devis 16.8, 16.10, 22.4; ADR-0060).
@@ -67,6 +74,44 @@ public class ConfigurationDesCles {
     @Bean
     public GererLesCles gererLesCles(ServiceDeCles service, RegistreDesCles registre, Clock horloge) {
         return new GererLesCles(service, registre, horloge, UUID::randomUUID);
+    }
+
+    /** Le sel de pseudonymisation au coffre, un par établissement (Devis 16.10; ADR-0101). */
+    @Bean
+    public SelsAuCoffre selsAuCoffre(ServiceDeCles service, DepotSelsEnveloppes depot, GererLesCles cles,
+                                     Clock horloge) {
+        return new SelsAuCoffre(new SelsAuCoffre.Dependances(service, depot, cles, new SecureRandom()), horloge);
+    }
+
+    /**
+     * Le sel que lisent les extractions : celui du coffre dès qu'un coffre est configuré, et toujours en production;
+     * le sel unique de développement sinon (ADR-0101).
+     */
+    @Bean
+    @Primary
+    public SelsDePseudonymisation selsDePseudonymisation(SelsAuCoffre auCoffre,
+                                                         @Value("${telesoin.cles.coffre:}") String coffre,
+                                                         @Value("${telesoin.evaluation.sel-pseudonymisation:}")
+                                                         String selDeDeveloppement, Environment environnement) {
+        return choisirLesSels(auCoffre, coffre != null && !coffre.isBlank(), selDeDeveloppement,
+                environnement.acceptsProfiles(Profiles.of("prod")));
+    }
+
+    /**
+     * La variable du sel n'est qu'un repli de développement : en production elle fait refuser le démarrage, car un
+     * sel tenu hors du coffre se lit dans l'environnement du conteneur et ne se renouvelle ni ne se détruit.
+     */
+    static SelsDePseudonymisation choisirLesSels(SelsAuCoffre auCoffre, boolean coffreConfigure,
+                                                 String selDeDeveloppement, boolean production) {
+        boolean selFourni = selDeDeveloppement != null && !selDeDeveloppement.isBlank();
+        if (production && selFourni) {
+            throw new IllegalStateException("TELESOIN_SEL_PSEUDONYMISATION n'est admise qu'en développement : en "
+                    + "production, le sel de pseudonymisation est au coffre de clés (ADR-0101). Retirez la variable.");
+        }
+        if (coffreConfigure || production || !selFourni) {
+            return auCoffre;
+        }
+        return new SelUniqueDeDeveloppement(selDeDeveloppement);
     }
 
     @Bean

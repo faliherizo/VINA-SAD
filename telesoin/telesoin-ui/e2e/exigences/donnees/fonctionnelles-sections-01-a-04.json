@@ -240,7 +240,7 @@
     },
     {
       "id": "3.7", "titre": "Pièces jointes au dossier", "statut": "partielle",
-      "reste": "Stockage réel (QR-19); conservation par catégorie; analyse antivirus à l'entrepôt.",
+      "reste": "Stockage réel (QR-19); conservation par catégorie; antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, D-11, ADR-0094).",
       "cas": [
         { "id": "EF-3.7-1", "titre": "un format non permis est refusé", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/sante",
           "valeurs": { "type": "Document clinique", "titre": "Résumé de sortie", "fichier": "plaie.jpg" },
@@ -375,7 +375,7 @@
     },
     {
       "id": "4.8", "titre": "Signature, approbation, cosignature", "statut": "partielle",
-      "reste": "Niveau de signature LCCJTI non décidé; démonstration sur la pile réelle.",
+      "reste": "Niveau de signature LCCJTI non décidé (sceau VinaSign : cachet de plateforme horodaté); démonstration de l'écran sur la pile réelle.",
       "cas": [
         { "id": "EF-4.8-1", "titre": "l'autrice signe la version de plan", "compte": "intervenant", "chemin": "/plans-d-intervention",
           "valeurs": { "motDePasse": "Telesoin2026!" },
@@ -390,7 +390,10 @@
         { "id": "EF-4.8-4", "titre": "une règle de signature se publie avec son motif", "compte": "administration", "chemin": "/signatures/regles",
           "valeurs": { "type": "fiche-de-formulaire", "role": "PILOTAGE", "motif": "Les évaluations sont approuvées par le pilotage" },
           "attendus": { "version": "approbation par le rôle « Pilotage clinique »" },
-          "refus": "Indiquez le motif du changement" }
+          "refus": "Indiquez le motif du changement" },
+        { "id": "EF-4.8-5", "titre": "une version signée se vérifie : empreinte recalculée, sceaux VinaSign horodatés", "compte": "intervenant", "chemin": "/plans-d-intervention",
+          "valeurs": { "version": "Lire la version 1" },
+          "attendus": { "integre": "Contenu intact : l’empreinte recalculée est celle qui a été signée.", "sceau": "Signature par Julie Tremblay — sceau valide (VinaSign)", "horodatage": "horodaté par une autorité tierce", "niveau": "niveau CAdES-B-T" } }
       ]
     },
     {

@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test;
  *   <li><strong>cycle de vie</strong> — des états dont les transitions sont codées; ils relèvent des
  *       workflows configurables (US-208, DYN-08);</li>
  *   <li><strong>à migrer</strong> — une liste qu'un établissement devrait pouvoir administrer; elle
- *       deviendra un référentiel (US-203), ou des rôles dynamiques pour {@code Role} (US-204).</li>
+ *       deviendra un référentiel (US-203). Vide depuis ADR-0108 : toute nouvelle entrée relève le
+ *       plafond, ce que le cliquet refuse.</li>
  * </ul>
  *
  * <p>Une énumération nouvelle et non classée fait échouer la construction : c'est à son auteur de
@@ -49,6 +50,8 @@ class ListesMetierArchitectureTest {
             Map.entry("objetconnecte/DecodeurZclIasZone.TypeDeZone", "norme Zigbee ZCL IAS Zone"),
             Map.entry("objetconnecte/ModeleAppareil.StatutCommercial", "état du catalogue fabricant"),
             Map.entry("rapport/TypeRapport", "chaque rapport est une requête codée"),
+            // ADR-0098 : chaque nature est un prédicat SQL codé par l'adaptateur de lecture analytique.
+            Map.entry("analytique/NatureDeColonne", "natures des colonnes des vues analytiques, déduites du type en base"),
             Map.entry("evaluation/JeuDeDonnees", "chaque jeu d'extraction est une requête codée"),
             Map.entry("identite/SecondFacteur.Etat", "sécurité de l'authentification"),
             // ADR-0025 : décisions de sécurité, non des listes de l'établissement.
@@ -65,6 +68,11 @@ class ListesMetierArchitectureTest {
             Map.entry("servicerendu/ModeDeConfirmation", "stratégies de confirmation codées (critère 7.6); l'établissement"
                     + " choisit celles qu'il offre"),
             Map.entry("servicerendu/NatureDEcart", "écarts calculés par le rapprochement (critère 7.4)"),
+            // ADR-0103 : preuves des mécanismes de confirmation, décidées par le calcul ou par l'appareil.
+            Map.entry("servicerendu/ConstatDePosition", "constat de la géolocalisation, calculé ou déclaré par "
+                    + "l'appareil (critère 7.6)"),
+            Map.entry("servicerendu/QualiteDuSignataire", "qui signe la confirmation : l'usager ou son représentant, "
+                    + "écrit dans le récapitulatif scellé (critère 7.6)"),
             // ADR-0051 : l'état d'une intervention se dérive (occurrence, participants, dernier constat); rien ne
             // le saisit, et les natures constatées restent celles du référentiel « statut-de-realisation ».
             Map.entry("servicerendu/EtatDeLIntervention", "états dérivés par le suivi des interventions (critère "
@@ -77,10 +85,32 @@ class ListesMetierArchitectureTest {
                     + " partenaire, lu pour dire à chacun ce qui lui est adressé"),
             Map.entry("partenaire/NatureDAvis", "faits que le portail reconnaît et date pour aviser le partenaire"
                     + " (critère 8.6)"),
-            // ADR-0089 : le verdict que l'analyseur antivirus rend, lu par le code pour permettre ou interdire
-            // l'acceptation; aucun établissement n'y ajoute de valeur.
-            Map.entry("partenaire/EtatDAnalyse", "verdicts de l'analyse antivirus d'une pièce déposée par un "
-                    + "partenaire : non analysé, sain ou menace (critère 8.4)"),
+            // ADR-0096 : portées d'échange exigées par annotation sur chaque point d'entrée de l'API externe, et motifs
+            // codés d'un jeton refusé, versés au journal technique seulement; aucun établissement n'y ajoute de valeur.
+            Map.entry("clientexterne/ScopeDEchange", "portées de l'API d'échange externe, une par famille de points "
+                    + "d'entrée qui l'exigent (critères 8.4 et 19.2, ADR-0096)"),
+            Map.entry("clientexterne/JetonRefuse.Motif", "motifs codés du refus d'un jeton externe, lus par le "
+                    + "journal technique (ADR-0096)"),
+            // ADR-0095 : canaux, plateformes, sujets et issues de livraison des notifications poussées; chacun est lu
+            // par un adaptateur ou un texte fixé dans le code (aucun texte libre, aucun renseignement de santé).
+            Map.entry("notification/Canal", "canal d'envoi d'une notification : un adaptateur codé par canal "
+                    + "(dans l'application, mobile) (ADR-0095)"),
+            Map.entry("notification/JetonDAppareil.Plateforme", "plateforme de l'appareil dont la passerelle connaît "
+                    + "le jeton (ADR-0095)"),
+            Map.entry("notification/SujetDeNotification", "sujets dont le texte poussé est fixé par le code, sans "
+                    + "renseignement de santé (critères 6.5 et 6.7, ADR-0095)"),
+            Map.entry("notification/TentativeDeLivraison.Issue", "issues d'une tentative de livraison lues par le "
+                    + "relais pour reprendre ou abandonner (ADR-0095)"),
+            // ADR-0109 : issues d'un reçu de la passerelle mobile, déduites de son code d'erreur public.
+            Map.entry("notification/ReleveDuRecu.Issue", "issues d'un reçu de la passerelle, déduites de son contrat "
+                    + "public; l'appareil inconnu retire le jeton (ADR-0109)"),
+            // ADR-0089, ADR-0094 : le verdict que l'analyseur antivirus rend, lu par le code pour admettre ou
+            // refuser un fichier; aucun établissement n'y ajoute de valeur.
+            Map.entry("antivirus/EtatDAnalyse", "verdicts de l'analyse antivirus d'un fichier reçu : non analysé, "
+                    + "sain ou menace (critères 3.7 et 8.4)"),
+            // ADR-0094 : les deux seules issues d'un fichier non analysé, lues par le contrôle à la réception.
+            Map.entry("antivirus/RegleDesFichiersNonAnalyses", "refuser ou accepter en le signalant : la règle de "
+                    + "configuration d'un fichier que l'analyseur n'a pas pu analyser (ADR-0094)"),
             Map.entry("partenaire/FormatDePieceDeposee", "liste blanche des formats qu'un partenaire peut déposer, "
                     + "reconnus par le code à leurs premiers octets (critère 8.4)"),
             Map.entry("continuite/NatureDeCharge", "nature de la charge d'un intervenant, une par module qui offre "
@@ -222,7 +252,27 @@ class ListesMetierArchitectureTest {
             // étape exige (rôle, présence) se configure par la règle versionnée, non par ces listes.
             Map.entry("signature/Etape", "signature de l'auteur, cosignature, approbation : l'ordre imposé par le"
                     + " code (DossierDeSignature); ce que chacune exige se configure par la règle de signature"),
-            Map.entry("signature/Issue", "accordée ou refusée : un refus clôt le circuit (DossierDeSignature)"));
+            Map.entry("signature/Issue", "accordée ou refusée : un refus clôt le circuit (DossierDeSignature)"),
+            // ADR-0100 : vocabulaire fixé par le Contrat et par Alertmanager, non par l'établissement.
+            Map.entry("incident/GraviteDIncident", "priorités P1 à P4 du Contrat 10.19.03, dont le code tire la cible"
+                    + " de rétablissement; portées par l'étiquette « gravite » des règles versionnées"),
+            Map.entry("incident/EtatDuSignal", "déclenchée ou résolue : les deux états d'une alerte d'Alertmanager"),
+            // ADR-0105 : vocabulaire du Contrat 10.19 et du processus de soutien du fournisseur, commun à tous les
+            // établissements — la file du soutien les lit tous ensemble.
+            Map.entry("billetterie/PrioriteDeSoutien", "niveaux 1 à 4 du Contrat 10.19.01, dont le code tire les"
+                    + " urgences (10.19.02) et les cibles réglées par priorité"),
+            Map.entry("billetterie/CategorieDeDemande", "catégories de la qualification du processus de soutien du"
+                    + " fournisseur (12 § 1), communes à la plateforme; « incident » est posée par la supervision"),
+            Map.entry("billetterie/NatureDeLEvenement", "faits de l'historique d'une demande, chacun posé par un geste"
+                    + " codé (BilletDeSoutien) et rejoué pour en déduire l'état"),
+            // ADR-0108 : migrations partielles. Ce qu'un établissement règle est administré; les valeurs que le
+            // code d'autorisation ou de priorisation désigne restent codées.
+            Map.entry("partage/Role", "rôles de départ que désignent les décisions d'autorisation codées"
+                    + " (exigerPermission en repli, licences, super-administration); les rôles de l'établissement"
+                    + " — nom, permissions, portée — sont administrés (DYN-04, RoleDEtablissement, /roles)"),
+            Map.entry("alerte/NiveauAlerte", "quatre niveaux ordonnés que les règles d'alerte communes désignent"
+                    + " et que la file trie en base (priorisation clinique, avis 10.1); libellés (clés alerte.niveau.*)"
+                    + " et délais de prise en charge (paramètres du module telesurveillance) administrés"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("servicerendu/ServiceRendu.Situation", "en vigueur, remplacée, en attente ou refusée : se"
@@ -230,6 +280,8 @@ class ListesMetierArchitectureTest {
             Map.entry("plateforme/EtatDeLaNote", "brouillon, puis publiée et figée : la publication se décide par le"
                     + " code (NoteDeVersion.publier) avant la date d'effet (ADR-0038)"),
             Map.entry("alerte/EtatAlerte", "US-208"),
+            Map.entry("notification/EnvoiDeNotification.Etat", "à livrer, livré ou abandonné : se déduit des "
+                    + "tentatives du relais (ADR-0095)"),
             Map.entry("demande/NatureDeDemande", "natures que lit le code; les états d'une demande sont ceux du "
                     + "cycle de vie configuré par l'établissement (DYN-08, ADR-0029)"),
             Map.entry("demande/StatutDOrientation", "proposée puis une réponse unique, dont l'acceptation seule "
@@ -300,17 +352,17 @@ class ListesMetierArchitectureTest {
                     + " sa décision (ADR-0036), jamais saisie"),
             Map.entry("soutien/SituationDeLAcces", "situation d'un accès de soutien calculée de ses décisions et de"
                     + " l'horloge (ADR-0037), jamais saisie : l'expiration n'est le geste de personne"),
+            Map.entry("billetterie/EtatDuBillet", "état d'une demande de soutien déduit de son historique (ADR-0105),"
+                    + " jamais saisi : chaque fait exige l'état où il survient"),
+            Map.entry("incident/RespectDeLaCible", "position d'un incident au regard de la cible de sa gravité,"
+                    + " calculée de ses instants et de l'horloge (ADR-0100), jamais saisie"),
             Map.entry("signature/EtatDeSignature", "état calculé des actes d'un document et de la règle figée à"
                     + " sa signature (ADR-0041), jamais saisi"),
             Map.entry("plan/SituationDeLaVersion", "situation calculée par les dates d'entrée en vigueur des"
                     + " versions d'un plan (ADR-0030), jamais saisie"));
 
     /** Ne fait que raccourcir : migrer une liste, c'est la retirer d'ici et baisser le plafond. */
-    private static final Map<String, String> A_MIGRER = Map.ofEntries(
-            Map.entry("partage/Role", "US-204 — rôles dynamiques"),
-            Map.entry("alerte/NiveauAlerte", "US-203 — attributs rangDeGravite, délai de prise en charge et"
-                    + " prioritaire; préalable : rattacher les règles d'alerte à l'établissement — regle_alerte est"
-                    + " commune (MPOC, IC), et une règle commune ne peut désigner la valeur d'un établissement"));
+    private static final Map<String, String> A_MIGRER = Map.of();
 
     /**
      * 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention »;
@@ -324,9 +376,11 @@ class ListesMetierArchitectureTest {
      * {@code FamilleAppareil} et {@code SerieDeQuestions} ont été reclassées techniques (catalogue de
      * modèles décodés, gabarits de contenu); {@code TypeBeneficiaire} est devenue le référentiel
      * « type-de-beneficiaire » à attribut titreDuCorrespondant (Liquibase 068), et
-     * {@code NiveauDePreoccupation} a été reclassée technique (sortie de l'aide à l'interprétation).
+     * {@code NiveauDePreoccupation} a été reclassée technique (sortie de l'aide à l'interprétation);
+     * {@code Role} et {@code NiveauAlerte} ont été reclassées techniques après migration partielle
+     * (ADR-0108) : libellés, délais et rôles de l'établissement administrés, valeurs sémantiques codées.
      */
-    private static final int PLAFOND_A_MIGRER = 2;
+    private static final int PLAFOND_A_MIGRER = 0;
 
     private static Set<String> enumerationsDuDomaine() throws IOException {
         Set<String> trouvees = new TreeSet<>();
@@ -363,7 +417,10 @@ class ListesMetierArchitectureTest {
     @DisplayName("la liste des énumérations à migrer ne s'allonge pas")
     void cliquet() {
         assertThat(A_MIGRER).as("plafond des listes métier encore en dur").hasSizeLessThanOrEqualTo(PLAFOND_A_MIGRER);
-        assertThat(TECHNIQUES.keySet()).doesNotContainAnyElementsOf(A_MIGRER.keySet());
-        assertThat(CYCLES_DE_VIE.keySet()).doesNotContainAnyElementsOf(A_MIGRER.keySet());
+        // Disjonction, et non doesNotContainAnyElementsOf : la liste à migrer est vide depuis ADR-0108.
+        assertThat(java.util.Collections.disjoint(TECHNIQUES.keySet(), A_MIGRER.keySet()))
+                .as("une énumération à migrer n'est pas aussi technique").isTrue();
+        assertThat(java.util.Collections.disjoint(CYCLES_DE_VIE.keySet(), A_MIGRER.keySet()))
+                .as("une énumération à migrer n'est pas aussi un cycle de vie").isTrue();
     }
 }

@@ -83,7 +83,9 @@ Reste : la liste des mécanismes attendus (signature de l'usager, géolocalisati
 | EF-7.6-2 | pilote | `RENCONTRE` à confirmer | « Saisie administrative a posteriori », « Réalisé » sans provenance; puis avec | **Refus** « … cite sa provenance… »; puis « Saisie administrative a posteriori par pilote.clinique · provenance : <texte> » |
 | EF-7.6-3 | partenaire | Visite d'un mandat, type qui confirme les services (simulée) | Depuis le portail, « Confirmer la visite… » | Seul « Confirmation par le partenaire » est offert |
 | EF-7.6-4 | intervenant | `RENCONTRE`, non assignée | Ouvrir l'occurrence | **Refus** : « Aucun mécanisme de confirmation ne vous est offert pour cette occurrence. » |
-| EF-7.6-5 | — | — | — | **NA** : signature de l'usager, géolocalisation, appel — non livrés, liste à décider (Q-7.6) |
+| EF-7.6-5 | pilote | `VISITE`, mécanismes à preuve activés | « Appel de confirmation à l'usager » sans détail, puis complet | **Refus** tant que l'appel n'est pas décrit; puis « joint : Sophie Boucher » à la version |
+| EF-7.6-6 | intervenant | `VISITE`, mécanismes à preuve activés | « Signature de l'usager », nom tapé, sans nom puis avec | **Refus** « Écrivez le nom de qui signe. »; puis « Signée par Sophie Boucher (l'usager), nom tapé. » |
+| EF-7.6-7 | intervenant | `VISITE`, mécanismes à preuve activés | « Confirmation géolocalisée sur place », sans position, puis en refusant de la partager | **Refus** « Relevez votre position »; puis « Position non partagée » à la version |
 
 ## Section 8 — Partenaires
 
@@ -126,7 +128,7 @@ Reste : règle d'intégration des pièces déposées et **antivirus réel** (D-1
 | EF-8.4-2 | partenaire puis intervenant | Mandat en cours | Le partenaire envoie un message vide, puis un message; l'équipe le lit et répond; le partenaire lit la réponse | **Refus** « Un message porte un texte. »; message lu par l'équipe; réponse « Établissement — inf.tremblay » au portail |
 | EF-8.4-3 | partenaire puis pilote | Disponibilité de 3 places | Déclarer une période passée; puis du 24 au 30 nov., 0 place; le pilotage ouvre la fiche | **Refus** « … pour aujourd'hui ou plus tard. »; puis période listée; au répertoire, disponibilité du jour lisible |
 | EF-8.4-4 | partenaire puis intervenant | Mandat en cours | Déposer un exécutable renommé `.pdf`; puis un PDF; l'équipe le verse au dossier | **Refus** « … PDF, JPEG et PNG… »; puis « (en quarantaine) », « Antivirus : non analysé »; versée : « (acceptée et versée au dossier) » |
-| EF-8.4-5 | — | — | — | **NA** : antivirus réel et API d'échange de système à système (dépendent de l'organisme) |
+| EF-8.4-5 | — | — | — | **NA** : antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, ADR-0094) et API d'échange de système à système (émetteur de jetons de l'organisme) |
 
 ### 8.5 🟡 Le partenaire confirme les services et signale écarts ou événements
 Reste : un service reconnu n'entre pas encore dans les services rendus ni dans la facturation (Q-7.6, règles des ententes).
@@ -196,7 +198,7 @@ Reste : détail offert par le seul rapport des délais; pas de filtre par progra
 | EF-11.2-4 | pilote | idem | « Voir le détail » d'une ligne | Détail ouvert et focalisé, demande liée à sa fiche |
 
 ### 11.3 🟡 Dictionnaire de données et exploitation autonome
-Reste : démonstration avec l'outil de BI de l'organisme; choix vues / entrepôt / exports (Q-11.3); comptes de lecture.
+Livré (ADR-0098) : comptes de lecture, flux OData, constructeur de rapports — éprouvés par `scenarios/exploitation-autonome-des-donnees.spec.ts`. Reste : démonstration avec l'outil de BI de l'organisme; choix des trois paramètres d'activation (D-08).
 
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
@@ -263,7 +265,7 @@ Défauts de l'application révélés et corrigés en chemin :
 | 7.3 | ✅ | EF-7.3-1 à 4 | ✅ réussi |
 | 7.4 | ✅ | EF-7.4-1 à 3 | ✅ réussi |
 | 7.5 | ✅ | EF-7.5-1 à 3 | ✅ réussi |
-| 7.6 | 🟡 | EF-7.6-1 à 4, EF-7.6-5 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 7.6 | ✅ | EF-7.6-1 à 7 | ✅ réussi |
 | 8.1 | ✅ | EF-8.1-1 à 4 | ✅ réussi |
 | 8.2 | 🟡 | EF-8.2-1 à 4 | ✅ réussi |
 | 8.3 | 🟡 | EF-8.3-1 à 4 | ✅ réussi |

@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from './configuration';
 import { intercepteurErreurs } from './intercepteurs';
-import { LibellesDeLInterface, interpoler } from './libelles';
+import { LibellesDeLInterface, interpoler, libellesDeLEcran } from './libelles';
 import { Notifications } from './notifications';
 
 /** Libellés de l'interface surchargés par l'établissement (critère 1.2, ADR-0087). */
@@ -14,6 +14,8 @@ describe('Libellés de l’interface', () => {
   const adresse = urlApi('/api/interface/libelles');
 
   beforeEach(() => {
+    localStorage.removeItem('telesoin.langue');
+    document.documentElement.lang = 'fr';
     TestBed.configureTestingModule({
       providers: [provideHttpClient(withInterceptors([intercepteurErreurs])), provideHttpClientTesting()],
     });
@@ -21,14 +23,18 @@ describe('Libellés de l’interface', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('telesoin.langue');
+    document.documentElement.lang = 'fr';
+  });
 
   it('montre le libellé livré tant que le serveur n’a rien dit, puis la surcharge de l’établissement', async () => {
     expect(libelles.libelle('navigation.administration.libelle', 'Administration')).toBe('Administration');
 
     const lecture = libelles.charger();
     const requete = http.expectOne(adresse);
-    expect(requete.request.headers.get('Accept-Language')).toBe(document.documentElement.lang || 'fr');
+    expect(requete.request.headers.get('Accept-Language')).toBe('fr');
     requete.flush({ 'navigation.administration.libelle': 'Gestion' });
     await lecture;
 
@@ -58,5 +64,70 @@ describe('Libellés de l’interface', () => {
       environnement: 'démonstration',
     })).toBe('Environnement de démonstration');
     expect(interpoler('{{a}} et {{b}}', { a: 'un' })).toBe('un et {{b}}');
+  });
+
+  it('choisir l’anglais : demandé au serveur, retenu, et annoncé par la page une fois servi (ADR-0108)', async () => {
+    expect(libelles.langueChoisie()).toBe('fr');
+    expect(libelles.langueServie()).toBe('fr');
+
+    const choix = libelles.choisirLaLangue('en');
+    const requete = http.expectOne(adresse);
+    expect(requete.request.headers.get('Accept-Language')).toBe('en');
+    expect(libelles.langueChoisie()).toBe('en');
+    expect(libelles.langueServie()).withContext('rien n’est encore servi en anglais').toBe('fr');
+    expect(document.documentElement.lang).toBe('fr');
+    requete.flush({ 'ecran.accueil.titre': 'Hello' });
+    await choix;
+
+    expect(libelles.langueServie()).toBe('en');
+    expect(document.documentElement.lang).toBe('en');
+    expect(localStorage.getItem('telesoin.langue')).toBe('en');
+    expect(libelles.libelle('ecran.accueil.titre', 'Bonjour')).toBe('Hello');
+    expect(libelles.libelle('ecran.inconnue.titre', 'Repli français')).withContext('clé absente : le livré').toBe('Repli français');
+
+    libelles.oublier();
+    expect(libelles.langueServie()).toBe('fr');
+    expect(document.documentElement.lang).toBe('fr');
+    expect(libelles.langueChoisie()).withContext('le choix survit à la déconnexion').toBe('en');
+  });
+
+  it('si la lecture en anglais échoue, la page reste annoncée en français, avec ses libellés livrés', async () => {
+    const choix = libelles.choisirLaLangue('en');
+    http.expectOne(adresse).flush('panne', { status: 503, statusText: 'Indisponible' });
+    await choix;
+
+    expect(libelles.langueServie()).toBe('fr');
+    expect(document.documentElement.lang).toBe('fr');
+    expect(libelles.libelle('ecran.accueil.titre', 'Bonjour')).toBe('Bonjour');
+  });
+
+  it('la langue retenue sert dès la création du service', async () => {
+    localStorage.setItem('telesoin.langue', 'en');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const neuf = TestBed.inject(LibellesDeLInterface);
+    const autreHttp = TestBed.inject(HttpTestingController);
+
+    expect(neuf.langueChoisie()).toBe('en');
+    const lecture = neuf.charger();
+    const requete = autreHttp.expectOne(adresse);
+    expect(requete.request.headers.get('Accept-Language')).toBe('en');
+    requete.flush({});
+    await lecture;
+    autreHttp.verify();
+    http = autreHttp;
+  });
+
+  it('libellesDeLEcran : la clé de l’écran, sa valeur livrée en repli, ses paramètres', async () => {
+    const t = TestBed.runInInjectionContext(() =>
+      libellesDeLEcran({ 'ecran.essai.titre': 'Titre', 'ecran.essai.compte': '{{n}} élément(s)' } as const),
+    );
+    expect(t('ecran.essai.titre')).toBe('Titre');
+    expect(t('ecran.essai.compte', { n: '3' })).toBe('3 élément(s)');
+
+    const lecture = libelles.charger();
+    http.expectOne(adresse).flush({ 'ecran.essai.titre': 'Title' });
+    await lecture;
+    expect(t('ecran.essai.titre')).toBe('Title');
   });
 });

@@ -370,6 +370,14 @@ const declarees: Routes = [
       ),
   },
   {
+    // Critère 11.3 (ADR-0098) : composer, enregistrer et exporter des rapports sur les vues analytiques.
+    path: 'constructeur-de-rapports',
+    title: 'Constructeur de rapports — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/rapports/constructeur-de-rapports').then((module) => module.ConstructeurDeRapports),
+  },
+  {
     // Critère 11.4 (ADR-0034) : le dictionnaire des interventions et des services.
     path: 'dictionnaire-des-interventions',
     title: 'Dictionnaire des interventions et des services — VINA TÉLÉSOIN',
@@ -498,6 +506,14 @@ const declarees: Routes = [
       import('./fonctionnalites/libelles/libelles-de-l-interface').then((module) => module.LibellesDeLInterface),
   },
   {
+    // Critères 8.4 et 19.2 (ADR-0096) : les systèmes partenaires admis à l'API d'échange externe.
+    path: 'clients-externes',
+    title: 'Clients de l’API externe — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/clients-externes/clients-externes').then((module) => module.ClientsExternes),
+  },
+  {
     // Critère 1.3 — paramètres distincts par territoire ou unité administrative (ADR-0024).
     path: 'parametres-locaux',
     title: 'Paramètres par territoire — VINA TÉLÉSOIN',
@@ -579,6 +595,14 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/soutien/soutien').then((module) => module.Soutien),
   },
   {
+    // Devis 14.1, 14.2 — demandes de soutien numérotées, suivies jusqu'à leur fermeture (ADR-0105).
+    path: 'demandes-de-soutien',
+    title: 'Demandes de soutien — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/billetterie/demandes-de-soutien').then((module) => module.DemandesDeSoutien),
+  },
+  {
     // Critère 16.19 — calendrier de conservation, gels et épurations approuvées avec rapport (ADR-0036).
     path: 'conservation',
     title: 'Conservation et épuration — VINA TÉLÉSOIN',
@@ -644,6 +668,34 @@ const declarees: Routes = [
     loadComponent: () =>
       import('./fonctionnalites/evenements-de-securite/exploitation-securite').then(
         (module) => module.ExploitationSecurite,
+      ),
+  },
+  {
+    // Critère 11.3 (ADR-0098) : comptes PostgreSQL de lecture analytique, ouverts et révoqués par l'exploitation.
+    path: 'exploitation/lecture-analytique',
+    title: 'Lecture analytique (exploitation) — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/exploitation/lecture-analytique').then((module) => module.LectureAnalytique),
+  },
+  {
+    // Devis 13.8, 14.4 — rapport d'exploitation : incidents reçus de la supervision (ADR-0100).
+    path: 'exploitation/incidents',
+    title: 'Incidents d’exploitation — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/exploitation/incidents-exploitation').then(
+        (module) => module.IncidentsExploitation,
+      ),
+  },
+  {
+    // Devis 14.2, 13.8 — file du soutien de la plateforme : qualifier, prendre en charge, résoudre (ADR-0105).
+    path: 'exploitation/billetterie',
+    title: 'Billetterie du soutien — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/billetterie/billetterie-exploitation').then(
+        (module) => module.BilletterieExploitation,
       ),
   },
   {

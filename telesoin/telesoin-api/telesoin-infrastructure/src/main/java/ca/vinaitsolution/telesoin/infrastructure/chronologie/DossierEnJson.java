@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.chronologie.ElementDeChronologie;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueExclue;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
+import ca.vinaitsolution.telesoin.infrastructure.pdf.DocumentPdfA;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -25,8 +26,8 @@ final class DossierEnJson {
     static final String FORMAT_RUBRIQUE = "telesoin-dossier-usager/rubrique/1";
     static final String FORMAT_MANIFESTE = "telesoin-dossier-usager/manifeste/1";
     static final String FORMAT_D_ARCHIVAGE = "Non confirmé par l'établissement (question 3.8 : PDF/A, FHIR ou CDA). "
-            + "Le document lisible est un PDF à police incorporée, non validé PDF/A; le contenu structuré est un JSON "
-            + "propre à Télésoin, ni FHIR ni CDA.";
+            + "Le document lisible est un " + DocumentPdfA.PROFIL + " : police incorporée, profil de couleur sRGB, "
+            + "métadonnées XMP; le contenu structuré est un JSON propre à Télésoin, ni FHIR ni CDA.";
     static final String CONVENTIONS = "JSON UTF-8 sans BOM. Instants en ISO 8601, temps universel (UTC); dates "
             + "civiles en AAAA-MM-JJ. Valeur absente = null. Éléments et modifications du plus ancien au plus récent.";
     static final List<String> LIMITES = List.of(

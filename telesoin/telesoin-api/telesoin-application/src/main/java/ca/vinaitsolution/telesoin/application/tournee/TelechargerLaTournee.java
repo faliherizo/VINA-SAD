@@ -2,7 +2,9 @@ package ca.vinaitsolution.telesoin.application.tournee;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaTournee.VueDossier;
+import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaTournee.VueArret;
 import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaTournee.VuePaquet;
+import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaTournee.VueTrajet;
 import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaTournee.VueVisite;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
@@ -12,18 +14,22 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.tournee.DossierDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.DossiersAVisiter;
+import ca.vinaitsolution.telesoin.domain.tournee.ItineraireDuJour;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.TrajetDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisitesDeLIntervenant;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -43,9 +49,9 @@ public class TelechargerLaTournee {
     private final CalendrierDesEtablissements calendrier;
     private final Function<IdentifiantEtablissement, ReglesDeLaTournee> regles;
 
-    /** Ce que la tournée lit des autres modules, toujours par un port. */
+    /** Ce que la tournée lit des autres modules, toujours par un port; l'itinéraire du jour vient des routes. */
     public record Lectures(VisitesDeLIntervenant visites, DossiersAVisiter dossiers, OccurrencesDeTerrain occurrences,
-                           ListesDeTerrain listes) {
+                           ListesDeTerrain listes, ItineraireDuJour itineraire) {
     }
 
     public TelechargerLaTournee(Lectures lectures, CalendrierDesEtablissements calendrier,
@@ -73,7 +79,32 @@ public class TelechargerLaTournee {
                 reglesDuJour.expiration(maintenant),
                 visites.stream().map(visite -> vue(contexte, visite)).toList(),
                 usagersVisites.stream().map(dossiers::get).filter(Objects::nonNull).map(TelechargerLaTournee::vue)
-                        .toList(), lectures.listes().listes(contexte));
+                        .toList(), lectures.listes().listes(contexte), trajet(contexte, aujourdHui, visites));
+    }
+
+    /**
+     * Le trajet d'aujourd'hui pour la carte (critère 6.4, ADR-0104), réduit aux visites non annulées du jour que le
+     * paquet emporte : la carte ne montre rien que la liste ne montre déjà.
+     */
+    private VueTrajet trajet(ContexteAutorisation contexte, LocalDate aujourdHui, List<VisiteDeTournee> visites) {
+        Set<UUID> emportees = visites.stream().filter(visite -> !visite.annulee())
+                .filter(visite -> visite.jour().equals(aujourdHui)).map(VisiteDeTournee::occurrence)
+                .collect(Collectors.toSet());
+        if (emportees.isEmpty()) {
+            return null;
+        }
+        return lectures.itineraire().de(contexte, aujourdHui).flatMap(trajet -> trajet.restreintA(emportees))
+                .map(trajet -> vue(aujourdHui, trajet)).orElse(null);
+    }
+
+    private static VueTrajet vue(LocalDate jour, TrajetDeTournee trajet) {
+        List<VueArret> arrets = new ArrayList<>();
+        for (TrajetDeTournee.Arret arret : trajet.arrets()) {
+            arrets.add(new VueArret(arret.occurrence().toString(), arrets.size() + 1, arret.lieu().latitude(),
+                    arret.lieu().longitude()));
+        }
+        return new VueTrajet(jour, trajet.depart().latitude(), trajet.depart().longitude(), arrets,
+                trajet.trace().orElse(null));
     }
 
     private VueVisite vue(ContexteAutorisation contexte, VisiteDeTournee visite) {

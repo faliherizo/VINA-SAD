@@ -15,7 +15,7 @@ describe('Pièces jointes au dossier', () => {
   const piece: VuePiece = {
     identifiant: 'p-1', categorie: 'c-1', libelleCategorie: 'Document clinique', titre: 'Résumé de sortie',
     nomDuFichier: 'resume.pdf', typeDuContenu: 'application/pdf', taille: 2048, deposeePar: 'inf.tremblay',
-    deposeeLe: '2027-03-01T15:00:00Z', retiree: false, retireePar: null, retireeLe: null, motifRetrait: null,
+    deposeeLe: '2027-03-01T15:00:00Z', analyse: 'SAIN', detailDeLAnalyse: 'ClamAV : aucune menace détectée.', retiree: false, retireePar: null, retireeLe: null, motifRetrait: null,
   };
   const valeurs = [
     { id: 'c-1', code: 'DOCUMENT_CLINIQUE', libelle: 'Document clinique', active: true, parent: null, attributs: { formats: 'DOCUMENTS' } },
@@ -55,6 +55,18 @@ describe('Pièces jointes au dossier', () => {
     expect(racine().textContent).toContain('3.0 Mo');
     expect(racine().querySelector('form')).toBeNull();
     expect(bouton('Retirer')).toBeUndefined();
+  });
+
+  it('ADR-0094 : chaque pièce dit le verdict de l’antivirus; une pièce non analysée le signale en texte', async () => {
+    demarrer(false);
+    http.expectOne(adresse).flush([piece, { ...piece, identifiant: 'p-2', analyse: 'NON_ANALYSE',
+      detailDeLAnalyse: 'Service antivirus indisponible : Connection refused' }]);
+    await stabiliser();
+    const pieces = racine().querySelectorAll('.piece');
+    expect(pieces[0].textContent).toContain('Antivirus : aucune menace détectée — ClamAV : aucune menace détectée.');
+    expect(pieces[0].textContent).not.toContain('Non analysée');
+    expect(pieces[1].textContent).toContain('Antivirus : non analysé — Service antivirus indisponible');
+    expect(pieces[1].querySelector('.ts-badge')?.textContent).toContain('Non analysée');
   });
 
   it('un dossier sans pièce le dit', async () => {

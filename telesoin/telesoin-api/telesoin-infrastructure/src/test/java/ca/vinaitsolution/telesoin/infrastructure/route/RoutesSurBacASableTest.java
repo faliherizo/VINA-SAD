@@ -3,12 +3,15 @@ package ca.vinaitsolution.telesoin.infrastructure.route;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.planification.ContratDuMoteurDItineraires;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
+import ca.vinaitsolution.telesoin.domain.route.Polyligne;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.RaisonDeNonAffectation;
+import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.file.Files;
@@ -35,13 +38,10 @@ import org.testcontainers.utility.DockerImageName;
  * le réseau routier réel de Rimouski (OpenStreetMap), VROOM pour la tournée. Deux intervenantes, des visites à
  * domicile avec fenêtres et compétences, un verrou, une visite impossible.
  */
-@DisplayName("Routes sur le bac à sable OSRM + VROOM (critères 6.1, 6.2, 6.7)")
-class RoutesSurBacASableTest {
+@DisplayName("Routes sur le bac à sable OSRM + VROOM (critères 6.1, 6.2, 6.3, 6.7) — contrat du moteur d'itinéraires")
+class RoutesSurBacASableTest extends ContratDuMoteurDItineraires {
 
-    private static final Coordonnees CLSC = new Coordonnees(48.4489, -68.5230);
-    private static final Coordonnees NAZARETH = new Coordonnees(48.4300, -68.5400);
     private static final Coordonnees POINTE_AU_PERE = new Coordonnees(48.4550, -68.4800);
-    private static final Coordonnees SACRE_COEUR = new Coordonnees(48.4400, -68.5100);
     private static final Coordonnees LE_BIC = new Coordonnees(48.3700, -68.6900);
     private static final IdentifiantValeur SOINS_DE_PLAIE = new IdentifiantValeur(UUID.randomUUID());
     private static final IdentifiantValeur INHALOTHERAPIE = new IdentifiantValeur(UUID.randomUUID());
@@ -50,6 +50,7 @@ class RoutesSurBacASableTest {
     private static GenericContainer<?> osrm;
     private static GenericContainer<?> vroom;
     private static MatriceOsrm matrices;
+    private static TraceOsrm traces;
     private static OptimiseurVroom optimiseur;
 
     @BeforeAll
@@ -70,7 +71,9 @@ class RoutesSurBacASableTest {
         osrm.start();
         vroom.start();
         HttpClient client = HttpClient.newHttpClient();
-        matrices = new MatriceOsrm(URI.create("http://" + osrm.getHost() + ":" + osrm.getMappedPort(5000)), client);
+        URI itineraires = URI.create("http://" + osrm.getHost() + ":" + osrm.getMappedPort(5000));
+        matrices = new MatriceOsrm(itineraires, client);
+        traces = new TraceOsrm(itineraires, client);
         optimiseur = new OptimiseurVroom(URI.create("http://" + vroom.getHost() + ":" + vroom.getMappedPort(3000)),
                 client);
     }
@@ -79,6 +82,24 @@ class RoutesSurBacASableTest {
     static void arreter() {
         vroom.stop();
         osrm.stop();
+    }
+
+    @Override
+    protected MatriceDeDeplacements.Calcul matrices() {
+        return matrices;
+    }
+
+    @Override
+    protected TraceDeRoute.Calcul traces() {
+        return traces;
+    }
+
+    @Test
+    @DisplayName("le tracé suit les rues : bien plus de points que de passages, et plus long que la ligne droite")
+    void traceSurLeReseau() {
+        TraceDeRoute trace = traces.par(List.of(CLSC, LE_BIC, CLSC)).orElseThrow();
+        assertThat(trace.points()).hasSizeGreaterThan(20);
+        assertThat(Polyligne.decoder(trace.polyligne())).isEqualTo(trace.points());
     }
 
     private static ProblemeDeRoutes.Ressource infirmiere(String compte, Set<IdentifiantValeur> competences) {
@@ -95,7 +116,7 @@ class RoutesSurBacASableTest {
 
     @Test
     @DisplayName("la matrice suit le réseau routier : distances non nulles et asymétriques, plus longues qu'à vol d'oiseau")
-    void matrice() {
+    void matriceSurLeReseau() {
         MatriceDeDeplacements matrice = matrices.entre(List.of(CLSC, NAZARETH, LE_BIC));
         assertThat(matrice.taille()).isEqualTo(3);
         assertThat(matrice.duree(0, 0)).isZero();

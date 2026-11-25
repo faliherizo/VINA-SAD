@@ -347,9 +347,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
         }
-        // Lot G (089) : le service rendu part avec son usager, versions, tâches et décisions comprises.
+        // Lot G (089) : le service rendu part avec son usager, versions, tâches et décisions comprises; ADR-0103
+        // (143) : la preuve de sa confirmation aussi.
         for (String table : java.util.List.of("service_rendu", "service_rendu_version", "service_rendu_tache",
-                "decision_correction_service")) {
+                "decision_correction_service", "preuve_de_confirmation")) {
             assertThat(lignes(table, "usager_id", vise)).as("service rendu détruit, verrous compris : " + table)
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isPositive();
@@ -388,7 +389,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .as("la compétence d'un intervenant ne nomme aucun usager").isEqualTo(2);
         // Lot A4 (087) : les signatures de l'usager partent avec lui, verrous compris; la règle, qui ne nomme
         // personne, reste.
-        for (String table : java.util.List.of("document_signe", "acte_de_signature")) {
+        for (String table : java.util.List.of("document_signe", "acte_de_signature", "sceau_de_signature")) {
             assertThat(lignes(table, "usager_id", vise)).as("signature détruite : " + table).isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
         }
@@ -464,6 +465,13 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             jdbc.update("insert into surcharge_de_libelle (identifiant, etablissement, cle, langue, valeur, auteur, "
                     + "saisie_a) values (?, ?, 'navigation.administration.libelle', 'fr', 'Gestion', 'essai', now())",
                     UUID.randomUUID(), etablissement.code());
+            // Critères 8.4 et 19.2 (137) : un client de l'API externe et sa révocation, effacés avec l'établissement.
+            UUID client = UUID.randomUUID();
+            jdbc.update("insert into client_externe (identifiant, etablissement, identifiant_de_client, compte, scopes, "
+                    + "liaison_au_certificat, enregistre_par, enregistre_le) values (?, ?, ?, 'svc', "
+                    + "'telesoin.demandes.lire', false, 'essai', now())", client, etablissement.code(), "client-" + client);
+            jdbc.update("insert into revocation_client_externe (client_id, etablissement, revoque_par, revoque_le, motif) "
+                    + "values (?, ?, 'essai', now(), 'essai')", client, etablissement.code());
         }
         // DYN-05 : l'établissement qui finit vit à l'heure de Kiritimati (UTC+14), un jour d'avance sur Toronto.
         ZoneId kiritimati = ZoneId.of("Pacific/Kiritimati");
@@ -476,6 +484,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(volumes(fin).get("role_version")).isPositive();
         assertThat(volumes(fin).get("incompatibilite_permissions")).isOne();
         assertThat(volumes(fin).get("surcharge_de_libelle")).isOne();
+        assertThat(volumes(fin).get("client_externe")).isOne();
+        assertThat(volumes(fin).get("revocation_client_externe")).isOne();
         String corps = """
                 {"portee":"ETABLISSEMENT","donneePar":"Jean Roy, directeur des ressources informationnelles","recueLe":"%s","finDuContrat":"%s"}
                 """.formatted(LocalDate.now(ZoneId.of("America/Toronto")), LocalDate.now(ZoneId.of("America/Toronto")).minusDays(5));
@@ -717,8 +727,12 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot A4 (087) : règles et actes de signature; les signatures partent avec l'usager ou
                         // l'établissement, les règles avec l'établissement seulement.
                         "regle_de_signature", "document_signe", "acte_de_signature",
+                        // ADR-0093 (134) : sceaux électroniques des actes, partis avec l'usager ou l'établissement.
+                        "sceau_de_signature",
                         // Lot G (089) : services rendus, leurs versions, tâches et décisions, en ajout seul.
                         "service_rendu", "service_rendu_version", "service_rendu_tache", "decision_correction_service",
+                        // ADR-0103 (143) : preuves des confirmations, parties avec l'usager ou l'établissement.
+                        "preuve_de_confirmation",
                         // Lot E4 (091) : attributions de cas et leurs fins, en ajout seul.
                         "attribution_de_cas", "fin_attribution_de_cas",
                         // Lot I (092) : répertoire des partenaires en versions, ententes, comptes rattachés, mandats,
@@ -799,7 +813,19 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // effacés avec l'établissement seulement.
                         "piece_visee_par_destruction", "element_efface_d_epuration",
                         // Critère 16.19 (132, ADR-0092) : dossiers archivés, effacés avec l'usager ou l'établissement.
-                        "element_archive");
+                        "element_archive",
+                        // Critères 6.5 et 6.7 (136, ADR-0095) : journal des livraisons, effacé avec l'établissement.
+                        "livraison_de_notification",
+                        // Critères 8.4 et 19.2 (137, ADR-0096) : clients de l'API externe et révocations, en ajout
+                        // seul; effacés avec l'établissement seulement (ils ne nomment aucun usager).
+                        "client_externe", "revocation_client_externe",
+                        // Critère 16.10 (142, ADR-0101) : versions enveloppées du sel de pseudonymisation, effacées
+                        // avec l'établissement (la destruction de la clé maîtresse les rendait déjà illisibles).
+                        "sel_de_pseudonymisation",
+                        // Devis 14.1 (145, ADR-0105) : demandes de soutien, effacées avec l'établissement.
+                        "billet_de_soutien", "evenement_de_billet",
+                        // Devis 13.8 (140, ADR-0100) : registre de la plateforme, hors des données d'un établissement.
+                        "signal_d_alerte");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -817,8 +843,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'ciblages_des_types_de_plan_en_ajout_seul', 'brouillon_de_note_clos_fige', "
                 + "'invitations_au_portail_en_ajout_seul', 'pieces_jointes_en_ajout_seul', 'routes_en_ajout_seul', "
                 + "'interfaces_en_ajout_seul', 'doublons_en_ajout_seul', 'facturation_en_ajout_seul', "
-                + "'partages_de_pieces_en_ajout_seul', 'archives_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(38).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'partages_de_pieces_en_ajout_seul', 'archives_en_ajout_seul', "
+                + "'livraisons_en_ajout_seul', 'sels_de_pseudonymisation_en_ajout_seul', 'billetterie_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(41).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

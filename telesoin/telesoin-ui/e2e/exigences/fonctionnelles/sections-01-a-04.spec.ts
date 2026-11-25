@@ -1178,6 +1178,15 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
       .toContainText(attendu(cas, 'version'));
     await verifierLEtat(page, cas, 'règle publiée');
   },
+  'EF-4.8-5': async (page, cas) => {
+    await lireLePti(page);
+    await bouton(page, valeur(cas, 'version')).click();
+    await bouton(panneauDeSignature(page), 'Vérifier la signature').click();
+    for (const cle of ['integre', 'sceau', 'horodatage', 'niveau']) {
+      await expect(panneauDeSignature(page)).toContainText(attendu(cas, cle));
+    }
+    await verifierLEtat(page, cas, 'signature vérifiée');
+  },
 
   // 4.9 — Outils selon profession et contexte
   'EF-4.9-1': async (page, cas) => {

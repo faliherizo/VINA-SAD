@@ -260,3 +260,27 @@ databaseChangeLog:
       file: db/changelog/132-archivage-semi-actif.sql
   - include:
       file: db/changelog/133-gardes-inter-etablissements.sql
+  - include:
+      file: db/changelog/134-sceaux-electroniques-des-signatures.sql
+  - include:
+      file: db/changelog/135-analyse-antivirus-des-pieces-jointes.sql
+  - include:
+      file: db/changelog/136-notifications-poussees.sql
+  - include:
+      file: db/changelog/137-clients-de-l-api-externe.sql
+  - include:
+      file: db/changelog/139-exploitation-autonome-des-donnees.sql
+  - include:
+      file: db/changelog/140-registre-des-incidents.sql
+  - include:
+      file: db/changelog/141-consignation-du-dossier-de-sante.sql
+  - include:
+      file: db/changelog/142-sel-de-pseudonymisation-au-coffre.sql
+  - include:
+      file: db/changelog/143-preuves-de-confirmation.sql
+  - include:
+      file: db/changelog/144-trace-des-routes.sql
+  - include:
+      file: db/changelog/145-billetterie-du-soutien.sql
+  - include:
+      file: db/changelog/148-recus-de-livraison.sql

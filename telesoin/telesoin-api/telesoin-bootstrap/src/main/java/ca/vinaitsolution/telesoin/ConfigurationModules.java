@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
+import ca.vinaitsolution.telesoin.application.alerte.DelaisDePriseEnCharge;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.modele.CiblesDesModeles;
 import ca.vinaitsolution.telesoin.application.modele.GererLesModeles;
@@ -12,6 +13,8 @@ import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
 import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
+import ca.vinaitsolution.telesoin.domain.notification.Canal;
+import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
@@ -23,6 +26,7 @@ import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanifica
 import ca.vinaitsolution.telesoin.application.servicerendu.ReglesDesServicesRendusDeLEtablissement;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PositionALaConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.charge.ReferentielsDesCharges;
@@ -54,6 +58,7 @@ import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesModulesDuTenant;
 import ca.vinaitsolution.telesoin.application.plateforme.SynchroniserLeCatalogue;
 import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
+import ca.vinaitsolution.telesoin.domain.analytique.ActivationAnalytique;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotCatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
@@ -93,8 +98,10 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
+                // ADR-0094 : l'analyse antivirus des fichiers reçus sert les pièces jointes et les pièces déposées
+                // par les partenaires; elle est du socle, comme le chiffrement.
                 Set.of("tenant", "journal", "plateforme", "securite", "donnees", "cles", "cyclevie", "documentation",
-                        "soutien", "libelle"), true)
+                        "soutien", "libelle", "antivirus", "notification", "incident", "billetterie"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "gouvernance-ia.choisir-moteur", "evenements-securite.consulter",
                         "evenements-securite.observer",
@@ -105,8 +112,12 @@ public class ConfigurationModules {
                         // Devis 15.3 (ADR-0038) : réservée à l'exploitation, comme l'activation des modules.
                         "notes-de-version.rediger",
                         // Critère 1.2 (ADR-0087) : les libellés de l'interface, surchargés par l'établissement.
-                        "libelles.administrer")
-                .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
+                        "libelles.administrer",
+                        // Devis 14.1, 14.2 (ADR-0105) : ouvrir et suivre ses demandes de soutien, ou toutes celles de
+                        // l'établissement; les traiter est réservé au soutien de la plateforme.
+                        "billetterie.demander", "billetterie.suivre", "billetterie.traiter")
+                .avecParametres(avecLesCanauxDesNotifications(
+                        ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
                         // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une
                         // trace pourrait glisser entre deux passages sans jamais être comptée.
@@ -120,7 +131,18 @@ public class ConfigurationModules {
                         ChampDeConfiguration.entier("soutienDureeMaximaleHeures", 1, 72, 8),
                         // DYN-05 — calendrier de l'établissement : dates d'effet des paramètres et
                         // bornes du journal. Le défaut est celui de la plateforme (telesoin.fuseau-horaire).
-                        ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto"));
+                        ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto")));
+    }
+
+    /**
+     * Critères 6.5 et 6.7 (ADR-0095) : par quels canaux part chaque sujet de notification — un booléen par sujet et
+     * par canal (p. ex. notificationTourneeModifieeMobile), au défaut du sujet —, ajoutés aux autres paramètres.
+     */
+    private static ChampDeConfiguration[] avecLesCanauxDesNotifications(ChampDeConfiguration... autres) {
+        return java.util.stream.Stream.concat(java.util.Arrays.stream(autres),
+                java.util.Arrays.stream(SujetDeNotification.values()).flatMap(sujet -> java.util.Arrays.stream(
+                        Canal.values()).map(canal -> ChampDeConfiguration.booleen(sujet.parametre(canal),
+                        sujet.diffuseParDefaut(canal))))).toArray(ChampDeConfiguration[]::new);
     }
 
     /**
@@ -293,7 +315,14 @@ public class ConfigurationModules {
                                 ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee
                                         .PARAMETRE_TOLERANCE, 0, 240,
                                 ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee
-                                        .TOLERANCE_PAR_DEFAUT)))
+                                        .TOLERANCE_PAR_DEFAUT),
+                                // Critère 6.7 (ADR-0109) : jusqu'où, en jours, la veille de l'agenda regarde. Un
+                                // mois au plus : au-delà, les interventions sont trop loin pour être replanifiées.
+                                ChampDeConfiguration.entier(
+                                        ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification
+                                                .PARAMETRE_HORIZON, 1, 31,
+                                        ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification
+                                                .HORIZON_PAR_DEFAUT)))
                         .toArray(ChampDeConfiguration[]::new));
     }
 
@@ -308,17 +337,24 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleServicesRendus() {
         List<ChampDeConfiguration> parametres = new java.util.ArrayList<>();
         java.util.Arrays.stream(ModeDeConfirmation.values())
-                .forEach(mode -> parametres.add(ChampDeConfiguration.booleen(mode.parametre(), true)));
+                .forEach(mode -> parametres.add(ChampDeConfiguration.booleen(mode.parametre(), mode.offertParDefaut())));
         java.util.Arrays.stream(NatureDeRealisation.values()).filter(nature -> !nature.estEntierementRealise())
                 .forEach(nature -> parametres.add(ChampDeConfiguration.booleen(nature.parametre(),
                         nature.exigeUneJustificationParDefaut())));
         parametres.add(ChampDeConfiguration.entier(ReglesDesServicesRendusDeLEtablissement.TOLERANCE, 0, 240,
                 ReglesDesServicesRendus.TOLERANCE_PAR_DEFAUT));
+        // ADR-0103 : la tolérance de la confirmation géolocalisée, en mètres.
+        parametres.add(ChampDeConfiguration.entier(ReglesDesServicesRendusDeLEtablissement.TOLERANCE_DE_GEOLOCALISATION,
+                PositionALaConfirmation.TOLERANCE_MINIMALE, PositionALaConfirmation.TOLERANCE_MAXIMALE,
+                PositionALaConfirmation.TOLERANCE_PAR_DEFAUT));
         return DescripteurDeModule.declarer(ReglesDesServicesRendusDeLEtablissement.MODULE, VERSION,
                         Set.of("organisation", "usager", "planification"), Set.of("servicerendu"), false)
                 .avecPermissions("services.consulter", "services.confirmer", "services.saisir",
                         "corrections.proposer", "corrections.approuver", "ecarts.consulter",
                         "services.confirmer-pour-un-partenaire",
+                        // ADR-0103 : les trois mécanismes à preuve de la question 7.6, chacun permis par profil.
+                        "services.recueillir-la-signature-de-l-usager", "services.confirmer-par-geolocalisation",
+                        "services.consigner-un-appel-de-confirmation",
                         // Lot E5 (critères 5.6 et 3.5, ADR-0051) : suivre les interventions et leur état dérivé.
                         "interventions.suivre")
                 .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
@@ -376,9 +412,12 @@ public class ConfigurationModules {
      */
     @Bean
     public DescripteurDeModule modulePartenaires() {
-        return DescripteurDeModule.declarer("partenaires", VERSION, Set.of("demandes"), Set.of("partenaire"), false)
+        return DescripteurDeModule.declarer("partenaires", VERSION, Set.of("demandes"),
+                        // Critères 8.4 et 19.2 (ADR-0096) : l'API d'échange externe sert les partenaires, par leurs
+                        // comptes de service.
+                        Set.of("partenaire", "clientexterne"), false)
                 .avecPermissions("repertoire.consulter", "repertoire.gerer", "comptes.rattacher", "mandats.consulter",
-                        "mandats.gerer", "portail.utiliser")
+                        "mandats.gerer", "portail.utiliser", "clients-externes.gerer")
                 .avecReferentiels(ReferentielsDesPartenaires.TYPE, ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT);
     }
 
@@ -425,7 +464,10 @@ public class ConfigurationModules {
                 // Devis 2.7, 5.5 — la réassignation d'une tâche est toujours tracée; le motif est
                 // exigé par défaut, et l'établissement qui fait circuler ses tâches au fil des quarts
                 // peut le rendre facultatif.
-                .avecParametres(ChampDeConfiguration.booleen(MotifDeReassignation.PARAMETRE, true));
+                .avecParametres(java.util.stream.Stream.concat(
+                        java.util.stream.Stream.of(ChampDeConfiguration.booleen(MotifDeReassignation.PARAMETRE, true)),
+                        // ADR-0108 : délai de prise en charge de chaque niveau d'alerte, réglé par l'établissement.
+                        DelaisDePriseEnCharge.champs().stream()).toArray(ChampDeConfiguration[]::new));
     }
 
     /**
@@ -494,10 +536,17 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule moduleRapports() {
         return DescripteurDeModule.declarer("rapports", VERSION, Set.of("objets-connectes"),
-                Set.of("rapport", "volumetrie", "evaluation"), false)
+                Set.of("rapport", "volumetrie", "evaluation", "analytique"), false)
                 .avecPermissions("rapports.consulter", "rapports.produire", "donnees.extraire", "volumetrie.consulter",
                         // Critères 11.2 et 11.3 (ADR-0034) : détail nominatif, partage des vues, dictionnaire.
-                        "detail.consulter", "vues.partager", "dictionnaire.consulter");
+                        "detail.consulter", "vues.partager", "dictionnaire.consulter",
+                        // Critère 11.3 (ADR-0098) : le constructeur de rapports sur les vues analytiques.
+                        "analytique.construire")
+                // Critère 11.3 (ADR-0098) : les trois mécanismes d'exploitation autonome, chacun choisi par
+                // l'établissement, éteints par défaut.
+                .avecParametres(ChampDeConfiguration.booleen(ActivationAnalytique.ACCES_EN_LECTURE, false),
+                        ChampDeConfiguration.booleen(ActivationAnalytique.FLUX_ODATA, false),
+                        ChampDeConfiguration.booleen(ActivationAnalytique.CONSTRUCTEUR, false));
     }
 
     /*

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.piecejointe;
 
+import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -12,7 +13,8 @@ import java.util.UUID;
 /**
  * Un document, une photo ou un autre média joint au dossier d'un usager (critère 3.7, ADR-0061). Son contenu,
  * chiffré par la clé de l'établissement, vit à l'entrepôt de documents; ici, ce qui le décrit et le prouve : sa
- * catégorie, son format reconnu, sa taille, son empreinte SHA-256, qui l'a déposé et quand.
+ * catégorie, son format reconnu, sa taille, son empreinte SHA-256, qui l'a déposé, quand, et ce qu'en a dit
+ * l'analyse antivirus à la réception (ADR-0094) — une menace n'entre jamais au dossier.
  *
  * <p>Une pièce ne se modifie pas : elle se retire, avec un motif, et reste conservée comme le dossier — jusqu'à sa
  * destruction avec lui.
@@ -47,13 +49,14 @@ public record PieceJointe(UUID identifiant, IdentifiantEtablissement etablisseme
         }
     }
 
-    /** Qui a déposé la pièce, et quand. */
-    public record Depot(String par, Instant le) {
+    /** Qui a déposé la pièce, quand, et le verdict de l'analyse antivirus faite à sa réception (ADR-0094). */
+    public record Depot(String par, Instant le, Analyse analyse) {
 
         public Depot {
             if (par == null || par.isBlank() || le == null) {
                 throw new RegleMetierViolee("Une pièce jointe nomme qui l'a déposée, et quand.");
             }
+            Objects.requireNonNull(analyse, "analyse");
         }
     }
 
@@ -80,11 +83,14 @@ public record PieceJointe(UUID identifiant, IdentifiantEtablissement etablisseme
 
     /**
      * Dépose une pièce : le format reconnu doit être accepté par la catégorie, active, et la taille ne pas dépasser
-     * la sienne.
+     * la sienne. Une menace détectée par l'antivirus n'entre jamais au dossier.
      */
     public static PieceJointe deposer(UUID identifiant, IdentifiantEtablissement etablissement,
                                       IdentifiantUsager usager, CategorieDePieceJointe categorie, String titre,
                                       Fichier fichier, Depot depot) {
+        if (depot.analyse().estUneMenace()) {
+            throw new RegleMetierViolee("L'analyse antivirus a détecté une menace : ce fichier n'entre pas au dossier.");
+        }
         if (!categorie.estActive()) {
             throw new RegleMetierViolee("« %s » n'est plus une catégorie active.".formatted(categorie.libelle()));
         }

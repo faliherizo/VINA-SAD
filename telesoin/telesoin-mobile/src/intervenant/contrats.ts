@@ -38,6 +38,30 @@ export interface PaquetDeTournee {
   readonly dossiers: readonly DossierDeTournee[];
   /** Listes de la saisie; absentes d'un serveur antérieur au lot F complet. */
   readonly listes?: ListesDeSaisie | null;
+  /**
+   * La route planifiée d'aujourd'hui pour la carte (critère 6.4, ADR-0104); `null` si la personne n'a pas été routée,
+   * absente d'un serveur antérieur.
+   */
+  readonly trajet?: TrajetDeTournee | null;
+}
+
+/** Une visite de la route, à son rang (1 : la première), localisée à l'adresse déjà emportée avec elle. */
+export interface ArretDeTrajet {
+  readonly occurrence: string;
+  readonly rang: number;
+  readonly latitude: number;
+  readonly longitude: number;
+}
+
+/** La route du jour : départ, visites dans l'ordre, et tracé par les rues. */
+export interface TrajetDeTournee {
+  /** Jour local de l'établissement, « 2026-11-20 ». */
+  readonly jour: string;
+  readonly departLatitude: number;
+  readonly departLongitude: number;
+  readonly arrets: readonly ArretDeTrajet[];
+  /** Polyligne encodée de précision 5; `null` si une visite du tracé n'est pas emportée, ou sans tracé. */
+  readonly trace: string | null;
 }
 
 /** Une valeur de référentiel proposée à la saisie. */

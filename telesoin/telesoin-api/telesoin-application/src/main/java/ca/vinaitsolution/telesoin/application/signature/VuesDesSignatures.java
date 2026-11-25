@@ -62,4 +62,23 @@ public final class VuesDesSignatures {
     /** Les règles de l'établissement, et les rôles qu'une règle peut exiger. */
     public record VueDesRegles(LocalDate aujourdHui, List<VueDuType> types, List<VueRole> roles) {
     }
+
+    /**
+     * Le sceau d'un acte accordé, vérifié contre l'empreinte du contenu relu (ADR-0093).
+     *
+     * @param fournisseur absent pour un acte consigné avant les sceaux électroniques
+     * @param valide vrai seulement si le fournisseur atteste la signature intacte sur l'empreinte recalculée
+     */
+    public record VueDuSceau(Etape etape, String nom, String fournisseur, Instant scelleLe, String scelleLeLocal,
+                             boolean horodate, boolean valide, String signataire, Instant horodatage,
+                             String horodatageLocal, String niveau) {
+    }
+
+    /**
+     * La vérification de la signature d'un document : l'empreinte figée à la signature, celle du contenu relu, et le
+     * verdict de chaque sceau.
+     */
+    public record VueDeLaVerification(String empreinteSignee, String empreinteRecalculee, boolean contenuIntegre,
+                                      List<VueDuSceau> sceaux, String fuseau) {
+    }
 }

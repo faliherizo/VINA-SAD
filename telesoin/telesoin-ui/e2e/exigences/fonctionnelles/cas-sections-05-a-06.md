@@ -160,7 +160,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.3-1 | pilote | Plan optimisé | Lire le schéma et le tableau | Schéma « Schéma des routes » (image nommée); tableau de séquence avec trajet (min) et distance (km) |
 | EF-6.3-2 | pilote | Plan optimisé, téléphone 390 px | Lire le tableau | Le tableau reste lisible sans débordement ni recouvrement (contrôlé à chaque état, quatre largeurs) |
-| EF-6.3-3 | — | — | **Non applicable** | Motif : fond de carte absent — tuiles à héberger au Canada (service cartographique à fixer) |
+| EF-6.3-3 | — | — | **Non applicable** | Motif : hébergement au Canada du fond de carte non démontré (E-11); le fond auto-hébergé et les tracés sont éprouvés par `scenarios/carte-des-routes.spec.ts` (ADR-0097, ADR-0104) |
 
 ## 6.4 Horaire, route et renseignements transmis à l'intervenant — 🟡
 
@@ -168,7 +168,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.4-1 | intervenant | Horaire et visites de la semaine | Ouvrir `/agenda` | La visite porte son usager, ses heures et « Attention — consignes de sécurité en vigueur » avec la consigne |
 | EF-6.4-2 | intervenant | Horaire type | Ouvrir `/mon-horaire` | Son horaire de la semaine et son port d'attache |
-| EF-6.4-3 | — | — | **Non applicable** | Motif : la **route** (cartographie, lot H) n'est pas transmise, et « Ma tournée » est un écran de l'application mobile à démontrer sur appareil réel |
+| EF-6.4-3 | — | — | **Non applicable** | Motif : la route et sa carte sont transmises à « Ma tournée » (ADR-0104), mais la démonstration sur appareil réel exige une construction native signée (E-21) |
 
 ## 6.5 Réaffectation rapide — 🟡
 
@@ -177,7 +177,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 | EF-6.5-1 | pilote | Plan optimisé | « Appliquer aux assignations » sans motif (inactif); puis motif « Absence de l'intervenant » et précision | « 2 intervention(s) réaffectée(s), 3 avis envoyé(s) »; conjointe « à réaffecter à la main » |
 | EF-6.5-2 | pilote, puis intervenant | Plan appliqué | L'intervenante ouvre `/agenda`, lit son avis, en prend connaissance | « Intervention qui vous est confiée — 2026-11-24 à 10 h 00 », motif lisible; « 2 avis à lire » puis « 1 avis à lire » |
 | EF-6.5-3 | pilote | Plan optimisé | Relancer avec le motif « Absence imprévue » | « Version 2 — Réaffectation » |
-| EF-6.5-4 | — | — | **Non applicable** | Motif : avis non poussé hors de l'application (notification mobile à décider) et plan produit sur bac à sable |
+| EF-6.5-4 | — | — | **Non applicable** | Motif : avis poussé sur l'appareil réel — passerelle mobile éprouvée sur simulateur seulement (E-16, E-21); l'envoi poussé est éprouvé par `scenarios/notifications-poussees.spec.ts` |
 
 ## 6.6 Route planifiée, route exécutée, motifs des écarts — 🟡
 
@@ -194,7 +194,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.7-1 | pilote | Semaine de l'équipe | « Relever les anomalies » | « Aucune route n'a pu accueillir l'intervention — L'adresse … n'a pas pu être localisée. »; chevauchement de inf.tremblay; « 2 anomalie(s). » |
 | EF-6.7-2 | intervenant | — | Tenter `/routes` | **Refus** : les routes et leurs anomalies ne lui sont pas offertes |
-| EF-6.7-3 | — | — | **Non applicable** | Motif : notification **poussée** au répartiteur (canal à décider, ADR-0072) |
+| EF-6.7-3 | — | — | **Non applicable** | Motif : anomalie relevée hors du calcul d'un plan — la veille périodique de l'agenda (ADR-0109) est un traitement planifié sans écran propre, éprouvé par `VeilleDeLaPlanificationSurPostgresTest` et la BDD US-461; la notification qu'elle dépose est celle du calcul d'un plan, affichée par la même zone (`scenarios/notifications-poussees.spec.ts`, ADR-0095); reste : canal mobile sur simulateur |
 
 ## 6.8 Mode hors ligne sécurisé — 🟡
 

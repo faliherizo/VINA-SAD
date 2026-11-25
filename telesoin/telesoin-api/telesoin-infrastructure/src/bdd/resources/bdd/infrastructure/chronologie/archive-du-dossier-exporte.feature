@@ -19,9 +19,10 @@ Fonctionnalité: Archive du dossier exporté, vérifiable et honnête sur son fo
     Alors le manifeste exclut "FICHE_DE_FORMULAIRE" pour "DROIT_MANQUANT"
     Et le manifeste exclut "PIECES_JOINTES" pour "NON_TENUE"
 
-  Scénario: CE-04 — aucun format prétendu
+  Scénario: CE-04 — aucun format prétendu au-delà de ce qui est vérifié
     Alors le manifeste dit le format d'archivage "Non confirmé"
-    Et le manifeste ne prétend ni à "PDF/A-" ni à "FHIR R4"
+    Et le manifeste décrit le document lisible comme "PDF/A-2b (ISO 19005-2:2011, niveau B)"
+    Et le manifeste ne prétend pas à "FHIR R4"
 
   Scénario: CE-05 — un nom de fichier sans nom ni NAM
     Alors le nom de l'archive est l'identifiant au registre suivi du jour "2026-11-20"

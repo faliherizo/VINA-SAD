@@ -1,8 +1,10 @@
 package ca.vinaitsolution.telesoin.application.piecejointe;
 
+import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
+import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -33,6 +35,10 @@ import java.util.function.Supplier;
  *
  * <p>Le contenu est chiffré par la clé de l'établissement avant d'atteindre l'entrepôt (ADR-0060); son empreinte
  * SHA-256, prise sur le clair, est revérifiée à chaque téléchargement. Il est conservé et détruit avec le dossier.
+ *
+ * <p>Avant tout autre contrôle du contenu, il passe l'antivirus (ADR-0094) : une menace est refusée — et
+ * journalisée comme telle même déguisée en un format que le dossier ne reconnaît pas —, un fichier non analysé l'est
+ * selon la règle de la plateforme; le verdict d'une pièce admise reste affiché avec elle.
  */
 public class JoindreAuDossier {
 
@@ -44,8 +50,12 @@ public class JoindreAuDossier {
     private final Clock horloge;
     private final Supplier<UUID> identifiants;
 
-    /** Où vivent la description, le contenu chiffré, et par quoi il se chiffre. */
-    public record Stockage(DepotPiecesJointes depot, EntrepotDeDocuments entrepot, ChiffrementDesDonnees chiffrement) {
+    /**
+     * Où vivent la description, le contenu chiffré, par quoi il se chiffre, et le contrôle antivirus qu'il passe avant
+     * d'y entrer.
+     */
+    public record Stockage(DepotPiecesJointes depot, EntrepotDeDocuments entrepot, ChiffrementDesDonnees chiffrement,
+                           ControleAntivirus antivirus) {
     }
 
     /** L'usager, sa portée et les catégories de l'établissement. */
@@ -63,10 +73,11 @@ public class JoindreAuDossier {
     public record Depot(UUID categorie, String titre, String nomDuFichier, byte[] contenu) {
     }
 
-    /** Une pièce telle que le dossier la montre, retrait compris. */
+    /** Une pièce telle que le dossier la montre, verdict de l'antivirus et retrait compris. */
     public record VuePiece(String identifiant, String categorie, String libelleCategorie, String titre,
                            String nomDuFichier, String typeDuContenu, long taille, String deposeePar,
-                           String deposeeLe, boolean retiree, String retireePar, String retireeLe, String motifRetrait) {
+                           String deposeeLe, String analyse, String detailDeLAnalyse, boolean retiree,
+                           String retireePar, String retireeLe, String motifRetrait) {
     }
 
     /** Le contenu en clair d'une pièce, prêt à télécharger. */
@@ -77,13 +88,14 @@ public class JoindreAuDossier {
     public VuePiece deposer(ContexteAutorisation contexte, IdentifiantUsager usager, Depot depot) {
         exiger(contexte, DEPOSER, usager, Role.ROLE_TS_INTERVENANT);
         byte[] contenu = depot.contenu() == null ? new byte[0] : depot.contenu();
+        Analyse analyse = stockage.antivirus().exigerAdmissible(depot.nomDuFichier(), contenu);
         FormatDeFichier format = FormatDeFichier.reconnaitre(contenu).orElseThrow(() -> new RegleMetierViolee(
                 "Format de fichier non reconnu : seuls PDF, JPEG, PNG, MP3 et MP4 se joignent au dossier."));
         CategorieDePieceJointe categorie = CategorieDePieceJointe.depuis(dossiers.referentiels().exigerActive(
                 contexte.etablissement(), CategorieDePieceJointe.REFERENTIEL, depot.categorie()));
         PieceJointe piece = PieceJointe.deposer(identifiants.get(), contexte.etablissement(), usager, categorie,
                 depot.titre(), new PieceJointe.Fichier(depot.nomDuFichier(), format, contenu.length, empreinte(contenu)),
-                new PieceJointe.Depot(contexte.identifiantUtilisateur(), horloge.instant()));
+                new PieceJointe.Depot(contexte.identifiantUtilisateur(), horloge.instant(), analyse));
         stockage.entrepot().deposer(contexte.etablissement(), usager, piece.identifiant(),
                 stockage.chiffrement().chiffrer(contexte.etablissement(), contenu));
         stockage.depot().deposer(piece);
@@ -144,7 +156,8 @@ public class JoindreAuDossier {
         return new VuePiece(piece.identifiant().toString(), piece.description().categorie().valeur().toString(),
                 categories.apply(piece.description().categorie()).libelles().francais(), piece.description().titre(),
                 fichier.nom(), fichier.format().typeDuContenu(), fichier.taille(), piece.depot().par(),
-                piece.depot().le().toString(), piece.estRetiree(),
+                piece.depot().le().toString(), piece.depot().analyse().etat().name(), piece.depot().analyse().detail(),
+                piece.estRetiree(),
                 piece.retrait().map(PieceJointe.Retrait::par).orElse(null),
                 piece.retrait().map(retrait -> retrait.le().toString()).orElse(null),
                 piece.retrait().map(PieceJointe.Retrait::motif).orElse(null));

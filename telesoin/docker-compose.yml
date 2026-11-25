@@ -10,13 +10,26 @@
 #
 # Aucun secret n'est écrit ici. Les valeurs viennent d'un fichier .env local,
 # absent du dépôt — voir .env.exemple.
+#
+# Deux profils facultatifs, éprouvés en bac à sable (ADR-0107) :
+#
+#   docker compose --profile sauvegarde up    coffre S3 à verrou d'objet (MinIO), sauvegardes chiffrées
+#                                             et archivage continu des journaux de la base (pgBackRest)
+#   docker compose --profile tls up           relais TLS 1.2+/1.3 et HSTS devant l'interface, sur
+#                                             https://localhost:4443 (certificat d'essai produit au démarrage)
 # ---------------------------------------------------------------------------
 
 name: telesoin
 
 services:
   base:
-    image: postgres:16-alpine
+    # PostgreSQL 16 officiel augmenté de pgBackRest (ADR-0107). Sans TELESOIN_SAUVEGARDE_ARCHIVAGE=actif,
+    # il se comporte exactement comme postgres:16-alpine.
+    build:
+      context: ./outils
+      dockerfile: sauvegarde/Dockerfile
+      target: base
+    image: telesoin-base:16
     environment:
       POSTGRES_DB: ${TELESOIN_BD_NOM:-telesoin}
       POSTGRES_USER: ${TELESOIN_BD_UTILISATEUR:-telesoin}
@@ -24,8 +37,38 @@ services:
       # Les données de santé se comparent et se trient en français.
       POSTGRES_INITDB_ARGS: "--locale=fr_CA.UTF-8 --encoding=UTF8"
       LANG: fr_CA.utf8
+      # Sauvegarde (profil « sauvegarde », ADR-0107) : « inactif » par défaut, rien n'est archivé. « actif » exige
+      # le coffre, son compte de sauvegarde et la phrase de chiffrement : la base refuse de démarrer sinon.
+      TELESOIN_SAUVEGARDE_ARCHIVAGE: ${TELESOIN_SAUVEGARDE_ARCHIVAGE:-inactif}
+      TELESOIN_SAUVEGARDE_DELAI_ARCHIVAGE: ${TELESOIN_SAUVEGARDE_DELAI_ARCHIVAGE:-60}
+      <<: &reglages-pgbackrest
+        PGBACKREST_STANZA: telesoin
+        PGBACKREST_PG1_PATH: /var/lib/postgresql/data
+        PGBACKREST_PG1_USER: ${TELESOIN_BD_UTILISATEUR:-telesoin}
+        PGBACKREST_REPO1_TYPE: s3
+        PGBACKREST_REPO1_PATH: /telesoin
+        PGBACKREST_REPO1_S3_BUCKET: ${TELESOIN_COFFRE_SEAU:-telesoin-sauvegardes}
+        PGBACKREST_REPO1_S3_ENDPOINT: ${TELESOIN_COFFRE_HOTE:-coffre}
+        PGBACKREST_REPO1_STORAGE_PORT: ${TELESOIN_COFFRE_PORT:-9000}
+        PGBACKREST_REPO1_S3_REGION: ${TELESOIN_COFFRE_REGION:-ca-central-1}
+        PGBACKREST_REPO1_S3_URI_STYLE: path
+        PGBACKREST_REPO1_S3_KEY: ${TELESOIN_COFFRE_SAUVEGARDE_CLE:-}
+        PGBACKREST_REPO1_S3_KEY_SECRET: ${TELESOIN_COFFRE_SAUVEGARDE_SECRET:-}
+        # Autorité du certificat du coffre : celle du bac à sable ici; vide, celle du système.
+        PGBACKREST_REPO1_STORAGE_CA_FILE: ${TELESOIN_COFFRE_AUTORITE-/certificats/ca.crt}
+        PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+        PGBACKREST_REPO1_CIPHER_PASS: ${TELESOIN_SAUVEGARDE_CHIFFREMENT:-}
+        # Rétention en jours, jamais au-delà du verrou du coffre : une sauvegarde reste sous verrou toute sa vie.
+        PGBACKREST_REPO1_RETENTION_FULL_TYPE: time
+        PGBACKREST_REPO1_RETENTION_FULL: ${TELESOIN_SAUVEGARDE_RETENTION_JOURS:-35}
+        PGBACKREST_COMPRESS_TYPE: lz4
+        PGBACKREST_LOG_LEVEL_CONSOLE: info
+        PGBACKREST_LOG_LEVEL_FILE: "off"
     volumes:
       - donnees-base:/var/lib/postgresql/data
+      # Partagé avec la sauvegarde planifiée, qui joint la base par son connecteur local.
+      - connecteur-base:/var/run/postgresql
+      - certificats-d-essai:/certificats:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${TELESOIN_BD_UTILISATEUR:-telesoin} -d ${TELESOIN_BD_NOM:-telesoin}"]
       interval: 10s
@@ -42,6 +85,10 @@ services:
     depends_on:
       base:
         condition: service_healthy
+      # L'antivirus démarre en une à deux minutes (chargement des signatures) : l'API ne l'attend pas. D'ici là,
+      # un fichier reçu est « non analysé », admis ou refusé selon TELESOIN_ANTIVIRUS_SI_NON_ANALYSE (ADR-0094).
+      clamav:
+        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # Nature de l'environnement (Devis 16.12, ADR-0086) : production, recette, formation ou developpement — la même
@@ -71,19 +118,56 @@ services:
       # chez chaque fournisseur d'identités. Les secrets de client, un par établissement, sont
       # désignés à l'écran d'exploitation par « env:NOM » et ajoutés ici depuis le .env.
       TELESOIN_FEDERATION_RETOUR: ${TELESOIN_FEDERATION_RETOUR:-http://localhost:4200/api/session/federation/retour}
-      # Sel des extractions pseudonymisées : secret, et stable dans le temps (deux extractions doivent se
-      # recouper). Sans valeur de repli : le profil prod refuse de démarrer plutôt que d'utiliser un sel connu.
-      TELESOIN_SEL_PSEUDONYMISATION: ${TELESOIN_SEL_PSEUDONYMISATION:?le sel de pseudonymisation doit être défini dans .env}
+      # Le sel des extractions pseudonymisées est au coffre de clés, un par établissement (ADR-0101) : aucune
+      # variable. TELESOIN_SEL_PSEUDONYMISATION n'est plus admise sous le profil prod, qui refuse de démarrer.
       # Premier compte d'exploitation d'une base neuve (Devis 18.11, ADR-0053). Vides : rien n'est amorcé.
       # Renseignés au premier démarrage seulement, puis retirés du .env une fois le mot de passe changé.
       TELESOIN_EXPLOITANT_INITIAL: ${TELESOIN_EXPLOITANT_INITIAL:-}
       TELESOIN_EXPLOITANT_NOM: ${TELESOIN_EXPLOITANT_NOM:-}
       TELESOIN_EXPLOITANT_ETABLISSEMENT: ${TELESOIN_EXPLOITANT_ETABLISSEMENT:-EXPLOITATION}
       TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE: ${TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE:-}
+      # Analyse antivirus des fichiers reçus (Devis 3.7 et 8.4, ADR-0094) : le service clamd de la pile, par
+      # INSTREAM en TCP. Vide : aucun analyseur, chaque fichier est « non analysé ». La règle d'un fichier non
+      # analysé (service indisponible, délai dépassé) : ACCEPTER_EN_LE_SIGNALANT ou REFUSER.
+      TELESOIN_ANTIVIRUS_CLAMAV_HOTE: ${TELESOIN_ANTIVIRUS_CLAMAV_HOTE:-clamav}
+      TELESOIN_ANTIVIRUS_SI_NON_ANALYSE: ${TELESOIN_ANTIVIRUS_SI_NON_ANALYSE:-ACCEPTER_EN_LE_SIGNALANT}
+      # API d'échange externe (critères 8.4 et 19.2, ADR-0096) : émetteur des jetons OAuth2 et audience exigée. Vide :
+      # l'API externe refuse tout. « docker compose --profile emetteur up » démarre l'émetteur du bac à sable;
+      # renseigner alors l'émetteur tel que les partenaires le joignent, http://localhost:8180/realms/telesoin-bac-a-sable,
+      # et ses clés telles que l'API les joint, dans le réseau de la pile :
+      # http://emetteur-de-jetons:8080/realms/telesoin-bac-a-sable/protocol/openid-connect/certs.
+      # L'émetteur de l'organisme (QR-29) se substitue par ces seules valeurs.
+      TELESOIN_API_EXTERNE_EMETTEUR: ${TELESOIN_API_EXTERNE_EMETTEUR:-}
+      TELESOIN_API_EXTERNE_CLES: ${TELESOIN_API_EXTERNE_CLES:-}
+      TELESOIN_API_EXTERNE_AUDIENCE: ${TELESOIN_API_EXTERNE_AUDIENCE:-telesoin-api-externe}
+      # Supervision (Devis 13.8, 14.4; ADR-0049, ADR-0100). Vides : les métriques et le récepteur d'alertes restent
+      # fermés (401). Renseignés, le profil « supervision » les utilise : le collecteur lit les métriques, Alertmanager
+      # alimente le registre des incidents. Deux jetons distincts : qui lit les métriques n'écrit pas au registre.
+      TELESOIN_SUPERVISION_JETON: ${TELESOIN_SUPERVISION_JETON:-}
+      TELESOIN_ALERTMANAGER_JETON: ${TELESOIN_ALERTMANAGER_JETON:-}
     restart: unless-stopped
     read_only: true
     tmpfs:
       - /tmp
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Antivirus des fichiers reçus (Devis 3.7 et 8.4, ADR-0094) : ClamAV, image officielle avec ses signatures. Il
+  # n'est joignable que depuis le réseau interne de la pile, par l'API. freshclam met les signatures à jour au fil de
+  # l'eau (accès sortant requis); le produit et la politique de mise à jour retenus par l'organisme restent à fixer
+  # (D-11).
+  clamav:
+    image: clamav/clamav:1.4
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    volumes:
+      - signatures-antivirus:/var/lib/clamav
+    restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     networks: [interne]
@@ -129,6 +213,10 @@ services:
         condition: service_healthy
     ports:
       - "${TELESOIN_PORT_UI:-4200}:8080"
+    volumes:
+      # Fond de carte de l'écran des routes (ADR-0097), servi par nginx sous /tuiles/ en requêtes de plage. Vide tant
+      # que le profil « cartographie » n'a pas tourné : l'écran montre alors le schéma des routes.
+      - fond-de-carte:/usr/share/nginx/html/tuiles:ro
     environment:
       # Vide : l'interface appelle /api sur sa propre origine, que nginx relaie.
       TELESOIN_RACINE_API: ""
@@ -137,6 +225,242 @@ services:
       # Origines du serveur média autorisées par la politique de sécurité de
       # contenu. Le navigateur le joint directement, en dehors du relais.
       TELESOIN_MEDIA_ORIGINE: ${TELESOIN_MEDIA_ORIGINE:-ws://localhost:7980 wss://localhost:7980}
+      # Archive du fond de carte (ADR-0097). Vide : aucun fond, schéma des routes. « /tuiles/rimouski.pmtiles » avec le
+      # profil « cartographie »; une adresse absolue chez l'hébergeur retenu, dont l'origine va alors dans
+      # TELESOIN_TUILES_ORIGINE (ajoutée à « connect-src »).
+      TELESOIN_FOND_DE_CARTE: ${TELESOIN_FOND_DE_CARTE:-}
+      TELESOIN_TUILES_ORIGINE: ${TELESOIN_TUILES_ORIGINE:-}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Fond de carte du bac à sable (ADR-0097) : construit à partir de l'extrait OpenStreetMap des essais (Rimouski, ODbL),
+  # puis recopié dans le volume que l'interface sert. Aucun serveur de tuiles ne tourne : le conteneur s'arrête.
+  #
+  #   TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles docker compose --profile cartographie up --build
+  tuiles:
+    profiles: [cartographie]
+    build:
+      context: ./bac-a-sable/tuiles
+      target: distribution
+      additional_contexts:
+        extrait: ./telesoin-api/telesoin-infrastructure/src/test/resources/bac-a-sable
+    volumes:
+      - fond-de-carte:/tuiles
+    restart: "no"
+    network_mode: none
+
+  # Émetteur de jetons OAuth2 du bac à sable (ADR-0096, E-05), seulement avec « --profile emetteur ». Royaume d'essai
+  # aux secrets de bac à sable, non confidentiels; jamais en production, où l'émetteur est celui de l'organisme.
+  emetteur-de-jetons:
+    profiles: [emetteur]
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      # L'émetteur inscrit dans les jetons est l'adresse publique, quel que soit le chemin de la requête.
+      KC_HOSTNAME: http://localhost:${TELESOIN_PORT_EMETTEUR:-8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    volumes:
+      - ./bac-a-sable/keycloak/telesoin-bac-a-sable-realm.json:/opt/keycloak/data/import/telesoin-bac-a-sable-realm.json:ro
+    ports:
+      - "${TELESOIN_PORT_EMETTEUR:-8180}:8080"
+    networks: [interne]
+
+  # -------------------------------------------------------------------------
+  # Bac à sable de supervision (Devis 13.8, 14.1 à 14.5; ADR-0100) — profil « supervision » :
+  #
+  #   docker compose --profile supervision up -d
+  #
+  # Prometheus collecte l'API sous jeton et évalue les règles versionnées (outils/supervision/regles-prometheus.yml,
+  # éprouvées par promtool); Alertmanager route chaque alerte au récepteur webhook de Télésoin, qui la consigne au
+  # registre des incidents (écran « Incidents d'exploitation »); Grafana montre les indicateurs de service.
+  # Consoles publiées sur la seule boucle locale : 9090 (Prometheus), 9093 (Alertmanager), 3000 (Grafana).
+  # Chez l'hébergeur, la même configuration s'installe sur sa propre supervision; l'astreinte et la billetterie
+  # s'ajoutent comme récepteurs d'Alertmanager (Q-14.1, Q-14.2).
+  # -------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [supervision]
+    depends_on: [api]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-lifecycle=false
+    volumes:
+      - ./outils/supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./outils/supervision/regles-prometheus.yml:/etc/prometheus/regles-prometheus.yml:ro
+      - donnees-prometheus:/prometheus
+    secrets:
+      - telesoin_supervision_jeton
+    ports:
+      - "127.0.0.1:${TELESOIN_PORT_PROMETHEUS:-9090}:9090"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    profiles: [supervision]
+    depends_on: [api]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./outils/supervision/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - donnees-alertmanager:/alertmanager
+    secrets:
+      - telesoin_alertmanager_jeton
+    ports:
+      - "127.0.0.1:${TELESOIN_PORT_ALERTMANAGER:-9093}:9093"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    profiles: [supervision]
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${TELESOIN_GRAFANA_ADMINISTRATEUR:-exploitation}
+      # Mot de passe remis en secret (fichier), jamais en clair dans l'environnement du conteneur.
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/telesoin_grafana_mot_de_passe
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DEFAULT_LOCALE: fr-FR
+    volumes:
+      - ./outils/supervision/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./outils/supervision/grafana/tableaux:/var/lib/grafana/tableaux:ro
+      - donnees-grafana:/var/lib/grafana
+    secrets:
+      - telesoin_grafana_mot_de_passe
+    ports:
+      - "127.0.0.1:${TELESOIN_PORT_GRAFANA:-3000}:3000"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+# Secrets du profil « supervision », tirés de l'environnement (.env) : jamais écrits dans le dépôt.
+secrets:
+  telesoin_supervision_jeton:
+    environment: TELESOIN_SUPERVISION_JETON
+  telesoin_alertmanager_jeton:
+    environment: TELESOIN_ALERTMANAGER_JETON
+  telesoin_grafana_mot_de_passe:
+    environment: TELESOIN_GRAFANA_MOT_DE_PASSE
+
+  # ---------------------------------------------------------------------------
+  # Profils « sauvegarde » et « tls » (ADR-0107) — bac à sable de ce que l'hébergeur fournira (E-10, E-13).
+  # ---------------------------------------------------------------------------
+
+  # Autorité et certificat d'essai, produits à chaque démarrage, jamais versionnés.
+  certificats-d-essai:
+    profiles: [sauvegarde, tls]
+    build: &outillage
+      context: ./outils
+      dockerfile: sauvegarde/Dockerfile
+      target: outillage
+    image: telesoin-outillage-sauvegarde:1
+    user: "0:0"
+    command: ["generer-certificats-d-essai.sh", "/certificats", "coffre", "relais-tls"]
+    volumes:
+      - certificats-d-essai:/certificats
+    networks: [interne]
+
+  # Stockage objet S3 à verrou d'objet. Le dépôt minio/minio n'est plus publié sur Docker Hub : image
+  # reconstruite depuis les sources par Chainguard, empreinte figée.
+  coffre:
+    profiles: [sauvegarde]
+    image: cgr.dev/chainguard/minio@sha256:9f0aab4471ebb181be3cfabea21b719303ec583cd9abdb7779f9e53032b844f7
+    command: ["server", "/data", "--address", ":9000", "--certs-dir", "/certificats"]
+    depends_on:
+      certificats-d-essai:
+        condition: service_completed_successfully
+    environment:
+      MINIO_ROOT_USER: ${TELESOIN_COFFRE_RACINE_CLE:-}
+      MINIO_ROOT_PASSWORD: ${TELESOIN_COFFRE_RACINE_SECRET:-}
+      MINIO_SITE_REGION: ${TELESOIN_COFFRE_REGION:-ca-central-1}
+    volumes:
+      - donnees-coffre:/data
+      - certificats-d-essai:/certificats:ro
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Seau à verrou COMPLIANCE et compte de sauvegarde distinct; rejouable. La preuve d'immuabilité :
+  #   docker compose run --rm coffre-preparation eprouver-l-immuabilite.sh
+  coffre-preparation:
+    profiles: [sauvegarde]
+    build: *outillage
+    image: telesoin-outillage-sauvegarde:1
+    command: ["preparer-le-coffre.sh"]
+    depends_on:
+      coffre:
+        condition: service_started
+    environment:
+      SSL_CERT_FILE: /certificats/ca.crt
+      TELESOIN_COFFRE_ADRESSE: https://${TELESOIN_COFFRE_HOTE:-coffre}:${TELESOIN_COFFRE_PORT:-9000}
+      TELESOIN_COFFRE_RACINE_CLE: ${TELESOIN_COFFRE_RACINE_CLE:-}
+      TELESOIN_COFFRE_RACINE_SECRET: ${TELESOIN_COFFRE_RACINE_SECRET:-}
+      TELESOIN_COFFRE_SEAU: ${TELESOIN_COFFRE_SEAU:-telesoin-sauvegardes}
+      TELESOIN_COFFRE_VERROU_JOURS: ${TELESOIN_COFFRE_VERROU_JOURS:-35}
+      TELESOIN_COFFRE_SAUVEGARDE_CLE: ${TELESOIN_COFFRE_SAUVEGARDE_CLE:-}
+      TELESOIN_COFFRE_SAUVEGARDE_SECRET: ${TELESOIN_COFFRE_SAUVEGARDE_SECRET:-}
+      PGBACKREST_REPO1_PATH: /telesoin
+    volumes:
+      - certificats-d-essai:/certificats:ro
+    networks: [interne]
+
+  # Sauvegardes complètes automatiques, à côté de la base : même image, mêmes données (en lecture seule),
+  # même connecteur. L'archivage continu des journaux, lui, part de la base elle-même.
+  sauvegarde-planifiee:
+    profiles: [sauvegarde]
+    image: telesoin-base:16
+    user: postgres
+    entrypoint: ["sauvegarder-periodiquement.sh"]
+    depends_on:
+      base:
+        condition: service_healthy
+      coffre-preparation:
+        condition: service_completed_successfully
+    environment:
+      TELESOIN_SAUVEGARDE_PERIODE_SECONDES: ${TELESOIN_SAUVEGARDE_PERIODE_SECONDES:-86400}
+      <<: *reglages-pgbackrest
+    volumes:
+      - donnees-base:/var/lib/postgresql/data:ro
+      - connecteur-base:/var/run/postgresql
+      - certificats-d-essai:/certificats:ro
+    restart: on-failure
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Terminaison TLS devant l'interface (qui relaie /api et /ws) : TLS 1.2+/1.3, suites robustes, HSTS,
+  # HTTP redirigé, en-têtes de certificat client effacés. Gabarit : outils/tls/relais-tls.conf.template.
+  relais-tls:
+    profiles: [tls]
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    depends_on:
+      certificats-d-essai:
+        condition: service_completed_successfully
+      ui:
+        condition: service_started
+    ports:
+      - "${TELESOIN_PORT_HTTPS:-4443}:8443"
+      - "${TELESOIN_PORT_HTTP_REDIRECTION:-4280}:8080"
+    environment:
+      TELESOIN_TLS_AMONT: http://ui:8080
+      TELESOIN_TLS_HOTE_PUBLIC: ${TELESOIN_TLS_HOTE_PUBLIC:-localhost:4443}
+      TELESOIN_TLS_PORT_PUBLIC: ${TELESOIN_PORT_HTTPS:-4443}
+      TELESOIN_TLS_RESOLVEUR: ${TELESOIN_TLS_RESOLVEUR:-127.0.0.11}
+    volumes:
+      - ./outils/tls/relais-tls.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - certificats-d-essai:/certificats:ro
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -144,6 +468,14 @@ services:
 
 volumes:
   donnees-base:
+  signatures-antivirus:
+  fond-de-carte:
+  donnees-prometheus:
+  donnees-alertmanager:
+  donnees-grafana:
+  connecteur-base:
+  certificats-d-essai:
+  donnees-coffre:
 
 networks:
   interne:

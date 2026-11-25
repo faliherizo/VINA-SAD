@@ -113,6 +113,8 @@ public enum ActeJournalise {
     EXECUTER_UNE_DESTRUCTION("Destruction de renseignements exécutée", false),
     CONSULTER_LE_REGISTRE_DES_CLES("Consultation du registre des clés d'un établissement", false),
     PIVOTER_UNE_CLE("Rotation de la clé maîtresse d'un établissement", false),
+    /** Nouvelle version du sel de pseudonymisation d'un établissement, au coffre (Devis 16.10; ADR-0101). */
+    RENOUVELER_LE_SEL_DE_PSEUDONYMISATION("Renouvellement du sel de pseudonymisation d'un établissement", false),
     OPTIMISER_LES_ROUTES("Optimisation des routes d'une équipe pour un jour", false),
     CONSULTER_LES_ROUTES("Consultation des routes d'une équipe pour un jour", false),
     VERROUILLER_UNE_INTERVENTION("Verrouillage d'une intervention chez un intervenant", false),
@@ -172,6 +174,15 @@ public enum ActeJournalise {
      */
     SURCHARGER_UN_LIBELLE("Libellé de l'interface surchargé pour l'établissement", false),
     RETABLIR_UN_LIBELLE("Libellé de l'interface rendu à sa valeur livrée", false),
+
+    /*
+     * API d'échange externe (critères 8.4 et 19.2 du Devis, ADR-0096). Non cliniques par eux-mêmes : l'appel
+     * consigne le client, la méthode, l'adresse et la réponse; l'acte métier qu'il déclenche (réponse à une
+     * orientation, dépôt de pièce) a sa propre entrée, sous le compte de service du client.
+     */
+    ENREGISTRER_UN_CLIENT_EXTERNE("Client de l'API d'échange externe enregistré pour l'établissement", false),
+    REVOQUER_UN_CLIENT_EXTERNE("Client de l'API d'échange externe révoqué, motif à l'appui", false),
+    APPELER_L_API_EXTERNE("Appel de l'API d'échange externe par un système partenaire", false),
 
     /*
      * Rattachements (critère 1.3 du Devis). Non cliniques : ils répartissent la charge sans rien écrire
@@ -400,6 +411,25 @@ public enum ActeJournalise {
     TELECHARGER_UNE_ARCHIVE("Relecture du paquet d'archive du dossier d'un usager", false),
 
     /*
+     * Rapport d'exploitation, rubrique « incidents significatifs » (Devis 13.8, 14.4; ADR-0100) : la lecture du
+     * registre des incidents de la plateforme par l'exploitation. La réception des alertes, sans personne à son
+     * origine, n'est pas un acte du journal d'utilisation : le registre en ajout seul en est la trace.
+     */
+    CONSULTER_LES_INCIDENTS_D_EXPLOITATION("Consultation des incidents d'exploitation", false),
+
+    /*
+     * Billetterie du soutien (Devis 14.1, 14.2, 13.8; ADR-0105) : l'établissement ouvre et suit ses demandes; le
+     * soutien de la plateforme les qualifie, les prend en charge et les résout; le rapport en mesure les délais. Les
+     * demandes que la supervision ouvre, sans personne à leur origine, ont pour trace leur historique en ajout seul.
+     */
+    OUVRIR_UNE_DEMANDE_DE_SOUTIEN("Demande de soutien ouverte", false),
+    CONSULTER_LES_DEMANDES_DE_SOUTIEN("Consultation des demandes de soutien de l'établissement", false),
+    SUIVRE_UNE_DEMANDE_DE_SOUTIEN("Demande de soutien commentée, rouverte ou fermée par l'établissement", false),
+    TRAITER_UNE_DEMANDE_DE_SOUTIEN("Demande de soutien qualifiée, prise en charge, commentée, résolue ou fermée par "
+            + "le soutien", false),
+    CONSULTER_LA_BILLETTERIE_DU_SOUTIEN("Consultation de la billetterie du soutien et de son rapport", false),
+
+    /*
      * Horaires, exceptions et absences des intervenants (critère 5.1 du Devis, ADR-0033). La version, le
      * motif et l'auteur sont dans leurs tables; le journal place ces gestes parmi les autres actes, refus
      * compris. Gérer un horaire n'est pas un acte clinique.
@@ -496,6 +526,8 @@ public enum ActeJournalise {
     APPROUVER_UN_DOCUMENT("Document clinique approuvé", true),
     REFUSER_UNE_SIGNATURE("Cosignature ou approbation d'un document clinique refusée, motif à l'appui", true),
     CONSULTER_LES_SIGNATURES("Consultation de l'état de signature d'un document clinique", true),
+    /* ADR-0093 : la vérification recalcule l'empreinte et interroge le fournisseur qui a scellé. */
+    VERIFIER_UNE_SIGNATURE("Vérification de la signature électronique d'un document clinique", true),
     CONSULTER_LA_FILE_DES_SIGNATURES("Consultation des documents à cosigner ou à approuver", false),
     CONSULTER_LES_REGLES_DE_SIGNATURE("Consultation des règles de signature de l'établissement", false),
     PUBLIER_UNE_REGLE_DE_SIGNATURE("Nouvelle version datée d'une règle de signature", false),
@@ -628,7 +660,21 @@ public enum ActeJournalise {
             + "suppression", true),
     CONSULTER_LES_BROUILLONS_DE_NOTE("Consultation de ses brouillons de note et des gabarits proposés pour un usager",
             true),
-    DEFINIR_UN_GABARIT_DE_NOTE("Gabarit de note d'intervention défini, ciblé ou retiré", false);
+    DEFINIR_UN_GABARIT_DE_NOTE("Gabarit de note d'intervention défini, ciblé ou retiré", false),
+
+    /*
+     * Exploitation autonome des données (critère 11.3, ADR-0098). Les vues analytiques sont pseudonymisées : les lire
+     * n'est pas un acte clinique, mais qui a lu quoi, et sous quel compte de lecture, doit se retrouver.
+     */
+    CONSULTER_LES_VUES_ANALYTIQUES("Catalogue des vues analytiques ou rapports construits consultés", false),
+    CONSTRUIRE_UN_RAPPORT_ANALYTIQUE("Rapport construit sur une vue analytique pseudonymisée, affiché", false),
+    EXPORTER_UN_RAPPORT_ANALYTIQUE("Rapport construit sur une vue analytique pseudonymisée, exporté en CSV", false),
+    ENREGISTRER_UN_RAPPORT_ANALYTIQUE("Rapport construit enregistré, modifié, partagé ou supprimé", false),
+    CONSULTER_LES_COMPTES_DE_LECTURE_ANALYTIQUE("Registre des comptes de lecture analytique consulté", false),
+    OUVRIR_UN_COMPTE_DE_LECTURE_ANALYTIQUE("Compte PostgreSQL de lecture analytique ouvert pour un établissement",
+            false),
+    REVOQUER_UN_COMPTE_DE_LECTURE_ANALYTIQUE("Compte PostgreSQL de lecture analytique révoqué", false),
+    LIRE_LE_FLUX_ANALYTIQUE("Vue analytique lue par le flux OData, sous un compte de lecture", false);
 
     private final String libelle;
     private final boolean clinique;

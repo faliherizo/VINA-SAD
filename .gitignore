@@ -5,6 +5,9 @@
 *.pem
 *.key
 *.p12
+# Certificats d'essai (outils/tls/generer-certificats-d-essai.sh) : produits à l'exécution, jamais versionnés
+*.crt
+*.srl
 
 # Dépendances et artefacts de construction
 node_modules/

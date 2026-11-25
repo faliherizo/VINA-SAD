@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { libellesDeLEcran } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
 import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
 import { Choix, Equipe, PROGRAMME, SERVICE_OFFERT } from '../organisation/service-organisation';
@@ -16,10 +17,10 @@ import {
   PROVENANCE,
   ServiceDemandes,
   UsagerTrouve,
-  destinataireEnClair,
   instantOuRien,
   texteOuRien,
 } from './service-demandes';
+import { LIBELLES_DES_DEMANDES } from './libelles-des-demandes';
 import { STYLES_DES_DEMANDES } from './styles-demandes';
 
 interface ListesDeReception {
@@ -46,11 +47,8 @@ interface ListesDeReception {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Demandes de services</h1>
-        <p class="ts-entete-page__precision">
-          La file de travail des demandes adressées au soutien à domicile : nouvelles, urgentes,
-          incomplètes, assignées, en attente et échues. Ouvrez une demande pour la traiter.
-        </p>
+        <h1>{{ t('ecran.demandes.titre') }}</h1>
+        <p class="ts-entete-page__precision">{{ t('ecran.demandes.precision') }}</p>
       </div>
       @if (peutRecevoir()) {
         <div>
@@ -61,7 +59,7 @@ interface ListesDeReception {
             aria-controls="reception-demande"
             (click)="basculerLaReception()"
           >
-            Recevoir une demande
+            {{ t('ecran.demandes.recevoir') }}
           </button>
         </div>
       }
@@ -72,29 +70,31 @@ interface ListesDeReception {
     @if (reception(); as listes) {
       <section id="reception-demande" class="ts-carte" aria-labelledby="titre-reception">
         <div class="ts-carte__entete">
-          <h2 id="titre-reception">Recevoir une demande</h2>
+          <h2 id="titre-reception">{{ t('ecran.demandes.recevoir') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <form class="barre" role="search" (ngSubmit)="chercherLUsager()">
             <div class="champ">
-              <label for="reception-nom">Nom de l'usager</label>
+              <label for="reception-nom">{{ t('ecran.demandes.nom-de-l-usager') }}</label>
               <input id="reception-nom" class="ts-champ__controle" name="nom" [(ngModel)]="nomCherche" required />
             </div>
-            <button type="submit" class="ts-bouton">Chercher l'usager</button>
+            <button type="submit" class="ts-bouton">{{ t('ecran.demandes.chercher-l-usager') }}</button>
           </form>
           <form class="formulaire" (ngSubmit)="recevoir()">
             <div class="grille">
               <div class="champ">
-                <label for="reception-usager">Usager</label>
+                <label for="reception-usager">{{ t('ecran.demandes.usager') }}</label>
                 <select id="reception-usager" class="ts-champ__controle" name="usager" [(ngModel)]="saisie.usager" required>
-                  <option value="">— Cherchez l'usager par son nom —</option>
+                  <option value="">{{ t('ecran.demandes.usager.invite') }}</option>
                   @for (usager of usagersTrouves(); track usager.identifiant) {
-                    <option [value]="usager.identifiant">{{ usager.nomAffichage }} ({{ usager.namFormate }})</option>
+                    <option [value]="usager.identifiant">
+                      {{ t('ecran.demandes.usager.option', { nom: usager.nomAffichage, nam: usager.namFormate }) }}
+                    </option>
                   }
                 </select>
               </div>
               <div class="champ">
-                <label for="reception-service">Service demandé</label>
+                <label for="reception-service">{{ t('ecran.demandes.service-demande') }}</label>
                 <select id="reception-service" class="ts-champ__controle" name="service" [(ngModel)]="saisie.service" required>
                   <option value="">—</option>
                   @for (valeur of listes.services; track valeur.id) {
@@ -103,16 +103,16 @@ interface ListesDeReception {
                 </select>
               </div>
               <div class="champ">
-                <label for="reception-programme">Programme (facultatif)</label>
+                <label for="reception-programme">{{ t('ecran.demandes.programme') }}</label>
                 <select id="reception-programme" class="ts-champ__controle" name="programme" [(ngModel)]="saisie.programme">
-                  <option value="">Non précisé</option>
+                  <option value="">{{ t('ecran.demandes.non-precise') }}</option>
                   @for (valeur of listes.programmes; track valeur.id) {
                     <option [value]="valeur.id">{{ valeur.libelle }}</option>
                   }
                 </select>
               </div>
               <div class="champ">
-                <label for="reception-provenance">Provenance</label>
+                <label for="reception-provenance">{{ t('ecran.demandes.provenance') }}</label>
                 <select id="reception-provenance" class="ts-champ__controle" name="provenance" [(ngModel)]="saisie.provenance" required>
                   <option value="">—</option>
                   @for (valeur of listes.provenances; track valeur.id) {
@@ -121,7 +121,7 @@ interface ListesDeReception {
                 </select>
               </div>
               <div class="champ">
-                <label for="reception-priorite">Priorité</label>
+                <label for="reception-priorite">{{ t('ecran.demandes.priorite') }}</label>
                 <select id="reception-priorite" class="ts-champ__controle" name="priorite" [(ngModel)]="saisie.priorite" required>
                   <option value="">—</option>
                   @for (valeur of listes.priorites; track valeur.id) {
@@ -130,7 +130,7 @@ interface ListesDeReception {
                 </select>
               </div>
               <div class="champ">
-                <label for="reception-equipe">Équipe qui la prend</label>
+                <label for="reception-equipe">{{ t('ecran.demandes.equipe') }}</label>
                 <select id="reception-equipe" class="ts-champ__controle" name="equipe" [(ngModel)]="saisie.equipe" required>
                   <option value="">—</option>
                   @for (equipe of listes.equipes; track equipe.identifiant) {
@@ -139,29 +139,31 @@ interface ListesDeReception {
                 </select>
               </div>
               <div class="champ">
-                <label for="reception-territoire">Territoire (code, facultatif)</label>
+                <label for="reception-territoire">{{ t('ecran.demandes.territoire') }}</label>
                 <input id="reception-territoire" class="ts-champ__controle" name="territoire" [(ngModel)]="saisie.territoire" />
               </div>
               <div class="champ">
-                <label for="reception-recue">Reçue le (vide : maintenant)</label>
+                <label for="reception-recue">{{ t('ecran.demandes.recue-le') }}</label>
                 <input id="reception-recue" type="datetime-local" class="ts-champ__controle" name="recueA" [(ngModel)]="saisie.recueA" />
               </div>
               <div class="champ">
-                <label for="reception-echeance">Échéance de traitement (facultative)</label>
+                <label for="reception-echeance">{{ t('ecran.demandes.echeance') }}</label>
                 <input id="reception-echeance" type="datetime-local" class="ts-champ__controle" name="echeance" [(ngModel)]="saisie.echeance" />
               </div>
             </div>
             <div class="champ">
-              <label for="reception-objet">Objet de la demande</label>
+              <label for="reception-objet">{{ t('ecran.demandes.objet') }}</label>
               <textarea id="reception-objet" class="ts-champ__controle" name="objet" maxlength="2000" [(ngModel)]="saisie.objet" required></textarea>
             </div>
             <div class="champ">
-              <label for="reception-manquants">Éléments manquants (facultatif)</label>
+              <label for="reception-manquants">{{ t('ecran.demandes.elements-manquants') }}</label>
               <textarea id="reception-manquants" class="ts-champ__controle" name="manquants" maxlength="1000" [(ngModel)]="saisie.elementsManquants"></textarea>
             </div>
             <div class="actions">
-              <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer la demande</button>
-              <button type="button" class="ts-bouton ts-bouton--discret" (click)="reception.set(null)">Annuler</button>
+              <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.demandes.enregistrer') }}</button>
+              <button type="button" class="ts-bouton ts-bouton--discret" (click)="reception.set(null)">
+                {{ t('ecran.demandes.annuler') }}
+              </button>
             </div>
           </form>
         </div>
@@ -171,7 +173,7 @@ interface ListesDeReception {
     @if (aRepondre().length > 0) {
       <section class="ts-carte" aria-labelledby="titre-orientations">
         <div class="ts-carte__entete">
-          <h2 id="titre-orientations">Orientations à traiter</h2>
+          <h2 id="titre-orientations">{{ t('ecran.demandes.orientations') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <ul class="liste">
@@ -182,8 +184,14 @@ interface ListesDeReception {
                     <a [routerLink]="['/demandes', orientation.demande]">{{ orientation.nomUsager }}</a>
                   </p>
                   <p class="ligne__meta">
-                    De {{ orientation.emettrice.libelle }} vers {{ versQui(orientation) }}, le
-                    {{ orientation.proposeeA | date: 'short' }} : {{ orientation.motif }}
+                    {{
+                      t('ecran.demandes.orientation', {
+                        emettrice: orientation.emettrice.libelle,
+                        destinataire: versQui(orientation),
+                        le: (orientation.proposeeA | date: 'short') ?? '',
+                        motif: orientation.motif,
+                      })
+                    }}
                   </p>
                 </div>
               </li>
@@ -195,10 +203,10 @@ interface ListesDeReception {
 
     <section class="ts-carte" aria-labelledby="titre-file">
       <div class="ts-carte__entete">
-        <h2 id="titre-file">File de travail</h2>
+        <h2 id="titre-file">{{ t('ecran.demandes.file') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <ul class="filtres" aria-label="Catégories de la file">
+        <ul class="filtres" [attr.aria-label]="t('ecran.demandes.categories')">
           @for (categorie of categories; track categorie.code) {
             <li>
               <button
@@ -207,63 +215,80 @@ interface ListesDeReception {
                 [attr.aria-pressed]="categorie.code === categorieCourante()"
                 (click)="choisir(categorie.code)"
               >
-                {{ categorie.libelle }} ({{ compteurs()[categorie.code] ?? 0 }})
+                {{
+                  t('ecran.demandes.categorie', {
+                    categorie: t(cleDeCategorie(categorie.code)),
+                    nombre: '' + (compteurs()[categorie.code] ?? 0),
+                  })
+                }}
               </button>
             </li>
           }
         </ul>
         <div class="barre">
           <div class="champ">
-            <label for="file-service">Service</label>
+            <label for="file-service">{{ t('ecran.demandes.service') }}</label>
             <select id="file-service" class="ts-champ__controle" name="service" [ngModel]="service()" (ngModelChange)="filtrerParService($event)">
-              <option value="">Tous les services</option>
+              <option value="">{{ t('ecran.demandes.tous-les-services') }}</option>
               @for (valeur of services(); track valeur.id) {
                 <option [value]="valeur.id">{{ valeur.libelle }}</option>
               }
             </select>
           </div>
         </div>
-        <ul class="liste" aria-label="Demandes">
+        <ul class="liste" [attr.aria-label]="t('ecran.demandes.liste')">
           @for (demande of demandes(); track demande.identifiant) {
             <li class="ligne">
               <div class="ligne__principal">
                 <p class="ligne__titre">
-                  <a [routerLink]="['/demandes', demande.identifiant]">{{ demande.nomUsager }} — {{ demande.service.libelle }}</a>
+                  <a [routerLink]="['/demandes', demande.identifiant]">
+                    {{ t('ecran.demandes.ligne', { usager: demande.nomUsager, service: demande.service.libelle }) }}
+                  </a>
                 </p>
                 <p class="ligne__meta">
                   @if (demande.urgente) {
-                    <span class="signal">Urgente · </span>
+                    <span class="signal">{{ t('ecran.demandes.urgente') }}</span>
                   }
-                  Priorité {{ demande.priorite.libelle }} · {{ demande.libelleEtat }} · {{ demande.equipe.libelle }}
-                  · {{ demande.intervenant ? 'assignée à ' + demande.intervenant : 'non assignée' }}
+                  {{
+                    t('ecran.demandes.etat', {
+                      priorite: demande.priorite.libelle,
+                      etat: demande.libelleEtat,
+                      equipe: demande.equipe.libelle,
+                      assignation: demande.intervenant
+                        ? t('ecran.demandes.assignee-a', { intervenant: demande.intervenant })
+                        : t('ecran.demandes.non-assignee'),
+                    })
+                  }}
                 </p>
                 <p class="ligne__meta">
-                  Reçue le {{ demande.recueA | date: 'short' }}
+                  {{ t('ecran.demandes.recue-a', { le: (demande.recueA | date: 'short') ?? '' }) }}
                   @if (demande.echeance) {
-                    · échéance {{ demande.echeance | date: 'short' }}
+                    {{ t('ecran.demandes.echeance-a', { le: (demande.echeance | date: 'short') ?? '' }) }}
                     @if (demande.echue) {
-                      <span class="signal">(échue)</span>
+                      <span class="signal">{{ t('ecran.demandes.echue') }}</span>
                     }
                   }
                   @if (demande.elementsManquants) {
-                    · <span class="signal">Incomplète :</span> {{ demande.elementsManquants }}
+                    · <span class="signal">{{ t('ecran.demandes.incomplete') }}</span> {{ demande.elementsManquants }}
                   }
                 </p>
               </div>
             </li>
           } @empty {
-            <li class="vide">Aucune demande dans cette catégorie.</li>
+            <li class="vide">{{ t('ecran.demandes.aucune') }}</li>
           }
         </ul>
         @if (reste()) {
-          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">Afficher plus de demandes</button>
+          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">
+            {{ t('ecran.demandes.plus') }}
+          </button>
         }
       </div>
     </section>
   `,
 })
 export class Demandes {
-  protected readonly versQui = destinataireEnClair;
+  protected readonly t = libellesDeLEcran(LIBELLES_DES_DEMANDES);
   private readonly service$ = inject(ServiceDemandes);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -298,6 +323,15 @@ export class Demandes {
 
   constructor() {
     void this.chargerTout();
+  }
+
+  protected cleDeCategorie(categorie: CategorieDeFile): keyof typeof LIBELLES_DES_DEMANDES {
+    return CLES_DES_CATEGORIES[categorie];
+  }
+
+  /** Le destinataire d'une orientation : l'équipe, sinon le partenaire, sinon son retrait. */
+  protected versQui(orientation: Orientation): string {
+    return orientation.destinataire?.libelle ?? orientation.partenaire?.nom ?? this.t('ecran.demandes.destinataire-retire');
   }
 
   protected async choisir(categorie: CategorieDeFile): Promise<void> {
@@ -345,7 +379,7 @@ export class Demandes {
       const trouves = await this.service$.rechercherDesUsagers(this.nomCherche);
       this.usagersTrouves.set(trouves);
       this.saisie.usager = trouves.length === 1 ? trouves[0].identifiant : '';
-      this.annonce.set(`${trouves.length} usager(s) trouvé(s).`);
+      this.annonce.set(this.t('ecran.demandes.usagers-trouves', { nombre: String(trouves.length) }));
     } catch {
       this.usagersTrouves.set([]);
     }
@@ -367,7 +401,7 @@ export class Demandes {
         equipe: s.equipe,
         recueA: instantOuRien(s.recueA),
       });
-      const message = `Demande de ${recue.nomUsager} reçue.`;
+      const message = this.t('ecran.demandes.recue', { nom: recue.nomUsager });
       this.notifications.succes(message);
       this.annonce.set(message);
       this.reception.set(null);
@@ -416,6 +450,17 @@ export class Demandes {
     }
   }
 }
+
+/** La clé du libellé de chaque catégorie de la file (ADR-0108). */
+const CLES_DES_CATEGORIES: Readonly<Record<CategorieDeFile, keyof typeof LIBELLES_DES_DEMANDES>> = {
+  OUVERTES: 'ecran.demandes.categorie.ouvertes',
+  NOUVELLES: 'ecran.demandes.categorie.nouvelles',
+  URGENTES: 'ecran.demandes.categorie.urgentes',
+  INCOMPLETES: 'ecran.demandes.categorie.incompletes',
+  ASSIGNEES: 'ecran.demandes.categorie.assignees',
+  EN_ATTENTE: 'ecran.demandes.categorie.en-attente',
+  ECHUES: 'ecran.demandes.categorie.echues',
+};
 
 function saisieVide() {
   return {

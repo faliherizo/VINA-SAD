@@ -70,6 +70,8 @@ class LecturesJournaliseesArchitectureTest {
     /** Contexte → les renseignements de santé qu'il tient. */
     private static final Map<String, String> CONTEXTES_DE_SANTE = Map.ofEntries(
             Map.entry("alerte", "alertes cliniques d'un usager"),
+            Map.entry("analytique", "vues analytiques pseudonymisées : demandes, occurrences et services rendus de "
+                    + "l'établissement; constructeur de rapports, flux OData et comptes de lecture (ADR-0098)"),
             Map.entry("assistance", "questions posées à l'assistant, qui portent souvent le symptôme"),
             Map.entry("charge", "charges de travail et de cas : visites planifiées et rendues, usagers attribués à "
                     + "chaque intervenant et leur historique (ADR-0045)"),
@@ -121,7 +123,11 @@ class LecturesJournaliseesArchitectureTest {
      * usager restent néanmoins soumises à la règle.
      */
     private static final Map<String, String> CONTEXTES_SANS_SANTE = Map.ofEntries(
+            Map.entry("antivirus", "contrôle antivirus d'un fichier reçu : il rend un verdict, ne lit ni ne garde "
+                    + "rien; les dépôts qui l'appellent sont journalisés, avec le verdict d'un refus (ADR-0094)"),
             Map.entry("compte", "compte de la personne connectée"),
+            Map.entry("clientexterne", "clients de l'API d'échange externe : configuration, aucun usager; écritures et "
+                    + "appels journalisés (ADR-0096)"),
             Map.entry("cyclevie", "définition des cycles de vie : configuration"),
             Map.entry("dictionnaire", "dictionnaire des interventions et des services : définitions, unités et "
                     + "correspondances de nomenclature, sans usager; ses écritures sont journalisées (ADR-0034)"),
@@ -130,6 +136,10 @@ class LecturesJournaliseesArchitectureTest {
                     + "usager; les écritures sont journalisées (ADR-0039)"),
             Map.entry("horaire", "horaires, exceptions et absences des intervenants : aucun usager; les "
                     + "écritures sont journalisées (ADR-0033)"),
+            Map.entry("billetterie", "demandes de soutien de l'établissement et file du soutien (ADR-0105) : aucun "
+                    + "usager désigné; ouverture, lectures et gestes journalisés"),
+            Map.entry("incident", "incidents d'exploitation de la plateforme reçus d'Alertmanager (ADR-0100) : aucun "
+                    + "usager ni établissement; la lecture du rapport est journalisée"),
             Map.entry("identite", "comptes, rôles et facteurs d'authentification, journalisés au titre des "
                     + "privilèges"),
             Map.entry("libelle", "libellés des écrans et des menus de l'interface : configuration, aucun usager; les "
@@ -137,6 +147,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("journal", "journal d'utilisation : références seulement (ADR-0013); sa consultation et son "
                     + "export sont eux-mêmes journalisés"),
             Map.entry("modele", "modèles de paramétrage"),
+            Map.entry("notification", "notifications poussées au personnel (ADR-0095) : le texte est fixé par le "
+                    + "sujet, sans usager ni renseignement de santé; chacun ne lit que les siennes"),
             Map.entry("organisation", "territoires, points de service, équipes et paramètres locaux"),
             Map.entry("parc", "inventaire des appareils; leur attribution à un usager tombe sous la règle de "
                     + "l'identifiant d'usager"),
@@ -164,6 +176,9 @@ class LecturesJournaliseesArchitectureTest {
     /** Méthode (classe.méthode) laissée sans trace → pourquoi ce n'est pas une lecture à journaliser. */
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("RapprocherLesFactures.tarifs", CONFIGURATION + " : tarifs des ententes (ADR-0067)"),
+            Map.entry("PermissionsConnuesDesComptes.detient", "permissions que les rôles d'un compte lui donnent, sans "
+                    + "renseignement de santé; lues aussi par la veille planifiée de l'agenda pour trouver les "
+                    + "responsables d'une équipe (ADR-0109)"),
             Map.entry("SuivreLesInterfaces.tableau", DENOMBREMENT + " : volumes et délais par flux (ADR-0063)"),
             Map.entry("SuivreLesInterfaces.messages", "provenance, statut et diagnostic des messages, sans leur contenu "
                     + "ni l'identifiant d'un usager (ADR-0063)"),
@@ -185,6 +200,9 @@ class LecturesJournaliseesArchitectureTest {
             // ADR-0056 : le ciblage de chaque type de plan et les valeurs offertes, sans usager; cibler est
             // journalisé (CIBLER_UN_TYPE_DE_PLAN).
             Map.entry("CiblerLesTypesDePlan.ciblages", CONFIGURATION),
+            // US-452 : les volets que la personne peut écrire, d'après sa permission et ses champs d'exercice; ne
+            // nomme aucun usager.
+            Map.entry("ConsulterLesVoletsPermis.executer", CONFIGURATION),
             Map.entry("DimensionsDeCiblage.offertes", "valeurs de référentiel, territoires et rôles qu'un ciblage peut "
                     + "nommer, sans usager"),
             Map.entry("ConsulterLeDictionnaireDeDonnees.lire", "description des tables et colonnes exportées, "
