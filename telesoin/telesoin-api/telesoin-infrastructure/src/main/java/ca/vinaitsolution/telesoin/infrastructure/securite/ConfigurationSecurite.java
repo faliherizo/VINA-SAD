@@ -188,6 +188,16 @@ public class ConfigurationSecurite {
                         .requestMatchers(org.springframework.http.HttpMethod.POST,
                                 "/api/fin-de-contrat/accuse-de-reception")
                             .permitAll()
+                        /*
+                         * Critère 11.3 (ADR-0098) — flux OData des vues analytiques, en lecture seule : lu par
+                         * l'outil de BI de l'établissement (Power BI, Excel), sans session, avec un compte de
+                         * lecture PostgreSQL en authentification de base. Le refus vient du cas d'utilisation,
+                         * qui fait vérifier les identifiants par la base elle-même, freine les essais, exige
+                         * l'activation du flux par l'établissement et journalise chaque lecture.
+                         */
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/analytique/odata", "/api/analytique/odata/**")
+                            .permitAll()
                         // Comptes d'accès : administration de son propre établissement, et rien
                         // d'autre. Ce rôle ne donne accès à aucune donnée de santé.
                         .requestMatchers("/api/comptes/**").hasAuthority("ROLE_TS_ADMINISTRATION")

@@ -161,6 +161,9 @@ public class ConfigurationNavigation {
                         .ouvertPar("rapports.dictionnaire.consulter"),
                 web("/dictionnaire-des-interventions", "referentiel", ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION,
                         ROLE_TS_ADMINISTRATION).ouvertPar("referentiel.dictionnaire.consulter"),
+                // Critère 11.3 (ADR-0098) : composer, enregistrer et exporter des rapports sur les vues analytiques.
+                web("/constructeur-de-rapports", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION)
+                        .ouvertPar("rapports.analytique.construire"),
                 web("/administration", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.comptes.gerer"),
                 web("/journal", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE)
                         .ouvertPar("plateforme.journal.consulter"),
@@ -200,6 +203,8 @@ public class ConfigurationNavigation {
                 web("/exploitation/evenements-de-securite", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/destructions", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/soutien", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                // Critère 11.3 (ADR-0098) : comptes PostgreSQL de lecture analytique, par établissement.
+                web("/exploitation/lecture-analytique", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modeles-de-parametrage", "modele", ROLE_TS_SUPER_ADMIN),
                 /*
                  * Onglets de l'application du domicile : chacun s'ouvre par la permission « domicile »

@@ -58,6 +58,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/constructeur-de-rapports",
+      "titre": "Constructeur de rapports",
+      "pourQui": "Pilote clinique, évaluation",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Composer vous-même un rapport sur les vues analytiques de l'établissement — demandes, occurrences planifiées, services rendus —, l'afficher, l'exporter en CSV ou l'enregistrer. Les usagers y sont pseudonymisés : aucun nom, aucun NAM, aucun texte clinique. Les vues et leurs colonnes sont celles du dictionnaire de données."
+        },
+        {
+          "titre": "Composer",
+          "texte": "Choisissez une « Vue analytique », cochez les colonnes à montrer, puis « Ajouter un filtre » au besoin : colonne, comparaison (contient, égal à, au moins, au plus) et valeur — un jour AAAA-MM-JJ pour une date, « vrai » ou « faux » pour une case. Cochez « Compter les lignes par combinaison des colonnes choisies » pour obtenir un tableau de comptes."
+        },
+        {
+          "titre": "Afficher et exporter",
+          "texte": "« Afficher le rapport » montre les 500 premières lignes ; « Exporter en CSV » en télécharge jusqu'à 50 000, ouvrables dans Excel."
+        },
+        {
+          "titre": "Enregistrer",
+          "texte": "Nommez le rapport, puis « Enregistrer comme nouveau rapport ». Avec le droit de partage, il peut être montré à tout l'établissement. Un rapport ne garde que sa définition : l'ouvrir le recalcule avec les données du jour, sous vos droits. Seul son auteur le met à jour ou le supprime."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Constructeur non activé » : l'administration de l'établissement l'active par le paramètre « constructeurDeRapports » du module « rapports ». « Opération refusée » : le message dit quelle colonne, comparaison ou valeur corriger, ou que le nom est déjà pris."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/extraction",
       "titre": "Extraction des données d'évaluation",
       "pourQui": "Évaluation, pilote clinique",

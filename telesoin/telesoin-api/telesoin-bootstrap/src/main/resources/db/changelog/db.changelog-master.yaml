@@ -272,3 +272,5 @@ databaseChangeLog:
       file: db/changelog/144-trace-des-routes.sql
   - include:
       file: db/changelog/137-clients-de-l-api-externe.sql
+  - include:
+      file: db/changelog/139-exploitation-autonome-des-donnees.sql

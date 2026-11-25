@@ -63,6 +63,16 @@ public class ConfigurationOpenApi {
                         telesoin.demandes.repondre, telesoin.mandats.echanger, telesoin.services.declarer, \
                         telesoin.pieces.deposer. Aucune session, aucun témoin.""");
 
+        // Critère 11.3 (ADR-0098) : le flux OData des vues analytiques se lit avec un compte de lecture PostgreSQL.
+        SecurityScheme compteDeLectureAnalytique = new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP)
+                .scheme("basic")
+                .description("""
+                        Flux OData v4 en lecture « /api/analytique/odata » (document de service, « $metadata », \
+                        ensembles avec « $select », « $top », « $skip » et « @odata.nextLink ») : compte de \
+                        lecture « bi_… » ouvert par l'exploitation, vérifié par PostgreSQL. Cinq échecs en \
+                        quinze minutes freinent le compte (429). Aucune session, aucun témoin.""");
+
         return new OpenAPI()
                 .info(new Info()
                         .title("VINA TÉLÉSOIN — interface de programmation")
@@ -86,7 +96,8 @@ public class ConfigurationOpenApi {
                         .license(new License().name("Propriétaire — usage réservé aux établissements sous licence")))
                 .servers(List.of(new Server().url(racinePublique).description("Serveur courant")))
                 .components(new Components().addSecuritySchemes("sessionParTemoin", sessionParTemoin)
-                        .addSecuritySchemes("jetonOAuth2", jetonOAuth2))
+                        .addSecuritySchemes("jetonOAuth2", jetonOAuth2)
+                        .addSecuritySchemes("compteDeLectureAnalytique", compteDeLectureAnalytique))
                 .addSecurityItem(new SecurityRequirement().addList("sessionParTemoin"));
     }
 }

@@ -70,6 +70,8 @@ class LecturesJournaliseesArchitectureTest {
     /** Contexte → les renseignements de santé qu'il tient. */
     private static final Map<String, String> CONTEXTES_DE_SANTE = Map.ofEntries(
             Map.entry("alerte", "alertes cliniques d'un usager"),
+            Map.entry("analytique", "vues analytiques pseudonymisées : demandes, occurrences et services rendus de "
+                    + "l'établissement; constructeur de rapports, flux OData et comptes de lecture (ADR-0098)"),
             Map.entry("assistance", "questions posées à l'assistant, qui portent souvent le symptôme"),
             Map.entry("charge", "charges de travail et de cas : visites planifiées et rendues, usagers attribués à "
                     + "chaque intervenant et leur historique (ADR-0045)"),

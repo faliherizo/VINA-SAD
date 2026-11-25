@@ -196,7 +196,7 @@ Reste : détail offert par le seul rapport des délais; pas de filtre par progra
 | EF-11.2-4 | pilote | idem | « Voir le détail » d'une ligne | Détail ouvert et focalisé, demande liée à sa fiche |
 
 ### 11.3 🟡 Dictionnaire de données et exploitation autonome
-Reste : démonstration avec l'outil de BI de l'organisme; choix vues / entrepôt / exports (Q-11.3); comptes de lecture.
+Livré (ADR-0098) : comptes de lecture, flux OData, constructeur de rapports — éprouvés par `scenarios/exploitation-autonome-des-donnees.spec.ts`. Reste : démonstration avec l'outil de BI de l'organisme; choix des trois paramètres d'activation (D-08).
 
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|

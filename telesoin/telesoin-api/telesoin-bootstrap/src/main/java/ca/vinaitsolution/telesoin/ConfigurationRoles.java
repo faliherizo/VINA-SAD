@@ -215,6 +215,8 @@ public class ConfigurationRoles {
      */
     private static final String DICTIONNAIRE_DE_DONNEES = "rapports.dictionnaire.consulter";
     private static final String DICTIONNAIRE_DES_INTERVENTIONS = "referentiel.dictionnaire.consulter";
+    /* Critère 11.3 (ADR-0098) : le constructeur de rapports, pour qui produit des rapports — sur des vues pseudonymisées. */
+    private static final String CONSTRUIRE_DES_RAPPORTS = "rapports.analytique.construire";
     /* Console d'essai des objets (DYN-09) : exactement les rôles qui ouvraient l'écran. */
     private static final String CONSOLE = "objets-connectes.console.utiliser";
     /*
@@ -280,7 +282,8 @@ public class ConfigurationRoles {
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE, FICHES_CONSULTER, CONSIGNES_CONSULTER,
                         CONSIGNES_GERER, PLANS_CONSULTER, PIECES_CONSULTER, "rapports.detail.consulter", "rapports.vues.partager",
-                        DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS, CHRONOLOGIE, EXPORT_DU_DOSSIER,
+                        DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS, CONSTRUIRE_DES_RAPPORTS, CHRONOLOGIE,
+                        EXPORT_DU_DOSSIER,
                         // ADR-0056 : le ciblage des types de plan, comme celui des formulaires.
                         "dossier-sante.plans.configurer",
                         // ADR-0063 : suivi des interfaces, reprise, lecture d'un message, changements de situation.
@@ -300,7 +303,7 @@ public class ConfigurationRoles {
                 // transport les refusait à l'extraction; la permission reprend ce qui s'appliquait.
                 de(ROLE_TS_EXTRACTION, "Extraction", true, PROFIL, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER, EXTRAIRE,
                         VOLUMETRIE, UTILISATION, LICENCES, PARC_COMPTER, APPELS_COMPTER, DICTIONNAIRE_DE_DONNEES,
-                        DICTIONNAIRE_DES_INTERVENTIONS),
+                        DICTIONNAIRE_DES_INTERVENTIONS, CONSTRUIRE_DES_RAPPORTS),
                 de(ROLE_TS_ADMINISTRATION, "Administration de l'établissement", true, PROFIL, LICENCES,
                         "identite.comptes.gerer", "identite.roles.administrer", "referentiel.referentiels.administrer",
                         "plateforme.journal.consulter", "plateforme.parametres.administrer",

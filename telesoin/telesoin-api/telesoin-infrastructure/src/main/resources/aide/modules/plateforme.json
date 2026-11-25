@@ -439,6 +439,34 @@
           "texte": "« Accès refusé » : l'accès a expiré, a été révoqué, ou ne couvre pas cette lecture; faites une nouvelle demande. Seule la personne qui a demandé l'accès peut l'utiliser."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/lecture-analytique",
+      "titre": "Lecture analytique (exploitation)",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Ouvrir et révoquer les comptes PostgreSQL de lecture des vues analytiques d'un établissement. Un compte ne lit que les vues pseudonymisées du schéma « analytique » de son établissement — jamais une table, jamais un autre établissement —, directement dans la base ou par le flux OData (Power BI, Excel)."
+        },
+        {
+          "titre": "Ouvrir un compte",
+          "texte": "Choisissez l'établissement, nommez l'usage (par exemple « powerbi »), puis « Ouvrir le compte ». L'établissement doit d'abord avoir activé le paramètre « accesEnLectureAnalytique » du module « rapports »."
+        },
+        {
+          "titre": "Remettre le mot de passe",
+          "texte": "Le mot de passe s'affiche une seule fois, avec le nom du compte, le schéma et l'adresse du flux OData. Remettez-le par un canal sûr, puis « J'ai remis le mot de passe ». Il n'est conservé nulle part : perdu, on révoque le compte et on en ouvre un autre."
+        },
+        {
+          "titre": "Révoquer",
+          "texte": "« Révoquer » retire aussitôt la connexion et l'accès aux vues, même pour une session déjà ouverte. Le compte reste au registre, révoqué ; son nom ne se réattribue pas."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Opération refusée » : l'accès en lecture n'est pas activé par l'établissement, ou un compte de ce nom existe déjà — nommez un autre usage. Chaque ouverture et chaque révocation sont versées au journal de l'établissement."
+        }
+      ]
     }
   ],
   "questions": [

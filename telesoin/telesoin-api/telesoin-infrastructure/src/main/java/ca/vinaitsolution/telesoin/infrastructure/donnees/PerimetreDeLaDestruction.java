@@ -75,7 +75,10 @@ public class PerimetreDeLaDestruction {
             "compteur_de_debit", "Compteurs de quotas (ADR-0049) : empreintes de clients, jamais en clair, et nombres "
                     + "de requêtes; chaque fenêtre est effacée dans la minute qui suit sa fin.",
             "empreinte_d_environnement", "Empreinte d'environnement de la base de la plateforme (Devis 16.12, "
-                    + "ADR-0086) : nature et identifiant de la base, sans renseignement personnel.");
+                    + "ADR-0086) : nature et identifiant de la base, sans renseignement personnel.",
+            "secret_de_pseudonymisation", "Sel des pseudonymes des vues analytiques (ADR-0098), commun à la "
+                    + "plateforme, sans renseignement personnel; les comptes de lecture de l'établissement sont "
+                    + "effacés avec lui (acces_analytique).");
 
     private static final String COMMUNE = "Référentiel commun à tous les établissements, sans ligne propre à celui-ci.";
 

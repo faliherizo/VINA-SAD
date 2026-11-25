@@ -354,6 +354,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION', 'ROLE_TS_ADMINISTRATION'],
         precision: 'Définitions, unités et codes des interventions et des services',
       },
+      {
+        libelle: 'Constructeur de rapports',
+        chemin: '/constructeur-de-rapports',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION'],
+        precision: 'Composer, enregistrer et exporter des rapports sur les vues analytiques',
+      },
     ],
   },
   {
@@ -505,6 +511,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         chemin: '/exploitation/soutien',
         roles: ['ROLE_TS_SUPER_ADMIN'],
         precision: 'Demander un accès borné à un établissement, puis lire sous lui',
+      },
+      {
+        libelle: 'Lecture analytique',
+        chemin: '/exploitation/lecture-analytique',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Comptes PostgreSQL de lecture des vues analytiques, par établissement',
       },
     ],
   },

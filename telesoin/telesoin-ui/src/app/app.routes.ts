@@ -370,6 +370,14 @@ const declarees: Routes = [
       ),
   },
   {
+    // Critère 11.3 (ADR-0098) : composer, enregistrer et exporter des rapports sur les vues analytiques.
+    path: 'constructeur-de-rapports',
+    title: 'Constructeur de rapports — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/rapports/constructeur-de-rapports').then((module) => module.ConstructeurDeRapports),
+  },
+  {
     // Critère 11.4 (ADR-0034) : le dictionnaire des interventions et des services.
     path: 'dictionnaire-des-interventions',
     title: 'Dictionnaire des interventions et des services — VINA TÉLÉSOIN',
@@ -653,6 +661,14 @@ const declarees: Routes = [
       import('./fonctionnalites/evenements-de-securite/exploitation-securite').then(
         (module) => module.ExploitationSecurite,
       ),
+  },
+  {
+    // Critère 11.3 (ADR-0098) : comptes PostgreSQL de lecture analytique, ouverts et révoqués par l'exploitation.
+    path: 'exploitation/lecture-analytique',
+    title: 'Lecture analytique (exploitation) — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/exploitation/lecture-analytique').then((module) => module.LectureAnalytique),
   },
   {
     // Critère 16.7 — demander un accès de soutien et lire sous un accès approuvé (ADR-0037).
